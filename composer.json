@@ -50,14 +50,13 @@
     "open-telemetry/api": "^1.1",
     "open-telemetry/sdk": "^1.1",
     "pestphp/pest": "^4",
-    "phpmd/phpmd": "^2.15",
     "phpstan/phpstan": "^2",
     "phpstan/phpstan-strict-rules": "^2",
     "psr-mock/http-client-implementation": "^1",
     "psr-mock/http-factory-implementation": "^1",
     "psr-mock/http-message-implementation": "^1",
     "rector/rector": "^2",
-    "vimeo/psalm": "^6",
+    "vimeo/psalm": "^7",
     "wikimedia/composer-merge-plugin": "^2"
   },
   "suggest": {
