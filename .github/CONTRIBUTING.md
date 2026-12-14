@@ -70,6 +70,8 @@ composer docs:api
 
 Releases take two steps, because `main` only changes through pull requests.
 
+You need an authenticated `gh` with push access to the repository, and a git signing key, because tags are signed.
+
 First, prepare the release. This creates a `release/X.Y.Z` branch, moves the "Unreleased" section of CHANGELOG.md under the new version, updates the version const in `Client.php`, and opens a pull request:
 
 ```bash
