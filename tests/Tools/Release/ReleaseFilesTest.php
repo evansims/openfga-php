@@ -21,7 +21,7 @@ describe('ReleaseFiles', function (): void {
             expect(ReleaseFiles::isValidVersion($version))->toBeTrue();
         }
 
-        foreach (['v1.6.1', '1.6', '01.2.3', '1.6.1 ', '1.6.1; rm -rf x', ''] as $version) {
+        foreach (['v1.6.1', '1.6', '01.2.3', '1.6.1 ', "1.6.1\n", '1.6.1; rm -rf x', ''] as $version) {
             expect(ReleaseFiles::isValidVersion($version))->toBeFalse();
         }
     });
@@ -71,6 +71,10 @@ describe('ReleaseFiles', function (): void {
         foreach (['1.6.1', '1.6', '1.6.', '1x6x0'] as $version) {
             expect(ReleaseFiles::releaseNotes($this->changelog, $version))->toBeNull();
         }
+    });
+
+    it('returns no release notes for a version heading without a date', function (): void {
+        expect(ReleaseFiles::releaseNotes("# Changelog\n\n## [1.6.0]\n\n- B\n", '1.6.0'))->toBeNull();
     });
 
     it('reports no checks for an empty check-run list', function (): void {

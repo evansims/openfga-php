@@ -340,6 +340,27 @@ describe('TagRelease', function (): void {
         expect(($this->said)('by hand'))->toBeTrue();
     });
 
+    it('tags and pushes nothing when a guard before the tag fails', function (string $step, array $answer): void {
+        $this->script[$step] = [$answer];
+
+        expect(($this->tag)())->toBe(1);
+        ($this->expectNothingTagged)();
+        expect($this->runner->ran(['gh', 'release', 'create']))->toBeFalse();
+    })->with([
+        'a failed check-runs call' => ['gh api', [1, 'HTTP 502']],
+        'an unreadable check-runs line' => ['gh api', [0, "not json\n"]],
+        'a failed fetch' => ['git fetch origin', [1, 'Could not resolve host']],
+    ]);
+
+    it('pushes nothing when signing the tag fails', function (): void {
+        $this->script['git tag -s'] = [[1, 'gpg failed to sign the data']];
+
+        expect(($this->tag)())->toBe(1);
+        expect($this->runner->ran(['git', 'push']))->toBeFalse();
+        expect($this->runner->ran(['gh', 'release', 'create']))->toBeFalse();
+        expect(($this->said)('gpg failed to sign the data'))->toBeTrue();
+    });
+
     it('stops when the SBOM cannot be built or downloaded', function (string $step, array $answer): void {
         $this->script[$step] = [$answer];
 
