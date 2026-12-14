@@ -42,7 +42,6 @@ composer.phar
 
 # Build Artifacts and Reports
 /coverage/
-/codecov.json
 /junit.xml
 /.phpunit.cache/
 /build/

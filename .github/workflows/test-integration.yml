@@ -1,11 +1,10 @@
 name: "Test: Integration"
 
 on:
-  workflow_run:
-    workflows: ["Build and Push Docker Images"]
-    types:
-      - completed
+  push:
     branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
 concurrency:
@@ -14,69 +13,37 @@ concurrency:
 
 permissions:
   contents: read
-  packages: read
 
 jobs:
   integration:
-    name: "OpenFGA Server"
+    name: "Integration / PHP ${{ matrix.php }}"
     runs-on: ubuntu-latest
-    # Run if manually triggered or if docker-publish completed successfully
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.3", "8.6"]
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@f4a75cfd619ee5ce8d5b864b0d183aff3c69b55a # v2.13.1
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
       - name: Checkout code
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up PHP
-        uses: shivammathur/setup-php@bf6b4fbd49ca58e4608c9c89fba0b8d90bd2a39f # 2.35.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: "8.3"
+          php-version: "${{ matrix.php }}"
           extensions: dom, curl, libxml, mbstring, zip, fileinfo
           ini-values: error_reporting=E_ALL, memory_limit=2G
-          coverage: pcov
+          coverage: none
           tools: composer:v2
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress --ansi
 
-      - name: Create coverage directory
-        run: mkdir -p coverage
-
-      - name: Start OpenFGA
-        run: |
-          echo "Using Docker image: ghcr.io/evansims/openfga-php-integration-tests:latest"
-          docker compose -f docker-compose.integration.yml up -d
-
       - name: Run integration tests
         run: composer test:integration
-
-      - name: List generated files
-        run: |
-          echo "Coverage directory contents:"
-          ls -la coverage/ || echo "Coverage directory not found"
-          echo "JUnit file:"
-          ls -la junit.xml || echo "JUnit file not found"
-
-      - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@5a1091511ad55cbe89839c7260b706298ca349f7 # v5.5.1
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          flags: integration
-          files: ./coverage/cobertura.xml
-          fail_ci_if_error: true
-
-      - name: Upload test results to Codecov
-        uses: codecov/test-results-action@47f89e9acb64b76debcd5ea40642d25a4adced9f # v1.1.1
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          flags: integration
-          file: ./junit.xml
-
-      - name: Stop OpenFGA
-        if: always()
-        run: docker compose -f docker-compose.integration.yml down -v
