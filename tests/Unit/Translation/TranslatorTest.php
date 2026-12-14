@@ -288,6 +288,14 @@ describe('Translator', function (): void {
         expect($germanAuthTranslation)->toBe('Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.');
     });
 
+    test('release archives include the translation files', function (): void {
+        $attributes = file_get_contents(dirname(__DIR__, 3) . '/.gitattributes');
+
+        expect($attributes)
+            ->toBeString()
+            ->not->toMatch('#^/?translations(?:/\S*)?\s.*\bexport-ignore\b#m');
+    });
+
     test('skips a translation file that cannot be loaded and keeps loading the files after it', function (): void {
         $malformedPath = dirname(__DIR__, 3) . '/translations/messages.aa.yaml';
         file_put_contents($malformedPath, "this line has no colon\n");

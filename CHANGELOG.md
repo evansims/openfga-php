@@ -9,6 +9,7 @@
 ### Fixed
 
 - A translation file that cannot be loaded no longer crashes message lookups. The SDK skips the file and falls back to the default language, then to the message key.
+- Release archives now include the translation files. Installed copies previously showed message keys instead of messages.
 
 ## [1.6.0] - 2025-07-07
 

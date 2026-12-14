@@ -21,7 +21,6 @@ RELEASE.md                     export-ignore
 styles/                        export-ignore
 tests/                         export-ignore
 tools/                         export-ignore
-translations/                  export-ignore
 vendor/                        export-ignore
 
 # Line ending normalization for cross-platform consistency
