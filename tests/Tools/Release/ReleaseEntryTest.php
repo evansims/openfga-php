@@ -60,4 +60,30 @@ describe('release entry', function (): void {
         expect($result['exitCode'])->toBe(1);
         expect($result['output'])->toContain('not a valid version')->not->toContain('Deprecated:');
     });
+
+    it('accepts --yes with tag, before or after the version', function (string ...$arguments): void {
+        $result = ($this->runEntry)(...$arguments);
+
+        expect($result['exitCode'])->toBe(1);
+        expect($result['output'])->toContain('not a valid version')->not->toContain('Usage:')->not->toContain('Deprecated:');
+    })->with([
+        'after the version' => ['tag', 'v1.2.3', '--yes'],
+        'before the version' => ['tag', '--yes', 'v1.2.3'],
+        'given twice' => ['tag', '--yes', 'v1.2.3', '--yes'],
+    ]);
+
+    it('prints the usage when --yes is given anywhere else', function (string ...$arguments): void {
+        $result = ($this->runEntry)(...$arguments);
+
+        expect($result['exitCode'])->toBe(1);
+        expect($result['output'])
+            ->toContain('composer release:tag <version> -- --yes')
+            ->not->toContain('not a valid version')
+            ->not->toContain('Deprecated:');
+    })->with([
+        'with the prepare command' => ['v1.2.3', '--yes'],
+        'alone' => ['--yes'],
+        'with tag and no version' => ['tag', '--yes'],
+        'with an extra argument' => ['tag', '--yes', 'v1.2.3', 'extra'],
+    ]);
 });

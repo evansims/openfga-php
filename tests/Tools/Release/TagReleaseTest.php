@@ -34,6 +34,7 @@ describe('TagRelease', function (): void {
         $this->taggedSha = 'bbbbbbb2' . str_repeat('0', 32);
         $this->tagObject = 'ccccccc3' . str_repeat('0', 32);
         $this->repository = 'evansims/openfga-php';
+        $this->draftUrl = 'https://github.com/evansims/openfga-php/releases/tag/untagged-abc123';
 
         $this->client = static fn (string $version): string => "<?php\n\nfinal class Client\n{\n    public const string VERSION = '{$version}';\n}\n";
         $this->changelog = static fn (string $section): string => "# Changelog\n\n## [Unreleased]\n\n{$section}## [1.6.0] - 2025-07-07\n\n- B\n";
@@ -53,7 +54,8 @@ describe('TagRelease', function (): void {
             'gh api' => [[0, ($this->checkRun)('PHP 8.3', 'completed', 'success') . ($this->checkRun)('Rector', 'completed', 'success')]],
             'git log' => [[0, "abc1234 chore: release 1.6.1\n"]],
             'git rev-parse --verify' => [[1, '']],
-            $this->releases => [[0, ''], [0, ($this->listed)('v1.6.1', true)]],
+            $this->releases => [[0, '']],
+            'gh release create' => [[0, "{$this->draftUrl}\n"]],
             'gh workflow run' => [[0, "https://github.com/evansims/openfga-php/actions/runs/123\n"]],
             'gh run download' => [[0, '', fn (): int => (int) file_put_contents($this->scratch . '/sbom.cyclonedx.json', '{}')]],
         ];
@@ -68,14 +70,14 @@ describe('TagRelease', function (): void {
         $this->runner = new FakeCommandRunner;
         $this->console = new FakeConsole;
 
-        $this->tag = function (string $version = '1.6.1'): int {
+        $this->tag = function (string $version = '1.6.1', bool $assumeYes = false): int {
             foreach ($this->script as $prefix => $answers) {
                 foreach ($answers as $answer) {
                     $this->runner->on(explode(' ', $prefix), ...$answer);
                 }
             }
 
-            return (new TagRelease($this->runner, $this->console, $this->root, '2026-12-15', $this->scratch))->run($version);
+            return (new TagRelease($this->runner, $this->console, $this->root, '2026-12-15', $this->scratch))->run($version, $assumeYes);
         };
 
         $this->said = fn (string $text): bool => [] !== array_filter($this->console->lines, static fn (string $line): bool => str_contains($line, $text));
@@ -121,7 +123,6 @@ describe('TagRelease', function (): void {
             ['git', 'push', 'origin', 'refs/tags/v1.6.1'],
             $this->listing,
             ['gh', 'release', 'create', 'v1.6.1', '--repo', $repository, '--draft', '--verify-tag', '--title', 'v1.6.1', '--notes', '- A'],
-            $this->listing,
             ['gh', 'workflow', 'run', 'security-sbom.yml', '--repo', $repository, '--ref', 'v1.6.1'],
             ['gh', 'run', 'watch', '123', '--repo', $repository, '--exit-status'],
             ['gh', 'run', 'download', '123', '--repo', $repository, '--name', 'sbom', '--dir', $this->scratch],
@@ -131,12 +132,12 @@ describe('TagRelease', function (): void {
         expect(is_file($this->scratch . '/openfga-php-sbom.cyclonedx.json'))->toBeTrue();
         expect($this->console->questions)->toBe(['Tag abc1234 chore: release 1.6.1 as v1.6.1?']);
         expect($this->console->lines)->toContain('Pushed v1.6.1 to origin at abc1234.');
-        expect($this->console->lines)->toContain('Draft release ready: https://example.test/draft');
+        expect($this->console->lines)->toContain('Draft release ready: ' . $this->draftUrl);
     });
 
     it('marks a pre-release as one', function (): void {
         ($this->commitCarries)($this->sha, '1.7.0-rc.1', "## [1.7.0-rc.1] - 2026-12-15\n\n- A\n\n");
-        $this->script[$this->releases] = [[0, ''], [0, ($this->listed)('v1.7.0-rc.1', true)]];
+        $this->script[$this->releases] = [[0, '']];
 
         expect(($this->tag)('1.7.0-rc.1'))->toBe(0);
 
@@ -194,6 +195,106 @@ describe('TagRelease', function (): void {
         expect(($this->tag)())->toBe(1);
         ($this->expectNothingTagged)();
         expect($this->runner->ran(['gh', 'release']))->toBeFalse();
+        expect($this->console->lines)->toContain('Nothing was tagged; run composer release:tag 1.6.1 again when you are ready, '
+            . 'or composer release:tag 1.6.1 -- --yes where no terminal can answer.');
+    });
+
+    it('tags without asking when --yes is given', function (): void {
+        expect(($this->tag)('1.6.1', true))->toBe(0);
+        expect($this->console->questions)->toBe([]);
+        expect($this->console->lines)->toContain('Tag abc1234 chore: release 1.6.1 as v1.6.1? Yes, because --yes was given.');
+        expect($this->runner->ran(['git', 'tag', '-s']))->toBeTrue();
+        expect($this->runner->ran(['git', 'push', 'origin', 'refs/tags/v1.6.1']))->toBeTrue();
+    });
+
+    it('still tags under --yes when the changelog date differs from today', function (): void {
+        ($this->commitCarries)($this->sha, '1.6.1', "## [1.6.1] - 2026-12-14\n\n- A\n\n");
+
+        expect(($this->tag)('1.6.1', true))->toBe(0);
+        expect($this->console->questions)->toBe([]);
+        expect(($this->said)('2026-12-15 (UTC)'))->toBeTrue();
+        expect(($this->said)('answer no'))->toBeFalse();
+        expect($this->runner->ran(['git', 'tag', '-s']))->toBeTrue();
+    });
+
+    it('asks under --yes when origin/main has unreleased changelog entries', function (bool $answer, int $exitCode): void {
+        $this->console = new FakeConsole($answer);
+        ($this->commitCarries)($this->sha, '1.6.1', "- Pending\n\n## [1.6.1] - 2026-12-15\n\n- A\n\n");
+
+        expect(($this->tag)('1.6.1', true))->toBe($exitCode);
+        expect($this->console->questions)->toBe(['Tag abc1234 chore: release 1.6.1 as v1.6.1?']);
+        expect(($this->said)('--yes answers only when'))->toBeTrue();
+        expect(($this->said)('--yes was given'))->toBeFalse();
+        expect($this->runner->ran(['git', 'tag', '-s']))->toBe($answer);
+        expect($this->runner->ran(['git', 'push']))->toBe($answer);
+
+        if (! $answer) {
+            expect($this->console->lines)->toContain('Nothing was tagged; run composer release:tag 1.6.1 again on a terminal when you are ready.');
+        }
+    })->with([
+        'the answer is no' => [false, 1],
+        'the answer is yes' => [true, 0],
+    ]);
+
+    it('never lets --yes past checks that have not passed', function (array $checks): void {
+        $this->script['gh api'] = [$checks];
+
+        expect(($this->tag)('1.6.1', true))->toBe(1);
+        expect($this->console->questions)->toBe([]);
+        expect(($this->said)('--yes was given'))->toBeFalse();
+        ($this->expectNothingTagged)();
+        expect($this->runner->ran(['gh', 'release', 'create']))->toBeFalse();
+    })->with([
+        'a check still running' => [[0, '{"name":"PHP 8.3","status":"in_progress","conclusion":null}' . "\n"]],
+        'a failed check' => [[0, '{"name":"Rector","status":"completed","conclusion":"failure"}' . "\n"]],
+        'no checks' => [[0, '']],
+        'a failed check-runs call' => [[1, 'HTTP 502']],
+    ]);
+
+    it('stops with the terminal advice when unreleased entries are declined without --yes', function (): void {
+        $this->console = new FakeConsole(false);
+        ($this->commitCarries)($this->sha, '1.6.1', "- Pending\n\n## [1.6.1] - 2026-12-15\n\n- A\n\n");
+
+        expect(($this->tag)())->toBe(1);
+        ($this->expectNothingTagged)();
+        expect($this->console->lines)->toContain('Nothing was tagged; run composer release:tag 1.6.1 again on a terminal when you are ready.');
+        expect(($this->said)('-- --yes'))->toBeFalse();
+    });
+
+    it('asks under --yes when the changelog has no Unreleased heading', function (string $changelog): void {
+        $this->console = new FakeConsole(false);
+        $this->script["git show {$this->sha}:CHANGELOG.md"] = [[0, $changelog]];
+
+        expect(($this->tag)('1.6.1', true))->toBe(1);
+        expect($this->console->questions)->toBe(['Tag abc1234 chore: release 1.6.1 as v1.6.1?']);
+        ($this->expectNothingTagged)();
+        expect(($this->said)('has no ## [Unreleased] heading'))->toBeTrue();
+        expect(($this->said)('--yes answers only when'))->toBeTrue();
+        expect(($this->said)('--yes was given'))->toBeFalse();
+        expect($this->console->lines)->toContain('Nothing was tagged; run composer release:tag 1.6.1 again on a terminal when you are ready.');
+    })->with([
+        'an unbracketed heading' => ["# Changelog\n\n## Unreleased\n\n- Pending\n\n## [1.6.1] - 2026-12-15\n\n- A\n"],
+        'a lowercase heading' => ["# Changelog\n\n## [unreleased]\n\n- Pending\n\n## [1.6.1] - 2026-12-15\n\n- A\n"],
+        'an entry without a heading' => ["# Changelog\n\n- Pending\n\n## [1.6.1] - 2026-12-15\n\n- A\n"],
+        'no heading and no entry' => ["# Changelog\n\n## [1.6.1] - 2026-12-15\n\n- A\n"],
+    ]);
+
+    it('warns without --yes when the changelog has no Unreleased heading and still tags on yes', function (): void {
+        $this->script["git show {$this->sha}:CHANGELOG.md"] = [[0, "# Changelog\n\n## [1.6.1] - 2026-12-15\n\n- A\n"]];
+
+        expect(($this->tag)())->toBe(0);
+        expect(($this->said)('has no ## [Unreleased] heading'))->toBeTrue();
+        expect($this->console->questions)->toBe(['Tag abc1234 chore: release 1.6.1 as v1.6.1?']);
+        expect($this->runner->ran(['git', 'tag', '-s']))->toBeTrue();
+    });
+
+    it('resumes under --yes without asking or tagging', function (): void {
+        ($this->resumeAt)($this->taggedSha);
+
+        expect(($this->tag)('1.6.1', true))->toBe(0);
+        expect($this->console->questions)->toBe([]);
+        expect(($this->said)('--yes was given'))->toBeFalse();
+        ($this->expectNothingTagged)();
     });
 
     it('shows a changelog date that differs from today and still tags on yes', function (): void {
@@ -332,12 +433,28 @@ describe('TagRelease', function (): void {
 
     it('ignores the releases of other versions', function (): void {
         $others = ($this->listed)('v1.6.10', true, 'https://example.test/ten') . ($this->listed)('v1.6.0', false, 'https://example.test/six');
-        $this->script[$this->releases] = [[0, $others], [0, $others . ($this->listed)('v1.6.1', true)]];
+        $this->script[$this->releases] = [[0, $others]];
 
         expect(($this->tag)())->toBe(0);
         expect(($this->commandsStartingWith)('gh', 'release', 'create'))->toHaveCount(1);
         expect($this->runner->ran(['gh', 'release', 'upload']))->toBeTrue();
-        expect($this->console->lines)->toContain('Draft release ready: https://example.test/draft');
+        expect($this->console->lines)->toContain('Draft release ready: ' . $this->draftUrl);
+    });
+
+    it('links the releases page when gh release create prints no release URL', function (): void {
+        $this->script['gh release create'] = [[0, '']];
+
+        expect(($this->tag)())->toBe(0);
+        expect($this->console->lines)->toContain('Draft release ready: https://github.com/evansims/openfga-php/releases');
+    });
+
+    it('takes the URL of this repository from the gh release create output', function (): void {
+        $notice = "A new release of gh is available: https://github.com/cli/cli/releases/tag/v2.108.0\n";
+        $this->script['gh release create'] = [[0, $notice . $this->draftUrl . "\n"]];
+
+        expect(($this->tag)())->toBe(0);
+        expect($this->console->lines)->toContain('Draft release ready: ' . $this->draftUrl);
+        expect(($this->said)('cli/cli'))->toBeFalse();
     });
 
     it('stops on an SBOM asset that is not fully uploaded', function (): void {

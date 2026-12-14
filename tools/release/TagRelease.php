@@ -15,6 +15,7 @@ use function is_string;
 use function json_decode;
 use function mkdir;
 use function preg_match;
+use function preg_quote;
 use function rename;
 use function trim;
 
@@ -23,10 +24,10 @@ use function trim;
  *
  * Run it after the release pull request is merged. A new tag goes on
  * origin/main only when that commit carries the version and its changelog
- * notes, every check on it has passed and a person confirms. When the tag is
- * already on origin the run resumes: it checks the tagged commit, then
- * finishes the draft and the SBOM without tagging again. Publishing the draft
- * is left to a person.
+ * notes, every check on it has passed and a person confirms or --yes answers
+ * for them. When the tag is already on origin the run resumes: it checks the
+ * tagged commit, then finishes the draft and the SBOM without tagging again.
+ * Publishing the draft is left to a person.
  */
 final class TagRelease
 {
@@ -69,10 +70,11 @@ final class TagRelease
     /**
      * Tag a merged release and draft its GitHub release with the SBOM attached.
      *
-     * @param  string $version The version without a v prefix, for example 1.6.1
+     * @param  string $version   The version without a v prefix, for example 1.6.1
+     * @param  bool   $assumeYes Answer yes to the tag question when origin/main's Unreleased section is there and empty
      * @return int    0 when the draft is ready or the release is already published, 1 on any stop
      */
-    public function run(string $version): int
+    public function run(string $version, bool $assumeYes = false): int
     {
         if (! ReleaseFiles::isValidVersion($version)) {
             $this->console->line("{$version} is not a valid version; use SemVer without a v prefix, "
@@ -115,7 +117,7 @@ final class TagRelease
         }
 
         $tagged = ! $isNew
-            || ($this->checksPassed($commit, $version) && $this->tagCommit($commit, $version, $release));
+            || ($this->checksPassed($commit, $version) && $this->tagCommit($commit, $version, $release, $assumeYes));
 
         if (! $tagged) {
             return 1;
@@ -185,6 +187,26 @@ final class TagRelease
         }
 
         return $checkRuns;
+    }
+
+    /**
+     * Find the URL of the release gh release create made, from that command's output.
+     *
+     * Only a release URL of this repository counts, so a notice about a new
+     * gh version never stands in for the draft.
+     *
+     * @param  string $output The gh release create output
+     * @return string The release URL, or the repository's releases page when the output names none
+     */
+    private static function createdUrl(string $output): string
+    {
+        $releases = 'https://github.com/' . self::REPOSITORY . '/releases';
+
+        if (1 === preg_match('#' . preg_quote($releases . '/', '#') . '\S+#', $output, $matches)) {
+            return $matches[0];
+        }
+
+        return $releases;
     }
 
     /**
@@ -383,8 +405,10 @@ final class TagRelease
     /**
      * Find the GitHub release for the tag, creating it as a draft when there is none.
      *
-     * Two or more releases for the tag stop the run, because this tool never
-     * deletes a release and cannot tell which one a person meant to keep.
+     * A draft created here is taken from gh release create's own output, with
+     * no assets yet, because a second listing may not show it so soon. Two or
+     * more releases for the tag stop the run, because this tool never deletes
+     * a release and cannot tell which one a person meant to keep.
      *
      * @param  string                                                              $version The version being released
      * @param  string                                                              $notes   The release body
@@ -403,7 +427,13 @@ final class TagRelease
                 $create[] = '--prerelease';
             }
 
-            $releases = null === $this->attempt($create, $version) ? null : $this->releases($version);
+            $created = $this->attempt($create, $version);
+
+            if (null === $created) {
+                return null;
+            }
+
+            return ['draft' => true, 'url' => self::createdUrl($created->output), 'assets' => []];
         }
 
         if (null === $releases) {
@@ -420,10 +450,8 @@ final class TagRelease
             $urls[] = $release['url'];
         }
 
-        $this->console->line([] === $urls
-            ? "GitHub lists no release {$tag} after creating it; " . self::rerun($version) . '.'
-            : 'GitHub holds ' . count($urls) . " releases for {$tag}: " . implode(', ', $urls)
-                . '; remove the extra drafts on GitHub by hand, then ' . self::rerun($version) . '.');
+        $this->console->line('GitHub holds ' . count($urls) . " releases for {$tag}: " . implode(', ', $urls)
+            . '; remove the extra drafts on GitHub by hand, then ' . self::rerun($version) . '.');
 
         return null;
     }
@@ -444,12 +472,13 @@ final class TagRelease
      * Read the changelog notes for the version from the commit, checking its version constant.
      *
      * The result also tells whether the commit's Unreleased section holds
-     * entries, which a new tag would include without naming them in its notes.
+     * entries, which a new tag would include without naming them in its notes:
+     * true when it does, false when it is empty, null without its heading.
      *
-     * @param  string                                                    $commit  The commit to tag or the tagged one
-     * @param  string                                                    $version The version being released
-     * @param  bool                                                      $isNew   Whether the commit is origin/main
-     * @return array{date: string, notes: string, unreleased: bool}|null The section, or null on a stop
+     * @param  string                                                         $commit  The new or the tagged commit
+     * @param  string                                                         $version The version being released
+     * @param  bool                                                           $isNew   Whether the commit is origin/main
+     * @return array{date: string, notes: string, unreleased: bool|null}|null The section, or null on a stop
      */
     private function releaseNotes(string $commit, string $version, bool $isNew): ?array
     {
@@ -487,7 +516,9 @@ final class TagRelease
             return null;
         }
 
-        return $release + ['unreleased' => '' !== (ReleaseFiles::unreleasedNotes($changelog->output) ?? '')];
+        $unreleased = ReleaseFiles::unreleasedNotes($changelog->output);
+
+        return $release + ['unreleased' => null === $unreleased ? null : '' !== $unreleased];
     }
 
     /**
@@ -539,12 +570,14 @@ final class TagRelease
      * A local tag already on the commit is pushed as it is; one on another
      * commit stops the release, because this tool never moves tags.
      *
-     * @param  string                                               $commit  The commit on origin/main to tag
-     * @param  string                                               $version The version being released
-     * @param  array{date: string, notes: string, unreleased: bool} $release The changelog section of the version
-     * @return bool                                                 True when the tag is on origin
+     * @param  string                                                    $commit    The commit on origin/main to tag
+     * @param  string                                                    $version   The version being released
+     * @param  array{date: string, notes: string, unreleased: bool|null} $release   The changelog section of the version
+     * @param  bool                                                      $assumeYes Answer yes without asking when
+     *                                                                              Unreleased is there and empty
+     * @return bool                                                      True when the tag is on origin
      */
-    private function tagCommit(string $commit, string $version, array $release): bool
+    private function tagCommit(string $commit, string $version, array $release, bool $assumeYes): bool
     {
         $tag = 'v' . $version;
         $log = $this->attempt(['git', 'log', '-1', '--format=%h %s', $commit], $version);
@@ -553,18 +586,39 @@ final class TagRelease
             return false;
         }
 
+        $mayAssume = false === $release['unreleased'];
+        $answered = $assumeYes && $mayAssume;
+
         if ($release['date'] !== $this->today) {
-            $this->console->line("CHANGELOG.md dates {$version} {$release['date']} and today is {$this->today} (UTC); "
-                . 'answer no if that date is wrong.');
+            $this->console->line("CHANGELOG.md dates {$version} {$release['date']} and today is {$this->today} (UTC)"
+                . ($answered ? '.' : '; answer no if that date is wrong.'));
         }
 
-        if ($release['unreleased']) {
+        if (true === $release['unreleased']) {
             $this->console->line('CHANGELOG.md on origin/main has entries under ## [Unreleased]; they would be inside '
                 . "{$tag} without being in its notes. Answer no to release them first.");
         }
 
-        if (! $this->console->confirm('Tag ' . trim($log->output) . " as {$tag}?")) {
-            return $this->refuse('Nothing was tagged; ' . self::rerun($version) . ' when you are ready.');
+        if (null === $release['unreleased']) {
+            $this->console->line('CHANGELOG.md on origin/main has no ## [Unreleased] heading, so unreleased entries '
+                . 'cannot be ruled out; check the changelog before answering.');
+        }
+
+        $question = 'Tag ' . trim($log->output) . " as {$tag}?";
+
+        if ($answered) {
+            $this->console->line("{$question} Yes, because --yes was given.");
+        } else {
+            if ($assumeYes) {
+                $this->console->line('--yes answers only when the ## [Unreleased] section on origin/main is there and '
+                    . 'empty; the question needs an answer on a terminal.');
+            }
+
+            if (! $this->console->confirm($question)) {
+                return $this->refuse('Nothing was tagged; ' . self::rerun($version) . ($mayAssume
+                    ? " when you are ready, or composer release:tag {$version} -- --yes where no terminal can answer."
+                    : ' on a terminal when you are ready.'));
+            }
         }
 
         $local = $this->runner->run(
