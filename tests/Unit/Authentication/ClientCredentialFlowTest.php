@@ -89,6 +89,7 @@ test('builds the token URL from the issuer', function (string $issuer, string $u
     ['http://127.0.0.1:8090/default/token', 'http://127.0.0.1:8090/default/token'],
     ['http://mock_oauth:8080/default/token', 'http://mock_oauth:8080/default/token'],
     ['https://münchen.example', 'https://münchen.example/oauth/token'],
+    ['https://città.example', 'https://città.example/oauth/token'],
     ['https://issuer.example.test?tenant=acme', 'https://issuer.example.test/oauth/token?tenant=acme'],
 ]);
 

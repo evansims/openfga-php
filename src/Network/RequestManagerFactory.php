@@ -7,6 +7,7 @@ namespace OpenFGA\Network;
 use OpenFGA\Observability\TelemetryInterface;
 use Psr\Http\Client\ClientInterface as PsrHttpClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, ResponseFactoryInterface, StreamFactoryInterface};
+use SensitiveParameter;
 
 /**
  * Factory for creating RequestManager instances.
@@ -34,6 +35,7 @@ final readonly class RequestManagerFactory
      */
     public function __construct(
         private string $url,
+        #[SensitiveParameter]
         private ?string $authorizationHeader,
         private ?PsrHttpClientInterface $httpClient,
         private ?StreamFactoryInterface $httpStreamFactory,

@@ -23,6 +23,7 @@ use function is_array;
 use function min;
 use function parse_url;
 use function preg_match;
+use function preg_replace;
 use function rtrim;
 use function strcspn;
 use function strlen;
@@ -88,8 +89,9 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     /**
      * Describe the strategy for var_dump() and print_r() without revealing its secret.
      *
-     * The client secret is replaced with a placeholder. The current access token,
-     * if any, is shown as an object that redacts its own value when dumped.
+     * The client secret is replaced with a placeholder and the issuer is shown without
+     * any username or password it carries. The current access token, if any, is shown
+     * as an object that redacts its own value when dumped.
      *
      * @return array{clientId: string, clientSecret: string, audience: string, issuer: string, token: AccessTokenInterface|null} The configuration and current token, with the client secret redacted
      */
@@ -99,7 +101,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
             'clientId' => $this->clientId,
             'clientSecret' => '[redacted]',
             'audience' => $this->audience,
-            'issuer' => $this->issuer,
+            'issuer' => self::withoutUserInfo($this->issuer),
             'token' => $this->token,
         ];
     }
@@ -228,6 +230,17 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     }
 
     /**
+     * Remove the username and password from an issuer URL, if it carries any.
+     *
+     * @param  string $issuer The configured issuer (for example 'https://user:pass@auth.example.com/x')
+     * @return string The issuer without its user information (for example 'https://auth.example.com/x')
+     */
+    private static function withoutUserInfo(#[SensitiveParameter] string $issuer): string
+    {
+        return preg_replace('#^([a-z][a-z0-9+.\-]*://)?[^/?\#]*@#i', '$1', $issuer) ?? '[redacted]';
+    }
+
+    /**
      * Check whether a token is held and has not reached its refresh point.
      *
      * @return bool True while the stored token may still be sent
@@ -280,10 +293,10 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
      *
      * @return string The URL the token request is sent to
      */
-    private function tokenUrl(string $issuer): string
+    private function tokenUrl(#[SensitiveParameter] string $issuer): string
     {
         $url = 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $issuer) ? $issuer : 'https://' . $issuer;
-        $parts = 1 === preg_match('/[\s\x00-\x1F\x7F]/', $url) ? false : parse_url($url);
+        $parts = 1 === preg_match('/[\x00-\x20\x7F]/', $url) ? false : parse_url($url);
 
         if (
             ! is_array($parts)

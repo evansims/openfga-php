@@ -7,7 +7,8 @@ namespace OpenFGA\Tests\Unit\Authentication;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAuthentication};
 use OpenFGA\Events\HttpRequestSentEvent;
-use OpenFGA\Network\RequestManager;
+use OpenFGA\Exceptions\AuthenticationException;
+use OpenFGA\Network\{RequestManager, RequestManagerFactory};
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
 use ReflectionParameter;
 use SensitiveParameter;
@@ -43,5 +44,21 @@ test('dumping an authentication object does not print its secret', function (obj
 test('secret constructor parameters are marked sensitive', function (string $class, string $parameter): void {
     expect((new ReflectionParameter([$class, '__construct'], $parameter))->getAttributes(SensitiveParameter::class))->not->toBeEmpty();
 })->with([
-    [ClientCredentialAuthentication::class, 'clientSecret'], [TokenAuthentication::class, 'token'], [AccessToken::class, 'token'], [RequestManager::class, 'authorizationHeader'],
+    [ClientCredentialAuthentication::class, 'clientSecret'], [TokenAuthentication::class, 'token'], [AccessToken::class, 'token'], [RequestManager::class, 'authorizationHeader'], [RequestManagerFactory::class, 'authorizationHeader'],
 ]);
+
+test('dumping a client credentials strategy does not print the issuer credentials', function (): void {
+    $authentication = new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'https://user:pw@issuer.example.test/x');
+
+    expect(print_r($authentication, true))->not->toContain('pw')->toContain('https://issuer.example.test/x');
+});
+
+test('an issuer rejected for its credentials keeps them out of the stack trace', function (): void {
+    $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}'));
+    $error = $http->client(new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'https://user:pw@issuer.example.test'))->listStores()->err();
+
+    expect($error)->toBeInstanceOf(AuthenticationException::class);
+    expect($error->getTraceAsString())->not->toContain('user:pw');
+    expect(json_encode($error->getTrace(), JSON_PARTIAL_OUTPUT_ON_ERROR))->not->toContain('pw@');
+    expect($http->requests)->toBe([]);
+});
