@@ -32,7 +32,7 @@ interface Console
 }
 
 /**
- * Console over standard streams that declines every question without a terminal.
+ * Console over standard streams that declines every question without a terminal, saying so.
  */
 final class StdConsole implements Console
 {
@@ -51,6 +51,8 @@ final class StdConsole implements Console
     public function confirm(string $question): bool
     {
         if (! $this->interactive) {
+            $this->line($question . ' No terminal is available to answer on, so the answer is no.');
+
             return false;
         }
 
