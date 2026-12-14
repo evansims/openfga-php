@@ -90,6 +90,7 @@ test('builds the token URL from the issuer', function (string $issuer, string $u
     ['http://mock_oauth:8080/default/token', 'http://mock_oauth:8080/default/token'],
     ['https://münchen.example', 'https://münchen.example/oauth/token'],
     ['https://città.example', 'https://città.example/oauth/token'],
+    ["issuer.example.test\f", 'https://issuer.example.test/oauth/token'],
     ['https://issuer.example.test?tenant=acme', 'https://issuer.example.test/oauth/token?tenant=acme'],
 ]);
 
@@ -115,15 +116,22 @@ test('an issuer with credentials fails the call and sends nothing', function (st
     expect($http->requests)->toBe([]);
 })->with(['https://user:pw@issuer.example.test', 'https://user@issuer.example.test/oauth/token']);
 
-test('a blank credential fails the call and sends nothing', function (string $field): void {
+test('a blank credential fails the call and sends nothing', function (string $field, string $value, string $reason): void {
     $http = clientCredentialFlowHttp();
-    $result = $http->client(clientCredentialFlowStrategy([$field => '  ']))->listStores();
+    $result = $http->client(clientCredentialFlowStrategy([$field => $value]))->listStores();
 
     expect($result)->toBeInstanceOf(FailureInterface::class);
     expect($result->err())->toBeInstanceOf(AuthenticationException::class);
     expect($result->err()->kind())->toBe(AuthenticationError::TokenRequestFailed);
+    expect($result->err()->getMessage())->toContain($reason);
     expect($http->requests)->toBe([]);
-})->with(['clientId', 'clientSecret', 'audience', 'issuer']);
+})->with([
+    ['clientId', '  ', 'the client ID is empty'],
+    ['clientSecret', '  ', 'the client secret is empty'],
+    ['audience', '  ', 'the audience is empty'],
+    ['issuer', '  ', 'the issuer is empty'],
+    ['clientId', "\f", 'the client ID is empty'],
+]);
 
 test('an issuer error fails the call and never reaches the API', function (int $status): void {
     $http = clientCredentialFlowHttp(static fn (): ResponseInterface => RecordingHttpClient::json($status, '{"error":"invalid_client","access_token":"leaked","expires_in":3600}'));

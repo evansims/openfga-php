@@ -41,17 +41,27 @@ test('dumping an authentication object does not print its secret', function (obj
     fn () => (new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}')))->client(new TokenAuthentication('SECRET-VALUE')),
 ]);
 
-test('secret constructor parameters are marked sensitive', function (string $class, string $parameter): void {
-    expect((new ReflectionParameter([$class, '__construct'], $parameter))->getAttributes(SensitiveParameter::class))->not->toBeEmpty();
+test('secret parameters are marked sensitive', function (string $class, string $method, string $parameter): void {
+    expect((new ReflectionParameter([$class, $method], $parameter))->getAttributes(SensitiveParameter::class))->not->toBeEmpty();
 })->with([
-    [ClientCredentialAuthentication::class, 'clientSecret'], [TokenAuthentication::class, 'token'], [AccessToken::class, 'token'], [RequestManager::class, 'authorizationHeader'], [RequestManagerFactory::class, 'authorizationHeader'],
+    [ClientCredentialAuthentication::class, '__construct', 'clientSecret'],
+    [ClientCredentialAuthentication::class, 'tokenUrl', 'issuer'],
+    [TokenAuthentication::class, '__construct', 'token'],
+    [AccessToken::class, '__construct', 'token'],
+    [RequestManager::class, '__construct', 'authorizationHeader'],
+    [RequestManagerFactory::class, '__construct', 'authorizationHeader'],
 ]);
 
-test('dumping a client credentials strategy does not print the issuer credentials', function (): void {
-    $authentication = new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'https://user:pw@issuer.example.test/x');
+test('dumping a client credentials strategy does not print the issuer credentials', function (string $issuer, string $shown): void {
+    $dump = print_r(new ClientCredentialAuthentication('id', 'client-secret', 'aud', $issuer), true);
 
-    expect(print_r($authentication, true))->not->toContain('pw')->toContain('https://issuer.example.test/x');
-});
+    expect($dump)->not->toContain('pw')->not->toContain('p/w')->toContain('[issuer] => ' . $shown . "\n");
+})->with([
+    'whitespace before the scheme' => [' https://user:pw@issuer.example.test/x', 'https://[redacted]@issuer.example.test/x'],
+    'slash in the password' => ['https://user:p/w@host', 'https://[redacted]@host'],
+    'no scheme before the authority' => ['//user:pw@host', '[redacted]@host'],
+    'no credentials' => [" https://issuer.example.test/x\f", 'https://issuer.example.test/x'],
+]);
 
 test('an issuer rejected for its credentials keeps them out of the stack trace', function (): void {
     $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}'));

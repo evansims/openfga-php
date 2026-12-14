@@ -23,10 +23,10 @@ use function is_array;
 use function min;
 use function parse_url;
 use function preg_match;
-use function preg_replace;
 use function rtrim;
 use function strcspn;
 use function strlen;
+use function strrpos;
 use function strtolower;
 use function substr;
 use function time;
@@ -54,6 +54,11 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
      * Seconds before expiry at which a token stops being reused.
      */
     private const int EXPIRY_BUFFER_SECONDS = 10;
+
+    /**
+     * The characters trimmed from both ends of a configured value.
+     */
+    private const string WHITESPACE = " \t\n\r\0\x0B\x0C";
 
     /**
      * Unix timestamp from which the current token is no longer reused, if any.
@@ -89,9 +94,9 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     /**
      * Describe the strategy for var_dump() and print_r() without revealing its secret.
      *
-     * The client secret is replaced with a placeholder and the issuer is shown without
-     * any username or password it carries. The current access token, if any, is shown
-     * as an object that redacts its own value when dumped.
+     * The client secret is replaced with a placeholder, and anything in the issuer
+     * before its last @ is shown as [redacted]. The current access token, if any, is
+     * shown as an object that redacts its own value when dumped.
      *
      * @return array{clientId: string, clientSecret: string, audience: string, issuer: string, token: AccessTokenInterface|null} The configuration and current token, with the client secret redacted
      */
@@ -101,7 +106,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
             'clientId' => $this->clientId,
             'clientSecret' => '[redacted]',
             'audience' => $this->audience,
-            'issuer' => self::withoutUserInfo($this->issuer),
+            'issuer' => self::redactedIssuer($this->issuer),
             'token' => $this->token,
         ];
     }
@@ -230,14 +235,27 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     }
 
     /**
-     * Remove the username and password from an issuer URL, if it carries any.
+     * Describe the issuer without any credentials it may carry.
+     *
+     * The issuer is trimmed. When it contains an @, everything before the last @ is
+     * replaced with [redacted], keeping only a leading scheme:// prefix, so a username
+     * or password is never shown however it is written.
      *
      * @param  string $issuer The configured issuer (for example 'https://user:pass@auth.example.com/x')
-     * @return string The issuer without its user information (for example 'https://auth.example.com/x')
+     * @return string The issuer to show (for example 'https://[redacted]@auth.example.com/x')
      */
-    private static function withoutUserInfo(#[SensitiveParameter] string $issuer): string
+    private static function redactedIssuer(#[SensitiveParameter] string $issuer): string
     {
-        return preg_replace('#^([a-z][a-z0-9+.\-]*://)?[^/?\#]*@#i', '$1', $issuer) ?? '[redacted]';
+        $issuer = trim($issuer, self::WHITESPACE);
+        $at = strrpos($issuer, '@');
+
+        if (false === $at) {
+            return $issuer;
+        }
+
+        $scheme = 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $issuer, $match) ? $match[0] : '';
+
+        return $scheme . '[redacted]@' . substr($issuer, $at + 1);
     }
 
     /**
@@ -266,7 +284,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
      */
     private function requireField(string $value, string $reason): string
     {
-        $trimmed = trim($value);
+        $trimmed = trim($value, self::WHITESPACE);
 
         if ('' === $trimmed) {
             throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => $reason]);

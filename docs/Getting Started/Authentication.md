@@ -30,7 +30,7 @@ For simpler setups or self-hosted OpenFGA instances that support API tokens:
 
 Pass the key alone: the SDK sends `Authorization: Bearer your_api_token`. A key that already starts with `Bearer ` is not prefixed twice. Any other value, including one written with another scheme such as `Basic …`, is sent as the bearer credential. An `AccessToken` follows the same rule.
 
-A blank key, a key that is only the scheme, or one containing control characters fails every call before anything is sent. Watch for `new TokenAuthentication($_ENV['FGA_API_TOKEN'] ?? '')`: when the variable is missing, it used to send a request with an empty header, and now every call fails.
+Surrounding whitespace, and whitespace between the scheme and the key, is stripped. A blank key, a key that is only the scheme, or a control character inside the key fails every call before anything is sent. Watch for `new TokenAuthentication($_ENV['FGA_API_TOKEN'] ?? '')`: when the variable is missing, it used to send a request with an empty header, and now every call fails.
 
 **Environment variables:**
 
@@ -41,7 +41,7 @@ FGA_API_TOKEN=your_api_token
 
 ## When authentication fails
 
-A call that cannot be authenticated returns a `Failure` holding an `AuthenticationException` and sends nothing to the OpenFGA API, so no HTTP request or response event fires for it. That covers a blank pre-shared key, an expired token, a missing client ID, secret, audience, or issuer, an issuer that is not an `http` or `https` URL, contains whitespace or control characters, or carries a username or password, and a token request that fails or is rejected by the issuer:
+A call that cannot be authenticated returns a `Failure` holding an `AuthenticationException` and sends nothing to the OpenFGA API, so no HTTP request or response event fires for it. That covers a blank pre-shared key, an expired token, a missing client ID, secret, audience, or issuer, an issuer that is not an `http` or `https` URL, has whitespace or a control character inside it (surrounding whitespace is trimmed), or carries a username or password, and a token request that fails or is rejected by the issuer:
 
 ```php
 use OpenFGA\Exceptions\AuthenticationException;
