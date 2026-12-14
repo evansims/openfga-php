@@ -4,7 +4,7 @@ This guide shows you how to configure the SDK for various authentication methods
 
 ### Client Credentials (OIDC)
 
-This is the recommended authentication method when using the SDK with [Auth0 FGA](https://auth0.com/fine-grained-authorization). This configuration, the SDK handles OAuth token management automatically.
+This is the recommended authentication method when using the SDK with [Auth0 FGA](https://auth0.com/fine-grained-authorization). With this configuration, the SDK handles OAuth token management automatically.
 
 [Snippet](../../examples/snippets/authentication-client-credentials.php#intro)
 
@@ -14,15 +14,21 @@ This is the recommended authentication method when using the SDK with [Auth0 FGA
 FGA_API_URL=https://api.us1.fga.dev
 FGA_CLIENT_ID=your_client_id
 FGA_CLIENT_SECRET=your_client_secret
-FGA_ISSUER=https://your-tenant.us.auth0.com/oauth/token
+FGA_ISSUER=your-tenant.us.auth0.com
 FGA_AUDIENCE=https://api.us1.fga.dev/
 ```
+
+A bare host gets `https://` and `/oauth/token`, so this issuer becomes `https://your-tenant.us.auth0.com/oauth/token`; a full token URL is used exactly as given.
+
+The SDK fetches a token on the first call, reuses it, and fetches a new one 10 seconds before it expires (halfway through its life, for a token that lives less than 20 seconds). The token is cached on the `ClientCredentialAuthentication` object, so building a new client and strategy for every request fetches a new token for every request. Create them once and share them across requests.
 
 ### Pre-Shared Keys (API Tokens)
 
 For simpler setups or self-hosted OpenFGA instances that support API tokens:
 
 [Snippet](../../examples/snippets/authentication-pre-shared-key.php#intro)
+
+Pass the key alone: the SDK adds `Bearer ` and sends `Authorization: Bearer your_api_token`. A key that already starts with `Bearer ` is sent unchanged.
 
 **Environment variables:**
 
@@ -31,13 +37,30 @@ FGA_API_URL=https://your-openfga-server.com
 FGA_API_TOKEN=your_api_token
 ```
 
+## When authentication fails
+
+A call that cannot be authenticated returns a `Failure` holding an `AuthenticationException` and sends nothing to the OpenFGA API. That covers a blank pre-shared key, an expired token, a missing client ID, secret, audience, or issuer, an issuer that is not a valid URL, and a token request that fails or is rejected by the issuer:
+
+```php
+use OpenFGA\Exceptions\AuthenticationException;
+
+$client->listStores()
+    ->failure(function (Throwable $error): void {
+        if ($error instanceof AuthenticationException) {
+            error_log("OpenFGA authentication failed: {$error->kind()->name}");
+        }
+    });
+```
+
+Helpers such as `write()` and `objects()` throw the `AuthenticationException` instead. `allowed()` returns `false`, as it does for any error.
+
 ## Troubleshooting
 
 ### Authentication failed
 
 - Verify your environment variables are set correctly
 - Check that your client ID and secret are valid
-- Ensure the issuer URL includes the full path (for example `/oauth/token`)
+- Check the issuer: a bare host such as `your-tenant.us.auth0.com` or an `http`/`https` URL, with no username or password in it. If your provider's token endpoint is not at `/oauth/token`, set the issuer to the full token URL
 
 ### Token expired errors
 

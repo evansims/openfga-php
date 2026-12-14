@@ -84,7 +84,7 @@ $result = writes(
 
 ### Partial success handling
 
-In non-transactional mode (which the `writes` helper defaults to) the SDK will continue processing even when some operations fail:
+In non-transactional mode (which the `writes` helper always uses) the SDK will continue processing even when some operations fail. You get the response as long as the server confirmed at least one chunk. When no chunk was confirmed, `writes()` throws and `writeTuples` returns a `Failure`. An authentication failure part-way through is also a failure, even though earlier chunks may already have been written:
 
 ```php
 use function OpenFGA\{tuple, tuples, writes};

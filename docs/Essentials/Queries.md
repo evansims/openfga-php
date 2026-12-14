@@ -55,7 +55,7 @@ Use the `objects` helper to retrieve a list of objects a user can access.
 
 [Snippet](../../examples/snippets/queries-list-objects.php#helper)
 
-> The `objects` helper wraps the Client `streamedListObjects` method and is intended for situations where graceful degradation is preferred over exception handling. It will silently ignore errors.
+> The `objects` helper wraps the Client `streamedListObjects` method and collects the results into an array. It throws when the request fails or the stream breaks part-way, so an empty array always means the user can access nothing.
 
 <details>
 <summary>Use the Client <code>streamedListObjects</code> or <code>listObjects</code> methods directly if you need more control over the operation…</summary>
@@ -70,7 +70,7 @@ Use the `users` helper to retrieve a list of users who have a specific permissio
 
 [Snippet](../../examples/snippets/queries-list-users.php#helper)
 
-> The `users` helper wraps the Client `listUsers` method and is intended for situations where graceful degradation is preferred over exception handling. It will silently ignore errors.
+> The `users` helper wraps the Client `listUsers` method and returns the matching user identifiers as an array. It throws when the request fails instead of returning an empty array.
 
 <details>
 <summary>Use the Client <code>listUsers</code> method directly if you need more control over the operation…</summary>

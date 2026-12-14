@@ -2,12 +2,35 @@
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-14
+
+### Security
+
+- Failed tuple writes were reported as success. A write the server rejected, or that never reached it, came back as a `Success`, so `write()`, `grant()`, and their siblings returned normally while nothing was stored.
+- Client credentials authentication never fetched a token, so every request went out without an `Authorization` header.
+- A `TokenAuthentication` holding an expired `AccessToken` sent no `Authorization` header instead of failing.
+- `changes()` never returned on a store with any history: it kept asking the server for more pages.
+- A streamed list of objects that failed part-way looked complete. `streamedListObjects()` and `objects()` ignored the error the server sent mid-stream and returned the objects received so far.
+- The `Authorization` header appeared in the `HttpRequestSentEvent` payload. `getPayload()` now shows `[redacted]` for the `Authorization`, `Proxy-Authorization`, and `Cookie` headers, `var_dump()` and `print_r()` of `TokenAuthentication`, `ClientCredentialAuthentication`, and `AccessToken` hide their secrets, and secrets passed to their constructors are left out of stack traces. The request itself still carries the header: `HttpRequestSentEvent::getRequest()`, `getLastRequest()`, a `Client` dumped after it has sent a request, and exceptions that carry the request all still hold it.
+
 ### Changed
 
 - Tested on PHP 8.3, 8.4, 8.5, and 8.6, and against OpenFGA v1.23.1.
+- `writeTuples()` returns a `Failure` when the server confirmed no chunk of the write. A non-transactional write that confirmed at least one chunk is still a `Success` that lists the failed chunks, unless authentication failed part-way: that is a `Failure` even though earlier chunks may have been written.
+- `write()`, `delete()`, `grant()`, and `revoke()` throw when any chunk fails. `writes()` throws when every chunk fails.
+- Writing a tuple that already exists, or deleting one that does not, is an error, as the server has always said. The server's explanation (for example `cannot write a tuple which already exists`) is in the exception's `context()['%error%']`; `getMessage()` is the generic status line.
+- `objects()` and `users()` throw when the request fails instead of returning `[]`. `objects()` also throws when the stream breaks part-way.
+- A call that cannot be authenticated returns a `Failure` holding an `AuthenticationException` and sends nothing to the OpenFGA API. A token request that cannot be built or sent, or that the issuer rejects, fails with the new `AuthenticationError::TokenRequestFailed` case. The `auth_failure` telemetry event's `error` attribute is now the failure kind (`token_request_failed`, `token_invalid`, or `token_expired`), not the exception message.
+- `TokenAuthentication` sends the token as `Bearer <token>`. Pass the key alone; a token that already starts with `Bearer ` is sent unchanged.
+- The client credentials issuer is turned into a token URL: a bare host gets `https://`, an issuer with no path (or just `/`) gets `/oauth/token`, and any other URL is used exactly as given. See the [Authentication guide](docs/Getting%20Started/Authentication.md).
+- Fetched access tokens are no longer decoded or inspected. The OpenFGA server verifies them.
+- Client credentials tokens are refreshed 10 seconds before they expire.
 
 ### Fixed
 
+- Pre-shared key authentication works as documented.
+- The client credentials token request is form-encoded, as OAuth 2.0 issuers expect.
+- `StoreService::listAllStores()` no longer fails when the server returns an empty continuation token.
 - A translation file that cannot be loaded no longer crashes message lookups. The SDK skips the file and falls back to the default language, then to the message key.
 - Release archives now include the translation files. Installed copies previously showed message keys instead of messages.
 
