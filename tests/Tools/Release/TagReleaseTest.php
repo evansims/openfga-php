@@ -34,6 +34,7 @@ describe('TagRelease', function (): void {
         $this->taggedSha = 'bbbbbbb2' . str_repeat('0', 32);
         $this->tagObject = 'ccccccc3' . str_repeat('0', 32);
         $this->repository = 'evansims/openfga-php';
+        $this->draftUrl = 'https://github.com/evansims/openfga-php/releases/tag/untagged-abc123';
 
         $this->client = static fn (string $version): string => "<?php\n\nfinal class Client\n{\n    public const string VERSION = '{$version}';\n}\n";
         $this->changelog = static fn (string $section): string => "# Changelog\n\n## [Unreleased]\n\n{$section}## [1.6.0] - 2025-07-07\n\n- B\n";
@@ -53,7 +54,8 @@ describe('TagRelease', function (): void {
             'gh api' => [[0, ($this->checkRun)('PHP 8.3', 'completed', 'success') . ($this->checkRun)('Rector', 'completed', 'success')]],
             'git log' => [[0, "abc1234 chore: release 1.6.1\n"]],
             'git rev-parse --verify' => [[1, '']],
-            $this->releases => [[0, ''], [0, ($this->listed)('v1.6.1', true)]],
+            $this->releases => [[0, '']],
+            'gh release create' => [[0, "{$this->draftUrl}\n"]],
             'gh workflow run' => [[0, "https://github.com/evansims/openfga-php/actions/runs/123\n"]],
             'gh run download' => [[0, '', fn (): int => (int) file_put_contents($this->scratch . '/sbom.cyclonedx.json', '{}')]],
         ];
@@ -121,7 +123,6 @@ describe('TagRelease', function (): void {
             ['git', 'push', 'origin', 'refs/tags/v1.6.1'],
             $this->listing,
             ['gh', 'release', 'create', 'v1.6.1', '--repo', $repository, '--draft', '--verify-tag', '--title', 'v1.6.1', '--notes', '- A'],
-            $this->listing,
             ['gh', 'workflow', 'run', 'security-sbom.yml', '--repo', $repository, '--ref', 'v1.6.1'],
             ['gh', 'run', 'watch', '123', '--repo', $repository, '--exit-status'],
             ['gh', 'run', 'download', '123', '--repo', $repository, '--name', 'sbom', '--dir', $this->scratch],
@@ -131,12 +132,12 @@ describe('TagRelease', function (): void {
         expect(is_file($this->scratch . '/openfga-php-sbom.cyclonedx.json'))->toBeTrue();
         expect($this->console->questions)->toBe(['Tag abc1234 chore: release 1.6.1 as v1.6.1?']);
         expect($this->console->lines)->toContain('Pushed v1.6.1 to origin at abc1234.');
-        expect($this->console->lines)->toContain('Draft release ready: https://example.test/draft');
+        expect($this->console->lines)->toContain('Draft release ready: ' . $this->draftUrl);
     });
 
     it('marks a pre-release as one', function (): void {
         ($this->commitCarries)($this->sha, '1.7.0-rc.1', "## [1.7.0-rc.1] - 2026-12-15\n\n- A\n\n");
-        $this->script[$this->releases] = [[0, ''], [0, ($this->listed)('v1.7.0-rc.1', true)]];
+        $this->script[$this->releases] = [[0, '']];
 
         expect(($this->tag)('1.7.0-rc.1'))->toBe(0);
 
@@ -332,12 +333,28 @@ describe('TagRelease', function (): void {
 
     it('ignores the releases of other versions', function (): void {
         $others = ($this->listed)('v1.6.10', true, 'https://example.test/ten') . ($this->listed)('v1.6.0', false, 'https://example.test/six');
-        $this->script[$this->releases] = [[0, $others], [0, $others . ($this->listed)('v1.6.1', true)]];
+        $this->script[$this->releases] = [[0, $others]];
 
         expect(($this->tag)())->toBe(0);
         expect(($this->commandsStartingWith)('gh', 'release', 'create'))->toHaveCount(1);
         expect($this->runner->ran(['gh', 'release', 'upload']))->toBeTrue();
-        expect($this->console->lines)->toContain('Draft release ready: https://example.test/draft');
+        expect($this->console->lines)->toContain('Draft release ready: ' . $this->draftUrl);
+    });
+
+    it('links the releases page when gh release create prints no release URL', function (): void {
+        $this->script['gh release create'] = [[0, '']];
+
+        expect(($this->tag)())->toBe(0);
+        expect($this->console->lines)->toContain('Draft release ready: https://github.com/evansims/openfga-php/releases');
+    });
+
+    it('takes the URL of this repository from the gh release create output', function (): void {
+        $notice = "A new release of gh is available: https://github.com/cli/cli/releases/tag/v2.108.0\n";
+        $this->script['gh release create'] = [[0, $notice . $this->draftUrl . "\n"]];
+
+        expect(($this->tag)())->toBe(0);
+        expect($this->console->lines)->toContain('Draft release ready: ' . $this->draftUrl);
+        expect(($this->said)('cli/cli'))->toBeFalse();
     });
 
     it('stops on an SBOM asset that is not fully uploaded', function (): void {

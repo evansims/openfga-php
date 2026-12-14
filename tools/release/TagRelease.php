@@ -15,6 +15,7 @@ use function is_string;
 use function json_decode;
 use function mkdir;
 use function preg_match;
+use function preg_quote;
 use function rename;
 use function trim;
 
@@ -185,6 +186,26 @@ final class TagRelease
         }
 
         return $checkRuns;
+    }
+
+    /**
+     * Find the URL of the release gh release create made, from that command's output.
+     *
+     * Only a release URL of this repository counts, so a notice about a new
+     * gh version never stands in for the draft.
+     *
+     * @param  string $output The gh release create output
+     * @return string The release URL, or the repository's releases page when the output names none
+     */
+    private static function createdUrl(string $output): string
+    {
+        $releases = 'https://github.com/' . self::REPOSITORY . '/releases';
+
+        if (1 === preg_match('#' . preg_quote($releases . '/', '#') . '\S+#', $output, $matches)) {
+            return $matches[0];
+        }
+
+        return $releases;
     }
 
     /**
@@ -383,8 +404,10 @@ final class TagRelease
     /**
      * Find the GitHub release for the tag, creating it as a draft when there is none.
      *
-     * Two or more releases for the tag stop the run, because this tool never
-     * deletes a release and cannot tell which one a person meant to keep.
+     * A draft created here is taken from gh release create's own output, with
+     * no assets yet, because a second listing may not show it so soon. Two or
+     * more releases for the tag stop the run, because this tool never deletes
+     * a release and cannot tell which one a person meant to keep.
      *
      * @param  string                                                              $version The version being released
      * @param  string                                                              $notes   The release body
@@ -403,7 +426,13 @@ final class TagRelease
                 $create[] = '--prerelease';
             }
 
-            $releases = null === $this->attempt($create, $version) ? null : $this->releases($version);
+            $created = $this->attempt($create, $version);
+
+            if (null === $created) {
+                return null;
+            }
+
+            return ['draft' => true, 'url' => self::createdUrl($created->output), 'assets' => []];
         }
 
         if (null === $releases) {
@@ -420,10 +449,8 @@ final class TagRelease
             $urls[] = $release['url'];
         }
 
-        $this->console->line([] === $urls
-            ? "GitHub lists no release {$tag} after creating it; " . self::rerun($version) . '.'
-            : 'GitHub holds ' . count($urls) . " releases for {$tag}: " . implode(', ', $urls)
-                . '; remove the extra drafts on GitHub by hand, then ' . self::rerun($version) . '.');
+        $this->console->line('GitHub holds ' . count($urls) . " releases for {$tag}: " . implode(', ', $urls)
+            . '; remove the extra drafts on GitHub by hand, then ' . self::rerun($version) . '.');
 
         return null;
     }
