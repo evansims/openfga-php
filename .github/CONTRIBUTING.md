@@ -84,4 +84,12 @@ Once that pull request is merged, tag the release. This tags `origin/main`, draf
 composer release:tag X.Y.Z
 ```
 
+The command shows the commit and asks before it pushes the tag. Where no terminal can answer, add `-- --yes`:
+
+```bash
+composer release:tag X.Y.Z -- --yes
+```
+
+Composer passes the flag on only after `--`. The command still asks when `main` holds unreleased changelog entries, because the tag would include them.
+
 Publishing the draft is manual: review it on GitHub and publish it there. Publishing is permanent.
