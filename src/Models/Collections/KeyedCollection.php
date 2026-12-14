@@ -13,7 +13,6 @@ use OpenFGA\Translation\Translator;
 use Override;
 use ReflectionClass;
 use ReflectionException;
-use ReturnTypeWillChange;
 
 use function count;
 use function is_string;
@@ -164,7 +163,6 @@ abstract class KeyedCollection implements KeyedCollectionInterface
      * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
-    #[ReturnTypeWillChange]
     public function current(): ModelInterface
     {
         $key = $this->key();

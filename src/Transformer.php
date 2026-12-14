@@ -358,7 +358,7 @@ final class Transformer implements TransformerInterface
         }
 
         // Handle tuple-to-userset pattern: "relation from another_relation"
-        if (1 === preg_match('/^(\w+)\s+from\s+(\w+)$/', $term, $m) && isset($m[1], $m[2])) { /* @phpstan-ignore-line isset.offset */
+        if (1 === preg_match('/^(\w+)\s+from\s+(\w+)$/', $term, $m)) {
             return [
                 'userset' => [
                     'tupleToUserset' => [
@@ -377,11 +377,11 @@ final class Transformer implements TransformerInterface
         }
 
         // Handle direct type assignments: [user] or [user, organization#member]
-        if (1 === preg_match('/^\[(.+)\]$/', $term, $m) && isset($m[1])) { /** @phpstan-ignore-line isset.offset */
+        if (1 === preg_match('/^\[(.+)\]$/', $term, $m)) {
             $types = array_map('trim', explode(',', $m[1]));
 
             foreach ($types as $type) {
-                if (1 === preg_match('/^(\w+)#(\w+)$/', $type, $tm) && isset($tm[1], $tm[2])) { /* @phpstan-ignore-line isset.offset */
+                if (1 === preg_match('/^(\w+)#(\w+)$/', $type, $tm)) {
                     // Userset type like "organization#member"
                     $directlyRelatedUserTypes[] = [
                         'type' => $tm[1],
@@ -404,7 +404,7 @@ final class Transformer implements TransformerInterface
         }
 
         // Handle computed userset with object: "object#relation"
-        if (1 === preg_match('/^(\w+)#(\w+)$/', $term, $m) && isset($m[1], $m[2])) { /* @phpstan-ignore-line isset.offset */
+        if (1 === preg_match('/^(\w+)#(\w+)$/', $term, $m)) {
             return [
                 'userset' => [
                     'computedUserset' => [
@@ -417,7 +417,7 @@ final class Transformer implements TransformerInterface
         }
 
         // Handle simple computed userset: just "relation"
-        if (1 === preg_match('/^(\w+)$/', $term, $m) && isset($m[1])) { /* @phpstan-ignore-line isset.offset */
+        if (1 === preg_match('/^(\w+)$/', $term, $m)) {
             return [
                 'userset' => [
                     'computedUserset' => [
