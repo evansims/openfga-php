@@ -31,6 +31,8 @@ enum Messages: string
 
     case AUTH_ERROR_TOKEN_INVALID = 'exception.auth.token_invalid';
 
+    case AUTH_ERROR_TOKEN_REQUEST_FAILED = 'exception.auth.token_request_failed';
+
     case AUTH_EXPIRES_IN_MUST_BE_INTEGER = 'auth.expires_in_must_be_integer';
 
     // Authentication messages
@@ -42,6 +44,8 @@ enum Messages: string
     case AUTH_USER_MESSAGE_TOKEN_EXPIRED = 'auth.user_message.token_expired';
 
     case AUTH_USER_MESSAGE_TOKEN_INVALID = 'auth.user_message.token_invalid';
+
+    case AUTH_USER_MESSAGE_TOKEN_REQUEST_FAILED = 'auth.user_message.token_request_failed';
 
     case BATCH_TUPLE_CHUNK_SIZE_EXCEEDED = 'validation.batch_tuple_chunk_size_exceeded';
 

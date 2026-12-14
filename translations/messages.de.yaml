@@ -26,6 +26,7 @@ auth:
   user_message:
     token_expired: "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an."
     token_invalid: "Ungültige Authentifizierungsdaten bereitgestellt."
+    token_request_failed: "Die Authentifizierung ist derzeit nicht verfügbar. Bitte versuchen Sie es erneut."
   jwt:
     invalid_format: "Ungültiges JWT-Token-Format"
     invalid_header: "Ungültiger JWT-Header"
@@ -117,6 +118,7 @@ exception:
   auth:
     token_expired: "Authentifizierungstoken ist abgelaufen"
     token_invalid: "Authentifizierungstoken ist ungültig"
+    token_request_failed: "Zugriffstoken konnte nicht abgerufen werden: %reason%"
   config:
     http_client_missing: "HTTP-Client ist nicht konfiguriert"
     http_request_factory_missing: "HTTP-Request-Factory ist nicht konfiguriert"

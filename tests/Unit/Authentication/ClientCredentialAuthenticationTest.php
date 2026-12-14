@@ -345,7 +345,7 @@ describe('ClientCredentialAuthentication', function (): void {
             $auth->handleAuthenticationResponse($response);
 
             $authHeader = $auth->getAuthorizationHeader();
-            expect($authHeader)->toBe('test_token_123');
+            expect($authHeader)->toBe('Bearer test_token_123');
         });
 
         test('getAuthorizationHeader returns null when token is expired', function (): void {
@@ -385,7 +385,7 @@ describe('ClientCredentialAuthentication', function (): void {
             $auth->handleAuthenticationResponse($response);
 
             expect($auth->getToken())->not->toBeNull();
-            expect($auth->getAuthorizationHeader())->toBe('test_token');
+            expect($auth->getAuthorizationHeader())->toBe('Bearer test_token');
 
             // Clear token
             $auth->clearToken();

@@ -11,6 +11,10 @@ describe('Messages', function (): void {
         expect(Messages::AUTH_ACCESS_TOKEN_MUST_BE_STRING->value)->toBe('auth.access_token_must_be_string');
         expect(Messages::AUTH_ERROR_TOKEN_EXPIRED->value)->toBe('exception.auth.token_expired');
         expect(Messages::AUTH_ERROR_TOKEN_INVALID->value)->toBe('exception.auth.token_invalid');
+        expect(Messages::AUTH_ERROR_TOKEN_REQUEST_FAILED->value)->toBe('exception.auth.token_request_failed');
+        expect(Messages::AUTH_USER_MESSAGE_TOKEN_EXPIRED->value)->toBe('auth.user_message.token_expired');
+        expect(Messages::AUTH_USER_MESSAGE_TOKEN_INVALID->value)->toBe('auth.user_message.token_invalid');
+        expect(Messages::AUTH_USER_MESSAGE_TOKEN_REQUEST_FAILED->value)->toBe('auth.user_message.token_request_failed');
         expect(Messages::AUTH_EXPIRES_IN_MUST_BE_INTEGER->value)->toBe('auth.expires_in_must_be_integer');
         expect(Messages::AUTH_INVALID_RESPONSE_FORMAT->value)->toBe('auth.invalid_response_format');
         expect(Messages::AUTH_MISSING_REQUIRED_FIELDS->value)->toBe('auth.missing_required_fields');

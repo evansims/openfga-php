@@ -26,6 +26,7 @@ auth:
   user_message:
     token_expired: "Votre session a expiré. Veuillez vous reconnecter."
     token_invalid: "Identifiants d'authentification invalides fournis."
+    token_request_failed: "L'authentification est indisponible pour le moment. Veuillez réessayer."
   jwt:
     invalid_format: "Format de jeton JWT invalide"
     invalid_header: "En-tête JWT invalide"
@@ -117,6 +118,7 @@ exception:
   auth:
     token_expired: "Le jeton d'authentification a expiré"
     token_invalid: "Le jeton d'authentification est invalide"
+    token_request_failed: "Impossible d'obtenir un jeton d'accès : %reason%"
   config:
     http_client_missing: "Le client HTTP n'est pas configuré"
     http_request_factory_missing: "La fabrique de requêtes HTTP n'est pas configurée"

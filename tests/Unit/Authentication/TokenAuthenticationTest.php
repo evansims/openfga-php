@@ -44,22 +44,18 @@ describe('TokenAuthentication', function (): void {
         expect($request)->toBeNull();
     });
 
-    test('getAuthorizationHeader returns string token directly', function (): void {
-        $tokenValue = 'my_api_token_123';
-        $auth = new TokenAuthentication($tokenValue);
-
-        $header = $auth->getAuthorizationHeader();
-
-        expect($header)->toBe($tokenValue);
+    test('adds the Bearer scheme to a bare token', function (): void {
+        expect((new TokenAuthentication('key1'))->getAuthorizationHeader())->toBe('Bearer key1');
     });
 
-    test('getAuthorizationHeader returns AccessToken string when not expired', function (): void {
-        $accessToken = new AccessToken('access_token_789', time() + 3600); // Not expired
-        $auth = new TokenAuthentication($accessToken);
+    test('leaves a token that already has the scheme alone', function (string $token): void {
+        expect((new TokenAuthentication($token))->getAuthorizationHeader())->toBe($token);
+    })->with(['Bearer key1', 'bearer key1', 'BEARER key1']);
 
-        $header = $auth->getAuthorizationHeader();
+    test('adds the Bearer scheme to an unexpired AccessToken', function (): void {
+        $auth = new TokenAuthentication(new AccessToken('abc', time() + 60));
 
-        expect($header)->toBe('access_token_789');
+        expect($auth->getAuthorizationHeader())->toBe('Bearer abc');
     });
 
     test('getAuthorizationHeader returns null for expired AccessToken', function (): void {
@@ -122,30 +118,26 @@ describe('TokenAuthentication', function (): void {
 
         // Should behave consistently across multiple calls
         expect($auth->getToken())->toBe($token);
-        expect($auth->getAuthorizationHeader())->toBe($token);
+        expect($auth->getAuthorizationHeader())->toBe('Bearer ' . $token);
         expect($auth->requiresAuthentication())->toBeTrue();
         expect($auth->getAuthenticationRequest(test()->createMock(StreamFactoryInterface::class)))->toBeNull();
 
         // Second set of calls should be identical
         expect($auth->getToken())->toBe($token);
-        expect($auth->getAuthorizationHeader())->toBe($token);
+        expect($auth->getAuthorizationHeader())->toBe('Bearer ' . $token);
         expect($auth->requiresAuthentication())->toBeTrue();
     });
 
-    test('handles empty string token', function (): void {
-        $auth = new TokenAuthentication('');
-
-        expect($auth->getToken())->toBe('');
-        expect($auth->getAuthorizationHeader())->toBe('');
-        expect($auth->requiresAuthentication())->toBeTrue();
-    });
+    test('returns no header for a blank token', function (string $token): void {
+        expect((new TokenAuthentication($token))->getAuthorizationHeader())->toBeNull();
+    })->with(['', '   ']);
 
     test('handles long string token', function (): void {
         $longToken = str_repeat('a', 1000);
         $auth = new TokenAuthentication($longToken);
 
         expect($auth->getToken())->toBe($longToken);
-        expect($auth->getAuthorizationHeader())->toBe($longToken);
+        expect($auth->getAuthorizationHeader())->toBe('Bearer ' . $longToken);
     });
 
     test('handles special characters in string token', function (): void {
@@ -153,7 +145,7 @@ describe('TokenAuthentication', function (): void {
         $auth = new TokenAuthentication($specialToken);
 
         expect($auth->getToken())->toBe($specialToken);
-        expect($auth->getAuthorizationHeader())->toBe($specialToken);
+        expect($auth->getAuthorizationHeader())->toBe('Bearer ' . $specialToken);
     });
 
     test('AccessToken with scope handling', function (): void {
@@ -162,7 +154,7 @@ describe('TokenAuthentication', function (): void {
 
         expect($auth->getToken())->toBe($accessToken);
         expect($auth->getToken()->getScope())->toBe('read write admin');
-        expect($auth->getAuthorizationHeader())->toBe('scoped_token');
+        expect($auth->getAuthorizationHeader())->toBe('Bearer scoped_token');
     });
 
     test('AccessToken without scope handling', function (): void {
@@ -171,7 +163,7 @@ describe('TokenAuthentication', function (): void {
 
         expect($auth->getToken())->toBe($accessToken);
         expect($auth->getToken()->getScope())->toBeNull();
-        expect($auth->getAuthorizationHeader())->toBe('unscoped_token');
+        expect($auth->getAuthorizationHeader())->toBe('Bearer unscoped_token');
     });
 
     test('AccessToken expiration boundary testing', function (): void {
@@ -180,7 +172,7 @@ describe('TokenAuthentication', function (): void {
         // Token expiring in 1 second (should still be valid)
         $almostExpired = new AccessToken('almost_expired', $currentTime + 1);
         $authAlmost = new TokenAuthentication($almostExpired);
-        expect($authAlmost->getAuthorizationHeader())->toBe('almost_expired');
+        expect($authAlmost->getAuthorizationHeader())->toBe('Bearer almost_expired');
 
         // Token that expired 1 second ago
         $justExpired = new AccessToken('just_expired', $currentTime - 1);

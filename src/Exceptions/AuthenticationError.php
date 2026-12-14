@@ -47,6 +47,14 @@ enum AuthenticationError: string
     case TokenInvalid = 'token_invalid';
 
     /**
+     * An access token could not be obtained from the authorization server.
+     *
+     * Occurs when the token request cannot be sent, the transport fails,
+     * or the issuer answers with a status outside the 2xx range.
+     */
+    case TokenRequestFailed = 'token_request_failed';
+
+    /**
      * Create a new AuthenticationException for this error type.
      *
      * Factory method that creates an AuthenticationException instance with the
@@ -97,6 +105,11 @@ enum AuthenticationError: string
         return match ($this) {
             self::TokenExpired => Translator::trans(Messages::AUTH_USER_MESSAGE_TOKEN_EXPIRED, [], $language),
             self::TokenInvalid => Translator::trans(Messages::AUTH_USER_MESSAGE_TOKEN_INVALID, [], $language),
+            self::TokenRequestFailed => Translator::trans(
+                Messages::AUTH_USER_MESSAGE_TOKEN_REQUEST_FAILED,
+                [],
+                $language,
+            ),
         };
     }
 
@@ -111,7 +124,7 @@ enum AuthenticationError: string
     {
         return match ($this) {
             self::TokenExpired => true,
-            self::TokenInvalid => false,
+            self::TokenInvalid, self::TokenRequestFailed => false,
         };
     }
 }

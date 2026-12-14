@@ -106,8 +106,10 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     #[Override]
     public function getAuthorizationHeader(): ?string
     {
-        if ($this->token instanceof AccessTokenInterface && ! $this->token->isExpired()) {
-            return (string) $this->token;
+        $token = $this->token;
+
+        if ($token instanceof AccessTokenInterface && ! $token->isExpired()) {
+            return 'Bearer ' . $token->getToken();
         }
 
         return null;

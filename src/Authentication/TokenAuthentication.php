@@ -9,13 +9,16 @@ use Override;
 use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
 
 use function is_string;
+use function stripos;
+use function trim;
 
 /**
  * Token-based authentication strategy for OpenFGA client.
  *
  * This authentication strategy uses a pre-shared token (such as a Bearer token
  * or API key) for authentication with the OpenFGA API. The token is provided
- * during construction and used as-is for all requests.
+ * during construction and sent with the Bearer scheme on every request; a
+ * string that already starts with "Bearer " is sent unchanged.
  *
  * This strategy is suitable for scenarios where you have a long-lived token
  * or when implementing custom token refresh logic externally. The strategy
@@ -56,14 +59,22 @@ final readonly class TokenAuthentication implements AuthenticationInterface
     public function getAuthorizationHeader(): ?string
     {
         if (is_string($this->token)) {
-            return $this->token;
+            if ('' === trim($this->token)) {
+                return null;
+            }
+
+            if (0 === stripos($this->token, 'Bearer ')) {
+                return $this->token;
+            }
+
+            return 'Bearer ' . $this->token;
         }
 
         if ($this->token->isExpired()) {
             return null;
         }
 
-        return (string) $this->token;
+        return 'Bearer ' . $this->token->getToken();
     }
 
     /**

@@ -26,6 +26,7 @@ auth:
   user_message:
     token_expired: "Su sesión ha expirado. Por favor, inicie sesión nuevamente."
     token_invalid: "Credenciales de autenticación inválidas proporcionadas."
+    token_request_failed: "La autenticación no está disponible en este momento. Por favor, inténtelo de nuevo."
   jwt:
     invalid_format: "Formato de token JWT inválido"
     invalid_header: "Encabezado JWT inválido"
@@ -114,6 +115,7 @@ exception:
   auth:
     token_expired: "El token de autenticación ha expirado"
     token_invalid: "El token de autenticación es inválido"
+    token_request_failed: "No se pudo obtener un token de acceso: %reason%"
   config:
     http_client_missing: "El cliente HTTP no está configurado"
     http_request_factory_missing: "La fábrica de solicitudes HTTP no está configurada"

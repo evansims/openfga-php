@@ -26,6 +26,7 @@ auth:
   user_message:
     token_expired: 'Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.'
     token_invalid: 'Geçersiz kimlik doğrulama bilgileri sağlandı.'
+    token_request_failed: 'Kimlik doğrulama şu anda kullanılamıyor. Lütfen tekrar deneyin.'
   jwt:
     invalid_format: 'Geçersiz JWT token formatı'
     invalid_header: 'Geçersiz JWT başlığı'
@@ -117,6 +118,7 @@ exception:
   auth:
     token_expired: 'Kimlik doğrulama tokeni süresi doldu'
     token_invalid: 'Kimlik doğrulama tokeni geçersiz'
+    token_request_failed: 'Erişim tokeni alınamadı: %reason%'
   config:
     http_client_missing: 'HTTP istemci yapılandırılmamış'
     http_request_factory_missing: 'HTTP istek fabrikası yapılandırılmamış'

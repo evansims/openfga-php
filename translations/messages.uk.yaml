@@ -26,6 +26,7 @@ auth:
   user_message:
     token_expired: 'Ваша сесія закінчилася. Будь ласка, увійдіть знову.'
     token_invalid: 'Надано недійсні облікові дані автентифікації.'
+    token_request_failed: 'Автентифікація зараз недоступна. Будь ласка, спробуйте ще раз.'
   jwt:
     invalid_format: 'Недійсний формат JWT токена'
     invalid_header: 'Недійсний заголовок JWT'
@@ -117,6 +118,7 @@ exception:
   auth:
     token_expired: 'Токен автентифікації закінчився'
     token_invalid: 'Токен автентифікації недійсний'
+    token_request_failed: 'Не вдалося отримати токен доступу: %reason%'
   config:
     http_client_missing: 'HTTP клієнт не налаштований'
     http_request_factory_missing: 'Фабрика HTTP запитів не налаштована'

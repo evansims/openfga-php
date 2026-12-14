@@ -4,12 +4,21 @@ declare(strict_types=1);
 
 namespace OpenFGA\Services;
 
-use OpenFGA\Authentication\{AuthenticationInterface, ClientCredentialAuthentication};
-use OpenFGA\Exceptions\{NetworkError, NetworkException};
+use InvalidArgumentException;
+use OpenFGA\Authentication\{
+    AccessTokenInterface,
+    AuthenticationInterface,
+    ClientCredentialAuthentication,
+    TokenAuthentication,
+};
+use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException};
 use OpenFGA\Network\RequestContext;
 use Override;
 use Psr\Http\Message\{ResponseInterface as HttpResponseInterface, StreamFactoryInterface};
+use ReflectionException;
 use Throwable;
+
+use function sprintf;
 
 /**
  * Service implementation for managing authentication in OpenFGA operations.
@@ -54,80 +63,54 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
         }
 
         $authentication = $this->authentication;
-
-        // Try to get cached header first
         $header = $authentication->getAuthorizationHeader();
 
         if (null !== $header) {
             return $header;
         }
 
-        // Build authentication request
+        if (! $authentication->requiresAuthentication()) {
+            return null;
+        }
+
         $authRequest = $authentication->getAuthenticationRequest($streamFactory);
 
         if (! $authRequest instanceof RequestContext) {
-            return null;
+            throw $this->missingCredential($authentication);
         }
 
-        // If no request sender provided, we can't proceed with authentication
         if (null === $requestSender) {
-            return null;
+            throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => 'no request sender is available'], );
         }
 
-        // Record authentication attempt start
         $startTime = microtime(true);
 
         try {
-            // Send authentication request directly (without double telemetry)
-            $response = $requestSender($authRequest);
-
-            // Ensure we have a valid response
-            if (! $response instanceof HttpResponseInterface) {
-                throw new NetworkException(NetworkError::Request, null, null, ['message' => 'Invalid response type received from request sender'], );
-            }
-
-            // Handle authentication response for OAuth2 flows
-            if ($authentication instanceof ClientCredentialAuthentication) {
-                $authentication->handleAuthenticationResponse($response);
-
-                // Record successful authentication
-                $duration = microtime(true) - $startTime;
-                $this->telemetryService?->recordAuthenticationEvent(
-                    'token_request',
-                    true,
-                    $duration,
-                    ['strategy' => 'client_credentials'],
-                );
-
-                return $authentication->getAuthorizationHeader();
-            }
-
-            // Record successful authentication for other strategies
-            $duration = microtime(true) - $startTime;
-            $this->telemetryService?->recordAuthenticationEvent(
-                'auth_request',
-                true,
-                $duration,
-                ['strategy' => $authentication::class],
-            );
-
-            return $authentication->getAuthorizationHeader();
-        } catch (Throwable $throwable) {
-            // Record failed authentication
-            $duration = microtime(true) - $startTime;
+            $header = $this->requestAuthorizationHeader($authentication, $authRequest, $requestSender);
+        } catch (AuthenticationException $authenticationException) {
             $this->telemetryService?->recordAuthenticationEvent(
                 'auth_failure',
                 false,
-                $duration,
+                microtime(true) - $startTime,
                 [
                     'strategy' => $authentication::class,
-                    'error' => $throwable->getMessage(),
+                    'error' => $authenticationException::class,
                 ],
             );
 
-            // Silently fail authentication attempts - this maintains backward compatibility
-            return null;
+            throw $authenticationException;
         }
+
+        $isClientCredentials = $authentication instanceof ClientCredentialAuthentication;
+
+        $this->telemetryService?->recordAuthenticationEvent(
+            $isClientCredentials ? 'token_request' : 'auth_request',
+            true,
+            microtime(true) - $startTime,
+            ['strategy' => $isClientCredentials ? 'client_credentials' : $authentication::class],
+        );
+
+        return $header;
     }
 
     /**
@@ -139,15 +122,12 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
         $startTime = microtime(true);
 
         try {
-            // Send the authentication request using the provided callback
             $response = $requestSender($context);
 
-            // Record successful request
-            $duration = microtime(true) - $startTime;
             $this->telemetryService?->recordAuthenticationEvent(
                 'auth_http_request',
                 true,
-                $duration,
+                microtime(true) - $startTime,
                 [
                     'method' => $context->getMethod()->value,
                     'url' => $context->getUrl(),
@@ -156,20 +136,95 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
 
             return $response;
         } catch (Throwable $throwable) {
-            // Record failed request
-            $duration = microtime(true) - $startTime;
             $this->telemetryService?->recordAuthenticationEvent(
                 'auth_http_request',
                 false,
-                $duration,
+                microtime(true) - $startTime,
                 [
                     'method' => $context->getMethod()->value,
                     'url' => $context->getUrl(),
-                    'error' => $throwable->getMessage(),
+                    'error' => $throwable::class,
                 ],
             );
 
             throw $throwable;
         }
+    }
+
+    /**
+     * Build the exception for a strategy that has neither a header nor a token request.
+     *
+     * A TokenAuthentication holding an AccessToken can only reach this point when
+     * that token has expired, so it gets TokenExpired; every other strategy has an
+     * unusable credential and gets TokenInvalid.
+     *
+     * @param AuthenticationInterface $authentication The strategy that produced no credential
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return AuthenticationException The exception that fails the call
+     */
+    private function missingCredential(AuthenticationInterface $authentication): AuthenticationException
+    {
+        if (
+            $authentication instanceof TokenAuthentication
+            && $authentication->getToken() instanceof AccessTokenInterface
+        ) {
+            return AuthenticationError::TokenExpired->exception();
+        }
+
+        return AuthenticationError::TokenInvalid->exception();
+    }
+
+    /**
+     * Send the token request and turn the issuer's answer into an authorization header.
+     *
+     * Transport failures and answers outside 200-299 become TokenRequestFailed; a response
+     * the strategy cannot use becomes TokenInvalid. An AuthenticationException raised by the
+     * sender or the strategy is passed through unchanged.
+     *
+     * @param AuthenticationInterface         $authentication The strategy that built the token request
+     * @param RequestContext                  $authRequest    The token request to send
+     * @param callable(RequestContext): mixed $requestSender  Callback that sends the token request
+     *
+     * @throws AuthenticationException  When no usable authorization header can be obtained
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return string The authorization header value
+     */
+    private function requestAuthorizationHeader(
+        AuthenticationInterface $authentication,
+        RequestContext $authRequest,
+        callable $requestSender,
+    ): string {
+        try {
+            $response = $requestSender($authRequest);
+        } catch (AuthenticationException $exception) {
+            throw $exception;
+        } catch (Throwable $throwable) {
+            throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => $throwable->getMessage()]);
+        }
+
+        if (! $response instanceof HttpResponseInterface) {
+            throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => 'the request sender returned no response'], );
+        }
+
+        $status = $response->getStatusCode();
+
+        if (200 > $status || 299 < $status) {
+            throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => sprintf('the issuer answered with status %d', $status)], );
+        }
+
+        try {
+            $authentication->handleAuthenticationResponse($response);
+        } catch (AuthenticationException $exception) {
+            throw $exception;
+        } catch (Throwable $throwable) {
+            throw AuthenticationError::TokenInvalid->exception(context: ['message' => $throwable->getMessage()]);
+        }
+
+        return $authentication->getAuthorizationHeader() ?? throw AuthenticationError::TokenInvalid->exception();
     }
 }
