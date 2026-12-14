@@ -7,7 +7,8 @@ namespace OpenFGA\Tests\Unit;
 use OpenFGA\{ClientInterface};
 use OpenFGA\Models\Collections\TupleKeys;
 use OpenFGA\Responses\WriteTuplesResponse;
-use OpenFGA\Results\Success;
+use OpenFGA\Results\{Failure, Success};
+use RuntimeException;
 
 use function OpenFGA\{delete, grant, revoke, tuple, tuples, write};
 
@@ -261,4 +262,29 @@ describe('Helpers write and delete functions', function (): void {
 
         revoke($multipleTuples, $this->mockClient, 'store-id', 'model-id', transactional: false);
     });
+
+    test('write() and delete() throw the first chunk error when a non-transactional write partly failed', function (string $helper): void {
+        $this->mockClient
+            ->expects(test()->once())
+            ->method('writeTuples')
+            ->willReturn(new Success(new WriteTuplesResponse(
+                transactional: false,
+                totalOperations: 2,
+                totalChunks: 2,
+                successfulChunks: 1,
+                failedChunks: 1,
+                errors: [new RuntimeException('chunk 2 failed')],
+            )));
+
+        expect(fn () => ('OpenFGA\\' . $helper)(tuple('user:anne', 'reader', 'document:1'), $this->mockClient, 'store-id', 'model-id', transactional: false))->toThrow(RuntimeException::class, 'chunk 2 failed');
+    })->with(['write', 'delete']);
+
+    test('grant() and revoke() throw when writeTuples() returns a Failure', function (string $helper): void {
+        $this->mockClient
+            ->expects(test()->once())
+            ->method('writeTuples')
+            ->willReturn(new Failure(new RuntimeException('rejected')));
+
+        expect(fn () => ('OpenFGA\\' . $helper)(tuple('user:anne', 'reader', 'document:1'), $this->mockClient, 'store-id', 'model-id'))->toThrow(RuntimeException::class, 'rejected');
+    })->with(['grant', 'revoke']);
 });

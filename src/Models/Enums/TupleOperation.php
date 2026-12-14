@@ -46,9 +46,9 @@ enum TupleOperation: string
      * - Correcting incorrectly assigned permissions
      * - Organizational changes that require permission updates
      *
-     * Delete operations are idempotent - attempting to delete a non-existent
-     * tuple will not cause an error, making them safe for cleanup operations
-     * and ensuring consistent behavior in distributed environments.
+     * Deleting a tuple that does not exist is rejected by the server (HTTP 400)
+     * and surfaces as a failure, so read before deleting when you are unsure
+     * whether a relationship is present.
      */
     case TUPLE_OPERATION_DELETE = 'TUPLE_OPERATION_DELETE';
 
@@ -67,9 +67,8 @@ enum TupleOperation: string
      * - Sharing permissions and delegation scenarios
      * - Creating group memberships and organizational relationships
      *
-     * Write operations will overwrite existing tuples with the same key,
-     * ensuring that permission grants are idempotent and can be safely
-     * repeated without creating duplicate relationships.
+     * Writing a tuple that already exists is rejected by the server (HTTP 400)
+     * and surfaces as a failure, so a grant cannot be blindly repeated.
      */
     case TUPLE_OPERATION_WRITE = 'TUPLE_OPERATION_WRITE';
 

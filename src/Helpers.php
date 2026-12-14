@@ -421,7 +421,7 @@ function err(Throwable $error): FailureInterface
  * @param bool                                    $transactional Whether to use transactional mode (default: true)
  *
  * @throws ClientException If required parameters are missing and not available in context
- * @throws Throwable       If the write operation fails
+ * @throws Throwable       If the write operation fails, including any failed chunk of a non-transactional write
  *
  * @example Writing a single tuple with explicit parameters
  * write(tuple('user:anne', 'reader', 'document:budget'), $client, $store, $model);
@@ -460,7 +460,11 @@ function write(
         model: $model,
         writes: $tuples,
         transactional: $transactional,
-    )->unwrap();
+    )->success(static function (mixed $response): void {
+        if ($response instanceof WriteTuplesResponseInterface) {
+            $response->throwOnFailure();
+        }
+    })->unwrap();
 }
 
 /**
@@ -538,7 +542,7 @@ function grant(
  * @param bool                                    $transactional Whether to use transactional mode (default: true)
  *
  * @throws ClientException If required parameters are missing and not available in context
- * @throws Throwable       If the delete operation fails
+ * @throws Throwable       If the delete operation fails, including any failed chunk of a non-transactional delete
  *
  * @example Deleting a single tuple with explicit parameters
  * delete(tuple('user:anne', 'reader', 'document:budget'), $client, $store, $model);
@@ -577,7 +581,11 @@ function delete(
         model: $model,
         deletes: $tuples,
         transactional: $transactional,
-    )->unwrap();
+    )->success(static function (mixed $response): void {
+        if ($response instanceof WriteTuplesResponseInterface) {
+            $response->throwOnFailure();
+        }
+    })->unwrap();
 }
 
 /**

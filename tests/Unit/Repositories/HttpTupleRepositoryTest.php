@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Repositories;
 
 use DateTimeImmutable;
-use OpenFGA\Exceptions\{ClientException, NetworkError, SerializationError};
+use OpenFGA\Exceptions\{AuthenticationError, ClientException, NetworkError, SerializationError};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface};
 use OpenFGA\Models\{TupleKey};
@@ -211,10 +211,8 @@ describe('HttpTupleRepository', function (): void {
 
             $result = $this->repository->write($this->store, $this->model, $tuples);
 
-            expect($result)->toBeInstanceOf(Success::class);
-            expect($result->unwrap())->toBeInstanceOf(WriteTuplesResponse::class);
-            expect($result->unwrap()->isCompleteFailure())->toBeTrue();
-            expect($result->unwrap()->getFirstError())->toBe($exception);
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err())->toBe($exception);
         });
 
         test('handles non-transactional writes with retries', function (): void {
@@ -289,10 +287,42 @@ describe('HttpTupleRepository', function (): void {
                 ],
             );
 
-            expect($result)->toBeInstanceOf(Success::class);
-            expect($result->unwrap()->getTotalChunks())->toBe(2);
-            expect($result->unwrap()->getFailedChunks())->toBe(1);
-            expect($result->unwrap()->getSuccessfulChunks())->toBe(0);
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err())->toBe($exception);
+        });
+
+        test('stops at once without retrying when a chunk fails authentication', function (): void {
+            $tuples = new TupleKeys([
+                new TupleKey('user:alice', 'reader', 'document:1'),
+                new TupleKey('user:bob', 'editor', 'document:2'),
+                new TupleKey('user:charlie', 'viewer', 'document:3'),
+            ]);
+
+            $this->tupleFilterService
+                ->expects(test()->once())
+                ->method('filterDuplicates')
+                ->willReturn([$tuples, null]);
+
+            $exception = AuthenticationError::TokenExpired->exception();
+            $this->httpService
+                ->expects(test()->once())
+                ->method('send')
+                ->willThrowException($exception);
+
+            $result = $this->repository->write(
+                $this->store,
+                $this->model,
+                $tuples,
+                transactional: false,
+                options: [
+                    'maxTuplesPerChunk' => 1,
+                    'maxRetries' => 2,
+                    'retryDelaySeconds' => 0.0,
+                ],
+            );
+
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err())->toBe($exception);
         });
     });
 

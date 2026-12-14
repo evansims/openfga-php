@@ -13,12 +13,14 @@ $client = new Client(
 $storeId = $_ENV['FGA_STORE_ID'];
 $modelId = $_ENV['FGA_MODEL_ID'];
 
+\OpenFGA\write(\OpenFGA\tuple('user:charlie', 'viewer', 'document:old-doc'), $client, $storeId, $modelId);
+
 // example: config
 use function OpenFGA\{tuple, tuples, writes};
 
 // Prepare write and delete operations
 $writeTuples = tuples(
-    tuple(user: 'user:anne', relation: 'reader', object: 'document:budget'),
+    tuple(user: 'user:anne', relation: 'viewer', object: 'document:budget'),
     tuple(user: 'user:bob', relation: 'editor', object: 'document:report'),
     // ... more write tuples
 );

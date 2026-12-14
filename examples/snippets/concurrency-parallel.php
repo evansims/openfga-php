@@ -18,10 +18,16 @@ use function OpenFGA\{tuple, tuples, writes};
 
 // Create some sample tuples
 $tuplesToWrite = tuples(
-    tuple('user:anne', 'reader', 'document:budget'),
+    tuple('user:anne', 'viewer', 'document:budget'),
     tuple('user:bob', 'editor', 'document:budget'),
     tuple('user:charlie', 'viewer', 'document:report'),
     // ... imagine 1000 more tuples
+);
+
+$moreTuplesToWrite = tuples(
+    tuple('user:anne', 'viewer', 'document:roadmap'),
+    tuple('user:bob', 'editor', 'document:roadmap'),
+    tuple('user:charlie', 'viewer', 'document:forecast'),
 );
 
 // Sequential: ~10 seconds for 1000 tuples
@@ -41,7 +47,7 @@ $result = writes(
     client: $client,
     store: $storeId,
     model: $modelId,
-    writes: $tuplesToWrite,
+    writes: $moreTuplesToWrite,
     maxParallelRequests: 10,
 );
 $parallelTime = microtime(true) - $startTime;

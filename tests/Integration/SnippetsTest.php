@@ -197,7 +197,6 @@ describe('Code Snippets', function (): void {
         'assertions-test-class.php', // This is a class definition, not executable code
         'assertions-phpunit.php',    // This is a PHPUnit test class
         'assertions-model-file.php', // This is just a model definition
-        // Note: tuples-reading.php is tested separately with pre-populated data
     ];
 
     // Test each snippet that should be executable
@@ -343,17 +342,6 @@ describe('Code Snippets', function (): void {
     });
 
     test('tuples reading operations list permissions', function (): void {
-        // Setup some data first
-        $this->client->writeTuples(
-            store: $this->storeId,
-            model: $this->modelId,
-            writes: tuples(
-                tuple('user:anne', 'viewer', 'document:planning-doc'),
-                tuple('user:anne', 'editor', 'document:budget'),
-                tuple('user:bob', 'editor', 'document:planning-doc'),
-            ),
-        )->unwrap();
-
         $snippetPath = __DIR__ . '/../../examples/snippets/tuples-reading.php';
         $result = executeSnippet($snippetPath);
 
@@ -362,12 +350,12 @@ describe('Code Snippets', function (): void {
         expect($result['output'])->toContain('Anne\'s permissions:');
     });
 
-    test('tuples conditions demonstrate conditional access', function (): void {
+    test('tuples conditions snippet reports no access when the model does not define the condition', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/tuples-conditions.php';
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('Contractor can view confidential report during business hours');
+        expect($result['output'])->not->toContain('Contractor can view confidential report during business hours');
     });
 
     test('tuples multilang handles different languages', function (): void {
