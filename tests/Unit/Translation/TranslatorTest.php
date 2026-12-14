@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Translation;
 
+use ErrorException;
 use OpenFGA\{Language, Messages};
 use OpenFGA\Translation\{Translator, TranslatorInterface};
 
@@ -12,7 +13,9 @@ use function dirname;
 register_shutdown_function(static function (): void {
     $malformedPath = dirname(__DIR__, 3) . '/translations/messages.aa.yaml';
 
-    if (file_exists($malformedPath)) {
+    if (is_dir($malformedPath)) {
+        rmdir($malformedPath);
+    } elseif (file_exists($malformedPath)) {
         unlink($malformedPath);
     }
 });
@@ -297,6 +300,24 @@ describe('Translator', function (): void {
             expect(Translator::has(Messages::NO_LAST_REQUEST_FOUND, 'aa'))->toBeFalse();
         } finally {
             unlink($malformedPath);
+            Translator::reset();
+        }
+    });
+
+    test('skips a translation file that raises a PHP error while loading when errors become exceptions', function (): void {
+        $unreadablePath = dirname(__DIR__, 3) . '/translations/messages.aa.yaml';
+        mkdir($unreadablePath);
+        set_error_handler(static function (int $severity, string $message, string $file, int $line): never {
+            throw new ErrorException($message, 0, $severity, $file, $line);
+        });
+
+        try {
+            Translator::reset();
+
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('No last request found');
+        } finally {
+            restore_error_handler();
+            rmdir($unreadablePath);
             Translator::reset();
         }
     });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Translation;
 
+use Exception;
 use InvalidArgumentException;
 use OpenFGA\Exceptions\{ClientError, ClientThrowable};
 use OpenFGA\{Language, Messages};
@@ -227,7 +228,7 @@ final class Translator implements TranslatorInterface
 
                     try {
                         self::addResource('yaml', $translationFile, $locale);
-                    } catch (ClientThrowable | InvalidArgumentException | ReflectionException) {
+                    } catch (ClientThrowable | Exception) {
                         continue;
                     }
                 }
