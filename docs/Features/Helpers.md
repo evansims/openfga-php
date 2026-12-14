@@ -293,7 +293,7 @@ write(
 );
 ```
 
-`write()` throws when the server rejects the write. Writing a tuple that already exists is rejected: the server's explanation, such as `cannot write a tuple which already exists`, is in the exception's `context()['%error%']`, while `getMessage()` is the generic status line. With `transactional: false`, `write()` throws when any chunk fails, even if other chunks were written.
+`write()` throws when the server rejects the write. Writing a tuple that already exists is rejected: the server's explanation, such as `cannot write a tuple which already exists`, is in the exception's `context()`, while `getMessage()` is the generic status line. With `transactional: false`, `write()` throws when any chunk fails, even if other chunks were written.
 
 ### Revoking permissions
 
@@ -343,7 +343,7 @@ if ($user->subscriptionExpired()) {
 
 ### Deleting tuples
 
-The `delete()` helper simplifies tuple deletion. Like `write()`, it throws when the server rejects the request, including when the tuple does not exist (`cannot delete a tuple which does not exist` in `context()['%error%']`):
+The `delete()` helper simplifies tuple deletion. Like `write()`, it throws when the server rejects the request, including when the tuple does not exist (the server's explanation, `cannot delete a tuple which does not exist`, is in the exception's `context()`):
 
 ```php
 use function OpenFGA\{tuple, delete};

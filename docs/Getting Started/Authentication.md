@@ -20,7 +20,7 @@ FGA_AUDIENCE=https://api.us1.fga.dev/
 
 A bare host gets `https://` and `/oauth/token`, so this issuer becomes `https://your-tenant.us.auth0.com/oauth/token`; a full token URL is used exactly as given.
 
-The SDK fetches a token on the first call, reuses it, and fetches a new one 10 seconds before it expires (halfway through its life, for a token that lives less than 20 seconds). The token is cached on the `ClientCredentialAuthentication` object, so building a new client and strategy for every request fetches a new token for every request. Create them once and share them across requests.
+The SDK fetches a token on the first call, reuses it, and fetches a new one 10 seconds before it expires (halfway through its life, for a token that lives less than 20 seconds). The token lives on the `ClientCredentialAuthentication` object, so create the client and strategy once and reuse them for every call. PHP does not keep objects between web requests: under PHP-FPM, each web request that makes an API call makes one token request. A long-running worker that keeps the `Client` reuses the token until shortly before it expires.
 
 ### Pre-Shared Keys (API Tokens)
 
@@ -28,7 +28,9 @@ For simpler setups or self-hosted OpenFGA instances that support API tokens:
 
 [Snippet](../../examples/snippets/authentication-pre-shared-key.php#intro)
 
-Pass the key alone: the SDK adds `Bearer ` and sends `Authorization: Bearer your_api_token`. A key that already starts with `Bearer ` is sent unchanged.
+Pass the key alone: the SDK sends `Authorization: Bearer your_api_token`. A key that already starts with `Bearer ` is not prefixed twice. Any other value, including one written with another scheme such as `Basic …`, is sent as the bearer credential. An `AccessToken` follows the same rule.
+
+A blank key, a key that is only the scheme, or one containing control characters fails every call before anything is sent. Watch for `new TokenAuthentication($_ENV['FGA_API_TOKEN'] ?? '')`: when the variable is missing, it used to send a request with an empty header, and now every call fails.
 
 **Environment variables:**
 
@@ -39,7 +41,7 @@ FGA_API_TOKEN=your_api_token
 
 ## When authentication fails
 
-A call that cannot be authenticated returns a `Failure` holding an `AuthenticationException` and sends nothing to the OpenFGA API. That covers a blank pre-shared key, an expired token, a missing client ID, secret, audience, or issuer, an issuer that is not a valid URL, and a token request that fails or is rejected by the issuer:
+A call that cannot be authenticated returns a `Failure` holding an `AuthenticationException` and sends nothing to the OpenFGA API, so no HTTP request or response event fires for it. That covers a blank pre-shared key, an expired token, a missing client ID, secret, audience, or issuer, an issuer that is not an `http` or `https` URL, contains whitespace or control characters, or carries a username or password, and a token request that fails or is rejected by the issuer:
 
 ```php
 use OpenFGA\Exceptions\AuthenticationException;
