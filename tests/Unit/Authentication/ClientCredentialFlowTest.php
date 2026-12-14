@@ -87,6 +87,9 @@ test('builds the token URL from the issuer', function (string $issuer, string $u
     ['https://issuer.example.test/realms/acme/protocol/openid-connect/token', 'https://issuer.example.test/realms/acme/protocol/openid-connect/token'],
     ['https://issuer.example.test/oauth/token?tenant=acme', 'https://issuer.example.test/oauth/token?tenant=acme'],
     ['http://127.0.0.1:8090/default/token', 'http://127.0.0.1:8090/default/token'],
+    ['http://mock_oauth:8080/default/token', 'http://mock_oauth:8080/default/token'],
+    ['https://münchen.example', 'https://münchen.example/oauth/token'],
+    ['https://issuer.example.test?tenant=acme', 'https://issuer.example.test/oauth/token?tenant=acme'],
 ]);
 
 test('an invalid issuer fails the call and sends nothing', function (string $issuer): void {
@@ -98,6 +101,18 @@ test('an invalid issuer fails the call and sends nothing', function (string $iss
     expect($result->err()->kind())->toBe(AuthenticationError::TokenRequestFailed);
     expect($http->requests)->toBe([]);
 })->with(['ftp://issuer.example.test', 'javascript:alert(1)', 'https://', "issuer.example.test\r\nX-Injected: 1", 'not a url']);
+
+test('an issuer with credentials fails the call and sends nothing', function (string $issuer): void {
+    $http = clientCredentialFlowHttp();
+    $result = $http->client(clientCredentialFlowStrategy(['issuer' => $issuer]))->listStores();
+
+    expect($result)->toBeInstanceOf(FailureInterface::class);
+    expect($result->err())->toBeInstanceOf(AuthenticationException::class);
+    expect($result->err()->kind())->toBe(AuthenticationError::TokenRequestFailed);
+    expect($result->err()->getMessage())->toContain('the issuer must not contain credentials');
+    expect($result->err()->getMessage())->not->toContain('pw');
+    expect($http->requests)->toBe([]);
+})->with(['https://user:pw@issuer.example.test', 'https://user@issuer.example.test/oauth/token']);
 
 test('a blank credential fails the call and sends nothing', function (string $field): void {
     $http = clientCredentialFlowHttp();

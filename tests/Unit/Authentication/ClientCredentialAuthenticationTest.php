@@ -160,7 +160,7 @@ describe('ClientCredentialAuthentication', function (): void {
             $longString,
             $longString,
             $longString,
-            'https://auth.example.com',
+            'https://auth.example.com/' . $longString,
         );
 
         $expectedBody = http_build_query([
@@ -181,6 +181,7 @@ describe('ClientCredentialAuthentication', function (): void {
         $requestContext = $auth->getAuthenticationRequest($streamFactory);
 
         expect($requestContext)->toBeInstanceOf(RequestContext::class);
+        expect($requestContext->getUrl())->toBe('https://auth.example.com/' . $longString);
     });
 
     test('returns a request again on a second call while no token is held', function (): void {

@@ -340,19 +340,17 @@ describe('AccessToken', function (): void {
 
         test('fromResponse accepts tokens with two segments', function (): void {
             $responseData = [
-                'access_token' => 'invalid.jwt', // Only 2 parts - not a JWT format
+                'access_token' => 'invalid.jwt',
                 'expires_in' => 3600,
             ];
 
             $response = createMockResponse($responseData);
 
-            // This won't trigger JWT validation since it's not a proper JWT format
             $token = AccessToken::fromResponse($response);
             expect($token)->toBeInstanceOf(AccessToken::class);
         });
 
         test('fromResponse accepts tokens with four segments', function (): void {
-            // Create a token that looks like JWT but has wrong structure - won't trigger JWT validation
             $invalidJwt = 'header.payload.signature.extra';
 
             $responseData = [

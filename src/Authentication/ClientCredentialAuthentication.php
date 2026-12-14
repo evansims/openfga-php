@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OpenFGA\Authentication;
 
-use const FILTER_VALIDATE_URL;
 use const PHP_QUERY_RFC1738;
 
 use InvalidArgumentException;
@@ -16,7 +15,6 @@ use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
 use ReflectionException;
 use RuntimeException;
 
-use function filter_var;
 use function http_build_query;
 use function in_array;
 use function intdiv;
@@ -246,13 +244,16 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     /**
      * Build the token endpoint URL from the configured issuer.
      *
-     * An issuer without a scheme gets https://. An issuer whose path is empty or "/"
-     * gets the path /oauth/token; any other issuer is used exactly as given, query
-     * string included.
+     * An issuer without a scheme gets https://. The issuer is rejected when it holds
+     * whitespace or a control character, cannot be parsed, has a scheme other than
+     * http or https, has no host, or carries credentials. Nothing else is checked: the
+     * PSR-7 factory and the HTTP client reject what they cannot send. An issuer whose
+     * path is empty or "/" gets the path /oauth/token; any other issuer is used exactly
+     * as given, query string included.
      *
      * @param string $issuer The trimmed issuer (for example 'auth.example.com' or 'https://auth.example.com/oauth/token')
      *
-     * @throws AuthenticationException  If the issuer is not a valid http or https URL
+     * @throws AuthenticationException  If the issuer is not a valid http or https URL or contains credentials
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      *
@@ -261,16 +262,19 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     private function tokenUrl(string $issuer): string
     {
         $url = 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $issuer) ? $issuer : 'https://' . $issuer;
-        $parts = parse_url($url);
+        $parts = 1 === preg_match('/[\s\x00-\x1F\x7F]/', $url) ? false : parse_url($url);
 
         if (
             ! is_array($parts)
             || ! isset($parts['scheme'], $parts['host'])
             || ! in_array(strtolower($parts['scheme']), ['http', 'https'], true)
             || '' === $parts['host']
-            || false === filter_var($url, FILTER_VALIDATE_URL)
         ) {
             throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => 'the issuer is not a valid http or https URL']);
+        }
+
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => 'the issuer must not contain credentials']);
         }
 
         $path = $parts['path'] ?? '';
