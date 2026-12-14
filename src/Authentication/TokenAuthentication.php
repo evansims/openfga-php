@@ -11,17 +11,21 @@ use SensitiveParameter;
 
 use function is_string;
 use function preg_match;
-use function strcasecmp;
+use function strlen;
+use function strncasecmp;
+use function strspn;
+use function substr;
 use function trim;
 
 /**
  * Token-based authentication strategy for OpenFGA client.
  *
  * This authentication strategy uses a pre-shared token (such as a Bearer token
- * or API key) for authentication with the OpenFGA API. The token is provided
- * during construction, trimmed, and sent with the Bearer scheme on every request;
- * a string that already starts with the Bearer scheme is sent as given. A blank
- * string, or one that holds only the scheme, produces no header.
+ * or API key) for authentication with the OpenFGA API. A string token and the
+ * value of a token object follow one rule: the value is trimmed, a leading Bearer
+ * scheme (in any case) is removed, and the rest is sent as `Bearer <credential>`.
+ * A blank value, a value that holds only the scheme, or a credential containing
+ * a control character produces no header, so the call fails before it is sent.
  *
  * This strategy is suitable for scenarios where you have a long-lived token
  * or when implementing custom token refresh logic externally. The strategy
@@ -32,6 +36,11 @@ use function trim;
  */
 final readonly class TokenAuthentication implements AuthenticationInterface
 {
+    /**
+     * The characters stripped from both ends of a token and accepted after the scheme.
+     */
+    private const string WHITESPACE = " \t\n\r\0\x0B\x0C";
+
     /**
      * Create a new token authentication strategy.
      *
@@ -50,8 +59,10 @@ final readonly class TokenAuthentication implements AuthenticationInterface
     /**
      * Describe the strategy for var_dump() and print_r() without revealing its token.
      *
-     * A string token is replaced with a placeholder. An access token object is shown
-     * as is, because it redacts its own value when dumped.
+     * A string token is replaced with a placeholder. A token object is shown as it
+     * presents itself: the SDK's AccessToken hides its value from var_dump() and
+     * print_r(), but your own AccessTokenInterface implementation is shown as is.
+     * var_export(), array casts and serialisation still expose a string token.
      *
      * @return array{token: AccessTokenInterface|string} The token object, or the placeholder for a string token
      */
@@ -73,29 +84,23 @@ final readonly class TokenAuthentication implements AuthenticationInterface
 
     /**
      * @inheritDoc
+     *
+     * A token object that has expired produces no header. Otherwise the string token,
+     * or the token object's value, is turned into a Bearer header by one rule, so a
+     * value that already carries the scheme is never prefixed twice.
      */
     #[Override]
     public function getAuthorizationHeader(): ?string
     {
         if (is_string($this->token)) {
-            $token = trim($this->token);
-
-            if ('' === $token || 0 === strcasecmp($token, 'Bearer')) {
-                return null;
-            }
-
-            if (1 === preg_match('/^bearer\s/i', $token)) {
-                return $token;
-            }
-
-            return 'Bearer ' . $token;
+            return self::bearerHeader($this->token);
         }
 
         if ($this->token->isExpired()) {
             return null;
         }
 
-        return 'Bearer ' . $this->token->getToken();
+        return self::bearerHeader($this->token->getToken());
     }
 
     /**
@@ -127,5 +132,35 @@ final readonly class TokenAuthentication implements AuthenticationInterface
     public function requiresAuthentication(): bool
     {
         return true;
+    }
+
+    /**
+     * Turn a token value into a Bearer authorization header.
+     *
+     * The value is stripped of whitespace, NUL and form feed at both ends. When it
+     * starts with the scheme "bearer" (in any case) followed by whitespace or the end
+     * of the value, the credential is what follows, stripped again; otherwise the
+     * credential is the whole value. A blank credential, or one that contains a control
+     * character, produces no header.
+     *
+     * @param  string      $value The token value (for example 'key1' or 'Bearer key1')
+     * @return string|null The header value `Bearer <credential>`, or null when the value holds no usable credential
+     */
+    private static function bearerHeader(#[SensitiveParameter] string $value): ?string
+    {
+        $credential = trim($value, self::WHITESPACE);
+
+        if (
+            0 === strncasecmp($credential, 'bearer', 6)
+            && (6 === strlen($credential) || 0 < strspn($credential, self::WHITESPACE, 6))
+        ) {
+            $credential = trim(substr($credential, 6), self::WHITESPACE);
+        }
+
+        if ('' === $credential || 1 === preg_match('/[\x00-\x1F\x7F]/', $credential)) {
+            return null;
+        }
+
+        return 'Bearer ' . $credential;
     }
 }

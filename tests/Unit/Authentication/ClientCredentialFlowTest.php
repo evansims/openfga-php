@@ -157,7 +157,7 @@ test('an unusable token response fails the call', function (string $body): void 
     expect($error->response())->toBeNull();
     expect($error->getPrevious())->toBeNull();
     expect($http->requests)->toHaveCount(1);
-})->with(['', 'not json', '<html>502</html>', '[]', '{}', '{"access_token":"t"}', '{"access_token":123,"expires_in":3600}', '{"access_token":"t","expires_in":"soon"}', '{"access_token":"t","expires_in":0}', '{"access_token":"t","expires_in":-5}']);
+})->with(['', 'not json', '<html>502</html>', '[]', '{}', '{"access_token":"t"}', '{"access_token":123,"expires_in":3600}', '{"access_token":"t","expires_in":"soon"}', '{"access_token":"t","expires_in":0}', '{"access_token":"t","expires_in":-5}', '{"access_token":"","expires_in":3600}', '{"access_token":"   ","expires_in":3600}']);
 
 test('accepts a token it cannot read', function (string $token): void {
     $http = clientCredentialFlowHttp(static fn (): ResponseInterface => RecordingHttpClient::json(200, json_encode(['access_token' => $token, 'expires_in' => 3600])));

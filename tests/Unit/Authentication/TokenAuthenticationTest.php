@@ -48,17 +48,23 @@ describe('TokenAuthentication', function (): void {
         expect((new TokenAuthentication('key1'))->getAuthorizationHeader())->toBe('Bearer key1');
     });
 
-    test('leaves a token that already has the scheme alone', function (string $token): void {
-        expect((new TokenAuthentication($token))->getAuthorizationHeader())->toBe($token);
-    })->with(['Bearer key1', 'bearer key1', 'BEARER key1']);
+    test('sends the Bearer scheme once whatever the spelling of the scheme', function (string $token, string $header): void {
+        expect((new TokenAuthentication($token))->getAuthorizationHeader())->toBe($header);
+    })->with([
+        'scheme already present' => ['Bearer key1', 'Bearer key1'],
+        'lower-case scheme' => ['bearer key1', 'Bearer key1'],
+        'upper-case scheme' => ['BEARER key1', 'Bearer key1'],
+    ]);
 
     test('trims the token before deciding on the scheme', function (string $token, string $header): void {
         expect((new TokenAuthentication($token))->getAuthorizationHeader())->toBe($header);
     })->with([
         'leading whitespace before the scheme' => [' Bearer key1', 'Bearer key1'],
+        'whitespace around the scheme and token' => [' Bearer key1 ', 'Bearer key1'],
         'whitespace around a bare token' => ['  key1  ', 'Bearer key1'],
         'scheme without a separator' => ['Bearerkey', 'Bearer Bearerkey'],
-        'tab after the scheme' => ["Bearer\tkey1", "Bearer\tkey1"],
+        'tab after the scheme' => ["Bearer\tkey1", 'Bearer key1'],
+        'another scheme' => ['Basic abc', 'Bearer Basic abc'],
     ]);
 
     test('adds the Bearer scheme to an unexpired AccessToken', function (): void {
@@ -66,6 +72,17 @@ describe('TokenAuthentication', function (): void {
 
         expect($auth->getAuthorizationHeader())->toBe('Bearer abc');
     });
+
+    test('applies the string rule to an unexpired AccessToken', function (string $token, ?string $header): void {
+        $auth = new TokenAuthentication(new AccessToken($token, time() + 3600));
+
+        expect($auth->getAuthorizationHeader())->toBe($header);
+    })->with([
+        'scheme already present' => ['Bearer abc', 'Bearer abc'],
+        'bare token' => ['abc', 'Bearer abc'],
+        'empty token' => ['', null],
+        'scheme only' => ['Bearer ', null],
+    ]);
 
     test('getAuthorizationHeader returns null for expired AccessToken', function (): void {
         $accessToken = new AccessToken('expired_token', time() - 3600); // Expired 1 hour ago
@@ -139,7 +156,11 @@ describe('TokenAuthentication', function (): void {
 
     test('returns no header for a blank token', function (string $token): void {
         expect((new TokenAuthentication($token))->getAuthorizationHeader())->toBeNull();
-    })->with(['', '   ', 'Bearer', 'Bearer ', 'bearer    ', "Bearer\t"]);
+    })->with(['', '   ', 'Bearer', 'Bearer ', 'bearer    ', "Bearer\t", "Bearer\f", "\fBearer\f"]);
+
+    test('returns no header for a token holding control characters', function (string $token): void {
+        expect((new TokenAuthentication($token))->getAuthorizationHeader())->toBeNull();
+    })->with(["key\r\nX-Injected: 1", "Bearer key\x00more"]);
 
     test('handles long string token', function (): void {
         $longToken = str_repeat('a', 1000);

@@ -154,9 +154,9 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
     /**
      * Build the exception for a strategy that has neither a header nor a token request.
      *
-     * A TokenAuthentication holding an AccessToken can only reach this point when
-     * that token has expired, so it gets TokenExpired; every other strategy has an
-     * unusable credential and gets TokenInvalid.
+     * A TokenAuthentication holding a token object that has expired gets TokenExpired;
+     * every other strategy, including one holding an unexpired token object whose value
+     * is blank, has an unusable credential and gets TokenInvalid.
      *
      * @param AuthenticationInterface $authentication The strategy that produced no credential
      *
@@ -167,10 +167,9 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
      */
     private function missingCredential(AuthenticationInterface $authentication): AuthenticationException
     {
-        if (
-            $authentication instanceof TokenAuthentication
-            && $authentication->getToken() instanceof AccessTokenInterface
-        ) {
+        $token = $authentication instanceof TokenAuthentication ? $authentication->getToken() : null;
+
+        if ($token instanceof AccessTokenInterface && $token->isExpired()) {
             return AuthenticationError::TokenExpired->exception();
         }
 

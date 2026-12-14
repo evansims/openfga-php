@@ -20,6 +20,7 @@ use function is_int;
 use function is_string;
 use function json_decode;
 use function time;
+use function trim;
 
 /**
  * Immutable access token implementation for OpenFGA API authentication.
@@ -54,8 +55,9 @@ final readonly class AccessToken implements AccessTokenInterface
     /**
      * Describe the token for var_dump() and print_r() without revealing its value.
      *
-     * The token value is replaced with a placeholder so that dumping a token, or
-     * an object that holds one, never copies the credential into logs.
+     * var_dump() and print_r() of a token, or of an object that holds one, show a
+     * placeholder instead of the token value. var_export(), array casts, serialisation
+     * and __toString() still expose the value, so keep those away from logs.
      *
      * @return array{token: string, expires: int, scope: string|null} The expiry and scope, with the token value redacted
      */
@@ -82,6 +84,7 @@ final readonly class AccessToken implements AccessTokenInterface
      *
      * The token is treated as opaque: its contents are never decoded or checked here,
      * because the API server verifies it. The expected issuer and audience are unused.
+     * An access_token that is empty or holds only whitespace is rejected as missing.
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If location capture fails during exception creation
@@ -102,6 +105,10 @@ final readonly class AccessToken implements AccessTokenInterface
 
         if (! is_string($data['access_token'])) {
             throw SerializationError::InvalidItemType->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_ACCESS_TOKEN_MUST_BE_STRING)]);
+        }
+
+        if ('' === trim($data['access_token'], " \t\n\r\0\x0B\x0C")) {
+            throw SerializationError::Response->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_MISSING_REQUIRED_FIELDS)]);
         }
 
         if (! is_int($data['expires_in'])) {
