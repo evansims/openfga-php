@@ -26,6 +26,7 @@ auth:
   user_message:
     token_expired: 'Your session has expired. Please sign in again.'
     token_invalid: 'Invalid authentication credentials provided.'
+    token_request_failed: 'Authentication is unavailable right now. Please try again.'
   jwt:
     invalid_format: 'Invalid JWT token format'
     invalid_header: 'Invalid JWT header'
@@ -117,6 +118,7 @@ exception:
   auth:
     token_expired: 'Authentication token has expired'
     token_invalid: 'Authentication token is invalid'
+    token_request_failed: 'Could not obtain an access token: %reason%'
   config:
     http_client_missing: 'HTTP client is not configured'
     http_request_factory_missing: 'HTTP request factory is not configured'

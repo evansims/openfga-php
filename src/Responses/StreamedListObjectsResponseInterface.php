@@ -27,14 +27,17 @@ interface StreamedListObjectsResponseInterface
      * Create a streaming response from an HTTP response.
      *
      * Processes the streaming HTTP response and returns a Generator that yields
-     * individual object identifiers as they are received from the server.
+     * individual object identifiers as they are received from the server. When
+     * the server sends an error frame part-way through the stream, iterating the
+     * Generator throws a NetworkException at that point, so a stream that fails
+     * is never mistaken for a complete list.
      *
      * @param HttpResponseInterface    $response  The HTTP response from the API
      * @param HttpRequestInterface     $request   The original HTTP request
      * @param SchemaValidatorInterface $validator Schema validator for response validation
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
-     * @throws NetworkException         If the API returns an error response
+     * @throws NetworkException         If the API returns an error response or the stream carries an error frame
      * @throws ReflectionException      If exception location capture fails
      * @throws RuntimeException         If reading from the response stream fails
      * @throws SerializationException   If JSON parsing or streaming fails

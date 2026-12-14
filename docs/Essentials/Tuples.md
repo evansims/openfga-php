@@ -20,9 +20,11 @@ Use the `delete` helper to take away access:
 
 ## Bulk operations
 
-Use the `writes` helper to handle multiple permission changes in one transaction:
+Use the `writes` helper to send many permission changes in chunks:
 
 [Snippet](../../examples/snippets/tuples-bulk.php#helper)
+
+The chunks are not one transaction. `writes()` returns the response as long as the server confirmed at least one chunk, `getFailedChunks()` gives the number of failed chunks, and `getErrors()` gives their errors. When no chunk was confirmed, it throws. An authentication failure part-way through also throws, even though earlier chunks may already have been written.
 
 ## Reading existing permissions
 
@@ -63,6 +65,8 @@ For checking permissions and querying relationships, see [Queries](Queries.md).
 ## Error handling with tuples
 
 The SDK has a powerful enum-based exception handling system that allows you to handle errors in a type-safe way.
+
+When the server rejects a write, `write()` and `delete()` throw and the Client's `writeTuples` method returns a `Failure` (for a non-transactional write, when no chunk was confirmed). Writing a tuple that already exists, or deleting one that does not, is rejected. The server's explanation, such as `cannot write a tuple which already exists`, is in the exception's `context()`; `getMessage()` is the generic status line.
 
 [Snippet](../../examples/snippets/tuples-error-handling.php#error-handling)
 

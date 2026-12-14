@@ -39,6 +39,7 @@ final class DefaultMessages implements DefaultMessagesInterface
     private const AUTHENTICATION_ERROR_MESSAGES = [
         AuthenticationError::TokenExpired->value => Messages::AUTH_ERROR_TOKEN_EXPIRED,
         AuthenticationError::TokenInvalid->value => Messages::AUTH_ERROR_TOKEN_INVALID,
+        AuthenticationError::TokenRequestFailed->value => Messages::AUTH_ERROR_TOKEN_REQUEST_FAILED,
     ];
 
     /**

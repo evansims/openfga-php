@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Services;
 
 use OpenFGA\Authentication\AuthenticationInterface;
-use OpenFGA\Exceptions\{ClientThrowable, NetworkException};
+use OpenFGA\Exceptions\{AuthenticationException, ClientThrowable, NetworkException};
 use OpenFGA\Network\RequestContext;
 use Psr\Http\Message\{ResponseInterface as HttpResponseInterface, StreamFactoryInterface};
 use ReflectionException;
@@ -52,15 +52,20 @@ interface AuthenticationServiceInterface
      * the complexity of different authentication flows and provides a simple
      * interface for obtaining valid authorization credentials.
      *
+     * The call fails closed: when a strategy is configured and requires authentication,
+     * you get a header or an AuthenticationException (TokenExpired, TokenInvalid or
+     * TokenRequestFailed), never a silent null. Callers should treat the exception as
+     * a failed API call and send nothing.
+     *
      * @param StreamFactoryInterface               $streamFactory Stream factory for building authentication requests
      * @param callable(RequestContext): mixed|null $requestSender Optional callback to send authentication requests
      *
-     * @throws ClientThrowable     If authentication configuration is invalid
-     * @throws NetworkException    If authentication request fails
-     * @throws ReflectionException If exception creation fails
-     * @throws Throwable           If an unexpected error occurs during authentication
+     * @throws AuthenticationException When a strategy requires authentication but no usable header can be produced
+     * @throws ClientThrowable         If authentication configuration is invalid
+     * @throws ReflectionException     If exception creation fails
+     * @throws Throwable               If the strategy fails unexpectedly while building the token request
      *
-     * @return string|null The authorization header value, or null if no authentication configured
+     * @return string|null The authorization header value, or null when no authentication is configured or required
      */
     public function getAuthorizationHeader(
         StreamFactoryInterface $streamFactory,

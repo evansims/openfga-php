@@ -11,6 +11,45 @@ services:
     networks:
       - openfga-network
 
+  openfga-preshared:
+    container_name: openfga-preshared-integration-tests
+    image: openfga/openfga:v1.23.1
+    command: run --authn-method=preshared --authn-preshared-keys=integration-test-key
+    ports:
+      - "8081:8080"
+    labels:
+      - "com.openfga.test=integration"
+      - "com.openfga.cleanup=true"
+    networks:
+      - openfga-network
+
+  mock-oauth:
+    container_name: mock-oauth-integration-tests
+    image: ghcr.io/navikt/mock-oauth2-server:8.0.1
+    environment:
+      JSON_CONFIG: '{"tokenCallbacks":[{"issuerId":"default","tokenExpiry":300,"requestMappings":[{"requestParam":"audience","match":"openfga-integration","claims":{"sub":"openfga-php-tests","aud":["openfga-integration"]}}]}]}'
+    ports:
+      - "8090:8080"
+    labels:
+      - "com.openfga.test=integration"
+      - "com.openfga.cleanup=true"
+    networks:
+      - openfga-network
+
+  openfga-oidc:
+    container_name: openfga-oidc-integration-tests
+    image: openfga/openfga:v1.23.1
+    command: run --authn-method=oidc --authn-oidc-issuer=http://mock-oauth:8080/default --authn-oidc-issuer-aliases=http://127.0.0.1:8090/default --authn-oidc-audience=openfga-integration
+    depends_on:
+      - mock-oauth
+    ports:
+      - "8082:8080"
+    labels:
+      - "com.openfga.test=integration"
+      - "com.openfga.cleanup=true"
+    networks:
+      - openfga-network
+
   otel-collector:
     container_name: otel-collector-integration-tests
     image: otel/opentelemetry-collector-contrib:0.167.0

@@ -26,6 +26,7 @@ auth:
   user_message:
     token_expired: '您的会话已过期，请重新登录。'
     token_invalid: '提供的身份验证凭据无效。'
+    token_request_failed: '身份验证暂时不可用，请重试。'
   jwt:
     invalid_format: '无效的JWT令牌格式'
     invalid_header: '无效的JWT标头'
@@ -117,6 +118,7 @@ exception:
   auth:
     token_expired: '身份验证令牌已过期'
     token_invalid: '身份验证令牌无效'
+    token_request_failed: '无法获取访问令牌：%reason%'
   config:
     http_client_missing: 'HTTP客户端未配置'
     http_request_factory_missing: 'HTTP请求工厂未配置'

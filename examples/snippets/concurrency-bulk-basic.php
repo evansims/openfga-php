@@ -17,7 +17,7 @@ use function OpenFGA\{tuple, tuples, writes};
 $writes = [];
 
 for ($i = 0; 1000 > $i; $i++) {
-    $writes[] = tuple(user: "user:user_{$i}", relation: 'reader', object: "document:doc_{$i}");
+    $writes[] = tuple(user: "user:user_{$i}", relation: 'viewer', object: "document:doc_{$i}");
 }
 
 $result = writes(
@@ -40,7 +40,7 @@ $writes = [];
 $deletes = [];
 
 for ($i = 0; 1000 > $i; $i++) {
-    $writes[] = new TupleKey(user: "user:user_{$i}", relation: 'reader', object: "document:doc_{$i}");
+    $writes[] = new TupleKey(user: "user:user_{$i}", relation: 'editor', object: "document:doc_{$i}");
 }
 
 $result = $client->writeTuples(

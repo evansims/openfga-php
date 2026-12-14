@@ -50,13 +50,13 @@ interface AccessTokenInterface
      * payload with the standard OAuth 2.0 token response fields including access_token,
      * expires_in, and optionally scope.
      *
-     * If the access token is a JWT and expectedIssuer/expectedAudience are provided,
-     * the JWT is validated to ensure the issuer and audience claims match the
-     * expected values from the OAuth client configuration.
+     * The access token is treated as opaque: it is never decoded or inspected, even
+     * when it looks like a JWT. The OpenFGA API server verifies the token, so the
+     * SDK does not second-guess it.
      *
      * @param ResponseInterface $response         The HTTP response from the OAuth token endpoint
-     * @param string|null       $expectedIssuer   Optional expected issuer for JWT validation
-     * @param string|null       $expectedAudience Optional expected audience for JWT validation
+     * @param string|null       $expectedIssuer   Unused; kept for compatibility. The API server verifies the token's issuer
+     * @param string|null       $expectedAudience Unused; kept for compatibility. The API server verifies the token's audience
      *
      * @throws RuntimeException         If reading the response body fails
      * @throws JsonException            If the response contains invalid JSON

@@ -127,17 +127,17 @@ describe('TupleOperation enum', function (): void {
     });
 
     describe('isIdempotent()', function (): void {
-        test('TUPLE_OPERATION_WRITE is idempotent', function (): void {
-            expect(TupleOperation::TUPLE_OPERATION_WRITE->isIdempotent())->toBeTrue();
+        test('TUPLE_OPERATION_WRITE is not idempotent', function (): void {
+            expect(TupleOperation::TUPLE_OPERATION_WRITE->isIdempotent())->toBeFalse();
         });
 
-        test('TUPLE_OPERATION_DELETE is idempotent', function (): void {
-            expect(TupleOperation::TUPLE_OPERATION_DELETE->isIdempotent())->toBeTrue();
+        test('TUPLE_OPERATION_DELETE is not idempotent', function (): void {
+            expect(TupleOperation::TUPLE_OPERATION_DELETE->isIdempotent())->toBeFalse();
         });
 
-        test('all operations are idempotent', function (): void {
+        test('no operation is idempotent', function (): void {
             foreach (TupleOperation::cases() as $operation) {
-                expect($operation->isIdempotent())->toBeTrue();
+                expect($operation->isIdempotent())->toBeFalse();
             }
         });
     });
@@ -163,7 +163,6 @@ describe('TupleOperation enum', function (): void {
             expect($write->grantsPermissions())->toBe(! $delete->grantsPermissions());
             expect($write->revokesPermissions())->toBe(! $delete->revokesPermissions());
 
-            // Both should be idempotent
             expect($write->isIdempotent())->toBe($delete->isIdempotent());
         });
 
@@ -173,12 +172,12 @@ describe('TupleOperation enum', function (): void {
                     TupleOperation::TUPLE_OPERATION_WRITE => [
                         expect($operation->grantsPermissions())->toBeTrue(),
                         expect($operation->revokesPermissions())->toBeFalse(),
-                        expect($operation->isIdempotent())->toBeTrue(),
+                        expect($operation->isIdempotent())->toBeFalse(),
                     ],
                     TupleOperation::TUPLE_OPERATION_DELETE => [
                         expect($operation->grantsPermissions())->toBeFalse(),
                         expect($operation->revokesPermissions())->toBeTrue(),
-                        expect($operation->isIdempotent())->toBeTrue(),
+                        expect($operation->isIdempotent())->toBeFalse(),
                     ],
                 };
             }
@@ -206,16 +205,13 @@ describe('TupleOperation enum', function (): void {
             expect($revokingOperations)->not->toContain(TupleOperation::TUPLE_OPERATION_WRITE);
         });
 
-        test('can identify safe-to-retry operations', function (): void {
+        test('finds no operation that is safe to repeat blindly', function (): void {
             $safeOperations = array_filter(
                 TupleOperation::cases(),
                 fn (TupleOperation $operation) => $operation->isIdempotent(),
             );
 
-            // All operations should be safe to retry
-            expect($safeOperations)->toHaveCount(count(TupleOperation::cases()));
-            expect($safeOperations)->toContain(TupleOperation::TUPLE_OPERATION_WRITE);
-            expect($safeOperations)->toContain(TupleOperation::TUPLE_OPERATION_DELETE);
+            expect($safeOperations)->toBeEmpty();
         });
 
         test('can determine operation impact on authorization state', function (): void {
@@ -253,9 +249,8 @@ describe('TupleOperation enum', function (): void {
             $writeOp = TupleOperation::TUPLE_OPERATION_WRITE;
             $deleteOp = TupleOperation::TUPLE_OPERATION_DELETE;
 
-            // Both operations can be safely batched (both idempotent)
-            expect($writeOp->isIdempotent())->toBeTrue();
-            expect($deleteOp->isIdempotent())->toBeTrue();
+            expect($writeOp->isIdempotent())->toBeFalse();
+            expect($deleteOp->isIdempotent())->toBeFalse();
 
             // Can categorize operations for batch optimization
             $operations = [$writeOp, $deleteOp, $writeOp];

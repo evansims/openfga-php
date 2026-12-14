@@ -26,6 +26,7 @@ auth:
   user_message:
     token_expired: 'セッションの有効期限が切れました。再度サインインしてください。'
     token_invalid: '無効な認証資格情報が提供されました。'
+    token_request_failed: '現在、認証を利用できません。もう一度お試しください。'
   jwt:
     invalid_format: '無効なJWTトークン形式です'
     invalid_header: '無効なJWTヘッダーです'
@@ -117,6 +118,7 @@ exception:
   auth:
     token_expired: '認証トークンの有効期限が切れました'
     token_invalid: '認証トークンが無効です'
+    token_request_failed: 'アクセストークンを取得できませんでした: %reason%'
   config:
     http_client_missing: 'HTTPクライアントが設定されていません'
     http_request_factory_missing: 'HTTPリクエストファクトリが設定されていません'

@@ -9,7 +9,7 @@ use OpenFGA\Client;
 use OpenFGA\Models\Enums\{TupleOperation};
 
 use function count;
-use function OpenFGA\{tuple, tuples};
+use function OpenFGA\{changes, read, tuple, tuples};
 
 describe('List Tuple Changes', function (): void {
     beforeEach(function (): void {
@@ -85,6 +85,34 @@ describe('List Tuple Changes', function (): void {
         }
 
         expect(count($changes))->toBeGreaterThanOrEqual(3);
+    });
+
+    test('changes() and read() page through every tuple and stop', function (): void {
+        $written = [
+            'user:alice owner document:doc1',
+            'user:bob viewer document:doc1',
+            'user:charlie editor document:doc2',
+        ];
+
+        $this->client->writeTuples(
+            store: $this->storeId,
+            model: $this->modelId,
+            writes: tuples(
+                tuple('user:alice', 'owner', 'document:doc1'),
+                tuple('user:bob', 'viewer', 'document:doc1'),
+                tuple('user:charlie', 'editor', 'document:doc2'),
+            ),
+        )->rethrow()->unwrap();
+
+        expect(changes($this->client, $this->storeId, pageSize: 2))->toHaveCount(3);
+
+        $read = array_map(
+            static fn ($key): string => "{$key->getUser()} {$key->getRelation()} {$key->getObject()}",
+            read($this->client, $this->storeId, pageSize: 1),
+        );
+        sort($read);
+
+        expect($read)->toBe($written);
     });
 
     test('list changes after deletes', function (): void {

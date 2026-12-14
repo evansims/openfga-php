@@ -220,6 +220,10 @@ describe('AccessToken', function (): void {
         AccessToken::fromResponse($response);
     })->throws(SerializationException::class, trans(Messages::AUTH_ACCESS_TOKEN_MUST_BE_STRING));
 
+    test('fromResponse throws on a blank access_token', function (string $accessToken): void {
+        AccessToken::fromResponse(createMockResponse(['access_token' => $accessToken, 'expires_in' => 3600]));
+    })->with(['', '   ', "\t\n\x0C"])->throws(SerializationException::class, trans(Messages::AUTH_MISSING_REQUIRED_FIELDS));
+
     test('fromResponse throws on non-integer expires_in', function (): void {
         $responseData = [
             'access_token' => 'test_token',
@@ -263,8 +267,8 @@ describe('AccessToken', function (): void {
         expect($token->getScope())->toBe('');
     });
 
-    describe('JWT validation', function (): void {
-        test('fromResponse validates valid JWT token with issuer and audience', function (): void {
+    describe('tokens that look like JWTs', function (): void {
+        test('fromResponse accepts a JWT whose issuer and audience match', function (): void {
             $currentTime = time();
             $header = ['typ' => 'JWT', 'alg' => 'HS256'];
             $payload = [
@@ -293,7 +297,7 @@ describe('AccessToken', function (): void {
             expect($token->getToken())->toBe($jwtToken);
         });
 
-        test('fromResponse validates JWT token with array audience', function (): void {
+        test('fromResponse accepts a JWT with an array audience', function (): void {
             $currentTime = time();
             $header = ['typ' => 'JWT', 'alg' => 'HS256'];
             $payload = [
@@ -320,7 +324,7 @@ describe('AccessToken', function (): void {
             expect($token)->toBeInstanceOf(AccessToken::class);
         });
 
-        test('fromResponse skips JWT validation for non-JWT tokens', function (): void {
+        test('fromResponse accepts non-JWT tokens', function (): void {
             $responseData = [
                 'access_token' => 'simple_bearer_token',
                 'expires_in' => 3600,
@@ -338,21 +342,19 @@ describe('AccessToken', function (): void {
             expect($token->getToken())->toBe('simple_bearer_token');
         });
 
-        test('fromResponse skips validation for non-JWT format tokens', function (): void {
+        test('fromResponse accepts tokens with two segments', function (): void {
             $responseData = [
-                'access_token' => 'invalid.jwt', // Only 2 parts - not a JWT format
+                'access_token' => 'invalid.jwt',
                 'expires_in' => 3600,
             ];
 
             $response = createMockResponse($responseData);
 
-            // This won't trigger JWT validation since it's not a proper JWT format
             $token = AccessToken::fromResponse($response);
             expect($token)->toBeInstanceOf(AccessToken::class);
         });
 
-        test('fromResponse skips validation for tokens with wrong number of parts', function (): void {
-            // Create a token that looks like JWT but has wrong structure - won't trigger JWT validation
+        test('fromResponse accepts tokens with four segments', function (): void {
             $invalidJwt = 'header.payload.signature.extra';
 
             $responseData = [
@@ -366,7 +368,7 @@ describe('AccessToken', function (): void {
             expect($token)->toBeInstanceOf(AccessToken::class);
         });
 
-        test('fromResponse throws on JWT with invalid header', function (): void {
+        test('fromResponse accepts a JWT with an unexpected typ header', function (): void {
             $header = ['typ' => 'INVALID', 'alg' => 'HS256']; // Invalid typ
             $payload = ['exp' => time() + 3600];
             $jwtToken = createValidJwt($header, $payload);
@@ -378,10 +380,12 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse($response);
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_HEADER));
+            $token = AccessToken::fromResponse($response);
 
-        test('fromResponse throws on JWT missing header fields', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts a JWT missing header fields', function (): void {
             $header = ['typ' => 'JWT']; // Missing alg
             $payload = ['exp' => time() + 3600];
             $jwtToken = createValidJwt($header, $payload);
@@ -393,10 +397,12 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse($response);
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_HEADER));
+            $token = AccessToken::fromResponse($response);
 
-        test('fromResponse throws on expired JWT token', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts a JWT whose exp claim has passed', function (): void {
             $header = ['typ' => 'JWT', 'alg' => 'HS256'];
             $payload = [
                 'exp' => time() - 3600, // Expired 1 hour ago
@@ -411,10 +417,12 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse($response);
-        })->throws(SerializationException::class, trans(Messages::JWT_TOKEN_EXPIRED));
+            $token = AccessToken::fromResponse($response);
 
-        test('fromResponse throws on JWT token not yet valid', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts a JWT that is not yet valid', function (): void {
             $currentTime = time();
             $header = ['typ' => 'JWT', 'alg' => 'HS256'];
             $payload = [
@@ -431,10 +439,12 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse($response);
-        })->throws(SerializationException::class, trans(Messages::JWT_TOKEN_NOT_YET_VALID));
+            $token = AccessToken::fromResponse($response);
 
-        test('fromResponse throws on JWT with future issued at time beyond clock skew', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts a JWT issued in the future beyond clock skew', function (): void {
             $currentTime = time();
             $header = ['typ' => 'JWT', 'alg' => 'HS256'];
             $payload = [
@@ -450,8 +460,10 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse($response);
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_PAYLOAD));
+            $token = AccessToken::fromResponse($response);
+
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
 
         test('fromResponse allows JWT with future issued at time within clock skew', function (): void {
             $currentTime = time();
@@ -474,7 +486,7 @@ describe('AccessToken', function (): void {
             expect($token)->toBeInstanceOf(AccessToken::class);
         });
 
-        test('fromResponse throws on JWT with invalid issuer', function (): void {
+        test('fromResponse accepts a JWT from another issuer', function (): void {
             $currentTime = time();
             $header = ['typ' => 'JWT', 'alg' => 'HS256'];
             $payload = [
@@ -491,14 +503,16 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse(
+            $token = AccessToken::fromResponse(
                 $response,
                 'https://auth.example.com', // Expected issuer
                 null,
             );
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_ISSUER));
 
-        test('fromResponse throws on JWT missing issuer when expected', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts a JWT with no issuer when one is expected', function (): void {
             $currentTime = time();
             $header = ['typ' => 'JWT', 'alg' => 'HS256'];
             $payload = [
@@ -515,14 +529,16 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse(
+            $token = AccessToken::fromResponse(
                 $response,
                 'https://auth.example.com', // Expected issuer
                 null,
             );
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_ISSUER));
 
-        test('fromResponse throws on JWT with invalid audience', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts a JWT for another audience', function (): void {
             $currentTime = time();
             $header = ['typ' => 'JWT', 'alg' => 'HS256'];
             $payload = [
@@ -539,14 +555,16 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse(
+            $token = AccessToken::fromResponse(
                 $response,
                 null,
                 'https://api.example.com', // Expected audience
             );
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_AUDIENCE));
 
-        test('fromResponse throws on JWT missing audience when expected', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts a JWT with no audience when one is expected', function (): void {
             $currentTime = time();
             $header = ['typ' => 'JWT', 'alg' => 'HS256'];
             $payload = [
@@ -563,14 +581,16 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse(
+            $token = AccessToken::fromResponse(
                 $response,
                 null,
                 'https://api.example.com', // Expected audience
             );
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_AUDIENCE));
 
-        test('fromResponse throws on JWT with invalid base64url encoding', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts three segments that do not decode', function (): void {
             // Create a JWT with valid base64url characters but invalid content
             $invalidJwt = 'invalidheader123.invalidpayload456.invalidsignature789';
 
@@ -581,10 +601,12 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse($response);
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_HEADER));
+            $token = AccessToken::fromResponse($response);
 
-        test('fromResponse throws on JWT with malformed JSON in header', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts a JWT with malformed JSON in the header', function (): void {
             $invalidHeader = base64url_encode('{invalid json}');
             $validPayload = base64url_encode(json_encode(['exp' => time() + 3600]));
             $invalidJwt = $invalidHeader . '.' . $validPayload . '.signature';
@@ -596,10 +618,12 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse($response);
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_HEADER));
+            $token = AccessToken::fromResponse($response);
 
-        test('fromResponse throws on JWT with malformed JSON in payload', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts a JWT with malformed JSON in the payload', function (): void {
             $validHeader = base64url_encode(json_encode(['typ' => 'JWT', 'alg' => 'HS256']));
             $invalidPayload = base64url_encode('{invalid json}');
             $invalidJwt = $validHeader . '.' . $invalidPayload . '.signature';
@@ -611,10 +635,12 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse($response);
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_PAYLOAD));
+            $token = AccessToken::fromResponse($response);
 
-        test('fromResponse throws on JWT with non-numeric exp claim', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts a JWT with a non-numeric exp claim', function (): void {
             $header = ['typ' => 'JWT', 'alg' => 'HS256'];
             $payload = [
                 'exp' => 'invalid', // Should be numeric
@@ -629,10 +655,12 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse($response);
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_PAYLOAD));
+            $token = AccessToken::fromResponse($response);
 
-        test('fromResponse throws on JWT with non-numeric nbf claim', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts a JWT with a non-numeric nbf claim', function (): void {
             $header = ['typ' => 'JWT', 'alg' => 'HS256'];
             $payload = [
                 'nbf' => 'invalid', // Should be numeric
@@ -648,10 +676,12 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse($response);
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_PAYLOAD));
+            $token = AccessToken::fromResponse($response);
 
-        test('fromResponse throws on JWT with non-numeric iat claim', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts a JWT with a non-numeric iat claim', function (): void {
             $header = ['typ' => 'JWT', 'alg' => 'HS256'];
             $payload = [
                 'iat' => 'invalid', // Should be numeric
@@ -666,10 +696,12 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse($response);
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_PAYLOAD));
+            $token = AccessToken::fromResponse($response);
 
-        test('fromResponse throws on JWT with non-string issuer claim', function (): void {
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
+
+        test('fromResponse accepts a JWT with a non-string issuer claim', function (): void {
             $header = ['typ' => 'JWT', 'alg' => 'HS256'];
             $payload = [
                 'iss' => 123, // Should be string
@@ -685,12 +717,14 @@ describe('AccessToken', function (): void {
 
             $response = createMockResponse($responseData);
 
-            AccessToken::fromResponse(
+            $token = AccessToken::fromResponse(
                 $response,
                 'https://auth.example.com',
                 null,
             );
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_PAYLOAD));
+
+            expect($token->getToken())->toBe($responseData['access_token']);
+        });
 
         test('fromResponse accepts JWT with float timestamp claims', function (): void {
             $currentTime = time();

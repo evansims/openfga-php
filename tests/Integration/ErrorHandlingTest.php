@@ -110,9 +110,9 @@ describe('Error Handling', function (): void {
             writes: $invalidTuples,
         );
 
-        // The OpenFGA server behavior allows writing tuples with relations that don't exist in the model
-        // This is valid behavior as the tuple store is separate from the authorization model
-        expect($result->succeeded())->toBeTrue();
+        expect($result->failed())->toBeTrue();
+        expect($result->err())->toBeInstanceOf(NetworkException::class);
+        expect($result->err()->context()['%error%'])->toContain('nonexistent_relation');
 
         $this->client->deleteStore(store: $store->getId());
     });

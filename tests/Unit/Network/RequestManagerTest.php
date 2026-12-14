@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Network;
 
 use Exception;
+use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Client;
 use OpenFGA\Exceptions\{NetworkException};
 use OpenFGA\Network\{RequestContext, RequestManager, RequestMethod};
 use OpenFGA\Requests\RequestInterface as ClientRequestInterface;
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
+use OpenFGA\Services\AuthenticationServiceInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, RequestInterface, ResponseFactoryInterface, ResponseInterface, StreamFactoryInterface, StreamInterface};
@@ -150,6 +152,63 @@ describe('RequestManager', function (): void {
         $result = $manager->request($clientRequest);
 
         expect($result)->toBe($psrRequest);
+    });
+
+    test('request gives the authentication service a sender that delivers the token request', function (): void {
+        $factory = new Psr17Factory;
+        $sent = [];
+
+        $httpClient = test()->createMock(ClientInterface::class);
+        $httpClient->expects(test()->once())
+            ->method('sendRequest')
+            ->willReturnCallback(function (RequestInterface $request) use (&$sent, $factory): ResponseInterface {
+                $sent[] = $request;
+
+                return $factory->createResponse(200);
+            });
+
+        $authenticationService = test()->createMock(AuthenticationServiceInterface::class);
+        $authenticationService->expects(test()->once())
+            ->method('getAuthorizationHeader')
+            ->willReturnCallback(function (StreamFactoryInterface $streamFactory, ?callable $requestSender) use ($factory): string {
+                expect($requestSender)->not->toBeNull();
+
+                $response = $requestSender(new RequestContext(
+                    method: RequestMethod::POST,
+                    url: 'https://issuer.example.test/oauth/token',
+                    body: $factory->createStream('grant_type=client_credentials'),
+                    headers: ['Content-Type' => 'application/x-www-form-urlencoded'],
+                    useApiUrl: false,
+                ));
+
+                expect($response->getStatusCode())->toBe(200);
+
+                return 'Bearer tok';
+            });
+
+        $clientRequest = test()->createMock(ClientRequestInterface::class);
+        $clientRequest->method('getRequest')
+            ->willReturn(new RequestContext(method: RequestMethod::GET, url: '/stores'));
+
+        $manager = new RequestManager(
+            url: 'https://api.example.com',
+            maxRetries: 0,
+            httpClient: $httpClient,
+            httpResponseFactory: $factory,
+            httpStreamFactory: $factory,
+            httpRequestFactory: $factory,
+            authenticationService: $authenticationService,
+        );
+
+        $request = $manager->request($clientRequest);
+
+        expect($request->getHeaderLine('Authorization'))->toBe('Bearer tok');
+        expect($sent)->toHaveCount(1);
+        expect($sent[0]->getMethod())->toBe('POST');
+        expect((string) $sent[0]->getUri())->toBe('https://issuer.example.test/oauth/token');
+        expect($sent[0]->getHeaderLine('Content-Type'))->toBe('application/x-www-form-urlencoded');
+        expect($sent[0]->hasHeader('Authorization'))->toBeFalse();
+        expect((string) $sent[0]->getBody())->toBe('grant_type=client_credentials');
     });
 
     test('request handles non-API URLs', function (): void {

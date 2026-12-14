@@ -67,6 +67,45 @@ function getOtelCollectorUrl(): string
 }
 
 /**
+ * Helper function to get the URL of the OpenFGA server that requires a pre-shared key.
+ *
+ * Uses the FGA_PRESHARED_API_URL environment variable if set, otherwise falls back
+ * to the port docker-compose.integration.yml publishes for that server.
+ *
+ * @return string The pre-shared key OpenFGA API URL
+ */
+function getPresharedOpenFgaUrl(): string
+{
+    return getenv('FGA_PRESHARED_API_URL') ?: 'http://127.0.0.1:8081';
+}
+
+/**
+ * Helper function to get the URL of the OpenFGA server that requires OIDC tokens.
+ *
+ * Uses the FGA_OIDC_API_URL environment variable if set, otherwise falls back
+ * to the port docker-compose.integration.yml publishes for that server.
+ *
+ * @return string The OIDC OpenFGA API URL
+ */
+function getOidcOpenFgaUrl(): string
+{
+    return getenv('FGA_OIDC_API_URL') ?: 'http://127.0.0.1:8082';
+}
+
+/**
+ * Helper function to get the token endpoint of the mock OAuth 2.0 issuer for tests.
+ *
+ * Uses the FGA_TOKEN_ISSUER environment variable if set, otherwise falls back
+ * to the token endpoint of the mock issuer that docker-compose.integration.yml starts.
+ *
+ * @return string The token endpoint URL
+ */
+function getTokenIssuerUrl(): string
+{
+    return getenv('FGA_TOKEN_ISSUER') ?: 'http://127.0.0.1:8090/default/token';
+}
+
+/**
  * Setup integration test PSR factories globally.
  *
  * This function defines constants that the RequestManager will check for

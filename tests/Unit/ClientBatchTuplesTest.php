@@ -210,16 +210,8 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
             maxRetries: 1, // Allow one retry to see if behavior changes
         );
 
-        expect($result)->toBeInstanceOf(Success::class);
-
-        /** @var WriteTuplesResponse $response */
-        $response = $result->unwrap();
-        expect($response->isTransactional())->toBe(false);
-        expect($response->getTotalOperations())->toBe(1);
-        expect($response->getTotalChunks())->toBe(1);
-        expect($response->getSuccessfulChunks())->toBe(0);
-        expect($response->getFailedChunks())->toBe(1);
-        expect($response->getErrors())->toHaveCount(1);
+        expect($result)->toBeInstanceOf(Failure::class);
+        expect($result->err())->toBeInstanceOf(NetworkException::class);
     });
 
     test('implements retry logic for failed chunks', function (): void {
@@ -286,15 +278,8 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
             stopOnFirstError: true,
         );
 
-        expect($result)->toBeInstanceOf(Success::class);
-
-        /** @var WriteTuplesResponse $response */
-        $response = $result->unwrap();
-        expect($response->getTotalOperations())->toBe(3);
-        expect($response->getTotalChunks())->toBe(3);
-        expect($response->getSuccessfulChunks())->toBe(0);
-        expect($response->getFailedChunks())->toBe(1);
-        expect($response->getErrors())->toHaveCount(1);
+        expect($result)->toBeInstanceOf(Failure::class);
+        expect($result->err())->toBeInstanceOf(NetworkException::class);
     });
 
     test('continues processing when stopOnFirstError is false', function (): void {
@@ -353,16 +338,9 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
             maxRetries: 0,
         );
 
-        expect($result)->toBeInstanceOf(Success::class);
-
-        /** @var WriteTuplesResponse $response */
-        $response = $result->unwrap();
-        expect($response->getTotalChunks())->toBe(1);
-        expect($response->getSuccessfulChunks())->toBe(0);
-        expect($response->getFailedChunks())->toBe(1);
-        expect($response->getErrors())->toHaveCount(1);
-        // NetworkException wraps the original RuntimeException
-        expect($response->getErrors()[0])->toBeInstanceOf(NetworkException::class);
+        expect($result)->toBeInstanceOf(Failure::class);
+        expect($result->err())->toBeInstanceOf(NetworkException::class);
+        expect($result->err()->getPrevious())->toBeInstanceOf(RuntimeException::class);
     });
 
     test('telemetry integration works correctly', function (): void {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Integration;
 
 use OpenFGA\Client;
-use OpenFGA\Exceptions\ClientException;
+use OpenFGA\Exceptions\{ClientException, NetworkException};
 use OpenFGA\Models\Collections\UserTypeFilters;
 use OpenFGA\Models\UserTypeFilter;
 
@@ -253,8 +253,31 @@ describe('Edge Cases', function (): void {
             ),
         );
 
-        // Deleting non-existent tuples should succeed (idempotent operation)
-        expect($result->succeeded())->toBeTrue();
+        expect($result->failed())->toBeTrue();
+        expect($result->err())->toBeInstanceOf(NetworkException::class);
+        expect($result->err()->context()['%error%'])->toContain('cannot delete a tuple which does not exist');
+    });
+
+    test('write existing tuple', function (): void {
+        $this->client->writeTuples(
+            store: $this->storeId,
+            model: $this->modelId,
+            writes: tuples(
+                tuple('user:alice', 'owner', 'document:duplicate'),
+            ),
+        )->rethrow()->unwrap();
+
+        $result = $this->client->writeTuples(
+            store: $this->storeId,
+            model: $this->modelId,
+            writes: tuples(
+                tuple('user:alice', 'owner', 'document:duplicate'),
+            ),
+        );
+
+        expect($result->failed())->toBeTrue();
+        expect($result->err())->toBeInstanceOf(NetworkException::class);
+        expect($result->err()->context()['%error%'])->toContain('cannot write a tuple which already exists');
     });
 
     test('mixed writes and deletes', function (): void {

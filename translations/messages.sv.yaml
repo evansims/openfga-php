@@ -26,6 +26,7 @@ auth:
   user_message:
     token_expired: 'Din session har gått ut. Vänligen logga in igen.'
     token_invalid: 'Ogiltiga autentiseringsuppgifter tillhandahållna.'
+    token_request_failed: 'Autentisering är inte tillgänglig just nu. Försök igen.'
   jwt:
     invalid_format: 'Ogiltigt JWT-tokenformat'
     invalid_header: 'Ogiltig JWT-header'
@@ -117,6 +118,7 @@ exception:
   auth:
     token_expired: 'Autentiseringstoken har gått ut'
     token_invalid: 'Autentiseringstoken är ogiltig'
+    token_request_failed: 'Det gick inte att hämta en åtkomsttoken: %reason%'
   config:
     http_client_missing: 'HTTP-klient är inte konfigurerad'
     http_request_factory_missing: 'HTTP-begäranfabrik är inte konfigurerad'

@@ -27,8 +27,8 @@ echo "✓ Anne can now view the planning document\n";
 // Grant multiple permissions at once
 write(
     tuples: tuples(
-        tuple('user:anne', 'viewer', 'document:planning-doc'),
         tuple('user:bob', 'editor', 'document:planning-doc'),
+        tuple('user:charlie', 'viewer', 'document:planning-doc'),
     ),
     client: $client,
     store: $storeId,
@@ -50,8 +50,8 @@ echo "✓ Anne's view access has been revoked\n";
 // Remove multiple permissions
 delete(
     tuples: tuples(
-        tuple('user:anne', 'viewer', 'document:planning-doc'),
         tuple('user:bob', 'editor', 'document:planning-doc'),
+        tuple('user:charlie', 'viewer', 'document:planning-doc'),
     ),
     client: $client,
     store: $storeId,

@@ -261,6 +261,7 @@ final readonly class StoreService implements StoreServiceInterface
         $itemsRetrieved = 0;
 
         do {
+            $sentToken = $continuationToken;
             $result = $this->storeRepository->list($continuationToken);
 
             if ($result instanceof FailureInterface) {
@@ -287,7 +288,12 @@ final readonly class StoreService implements StoreServiceInterface
             }
 
             $continuationToken = $response->getContinuationToken();
-        } while (null !== $continuationToken && (null === $maxItems || $itemsRetrieved < $maxItems));
+        } while (
+            null !== $continuationToken
+            && '' !== $continuationToken
+            && $sentToken !== $continuationToken
+            && (null === $maxItems || $itemsRetrieved < $maxItems)
+        );
 
         return new Success($allStores);
     }

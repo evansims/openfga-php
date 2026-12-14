@@ -26,6 +26,7 @@ auth:
   user_message:
     token_expired: 'Ваша сессия истекла. Пожалуйста, войдите снова.'
     token_invalid: 'Предоставлены недопустимые учетные данные аутентификации.'
+    token_request_failed: 'Аутентификация сейчас недоступна. Пожалуйста, повторите попытку.'
   jwt:
     invalid_format: 'Недопустимый формат JWT токена'
     invalid_header: 'Недопустимый заголовок JWT'
@@ -117,6 +118,7 @@ exception:
   auth:
     token_expired: 'Токен аутентификации истек'
     token_invalid: 'Токен аутентификации недействителен'
+    token_request_failed: 'Не удалось получить токен доступа: %reason%'
   config:
     http_client_missing: 'HTTP клиент не настроен'
     http_request_factory_missing: 'Фабрика HTTP запросов не настроена'

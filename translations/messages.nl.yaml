@@ -26,6 +26,7 @@ auth:
   user_message:
     token_expired: 'Uw sessie is verlopen. Log opnieuw in.'
     token_invalid: 'Ongeldige authenticatiegegevens verstrekt.'
+    token_request_failed: 'Authenticatie is momenteel niet beschikbaar. Probeer het opnieuw.'
   jwt:
     invalid_format: 'Ongeldig JWT-tokenformaat'
     invalid_header: 'Ongeldige JWT-header'
@@ -117,6 +118,7 @@ exception:
   auth:
     token_expired: 'Authenticatietoken is verlopen'
     token_invalid: 'Authenticatietoken is ongeldig'
+    token_request_failed: 'Kan geen toegangstoken verkrijgen: %reason%'
   config:
     http_client_missing: 'HTTP-client is niet geconfigureerd'
     http_request_factory_missing: 'HTTP-verzoek factory is niet geconfigureerd'

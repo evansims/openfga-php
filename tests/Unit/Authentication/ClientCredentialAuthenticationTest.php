@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Authentication;
 
-use const JSON_THROW_ON_ERROR;
+use const PHP_QUERY_RFC1738;
 
 use OpenFGA\Authentication\{AccessTokenInterface, AuthenticationInterface, ClientCredentialAuthentication};
-use OpenFGA\Exceptions\SerializationException;
-use OpenFGA\Messages;
+use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException};
 use OpenFGA\Network\{RequestContext, RequestMethod};
 use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface, StreamInterface};
 
@@ -83,12 +82,12 @@ describe('ClientCredentialAuthentication', function (): void {
             $issuer,
         );
 
-        $expectedBody = json_encode([
+        $expectedBody = http_build_query([
             'grant_type' => 'client_credentials',
             'client_id' => $clientId,
             'client_secret' => $clientSecret,
             'audience' => $audience,
-        ], JSON_THROW_ON_ERROR);
+        ], '', '&', PHP_QUERY_RFC1738);
 
         $stream = test()->createMock(StreamInterface::class);
 
@@ -124,12 +123,12 @@ describe('ClientCredentialAuthentication', function (): void {
             $issuer,
         );
 
-        $expectedBody = json_encode([
+        $expectedBody = http_build_query([
             'grant_type' => 'client_credentials',
             'client_id' => $clientId,
             'client_secret' => $clientSecret,
             'audience' => $audience,
-        ], JSON_THROW_ON_ERROR);
+        ], '', '&', PHP_QUERY_RFC1738);
 
         $stream = test()->createMock(StreamInterface::class);
 
@@ -144,16 +143,15 @@ describe('ClientCredentialAuthentication', function (): void {
         expect($requestContext)->toBeInstanceOf(RequestContext::class);
     });
 
-    test('empty strings return null', function (): void {
+    test('empty strings throw TokenRequestFailed', function (): void {
         $auth = new ClientCredentialAuthentication('', '', '', '');
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->never())
             ->method('createStream');
 
-        $requestContext = $auth->getAuthenticationRequest($streamFactory);
-
-        expect($requestContext)->toBeNull();
+        expect(fn () => $auth->getAuthenticationRequest($streamFactory))
+            ->toThrow(AuthenticationException::class, 'the client ID is empty');
     });
 
     test('very long credentials', function (): void {
@@ -162,15 +160,15 @@ describe('ClientCredentialAuthentication', function (): void {
             $longString,
             $longString,
             $longString,
-            $longString,
+            'https://auth.example.com/' . $longString,
         );
 
-        $expectedBody = json_encode([
+        $expectedBody = http_build_query([
             'grant_type' => 'client_credentials',
             'client_id' => $longString,
             'client_secret' => $longString,
             'audience' => $longString,
-        ], JSON_THROW_ON_ERROR);
+        ], '', '&', PHP_QUERY_RFC1738);
 
         $stream = test()->createMock(StreamInterface::class);
 
@@ -183,9 +181,10 @@ describe('ClientCredentialAuthentication', function (): void {
         $requestContext = $auth->getAuthenticationRequest($streamFactory);
 
         expect($requestContext)->toBeInstanceOf(RequestContext::class);
+        expect($requestContext->getUrl())->toBe('https://auth.example.com/' . $longString);
     });
 
-    test('returns null on second call while authenticating', function (): void {
+    test('returns a request again on a second call while no token is held', function (): void {
         $auth = new ClientCredentialAuthentication(
             'client_id',
             'client_secret',
@@ -196,7 +195,7 @@ describe('ClientCredentialAuthentication', function (): void {
         $stream = test()->createMock(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
-        $streamFactory->expects(test()->once())
+        $streamFactory->expects(test()->exactly(2))
             ->method('createStream')
             ->willReturn($stream);
 
@@ -204,11 +203,11 @@ describe('ClientCredentialAuthentication', function (): void {
         $request2 = $auth->getAuthenticationRequest($streamFactory);
 
         expect($request1)->toBeInstanceOf(RequestContext::class);
-        expect($request2)->toBeNull(); // Second call returns null while authenticating
+        expect($request2)->toBeInstanceOf(RequestContext::class);
     });
 
     describe('JWT authentication integration', function (): void {
-        test('handleAuthenticationResponse stores valid JWT token with issuer and audience validation', function (): void {
+        test('handleAuthenticationResponse stores a JWT whose issuer and audience match the configuration', function (): void {
             $issuer = 'https://auth.example.com';
             $audience = 'https://api.example.com';
 
@@ -244,7 +243,7 @@ describe('ClientCredentialAuthentication', function (): void {
             expect($token->isExpired())->toBeFalse();
         });
 
-        test('handleAuthenticationResponse validates JWT issuer matches client configuration', function (): void {
+        test('handleAuthenticationResponse stores a JWT whose issuer differs from the configuration', function (): void {
             $expectedIssuer = 'https://auth.example.com';
             $expectedAudience = 'https://api.example.com';
 
@@ -273,9 +272,12 @@ describe('ClientCredentialAuthentication', function (): void {
             $response = createMockResponseForClientCreds($responseData);
 
             $auth->handleAuthenticationResponse($response);
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_ISSUER));
 
-        test('handleAuthenticationResponse validates JWT audience matches client configuration', function (): void {
+            expect($auth->getToken()?->getToken())->toBe($jwtToken);
+            expect($auth->getAuthorizationHeader())->toBe('Bearer ' . $jwtToken);
+        });
+
+        test('handleAuthenticationResponse stores a JWT whose audience differs from the configuration', function (): void {
             $expectedIssuer = 'https://auth.example.com';
             $expectedAudience = 'https://api.example.com';
 
@@ -304,9 +306,12 @@ describe('ClientCredentialAuthentication', function (): void {
             $response = createMockResponseForClientCreds($responseData);
 
             $auth->handleAuthenticationResponse($response);
-        })->throws(SerializationException::class, trans(Messages::JWT_INVALID_AUDIENCE));
 
-        test('handleAuthenticationResponse accepts non-JWT tokens without validation', function (): void {
+            expect($auth->getToken()?->getToken())->toBe($jwtToken);
+            expect($auth->getAuthorizationHeader())->toBe('Bearer ' . $jwtToken);
+        });
+
+        test('handleAuthenticationResponse accepts non-JWT tokens', function (): void {
             $auth = new ClientCredentialAuthentication(
                 'client_id',
                 'client_secret',
@@ -345,10 +350,10 @@ describe('ClientCredentialAuthentication', function (): void {
             $auth->handleAuthenticationResponse($response);
 
             $authHeader = $auth->getAuthorizationHeader();
-            expect($authHeader)->toBe('test_token_123');
+            expect($authHeader)->toBe('Bearer test_token_123');
         });
 
-        test('getAuthorizationHeader returns null when token is expired', function (): void {
+        test('getAuthorizationHeader returns null when the token arrived expired', function (): void {
             $auth = new ClientCredentialAuthentication(
                 'client_id',
                 'client_secret',
@@ -356,16 +361,14 @@ describe('ClientCredentialAuthentication', function (): void {
                 'https://auth.example.com',
             );
 
-            // Simulate authentication response with expired token
             $responseData = [
                 'access_token' => 'expired_token',
-                'expires_in' => -3600, // Already expired
+                'expires_in' => -3600,
             ];
             $response = createMockResponseForClientCreds($responseData);
-            $auth->handleAuthenticationResponse($response);
 
-            $authHeader = $auth->getAuthorizationHeader();
-            expect($authHeader)->toBeNull();
+            expect(fn () => $auth->handleAuthenticationResponse($response))->toThrow(AuthenticationException::class);
+            expect($auth->getAuthorizationHeader())->toBeNull();
         });
 
         test('clearToken removes stored token and forces re-authentication', function (): void {
@@ -385,7 +388,7 @@ describe('ClientCredentialAuthentication', function (): void {
             $auth->handleAuthenticationResponse($response);
 
             expect($auth->getToken())->not->toBeNull();
-            expect($auth->getAuthorizationHeader())->toBe('test_token');
+            expect($auth->getAuthorizationHeader())->toBe('Bearer test_token');
 
             // Clear token
             $auth->clearToken();
@@ -429,7 +432,7 @@ describe('ClientCredentialAuthentication', function (): void {
             expect($request)->toBeNull();
         });
 
-        test('handleAuthenticationResponse resets authentication flag after processing', function (): void {
+        test('getAuthenticationRequest builds a new request after the token is cleared', function (): void {
             $auth = new ClientCredentialAuthentication(
                 'client_id',
                 'client_secret',
@@ -444,10 +447,6 @@ describe('ClientCredentialAuthentication', function (): void {
             // Trigger authentication request
             $request1 = $auth->getAuthenticationRequest($streamFactory);
             expect($request1)->toBeInstanceOf(RequestContext::class);
-
-            // Should return null while authenticating
-            $request2 = $auth->getAuthenticationRequest($streamFactory);
-            expect($request2)->toBeNull();
 
             // Process authentication response
             $responseData = [
@@ -465,7 +464,7 @@ describe('ClientCredentialAuthentication', function (): void {
             expect($request3)->toBeInstanceOf(RequestContext::class);
         });
 
-        test('handleAuthenticationResponse with JWT validates array audience claim', function (): void {
+        test('handleAuthenticationResponse stores a JWT with an array audience claim', function (): void {
             $expectedIssuer = 'https://auth.example.com';
             $expectedAudience = 'https://api.example.com';
 
@@ -498,6 +497,112 @@ describe('ClientCredentialAuthentication', function (): void {
             $token = $auth->getToken();
             expect($token)->toBeInstanceOf(AccessTokenInterface::class);
             expect($token->getToken())->toBe($jwtToken);
+        });
+    });
+
+    describe('token lifetime', function (): void {
+        test('a token is not reused past its refresh point', function (): void {
+            $auth = new ClientCredentialAuthentication(
+                'client_id',
+                'client_secret',
+                'https://api.example.com',
+                'https://auth.example.com',
+            );
+
+            $auth->handleAuthenticationResponse(createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 3]));
+
+            expect($auth->getAuthorizationHeader())->toBe('Bearer t');
+
+            sleep(2);
+
+            $streamFactory = test()->createMock(StreamFactoryInterface::class);
+            $streamFactory->method('createStream')
+                ->willReturn(test()->createMock(StreamInterface::class));
+
+            expect($auth->getAuthorizationHeader())->toBeNull();
+            expect($auth->getAuthenticationRequest($streamFactory))->toBeInstanceOf(RequestContext::class);
+        });
+
+        test('a short-lived token is usable as soon as it arrives', function (): void {
+            $auth = new ClientCredentialAuthentication(
+                'client_id',
+                'client_secret',
+                'https://api.example.com',
+                'https://auth.example.com',
+            );
+
+            $auth->handleAuthenticationResponse(createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 1]));
+
+            expect($auth->getAuthorizationHeader())->toBe('Bearer t');
+        });
+
+        test('a token that arrives already expired is rejected', function (int $expiresIn): void {
+            $auth = new ClientCredentialAuthentication(
+                'client_id',
+                'client_secret',
+                'https://api.example.com',
+                'https://auth.example.com',
+            );
+
+            try {
+                $auth->handleAuthenticationResponse(createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => $expiresIn]));
+                $thrown = null;
+            } catch (AuthenticationException $exception) {
+                $thrown = $exception;
+            }
+
+            expect($thrown)->toBeInstanceOf(AuthenticationException::class);
+            expect($thrown->kind())->toBe(AuthenticationError::TokenInvalid);
+            expect($auth->getToken())->toBeNull();
+        })->with([0, -5]);
+
+        test('clearToken also forgets the refresh point', function (): void {
+            $auth = new ClientCredentialAuthentication(
+                'client_id',
+                'client_secret',
+                'https://api.example.com',
+                'https://auth.example.com',
+            );
+
+            $auth->handleAuthenticationResponse(createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 3600]));
+            $auth->clearToken();
+
+            expect($auth->getAuthorizationHeader())->toBeNull();
+        });
+    });
+
+    describe('token request validation', function (): void {
+        test('a blank field throws TokenRequestFailed naming the field', function (array $fields, string $reason): void {
+            $auth = new ClientCredentialAuthentication(...$fields);
+
+            $streamFactory = test()->createMock(StreamFactoryInterface::class);
+            $streamFactory->expects(test()->never())->method('createStream');
+
+            try {
+                $auth->getAuthenticationRequest($streamFactory);
+                $thrown = null;
+            } catch (AuthenticationException $exception) {
+                $thrown = $exception;
+            }
+
+            expect($thrown)->toBeInstanceOf(AuthenticationException::class);
+            expect($thrown->kind())->toBe(AuthenticationError::TokenRequestFailed);
+            expect($thrown->getMessage())->toContain($reason);
+        })->with([
+            [['clientId' => ' ', 'clientSecret' => 's', 'audience' => 'a', 'issuer' => 'issuer.example.test'], 'the client ID is empty'],
+            [['clientId' => 'c', 'clientSecret' => ' ', 'audience' => 'a', 'issuer' => 'issuer.example.test'], 'the client secret is empty'],
+            [['clientId' => 'c', 'clientSecret' => 's', 'audience' => ' ', 'issuer' => 'issuer.example.test'], 'the audience is empty'],
+            [['clientId' => 'c', 'clientSecret' => 's', 'audience' => 'a', 'issuer' => ' '], 'the issuer is empty'],
+        ]);
+
+        test('an issuer that is not an http or https URL throws TokenRequestFailed', function (): void {
+            $auth = new ClientCredentialAuthentication('c', 's', 'a', 'ftp://issuer.example.test');
+
+            $streamFactory = test()->createMock(StreamFactoryInterface::class);
+            $streamFactory->expects(test()->never())->method('createStream');
+
+            expect(fn () => $auth->getAuthenticationRequest($streamFactory))
+                ->toThrow(AuthenticationException::class, 'the issuer is not a valid http or https URL');
         });
     });
 });

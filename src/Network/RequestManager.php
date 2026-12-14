@@ -21,6 +21,7 @@ use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, RequestInterface, ResponseFactoryInterface, ResponseInterface, StreamFactoryInterface, StreamInterface};
 use PsrDiscovery\Discover;
 use ReflectionException;
+use SensitiveParameter;
 use Throwable;
 
 use function constant;
@@ -93,6 +94,7 @@ final class RequestManager implements RequestManagerInterface
     public function __construct(
         private readonly string $url,
         private readonly int $maxRetries,
+        #[SensitiveParameter]
         private readonly ?string $authorizationHeader = null,
         private ?ClientInterface $httpClient = null,
         private ?ResponseFactoryInterface $httpResponseFactory = null,
@@ -345,7 +347,10 @@ final class RequestManager implements RequestManagerInterface
         $authHeader = null;
 
         if ($this->authenticationService instanceof AuthenticationServiceInterface) {
-            $authHeader = $this->authenticationService->getAuthorizationHeader($this->getHttpStreamFactory());
+            $authHeader = $this->authenticationService->getAuthorizationHeader(
+                $this->getHttpStreamFactory(),
+                $this->sendAuthenticationRequest(...),
+            );
         }
 
         if (null !== $authHeader) {
@@ -583,5 +588,42 @@ final class RequestManager implements RequestManagerInterface
         }
 
         return $this->httpClientWrapper;
+    }
+
+    /**
+     * Send a token request built by an authentication strategy.
+     *
+     * The request is built from the context exactly as given (method, URL, headers
+     * and body) and sent straight through the HTTP client with the usual retry
+     * policy. It bypasses HttpService, so it never reaches the request events or
+     * getLastRequest(), and it never carries the Authorization header.
+     *
+     * @param RequestContext $context The token request built by the authentication strategy
+     *
+     * @throws ClientThrowable          If a PSR-17 factory or the HTTP client is not available
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     * @throws Throwable                If the request fails and cannot be recovered
+     *
+     * @return ResponseInterface The issuer's response, whatever its status
+     */
+    private function sendAuthenticationRequest(RequestContext $context): ResponseInterface
+    {
+        $request = $this->getHttpRequestFactory()->createRequest(
+            method: $context->getMethod()->value,
+            uri: $context->getUrl(),
+        );
+
+        foreach ($context->getHeaders() as $name => $value) {
+            $request = $request->withHeader($name, $value);
+        }
+
+        $body = $context->getBody();
+
+        if ($body instanceof StreamInterface) {
+            $request = $request->withBody($body);
+        }
+
+        return $this->send($request);
     }
 }

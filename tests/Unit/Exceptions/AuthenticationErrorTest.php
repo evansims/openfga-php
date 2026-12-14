@@ -62,6 +62,23 @@ describe('AuthenticationError', function (): void {
             ->and($message)->toBe(Translator::trans(Messages::AUTH_USER_MESSAGE_TOKEN_INVALID));
     });
 
+    test('getUserMessage returns correct message for TokenRequestFailed', function (): void {
+        $error = AuthenticationError::TokenRequestFailed;
+        $message = $error->getUserMessage();
+
+        expect($message)->toBeString()
+            ->and($message)->toBe(Translator::trans(Messages::AUTH_USER_MESSAGE_TOKEN_REQUEST_FAILED))
+            ->and($message)->toBe('Authentication is unavailable right now. Please try again.');
+    });
+
+    test('TokenRequestFailed exception message carries the reason', function (): void {
+        $exception = AuthenticationError::TokenRequestFailed->exception(
+            context: ['reason' => 'the issuer answered with status 503'],
+        );
+
+        expect($exception->getMessage())->toBe('Could not obtain an access token: the issuer answered with status 503');
+    });
+
     test('getUserMessage with custom locale', function (): void {
         $error = AuthenticationError::TokenExpired;
         $message = $error->getUserMessage('es');
@@ -82,9 +99,16 @@ describe('AuthenticationError', function (): void {
         expect($error->isTokenRefreshable())->toBeFalse();
     });
 
+    test('isTokenRefreshable returns false for TokenRequestFailed', function (): void {
+        $error = AuthenticationError::TokenRequestFailed;
+
+        expect($error->isTokenRefreshable())->toBeFalse();
+    });
+
     test('enum cases have correct string values', function (): void {
         expect(AuthenticationError::TokenExpired->value)->toBe('token_expired');
         expect(AuthenticationError::TokenInvalid->value)->toBe('token_invalid');
+        expect(AuthenticationError::TokenRequestFailed->value)->toBe('token_request_failed');
     });
 
     test('exception captures correct location information', function (): void {
@@ -123,9 +147,10 @@ describe('AuthenticationError', function (): void {
     test('all enum cases are covered by tests', function (): void {
         $allCases = AuthenticationError::cases();
 
-        expect($allCases)->toHaveCount(2)
+        expect($allCases)->toHaveCount(3)
             ->and($allCases)->toContain(AuthenticationError::TokenExpired)
-            ->and($allCases)->toContain(AuthenticationError::TokenInvalid);
+            ->and($allCases)->toContain(AuthenticationError::TokenInvalid)
+            ->and($allCases)->toContain(AuthenticationError::TokenRequestFailed);
     });
 
     test('getUserMessage works with all enum cases', function (AuthenticationError $case): void {

@@ -40,7 +40,7 @@ $editableDocuments = objects(
     $modelId,
     null, // context
     tuples(
-        tuple('team:engineering#member', 'member', 'user:anne'),
+        tuple('user:anne', 'member', 'team:engineering'),
     ),
 );
 // end-example: helper

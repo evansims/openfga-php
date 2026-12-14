@@ -26,6 +26,7 @@ auth:
   user_message:
     token_expired: '세션이 만료되었습니다. 다시 로그인해 주세요.'
     token_invalid: '잘못된 인증 자격 증명이 제공되었습니다.'
+    token_request_failed: '현재 인증을 사용할 수 없습니다. 다시 시도해 주세요.'
   jwt:
     invalid_format: '잘못된 JWT 토큰 형식'
     invalid_header: '잘못된 JWT 헤더'
@@ -117,6 +118,7 @@ exception:
   auth:
     token_expired: '인증 토큰이 만료되었습니다'
     token_invalid: '인증 토큰이 잘못되었습니다'
+    token_request_failed: '액세스 토큰을 가져올 수 없습니다: %reason%'
   config:
     http_client_missing: 'HTTP 클라이언트가 구성되지 않았습니다'
     http_request_factory_missing: 'HTTP 요청 팩토리가 구성되지 않았습니다'

@@ -178,7 +178,8 @@ ClientThrowable (interface)
 ├── AuthenticationException
 │   └── Backed by AuthenticationError enum:
 │       ├── TokenExpired
-│       └── TokenInvalid
+│       ├── TokenInvalid
+│       └── TokenRequestFailed (no token could be obtained from the issuer)
 ├── ConfigurationException
 │   └── Backed by ConfigurationError enum:
 │       ├── HttpClientMissing

@@ -6,7 +6,7 @@ namespace OpenFGA\Repositories;
 
 use DateTimeImmutable;
 use InvalidArgumentException;
-use OpenFGA\Exceptions\{ClientError, ClientThrowable};
+use OpenFGA\Exceptions\{AuthenticationException, ClientError, ClientThrowable};
 use OpenFGA\Messages;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\TupleKeysInterface;
@@ -312,6 +312,9 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
     /**
      * Process a single chunk with retry logic.
      *
+     * An authentication failure is returned at once without retrying, since
+     * repeating the request with the same credentials cannot succeed.
+     *
      * @param WriteTuplesRequest $chunk           The chunk to process
      * @param WriteTuplesRequest $originalRequest The original request for retry settings
      *
@@ -355,7 +358,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
                     $this->validator,
                 ));
             } catch (Throwable $throwable) {
-                if ($attempt === $maxRetries) {
+                if ($throwable instanceof AuthenticationException || $attempt === $maxRetries) {
                     return new Failure($throwable);
                 }
 
@@ -376,6 +379,11 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
     /**
      * Process a non-transactional write request in chunks.
      *
+     * The write succeeds when the server confirmed at least one chunk; the
+     * response then lists every chunk that failed. When no chunk was confirmed,
+     * or any chunk failed authentication, the write fails with that error and
+     * no further chunks are sent after an authentication failure.
+     *
      * @param WriteTuplesRequest $request The request to process
      *
      * @throws ClientThrowable          If a chunk cannot be built or a failed chunk error cannot be retrieved
@@ -383,66 +391,43 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
      * @throws ReflectionException      If exception location capture fails
      * @throws RuntimeException         If retry logic fails unexpectedly
      *
-     * @return SuccessInterface Always returns Success with WriteTuplesResponse
+     * @return FailureInterface|SuccessInterface Success with the per-chunk WriteTuplesResponse, or Failure with the first error
      */
-    private function processNonTransactional(WriteTuplesRequest $request): SuccessInterface
+    private function processNonTransactional(WriteTuplesRequest $request): FailureInterface | SuccessInterface
     {
         $chunks = $request->chunk($request->getMaxTuplesPerChunk());
         $totalChunks = count($chunks);
         $successfulChunks = 0;
         $failedChunks = 0;
 
-        /** @var array<Throwable> $errors */
+        /** @var list<Throwable> $errors */
         $errors = [];
 
-        // If stop on first error is enabled, process sequentially
-        if ($request->getStopOnFirstError()) {
-            foreach ($chunks as $chunk) {
-                $result = $this->processChunkWithRetries($chunk, $request);
+        foreach ($chunks as $chunk) {
+            $result = $this->processChunkWithRetries($chunk, $request);
 
-                if ($result instanceof FailureInterface) {
-                    ++$failedChunks;
-                    $errors[] = $result->err();
-
-                    break; // Stop on first error
-                }
-
+            if ($result instanceof SuccessInterface) {
                 ++$successfulChunks;
+
+                continue;
             }
-        } else {
-            // Process chunks in parallel if allowed
-            $maxParallel = $request->getMaxParallelRequests();
 
-            if (1 < $maxParallel && 1 < $totalChunks) {
-                // Create tasks for parallel execution would go here
-                // For now, process sequentially as parallel execution requires RequestManagerFactory
+            $error = $result->err();
 
-                // For parallel execution, we need to create a custom executor
-                // Since ParallelTaskExecutor requires RequestManagerFactory, we'll process sequentially for now
-                // TODO: Implement proper parallel execution with HttpService
-                foreach ($chunks as $chunk) {
-                    $result = $this->processChunkWithRetries($chunk, $request);
-
-                    if ($result instanceof FailureInterface) {
-                        ++$failedChunks;
-                        $errors[] = $result->err();
-                    } else {
-                        ++$successfulChunks;
-                    }
-                }
-            } else {
-                // Process sequentially
-                foreach ($chunks as $chunk) {
-                    $result = $this->processChunkWithRetries($chunk, $request);
-
-                    if ($result instanceof FailureInterface) {
-                        ++$failedChunks;
-                        $errors[] = $result->err();
-                    } else {
-                        ++$successfulChunks;
-                    }
-                }
+            if ($error instanceof AuthenticationException) {
+                return new Failure($error);
             }
+
+            ++$failedChunks;
+            $errors[] = $error;
+
+            if ($request->getStopOnFirstError()) {
+                break;
+            }
+        }
+
+        if (0 === $successfulChunks && [] !== $errors) {
+            return new Failure($errors[0]);
         }
 
         return new Success(new WriteTuplesResponse(
@@ -465,9 +450,9 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
      * @throws ReflectionException      If exception location capture fails
      * @throws RuntimeException         If retry logic fails unexpectedly
      *
-     * @return SuccessInterface Always returns Success with WriteTuplesResponse
+     * @return FailureInterface|SuccessInterface Success with WriteTuplesResponse when the server confirmed the write, or Failure with the error
      */
-    private function processWriteRequest(WriteTuplesRequest $request): SuccessInterface
+    private function processWriteRequest(WriteTuplesRequest $request): FailureInterface | SuccessInterface
     {
         // Handle empty requests
         if ($request->isEmpty()) {
@@ -497,15 +482,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
                     $this->validator,
                 ));
             } catch (Throwable $throwable) {
-                // Return as a failed batch for consistency
-                return new Success(new WriteTuplesResponse(
-                    transactional: true,
-                    totalOperations: $request->getTotalOperations(),
-                    totalChunks: 1,
-                    successfulChunks: 0,
-                    failedChunks: 1,
-                    errors: [$throwable],
-                ));
+                return new Failure($throwable);
             }
         }
 

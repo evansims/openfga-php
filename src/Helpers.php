@@ -421,7 +421,7 @@ function err(Throwable $error): FailureInterface
  * @param bool                                    $transactional Whether to use transactional mode (default: true)
  *
  * @throws ClientException If required parameters are missing and not available in context
- * @throws Throwable       If the write operation fails
+ * @throws Throwable       If the write operation fails, including any failed chunk of a non-transactional write
  *
  * @example Writing a single tuple with explicit parameters
  * write(tuple('user:anne', 'reader', 'document:budget'), $client, $store, $model);
@@ -460,7 +460,11 @@ function write(
         model: $model,
         writes: $tuples,
         transactional: $transactional,
-    )->unwrap();
+    )->success(static function (mixed $response): void {
+        if ($response instanceof WriteTuplesResponseInterface) {
+            $response->throwOnFailure();
+        }
+    })->unwrap();
 }
 
 /**
@@ -538,7 +542,7 @@ function grant(
  * @param bool                                    $transactional Whether to use transactional mode (default: true)
  *
  * @throws ClientException If required parameters are missing and not available in context
- * @throws Throwable       If the delete operation fails
+ * @throws Throwable       If the delete operation fails, including any failed chunk of a non-transactional delete
  *
  * @example Deleting a single tuple with explicit parameters
  * delete(tuple('user:anne', 'reader', 'document:budget'), $client, $store, $model);
@@ -577,7 +581,11 @@ function delete(
         model: $model,
         deletes: $tuples,
         transactional: $transactional,
-    )->unwrap();
+    )->success(static function (mixed $response): void {
+        if ($response instanceof WriteTuplesResponseInterface) {
+            $response->throwOnFailure();
+        }
+    })->unwrap();
 }
 
 /**
@@ -696,6 +704,8 @@ function read(
     $continuationToken = null;
 
     do {
+        $sentToken = $continuationToken;
+
         /** @var Responses\ReadTuplesResponseInterface $response */
         $response = $client->readTuples(
             store: $store,
@@ -712,7 +722,7 @@ function read(
 
         // Get continuation token for next page
         $continuationToken = $response->getContinuationToken();
-    } while (null !== $continuationToken && '' !== $continuationToken);
+    } while (null !== $continuationToken && '' !== $continuationToken && $sentToken !== $continuationToken);
 
     return $allTuples;
 }
@@ -778,6 +788,8 @@ function changes(
     $continuationToken = null;
 
     do {
+        $sentToken = $continuationToken;
+
         /** @var Responses\ListTupleChangesResponseInterface $response */
         $response = $client->listTupleChanges(
             store: $store,
@@ -794,7 +806,12 @@ function changes(
 
         // Get continuation token for next page
         $continuationToken = $response->getContinuationToken();
-    } while (null !== $continuationToken && '' !== $continuationToken);
+    } while (
+        null !== $continuationToken
+        && '' !== $continuationToken
+        && $sentToken !== $continuationToken
+        && 0 < $response->getChanges()->count()
+    );
 
     return $allChanges;
 }
@@ -931,31 +948,35 @@ function model(AuthorizationModelInterface $model, ?ClientInterface $client = nu
 }
 
 /**
- * Stream all objects a user has a specific relation to with guaranteed array result.
+ * Stream all objects a user has a specific relation to and collect them into an array.
  *
  * This helper provides a simplified way to use the streamedListObjects method,
  * which efficiently retrieves all objects of a given type that a user has access to
  * through a specific relationship. Unlike the regular listObjects method, this streams
- * results without pagination limitations and safely returns an empty array for any
- * error condition (network failures, authentication issues, malformed requests, etc.).
+ * results without pagination limitations. A failed request or a stream that breaks
+ * part-way throws, so an empty array always means the user has access to nothing.
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
  *
- * @param  string                                  $type             The object type to search for (for example, 'document', 'folder')
- * @param  string                                  $relation         The relation to check (for example, 'viewer', 'owner')
- * @param  string                                  $user             The user to check for (for example, 'user:anne')
- * @param  ?ClientInterface                        $client           The OpenFGA client (optional if in context)
- * @param  StoreInterface|string|null              $store            The store to query (optional if in context)
- * @param  AuthorizationModelInterface|string|null $model            The authorization model to use (optional if in context)
- * @param  ?object                                 $context          Optional context for condition evaluation
- * @param  ?TupleKeysInterface                     $contextualTuples Optional contextual tuples for the query
- * @param  ?Consistency                            $consistency      Optional consistency level for the query
- * @return array<string>                           Array of object IDs the user has the specified relation to, or empty array on any error
+ * @param string                                  $type             The object type to search for (for example, 'document', 'folder')
+ * @param string                                  $relation         The relation to check (for example, 'viewer', 'owner')
+ * @param string                                  $user             The user to check for (for example, 'user:anne')
+ * @param ?ClientInterface                        $client           The OpenFGA client (optional if in context)
+ * @param StoreInterface|string|null              $store            The store to query (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model            The authorization model to use (optional if in context)
+ * @param ?object                                 $context          Optional context for condition evaluation
+ * @param ?TupleKeysInterface                     $contextualTuples Optional contextual tuples for the query
+ * @param ?Consistency                            $consistency      Optional consistency level for the query
+ *
+ * @throws ClientException If the client, store or model is missing and not available in context
+ * @throws Throwable       If the request fails or the stream reports an error part-way through
+ *
+ * @return array<string> Array of object IDs the user has the specified relation to
  *
  * @example Find all documents a user can view with explicit parameters
  * $documents = objects('document', 'viewer', 'user:anne', $client, $store, $model);
- * // Returns: ['document:budget', 'document:forecast', 'document:report'] or [] on error
+ * // Returns: ['document:budget', 'document:forecast', 'document:report']
  * @example Find all folders a user owns with contextual tuples
  * $ownedFolders = objects('folder', 'owner', 'user:bob', $client, $store, $model,
  *     contextualTuples: tuples(
@@ -966,9 +987,6 @@ function model(AuthorizationModelInterface $model, ?ClientInterface $client = nu
  * context(function() {
  *     return objects('document', 'viewer', 'user:anne');
  * }, client: $client, store: $store, model: $model);
- * @example Safe to use even with network issues, invalid stores, etc.
- * $userDocs = objects('document', 'viewer', 'user:anne', $client, $store, $model);
- * // Will return [] if there are any errors (network, auth, validation, etc.)
  *
  * @see https://openfga.dev/docs/getting-started/perform-list-objects Listing objects
  */
@@ -983,35 +1001,29 @@ function objects(
     ?TupleKeysInterface $contextualTuples = null,
     ?Consistency $consistency = null,
 ): array {
-    try {
-        // Fall back to context if parameters not provided
-        $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
-        $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-        $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
+    $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
 
-        /** @var Generator<int, Responses\StreamedListObjectsResponseInterface> $generator */
-        $generator = $client->streamedListObjects(
-            store: $store,
-            model: $model,
-            type: $type,
-            relation: $relation,
-            user: $user,
-            context: $context,
-            contextualTuples: $contextualTuples,
-            consistency: $consistency,
-        )->unwrap();
+    /** @var Generator<int, Responses\StreamedListObjectsResponseInterface> $generator */
+    $generator = $client->streamedListObjects(
+        store: $store,
+        model: $model,
+        type: $type,
+        relation: $relation,
+        user: $user,
+        context: $context,
+        contextualTuples: $contextualTuples,
+        consistency: $consistency,
+    )->unwrap();
 
-        $objects = [];
+    $objects = [];
 
-        foreach ($generator as $streamedResponse) {
-            $objects[] = $streamedResponse->getObject();
-        }
-
-        return $objects;
-    } catch (Throwable) {
-        // Return empty array for any error (network, auth, validation, etc.)
-        return [];
+    foreach ($generator as $streamedResponse) {
+        $objects[] = $streamedResponse->getObject();
     }
+
+    return $objects;
 }
 
 /**
@@ -1060,6 +1072,8 @@ function models(
     $continuationToken = null;
 
     do {
+        $sentToken = $continuationToken;
+
         /** @var Responses\ListAuthorizationModelsResponseInterface $response */
         $response = $client->listAuthorizationModels(
             store: $store,
@@ -1073,7 +1087,7 @@ function models(
 
         // Get continuation token for next page
         $continuationToken = $response->getContinuationToken();
-    } while (null !== $continuationToken && '' !== $continuationToken);
+    } while (null !== $continuationToken && '' !== $continuationToken && $sentToken !== $continuationToken);
 
     return $allModels;
 }
@@ -1160,16 +1174,20 @@ function checks(
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
  *
- * @param  string                                           $object           The object to check relationships for (for example, 'document:budget')
- * @param  string                                           $relation         The relationship to check (for example, 'viewer', 'editor', 'owner')
- * @param  UserTypeFilterInterface|UserTypeFiltersInterface $filters          Filters for user types to include
- * @param  ?ClientInterface                                 $client           The OpenFGA client (optional if in context)
- * @param  StoreInterface|string|null                       $store            The store to query (optional if in context)
- * @param  AuthorizationModelInterface|string|null          $model            The authorization model to use (optional if in context)
- * @param  ?object                                          $context          Optional additional context for evaluation
- * @param  ?TupleKeysInterface                              $contextualTuples Optional contextual tuples for the query
- * @param  ?Consistency                                     $consistency      Optional consistency level for the query
- * @return array<string>                                    Array of user identifiers who have the specified relationship, or empty array on error
+ * @param string                                           $object           The object to check relationships for (for example, 'document:budget')
+ * @param string                                           $relation         The relationship to check (for example, 'viewer', 'editor', 'owner')
+ * @param UserTypeFilterInterface|UserTypeFiltersInterface $filters          Filters for user types to include
+ * @param ?ClientInterface                                 $client           The OpenFGA client (optional if in context)
+ * @param StoreInterface|string|null                       $store            The store to query (optional if in context)
+ * @param AuthorizationModelInterface|string|null          $model            The authorization model to use (optional if in context)
+ * @param ?object                                          $context          Optional additional context for evaluation
+ * @param ?TupleKeysInterface                              $contextualTuples Optional contextual tuples for the query
+ * @param ?Consistency                                     $consistency      Optional consistency level for the query
+ *
+ * @throws ClientException If the client, store or model is missing and not available in context
+ * @throws Throwable       If the request fails
+ *
+ * @return array<string> Array of user identifiers who have the specified relationship
  *
  * @example Find all users who can view a document with explicit parameters
  * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
@@ -1205,47 +1223,39 @@ function users(
     ?TupleKeysInterface $contextualTuples = null,
     ?Consistency $consistency = null,
 ): array {
-    try {
-        // Fall back to context if parameters not provided
-        $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
-        $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-        $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
+    $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
 
-        if ($filters instanceof UserTypeFilterInterface) {
-            $filters = new UserTypeFilters([$filters]);
-        }
-
-        /** @var Responses\ListUsersResponseInterface $response */
-        $response = $client->listUsers(
-            store: $store,
-            model: $model,
-            object: $object,
-            relation: $relation,
-            userFilters: $filters,
-            context: $context,
-            contextualTuples: $contextualTuples,
-            consistency: $consistency,
-        )->unwrap();
-
-        $users = [];
-
-        foreach ($response->getUsers() as $user) {
-            // Get the user identifier string
-            $object = $user->getObject();
-
-            if (is_string($object)) {
-                $users[] = $object;
-            } elseif ($object instanceof UserObjectInterface) {
-                $users[] = (string) $object;
-            }
-            // Skip users that don't have a valid object representation
-        }
-
-        return $users;
-    } catch (Throwable) {
-        // Return empty array for any error (network, auth, validation, etc.)
-        return [];
+    if ($filters instanceof UserTypeFilterInterface) {
+        $filters = new UserTypeFilters([$filters]);
     }
+
+    /** @var Responses\ListUsersResponseInterface $response */
+    $response = $client->listUsers(
+        store: $store,
+        model: $model,
+        object: $object,
+        relation: $relation,
+        userFilters: $filters,
+        context: $context,
+        contextualTuples: $contextualTuples,
+        consistency: $consistency,
+    )->unwrap();
+
+    $users = [];
+
+    foreach ($response->getUsers() as $user) {
+        $object = $user->getObject();
+
+        if (is_string($object)) {
+            $users[] = $object;
+        } elseif ($object instanceof UserObjectInterface) {
+            $users[] = (string) $object;
+        }
+    }
+
+    return $users;
 }
 
 /**

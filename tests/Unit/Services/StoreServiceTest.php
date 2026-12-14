@@ -197,6 +197,37 @@ describe('listAllStores', function (): void {
         $limitedStores = $result->unwrap();
         expect($limitedStores)->toHaveCount(3);
     });
+
+    it('stops when the server repeats the continuation token', function (): void {
+        $stores = new Stores;
+        $stores->add(new Store(
+            id: 'store-1',
+            name: 'Store 1',
+            createdAt: new DateTimeImmutable('2024-01-01T00:00:00Z'),
+            updatedAt: new DateTimeImmutable('2024-01-01T00:00:00Z'),
+        ));
+
+        $this->mockRepository
+            ->expects(test()->exactly(2))
+            ->method('list')
+            ->willReturn(new Success(new ListStoresResponse($stores, 'same-token')));
+
+        $result = $this->service->listAllStores();
+
+        expect($result)->toBeInstanceOf(Success::class);
+    });
+
+    it('stops after one request when the continuation token is empty', function (): void {
+        $this->mockRepository
+            ->expects(test()->once())
+            ->method('list')
+            ->with(null)
+            ->willReturn(new Success(new ListStoresResponse(new Stores, '')));
+
+        $result = $this->service->listAllStores();
+
+        expect($result)->toBeInstanceOf(Success::class);
+    });
 });
 
 describe('deleteStore', function (): void {

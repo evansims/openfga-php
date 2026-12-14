@@ -293,6 +293,8 @@ write(
 );
 ```
 
+`write()` throws when the server rejects the write. Writing a tuple that already exists is rejected: the server's explanation, such as `cannot write a tuple which already exists`, is in the exception's `context()`, while `getMessage()` is the generic status line. With `transactional: false`, `write()` throws when any chunk fails, even if other chunks were written.
+
 ### Revoking permissions
 
 The `revoke()` helper provides an intuitive way to revoke permissions. It's functionally equivalent to `delete()` but uses clearer terminology for permission management:
@@ -341,7 +343,7 @@ if ($user->subscriptionExpired()) {
 
 ### Deleting tuples
 
-The `delete()` helper simplifies tuple deletion:
+The `delete()` helper simplifies tuple deletion. Like `write()`, it throws when the server rejects the request, including when the tuple does not exist (the server's explanation, `cannot delete a tuple which does not exist`, is in the exception's `context()`):
 
 ```php
 use function OpenFGA\{tuple, delete};
@@ -408,7 +410,7 @@ if (allowed(
 
 ### Finding accessible objects
 
-The `objects()` helper simplifies finding all objects a user has access to with guaranteed error-safe behavior. It returns an empty array on any error.
+The `objects()` helper streams every object a user has access to and collects them into an array. It throws when the request fails or the stream breaks part-way, so an empty array always means the user has access to nothing.
 
 ```php
 use function OpenFGA\objects;
@@ -422,7 +424,7 @@ $documents = objects(
     model: $modelId,
 );
 
-// Returns array of accessible documents or [] on any error
+// Returns an array of accessible documents, such as ['document:budget', 'document:roadmap']
 ```
 
 The helper supports a number of options:
@@ -498,6 +500,8 @@ $result = writes(
 
 echo "Success rate: " . ($result->getSuccessRate() * 100) . "%\n";
 ```
+
+`writes()` returns the response as long as the server confirmed at least one chunk; `getFailedChunks()` and `getErrors()` describe the chunks it rejected. When no chunk was confirmed, `writes()` throws the first error. An authentication failure part-way through also throws, even though earlier chunks may already have been written.
 
 ### Batch authorization checks
 
