@@ -9,7 +9,8 @@ use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAu
 use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
 use OpenFGA\Exceptions\AuthenticationException;
-use OpenFGA\Network\{RequestManager, RequestManagerFactory};
+use OpenFGA\Network\{RequestManager, RequestManagerFactory, RequestRedactor};
+use OpenFGA\Services\AuthenticationService;
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
 use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
 use OpenFGA\Tests\Support\Observability\MockTelemetry;
@@ -158,6 +159,12 @@ test('secret parameters are marked sensitive', function (string $class, string $
     [AccessToken::class, '__construct', 'token'],
     [RequestManager::class, '__construct', 'authorizationHeader'],
     [RequestManagerFactory::class, '__construct', 'authorizationHeader'],
+    [RequestManager::class, 'sendAuthenticationRequest', 'context'],
+    [AuthenticationService::class, 'sendAuthenticationRequest', 'context'],
+    [AuthenticationService::class, 'requestAuthorizationHeader', 'authRequest'],
+    [RequestRedactor::class, 'headers', 'headers'],
+    [RequestRedactor::class, 'request', 'request'],
+    [RequestRedactor::class, 'withoutBody', 'request'],
 ]);
 
 test('dumping a client credentials strategy does not print the issuer credentials', function (string $issuer, string $shown): void {

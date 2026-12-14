@@ -21,7 +21,9 @@ interface HttpServiceInterface
      * Get the last HTTP request sent.
      *
      * Returns the most recent HTTP request sent by this service,
-     * useful for debugging and error reporting.
+     * useful for debugging and error reporting. The returned request shows
+     * `[redacted]` in place of credential headers, so it is for inspection
+     * and not for sending again.
      *
      * @return HttpRequestInterface|null The last request, or null if no requests sent
      */

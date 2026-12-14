@@ -13,12 +13,17 @@ use Throwable;
  */
 final class MockTelemetry implements TelemetryInterface
 {
+    public array $httpExceptions = [];
+
     public array $httpRequests = [];
 
     public array $recordedSpans = [];
 
     public function endHttpRequest(object | null $span, ?ResponseInterface $response = null, ?Throwable $exception = null): void
     {
+        if ($exception instanceof Throwable) {
+            $this->httpExceptions[] = $exception;
+        }
     }
 
     public function endOperation(object | null $span, bool $success, ?Throwable $exception = null, array $attributes = []): void

@@ -292,6 +292,9 @@ interface ClientInterface
     /**
      * Retrieves the last HTTP request made by the client.
      *
+     * The returned request shows `[redacted]` in place of credential headers, so it is for
+     * inspection and not for sending again.
+     *
      * @return ?HttpRequestInterface The last request, or null if no request has been made
      */
     public function getLastRequest(): ?HttpRequestInterface;

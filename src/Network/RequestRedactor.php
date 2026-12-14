@@ -6,6 +6,7 @@ namespace OpenFGA\Network;
 
 use InvalidArgumentException;
 use Psr\Http\Message\{RequestInterface, StreamFactoryInterface};
+use SensitiveParameter;
 
 use function array_keys;
 use function in_array;
@@ -42,7 +43,7 @@ final class RequestRedactor
      * @param  array<array<string>> $headers The request headers, keyed by name (for example `['Authorization' => ['Bearer abc']]`)
      * @return array<array<string>> The headers with every credential value replaced by '[redacted]'
      */
-    public static function headers(array $headers): array
+    public static function headers(#[SensitiveParameter] array $headers): array
     {
         $redacted = [];
 
@@ -67,7 +68,7 @@ final class RequestRedactor
      *
      * @return RequestInterface The request with 'Authorization', 'Proxy-Authorization' and 'Cookie' shown as '[redacted]'
      */
-    public static function request(RequestInterface $request): RequestInterface
+    public static function request(#[SensitiveParameter] RequestInterface $request): RequestInterface
     {
         $headers = $request->getHeaders();
         $redacted = self::headers($headers);
@@ -99,7 +100,7 @@ final class RequestRedactor
      *
      * @return RequestInterface The redacted request with an empty body
      */
-    public static function withoutBody(RequestInterface $request, StreamFactoryInterface $streams): RequestInterface
+    public static function withoutBody(#[SensitiveParameter] RequestInterface $request, StreamFactoryInterface $streams): RequestInterface
     {
         return self::request($request)->withBody($streams->createStream(''));
     }

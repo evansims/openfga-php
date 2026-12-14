@@ -340,7 +340,8 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
 
         expect($result)->toBeInstanceOf(Failure::class);
         expect($result->err())->toBeInstanceOf(NetworkException::class);
-        expect($result->err()->getPrevious())->toBeInstanceOf(RuntimeException::class);
+        expect($result->err()->getPrevious())->toBeNull();
+        expect($result->err()->context()['exception'])->toBe(RuntimeException::class);
     });
 
     test('telemetry integration works correctly', function (): void {
