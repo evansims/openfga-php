@@ -8,7 +8,6 @@ use RuntimeException;
 
 use function file_get_contents;
 use function file_put_contents;
-use function implode;
 use function is_file;
 use function preg_match;
 use function trim;
@@ -16,11 +15,12 @@ use function trim;
 /**
  * Prepares a release as a pull request against main.
  *
- * Checks that main is clean and level with origin/main and that neither the
- * tag nor the release branch exists, then moves the Unreleased changelog notes
- * under the new version, sets the client's version constant, commits both on
- * a release/<version> branch, pushes it and opens a pull request. Nothing is
- * changed until every check has passed.
+ * Checks that main is clean and level with origin/main, that neither the tag
+ * nor the release branch exists and that gh can reach the repository, then
+ * moves the Unreleased changelog notes under the new version, sets the
+ * client's version constant, commits both on a release/<version> branch,
+ * pushes it and opens a pull request. Nothing is changed until every check
+ * has passed.
  */
 final class PrepareRelease
 {
@@ -86,6 +86,14 @@ final class PrepareRelease
             return $this->stop($exception->getMessage());
         }
 
+        $reach = ['gh', 'api', 'repos/' . self::REPOSITORY, '--jq', '.full_name'];
+        $reached = $this->command($reach);
+
+        if (! $reached->succeeded()) {
+            return $this->stop('gh cannot reach ' . self::REPOSITORY . '; ' . $reached->failure($reach)
+                . ". Check gh auth status, then run composer release {$version} again.");
+        }
+
         $branch = 'release/' . $version;
         $title = 'chore: release ' . $version;
 
@@ -147,7 +155,7 @@ final class PrepareRelease
         $result = $this->command($command);
 
         if (! $result->succeeded()) {
-            return implode(' ', $command) . ' failed: ' . trim($result->output);
+            return $result->failure($command);
         }
 
         return 1 === preg_match($pattern, trim($result->output)) ? null : $problem;
@@ -181,8 +189,7 @@ final class PrepareRelease
             return $result;
         }
 
-        $this->print($result->output);
-        $this->console->line(implode(' ', $command) . " failed; the branch {$branch} was left as it is.");
+        $this->console->line($result->failure($command) . "; the branch {$branch} was left as it is.");
 
         return null;
     }
@@ -244,7 +251,7 @@ final class PrepareRelease
         ) ?? $this->expect(
             ['git', 'rev-list', '--left-right', '--count', 'origin/main...HEAD'],
             '/^0\s+0$/D',
-            'main is not level with origin/main; pull or push until they match.',
+            'main is not level with origin/main; pull to catch up, and move any local commits to a branch.',
         ) ?? $this->expect(
             ['git', 'tag', '--list', $tag],
             self::NO_OUTPUT,

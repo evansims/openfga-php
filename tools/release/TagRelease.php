@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tools\Release;
 
-use function array_slice;
 use function count;
 use function explode;
 use function implode;
@@ -17,7 +16,6 @@ use function json_decode;
 use function mkdir;
 use function preg_match;
 use function rename;
-use function str_starts_with;
 use function trim;
 
 /**
@@ -188,27 +186,6 @@ final class TagRelease
     }
 
     /**
-     * Name a command by its leading words, stopping at the first option.
-     *
-     * @param  list<string> $command The command, for example ['gh', 'release', 'create', 'v1.6.1', '--notes', '- A']
-     * @return string       At most three leading words, for example gh release create
-     */
-    private static function commandName(array $command): string
-    {
-        $words = [];
-
-        foreach (array_slice($command, 0, 3) as $argument) {
-            if (str_starts_with($argument, '-')) {
-                break;
-            }
-
-            $words[] = $argument;
-        }
-
-        return implode(' ', $words);
-    }
-
-    /**
      * Read one release printed by the releases listing.
      *
      * @param  string                                                                           $line One JSON object
@@ -341,9 +318,6 @@ final class TagRelease
     /**
      * Run a command in the project root, reporting a failure.
      *
-     * The failure line names the command by its leading words only, so long
-     * arguments such as the release notes are never printed.
-     *
      * @param  list<string>       $command The command to run
      * @param  string             $version The version being released, named in the advice to rerun
      * @return CommandResult|null The result, or null when the command failed
@@ -356,9 +330,7 @@ final class TagRelease
             return $result;
         }
 
-        $output = trim($result->output);
-        $this->console->line(self::commandName($command) . ' failed' . ('' === $output ? '' : ": {$output}")
-            . '; fix the cause, then ' . self::rerun($version) . '.');
+        $this->console->line($result->failure($command) . '; fix the cause, then ' . self::rerun($version) . '.');
 
         return null;
     }

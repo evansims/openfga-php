@@ -70,6 +70,7 @@ describe('PrepareRelease', function (): void {
             ['git', 'ls-remote', '--tags', 'origin', 'refs/tags/v1.6.1'],
             ['git', 'rev-parse', '--verify', '--quiet', 'refs/heads/release/1.6.1'],
             ['git', 'ls-remote', '--heads', 'origin', 'release/1.6.1'],
+            ['gh', 'api', 'repos/evansims/openfga-php', '--jq', '.full_name'],
             ['git', 'switch', '-c', 'release/1.6.1'],
             ['git', 'add', '--', 'CHANGELOG.md', 'src/Client.php'],
             ['git', 'commit', '-m', 'chore: release 1.6.1'],
@@ -107,6 +108,7 @@ describe('PrepareRelease', function (): void {
         $this->runner->on(['git', 'rev-list', '--left-right', '--count', 'origin/main...HEAD'], 0, "0\t2\n");
 
         ($this->expectStoppedBeforeBranching)();
+        expect($this->console->lines[0])->toContain('pull')->toContain('branch')->not->toContain('push');
     });
 
     it('stops when main is behind origin/main', function (): void {
@@ -167,12 +169,36 @@ describe('PrepareRelease', function (): void {
         ($this->expectStoppedBeforeBranching)();
     });
 
+    it('stops when gh cannot reach the repository', function (): void {
+        $this->runner->on(['gh', 'api'], 1, 'HTTP 401: Bad credentials');
+
+        ($this->expectStoppedBeforeBranching)();
+        expect($this->console->lines[0])->toContain('evansims/openfga-php')->toContain('gh auth status');
+    });
+
+    it('stops when the release branch cannot be created and leaves both files as they are', function (): void {
+        $this->runner->on(['git', 'switch'], 128, 'fatal: cannot switch');
+
+        expect(($this->release)('1.6.1'))->toBe(1);
+        expect(file_get_contents($this->root . '/CHANGELOG.md'))->toBe($this->changelog);
+        expect(file_get_contents($this->root . '/src/Client.php'))->toBe($this->client);
+        expect($this->runner->ran(['git', 'add']))->toBeFalse();
+    });
+
     it('stops on a failed push, leaves the branch and opens no pull request', function (): void {
         $this->runner->on(['git', 'push'], 1, 'denied');
 
         expect(($this->release)('1.6.1'))->toBe(1);
         expect(array_filter($this->console->lines, static fn (string $line): bool => str_contains($line, 'denied')))->not->toBeEmpty();
         expect(array_filter($this->console->lines, static fn (string $line): bool => str_contains($line, 'release/1.6.1')))->not->toBeEmpty();
-        expect($this->runner->ran(['gh']))->toBeFalse();
+        expect($this->runner->ran(['gh', 'pr']))->toBeFalse();
+    });
+
+    it('names a failed pull request command without printing the release notes', function (): void {
+        $this->runner->on(['gh', 'pr', 'create'], 1, 'HTTP 422');
+
+        expect(($this->release)('1.6.1'))->toBe(1);
+        expect($this->console->lines)->toHaveCount(1);
+        expect($this->console->lines[0])->toStartWith('gh pr create failed')->toContain('HTTP 422')->toContain('release/1.6.1')->not->toContain('- A');
     });
 });
