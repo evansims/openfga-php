@@ -52,8 +52,8 @@ interface AuthenticationServiceInterface
      * the complexity of different authentication flows and provides a simple
      * interface for obtaining valid authorization credentials.
      *
-     * @param StreamFactoryInterface                               $streamFactory Stream factory for building authentication requests
-     * @param callable(RequestContext): HttpResponseInterface|null $requestSender Optional callback to send authentication requests
+     * @param StreamFactoryInterface               $streamFactory Stream factory for building authentication requests
+     * @param callable(RequestContext): mixed|null $requestSender Optional callback to send authentication requests
      *
      * @throws ClientThrowable     If authentication configuration is invalid
      * @throws NetworkException    If authentication request fails
