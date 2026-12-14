@@ -6,13 +6,24 @@ namespace OpenFGA\Events;
 
 use Psr\Http\Message\RequestInterface;
 
+use function in_array;
+use function strtolower;
+
 /**
  * Event fired when an HTTP request is sent to the OpenFGA API.
  *
  * This event contains the outgoing request details for telemetry and debugging.
+ * The payload never carries credentials: the values of the Authorization,
+ * Proxy-Authorization and Cookie headers are replaced with a placeholder. The
+ * request itself is left untouched and still holds them.
  */
 final class HttpRequestSentEvent extends AbstractEvent
 {
+    /**
+     * Lowercase names of the headers whose values are withheld from the payload.
+     */
+    private const array REDACTED_HEADERS = ['authorization', 'proxy-authorization', 'cookie'];
+
     /**
      * Create a new HTTP request sent event.
      *
@@ -33,7 +44,7 @@ final class HttpRequestSentEvent extends AbstractEvent
             'operation' => $this->operation,
             'store_id' => $this->storeId,
             'model_id' => $this->modelId,
-            'headers' => $this->request->getHeaders(),
+            'headers' => self::redactHeaders($this->request->getHeaders()),
             'body_size' => $this->request->getBody()->getSize(),
         ]);
     }
@@ -76,5 +87,24 @@ final class HttpRequestSentEvent extends AbstractEvent
     public function getStoreId(): ?string
     {
         return $this->storeId;
+    }
+
+    /**
+     * Replace the values of credential headers with a placeholder.
+     *
+     * Header names are matched case-insensitively and keep their original spelling.
+     *
+     * @param  array<array<string>> $headers The request headers, keyed by name
+     * @return array<array<string>> The headers with every credential value replaced by '[redacted]'
+     */
+    private static function redactHeaders(array $headers): array
+    {
+        $redacted = [];
+
+        foreach ($headers as $name => $values) {
+            $redacted[$name] = in_array(strtolower((string) $name), self::REDACTED_HEADERS, true) ? ['[redacted]'] : $values;
+        }
+
+        return $redacted;
     }
 }

@@ -7,6 +7,7 @@ namespace OpenFGA\Authentication;
 use OpenFGA\Network\RequestContext;
 use Override;
 use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
+use SensitiveParameter;
 
 use function is_string;
 use function preg_match;
@@ -41,8 +42,24 @@ final readonly class TokenAuthentication implements AuthenticationInterface
      * @param AccessTokenInterface|string $token The authentication token to use for API requests
      */
     public function __construct(
+        #[SensitiveParameter]
         private AccessTokenInterface | string $token,
     ) {
+    }
+
+    /**
+     * Describe the strategy for var_dump() and print_r() without revealing its token.
+     *
+     * A string token is replaced with a placeholder. An access token object is shown
+     * as is, because it redacts its own value when dumped.
+     *
+     * @return array{token: AccessTokenInterface|string} The token object, or the placeholder for a string token
+     */
+    public function __debugInfo(): array
+    {
+        return [
+            'token' => is_string($this->token) ? '[redacted]' : $this->token,
+        ];
     }
 
     /**

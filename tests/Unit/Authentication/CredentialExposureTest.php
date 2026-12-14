@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OpenFGA\Tests\Unit\Authentication;
+
+use Nyholm\Psr7\Factory\Psr17Factory;
+use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAuthentication};
+use OpenFGA\Events\HttpRequestSentEvent;
+use OpenFGA\Network\RequestManager;
+use OpenFGA\Tests\Support\Http\RecordingHttpClient;
+use ReflectionParameter;
+use SensitiveParameter;
+
+test('the request-sent payload redacts credential headers', function (string $name): void {
+    $request = (new Psr17Factory)->createRequest('POST', 'https://fga.example.test/stores/s/check')->withHeader($name, 'SECRET-VALUE')->withHeader('Content-Type', 'application/json');
+    $event = new HttpRequestSentEvent($request, 'check');
+
+    expect(json_encode($event->getPayload()))->not->toContain('SECRET-VALUE');
+    expect($event->getPayload()['headers']['Content-Type'])->toBe(['application/json']);
+    expect($event->getRequest()->getHeaderLine($name))->toBe('SECRET-VALUE');
+})->with(['Authorization', 'authorization', 'Proxy-Authorization', 'Cookie']);
+
+test('dumping an authentication object does not print its secret', function (object $subject): void {
+    expect(print_r($subject, true))->not->toContain('SECRET-VALUE');
+    ob_start();
+    var_dump($subject);
+    expect(ob_get_clean())->not->toContain('SECRET-VALUE');
+})->with([
+    fn () => new TokenAuthentication('SECRET-VALUE'),
+    fn () => new TokenAuthentication(new AccessToken('SECRET-VALUE', time() + 60)),
+    fn () => new AccessToken('SECRET-VALUE', time() + 60),
+    fn () => new ClientCredentialAuthentication('id', 'SECRET-VALUE', 'aud', 'iss'),
+    function (): ClientCredentialAuthentication {
+        $authentication = new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'iss');
+        $authentication->handleAuthenticationResponse(RecordingHttpClient::json(200, '{"access_token":"SECRET-VALUE","expires_in":3600}'));
+
+        return $authentication;
+    },
+    fn () => (new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}')))->client(new TokenAuthentication('SECRET-VALUE')),
+]);
+
+test('secret constructor parameters are marked sensitive', function (string $class, string $parameter): void {
+    expect((new ReflectionParameter([$class, '__construct'], $parameter))->getAttributes(SensitiveParameter::class))->not->toBeEmpty();
+})->with([
+    [ClientCredentialAuthentication::class, 'clientSecret'], [TokenAuthentication::class, 'token'], [AccessToken::class, 'token'], [RequestManager::class, 'authorizationHeader'],
+]);

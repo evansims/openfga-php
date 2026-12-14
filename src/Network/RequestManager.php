@@ -21,6 +21,7 @@ use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, RequestInterface, ResponseFactoryInterface, ResponseInterface, StreamFactoryInterface, StreamInterface};
 use PsrDiscovery\Discover;
 use ReflectionException;
+use SensitiveParameter;
 use Throwable;
 
 use function constant;
@@ -93,6 +94,7 @@ final class RequestManager implements RequestManagerInterface
     public function __construct(
         private readonly string $url,
         private readonly int $maxRetries,
+        #[SensitiveParameter]
         private readonly ?string $authorizationHeader = null,
         private ?ClientInterface $httpClient = null,
         private ?ResponseFactoryInterface $httpResponseFactory = null,

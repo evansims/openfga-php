@@ -13,6 +13,7 @@ use OpenFGA\Translation\Translator;
 use Override;
 use Psr\Http\Message\ResponseInterface;
 use ReflectionException;
+use SensitiveParameter;
 
 use function is_array;
 use function is_int;
@@ -43,10 +44,28 @@ final readonly class AccessToken implements AccessTokenInterface
      * @param string|null $scope   The optional token scope defining granted permissions, or null if no scope restrictions apply
      */
     public function __construct(
+        #[SensitiveParameter]
         private string $token,
         private int $expires,
         private ?string $scope = null,
     ) {
+    }
+
+    /**
+     * Describe the token for var_dump() and print_r() without revealing its value.
+     *
+     * The token value is replaced with a placeholder so that dumping a token, or
+     * an object that holds one, never copies the credential into logs.
+     *
+     * @return array{token: string, expires: int, scope: string|null} The expiry and scope, with the token value redacted
+     */
+    public function __debugInfo(): array
+    {
+        return [
+            'token' => '[redacted]',
+            'expires' => $this->expires,
+            'scope' => $this->scope,
+        ];
     }
 
     /**

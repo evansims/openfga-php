@@ -14,6 +14,7 @@ use Override;
 use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
 use ReflectionException;
 use RuntimeException;
+use SensitiveParameter;
 
 use function http_build_query;
 use function in_array;
@@ -77,10 +78,30 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
      */
     public function __construct(
         private readonly string $clientId,
+        #[SensitiveParameter]
         private readonly string $clientSecret,
         private readonly string $audience,
         private readonly string $issuer,
     ) {
+    }
+
+    /**
+     * Describe the strategy for var_dump() and print_r() without revealing its secret.
+     *
+     * The client secret is replaced with a placeholder. The current access token,
+     * if any, is shown as an object that redacts its own value when dumped.
+     *
+     * @return array{clientId: string, clientSecret: string, audience: string, issuer: string, token: AccessTokenInterface|null} The configuration and current token, with the client secret redacted
+     */
+    public function __debugInfo(): array
+    {
+        return [
+            'clientId' => $this->clientId,
+            'clientSecret' => '[redacted]',
+            'audience' => $this->audience,
+            'issuer' => $this->issuer,
+            'token' => $this->token,
+        ];
     }
 
     /**
