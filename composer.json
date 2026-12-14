@@ -36,6 +36,7 @@
   "require": {
     "php": "^8.3",
     "ext-ctype": "*",
+    "ext-filter": "*",
     "ext-json": "*",
     "psr-discovery/all": "^1",
     "psr/http-client-implementation": "^1",
