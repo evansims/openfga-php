@@ -22,7 +22,6 @@ describe('RetryHandler (Concrete Class)', function (): void {
         // Use reflection to access the protected sleep method
         $reflection = new ReflectionClass($handler);
         $sleepMethod = $reflection->getMethod('sleep');
-        $sleepMethod->setAccessible(true);
 
         $startTime = microtime(true);
         $sleepMethod->invoke($handler, 10); // 10ms delay
@@ -38,7 +37,6 @@ describe('RetryHandler (Concrete Class)', function (): void {
 
         $reflection = new ReflectionClass($handler);
         $sleepMethod = $reflection->getMethod('sleep');
-        $sleepMethod->setAccessible(true);
 
         $startTime = microtime(true);
         $sleepMethod->invoke($handler, 0); // No delay
@@ -54,7 +52,6 @@ describe('RetryHandler (Concrete Class)', function (): void {
 
         $reflection = new ReflectionClass($handler);
         $sleepMethod = $reflection->getMethod('sleep');
-        $sleepMethod->setAccessible(true);
 
         $startTime = microtime(true);
         $sleepMethod->invoke($handler, -5); // Negative delay

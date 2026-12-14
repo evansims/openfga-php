@@ -345,15 +345,13 @@ describe('Transformer', function (): void {
     });
 
     test('testSplitRespectingParenthesesWithRegexHandlesZeroLengthMatch', function (): void {
-        $transformer = new Transformer;
         $method = new ReflectionMethod(Transformer::class, 'splitRespectingParenthesesWithRegex');
-        $method->setAccessible(true);
 
         $input = 'a or (b or c)';
         $pattern = '/\s*or\s*/';
         $expectedOutput = ['a', '(b or c)'];
 
-        $result = $method->invoke($transformer, $input, $pattern);
+        $result = $method->invoke(null, $input, $pattern);
         expect($result)->toBe($expectedOutput);
     });
 

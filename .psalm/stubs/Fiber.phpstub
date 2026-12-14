@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @template TStart
+ * @template TResume
+ * @template TReturn
+ * @template TSuspend
+ */
 final class Fiber
 {
     public function __construct(callable $callback) {}

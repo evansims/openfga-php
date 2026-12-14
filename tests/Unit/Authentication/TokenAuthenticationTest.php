@@ -86,7 +86,7 @@ describe('TokenAuthentication', function (): void {
 
         // Should not interact with the response at all
         $response->expects(test()->never())
-            ->method(test()->anything());
+            ->method($this->anything());
 
         // This should complete without any action or exception
         $auth->handleAuthenticationResponse($response);

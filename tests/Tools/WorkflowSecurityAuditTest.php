@@ -6,9 +6,40 @@ namespace OpenFGA\Tests\Tools;
 
 use ReflectionClass;
 
+use function escapeshellarg;
+use function fclose;
 use function file_put_contents;
+use function implode;
+use function proc_close;
+use function proc_open;
+use function stream_get_contents;
 use function sys_get_temp_dir;
 use function unlink;
+
+function runAudit(string $toolPath, string $cwd, string $arguments = ''): string
+{
+    $command = implode(' ', [
+        escapeshellarg(PHP_BINARY),
+        '-d display_errors=1',
+        '-d error_reporting=E_ALL',
+        '-d allow_url_fopen=0',
+        escapeshellarg($toolPath),
+        $arguments,
+        '2>&1',
+    ]);
+
+    $process = proc_open($command, [1 => ['pipe', 'w']], $pipes, $cwd, ['PATH' => __DIR__ . '/Fixtures:/usr/bin:/bin']);
+
+    expect($process)->toBeResource();
+
+    $output = (string) stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+    proc_close($process);
+
+    expect($output)->not->toContain('Deprecated:');
+
+    return $output;
+}
 
 describe('WorkflowSecurityAudit', function (): void {
     beforeEach(function (): void {
@@ -61,13 +92,7 @@ describe('WorkflowSecurityAudit', function (): void {
 
         file_put_contents($this->tempDir . '/test.yml', $workflowContent);
 
-        // Change to temp project root to simulate project root
-        $oldCwd = getcwd();
-        chdir($this->tempProjectDir);
-
-        $output = shell_exec("php {$this->toolPath} 2>&1");
-
-        chdir($oldCwd);
+        $output = runAudit($this->toolPath, $this->tempProjectDir);
 
         expect($output)->toContain('Not pinned to commit hash');
         expect($output)->toContain('actions/checkout@v4');
@@ -90,12 +115,7 @@ describe('WorkflowSecurityAudit', function (): void {
 
         file_put_contents($this->tempDir . '/test.yml', $workflowContent);
 
-        $oldCwd = getcwd();
-        chdir($this->tempProjectDir);
-
-        $output = shell_exec("php {$this->toolPath} 2>&1");
-
-        chdir($oldCwd);
+        $output = runAudit($this->toolPath, $this->tempProjectDir);
 
         expect($output)->not->toContain('Not pinned to commit hash');
         expect($output)->toContain('is up to date');
@@ -115,18 +135,13 @@ describe('WorkflowSecurityAudit', function (): void {
 
         file_put_contents($this->tempDir . '/test.yml', $workflowContent);
 
-        $oldCwd = getcwd();
-        chdir($this->tempProjectDir);
-
-        $output = shell_exec("php {$this->toolPath} 2>&1");
-
-        chdir($oldCwd);
+        $output = runAudit($this->toolPath, $this->tempProjectDir);
 
         expect($output)->toContain('Missing version comment');
     });
 
     it('shows help when requested', function (): void {
-        $output = shell_exec("php {$this->toolPath} --help 2>&1");
+        $output = runAudit($this->toolPath, $this->tempProjectDir, '--help');
 
         expect($output)->toContain('GitHub Workflow Security Audit Tool');
         expect($output)->toContain('Usage:');
@@ -140,12 +155,7 @@ describe('WorkflowSecurityAudit', function (): void {
         $emptyWorkflowDir = $emptyProjectDir . '/.github/workflows';
         mkdir($emptyWorkflowDir, 0o755, true);
 
-        $oldCwd = getcwd();
-        chdir($emptyProjectDir);
-
-        $output = shell_exec("php {$this->toolPath} 2>&1");
-
-        chdir($oldCwd);
+        $output = runAudit($this->toolPath, $emptyProjectDir);
 
         // Clean up
         rmdir($emptyWorkflowDir);
@@ -171,12 +181,7 @@ describe('WorkflowSecurityAudit', function (): void {
         file_put_contents($this->tempDir . '/test.yml', $workflowContent);
         file_put_contents($this->tempDir . '/test2.yaml', $workflowContent);
 
-        $oldCwd = getcwd();
-        chdir($this->tempProjectDir);
-
-        $output = shell_exec("php {$this->toolPath} 2>&1");
-
-        chdir($oldCwd);
+        $output = runAudit($this->toolPath, $this->tempProjectDir);
 
         expect($output)->toContain('Found 2 workflow files');
         expect($output)->toContain('test.yml');
@@ -197,12 +202,7 @@ describe('WorkflowSecurityAudit', function (): void {
 
         file_put_contents($this->tempDir . '/invalid.yml', $invalidContent);
 
-        $oldCwd = getcwd();
-        chdir($this->tempProjectDir);
-
-        $output = shell_exec("php {$this->toolPath} 2>&1");
-
-        chdir($oldCwd);
+        $output = runAudit($this->toolPath, $this->tempProjectDir);
 
         expect($output)->toContain('Invalid uses statement format');
     });
@@ -221,23 +221,27 @@ describe('WorkflowSecurityAudit', function (): void {
 
         file_put_contents($this->tempDir . '/test.yml', $workflowContent);
 
-        $oldCwd = getcwd();
-        chdir($this->tempProjectDir);
+        $output = runAudit($this->toolPath, $this->tempProjectDir);
 
-        // Check if gh CLI is available in the test environment
-        $ghAvailable = shell_exec('gh --version 2>/dev/null');
-        $ghAuth = shell_exec('gh auth status 2>/dev/null');
+        expect($output)->toContain('Using GitHub CLI (gh) for authentication');
+    });
 
-        $output = shell_exec("php {$this->toolPath} 2>&1");
+    it('reports an available update for an outdated pin', function (): void {
+        file_put_contents($this->tempDir . '/test.yml', <<<'YAML'
+            name: Test Workflow
+            on: [push]
+            jobs:
+              test:
+                runs-on: ubuntu-latest
+                steps:
+                  - name: Checkout
+                    uses: actions/checkout@0000000000000000000000000000000000000000 # v4.0.0
+            YAML);
 
-        chdir($oldCwd);
+        $output = runAudit($this->toolPath, $this->tempProjectDir);
 
-        if ($ghAvailable && $ghAuth && str_contains($ghAuth, 'Logged in')) {
-            expect($output)->toContain('Using GitHub CLI (gh) for authentication');
-        } else {
-            // If gh is not available or not authenticated, should show warning
-            expect($output)->toContain('No GitHub token provided');
-        }
+        expect($output)->toContain('Update available for actions/checkout');
+        expect($output)->toContain('11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2');
     });
 
     it('preserves proper line formatting when updating', function (): void {
@@ -247,7 +251,6 @@ describe('WorkflowSecurityAudit', function (): void {
         // Test that buildUpdatedLine preserves indentation and structure
         $audit = new ReflectionClass('WorkflowSecurityAudit');
         $method = $audit->getMethod('buildUpdatedLine');
-        $method->setAccessible(true);
         $instance = $audit->newInstanceWithoutConstructor();
 
         $testCases = [

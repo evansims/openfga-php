@@ -149,7 +149,7 @@ describe('StreamedListObjectsRequest', function (): void {
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
             ->method('createStream')
-            ->with(test()->callback(function (string $json): bool {
+            ->with($this->callback(function (string $json): bool {
                 $data = json_decode($json, true);
 
                 // Should only contain non-null values
@@ -187,7 +187,7 @@ describe('StreamedListObjectsRequest', function (): void {
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
             ->method('createStream')
-            ->with(test()->callback(function (string $json): bool {
+            ->with($this->callback(function (string $json): bool {
                 $data = json_decode($json, true);
 
                 expect($data)->toHaveKeys([

@@ -88,7 +88,9 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
      *
      * @param int $chunkSize Maximum tuples per chunk (1-100)
      *
+     * @throws ClientThrowable          If a chunk's tuple collection fails validation
      * @throws InvalidArgumentException If chunk size is invalid
+     * @throws ReflectionException      If exception location capture fails
      *
      * @return array<WriteTuplesRequest> Array of chunked requests
      */

@@ -16,20 +16,56 @@ permissions:
 
 jobs:
   tests:
-    name: "PHP 8.3 with Coverage"
+    name: "PHP ${{ matrix.php }}"
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.3", "8.4", "8.5", "8.6"]
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@f4a75cfd619ee5ce8d5b864b0d183aff3c69b55a # v2.13.1
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
       - name: Checkout code
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@bf6b4fbd49ca58e4608c9c89fba0b8d90bd2a39f # 2.35.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "${{ matrix.php }}"
+          extensions: dom, curl, libxml, mbstring, zip, fileinfo
+          ini-values: error_reporting=E_ALL, memory_limit=2G
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress --ansi
+
+      - name: Execute PEST tests
+        run: composer test:unit
+
+  coverage:
+    name: "Coverage"
+    runs-on: ubuntu-latest
+
+    outputs:
+      badge-svg: ${{ steps.coverage.outputs.badge-svg }}
+
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: "8.3"
           extensions: dom, curl, libxml, mbstring, zip, fileinfo
@@ -38,22 +74,97 @@ jobs:
           tools: composer:v2
 
       - name: Install dependencies
-        run: composer update --prefer-stable --no-interaction --no-progress --ansi
+        run: composer install --prefer-dist --no-interaction --no-progress --ansi
+
+      - name: Execute PEST tests with coverage
+        run: composer test:unit:coverage
+
+      - name: Check coverage
+        id: coverage
+        uses: evansims/coverlint@a4ca0bfc82b6032da044c55c19a9db4ce20b492b # v1.4.3
+        with:
+          format: cobertura
+          path: coverage/cobertura.xml
+          min-line: 90
+
+  tools:
+    name: "Tools / PHP ${{ matrix.php }}"
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.3", "8.4", "8.5", "8.6"]
+
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "${{ matrix.php }}"
+          extensions: dom, curl, libxml, mbstring, zip, fileinfo
+          ini-values: error_reporting=E_ALL, memory_limit=2G
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress --ansi
 
       - name: Install docs dependencies
-        run: cd tools/docs && composer update --prefer-stable --no-interaction --no-progress --ansi && cd ../../
+        run: composer install --working-dir=tools/docs --no-interaction --no-progress
 
-      - name: Execute PEST tests
-        run: composer test:unit
+      - name: Execute tools tests
+        run: composer test:tools
 
-      - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@5a1091511ad55cbe89839c7260b706298ca349f7 # v5.5.1
+  update-badge:
+    name: "Coverage badge"
+    needs: coverage
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    concurrency:
+      group: coverlint-update
+      cancel-in-progress: false
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          flags: unit
+          egress-policy: audit
 
-      - name: Upload test results to Codecov
-        uses: codecov/test-results-action@47f89e9acb64b76debcd5ea40642d25a4adced9f # v1.1.1
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          flags: unit
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Push coverage badge
+        env:
+          BADGE_SVG: ${{ needs.coverage.outputs.badge-svg }}
+        run: |
+          tmpdir=$(mktemp -d)
+          printf '%s' "$BADGE_SVG" > "$tmpdir/coverage.svg"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code origin coverlint &>/dev/null; then
+            git fetch origin coverlint
+            git checkout coverlint
+          else
+            git checkout --orphan coverlint
+            git rm -rf . 2>/dev/null || true
+          fi
+
+          cp "$tmpdir/coverage.svg" .
+          git add coverage.svg
+          git diff --cached --quiet && exit 0
+          git commit -m "Update coverage badge"
+          git push origin coverlint

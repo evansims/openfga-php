@@ -1,0 +1,85 @@
+version: 2
+updates:
+  - package-ecosystem: "composer"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    versioning-strategy: widen
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    ignore:
+      - dependency-name: "php"
+        update-types: ["version-update:semver-major"]
+    groups:
+      psr-dependencies:
+        dependency-type: "production"
+        patterns:
+          - "psr/*"
+          - "psr-discovery/*"
+      testing-tools:
+        dependency-type: "development"
+        patterns:
+          - "pestphp/*"
+          - "psr-mock/*"
+          - "phpunit/*"
+      code-quality:
+        dependency-type: "development"
+        patterns:
+          - "phpstan/*"
+          - "vimeo/psalm"
+          - "rector/*"
+          - "friendsofphp/php-cs-fixer"
+          - "ergebnis/composer-normalize"
+      opentelemetry:
+        patterns:
+          - "open-telemetry/*"
+      http-clients:
+        patterns:
+          - "kriswallsmith/buzz"
+          - "nyholm/psr7"
+
+  - package-ecosystem: "composer"
+    directory: "/tools/docs"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      docs-tooling:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    groups:
+      actions-core:
+        patterns:
+          - "actions/*"
+      actions-security:
+        patterns:
+          - "github/codeql-action"
+          - "ossf/*"
+          - "aquasecurity/*"
+          - "anchore/*"
+          - "step-security/*"
+      actions-testing:
+        patterns:
+          - "shivammathur/setup-php"
+          - "evansims/coverlint"
+
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"

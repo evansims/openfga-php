@@ -50,14 +50,13 @@
     "open-telemetry/api": "^1.1",
     "open-telemetry/sdk": "^1.1",
     "pestphp/pest": "^4",
-    "phpmd/phpmd": "^2.15",
     "phpstan/phpstan": "^2",
     "phpstan/phpstan-strict-rules": "^2",
     "psr-mock/http-client-implementation": "^1",
     "psr-mock/http-factory-implementation": "^1",
     "psr-mock/http-message-implementation": "^1",
     "rector/rector": "^2",
-    "vimeo/psalm": "^6",
+    "vimeo/psalm": "^7",
     "wikimedia/composer-merge-plugin": "^2"
   },
   "suggest": {
@@ -140,7 +139,7 @@
     ],
     "lint": [
       "@php ./vendor/bin/phpstan analyze",
-      "@php ./vendor/bin/psalm",
+      "@php ./vendor/bin/psalm --no-taint-analysis",
       "@php ./vendor/bin/rector process src --dry-run",
       "@php ./vendor/bin/php-cs-fixer fix --dry-run --diff"
     ],
@@ -164,11 +163,11 @@
       "@test:tools"
     ],
     "test:contract": [
-      "@php ./vendor/bin/pest --colors=always --testsuite contract --fail-on-risky --fail-on-warning"
+      "@php ./vendor/bin/pest --colors=always --testsuite contract --fail-on-risky --fail-on-warning --fail-on-deprecation"
     ],
     "test:integration": "./tools/run-integration-tests.sh",
     "test:integration:run": [
-      "@php ./vendor/bin/pest --colors=always --testsuite integration --fail-on-risky --fail-on-warning --coverage --coverage-cobertura coverage/cobertura.xml --log-junit junit.xml"
+      "@php ./vendor/bin/pest --colors=always --testsuite integration --fail-on-risky --fail-on-warning --fail-on-deprecation"
     ],
     "test:integration:start": [
       "docker compose -f docker-compose.integration.yml up -d openfga otel-collector"
@@ -177,10 +176,13 @@
       "docker compose -f docker-compose.integration.yml stop"
     ],
     "test:tools": [
-      "@php ./vendor/bin/pest --testsuite tools --fail-on-risky --fail-on-warning"
+      "@php ./vendor/bin/pest --testsuite tools --fail-on-risky --fail-on-warning --fail-on-deprecation"
     ],
     "test:unit": [
-      "@php ./vendor/bin/pest --testsuite unit --fail-on-risky --fail-on-warning --coverage --coverage-cobertura coverage/cobertura.xml --log-junit junit.xml"
+      "@php ./vendor/bin/pest --testsuite unit --fail-on-risky --fail-on-warning --fail-on-deprecation"
+    ],
+    "test:unit:coverage": [
+      "@php ./vendor/bin/pest --configuration phpunit.coverage.xml.dist --testsuite unit --fail-on-risky --fail-on-warning --fail-on-deprecation --coverage --coverage-cobertura coverage/cobertura.xml"
     ]
   }
 }

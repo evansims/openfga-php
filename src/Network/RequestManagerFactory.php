@@ -20,16 +20,16 @@ final readonly class RequestManagerFactory
     /**
      * Create a new RequestManagerFactory instance.
      *
-     * @param string                          $url                  The base URL for API requests
-     * @param string|null                     $authorizationHeader  Optional authorization header value
-     * @param PsrHttpClientInterface|null     $httpClient          PSR-18 HTTP client implementation
-     * @param StreamFactoryInterface|null     $httpStreamFactory   PSR-17 stream factory
-     * @param RequestFactoryInterface|null    $httpRequestFactory  PSR-17 request factory
-     * @param ResponseFactoryInterface|null   $httpResponseFactory PSR-17 response factory
-     * @param TelemetryInterface|null         $telemetry           Telemetry provider for observability
-     * @param int                             $defaultMaxRetries   Default number of retry attempts
-     * @param HttpClientInterface|null        $httpClientWrapper   Custom HTTP client wrapper
-     * @param RetryStrategyInterface|null     $retryStrategy       Custom retry strategy implementation
+     * @param string                           $url                 The base URL for API requests
+     * @param string|null                      $authorizationHeader Optional authorization header value
+     * @param PsrHttpClientInterface|null      $httpClient          PSR-18 HTTP client implementation
+     * @param StreamFactoryInterface|null      $httpStreamFactory   PSR-17 stream factory
+     * @param RequestFactoryInterface|null     $httpRequestFactory  PSR-17 request factory
+     * @param ResponseFactoryInterface|null    $httpResponseFactory PSR-17 response factory
+     * @param TelemetryInterface|null          $telemetry           Telemetry provider for observability
+     * @param int                              $defaultMaxRetries   Default number of retry attempts
+     * @param HttpClientInterface|null         $httpClientWrapper   Custom HTTP client wrapper
+     * @param RetryStrategyInterface|null      $retryStrategy       Custom retry strategy implementation
      * @param ConcurrentExecutorInterface|null $concurrentExecutor  Executor for concurrent operations
      */
     public function __construct(
@@ -94,8 +94,7 @@ final readonly class RequestManagerFactory
     /**
      * Create a RequestManager with custom retry configuration.
      *
-     * @param int $maxRetries Maximum number of retry attempts
-     *
+     * @param  int            $maxRetries Maximum number of retry attempts
      * @return RequestManager A RequestManager configured with the specified retry limit
      */
     public function createWithRetries(int $maxRetries): RequestManager

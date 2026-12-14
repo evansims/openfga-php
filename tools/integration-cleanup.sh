@@ -30,18 +30,10 @@ $DOCKER_COMPOSE -f "$COMPOSE_FILE" down -v --remove-orphans --timeout 10 || true
 
 # Remove any dangling containers
 echo "🔍 Checking for dangling containers..."
-CONTAINERS=$(docker ps -a --filter "name=openfga-integration-tests" --filter "name=otel-collector-integration-tests" --filter "name=openfga-php-integration-tests" -q)
+CONTAINERS=$(docker ps -a --filter "name=openfga-integration-tests" --filter "name=otel-collector-integration-tests" -q)
 if [ -n "$CONTAINERS" ]; then
     echo "🗑️  Removing dangling containers..."
     docker rm -f $CONTAINERS || true
-fi
-
-# Remove any dangling volumes
-echo "💾 Checking for dangling volumes..."
-VOLUMES=$(docker volume ls --filter "name=${PROJECT_NAME}" -q)
-if [ -n "$VOLUMES" ]; then
-    echo "🗑️  Removing dangling volumes..."
-    docker volume rm $VOLUMES || true
 fi
 
 # Remove any dangling networks

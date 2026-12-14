@@ -166,7 +166,7 @@ final class ValidationService implements ValidationServiceInterface
             /** @var array<int, mixed> $validatedArray Array validation produces mixed types by design */
             $validatedArray = [];
             $items = $property->getItems();
-            $itemType = $items['type'] ?? 'mixed';
+            $itemType = $items['type'];
             $itemClassName = $items['className'] ?? null;
 
             /** @var array<int, mixed> $value */

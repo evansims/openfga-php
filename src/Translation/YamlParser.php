@@ -111,10 +111,6 @@ final class YamlParser
 
             $parts = explode(':', $trimmedLine, 2);
 
-            if (2 > count($parts)) {
-                throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_INVALID_SYNTAX_MISSING_VALUE, ['line_number' => $lineNumber + 1])]);
-            }
-
             [$key, $value] = $parts;
             $key = trim($key);
             $value = trim($value);

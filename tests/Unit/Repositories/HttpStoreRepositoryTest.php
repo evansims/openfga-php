@@ -73,7 +73,7 @@ describe('HttpStoreRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (CreateStoreRequest $request) use ($storeName): bool {
+                ->with($this->callback(function (CreateStoreRequest $request) use ($storeName): bool {
                     expect($request->getName())->toBe($storeName);
 
                     return true;
@@ -115,7 +115,7 @@ describe('HttpStoreRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (CreateStoreRequest $request) use ($trimmedName): bool {
+                ->with($this->callback(function (CreateStoreRequest $request) use ($trimmedName): bool {
                     expect($request->getName())->toBe($trimmedName);
 
                     return true;
@@ -267,7 +267,7 @@ describe('HttpStoreRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (GetStoreRequest $request) use ($storeId): bool {
+                ->with($this->callback(function (GetStoreRequest $request) use ($storeId): bool {
                     expect($request->getStore())->toBe($storeId);
 
                     return true;
@@ -377,7 +377,7 @@ describe('HttpStoreRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (ListStoresRequest $request): bool {
+                ->with($this->callback(function (ListStoresRequest $request): bool {
                     expect($request->getContinuationToken())->toBeNull();
                     expect($request->getPageSize())->toBeNull();
 
@@ -425,7 +425,7 @@ describe('HttpStoreRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (ListStoresRequest $request) use ($continuationToken, $pageSize): bool {
+                ->with($this->callback(function (ListStoresRequest $request) use ($continuationToken, $pageSize): bool {
                     expect($request->getContinuationToken())->toBe($continuationToken);
                     expect($request->getPageSize())->toBe($pageSize);
 
@@ -461,7 +461,7 @@ describe('HttpStoreRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (ListStoresRequest $request): bool {
+                ->with($this->callback(function (ListStoresRequest $request): bool {
                     expect($request->getPageSize())->toBe(1);
                     expect($request->getContinuationToken())->toBeNull();
 
@@ -493,7 +493,7 @@ describe('HttpStoreRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (ListStoresRequest $request): bool {
+                ->with($this->callback(function (ListStoresRequest $request): bool {
                     expect($request->getPageSize())->toBe(100);
                     expect($request->getContinuationToken())->toBeNull();
 
@@ -581,7 +581,7 @@ describe('HttpStoreRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (DeleteStoreRequest $request) use ($storeId): bool {
+                ->with($this->callback(function (DeleteStoreRequest $request) use ($storeId): bool {
                     expect($request->getStore())->toBe($storeId);
 
                     return true;

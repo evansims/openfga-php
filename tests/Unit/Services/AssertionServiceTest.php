@@ -152,7 +152,7 @@ describe('AssertionService', function (): void {
             $this->mockAssertionRepository
                 ->expects(test()->once())
                 ->method('write')
-                ->with('model-123', test()->callback(fn ($assertions) => $assertions instanceof Assertions && 0 === $assertions->count()))
+                ->with('model-123', $this->callback(fn ($assertions) => $assertions instanceof Assertions && 0 === $assertions->count()))
                 ->willReturn(new Success(true));
 
             $result = $this->service->clearAssertions('model-123');

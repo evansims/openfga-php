@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Translation;
 
+use Exception;
 use InvalidArgumentException;
 use OpenFGA\Exceptions\{ClientError, ClientThrowable};
 use OpenFGA\{Language, Messages};
@@ -92,8 +93,6 @@ final class Translator implements TranslatorInterface
 
     /**
      * @inheritDoc
-     *
-     * @throws InvalidArgumentException If the locale format is invalid
      */
     #[Override]
     public static function has(Messages $message, ?string $locale = null): bool
@@ -134,8 +133,6 @@ final class Translator implements TranslatorInterface
 
     /**
      * @inheritDoc
-     *
-     * @throws InvalidArgumentException If locale configuration is invalid
      */
     #[Override]
     public static function trans(Messages $message, array $parameters = [], ?Language $language = null): string
@@ -204,15 +201,16 @@ final class Translator implements TranslatorInterface
      *
      * Lazy-loads translation files from the translations directory and maintains
      * the singleton pattern to ensure consistent translation state across all
-     * method calls.
-     *
-     * @throws InvalidArgumentException If locale configuration is invalid
+     * method calls. Skips any translation file that cannot be loaded, so lookups fall
+     * back to the default locale and then to the message key instead of throwing.
      */
     private static function ensureInitialized(): void
     {
         if (self::$initialized) {
             return;
         }
+
+        self::$initialized = true;
 
         // Load available translations
         $translationsDir = dirname(__DIR__, 2) . '/translations';
@@ -226,14 +224,16 @@ final class Translator implements TranslatorInterface
                 $filename = basename($translationFile);
 
                 if (1 === preg_match('/^messages\.([a-z]{2}(?:[_-][A-Z]{2})?)\.yaml$/', $filename, $matches)) {
-                    /** @psalm-suppress PossiblyUndefinedIntArrayOffset */
                     $locale = $matches[1];
-                    self::addResource('yaml', $translationFile, $locale);
+
+                    try {
+                        self::addResource('yaml', $translationFile, $locale);
+                    } catch (ClientThrowable | Exception) {
+                        continue;
+                    }
                 }
             }
         }
-
-        self::$initialized = true;
     }
 
     /**
@@ -347,14 +347,11 @@ final class Translator implements TranslatorInterface
     /**
      * Translate a message key with optional parameters.
      *
-     * @param string               $key        The translation key (dot notation)
-     * @param array<string, mixed> $parameters Parameters for substitution
-     * @param string               $domain     The translation domain
-     * @param string|null          $locale     The locale to use (null for default)
-     *
-     * @throws InvalidArgumentException If locale configuration is invalid
-     *
-     * @return string The translated message or the key if translation not found
+     * @param  string               $key        The translation key (dot notation)
+     * @param  array<string, mixed> $parameters Parameters for substitution
+     * @param  string               $domain     The translation domain
+     * @param  string|null          $locale     The locale to use (null for default)
+     * @return string               The translated message or the key if translation not found
      */
     private static function translate(string $key, array $parameters = [], string $domain = 'messages', ?string $locale = null): string
     {

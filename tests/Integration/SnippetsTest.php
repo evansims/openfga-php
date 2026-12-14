@@ -45,7 +45,7 @@ function executeSnippet(string $snippetPath): array
         // Setup integration test factories for snippets
         if (!defined('OPENFGA_TEST_HTTP_CLIENT')) {
             $factory = new \Nyholm\Psr7\Factory\Psr17Factory();
-            define('OPENFGA_TEST_HTTP_CLIENT', new \Buzz\Client\FileGetContents($factory));
+            define('OPENFGA_TEST_HTTP_CLIENT', new \Buzz\Client\Curl($factory));
             define('OPENFGA_TEST_HTTP_REQUEST_FACTORY', $factory);
             define('OPENFGA_TEST_HTTP_RESPONSE_FACTORY', $factory);
             define('OPENFGA_TEST_HTTP_STREAM_FACTORY', $factory);
@@ -54,7 +54,7 @@ function executeSnippet(string $snippetPath): array
         require %s;
         PHP;
 
-    $command = $envVars . $phpBinary . ' -d memory_limit=2G -r ' . escapeshellarg(sprintf($setupCode, var_export($autoload, true), var_export($snippetPath, true))) . ' 2>&1';
+    $command = $envVars . $phpBinary . ' -d memory_limit=2G -d variables_order=EGPCS -d display_errors=1 -d error_reporting=E_ALL -r ' . escapeshellarg(sprintf($setupCode, var_export($autoload, true), var_export($snippetPath, true))) . ' 2>&1';
 
     // Use proc_open for better process control
     $descriptorspec = [

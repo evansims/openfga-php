@@ -77,7 +77,7 @@ describe('HttpAssertionRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(fn ($req) => $req instanceof ReadAssertionsRequest
+                ->with($this->callback(fn ($req) => $req instanceof ReadAssertionsRequest
                            && $req->getStore() === $this->storeId
                            && $req->getModel() === $modelId))
                 ->willThrowException(new RuntimeException('Expected failure for testing'));
@@ -140,7 +140,7 @@ describe('HttpAssertionRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(fn ($req) => $req instanceof WriteAssertionsRequest
+                ->with($this->callback(fn ($req) => $req instanceof WriteAssertionsRequest
                            && $req->getStore() === $this->storeId
                            && $req->getModel() === $modelId
                            && $req->getAssertions() === $assertions))
@@ -181,7 +181,7 @@ describe('HttpAssertionRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(fn ($req) => $req instanceof WriteAssertionsRequest
+                ->with($this->callback(fn ($req) => $req instanceof WriteAssertionsRequest
                            && $req->getStore() === $this->storeId))
                 ->willThrowException(new RuntimeException('Expected failure for testing'));
 

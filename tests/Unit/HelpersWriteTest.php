@@ -26,7 +26,7 @@ describe('Helpers write and delete functions', function (): void {
             ->with(
                 store: 'store-id',
                 model: 'model-id',
-                writes: test()->callback(
+                writes: $this->callback(
                     fn ($writes) => $writes instanceof TupleKeys
                     && 1 === $writes->count()
                     && 'user:anne' === $writes[0]->getUser(),
@@ -56,7 +56,7 @@ describe('Helpers write and delete functions', function (): void {
             ->with(
                 store: 'store-id',
                 model: 'model-id',
-                writes: test()->callback(
+                writes: $this->callback(
                     fn ($writes) => $writes instanceof TupleKeys
                     && 2 === $writes->count(),
                 ),
@@ -82,7 +82,7 @@ describe('Helpers write and delete functions', function (): void {
             ->with(
                 store: 'store-id',
                 model: 'model-id',
-                writes: test()->isInstanceOf(TupleKeys::class),
+                writes: $this->isInstanceOf(TupleKeys::class),
                 deletes: null,
                 transactional: false, // Explicitly set to false
                 maxParallelRequests: 1,
@@ -106,7 +106,7 @@ describe('Helpers write and delete functions', function (): void {
                 store: 'store-id',
                 model: 'model-id',
                 writes: null,
-                deletes: test()->callback(
+                deletes: $this->callback(
                     fn ($deletes) => $deletes instanceof TupleKeys
                     && 1 === $deletes->count()
                     && 'user:anne' === $deletes[0]->getUser(),
@@ -133,7 +133,7 @@ describe('Helpers write and delete functions', function (): void {
                 store: 'store-id',
                 model: 'model-id',
                 writes: null,
-                deletes: test()->isInstanceOf(TupleKeys::class),
+                deletes: $this->isInstanceOf(TupleKeys::class),
                 transactional: false, // Explicitly set to false
                 maxParallelRequests: 1,
                 maxTuplesPerChunk: 100,
@@ -155,7 +155,7 @@ describe('Helpers write and delete functions', function (): void {
             ->with(
                 store: 'store-id',
                 model: 'model-id',
-                writes: test()->callback(
+                writes: $this->callback(
                     fn ($writes) => $writes instanceof TupleKeys
                     && 1 === $writes->count()
                     && 'user:anne' === $writes[0]->getUser()
@@ -187,7 +187,7 @@ describe('Helpers write and delete functions', function (): void {
             ->with(
                 store: 'store-id',
                 model: 'model-id',
-                writes: test()->callback(
+                writes: $this->callback(
                     fn ($writes) => $writes instanceof TupleKeys
                     && 2 === $writes->count(),
                 ),
@@ -214,7 +214,7 @@ describe('Helpers write and delete functions', function (): void {
                 store: 'store-id',
                 model: 'model-id',
                 writes: null,
-                deletes: test()->callback(
+                deletes: $this->callback(
                     fn ($deletes) => $deletes instanceof TupleKeys
                     && 1 === $deletes->count()
                     && 'user:anne' === $deletes[0]->getUser()
@@ -246,7 +246,7 @@ describe('Helpers write and delete functions', function (): void {
                 store: 'store-id',
                 model: 'model-id',
                 writes: null,
-                deletes: test()->callback(
+                deletes: $this->callback(
                     fn ($deletes) => $deletes instanceof TupleKeys
                     && 2 === $deletes->count(),
                 ),

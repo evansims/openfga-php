@@ -18,6 +18,7 @@ use OpenFGA\Services\{HttpServiceInterface, TupleFilterServiceInterface};
 use OpenFGA\Translation\Translator;
 use Override;
 use Psr\Http\Message\RequestInterface;
+use ReflectionException;
 use RuntimeException;
 use Throwable;
 
@@ -377,7 +378,10 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
      *
      * @param WriteTuplesRequest $request The request to process
      *
+     * @throws ClientThrowable          If a chunk cannot be built or a failed chunk error cannot be retrieved
      * @throws InvalidArgumentException If chunk size is invalid
+     * @throws ReflectionException      If exception location capture fails
+     * @throws RuntimeException         If retry logic fails unexpectedly
      *
      * @return SuccessInterface Always returns Success with WriteTuplesResponse
      */
@@ -458,6 +462,8 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
      *
      * @throws ClientThrowable          If request processing fails
      * @throws InvalidArgumentException If request validation fails
+     * @throws ReflectionException      If exception location capture fails
+     * @throws RuntimeException         If retry logic fails unexpectedly
      *
      * @return SuccessInterface Always returns Success with WriteTuplesResponse
      */

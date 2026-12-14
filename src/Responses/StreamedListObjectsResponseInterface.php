@@ -10,6 +10,7 @@ use OpenFGA\Exceptions\{NetworkException, SerializationException};
 use OpenFGA\Schemas\SchemaValidatorInterface;
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
 use ReflectionException;
+use RuntimeException;
 
 /**
  * Response interface for streaming objects that a user has a specific relationship with.
@@ -35,6 +36,7 @@ interface StreamedListObjectsResponseInterface
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws NetworkException         If the API returns an error response
      * @throws ReflectionException      If exception location capture fails
+     * @throws RuntimeException         If reading from the response stream fails
      * @throws SerializationException   If JSON parsing or streaming fails
      *
      * @return Generator<int, StreamedListObjectsResponseInterface> Generator yielding response objects

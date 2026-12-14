@@ -35,8 +35,6 @@ trait ExceptionLocationTrait
      * @param int       $skipFrames Number of stack frames to skip (default: 2)
      *
      * @throws ReflectionException If reflection operations fail
-     *
-     * @psalm-suppress UnusedMethodCall
      */
     private static function captureThrowLocation(Exception $exception, int $skipFrames = 2): void
     {
@@ -50,14 +48,12 @@ trait ExceptionLocationTrait
             // @phpstan-ignore-next-line function.alreadyNarrowedType
             if (array_key_exists('file', $traceFrame)) {
                 $fileProperty = $reflection->getProperty('file');
-                $fileProperty->setAccessible(true);
                 $fileProperty->setValue($exception, $traceFrame['file']);
             }
 
             // @phpstan-ignore-next-line function.alreadyNarrowedType
             if (array_key_exists('line', $traceFrame)) {
                 $lineProperty = $reflection->getProperty('line');
-                $lineProperty->setAccessible(true);
                 $lineProperty->setValue($exception, $traceFrame['line']);
             }
         }

@@ -1,5 +1,4 @@
 # Development and CI files - excluded from package distribution
-.dockerignore                  export-ignore
 .editorconfig                  export-ignore
 .gitattributes                 export-ignore
 .github/                       export-ignore
@@ -10,12 +9,11 @@ CHANGELOG.md                   export-ignore
 CLAUDE.md                      export-ignore
 CODE_OF_CONDUCT.md             export-ignore
 CONTRIBUTING.md                export-ignore
-codecov.yml                    export-ignore
 docker-compose.integration.yml export-ignore
-Dockerfile.integration         export-ignore
 docs/                          export-ignore
 examples/                      export-ignore
 phpstan.neon.dist              export-ignore
+phpunit.coverage.xml.dist      export-ignore
 phpunit.xml.dist               export-ignore
 psalm.xml.dist                 export-ignore
 rector.php                     export-ignore
@@ -23,7 +21,6 @@ RELEASE.md                     export-ignore
 styles/                        export-ignore
 tests/                         export-ignore
 tools/                         export-ignore
-translations/                  export-ignore
 vendor/                        export-ignore
 
 # Line ending normalization for cross-platform consistency

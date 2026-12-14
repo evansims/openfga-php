@@ -23,7 +23,6 @@ describe('Documentation Generator', function (): void {
 
         $signatureMethod = (new ReflectionClass(DocumentationGenerator::class))
             ->getMethod('getMethodSignature');
-        $signatureMethod->setAccessible(true);
         $signature = $signatureMethod->invoke($generator, $method);
 
         expect($signature)
@@ -45,7 +44,6 @@ describe('Documentation Generator', function (): void {
 
         $signatureMethod = (new ReflectionClass(DocumentationGenerator::class))
             ->getMethod('getMethodSignature');
-        $signatureMethod->setAccessible(true);
         $signature = $signatureMethod->invoke($generator, $method);
 
         expect($signature)

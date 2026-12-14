@@ -192,7 +192,7 @@ describe('ExpandRequest', function (): void {
         $capturedBody = null;
         $streamFactory->expects(test()->once())
             ->method('createStream')
-            ->with(test()->callback(function ($body) use (&$capturedBody) {
+            ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;

@@ -53,9 +53,9 @@ final class Assertion implements AssertionInterface
      * Create an Assertion from array data.
      *
      * @param array{
-     *     tuple_key: AssertionTupleKeyInterface|array{user: string, relation: string, object: string},
+     *     tuple_key: array{user?: string, relation?: string, object?: string}|AssertionTupleKeyInterface,
      *     expectation: bool,
-     *     contextual_tuples?: array<TupleKeyInterface|array{user: string, relation: string, object: string, condition?: array<string, mixed>|null}>|null,
+     *     contextual_tuples?: array<array{user: string, relation: string, object: string, condition?: array<string, mixed>|null}|TupleKeyInterface>|null,
      *     context?: mixed
      * } $data
      *

@@ -99,7 +99,7 @@ final readonly class AssertionService implements AssertionServiceInterface
                 'total' => $totalCount,
                 'passed' => $passCount,
                 'failed' => $failCount,
-                'success_rate' => 0 < $totalCount ? (float) $passCount / (float) $totalCount * 100.0 : 0.0,
+                'success_rate' => (float) $passCount / (float) $totalCount * 100.0,
                 'results' => $results,
             ]);
         } catch (Throwable $throwable) {

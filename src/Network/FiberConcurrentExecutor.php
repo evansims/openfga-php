@@ -138,8 +138,6 @@ final class FiberConcurrentExecutor implements ConcurrentExecutorInterface
      * @phpstan-return Fiber<void, void, mixed, void>
      *
      * @psalm-return Fiber
-     *
-     * @psalm-suppress TooManyTemplateParams
      */
     private function createFiber(callable $task): Fiber
     {

@@ -59,7 +59,8 @@ interface TranslatorInterface
      *
      * Determines whether a specific message has been translated in the given locale.
      * This is useful for conditional messaging or fallback handling when translations
-     * may not be available for all locales.
+     * may not be available for all locales. The translator skips a translation file that
+     * cannot be loaded, so this returns false for that file's locale instead of throwing.
      *
      * @param  Messages    $message The message enum case to check
      * @param  string|null $locale  Locale to check (defaults to configured locale)
@@ -105,7 +106,8 @@ interface TranslatorInterface
      *
      * Provides type-safe message translation using both the Messages and Language enums
      * for maximum compile-time safety and better developer experience. This is the
-     * preferred method for translating SDK messages.
+     * preferred method for translating SDK messages. If a translation file cannot be loaded,
+     * this skips it and falls back to the default language, then to the message key.
      *
      * @param  Messages             $message    The message enum case to translate
      * @param  array<string, mixed> $parameters Parameters to substitute in the message (key-value pairs)
@@ -121,13 +123,10 @@ interface TranslatorInterface
      * This method is useful for dynamic translations or when integrating with external
      * translation keys that are not defined in the Messages enum.
      *
-     * @param string               $key        The translation key to look up
-     * @param array<string, mixed> $parameters Parameters to substitute in the message (key-value pairs)
-     * @param string|null          $locale     Locale to use (defaults to configured locale)
-     *
-     * @throws InvalidArgumentException If the locale format is invalid
-     *
-     * @return string The translated and parameterized message, or the key itself if no translation found
+     * @param  string               $key        The translation key to look up
+     * @param  array<string, mixed> $parameters Parameters to substitute in the message (key-value pairs)
+     * @param  string|null          $locale     Locale to use (defaults to configured locale)
+     * @return string               The translated and parameterized message, or the key itself if no translation found
      */
     public static function transKey(string $key, array $parameters = [], ?string $locale = null): string;
 }

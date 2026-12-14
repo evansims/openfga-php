@@ -4,8 +4,21 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Translation;
 
+use ErrorException;
 use OpenFGA\{Language, Messages};
 use OpenFGA\Translation\{Translator, TranslatorInterface};
+
+use function dirname;
+
+register_shutdown_function(static function (): void {
+    $malformedPath = dirname(__DIR__, 3) . '/translations/messages.aa.yaml';
+
+    if (is_dir($malformedPath)) {
+        rmdir($malformedPath);
+    } elseif (file_exists($malformedPath)) {
+        unlink($malformedPath);
+    }
+});
 
 describe('Translator', function (): void {
     beforeEach(function (): void {
@@ -273,5 +286,47 @@ describe('Translator', function (): void {
         $authMessage = Messages::AUTH_USER_MESSAGE_TOKEN_EXPIRED;
         $germanAuthTranslation = Translator::trans($authMessage, [], Language::German);
         expect($germanAuthTranslation)->toBe('Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.');
+    });
+
+    test('release archives include the translation files', function (): void {
+        $attributes = file_get_contents(dirname(__DIR__, 3) . '/.gitattributes');
+
+        expect($attributes)
+            ->toBeString()
+            ->not->toMatch('#^/?translations(?:/\S*)?\s.*\bexport-ignore\b#m');
+    });
+
+    test('skips a translation file that cannot be loaded and keeps loading the files after it', function (): void {
+        $malformedPath = dirname(__DIR__, 3) . '/translations/messages.aa.yaml';
+        file_put_contents($malformedPath, "this line has no colon\n");
+
+        try {
+            Translator::reset();
+
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('No last request found');
+            expect(Translator::transKey(Messages::NO_LAST_REQUEST_FOUND->key(), [], 'aa'))->toBe('No last request found');
+            expect(Translator::has(Messages::NO_LAST_REQUEST_FOUND, 'aa'))->toBeFalse();
+        } finally {
+            unlink($malformedPath);
+            Translator::reset();
+        }
+    });
+
+    test('skips a translation file that raises a PHP error while loading when errors become exceptions', function (): void {
+        $unreadablePath = dirname(__DIR__, 3) . '/translations/messages.aa.yaml';
+        mkdir($unreadablePath);
+        set_error_handler(static function (int $severity, string $message, string $file, int $line): never {
+            throw new ErrorException($message, 0, $severity, $file, $line);
+        });
+
+        try {
+            Translator::reset();
+
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('No last request found');
+        } finally {
+            restore_error_handler();
+            rmdir($unreadablePath);
+            Translator::reset();
+        }
     });
 });

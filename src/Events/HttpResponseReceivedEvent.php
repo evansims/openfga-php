@@ -17,12 +17,12 @@ final class HttpResponseReceivedEvent extends AbstractEvent
     /**
      * Create a new HTTP response received event.
      *
-     * @param RequestInterface     $request   The HTTP request that was sent
+     * @param RequestInterface       $request   The HTTP request that was sent
      * @param ResponseInterface|null $response  The HTTP response received (null if exception occurred)
-     * @param Throwable|null       $exception The exception if the request failed
-     * @param string               $operation The OpenFGA operation name (for example, 'check', 'write')
-     * @param string|null          $storeId   The store ID for the operation
-     * @param string|null          $modelId   The model ID for the operation
+     * @param Throwable|null         $exception The exception if the request failed
+     * @param string                 $operation The OpenFGA operation name (for example, 'check', 'write')
+     * @param string|null            $storeId   The store ID for the operation
+     * @param string|null            $modelId   The model ID for the operation
      */
     public function __construct(
         private readonly RequestInterface $request,

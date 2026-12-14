@@ -8,43 +8,35 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Testing
 
-- `composer test` - Run all our tests (unit, integration, contract)
-- `composer test:unit` - Run unit tests with coverage
-- `composer test:integration` - Run integration tests (requires Docker, uses pre-built images from GitHub Container Registry)
+- `composer test` - Run all our tests (unit, integration, contract, tools)
+- `composer test:unit` - Run unit tests without coverage
+- `composer test:unit:coverage` - Run unit tests with coverage, writing `coverage/cobertura.xml` (needs pcov or Xdebug)
+- `composer test:integration` - Run integration tests (requires Docker; starts OpenFGA v1.23.1 and an OpenTelemetry collector with Docker Compose, runs the suite on your local PHP, then tears the services down)
+- `composer test:integration:start` - Start the OpenFGA and OpenTelemetry collector containers with Docker Compose
+- `composer test:integration:run` - Run the integration suite against services that are already running
+- `composer test:integration:stop` - Stop the integration containers without removing them
 - `composer test:contract` - Run OpenAPI contract tests
 - `composer test:tools` - Run tools tests
 - Run a single test: `./vendor/bin/pest tests/Unit/Path/To/Test.php --filter="test name"`
 
 If PEST exits with code 255, it means there is a syntax error in the test or codebase that needs fixed. NEVER consider your task complete until this issue is resolved. Think carefully about any recent changes you've made when trying to identify the cause and when considering solutions, as tasks will almost never be given while this issue is in place.
 
-**Note:** Integration tests use pre-built Docker images from GitHub Container Registry. In CI, tests automatically run after the Docker images are built and use the exact image from that commit. Locally, tests use the `latest` tag by default.
+**Note:** Integration tests start OpenFGA v1.23.1 and an OpenTelemetry collector with Docker Compose and run on your local PHP.
 
 ### Code quality
 
-- `composer lint` - Run all our linters (PHPStan, Psalm, Rector, PHP-CS-Fixer)
-- `composer lint:fix` - Run the linter automatic fixers (PHPStan and Rector)
-- `composer lint:phpcs` - Run PHP-CS-Fixer code style analysis
-- `composer lint:phpcs:fix` - Run PHP-CS-Fixer fixer
-- `composer lint:phpstan` - Run PHPSTan static analysis at max level
-- `composer lint:psalm` - Run Psalm static analysis at max level
-- `composer lint:rector` - Run Rector static analysis
-- `composer lint:rector:fix` - Run Rector fixer
+- `composer lint` - Run all our linters (PHPStan, Psalm, Rector and PHP-CS-Fixer, the last two as dry runs)
+- `composer lint:fix` - Run the Rector and PHP-CS-Fixer fixers
 
 ### Documentation
 
-- `composer docs` - Run common documentation checks (coverage, style, links)
-- `composer docs:api` - Regenerate API documentation from code
-- `composer docs:llms` - Generate LLM-friendly llms.txt with complete guides and API references
-- `composer docs:wiki` - Regenerate and upload the GitHub repository's wiki documentation from code
-- `composer docs:coverage` - Run documentation coverage checks
-- `composer docs:links` - Run documentation link checks
-- `composer docs:metrics` - Run documentation metrics checks
-- `composer docs:lint` - Lint documentation files for style consistency using Vale with Google and Microsoft style guides
+- `composer docs` - Run the documentation checks (coverage, links, lint, metrics)
+- `composer docs:update` - Regenerate the API docs and llms.txt, then sync the wiki
 
 ### Security
 
-- `composer security:workflows` - Run security workflows
-- `composer security:workflows:fix` - Run security workflows fixer
+- `composer security` - Audit GitHub Actions workflow pins
+- `composer security:fix` - Rewrite GitHub Actions workflow pins; do not run it until the tool is fixed, as it currently writes wrong SHAs for annotated tags (Dependabot updates action pins)
 
 ## Architecture overview
 
