@@ -52,6 +52,15 @@ describe('TokenAuthentication', function (): void {
         expect((new TokenAuthentication($token))->getAuthorizationHeader())->toBe($token);
     })->with(['Bearer key1', 'bearer key1', 'BEARER key1']);
 
+    test('trims the token before deciding on the scheme', function (string $token, string $header): void {
+        expect((new TokenAuthentication($token))->getAuthorizationHeader())->toBe($header);
+    })->with([
+        'leading whitespace before the scheme' => [' Bearer key1', 'Bearer key1'],
+        'whitespace around a bare token' => ['  key1  ', 'Bearer key1'],
+        'scheme without a separator' => ['Bearerkey', 'Bearer Bearerkey'],
+        'tab after the scheme' => ["Bearer\tkey1", "Bearer\tkey1"],
+    ]);
+
     test('adds the Bearer scheme to an unexpired AccessToken', function (): void {
         $auth = new TokenAuthentication(new AccessToken('abc', time() + 60));
 
@@ -130,7 +139,7 @@ describe('TokenAuthentication', function (): void {
 
     test('returns no header for a blank token', function (string $token): void {
         expect((new TokenAuthentication($token))->getAuthorizationHeader())->toBeNull();
-    })->with(['', '   ']);
+    })->with(['', '   ', 'Bearer', 'Bearer ', 'bearer    ', "Bearer\t"]);
 
     test('handles long string token', function (): void {
         $longToken = str_repeat('a', 1000);

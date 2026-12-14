@@ -168,7 +168,7 @@ describe('AuthenticationService', function (): void {
             expect($exception)->toBe($thrown);
         });
 
-        it('throws TokenRequestFailed and records the failure class when the request sender throws', function (): void {
+        it('throws TokenRequestFailed and records the failure kind when the request sender throws', function (): void {
             stubPendingTokenRequest($this->mockAuthentication);
             $this->mockAuthentication->expects(test()->never())->method('handleAuthenticationResponse');
 
@@ -180,7 +180,7 @@ describe('AuthenticationService', function (): void {
                     false,
                     $this->callback(fn ($duration) => is_float($duration) && 0 <= $duration),
                     $this->callback(
-                        fn ($attrs) => AuthenticationException::class === $attrs['error']
+                        fn ($attrs) => 'token_request_failed' === $attrs['error']
                         && ! in_array('Connection refused', $attrs, true),
                     ),
                 );
@@ -232,7 +232,26 @@ describe('AuthenticationService', function (): void {
                 ->and($exception->request())->toBeNull()
                 ->and($exception->response())->toBeNull()
                 ->and($exception->getPrevious())->toBeNull();
-        })->with([199, 302, 401, 503]);
+        })->with([199, 300, 302, 401, 503]);
+
+        it('accepts any status from 200 to 299 from the issuer', function (int $status): void {
+            $this->mockResponse->method('getStatusCode')->willReturn($status);
+            $this->mockAuthentication
+                ->method('getAuthorizationHeader')
+                ->willReturnOnConsecutiveCalls(null, 'Bearer issued-token');
+            $this->mockAuthentication->method('requiresAuthentication')->willReturn(true);
+            $this->mockAuthentication
+                ->method('getAuthenticationRequest')
+                ->willReturn(new RequestContext(RequestMethod::POST, '/oauth/token'));
+            $this->mockAuthentication
+                ->expects(test()->once())
+                ->method('handleAuthenticationResponse')
+                ->with($this->mockResponse);
+
+            $header = $this->service->getAuthorizationHeader($this->mockStreamFactory, fn () => $this->mockResponse);
+
+            expect($header)->toBe('Bearer issued-token');
+        })->with([200, 204, 299]);
 
         it('rethrows an AuthenticationException from handleAuthenticationResponse', function (): void {
             $thrown = AuthenticationError::TokenInvalid->exception(

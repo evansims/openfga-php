@@ -94,7 +94,7 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
                 microtime(true) - $startTime,
                 [
                     'strategy' => $authentication::class,
-                    'error' => $authenticationException::class,
+                    'error' => $authenticationException->kind()->value,
                 ],
             );
 

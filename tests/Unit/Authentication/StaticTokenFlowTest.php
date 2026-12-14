@@ -33,4 +33,4 @@ test('a blank token fails the call before anything is sent', function (string $t
     expect($result->err())->toBeInstanceOf(AuthenticationException::class);
     expect($result->err()->kind())->toBe(AuthenticationError::TokenInvalid);
     expect($this->http->requests)->toBe([]);
-})->with(['', '   ']);
+})->with(['', '   ', 'Bearer', 'Bearer ', 'bearer   ']);
