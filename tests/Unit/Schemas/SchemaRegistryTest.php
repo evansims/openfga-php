@@ -12,7 +12,6 @@ describe('SchemaRegistry', function (): void {
         // Reset the static schemas array before each test
         $reflection = new ReflectionClass(SchemaRegistry::class);
         $property = $reflection->getProperty('schemas');
-        $property->setAccessible(true);
         $property->setValue(null, []);
     });
 

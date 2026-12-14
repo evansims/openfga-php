@@ -101,7 +101,6 @@ describe('KeyedCollection', function (): void {
         // Use reflection on the parent class where models is defined
         $reflection = new ReflectionClass(KeyedCollection::class);
         $modelsProperty = $reflection->getProperty('models');
-        $modelsProperty->setAccessible(true);
         $modelsProperty->setValue($collection, [123 => new TupleKey('user:test', 'viewer', 'doc:1')]);
 
         $collection->key();
@@ -112,7 +111,6 @@ describe('KeyedCollection', function (): void {
         // Use reflection to inject an integer key
         $reflection = new ReflectionClass(KeyedCollection::class);
         $modelsProperty = $reflection->getProperty('models');
-        $modelsProperty->setAccessible(true);
         $modelsProperty->setValue($collection, [456 => new TupleKey('user:test', 'viewer', 'doc:1')]);
 
         $collection->key();
@@ -123,7 +121,6 @@ describe('KeyedCollection', function (): void {
         // Use reflection to inject a numeric key
         $reflection = new ReflectionClass(KeyedCollection::class);
         $modelsProperty = $reflection->getProperty('models');
-        $modelsProperty->setAccessible(true);
         $modelsProperty->setValue($collection, [999 => new TupleKey('user:test', 'viewer', 'doc:1')]);
 
         $collection->key();
@@ -134,7 +131,6 @@ describe('KeyedCollection', function (): void {
         // Use reflection to inject a boolean key
         $reflection = new ReflectionClass(KeyedCollection::class);
         $modelsProperty = $reflection->getProperty('models');
-        $modelsProperty->setAccessible(true);
         $modelsProperty->setValue($collection, [true => new TupleKey('user:test', 'viewer', 'doc:1')]);
 
         $collection->key();
@@ -200,7 +196,6 @@ describe('KeyedCollection', function (): void {
         // Manually inject a non-string key to test filtering
         $reflection = new ReflectionClass(KeyedCollection::class);
         $modelsProperty = $reflection->getProperty('models');
-        $modelsProperty->setAccessible(true);
         $models = $modelsProperty->getValue($collection);
         $models[123] = $tuple2; // Non-string key
         $modelsProperty->setValue($collection, $models);

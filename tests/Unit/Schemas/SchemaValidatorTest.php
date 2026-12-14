@@ -32,7 +32,6 @@ describe('SchemaValidator', function (): void {
         // Reset the SchemaRegistry between tests
         $reflection = new ReflectionClass(SchemaRegistry::class);
         $schemas = $reflection->getProperty('schemas');
-        $schemas->setAccessible(true);
         $schemas->setValue(null, []);
     });
 

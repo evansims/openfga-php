@@ -163,11 +163,11 @@
       "@test:tools"
     ],
     "test:contract": [
-      "@php ./vendor/bin/pest --colors=always --testsuite contract --fail-on-risky --fail-on-warning"
+      "@php ./vendor/bin/pest --colors=always --testsuite contract --fail-on-risky --fail-on-warning --fail-on-deprecation"
     ],
     "test:integration": "./tools/run-integration-tests.sh",
     "test:integration:run": [
-      "@php ./vendor/bin/pest --colors=always --testsuite integration --fail-on-risky --fail-on-warning --coverage --coverage-cobertura coverage/cobertura.xml --log-junit junit.xml"
+      "@php ./vendor/bin/pest --colors=always --testsuite integration --fail-on-risky --fail-on-warning --fail-on-deprecation"
     ],
     "test:integration:start": [
       "docker compose -f docker-compose.integration.yml up -d openfga otel-collector"
@@ -176,10 +176,13 @@
       "docker compose -f docker-compose.integration.yml stop"
     ],
     "test:tools": [
-      "@php ./vendor/bin/pest --testsuite tools --fail-on-risky --fail-on-warning"
+      "@php ./vendor/bin/pest --testsuite tools --fail-on-risky --fail-on-warning --fail-on-deprecation"
     ],
     "test:unit": [
-      "@php ./vendor/bin/pest --testsuite unit --fail-on-risky --fail-on-warning --coverage --coverage-cobertura coverage/cobertura.xml --log-junit junit.xml"
+      "@php ./vendor/bin/pest --testsuite unit --fail-on-risky --fail-on-warning --fail-on-deprecation"
+    ],
+    "test:unit:coverage": [
+      "@php ./vendor/bin/pest --testsuite unit --fail-on-risky --fail-on-warning --fail-on-deprecation --coverage --coverage-cobertura coverage/cobertura.xml"
     ]
   }
 }

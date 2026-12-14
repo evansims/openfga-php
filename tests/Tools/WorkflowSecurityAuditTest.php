@@ -247,7 +247,6 @@ describe('WorkflowSecurityAudit', function (): void {
         // Test that buildUpdatedLine preserves indentation and structure
         $audit = new ReflectionClass('WorkflowSecurityAudit');
         $method = $audit->getMethod('buildUpdatedLine');
-        $method->setAccessible(true);
         $instance = $audit->newInstanceWithoutConstructor();
 
         $testCases = [

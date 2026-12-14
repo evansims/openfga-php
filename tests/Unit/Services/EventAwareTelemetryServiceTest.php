@@ -110,7 +110,7 @@ it('records failure without event dispatcher', function (): void {
             $this->context->span,
             false,
             $this->exception,
-            $this->isType('array'),
+            $this->isArray(),
         );
 
     $this->serviceWithoutDispatcher->recordFailure($this->context, $this->exception);
@@ -242,7 +242,7 @@ it('records success without event dispatcher', function (): void {
             $this->context->span,
             true,
             null,
-            $this->isType('array'),
+            $this->isArray(),
         );
 
     $this->serviceWithoutDispatcher->recordSuccess($this->context);
