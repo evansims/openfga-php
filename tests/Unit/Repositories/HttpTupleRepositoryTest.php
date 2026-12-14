@@ -324,6 +324,48 @@ describe('HttpTupleRepository', function (): void {
             expect($result)->toBeInstanceOf(Failure::class);
             expect($result->err())->toBe($exception);
         });
+
+        test('fails when authentication fails after an earlier chunk was written', function (): void {
+            $tuples = new TupleKeys([
+                new TupleKey('user:alice', 'reader', 'document:1'),
+                new TupleKey('user:bob', 'editor', 'document:2'),
+                new TupleKey('user:charlie', 'viewer', 'document:3'),
+            ]);
+
+            $this->tupleFilterService
+                ->expects(test()->once())
+                ->method('filterDuplicates')
+                ->willReturn([$tuples, null]);
+
+            $httpResponse = ($this->createHttpResponse)(200, '{}');
+            $exception = AuthenticationError::TokenExpired->exception();
+            $sends = 0;
+            $this->httpService
+                ->expects(test()->exactly(2))
+                ->method('send')
+                ->willReturnCallback(static function () use (&$sends, $httpResponse, $exception): HttpResponseInterface {
+                    ++$sends;
+
+                    return 1 === $sends ? $httpResponse : throw $exception;
+                });
+
+            $result = $this->repository->write(
+                $this->store,
+                $this->model,
+                $tuples,
+                transactional: false,
+                options: [
+                    'maxParallelRequests' => 1,
+                    'maxTuplesPerChunk' => 1,
+                    'maxRetries' => 2,
+                    'retryDelaySeconds' => 0.0,
+                ],
+            );
+
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err())->toBe($exception);
+            expect($sends)->toBe(2);
+        });
     });
 
     describe('delete()', function (): void {

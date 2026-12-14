@@ -40,6 +40,8 @@ services:
     container_name: openfga-oidc-integration-tests
     image: openfga/openfga:v1.23.1
     command: run --authn-method=oidc --authn-oidc-issuer=http://mock-oauth:8080/default --authn-oidc-issuer-aliases=http://127.0.0.1:8090/default --authn-oidc-audience=openfga-integration
+    depends_on:
+      - mock-oauth
     ports:
       - "8082:8080"
     labels:
