@@ -46,4 +46,18 @@ describe('release entry', function (): void {
         expect($result['exitCode'])->toBe(1);
         expect($result['output'])->toContain('not a valid version')->not->toContain('Deprecated:');
     });
+
+    it('prints the usage for tag without a version', function (): void {
+        $result = ($this->runEntry)('tag');
+
+        expect($result['exitCode'])->toBe(1);
+        expect($result['output'])->toContain('composer release:tag <version>')->not->toContain('Deprecated:');
+    });
+
+    it('refuses an invalid version for tag before running any command', function (): void {
+        $result = ($this->runEntry)('tag', 'v1.2.3');
+
+        expect($result['exitCode'])->toBe(1);
+        expect($result['output'])->toContain('not a valid version')->not->toContain('Deprecated:');
+    });
 });
