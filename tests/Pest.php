@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Buzz\Client\FileGetContents;
+use Buzz\Client\Curl;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\{Language, Messages};
 use OpenFGA\Translation\Translator;
@@ -77,7 +77,7 @@ function setupIntegrationTestFactories(): void
 {
     if (! defined('OPENFGA_TEST_HTTP_CLIENT')) {
         $factory = new Psr17Factory;
-        define('OPENFGA_TEST_HTTP_CLIENT', new FileGetContents($factory));
+        define('OPENFGA_TEST_HTTP_CLIENT', new Curl($factory));
         define('OPENFGA_TEST_HTTP_REQUEST_FACTORY', $factory);
         define('OPENFGA_TEST_HTTP_RESPONSE_FACTORY', $factory);
         define('OPENFGA_TEST_HTTP_STREAM_FACTORY', $factory);

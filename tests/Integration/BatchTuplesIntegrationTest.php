@@ -19,7 +19,7 @@ describe('WriteTuples Non-Transactional Integration', function (): void {
         $storeResult = $this->client->createStore('integration-test-non-transactional-writes');
 
         if ($storeResult instanceof FailureInterface) {
-            test()->markTestSkipped('Could not create test store: ' . $storeResult->err()->getMessage());
+            $this->markTestSkipped('Could not create test store: ' . $storeResult->err()->getMessage());
         }
 
         $this->store = $storeResult->unwrap();
@@ -42,7 +42,7 @@ describe('WriteTuples Non-Transactional Integration', function (): void {
         $dslResult = $this->client->dsl($dsl);
 
         if ($dslResult instanceof FailureInterface) {
-            test()->markTestSkipped('Could not parse DSL: ' . $dslResult->err()->getMessage());
+            $this->markTestSkipped('Could not parse DSL: ' . $dslResult->err()->getMessage());
         }
 
         $model = $dslResult->unwrap();
@@ -52,7 +52,7 @@ describe('WriteTuples Non-Transactional Integration', function (): void {
         );
 
         if ($modelResult instanceof FailureInterface) {
-            test()->markTestSkipped('Could not create model: ' . $modelResult->err()->getMessage());
+            $this->markTestSkipped('Could not create model: ' . $modelResult->err()->getMessage());
         }
 
         /** @var CreateAuthorizationModelResponse $modelResponse */

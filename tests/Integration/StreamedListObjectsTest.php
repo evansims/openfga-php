@@ -23,7 +23,7 @@ describe('StreamedListObjects Integration', function (): void {
         $storeResult = $this->client->createStore('integration-test-streamed-list-objects');
 
         if ($storeResult instanceof FailureInterface) {
-            test()->markTestSkipped('Could not create test store: ' . $storeResult->err()->getMessage());
+            $this->markTestSkipped('Could not create test store: ' . $storeResult->err()->getMessage());
         }
 
         $this->store = $storeResult->unwrap();
@@ -79,7 +79,7 @@ describe('StreamedListObjects Integration', function (): void {
         );
 
         if ($writeResult instanceof FailureInterface) {
-            test()->fail('Failed to write tuples: ' . $writeResult->err()->getMessage());
+            $this->fail('Failed to write tuples: ' . $writeResult->err()->getMessage());
         }
         expect($writeResult)->toBeInstanceOf(SuccessInterface::class);
 
@@ -463,7 +463,7 @@ describe('StreamedListObjects Integration', function (): void {
             );
 
             if ($writeResult instanceof FailureInterface) {
-                test()->fail("Failed to write batch {$batch}: " . $writeResult->err()->getMessage());
+                $this->fail("Failed to write batch {$batch}: " . $writeResult->err()->getMessage());
             }
 
             echo 'Written batch ' . ($batch + 1) . ' of ' . ceil($numDocuments / $batchSize) . "\n";

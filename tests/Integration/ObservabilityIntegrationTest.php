@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Integration;
 
-use Buzz\Client\FileGetContents;
+use Buzz\Client\Curl;
 use Exception;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Client;
@@ -108,7 +108,7 @@ it('exports telemetry data to OpenTelemetry collector during operations', functi
 
     // Verify telemetry was exported to the OpenTelemetry Collector
     $collectorMetricsUrl = getOtelCollectorUrl() . '/metrics';
-    $httpClient = new FileGetContents(new Psr17Factory);
+    $httpClient = new Curl(new Psr17Factory);
     $httpFactory = new Psr17Factory;
 
     // Check if OpenTelemetry Collector is available
@@ -117,7 +117,7 @@ it('exports telemetry data to OpenTelemetry collector during operations', functi
         $response = $httpClient->sendRequest($request);
     } catch (Exception $e) {
         // Skip test if collector is not available (for example running locally)
-        test()->markTestSkipped('OpenTelemetry Collector not available: ' . $e->getMessage());
+        $this->markTestSkipped('OpenTelemetry Collector not available: ' . $e->getMessage());
 
         return;
     }
@@ -177,7 +177,7 @@ it('records authentication telemetry events', function (): void {
             serviceName: 'openfga-php-sdk-auth-test',
             serviceVersion: 'test',
         ),
-        httpClient: new FileGetContents(new Psr17Factory),
+        httpClient: new Curl(new Psr17Factory),
         httpResponseFactory: new Psr17Factory,
         httpStreamFactory: new Psr17Factory,
         httpRequestFactory: new Psr17Factory,
@@ -194,7 +194,7 @@ it('records authentication telemetry events', function (): void {
 
     // Check that authentication metrics were recorded
     $collectorMetricsUrl = getOtelCollectorUrl() . '/metrics';
-    $httpClient = new FileGetContents(new Psr17Factory);
+    $httpClient = new Curl(new Psr17Factory);
     $httpFactory = new Psr17Factory;
 
     // Check if OpenTelemetry Collector is available
@@ -203,7 +203,7 @@ it('records authentication telemetry events', function (): void {
         $response = $httpClient->sendRequest($request);
     } catch (Exception $e) {
         // Skip test if collector is not available (for example running locally)
-        test()->markTestSkipped('OpenTelemetry Collector not available: ' . $e->getMessage());
+        $this->markTestSkipped('OpenTelemetry Collector not available: ' . $e->getMessage());
 
         return;
     }
@@ -228,7 +228,7 @@ it('exports detailed span attributes for OpenFGA operations', function (): void 
             serviceName: 'openfga-php-sdk-spans-test',
             serviceVersion: 'test',
         ),
-        httpClient: new FileGetContents(new Psr17Factory),
+        httpClient: new Curl(new Psr17Factory),
         httpResponseFactory: new Psr17Factory,
         httpStreamFactory: new Psr17Factory,
         httpRequestFactory: new Psr17Factory,
@@ -283,7 +283,7 @@ it('exports detailed span attributes for OpenFGA operations', function (): void 
 
     // Verify detailed metrics are present
     $collectorMetricsUrl = getOtelCollectorUrl() . '/metrics';
-    $httpClient = new FileGetContents(new Psr17Factory);
+    $httpClient = new Curl(new Psr17Factory);
     $httpFactory = new Psr17Factory;
 
     // Check if OpenTelemetry Collector is available
@@ -292,7 +292,7 @@ it('exports detailed span attributes for OpenFGA operations', function (): void 
         $response = $httpClient->sendRequest($request);
     } catch (Exception $e) {
         // Skip test if collector is not available (for example running locally)
-        test()->markTestSkipped('OpenTelemetry Collector not available: ' . $e->getMessage());
+        $this->markTestSkipped('OpenTelemetry Collector not available: ' . $e->getMessage());
 
         return;
     }

@@ -1,7 +1,7 @@
 services:
   openfga:
     container_name: openfga-integration-tests
-    image: openfga/openfga:latest
+    image: openfga/openfga:v1.23.1
     command: run
     ports:
       - "8080:8080"
@@ -13,7 +13,7 @@ services:
 
   otel-collector:
     container_name: otel-collector-integration-tests
-    image: otel/opentelemetry-collector-contrib:latest
+    image: otel/opentelemetry-collector-contrib:0.167.0
     command: ["--config=/etc/otel-collector-config.yml"]
     volumes:
       - ./tests/Support/otel-collector-config.yml:/etc/otel-collector-config.yml:ro
@@ -29,36 +29,6 @@ services:
     networks:
       - openfga-network
 
-  test:
-    container_name: openfga-php-integration-tests
-    image: ghcr.io/evansims/openfga-php-integration-tests:latest
-    volumes:
-      - .:/app
-      - composer-cache:/tmp/composer
-    environment:
-      - FGA_API_URL=http://openfga:8080
-      - OTEL_COLLECTOR_URL=http://otel-collector:8889
-      - COMPOSER_ALLOW_SUPERUSER=1
-      - COMPOSER_CACHE_DIR=/tmp/composer
-      - PCOV_ENABLED=1
-      - OTEL_SERVICE_NAME=openfga-php-sdk-test
-      - OTEL_SERVICE_VERSION=test
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
-      - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-      - OTEL_TRACES_EXPORTER=otlp
-      - OTEL_METRICS_EXPORTER=otlp
-      - OTEL_LOGS_EXPORTER=otlp
-      - OTEL_RESOURCE_ATTRIBUTES=service.name=openfga-php-sdk-test,service.version=test
-    working_dir: /app
-    depends_on:
-      - openfga
-    networks:
-      - openfga-network
-
 networks:
   openfga-network:
     driver: bridge
-
-volumes:
-  composer-cache:
-    driver: local
