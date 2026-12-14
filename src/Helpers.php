@@ -39,7 +39,6 @@ use function is_string;
  * @param ConditionInterface|null $condition Optional condition for contextual permissions
  *
  * @throws ClientException          If the user or object identifier format is invalid
- * @throws ClientThrowable          If message translation resources cannot be loaded
  * @throws InvalidArgumentException If translation parameters are invalid
  * @throws ReflectionException      If exception location capture fails
  *
@@ -1369,9 +1368,7 @@ function lang(?string $locale = null): Language
  * @param array<string, mixed> $parameters Parameters to substitute in the message
  * @param Language|null        $language   Optional language override for translation
  *
- * @throws ClientThrowable          If message translation resources cannot be loaded
  * @throws InvalidArgumentException If message translation parameters are invalid
- * @throws ReflectionException      If exception location capture fails
  *
  * @return string The translated message
  *

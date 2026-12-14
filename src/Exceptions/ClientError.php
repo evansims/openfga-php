@@ -90,7 +90,6 @@ enum ClientError: string
      * @param array<string, mixed>   $context  Additional context data including error details, parameter values, and debugging information
      * @param Throwable|null         $prev     The previous throwable used for exception chaining, if any
      *
-     * @throws ClientThrowable          If message translation resources cannot be loaded
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If location capture fails
      *

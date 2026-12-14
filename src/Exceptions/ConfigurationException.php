@@ -8,7 +8,6 @@ use Exception;
 use InvalidArgumentException;
 use OpenFGA\Translation\Translator;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
-use ReflectionException;
 use Throwable;
 
 /**
@@ -35,9 +34,7 @@ final class ConfigurationException extends Exception implements ClientThrowable
      * @param array<string, mixed>   $context  additional context for the exception
      * @param Throwable|null         $previous the previous throwable used for exception chaining, if any
      *
-     * @throws ClientThrowable          If message translation resources cannot be loaded
      * @throws InvalidArgumentException If message translation parameters are invalid
-     * @throws ReflectionException      If exception location capture fails
      */
     public function __construct(
         private readonly ConfigurationError $kind,

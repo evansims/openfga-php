@@ -9,6 +9,7 @@ use OpenFGA\Exceptions\{ClientError, ClientThrowable};
 use OpenFGA\{Language, Messages};
 use Override;
 use ReflectionException;
+use Throwable;
 
 use function array_key_exists;
 use function array_merge;
@@ -92,10 +93,6 @@ final class Translator implements TranslatorInterface
 
     /**
      * @inheritDoc
-     *
-     * @throws ClientThrowable          If a translation file cannot be loaded
-     * @throws InvalidArgumentException If the locale format is invalid
-     * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
     public static function has(Messages $message, ?string $locale = null): bool
@@ -136,10 +133,6 @@ final class Translator implements TranslatorInterface
 
     /**
      * @inheritDoc
-     *
-     * @throws ClientThrowable          If a translation file cannot be loaded
-     * @throws InvalidArgumentException If locale configuration is invalid
-     * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
     public static function trans(Messages $message, array $parameters = [], ?Language $language = null): string
@@ -162,10 +155,6 @@ final class Translator implements TranslatorInterface
 
     /**
      * @inheritDoc
-     *
-     * @throws ClientThrowable          If a translation file cannot be loaded
-     * @throws InvalidArgumentException If locale configuration is invalid
-     * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
     public static function transKey(string $key, array $parameters = [], ?string $locale = null): string
@@ -212,17 +201,16 @@ final class Translator implements TranslatorInterface
      *
      * Lazy-loads translation files from the translations directory and maintains
      * the singleton pattern to ensure consistent translation state across all
-     * method calls.
-     *
-     * @throws ClientThrowable          If a translation file cannot be loaded
-     * @throws InvalidArgumentException If locale configuration is invalid
-     * @throws ReflectionException      If exception location capture fails
+     * method calls. Skips any translation file that cannot be loaded, so lookups fall
+     * back to the default locale and then to the message key instead of throwing.
      */
     private static function ensureInitialized(): void
     {
         if (self::$initialized) {
             return;
         }
+
+        self::$initialized = true;
 
         // Load available translations
         $translationsDir = dirname(__DIR__, 2) . '/translations';
@@ -237,12 +225,15 @@ final class Translator implements TranslatorInterface
 
                 if (1 === preg_match('/^messages\.([a-z]{2}(?:[_-][A-Z]{2})?)\.yaml$/', $filename, $matches)) {
                     $locale = $matches[1];
-                    self::addResource('yaml', $translationFile, $locale);
+
+                    try {
+                        self::addResource('yaml', $translationFile, $locale);
+                    } catch (Throwable) {
+                        continue;
+                    }
                 }
             }
         }
-
-        self::$initialized = true;
     }
 
     /**
@@ -356,16 +347,11 @@ final class Translator implements TranslatorInterface
     /**
      * Translate a message key with optional parameters.
      *
-     * @param string               $key        The translation key (dot notation)
-     * @param array<string, mixed> $parameters Parameters for substitution
-     * @param string               $domain     The translation domain
-     * @param string|null          $locale     The locale to use (null for default)
-     *
-     * @throws ClientThrowable          If a translation file cannot be loaded
-     * @throws InvalidArgumentException If locale configuration is invalid
-     * @throws ReflectionException      If exception location capture fails
-     *
-     * @return string The translated message or the key if translation not found
+     * @param  string               $key        The translation key (dot notation)
+     * @param  array<string, mixed> $parameters Parameters for substitution
+     * @param  string               $domain     The translation domain
+     * @param  string|null          $locale     The locale to use (null for default)
+     * @return string               The translated message or the key if translation not found
      */
     private static function translate(string $key, array $parameters = [], string $domain = 'messages', ?string $locale = null): string
     {

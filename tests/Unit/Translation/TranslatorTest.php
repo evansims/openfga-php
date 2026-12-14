@@ -7,6 +7,8 @@ namespace OpenFGA\Tests\Unit\Translation;
 use OpenFGA\{Language, Messages};
 use OpenFGA\Translation\{Translator, TranslatorInterface};
 
+use function dirname;
+
 describe('Translator', function (): void {
     beforeEach(function (): void {
         // Reset translator state before each test
@@ -273,5 +275,20 @@ describe('Translator', function (): void {
         $authMessage = Messages::AUTH_USER_MESSAGE_TOKEN_EXPIRED;
         $germanAuthTranslation = Translator::trans($authMessage, [], Language::German);
         expect($germanAuthTranslation)->toBe('Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.');
+    });
+
+    test('trans() and has() fall back to English when a translation file cannot be loaded', function (): void {
+        $malformedPath = dirname(__DIR__, 3) . '/translations/messages.zz.yaml';
+        file_put_contents($malformedPath, "this line has no colon\n");
+
+        try {
+            Translator::reset();
+
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('No last request found');
+            expect(Translator::has(Messages::NO_LAST_REQUEST_FOUND))->toBeTrue();
+        } finally {
+            unlink($malformedPath);
+            Translator::reset();
+        }
     });
 });

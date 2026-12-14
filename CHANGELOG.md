@@ -6,6 +6,10 @@
 
 - Tested on PHP 8.3, 8.4, 8.5, and 8.6, and against OpenFGA v1.23.1.
 
+### Fixed
+
+- A translation file that cannot be loaded no longer crashes message lookups. The SDK skips the file and falls back to the default language, then to the message key.
+
 ## [1.6.0] - 2025-07-07
 
 ### Added

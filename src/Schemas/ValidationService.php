@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Schemas;
 
 use InvalidArgumentException;
-use OpenFGA\Exceptions\{ClientThrowable, SerializationError, SerializationException};
+use OpenFGA\Exceptions\{SerializationError, SerializationException};
 use Override;
 use ReflectionException;
 
@@ -57,7 +57,6 @@ final class ValidationService implements ValidationServiceInterface
     /**
      * @inheritDoc
      *
-     * @throws ClientThrowable          If message translation resources cannot be loaded
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      *
@@ -128,7 +127,6 @@ final class ValidationService implements ValidationServiceInterface
     /**
      * @inheritDoc
      *
-     * @throws ClientThrowable          If message translation resources cannot be loaded
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
