@@ -258,12 +258,15 @@ describe('TagRelease', function (): void {
 
     it('reports a release that is already published', function (): void {
         ($this->resumeAt)($this->taggedSha);
-        $this->script['gh release view'] = [[0, ($this->releaseView)(false, 'openfga-php-sbom.cyclonedx.json')]];
+        $this->script['gh release view'] = [[0, ($this->releaseView)(false)]];
 
         expect(($this->tag)())->toBe(0);
         expect($this->runner->ran(['gh', 'release', 'create']))->toBeFalse();
         expect($this->runner->ran(['gh', 'workflow']))->toBeFalse();
+        expect($this->runner->ran(['gh', 'release', 'upload']))->toBeFalse();
+        expect(($this->said)('already published'))->toBeTrue();
         expect(($this->said)('https://example.test/draft'))->toBeTrue();
+        expect(($this->said)('Draft release ready'))->toBeFalse();
     });
 
     it('leaves a draft that already has the SBOM as it is', function (): void {
