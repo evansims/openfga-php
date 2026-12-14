@@ -13,6 +13,7 @@ use function count;
 use function explode;
 use function file_put_contents;
 use function glob;
+use function implode;
 use function in_array;
 use function is_dir;
 use function is_file;
@@ -37,7 +38,10 @@ describe('TagRelease', function (): void {
         $this->client = static fn (string $version): string => "<?php\n\nfinal class Client\n{\n    public const string VERSION = '{$version}';\n}\n";
         $this->changelog = static fn (string $section): string => "# Changelog\n\n## [Unreleased]\n\n{$section}## [1.6.0] - 2025-07-07\n\n- B\n";
         $this->checkRun = static fn (string $name, string $status, ?string $conclusion): string => json_encode(['name' => $name, 'status' => $status, 'conclusion' => $conclusion]) . "\n";
-        $this->releaseView = static fn (bool $isDraft, string ...$assets): string => json_encode(['isDraft' => $isDraft, 'url' => 'https://example.test/draft', 'assets' => array_map(static fn (string $name): array => ['name' => $name], $assets)]);
+        $this->releases = 'gh api --paginate repos/evansims/openfga-php/releases?per_page=100';
+        $this->listing = ['gh', 'api', '--paginate', 'repos/evansims/openfga-php/releases?per_page=100', '--jq', '.[] | {tag_name, draft, html_url, assets: [.assets[] | {name, state}]}'];
+        $this->listed = static fn (string $tag, bool $draft, string $url = 'https://example.test/draft', array $assets = []): string => json_encode(['tag_name' => $tag, 'draft' => $draft, 'html_url' => $url, 'assets' => $assets]) . "\n";
+        $this->sbomAsset = static fn (string $state = 'uploaded'): array => ['name' => 'openfga-php-sbom.cyclonedx.json', 'state' => $state];
 
         $this->commitCarries = function (string $sha, string $version, string $section): void {
             $this->script["git show {$sha}:src/Client.php"] = [[0, ($this->client)($version)]];
@@ -49,7 +53,7 @@ describe('TagRelease', function (): void {
             'gh api' => [[0, ($this->checkRun)('PHP 8.3', 'completed', 'success') . ($this->checkRun)('Rector', 'completed', 'success')]],
             'git log' => [[0, "abc1234 chore: release 1.6.1\n"]],
             'git rev-parse --verify' => [[1, '']],
-            'gh release view' => [[1, 'release not found'], [0, ($this->releaseView)(true)]],
+            $this->releases => [[0, ''], [0, ($this->listed)('v1.6.1', true)]],
             'gh workflow run' => [[0, "https://github.com/evansims/openfga-php/actions/runs/123\n"]],
             'gh run download' => [[0, '', fn (): int => (int) file_put_contents($this->scratch . '/sbom.cyclonedx.json', '{}')]],
         ];
@@ -86,7 +90,7 @@ describe('TagRelease', function (): void {
 
     afterEach(function (): void {
         foreach ($this->runner->commands as $command) {
-            foreach (['--force', '-f', '-d', 'delete'] as $forbidden) {
+            foreach (['--force', '-f', '-d', 'delete', '--clobber'] as $forbidden) {
                 expect(in_array($forbidden, $command, true))->toBeFalse();
             }
         }
@@ -115,13 +119,13 @@ describe('TagRelease', function (): void {
             ['git', 'rev-parse', '--verify', '--quiet', 'refs/tags/v1.6.1^{commit}'],
             ['git', 'tag', '-s', 'v1.6.1', $this->sha, '-m', 'v1.6.1'],
             ['git', 'push', 'origin', 'refs/tags/v1.6.1'],
-            ['gh', 'release', 'view', 'v1.6.1', '--repo', $repository, '--json', 'isDraft,url,assets'],
+            $this->listing,
             ['gh', 'release', 'create', 'v1.6.1', '--repo', $repository, '--draft', '--verify-tag', '--title', 'v1.6.1', '--notes', '- A'],
-            ['gh', 'release', 'view', 'v1.6.1', '--repo', $repository, '--json', 'isDraft,url,assets'],
+            $this->listing,
             ['gh', 'workflow', 'run', 'security-sbom.yml', '--repo', $repository, '--ref', 'v1.6.1'],
             ['gh', 'run', 'watch', '123', '--repo', $repository, '--exit-status'],
             ['gh', 'run', 'download', '123', '--repo', $repository, '--name', 'sbom', '--dir', $this->scratch],
-            ['gh', 'release', 'upload', 'v1.6.1', $this->scratch . '/openfga-php-sbom.cyclonedx.json', '--repo', $repository, '--clobber'],
+            ['gh', 'release', 'upload', 'v1.6.1', $this->scratch . '/openfga-php-sbom.cyclonedx.json', '--repo', $repository],
         ]);
         expect($this->runner->workingDirectories)->each->toBe($this->root);
         expect(is_file($this->scratch . '/openfga-php-sbom.cyclonedx.json'))->toBeTrue();
@@ -131,6 +135,7 @@ describe('TagRelease', function (): void {
 
     it('marks a pre-release as one', function (): void {
         ($this->commitCarries)($this->sha, '1.7.0-rc.1', "## [1.7.0-rc.1] - 2026-12-15\n\n- A\n\n");
+        $this->script[$this->releases] = [[0, ''], [0, ($this->listed)('v1.7.0-rc.1', true)]];
 
         expect(($this->tag)('1.7.0-rc.1'))->toBe(0);
 
@@ -202,7 +207,7 @@ describe('TagRelease', function (): void {
         ($this->resumeAt)($this->taggedSha, $annotated);
 
         expect(($this->tag)())->toBe(0);
-        expect($this->runner->ran(['gh', 'api']))->toBeFalse();
+        expect(array_filter($this->runner->commands, static fn (array $command): bool => str_contains(implode(' ', $command), '/check-runs')))->toBe([]);
         expect($this->console->questions)->toBe([]);
         ($this->expectNothingTagged)();
         expect($this->runner->ran(['git', 'rev-parse', 'origin/main']))->toBeFalse();
@@ -258,7 +263,7 @@ describe('TagRelease', function (): void {
 
     it('reports a release that is already published', function (): void {
         ($this->resumeAt)($this->taggedSha);
-        $this->script['gh release view'] = [[0, ($this->releaseView)(false)]];
+        $this->script[$this->releases] = [[0, ($this->listed)('v1.6.1', false)]];
 
         expect(($this->tag)())->toBe(0);
         expect($this->runner->ran(['gh', 'release', 'create']))->toBeFalse();
@@ -271,22 +276,68 @@ describe('TagRelease', function (): void {
 
     it('leaves a draft that already has the SBOM as it is', function (): void {
         ($this->resumeAt)($this->taggedSha);
-        $this->script['gh release view'] = [[0, ($this->releaseView)(true, 'openfga-php-sbom.cyclonedx.json')]];
+        $this->script[$this->releases] = [[0, ($this->listed)('v1.6.1', true, 'https://example.test/draft', [($this->sbomAsset)()])]];
 
         expect(($this->tag)())->toBe(0);
         expect($this->runner->ran(['gh', 'release', 'create']))->toBeFalse();
-        expect($this->runner->ran(['gh', 'workflow', 'run']))->toBeFalse();
+        expect($this->runner->ran(['gh', 'workflow']))->toBeFalse();
+        expect($this->runner->ran(['gh', 'release', 'upload']))->toBeFalse();
         expect($this->console->lines)->toContain('Draft release ready: https://example.test/draft');
     });
 
     it('attaches the SBOM to a draft that lacks it', function (): void {
         ($this->resumeAt)($this->taggedSha);
-        $this->script['gh release view'] = [[0, ($this->releaseView)(true, 'other.zip')]];
+        $this->script[$this->releases] = [[0, ($this->listed)('v1.6.1', true, 'https://example.test/draft', [['name' => 'other.zip', 'state' => 'uploaded']])]];
 
         expect(($this->tag)())->toBe(0);
         expect($this->runner->ran(['gh', 'release', 'create']))->toBeFalse();
         expect($this->runner->ran(['gh', 'workflow', 'run']))->toBeTrue();
         expect($this->runner->ran(['gh', 'release', 'upload']))->toBeTrue();
+    });
+
+    it('creates nothing when the releases cannot be listed', function (array $answer): void {
+        $this->script[$this->releases] = [$answer];
+
+        expect(($this->tag)())->toBe(1);
+        expect($this->runner->ran($this->listing))->toBeTrue();
+        expect($this->runner->ran(['gh', 'release', 'create']))->toBeFalse();
+        expect($this->runner->ran(['gh', 'workflow']))->toBeFalse();
+    })->with([
+        'a failed listing' => [[1, 'HTTP 502']],
+        'an unreadable line' => [[0, "not json\n"]],
+        'a line without a tag' => [[0, "{\"draft\": true}\n"]],
+    ]);
+
+    it('stops on two releases for the tag and names both', function (): void {
+        ($this->resumeAt)($this->taggedSha);
+        $this->script[$this->releases] = [[0, ($this->listed)('v1.6.1', true, 'https://example.test/one') . ($this->listed)('v1.6.1', true, 'https://example.test/two')]];
+
+        expect(($this->tag)())->toBe(1);
+        expect($this->runner->ran(['gh', 'release', 'create']))->toBeFalse();
+        expect($this->runner->ran(['gh', 'workflow']))->toBeFalse();
+        expect(($this->said)('https://example.test/one'))->toBeTrue();
+        expect(($this->said)('https://example.test/two'))->toBeTrue();
+        expect(($this->said)('by hand'))->toBeTrue();
+    });
+
+    it('ignores the releases of other versions', function (): void {
+        $others = ($this->listed)('v1.6.10', true, 'https://example.test/ten') . ($this->listed)('v1.6.0', false, 'https://example.test/six');
+        $this->script[$this->releases] = [[0, $others], [0, $others . ($this->listed)('v1.6.1', true)]];
+
+        expect(($this->tag)())->toBe(0);
+        expect(($this->commandsStartingWith)('gh', 'release', 'create'))->toHaveCount(1);
+        expect($this->runner->ran(['gh', 'release', 'upload']))->toBeTrue();
+        expect($this->console->lines)->toContain('Draft release ready: https://example.test/draft');
+    });
+
+    it('stops on an SBOM asset that is not fully uploaded', function (): void {
+        ($this->resumeAt)($this->taggedSha);
+        $this->script[$this->releases] = [[0, ($this->listed)('v1.6.1', true, 'https://example.test/draft', [($this->sbomAsset)('starter')])]];
+
+        expect(($this->tag)())->toBe(1);
+        expect($this->runner->ran(['gh', 'workflow']))->toBeFalse();
+        expect($this->runner->ran(['gh', 'release', 'upload']))->toBeFalse();
+        expect(($this->said)('by hand'))->toBeTrue();
     });
 
     it('stops when the SBOM cannot be built or downloaded', function (string $step, array $answer): void {

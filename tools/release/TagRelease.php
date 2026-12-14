@@ -8,7 +8,6 @@ use function array_slice;
 use function count;
 use function explode;
 use function implode;
-use function in_array;
 use function is_array;
 use function is_bool;
 use function is_dir;
@@ -47,7 +46,11 @@ final class TagRelease
 
     private const string CLIENT = 'src/Client.php';
 
+    private const string RELEASE_FIELDS = '.[] | {tag_name, draft, html_url, assets: [.assets[] | {name, state}]}';
+
     private const string REPOSITORY = PrepareRelease::REPOSITORY;
+
+    private const string UPLOADED = 'uploaded';
 
     /**
      * @param CommandRunner $runner           Runs the git and gh commands
@@ -124,13 +127,22 @@ final class TagRelease
             return 1;
         }
 
-        if (! $draft['isDraft']) {
+        if (! $draft['draft']) {
             $this->console->line("{$tag} is already published: {$draft['url']}");
 
             return 0;
         }
 
-        if (! in_array(self::SBOM_ASSET, $draft['assets'], true) && ! $this->attachSbom($version)) {
+        $sbom = $draft['assets'][self::SBOM_ASSET] ?? null;
+
+        if (null !== $sbom && self::UPLOADED !== $sbom) {
+            $this->console->line("The draft {$tag} holds " . self::SBOM_ASSET . " in state {$sbom}; remove that broken "
+                . 'asset on GitHub by hand, then ' . self::rerun($version) . '.');
+
+            return 1;
+        }
+
+        if (null === $sbom && ! $this->attachSbom($version)) {
             return 1;
         }
 
@@ -197,28 +209,32 @@ final class TagRelease
     }
 
     /**
-     * Read the fields of a release printed by gh release view.
+     * Read one release printed by the releases listing.
      *
-     * @param  string                                                       $output The JSON output
-     * @return array{isDraft: bool, url: string, assets: list<string>}|null Null when the output is unreadable
+     * @param  string                                                                           $line One JSON object
+     * @return array{tag: string, draft: bool, url: string, assets: array<string, string>}|null Null when unreadable
      */
-    private static function release(string $output): ?array
+    private static function release(string $line): ?array
     {
-        $release = json_decode($output, true);
+        $release = json_decode($line, true);
 
-        if (! is_array($release) || ! is_bool($release['isDraft'] ?? null) || ! is_string($release['url'] ?? null)) {
+        if (! is_array($release) || ! is_string($release['tag_name'] ?? null) || ! is_bool($release['draft'] ?? null)
+            || ! is_string($release['html_url'] ?? null) || ! is_array($release['assets'] ?? null)) {
             return null;
         }
 
         $assets = [];
 
-        foreach (is_array($release['assets'] ?? null) ? $release['assets'] : [] as $asset) {
-            if (is_array($asset) && is_string($asset['name'] ?? null)) {
-                $assets[] = $asset['name'];
+        foreach ($release['assets'] as $asset) {
+            if (! is_array($asset) || ! is_string($asset['name'] ?? null) || ! is_string($asset['state'] ?? null)) {
+                return null;
             }
+
+            $assets[$asset['name']] = $asset['state'];
         }
 
-        return ['isDraft' => $release['isDraft'], 'url' => $release['url'], 'assets' => $assets];
+        return ['tag' => $release['tag_name'], 'draft' => $release['draft'], 'url' => $release['html_url'],
+            'assets' => $assets];
     }
 
     /**
@@ -317,7 +333,7 @@ final class TagRelease
                 . '; check the run, then ' . self::rerun($version) . '.');
         }
 
-        $upload = ['gh', 'release', 'upload', $tag, $asset, '--repo', self::REPOSITORY, '--clobber'];
+        $upload = ['gh', 'release', 'upload', $tag, $asset, '--repo', self::REPOSITORY];
 
         return null !== $this->attempt($upload, $version);
     }
@@ -392,17 +408,19 @@ final class TagRelease
     /**
      * Find the GitHub release for the tag, creating it as a draft when there is none.
      *
-     * @param  string                                                       $version The version being released
-     * @param  string                                                       $notes   The release body
-     * @return array{isDraft: bool, url: string, assets: list<string>}|null The release, or null on a stop
+     * Two or more releases for the tag stop the run, because this tool never
+     * deletes a release and cannot tell which one a person meant to keep.
+     *
+     * @param  string                                                              $version The version being released
+     * @param  string                                                              $notes   The release body
+     * @return array{draft: bool, url: string, assets: array<string, string>}|null The release, or null on a stop
      */
     private function draft(string $version, string $notes): ?array
     {
         $tag = 'v' . $version;
-        $view = ['gh', 'release', 'view', $tag, '--repo', self::REPOSITORY, '--json', 'isDraft,url,assets'];
-        $result = $this->runner->run($view, $this->projectRoot);
+        $releases = $this->releases($version);
 
-        if (! $result->succeeded()) {
+        if ([] === $releases) {
             $create = ['gh', 'release', 'create', $tag, '--repo', self::REPOSITORY, '--draft', '--verify-tag'];
             $create = [...$create, '--title', $tag, '--notes', $notes];
 
@@ -410,24 +428,29 @@ final class TagRelease
                 $create[] = '--prerelease';
             }
 
-            if (null === $this->attempt($create, $version)) {
-                return null;
-            }
-
-            $result = $this->attempt($view, $version);
-
-            if (null === $result) {
-                return null;
-            }
+            $releases = null === $this->attempt($create, $version) ? null : $this->releases($version);
         }
 
-        $release = self::release($result->output);
-
-        if (null === $release) {
-            $this->console->line("Could not read the GitHub release {$tag}; " . self::rerun($version) . '.');
+        if (null === $releases) {
+            return null;
         }
 
-        return $release;
+        if (1 === count($releases)) {
+            return $releases[0];
+        }
+
+        $urls = [];
+
+        foreach ($releases as $release) {
+            $urls[] = $release['url'];
+        }
+
+        $this->console->line([] === $urls
+            ? "GitHub lists no release {$tag} after creating it; " . self::rerun($version) . '.'
+            : 'GitHub holds ' . count($urls) . " releases for {$tag}: " . implode(', ', $urls)
+                . '; remove the extra drafts on GitHub by hand, then ' . self::rerun($version) . '.');
+
+        return null;
     }
 
     /**
@@ -487,6 +510,49 @@ final class TagRelease
         }
 
         return $release;
+    }
+
+    /**
+     * List the GitHub releases whose tag is exactly the version's tag.
+     *
+     * One REST listing decides whether a release exists, so a failed lookup is
+     * never mistaken for a missing release.
+     *
+     * @param  string                                                                    $version The version
+     * @return list<array{draft: bool, url: string, assets: array<string, string>}>|null Null on a stop
+     */
+    private function releases(string $version): ?array
+    {
+        $tag = 'v' . $version;
+        $endpoint = 'repos/' . self::REPOSITORY . '/releases?per_page=100';
+        $result = $this->attempt(['gh', 'api', '--paginate', $endpoint, '--jq', self::RELEASE_FIELDS], $version);
+
+        if (null === $result) {
+            return null;
+        }
+
+        $releases = [];
+
+        foreach (explode("\n", trim($result->output)) as $line) {
+            if ('' === trim($line)) {
+                continue;
+            }
+
+            $release = self::release($line);
+
+            if (null === $release) {
+                $this->console->line('Could not read the GitHub releases; ' . self::rerun($version) . '.');
+
+                return null;
+            }
+
+            if ($tag === $release['tag']) {
+                unset($release['tag']);
+                $releases[] = $release;
+            }
+        }
+
+        return $releases;
     }
 
     /**
