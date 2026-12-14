@@ -85,3 +85,4 @@ yarn-error.log*
 .pcov.crypt
 TASK.md
 docs-metrics.html
+/.claude
