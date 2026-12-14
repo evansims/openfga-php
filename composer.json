@@ -148,7 +148,12 @@
       "@php ./vendor/bin/php-cs-fixer fix"
     ],
     "release": [
+      "Composer\\Config::disableProcessTimeout",
       "@php tools/release.php"
+    ],
+    "release:tag": [
+      "Composer\\Config::disableProcessTimeout",
+      "@php tools/release.php tag"
     ],
     "security": [
       "@php tools/workflow-security-audit.php"
