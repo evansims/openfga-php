@@ -13,6 +13,7 @@ docker-compose.integration.yml export-ignore
 docs/                          export-ignore
 examples/                      export-ignore
 phpstan.neon.dist              export-ignore
+phpunit.coverage.xml.dist      export-ignore
 phpunit.xml.dist               export-ignore
 psalm.xml.dist                 export-ignore
 rector.php                     export-ignore

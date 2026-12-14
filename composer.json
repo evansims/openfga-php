@@ -182,7 +182,7 @@
       "@php ./vendor/bin/pest --testsuite unit --fail-on-risky --fail-on-warning --fail-on-deprecation"
     ],
     "test:unit:coverage": [
-      "@php ./vendor/bin/pest --testsuite unit --fail-on-risky --fail-on-warning --fail-on-deprecation --coverage --coverage-cobertura coverage/cobertura.xml"
+      "@php ./vendor/bin/pest --configuration phpunit.coverage.xml.dist --testsuite unit --fail-on-risky --fail-on-warning --fail-on-deprecation --coverage --coverage-cobertura coverage/cobertura.xml"
     ]
   }
 }

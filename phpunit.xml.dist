@@ -17,6 +17,11 @@
   <source ignoreIndirectDeprecations="true">
     <include>
       <directory suffix=".php">./src/</directory>
+      <directory suffix=".php">./tests/</directory>
+      <directory suffix=".php">./tools/</directory>
     </include>
+    <exclude>
+      <directory>./tools/docs/vendor/</directory>
+    </exclude>
   </source>
 </phpunit>
