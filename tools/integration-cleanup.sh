@@ -36,14 +36,6 @@ if [ -n "$CONTAINERS" ]; then
     docker rm -f $CONTAINERS || true
 fi
 
-# Remove any dangling volumes
-echo "💾 Checking for dangling volumes..."
-VOLUMES=$(docker volume ls --filter "name=${PROJECT_NAME}" -q)
-if [ -n "$VOLUMES" ]; then
-    echo "🗑️  Removing dangling volumes..."
-    docker volume rm $VOLUMES || true
-fi
-
 # Remove any dangling networks
 echo "🌐 Checking for dangling networks..."
 NETWORKS=$(docker network ls --filter "name=openfga-network" -q)

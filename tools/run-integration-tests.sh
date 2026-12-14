@@ -17,14 +17,14 @@ trap cleanup EXIT INT TERM
 
 docker compose -f docker-compose.integration.yml up -d openfga otel-collector
 
-attempts=0
-until curl -fsS -o /dev/null http://127.0.0.1:8080/healthz 2>/dev/null; do
-    attempts=$((attempts + 1))
-    if [ "$attempts" -ge 60 ]; then
-        echo "OpenFGA did not answer at http://127.0.0.1:8080/healthz within 60 seconds" >&2
+deadline=$((SECONDS + 60))
+until curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:8080/healthz 2>/dev/null \
+    && curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:13133/ 2>/dev/null; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+        echo "OpenFGA (http://127.0.0.1:8080/healthz) and the OpenTelemetry collector (http://127.0.0.1:13133/) did not both answer within 60 seconds" >&2
         exit 1
     fi
     sleep 1
 done
 
-composer test:integration:run
+composer test:integration:run -- --fail-on-skipped
