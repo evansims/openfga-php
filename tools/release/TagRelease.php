@@ -70,10 +70,11 @@ final class TagRelease
     /**
      * Tag a merged release and draft its GitHub release with the SBOM attached.
      *
-     * @param  string $version The version without a v prefix, for example 1.6.1
+     * @param  string $version   The version without a v prefix, for example 1.6.1
+     * @param  bool   $assumeYes Answer yes to the tag question, unless origin/main holds unreleased changelog entries
      * @return int    0 when the draft is ready or the release is already published, 1 on any stop
      */
-    public function run(string $version): int
+    public function run(string $version, bool $assumeYes = false): int
     {
         if (! ReleaseFiles::isValidVersion($version)) {
             $this->console->line("{$version} is not a valid version; use SemVer without a v prefix, "
@@ -116,7 +117,7 @@ final class TagRelease
         }
 
         $tagged = ! $isNew
-            || ($this->checksPassed($commit, $version) && $this->tagCommit($commit, $version, $release));
+            || ($this->checksPassed($commit, $version) && $this->tagCommit($commit, $version, $release, $assumeYes));
 
         if (! $tagged) {
             return 1;
@@ -566,12 +567,14 @@ final class TagRelease
      * A local tag already on the commit is pushed as it is; one on another
      * commit stops the release, because this tool never moves tags.
      *
-     * @param  string                                               $commit  The commit on origin/main to tag
-     * @param  string                                               $version The version being released
-     * @param  array{date: string, notes: string, unreleased: bool} $release The changelog section of the version
+     * @param  string                                               $commit    The commit on origin/main to tag
+     * @param  string                                               $version   The version being released
+     * @param  array{date: string, notes: string, unreleased: bool} $release   The changelog section of the version
+     * @param  bool                                                 $assumeYes Answer yes without asking, unless the
+     *                                                                         section reports unreleased entries
      * @return bool                                                 True when the tag is on origin
      */
-    private function tagCommit(string $commit, string $version, array $release): bool
+    private function tagCommit(string $commit, string $version, array $release, bool $assumeYes): bool
     {
         $tag = 'v' . $version;
         $log = $this->attempt(['git', 'log', '-1', '--format=%h %s', $commit], $version);
@@ -590,8 +593,21 @@ final class TagRelease
                 . "{$tag} without being in its notes. Answer no to release them first.");
         }
 
-        if (! $this->console->confirm('Tag ' . trim($log->output) . " as {$tag}?")) {
-            return $this->refuse('Nothing was tagged; ' . self::rerun($version) . ' when you are ready.');
+        $question = 'Tag ' . trim($log->output) . " as {$tag}?";
+
+        if ($assumeYes && ! $release['unreleased']) {
+            $this->console->line("{$question} Yes, because --yes was given.");
+        } elseif ($assumeYes) {
+            $this->console->line('--yes does not answer for unreleased changelog entries; the question needs an answer '
+                . 'on a terminal.');
+
+            if (! $this->console->confirm($question)) {
+                return $this->refuse("Nothing was tagged; run composer release:tag {$version} again on a terminal when "
+                    . 'you are ready.');
+            }
+        } elseif (! $this->console->confirm($question)) {
+            return $this->refuse("Nothing was tagged; run composer release:tag {$version} again when you are ready, "
+                . "or composer release:tag {$version} -- --yes where no terminal can answer.");
         }
 
         $local = $this->runner->run(

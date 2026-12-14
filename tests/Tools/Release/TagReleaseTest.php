@@ -70,14 +70,14 @@ describe('TagRelease', function (): void {
         $this->runner = new FakeCommandRunner;
         $this->console = new FakeConsole;
 
-        $this->tag = function (string $version = '1.6.1'): int {
+        $this->tag = function (string $version = '1.6.1', bool $assumeYes = false): int {
             foreach ($this->script as $prefix => $answers) {
                 foreach ($answers as $answer) {
                     $this->runner->on(explode(' ', $prefix), ...$answer);
                 }
             }
 
-            return (new TagRelease($this->runner, $this->console, $this->root, '2026-12-15', $this->scratch))->run($version);
+            return (new TagRelease($this->runner, $this->console, $this->root, '2026-12-15', $this->scratch))->run($version, $assumeYes);
         };
 
         $this->said = fn (string $text): bool => [] !== array_filter($this->console->lines, static fn (string $line): bool => str_contains($line, $text));
@@ -195,6 +195,68 @@ describe('TagRelease', function (): void {
         expect(($this->tag)())->toBe(1);
         ($this->expectNothingTagged)();
         expect($this->runner->ran(['gh', 'release']))->toBeFalse();
+        expect($this->console->lines)->toContain('Nothing was tagged; run composer release:tag 1.6.1 again when you are ready, '
+            . 'or composer release:tag 1.6.1 -- --yes where no terminal can answer.');
+    });
+
+    it('tags without asking when --yes is given', function (): void {
+        expect(($this->tag)('1.6.1', true))->toBe(0);
+        expect($this->console->questions)->toBe([]);
+        expect($this->console->lines)->toContain('Tag abc1234 chore: release 1.6.1 as v1.6.1? Yes, because --yes was given.');
+        expect($this->runner->ran(['git', 'tag', '-s']))->toBeTrue();
+        expect($this->runner->ran(['git', 'push', 'origin', 'refs/tags/v1.6.1']))->toBeTrue();
+    });
+
+    it('still tags under --yes when the changelog date differs from today', function (): void {
+        ($this->commitCarries)($this->sha, '1.6.1', "## [1.6.1] - 2026-12-14\n\n- A\n\n");
+
+        expect(($this->tag)('1.6.1', true))->toBe(0);
+        expect($this->console->questions)->toBe([]);
+        expect(($this->said)('2026-12-15 (UTC)'))->toBeTrue();
+        expect($this->runner->ran(['git', 'tag', '-s']))->toBeTrue();
+    });
+
+    it('asks under --yes when origin/main has unreleased changelog entries', function (bool $answer, int $exitCode): void {
+        $this->console = new FakeConsole($answer);
+        ($this->commitCarries)($this->sha, '1.6.1', "- Pending\n\n## [1.6.1] - 2026-12-15\n\n- A\n\n");
+
+        expect(($this->tag)('1.6.1', true))->toBe($exitCode);
+        expect($this->console->questions)->toBe(['Tag abc1234 chore: release 1.6.1 as v1.6.1?']);
+        expect(($this->said)('--yes does not answer for unreleased changelog entries'))->toBeTrue();
+        expect(($this->said)('--yes was given'))->toBeFalse();
+        expect($this->runner->ran(['git', 'tag', '-s']))->toBe($answer);
+        expect($this->runner->ran(['git', 'push']))->toBe($answer);
+
+        if (! $answer) {
+            expect($this->console->lines)->toContain('Nothing was tagged; run composer release:tag 1.6.1 again on a terminal when you are ready.');
+        }
+    })->with([
+        'the answer is no' => [false, 1],
+        'the answer is yes' => [true, 0],
+    ]);
+
+    it('never lets --yes past checks that have not passed', function (array $checks): void {
+        $this->script['gh api'] = [$checks];
+
+        expect(($this->tag)('1.6.1', true))->toBe(1);
+        expect($this->console->questions)->toBe([]);
+        expect(($this->said)('--yes was given'))->toBeFalse();
+        ($this->expectNothingTagged)();
+        expect($this->runner->ran(['gh', 'release', 'create']))->toBeFalse();
+    })->with([
+        'a check still running' => [[0, '{"name":"PHP 8.3","status":"in_progress","conclusion":null}' . "\n"]],
+        'a failed check' => [[0, '{"name":"Rector","status":"completed","conclusion":"failure"}' . "\n"]],
+        'no checks' => [[0, '']],
+        'a failed check-runs call' => [[1, 'HTTP 502']],
+    ]);
+
+    it('resumes under --yes without asking or tagging', function (): void {
+        ($this->resumeAt)($this->taggedSha);
+
+        expect(($this->tag)('1.6.1', true))->toBe(0);
+        expect($this->console->questions)->toBe([]);
+        expect(($this->said)('--yes was given'))->toBeFalse();
+        ($this->expectNothingTagged)();
     });
 
     it('shows a changelog date that differs from today and still tags on yes', function (): void {
