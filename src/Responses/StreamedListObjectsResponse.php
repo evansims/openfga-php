@@ -15,6 +15,7 @@ use OpenFGA\Schemas\SchemaValidatorInterface;
 use Override;
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
 use ReflectionException;
+use RuntimeException;
 
 use function is_array;
 use function is_string;
@@ -52,6 +53,7 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws NetworkException         If the API returns an error response
      * @throws ReflectionException      If exception location capture fails
+     * @throws RuntimeException         If reading from the response stream fails
      * @throws SerializationException   If JSON parsing or streaming fails
      */
     #[Override]

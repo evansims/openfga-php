@@ -88,13 +88,10 @@ final class BatchCheckItem implements BatchCheckItemInterface
             $condition = $tupleKeyData['condition'];
         }
 
-        /** @var string $user */
         $user = $tupleKeyData['user'] ?? throw new InvalidArgumentException('Missing user in tuple key data');
 
-        /** @var string $relation */
         $relation = $tupleKeyData['relation'] ?? throw new InvalidArgumentException('Missing relation in tuple key data');
 
-        /** @var string $object */
         $object = $tupleKeyData['object'] ?? throw new InvalidArgumentException('Missing object in tuple key data');
 
         $tupleKey = new TupleKey(

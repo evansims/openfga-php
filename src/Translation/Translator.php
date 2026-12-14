@@ -93,7 +93,9 @@ final class Translator implements TranslatorInterface
     /**
      * @inheritDoc
      *
+     * @throws ClientThrowable          If a translation file cannot be loaded
      * @throws InvalidArgumentException If the locale format is invalid
+     * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
     public static function has(Messages $message, ?string $locale = null): bool
@@ -135,7 +137,9 @@ final class Translator implements TranslatorInterface
     /**
      * @inheritDoc
      *
+     * @throws ClientThrowable          If a translation file cannot be loaded
      * @throws InvalidArgumentException If locale configuration is invalid
+     * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
     public static function trans(Messages $message, array $parameters = [], ?Language $language = null): string
@@ -158,6 +162,10 @@ final class Translator implements TranslatorInterface
 
     /**
      * @inheritDoc
+     *
+     * @throws ClientThrowable          If a translation file cannot be loaded
+     * @throws InvalidArgumentException If locale configuration is invalid
+     * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
     public static function transKey(string $key, array $parameters = [], ?string $locale = null): string
@@ -206,7 +214,9 @@ final class Translator implements TranslatorInterface
      * the singleton pattern to ensure consistent translation state across all
      * method calls.
      *
+     * @throws ClientThrowable          If a translation file cannot be loaded
      * @throws InvalidArgumentException If locale configuration is invalid
+     * @throws ReflectionException      If exception location capture fails
      */
     private static function ensureInitialized(): void
     {
@@ -226,7 +236,6 @@ final class Translator implements TranslatorInterface
                 $filename = basename($translationFile);
 
                 if (1 === preg_match('/^messages\.([a-z]{2}(?:[_-][A-Z]{2})?)\.yaml$/', $filename, $matches)) {
-                    /** @psalm-suppress PossiblyUndefinedIntArrayOffset */
                     $locale = $matches[1];
                     self::addResource('yaml', $translationFile, $locale);
                 }
@@ -352,7 +361,9 @@ final class Translator implements TranslatorInterface
      * @param string               $domain     The translation domain
      * @param string|null          $locale     The locale to use (null for default)
      *
+     * @throws ClientThrowable          If a translation file cannot be loaded
      * @throws InvalidArgumentException If locale configuration is invalid
+     * @throws ReflectionException      If exception location capture fails
      *
      * @return string The translated message or the key if translation not found
      */

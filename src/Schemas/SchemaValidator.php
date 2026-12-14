@@ -162,6 +162,7 @@ final class SchemaValidator implements SchemaValidatorInterface
                 continue;
             }
 
+            /** @var mixed $value */
             $value = $data[$name];
 
             // Type validation (skip for object types with className as they're handled recursively)

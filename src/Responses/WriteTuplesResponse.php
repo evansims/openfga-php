@@ -43,7 +43,9 @@ final class WriteTuplesResponse extends Response implements WriteTuplesResponseI
         private readonly int $totalChunks = 1,
         private readonly int $successfulChunks = 1,
         private readonly int $failedChunks = 0,
-        /** @var array<Throwable> */
+        /**
+         * @var array<Throwable>
+         */
         private readonly array $errors = [],
     ) {
     }

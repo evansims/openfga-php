@@ -837,7 +837,6 @@ final class Client implements ClientInterface
 
         // Check if store-specific service exists
         if (isset($this->storeSpecificServices[$serviceId])) {
-            /** @var AssertionService $service */
             $service = $this->storeSpecificServices[$serviceId];
 
             if (! $service instanceof AssertionService) {
@@ -919,7 +918,6 @@ final class Client implements ClientInterface
 
         // Check if store-specific service exists
         if (isset($this->storeSpecificServices[$serviceId])) {
-            /** @var ModelService $service */
             $service = $this->storeSpecificServices[$serviceId];
 
             if (! $service instanceof ModelService) {
@@ -1054,7 +1052,6 @@ final class Client implements ClientInterface
 
         // Check if store-specific service exists
         if (isset($this->storeSpecificServices[$serviceId])) {
-            /** @var TupleService $service */
             $service = $this->storeSpecificServices[$serviceId];
 
             if (! $service instanceof TupleService) {

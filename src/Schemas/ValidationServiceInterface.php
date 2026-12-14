@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Schemas;
 
-use OpenFGA\Exceptions\SerializationException;
+use OpenFGA\Exceptions\{ClientThrowable, SerializationException};
 
 /**
  * Service for validating data against schemas.
@@ -40,6 +40,7 @@ interface ValidationServiceInterface
      * @param mixed  $data      The data to validate
      * @param string $className The class name whose schema to validate against
      *
+     * @throws ClientThrowable        If message translation resources cannot be loaded
      * @throws SerializationException If validation fails
      *
      * @return array<string, mixed> The validated data (may be normalized/cleaned)
@@ -53,6 +54,7 @@ interface ValidationServiceInterface
      * @param SchemaPropertyInterface $property The property schema
      * @param string                  $path     The property path for error reporting
      *
+     * @throws ClientThrowable        If message translation resources cannot be loaded
      * @throws SerializationException If validation fails
      *
      * @return mixed The validated value

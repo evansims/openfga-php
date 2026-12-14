@@ -204,6 +204,7 @@ final readonly class AccessToken implements AccessTokenInterface
      * @param ResponseInterface    $response         The original response for error context
      * @param string|null          $expectedAudience Optional expected audience to validate against
      *
+     * @throws ClientThrowable          If message translation resources cannot be loaded
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If location capture fails during exception creation
      * @throws SerializationException   If the audience claim is invalid or missing
@@ -238,6 +239,7 @@ final readonly class AccessToken implements AccessTokenInterface
      * @param ResponseInterface    $response
      * @param int                  $currentTime
      *
+     * @throws ClientThrowable          If message translation resources cannot be loaded
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If location capture fails during exception creation
      * @throws SerializationException   If the exp claim is invalid or token is expired
@@ -264,6 +266,7 @@ final readonly class AccessToken implements AccessTokenInterface
      * @param ResponseInterface    $response
      * @param int                  $currentTime
      *
+     * @throws ClientThrowable          If message translation resources cannot be loaded
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If location capture fails during exception creation
      * @throws SerializationException   If the iat claim is invalid
@@ -291,6 +294,7 @@ final readonly class AccessToken implements AccessTokenInterface
      * @param ResponseInterface    $response       The original response for error context
      * @param string|null          $expectedIssuer Optional expected issuer to validate against
      *
+     * @throws ClientThrowable          If message translation resources cannot be loaded
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If location capture fails during exception creation
      * @throws SerializationException   If the issuer claim is invalid or missing
@@ -397,6 +401,7 @@ final readonly class AccessToken implements AccessTokenInterface
      * @param ResponseInterface    $response
      * @param int                  $currentTime
      *
+     * @throws ClientThrowable          If message translation resources cannot be loaded
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If location capture fails during exception creation
      * @throws SerializationException   If the nbf claim is invalid or token is not yet valid
@@ -423,6 +428,7 @@ final readonly class AccessToken implements AccessTokenInterface
      * @param ResponseInterface    $response    The original response for error context
      * @param int                  $currentTime Current Unix timestamp for comparison
      *
+     * @throws ClientThrowable          If message translation resources cannot be loaded
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If location capture fails during exception creation
      * @throws SerializationException   If any temporal claim is invalid

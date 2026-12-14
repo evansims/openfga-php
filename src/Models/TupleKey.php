@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Models;
 
 use InvalidArgumentException;
-use OpenFGA\Exceptions\{ClientError, ClientException};
+use OpenFGA\Exceptions\{ClientError, ClientException, ClientThrowable};
 use OpenFGA\Messages;
 use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
 use OpenFGA\Translation\Translator;
@@ -36,6 +36,7 @@ final class TupleKey implements TupleKeyInterface
      * @param ConditionInterface|null $condition Optional condition for the tuple key
      *
      * @throws ClientException          If the user or object identifier format is invalid
+     * @throws ClientThrowable          If message translation resources cannot be loaded
      * @throws InvalidArgumentException If translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */

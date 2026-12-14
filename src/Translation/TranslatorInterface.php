@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace OpenFGA\Translation;
 
 use InvalidArgumentException;
+use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\{Language, Messages};
+use ReflectionException;
 
 /**
  * Translation service interface for OpenFGA SDK messages.
@@ -61,9 +63,13 @@ interface TranslatorInterface
      * This is useful for conditional messaging or fallback handling when translations
      * may not be available for all locales.
      *
-     * @param  Messages    $message The message enum case to check
-     * @param  string|null $locale  Locale to check (defaults to configured locale)
-     * @return bool        True if translation exists, false otherwise
+     * @param Messages    $message The message enum case to check
+     * @param string|null $locale  Locale to check (defaults to configured locale)
+     *
+     * @throws ClientThrowable     If message translation resources cannot be loaded
+     * @throws ReflectionException If exception location capture fails
+     *
+     * @return bool True if translation exists, false otherwise
      */
     public static function has(Messages $message, ?string $locale = null): bool;
 
@@ -107,10 +113,14 @@ interface TranslatorInterface
      * for maximum compile-time safety and better developer experience. This is the
      * preferred method for translating SDK messages.
      *
-     * @param  Messages             $message    The message enum case to translate
-     * @param  array<string, mixed> $parameters Parameters to substitute in the message (key-value pairs)
-     * @param  Language|null        $language   Language to use (defaults to configured language)
-     * @return string               The translated and parameterized message
+     * @param Messages             $message    The message enum case to translate
+     * @param array<string, mixed> $parameters Parameters to substitute in the message (key-value pairs)
+     * @param Language|null        $language   Language to use (defaults to configured language)
+     *
+     * @throws ClientThrowable     If message translation resources cannot be loaded
+     * @throws ReflectionException If exception location capture fails
+     *
+     * @return string The translated and parameterized message
      */
     public static function trans(Messages $message, array $parameters = [], ?Language $language = null): string;
 
@@ -125,7 +135,9 @@ interface TranslatorInterface
      * @param array<string, mixed> $parameters Parameters to substitute in the message (key-value pairs)
      * @param string|null          $locale     Locale to use (defaults to configured locale)
      *
+     * @throws ClientThrowable          If message translation resources cannot be loaded
      * @throws InvalidArgumentException If the locale format is invalid
+     * @throws ReflectionException      If exception location capture fails
      *
      * @return string The translated and parameterized message, or the key itself if no translation found
      */

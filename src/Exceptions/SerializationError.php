@@ -58,6 +58,7 @@ enum SerializationError: string
      * @param array<string, mixed>   $context  Additional context data including serialization details, data format information, and debugging data
      * @param Throwable|null         $prev     The previous throwable used for exception chaining, if any
      *
+     * @throws ClientThrowable          If message translation resources cannot be loaded
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If location capture fails
      *

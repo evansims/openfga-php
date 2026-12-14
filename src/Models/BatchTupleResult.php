@@ -43,9 +43,13 @@ final class BatchTupleResult implements BatchTupleResultInterface
         private readonly int $totalChunks,
         private readonly int $successfulChunks,
         private readonly int $failedChunks,
-        /** @var array<mixed> */
+        /**
+         * @var array<mixed>
+         */
         private readonly array $responses = [],
-        /** @var array<Throwable> */
+        /**
+         * @var array<Throwable>
+         */
         private readonly array $errors = [],
     ) {
     }

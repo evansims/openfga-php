@@ -56,7 +56,7 @@ final class EventDispatcher implements EventDispatcherInterface
     }
 
     /**
-     * @param string $eventType The event type to get listeners for
+     * @param  string                        $eventType The event type to get listeners for
      * @return array<callable(object): void>
      */
     #[Override]

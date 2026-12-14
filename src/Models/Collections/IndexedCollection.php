@@ -213,7 +213,6 @@ abstract class IndexedCollection implements IndexedCollectionInterface
     #[Override]
     public function filter(callable $callback): static
     {
-        /** @var static<T> $new */
         $new = new static;
 
         foreach ($this->models as $model) {
@@ -443,6 +442,10 @@ abstract class IndexedCollection implements IndexedCollectionInterface
 
     /**
      * @param iterable<T>|T ...$items
+     *
+     * @throws ClientThrowable          If any items fail validation during addition
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
      */
     protected function addItems(...$items): void
     {

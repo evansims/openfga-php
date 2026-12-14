@@ -128,6 +128,7 @@ final class Transformer implements TransformerInterface
     /**
      * @inheritDoc
      *
+     * @throws ClientThrowable          If rendering a relation expression fails
      * @throws InvalidArgumentException If model conversion fails or translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */

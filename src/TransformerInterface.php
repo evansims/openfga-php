@@ -52,6 +52,7 @@ interface TransformerInterface
      *
      * @param AuthorizationModelInterface $model The authorization model to convert to DSL format
      *
+     * @throws ClientThrowable        If rendering a relation expression fails
      * @throws SerializationException If the model structure is invalid or cannot be converted
      *
      * @return string The DSL string representation of the authorization model
