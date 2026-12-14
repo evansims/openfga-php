@@ -130,6 +130,7 @@ describe('TagRelease', function (): void {
         expect($this->runner->workingDirectories)->each->toBe($this->root);
         expect(is_file($this->scratch . '/openfga-php-sbom.cyclonedx.json'))->toBeTrue();
         expect($this->console->questions)->toBe(['Tag abc1234 chore: release 1.6.1 as v1.6.1?']);
+        expect($this->console->lines)->toContain('Pushed v1.6.1 to origin at abc1234.');
         expect($this->console->lines)->toContain('Draft release ready: https://example.test/draft');
     });
 
@@ -199,7 +200,15 @@ describe('TagRelease', function (): void {
         ($this->commitCarries)($this->sha, '1.6.1', "## [1.6.1] - 2026-12-14\n\n- A\n\n");
 
         expect(($this->tag)())->toBe(0);
-        expect(array_filter($this->console->lines, static fn (string $line): bool => str_contains($line, '2026-12-14') && str_contains($line, '2026-12-15')))->not->toBeEmpty();
+        expect(array_filter($this->console->lines, static fn (string $line): bool => str_contains($line, '2026-12-14') && str_contains($line, '2026-12-15 (UTC)')))->not->toBeEmpty();
+        expect($this->runner->ran(['git', 'tag', '-s']))->toBeTrue();
+    });
+
+    it('warns about unreleased changelog entries on origin/main and still tags on yes', function (): void {
+        ($this->commitCarries)($this->sha, '1.6.1', "- Pending\n\n## [1.6.1] - 2026-12-15\n\n- A\n\n");
+
+        expect(($this->tag)())->toBe(0);
+        expect(array_filter($this->console->lines, static fn (string $line): bool => str_contains($line, '## [Unreleased]') && str_contains($line, 'without being in its notes')))->not->toBeEmpty();
         expect($this->runner->ran(['git', 'tag', '-s']))->toBeTrue();
     });
 
@@ -215,6 +224,7 @@ describe('TagRelease', function (): void {
         expect($this->runner->ran(['git', 'show', $this->taggedSha . ':CHANGELOG.md']))->toBeTrue();
         expect($this->runner->ran(['gh', 'release', 'create']))->toBeTrue();
         expect($this->runner->ran(['gh', 'release', 'upload']))->toBeTrue();
+        expect(($this->said)('v1.6.1 already exists on origin; resuming'))->toBeTrue();
     })->with([
         'an annotated tag' => [true],
         'a lightweight tag' => [false],
@@ -373,11 +383,20 @@ describe('TagRelease', function (): void {
         'a download without the file' => ['gh run download', [0, '']],
     ]);
 
+    it('tells how to find an SBOM build it cannot follow', function (): void {
+        $this->script['gh workflow run'] = [[0, '']];
+
+        expect(($this->tag)())->toBe(1);
+        expect(($this->said)('gh run list --repo evansims/openfga-php --workflow security-sbom.yml'))->toBeTrue();
+        expect(($this->said)('starts another build'))->toBeTrue();
+    });
+
     it('names a failed command without printing the release notes', function (): void {
         $this->script['gh release create'] = [[1, 'HTTP 422']];
 
         expect(($this->tag)())->toBe(1);
-        expect($this->console->lines)->toHaveCount(1);
-        expect($this->console->lines[0])->toStartWith('gh release create failed')->toContain('HTTP 422')->not->toContain('- A');
+        expect($this->console->lines)->toHaveCount(2);
+        expect($this->console->lines[0])->toBe('Pushed v1.6.1 to origin at abc1234.');
+        expect($this->console->lines[1])->toStartWith('gh release create failed')->toContain('HTTP 422')->not->toContain('- A');
     });
 });

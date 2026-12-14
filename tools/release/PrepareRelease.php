@@ -38,7 +38,7 @@ final class PrepareRelease
      * @param CommandRunner $runner      Runs the git and gh commands
      * @param Console       $console     Receives progress and the reason for any stop
      * @param string        $projectRoot The repository root, where every command runs
-     * @param string        $today       The release date, for example 2026-12-15
+     * @param string        $today       The release date in UTC, for example 2026-12-15
      */
     public function __construct(
         private readonly CommandRunner $runner,

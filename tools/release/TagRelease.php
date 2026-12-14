@@ -54,7 +54,7 @@ final class TagRelease
      * @param CommandRunner $runner           Runs the git and gh commands
      * @param Console       $console          Receives progress, the confirmation and the reason for any stop
      * @param string        $projectRoot      The repository root, where every command runs
-     * @param string        $today            Today's date, compared with the changelog date, for example 2026-12-15
+     * @param string        $today            Today's date in UTC, compared with the changelog date, such as 2026-12-15
      * @param string        $scratchDirectory A fresh directory for the SBOM download, created when it is needed
      */
     public function __construct(
@@ -104,6 +104,8 @@ final class TagRelease
             }
 
             $commit = trim($main->output);
+        } else {
+            $this->console->line("{$tag} already exists on origin; resuming the release.");
         }
 
         $release = $this->releaseNotes($commit, $version, $isNew);
@@ -113,7 +115,7 @@ final class TagRelease
         }
 
         $tagged = ! $isNew
-            || ($this->checksPassed($commit, $version) && $this->tagCommit($commit, $version, $release['date']));
+            || ($this->checksPassed($commit, $version) && $this->tagCommit($commit, $version, $release));
 
         if (! $tagged) {
             return 1;
@@ -276,8 +278,9 @@ final class TagRelease
         }
 
         if (1 !== preg_match('#/actions/runs/(\d+)#', $dispatch->output, $matches)) {
-            return $this->refuse('gh workflow run printed no run URL, so the SBOM build cannot be followed; '
-                . self::rerun($version) . '.');
+            return $this->refuse('gh workflow run printed no run URL, so the SBOM build cannot be followed. A build '
+                . 'may have been started: gh run list --repo ' . self::REPOSITORY . ' --workflow ' . self::SBOM_WORKFLOW
+                . ' shows it. Running composer release:tag ' . $version . ' again starts another build.');
         }
 
         $run = $matches[1];
@@ -440,10 +443,13 @@ final class TagRelease
     /**
      * Read the changelog notes for the version from the commit, checking its version constant.
      *
-     * @param  string                                  $commit  The commit to tag, or the one the tag points at
-     * @param  string                                  $version The version being released
-     * @param  bool                                    $isNew   Whether the commit is origin/main, not a tagged one
-     * @return array{date: string, notes: string}|null The changelog date and notes, or null on a stop
+     * The result also tells whether the commit's Unreleased section holds
+     * entries, which a new tag would include without naming them in its notes.
+     *
+     * @param  string                                                    $commit  The commit to tag or the tagged one
+     * @param  string                                                    $version The version being released
+     * @param  bool                                                      $isNew   Whether the commit is origin/main
+     * @return array{date: string, notes: string, unreleased: bool}|null The section, or null on a stop
      */
     private function releaseNotes(string $commit, string $version, bool $isNew): ?array
     {
@@ -481,7 +487,7 @@ final class TagRelease
             return null;
         }
 
-        return $release;
+        return $release + ['unreleased' => '' !== (ReleaseFiles::unreleasedNotes($changelog->output) ?? '')];
     }
 
     /**
@@ -533,12 +539,12 @@ final class TagRelease
      * A local tag already on the commit is pushed as it is; one on another
      * commit stops the release, because this tool never moves tags.
      *
-     * @param  string $commit  The commit on origin/main to tag
-     * @param  string $version The version being released
-     * @param  string $date    The changelog date of the version
-     * @return bool   True when the tag is on origin
+     * @param  string                                               $commit  The commit on origin/main to tag
+     * @param  string                                               $version The version being released
+     * @param  array{date: string, notes: string, unreleased: bool} $release The changelog section of the version
+     * @return bool                                                 True when the tag is on origin
      */
-    private function tagCommit(string $commit, string $version, string $date): bool
+    private function tagCommit(string $commit, string $version, array $release): bool
     {
         $tag = 'v' . $version;
         $log = $this->attempt(['git', 'log', '-1', '--format=%h %s', $commit], $version);
@@ -547,9 +553,14 @@ final class TagRelease
             return false;
         }
 
-        if ($date !== $this->today) {
-            $this->console->line("CHANGELOG.md dates {$version} {$date} and today is {$this->today}; "
+        if ($release['date'] !== $this->today) {
+            $this->console->line("CHANGELOG.md dates {$version} {$release['date']} and today is {$this->today} (UTC); "
                 . 'answer no if that date is wrong.');
+        }
+
+        if ($release['unreleased']) {
+            $this->console->line('CHANGELOG.md on origin/main has entries under ## [Unreleased]; they would be inside '
+                . "{$tag} without being in its notes. Answer no to release them first.");
         }
 
         if (! $this->console->confirm('Tag ' . trim($log->output) . " as {$tag}?")) {
@@ -572,6 +583,12 @@ final class TagRelease
             return false;
         }
 
-        return null !== $this->attempt(['git', 'push', 'origin', "refs/tags/{$tag}"], $version);
+        if (null === $this->attempt(['git', 'push', 'origin', "refs/tags/{$tag}"], $version)) {
+            return false;
+        }
+
+        $this->console->line("Pushed {$tag} to origin at " . explode(' ', trim($log->output), 2)[0] . '.');
+
+        return true;
     }
 }

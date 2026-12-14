@@ -41,7 +41,7 @@ if (! $isTag && (1 !== count($arguments) || 'tag' === $arguments[0])) {
 $runner = new ProcessCommandRunner;
 $console = new StdConsole(STDIN, STDOUT, stream_isatty(STDIN));
 $projectRoot = dirname(__DIR__);
-$today = date('Y-m-d');
+$today = gmdate('Y-m-d');
 
 if ($isTag) {
     $scratchDirectory = sys_get_temp_dir() . '/openfga-php-release-' . bin2hex(random_bytes(8));
