@@ -9,7 +9,6 @@ use OpenFGA\Exceptions\{ClientError, ClientThrowable};
 use OpenFGA\{Language, Messages};
 use Override;
 use ReflectionException;
-use Throwable;
 
 use function array_key_exists;
 use function array_merge;
@@ -228,7 +227,7 @@ final class Translator implements TranslatorInterface
 
                     try {
                         self::addResource('yaml', $translationFile, $locale);
-                    } catch (Throwable) {
+                    } catch (ClientThrowable | InvalidArgumentException | ReflectionException) {
                         continue;
                     }
                 }
