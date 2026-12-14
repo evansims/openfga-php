@@ -105,16 +105,18 @@ enum TupleOperation: string
     }
 
     /**
-     * Check if this operation is safe to retry in case of failures.
+     * Check if this operation can be repeated without changing the outcome.
      *
-     * Idempotent operations can be safely retried without causing unintended
-     * side effects, making them suitable for retry logic and distributed systems.
+     * Neither operation can be repeated blindly. OpenFGA rejects a write of a tuple
+     * that already exists and a delete of a tuple that does not, so repeating an
+     * operation that already succeeded fails. Read the tuple first when you are
+     * unsure whether an earlier attempt reached the server.
      *
-     * @return true True if the operation is idempotent, false otherwise
+     * @return false Always false: OpenFGA rejects a repeated write or delete
      */
     public function isIdempotent(): bool
     {
-        return true; // Both write and delete operations are idempotent in OpenFGA
+        return false;
     }
 
     /**
