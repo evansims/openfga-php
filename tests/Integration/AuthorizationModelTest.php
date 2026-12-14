@@ -6,7 +6,7 @@ namespace OpenFGA\Tests\Integration;
 
 use OpenFGA\Client;
 
-use function OpenFGA\dsl;
+use function OpenFGA\{dsl, models};
 
 describe('Authorization Model', function (): void {
     beforeEach(function (): void {
@@ -111,6 +111,36 @@ describe('Authorization Model', function (): void {
 
         expect($modelIds)->toContain($create1->getModel());
         expect($modelIds)->toContain($create2->getModel());
+    });
+
+    test('models() returns every model in the store and stops', function (): void {
+        $dsl = '
+        model
+          schema 1.1
+
+        type user
+
+        type document
+          relations
+            define reader: [user]
+    ';
+
+        $typeDefinitions = $this->client->dsl($dsl)->rethrow()->unwrap()->getTypeDefinitions();
+
+        $first = $this->client->createAuthorizationModel(
+            store: $this->storeId,
+            typeDefinitions: $typeDefinitions,
+        )->rethrow()->unwrap()->getModel();
+
+        $second = $this->client->createAuthorizationModel(
+            store: $this->storeId,
+            typeDefinitions: $typeDefinitions,
+        )->rethrow()->unwrap()->getModel();
+
+        $ids = array_map(static fn ($model): string => $model->getId(), models($this->client, $this->storeId));
+
+        expect($ids)->toHaveCount(2);
+        expect($ids)->toContain($first, $second);
     });
 
     test('complex authorization model with conditions', function (): void {

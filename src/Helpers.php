@@ -696,6 +696,8 @@ function read(
     $continuationToken = null;
 
     do {
+        $sentToken = $continuationToken;
+
         /** @var Responses\ReadTuplesResponseInterface $response */
         $response = $client->readTuples(
             store: $store,
@@ -712,7 +714,7 @@ function read(
 
         // Get continuation token for next page
         $continuationToken = $response->getContinuationToken();
-    } while (null !== $continuationToken && '' !== $continuationToken);
+    } while (null !== $continuationToken && '' !== $continuationToken && $sentToken !== $continuationToken);
 
     return $allTuples;
 }
@@ -778,6 +780,8 @@ function changes(
     $continuationToken = null;
 
     do {
+        $sentToken = $continuationToken;
+
         /** @var Responses\ListTupleChangesResponseInterface $response */
         $response = $client->listTupleChanges(
             store: $store,
@@ -794,7 +798,12 @@ function changes(
 
         // Get continuation token for next page
         $continuationToken = $response->getContinuationToken();
-    } while (null !== $continuationToken && '' !== $continuationToken);
+    } while (
+        null !== $continuationToken
+        && '' !== $continuationToken
+        && $sentToken !== $continuationToken
+        && 0 < $response->getChanges()->count()
+    );
 
     return $allChanges;
 }
@@ -1060,6 +1069,8 @@ function models(
     $continuationToken = null;
 
     do {
+        $sentToken = $continuationToken;
+
         /** @var Responses\ListAuthorizationModelsResponseInterface $response */
         $response = $client->listAuthorizationModels(
             store: $store,
@@ -1073,7 +1084,7 @@ function models(
 
         // Get continuation token for next page
         $continuationToken = $response->getContinuationToken();
-    } while (null !== $continuationToken && '' !== $continuationToken);
+    } while (null !== $continuationToken && '' !== $continuationToken && $sentToken !== $continuationToken);
 
     return $allModels;
 }
