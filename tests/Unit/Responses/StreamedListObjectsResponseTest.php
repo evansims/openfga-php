@@ -141,6 +141,46 @@ describe('StreamedListObjectsResponse', function (): void {
         ]);
     });
 
+    test('throws when the stream carries an error frame', function (string $body): void {
+        $request = test()->createMock(RequestInterface::class);
+        $validator = new SchemaValidator;
+
+        $stream = new SimpleStream($body);
+        $response = test()->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn($stream);
+
+        $seen = [];
+
+        expect(function () use ($response, $request, $validator, &$seen): void {
+            foreach (StreamedListObjectsResponse::fromResponse($response, $request, $validator) as $item) {
+                $seen[] = $item->getObject();
+            }
+        })->toThrow(NetworkException::class, 'deadline exceeded');
+
+        expect($seen)->toBe(['document:1']);
+    })->with([
+        'string code' => ['{"result":{"object":"document:1"}}' . "\n" . '{"error":{"code":"internal_error","message":"deadline exceeded"}}' . "\n"],
+        'integer code' => ['{"result":{"object":"document:1"}}' . "\n" . '{"error":{"code":4,"message":"deadline exceeded"}}' . "\n"],
+        'no trailing newline' => ['{"result":{"object":"document:1"}}' . "\n" . '{"error":{"code":4,"message":"deadline exceeded"}}'],
+    ]);
+
+    test('throws for an error frame without a message', function (): void {
+        $request = test()->createMock(RequestInterface::class);
+        $validator = new SchemaValidator;
+
+        $stream = new SimpleStream('{"error":{"code":4}}' . "\n");
+        $response = test()->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn($stream);
+
+        expect(function () use ($response, $request, $validator): void {
+            foreach (StreamedListObjectsResponse::fromResponse($response, $request, $validator) as $item) {
+                $item->getObject();
+            }
+        })->toThrow(NetworkException::class);
+    });
+
     test('handles network errors (404)', function (): void {
         $request = test()->createMock(RequestInterface::class);
         $validator = new SchemaValidator;

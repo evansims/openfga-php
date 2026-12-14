@@ -2199,7 +2199,7 @@ condition condition1(region: string) {
             expect($result)->toBeEmpty();
         });
 
-        test('returns empty array when operation fails', function (): void {
+        test('throws when operation fails', function (): void {
             $storeId = 'store-fail';
             $modelId = 'model-fail';
             $object = 'document:error';
@@ -2213,10 +2213,8 @@ condition condition1(region: string) {
                 ->method('listUsers')
                 ->willReturn(new Failure($exception));
 
-            $result = \OpenFGA\users($object, $relation, $userFilters, $client, $storeId, $modelId);
-
-            expect($result)->toBeArray();
-            expect($result)->toBeEmpty();
+            expect(fn (): array => \OpenFGA\users($object, $relation, $userFilters, $client, $storeId, $modelId))
+                ->toThrow(Exception::class, 'List users operation failed');
         });
 
         test('works with optional parameters', function (): void {
