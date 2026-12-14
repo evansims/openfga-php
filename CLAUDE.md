@@ -12,6 +12,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `composer test:unit` - Run unit tests without coverage
 - `composer test:unit:coverage` - Run unit tests with coverage, writing `coverage/cobertura.xml` (needs pcov or Xdebug)
 - `composer test:integration` - Run integration tests (requires Docker; starts OpenFGA v1.23.1 and an OpenTelemetry collector with Docker Compose, runs the suite on your local PHP, then tears the services down)
+- `composer test:integration:start` - Start the OpenFGA and OpenTelemetry collector containers with Docker Compose
+- `composer test:integration:run` - Run the integration suite against services that are already running
+- `composer test:integration:stop` - Stop the integration containers without removing them
 - `composer test:contract` - Run OpenAPI contract tests
 - `composer test:tools` - Run tools tests
 - Run a single test: `./vendor/bin/pest tests/Unit/Path/To/Test.php --filter="test name"`
