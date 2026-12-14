@@ -36,7 +36,7 @@ If PEST exits with code 255, it means there is a syntax error in the test or cod
 ### Security
 
 - `composer security` - Audit GitHub Actions workflow pins
-- `composer security:fix` - Rewrite GitHub Actions workflow pins
+- `composer security:fix` - Rewrite GitHub Actions workflow pins; do not run it until the tool is fixed, as it currently writes wrong SHAs for annotated tags (Dependabot updates action pins)
 
 ## Architecture overview
 

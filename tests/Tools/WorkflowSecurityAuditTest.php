@@ -22,6 +22,7 @@ function runAudit(string $toolPath, string $cwd, string $arguments = ''): string
         escapeshellarg(PHP_BINARY),
         '-d display_errors=1',
         '-d error_reporting=E_ALL',
+        '-d allow_url_fopen=0',
         escapeshellarg($toolPath),
         $arguments,
         '2>&1',
