@@ -8,7 +8,7 @@ use InvalidArgumentException;
 use JsonException;
 use OpenFGA\Events\{EventDispatcherInterface, HttpRequestSentEvent, HttpResponseReceivedEvent};
 use OpenFGA\Exceptions\{ClientThrowable, NetworkException};
-use OpenFGA\Network\{RequestManager, RequestManagerInterface};
+use OpenFGA\Network\{RequestManager, RequestManagerInterface, RequestRedactor};
 use OpenFGA\Requests\RequestInterface;
 use Override;
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
@@ -24,7 +24,7 @@ use Throwable;
 final class HttpService implements HttpServiceInterface
 {
     /**
-     * The last HTTP request sent.
+     * The last HTTP request sent, with its credential headers redacted.
      */
     private ?HttpRequestInterface $lastRequest = null;
 
@@ -76,17 +76,18 @@ final class HttpService implements HttpServiceInterface
     {
         // Convert OpenFGA request to HTTP request
         $httpRequest = $this->requestManager->request($request);
-        $this->lastRequest = $httpRequest;
+        $safeRequest = RequestRedactor::request($httpRequest);
+        $this->lastRequest = $safeRequest;
 
         // Extract operation context from HTTP request
-        $operation = $this->extractOperation($httpRequest);
-        $storeId = $this->extractStoreId($httpRequest);
-        $modelId = $this->extractModelId($httpRequest);
+        $operation = $this->extractOperation($safeRequest);
+        $storeId = $this->extractStoreId($safeRequest);
+        $modelId = $this->extractModelId($safeRequest);
 
         // Emit request sent event
         if ($this->eventDispatcher instanceof EventDispatcherInterface) {
             $this->eventDispatcher->dispatch(new HttpRequestSentEvent(
-                request: $httpRequest,
+                request: $safeRequest,
                 operation: $operation,
                 storeId: $storeId,
                 modelId: $modelId,
@@ -101,7 +102,7 @@ final class HttpService implements HttpServiceInterface
             // Emit successful response event
             if ($this->eventDispatcher instanceof EventDispatcherInterface) {
                 $this->eventDispatcher->dispatch(new HttpResponseReceivedEvent(
-                    request: $httpRequest,
+                    request: $safeRequest,
                     response: $httpResponse,
                     operation: $operation,
                     storeId: $storeId,
@@ -119,7 +120,7 @@ final class HttpService implements HttpServiceInterface
             // Emit failed response event
             if ($this->eventDispatcher instanceof EventDispatcherInterface) {
                 $this->eventDispatcher->dispatch(new HttpResponseReceivedEvent(
-                    request: $httpRequest,
+                    request: $safeRequest,
                     response: $this->lastResponse,
                     exception: $throwable,
                     operation: $operation,

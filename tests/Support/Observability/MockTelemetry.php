@@ -13,6 +13,8 @@ use Throwable;
  */
 final class MockTelemetry implements TelemetryInterface
 {
+    public array $httpRequests = [];
+
     public array $recordedSpans = [];
 
     public function endHttpRequest(object | null $span, ?ResponseInterface $response = null, ?Throwable $exception = null): void
@@ -46,6 +48,8 @@ final class MockTelemetry implements TelemetryInterface
 
     public function startHttpRequest(RequestInterface $request): object | null
     {
+        $this->httpRequests[] = $request;
+
         return null;
     }
 
