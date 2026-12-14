@@ -6,6 +6,11 @@ namespace OpenFGA\Tools\Release;
 
 use RuntimeException;
 
+use function array_slice;
+use function count;
+use function in_array;
+use function strlen;
+
 /**
  * Pure text operations behind the release tool.
  *
@@ -18,13 +23,13 @@ final class ReleaseFiles
 {
     private const string HEADING_PREFIX = '## [';
 
+    private const array PASSING_CONCLUSIONS = ['success', 'skipped', 'neutral'];
+
     private const string SEMVER_PATTERN = '/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/D';
 
     private const string UNRELEASED = 'Unreleased';
 
     private const string VERSION_PATTERN = "/^(\\s*public const string VERSION = ')([^']*)(';)/m";
-
-    private const array PASSING_CONCLUSIONS = ['success', 'skipped', 'neutral'];
 
     /**
      * Summarise check runs into the pending and failed names.
@@ -32,8 +37,7 @@ final class ReleaseFiles
      * A run is pending while its status is anything but completed, and failed
      * when it completed with a conclusion other than success, skipped or neutral.
      *
-     * @param list<array{name: string, status: string, conclusion: ?string}> $checkRuns The check runs on a commit
-     *
+     * @param  list<array{name: string, status: string, conclusion: ?string}> $checkRuns The check runs on a commit
      * @return array{total: int, pending: list<string>, failed: list<string>}
      */
     public static function checkVerdict(array $checkRuns): array
@@ -82,9 +86,8 @@ final class ReleaseFiles
      * The section is the one headed `## [<version>] - <date>`; it ends at the
      * next line starting `## [` or at the end of the changelog.
      *
-     * @param string $changelog The changelog text
-     * @param string $version   The released version, for example 1.6.0
-     *
+     * @param  string                                  $changelog The changelog text
+     * @param  string                                  $version   The released version, for example 1.6.0
      * @return array{date: string, notes: string}|null The date and trimmed notes, or null without such a section
      */
     public static function releaseNotes(string $changelog, string $version): ?array
@@ -145,8 +148,7 @@ final class ReleaseFiles
     /**
      * Return the notes in the Unreleased section of the changelog.
      *
-     * @param string $changelog The changelog text
-     *
+     * @param  string      $changelog The changelog text
      * @return string|null The trimmed notes, an empty string when the section is empty, or null without the heading
      */
     public static function unreleasedNotes(string $changelog): ?string
@@ -164,8 +166,7 @@ final class ReleaseFiles
     /**
      * Read the value of the client's `public const string VERSION` constant.
      *
-     * @param string $clientSource The source of src/Client.php
-     *
+     * @param  string      $clientSource The source of src/Client.php
      * @return string|null The version, or null when the constant is absent
      */
     public static function versionConstant(string $clientSource): ?string
@@ -207,10 +208,9 @@ final class ReleaseFiles
     /**
      * Find the line of the heading whose bracketed text is exactly the given label.
      *
-     * @param list<string> $lines The changelog lines
-     * @param string       $label The bracketed text, for example Unreleased or 1.6.0
-     *
-     * @return int|null The line index, or null when no heading matches
+     * @param  list<string> $lines The changelog lines
+     * @param  string       $label The bracketed text, for example Unreleased or 1.6.0
+     * @return int|null     The line index, or null when no heading matches
      */
     private static function headingIndex(array $lines, string $label): ?int
     {
