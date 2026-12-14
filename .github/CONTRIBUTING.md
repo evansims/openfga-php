@@ -90,6 +90,6 @@ The command shows the commit and asks before it pushes the tag. Where no termina
 composer release:tag X.Y.Z -- --yes
 ```
 
-Composer passes the flag on only after `--`. The command still asks when `main` holds unreleased changelog entries, because the tag would include them.
+Composer passes the flag on only after `--`. It answers only when the changelog's Unreleased section on `main` is empty; otherwise the command still asks, because the tag would include what is in it.
 
 Publishing the draft is manual: review it on GitHub and publish it there. Publishing is permanent.

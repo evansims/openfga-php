@@ -213,6 +213,7 @@ describe('TagRelease', function (): void {
         expect(($this->tag)('1.6.1', true))->toBe(0);
         expect($this->console->questions)->toBe([]);
         expect(($this->said)('2026-12-15 (UTC)'))->toBeTrue();
+        expect(($this->said)('answer no'))->toBeFalse();
         expect($this->runner->ran(['git', 'tag', '-s']))->toBeTrue();
     });
 
@@ -222,7 +223,7 @@ describe('TagRelease', function (): void {
 
         expect(($this->tag)('1.6.1', true))->toBe($exitCode);
         expect($this->console->questions)->toBe(['Tag abc1234 chore: release 1.6.1 as v1.6.1?']);
-        expect(($this->said)('--yes does not answer for unreleased changelog entries'))->toBeTrue();
+        expect(($this->said)('--yes answers only when'))->toBeTrue();
         expect(($this->said)('--yes was given'))->toBeFalse();
         expect($this->runner->ran(['git', 'tag', '-s']))->toBe($answer);
         expect($this->runner->ran(['git', 'push']))->toBe($answer);
@@ -249,6 +250,43 @@ describe('TagRelease', function (): void {
         'no checks' => [[0, '']],
         'a failed check-runs call' => [[1, 'HTTP 502']],
     ]);
+
+    it('stops with the terminal advice when unreleased entries are declined without --yes', function (): void {
+        $this->console = new FakeConsole(false);
+        ($this->commitCarries)($this->sha, '1.6.1', "- Pending\n\n## [1.6.1] - 2026-12-15\n\n- A\n\n");
+
+        expect(($this->tag)())->toBe(1);
+        ($this->expectNothingTagged)();
+        expect($this->console->lines)->toContain('Nothing was tagged; run composer release:tag 1.6.1 again on a terminal when you are ready.');
+        expect(($this->said)('-- --yes'))->toBeFalse();
+    });
+
+    it('asks under --yes when the changelog has no Unreleased heading', function (string $changelog): void {
+        $this->console = new FakeConsole(false);
+        $this->script["git show {$this->sha}:CHANGELOG.md"] = [[0, $changelog]];
+
+        expect(($this->tag)('1.6.1', true))->toBe(1);
+        expect($this->console->questions)->toBe(['Tag abc1234 chore: release 1.6.1 as v1.6.1?']);
+        ($this->expectNothingTagged)();
+        expect(($this->said)('has no ## [Unreleased] heading'))->toBeTrue();
+        expect(($this->said)('--yes answers only when'))->toBeTrue();
+        expect(($this->said)('--yes was given'))->toBeFalse();
+        expect($this->console->lines)->toContain('Nothing was tagged; run composer release:tag 1.6.1 again on a terminal when you are ready.');
+    })->with([
+        'an unbracketed heading' => ["# Changelog\n\n## Unreleased\n\n- Pending\n\n## [1.6.1] - 2026-12-15\n\n- A\n"],
+        'a lowercase heading' => ["# Changelog\n\n## [unreleased]\n\n- Pending\n\n## [1.6.1] - 2026-12-15\n\n- A\n"],
+        'an entry without a heading' => ["# Changelog\n\n- Pending\n\n## [1.6.1] - 2026-12-15\n\n- A\n"],
+        'no heading and no entry' => ["# Changelog\n\n## [1.6.1] - 2026-12-15\n\n- A\n"],
+    ]);
+
+    it('warns without --yes when the changelog has no Unreleased heading and still tags on yes', function (): void {
+        $this->script["git show {$this->sha}:CHANGELOG.md"] = [[0, "# Changelog\n\n## [1.6.1] - 2026-12-15\n\n- A\n"]];
+
+        expect(($this->tag)())->toBe(0);
+        expect(($this->said)('has no ## [Unreleased] heading'))->toBeTrue();
+        expect($this->console->questions)->toBe(['Tag abc1234 chore: release 1.6.1 as v1.6.1?']);
+        expect($this->runner->ran(['git', 'tag', '-s']))->toBeTrue();
+    });
 
     it('resumes under --yes without asking or tagging', function (): void {
         ($this->resumeAt)($this->taggedSha);

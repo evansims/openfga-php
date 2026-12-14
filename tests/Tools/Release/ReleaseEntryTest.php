@@ -69,6 +69,7 @@ describe('release entry', function (): void {
     })->with([
         'after the version' => ['tag', 'v1.2.3', '--yes'],
         'before the version' => ['tag', '--yes', 'v1.2.3'],
+        'given twice' => ['tag', '--yes', 'v1.2.3', '--yes'],
     ]);
 
     it('prints the usage when --yes is given anywhere else', function (string ...$arguments): void {
@@ -83,6 +84,6 @@ describe('release entry', function (): void {
         'with the prepare command' => ['v1.2.3', '--yes'],
         'alone' => ['--yes'],
         'with tag and no version' => ['tag', '--yes'],
-        'twice around a version' => ['tag', '--yes', 'v1.2.3', 'extra'],
+        'with an extra argument' => ['tag', '--yes', 'v1.2.3', 'extra'],
     ]);
 });
