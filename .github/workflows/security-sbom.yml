@@ -11,8 +11,6 @@ on:
     paths:
       - composer.json
       - composer.lock
-  release:
-    types: [created]
   workflow_dispatch:
 
 concurrency:
@@ -26,9 +24,6 @@ jobs:
   build:
     name: "Generate Report"
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # Needed to upload artifacts to releases
-      packages: write # Needed for SBOM upload to GitHub packages
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -63,14 +58,3 @@ jobs:
           name: sbom
           path: sbom.cyclonedx.json
           retention-days: 30
-
-      # Only upload SBOM to releases when a release is created
-      - name: Upload SBOM to Release
-        if: github.event_name == 'release'
-        uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de # 2.11.5
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: sbom.cyclonedx.json
-          asset_name: openfga-php-sbom.cyclonedx.json
-          tag: ${{ github.ref }}
-          overwrite: true

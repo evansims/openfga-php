@@ -68,21 +68,20 @@ composer docs:api
 
 ## Releasing
 
-Use the `release` Composer command to create a new release.
+Releases take two steps, because `main` only changes through pull requests.
+
+You need an authenticated `gh` with push access to the repository, and a git signing key, because tags are signed.
+
+First, prepare the release. This creates a `release/X.Y.Z` branch, moves the "Unreleased" section of CHANGELOG.md under the new version, updates the version const in `Client.php`, and opens a pull request:
 
 ```bash
 composer release X.Y.Z
 ```
 
-This command triggers a workflow that will:
+Once that pull request is merged, tag the release. This tags `origin/main`, drafts a release on GitHub, and attaches the SBOM built in CI:
 
-- Update the CHANGELOG.md file
-  - Renames the "Unreleased" section to the new version
-- Update the version const in `Client.php`
-- Run our linters and test suite
-- Create a new git tag
-- Push the tag to GitHub
-- Regenerate the API documentation
-- Update the GitHub wiki
-- Update the LLM-friendly llms.txt
-- Draft a new release on GitHub
+```bash
+composer release:tag X.Y.Z
+```
+
+Publishing the draft is manual: review it on GitHub and publish it there. Publishing is permanent.
