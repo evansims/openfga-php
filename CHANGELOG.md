@@ -2,8 +2,6 @@
 
 ## [Unreleased]
 
-## [1.6.1] - 2026-12-14
-
 ### Security
 
 - Failed tuple writes were reported as success. A write the server rejected, or that never reached it, came back as a `Success`, so `write()`, `grant()`, and their siblings returned normally while nothing was stored.
