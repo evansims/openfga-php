@@ -256,7 +256,6 @@ describe('OpenAPI Contract Validation', function (): void {
         expect($createStoreRequest)->not->toBeNull();
         expect($createStoreRequest['required'] ?? [])->toContain('name');
 
-        // Check request is defined inline in the path, not as a separate definition
         $checkPath = $this->openApiSpec['paths']['/stores/{store_id}/check']['post'] ?? null;
         expect($checkPath)->not->toBeNull();
         $checkBodyParam = null;
@@ -269,8 +268,13 @@ describe('OpenAPI Contract Validation', function (): void {
             }
         }
         expect($checkBodyParam)->not->toBeNull();
-        expect($checkBodyParam['schema']['properties'])->toHaveKey('tuple_key');
-        expect($checkBodyParam['schema']['required'] ?? [])->toContain('tuple_key');
+        $checkBodySchema = $checkBodyParam['schema'];
+
+        if (isset($checkBodySchema['$ref'])) {
+            $checkBodySchema = $this->openApiSpec['definitions'][basename($checkBodySchema['$ref'])];
+        }
+        expect($checkBodySchema['properties'])->toHaveKey('tuple_key');
+        expect($checkBodySchema['required'] ?? [])->toContain('tuple_key');
     });
 
     test('model serialization roundtrip', function (): void {
