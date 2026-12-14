@@ -102,7 +102,7 @@ describe('TelemetryService', function (): void {
                     new stdClass,
                     true,
                     null,
-                    test()->callback(fn ($attrs) => isset($attrs['test']) && true === $attrs['test'] && isset($attrs['result_type'])),
+                    $this->callback(fn ($attrs) => isset($attrs['test']) && true === $attrs['test'] && isset($attrs['result_type'])),
                 );
 
             $this->mockTelemetry
@@ -110,7 +110,7 @@ describe('TelemetryService', function (): void {
                 ->method('recordOperationMetrics')
                 ->with(
                     'check',
-                    test()->callback(fn ($duration) => is_float($duration) && 0 < $duration),
+                    $this->callback(fn ($duration) => is_float($duration) && 0 < $duration),
                     $this->store,
                     $this->model,
                     ['test' => true],
@@ -140,7 +140,7 @@ describe('TelemetryService', function (): void {
                     new stdClass,
                     false,
                     $exception,
-                    test()->callback(fn ($attrs) => isset($attrs['error_class']) && Exception::class === $attrs['error_class']),
+                    $this->callback(fn ($attrs) => isset($attrs['error_class']) && Exception::class === $attrs['error_class']),
                 );
 
             $this->mockTelemetry
@@ -148,10 +148,10 @@ describe('TelemetryService', function (): void {
                 ->method('recordOperationMetrics')
                 ->with(
                     'write',
-                    test()->callback(fn ($duration) => is_float($duration) && 0 < $duration),
+                    $this->callback(fn ($duration) => is_float($duration) && 0 < $duration),
                     'store-id',
                     null,
-                    test()->callback(fn ($attrs) => isset($attrs['error']) && true === $attrs['error']),
+                    $this->callback(fn ($attrs) => isset($attrs['error']) && true === $attrs['error']),
                 );
 
             $this->service->recordFailure($context, $exception);

@@ -1133,7 +1133,7 @@ condition condition1(region: string) {
             ]));
             $secondPageResponse->method('getContinuationToken')->willReturn(null);
 
-            $client = test()->createStub(ClientInterface::class);
+            $client = $this->createStub(ClientInterface::class);
             $client->method('readTuples')
                 ->willReturnOnConsecutiveCalls(
                     new Success($firstPageResponse),

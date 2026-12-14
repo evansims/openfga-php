@@ -79,7 +79,7 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (WriteTuplesRequest $request): bool {
+                ->with($this->callback(function (WriteTuplesRequest $request): bool {
                     expect($request->getStore())->toBe('store-123');
                     expect($request->getModel())->toBe('model-456');
                     expect($request->isTransactional())->toBeTrue();
@@ -317,7 +317,7 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (WriteTuplesRequest $request): bool {
+                ->with($this->callback(function (WriteTuplesRequest $request): bool {
                     expect($request->getStore())->toBe('store-123');
                     expect($request->getModel())->toBe('model-456');
                     expect($request->isTransactional())->toBeTrue();
@@ -441,7 +441,7 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (ReadTuplesRequest $request) use ($filter): bool {
+                ->with($this->callback(function (ReadTuplesRequest $request) use ($filter): bool {
                     expect($request->getStore())->toBe('store-123');
                     expect($request->getTupleKey())->toBe($filter);
                     expect($request->getContinuationToken())->toBeNull();
@@ -472,7 +472,7 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (ReadTuplesRequest $request): bool {
+                ->with($this->callback(function (ReadTuplesRequest $request): bool {
                     expect($request->getContinuationToken())->toBe('prev-token');
                     expect($request->getPageSize())->toBe(50);
 
@@ -505,7 +505,7 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->exactly(3))
                 ->method('send')
-                ->with(test()->callback(function (ReadTuplesRequest $request): bool {
+                ->with($this->callback(function (ReadTuplesRequest $request): bool {
                     $pageSize = $request->getPageSize();
                     expect($pageSize)->toBeGreaterThanOrEqual(1);
                     expect($pageSize)->toBeLessThanOrEqual(100);
@@ -576,7 +576,7 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (ListTupleChangesRequest $request): bool {
+                ->with($this->callback(function (ListTupleChangesRequest $request): bool {
                     expect($request->getStore())->toBe('store-123');
                     expect($request->getType())->toBeNull();
                     expect($request->getStartTime())->toBeNull();
@@ -608,7 +608,7 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (ListTupleChangesRequest $request) use ($startTime): bool {
+                ->with($this->callback(function (ListTupleChangesRequest $request) use ($startTime): bool {
                     expect($request->getType())->toBe('document');
                     expect($request->getStartTime())->toBe($startTime);
                     expect($request->getContinuationToken())->toBe('next-page');
@@ -642,7 +642,7 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->exactly(3))
                 ->method('send')
-                ->with(test()->callback(function (ListTupleChangesRequest $request): bool {
+                ->with($this->callback(function (ListTupleChangesRequest $request): bool {
                     $pageSize = $request->getPageSize();
                     expect($pageSize)->toBeGreaterThanOrEqual(1);
                     expect($pageSize)->toBeLessThanOrEqual(100);
@@ -813,7 +813,7 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (WriteTuplesRequest $request): bool {
+                ->with($this->callback(function (WriteTuplesRequest $request): bool {
                     // Default values should be used
                     expect($request->getMaxParallelRequests())->toBe(1);
                     expect($request->getMaxTuplesPerChunk())->toBe(100);
@@ -851,7 +851,7 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(function (ReadTuplesRequest $request): bool {
+                ->with($this->callback(function (ReadTuplesRequest $request): bool {
                     expect($request->getPageSize())->toBe(100); // Should be capped at 100
 
                     return true;

@@ -345,7 +345,6 @@ describe('Transformer', function (): void {
     });
 
     test('testSplitRespectingParenthesesWithRegexHandlesZeroLengthMatch', function (): void {
-        $transformer = new Transformer;
         $method = new ReflectionMethod(Transformer::class, 'splitRespectingParenthesesWithRegex');
 
         $input = 'a or (b or c)';

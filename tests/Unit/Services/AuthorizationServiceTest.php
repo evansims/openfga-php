@@ -43,7 +43,7 @@ describe('AuthorizationService', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->isInstanceOf(CheckRequest::class))
+                ->with($this->isInstanceOf(CheckRequest::class))
                 ->willReturn($this->mockResponse);
 
             $this->httpService
@@ -76,7 +76,7 @@ describe('AuthorizationService', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(fn ($request) => $request instanceof CheckRequest
+                ->with($this->callback(fn ($request) => $request instanceof CheckRequest
                         && true === $request->getTrace()
                         && Consistency::HIGHER_CONSISTENCY === $request->getConsistency()))
                 ->willReturn($this->mockResponse);
@@ -155,7 +155,7 @@ describe('AuthorizationService', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->isInstanceOf(ExpandRequest::class))
+                ->with($this->isInstanceOf(ExpandRequest::class))
                 ->willReturn($this->mockResponse);
 
             $this->httpService
@@ -183,7 +183,7 @@ describe('AuthorizationService', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->callback(fn ($request) => $request instanceof ExpandRequest
+                ->with($this->callback(fn ($request) => $request instanceof ExpandRequest
                         && $request->getModel() === $model))
                 ->willReturn($this->mockResponse);
 
@@ -214,7 +214,7 @@ describe('AuthorizationService', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->isInstanceOf(ListObjectsRequest::class))
+                ->with($this->isInstanceOf(ListObjectsRequest::class))
                 ->willReturn($mockResponse);
 
             $this->httpService
@@ -255,7 +255,7 @@ describe('AuthorizationService', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->isInstanceOf(ListUsersRequest::class))
+                ->with($this->isInstanceOf(ListUsersRequest::class))
                 ->willReturn($mockResponse);
 
             $this->httpService
@@ -304,7 +304,7 @@ describe('AuthorizationService', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->with(test()->isInstanceOf(BatchCheckRequest::class))
+                ->with($this->isInstanceOf(BatchCheckRequest::class))
                 ->willReturn($this->mockResponse);
 
             $this->httpService

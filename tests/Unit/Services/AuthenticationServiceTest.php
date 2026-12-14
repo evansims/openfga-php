@@ -173,8 +173,8 @@ describe('AuthenticationService', function (): void {
                 ->with(
                     'auth_http_request',
                     true,
-                    test()->callback(fn ($duration) => is_float($duration) && 0 <= $duration),
-                    test()->callback(fn ($attrs) => 'POST' === $attrs['method'] && '/oauth/token' === $attrs['url']),
+                    $this->callback(fn ($duration) => is_float($duration) && 0 <= $duration),
+                    $this->callback(fn ($attrs) => 'POST' === $attrs['method'] && '/oauth/token' === $attrs['url']),
                 );
 
             $result = $this->service->sendAuthenticationRequest($requestContext, $requestSender);
@@ -196,8 +196,8 @@ describe('AuthenticationService', function (): void {
                 ->with(
                     'auth_http_request',
                     false,
-                    test()->callback(fn ($duration) => is_float($duration) && 0 <= $duration),
-                    test()->callback(
+                    $this->callback(fn ($duration) => is_float($duration) && 0 <= $duration),
+                    $this->callback(
                         fn ($attrs) => 'POST' === $attrs['method']
                         && '/oauth/token' === $attrs['url']
                         && 'Request failed' === $attrs['error'],
