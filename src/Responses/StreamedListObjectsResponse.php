@@ -142,8 +142,20 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
 
         if (array_key_exists('error', $data)) {
             $error = is_array($data['error']) ? $data['error'] : [];
+            $message = '';
+            $code = null;
 
-            throw NetworkError::Unexpected->exception(request: $request, response: $response, context: ['message' => isset($error['message']) && is_string($error['message']) ? $error['message'] : '', 'code' => isset($error['code']) && (is_string($error['code']) || is_int($error['code'])) ? $error['code'] : null, ], );
+            if (isset($error['message']) && is_string($error['message'])) {
+                $message = $error['message'];
+            }
+
+            if (isset($error['code']) && (is_string($error['code']) || is_int($error['code']))) {
+                $code = $error['code'];
+            }
+
+            $context = ['message' => $message, 'code' => $code];
+
+            throw NetworkError::Unexpected->exception(request: $request, response: $response, context: $context);
         }
 
         if (isset($data['result']) && is_array($data['result']) && isset($data['result']['object']) && is_string($data['result']['object'])) {

@@ -37,7 +37,7 @@ interface StreamedListObjectsResponseInterface
      * @param SchemaValidatorInterface $validator Schema validator for response validation
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
-     * @throws NetworkException         If the API returns an error response, or while iterating when the server sends an error frame
+     * @throws NetworkException         If the API returns an error response or the stream carries an error frame
      * @throws ReflectionException      If exception location capture fails
      * @throws RuntimeException         If reading from the response stream fails
      * @throws SerializationException   If JSON parsing or streaming fails

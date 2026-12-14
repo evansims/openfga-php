@@ -102,7 +102,8 @@ final class HttpRequestSentEvent extends AbstractEvent
         $redacted = [];
 
         foreach ($headers as $name => $values) {
-            $redacted[$name] = in_array(strtolower((string) $name), self::REDACTED_HEADERS, true) ? ['[redacted]'] : $values;
+            $sensitive = in_array(strtolower((string) $name), self::REDACTED_HEADERS, true);
+            $redacted[$name] = $sensitive ? ['[redacted]'] : $values;
         }
 
         return $redacted;
