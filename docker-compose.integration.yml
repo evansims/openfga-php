@@ -1,7 +1,7 @@
 services:
   openfga:
     container_name: openfga-integration-tests
-    image: openfga/openfga:v1.23.1
+    image: openfga/openfga:v1.23.1@sha256:f13741663ffebe9ad606fe9f6ed8b38120f55555cf91cdc6e7f322f642517f54
     command: run
     ports:
       - "8080:8080"
@@ -13,7 +13,7 @@ services:
 
   openfga-preshared:
     container_name: openfga-preshared-integration-tests
-    image: openfga/openfga:v1.23.1
+    image: openfga/openfga:v1.23.1@sha256:f13741663ffebe9ad606fe9f6ed8b38120f55555cf91cdc6e7f322f642517f54
     command: run --authn-method=preshared --authn-preshared-keys=integration-test-key
     ports:
       - "8081:8080"
@@ -25,7 +25,7 @@ services:
 
   mock-oauth:
     container_name: mock-oauth-integration-tests
-    image: ghcr.io/navikt/mock-oauth2-server:8.0.1
+    image: ghcr.io/navikt/mock-oauth2-server:8.0.1@sha256:f497ebdcebb1d63f23c38085549335824b67b833572e948110effa95948ce898
     environment:
       JSON_CONFIG: '{"tokenCallbacks":[{"issuerId":"default","tokenExpiry":300,"requestMappings":[{"requestParam":"audience","match":"openfga-integration","claims":{"sub":"openfga-php-tests","aud":["openfga-integration"]}}]}]}'
     ports:
@@ -38,7 +38,7 @@ services:
 
   openfga-oidc:
     container_name: openfga-oidc-integration-tests
-    image: openfga/openfga:v1.23.1
+    image: openfga/openfga:v1.23.1@sha256:f13741663ffebe9ad606fe9f6ed8b38120f55555cf91cdc6e7f322f642517f54
     command: run --authn-method=oidc --authn-oidc-issuer=http://mock-oauth:8080/default --authn-oidc-issuer-aliases=http://127.0.0.1:8090/default --authn-oidc-audience=openfga-integration
     depends_on:
       - mock-oauth
@@ -52,7 +52,7 @@ services:
 
   otel-collector:
     container_name: otel-collector-integration-tests
-    image: otel/opentelemetry-collector-contrib:0.167.0
+    image: otel/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
     command: ["--config=/etc/otel-collector-config.yml"]
     volumes:
       - ./tests/Support/otel-collector-config.yml:/etc/otel-collector-config.yml:ro

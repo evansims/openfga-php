@@ -23,13 +23,13 @@ jobs:
 
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Dependency Review
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           # Scan for vulnerabilities and reject PR if severity threshold exceeded
-          fail-on-severity: critical
+          fail-on-severity: high
           # Deny licenses that are problematic for open source projects
           deny-licenses: "AGPL-1.0-only, AGPL-1.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later"
-          # Additional reviewers for dependency-related changes
-          comment-summary-in-pr: true

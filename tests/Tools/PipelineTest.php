@@ -12,15 +12,22 @@ use RecursiveIteratorIterator;
 use function array_filter;
 use function array_merge;
 use function basename;
+use function count;
 use function dirname;
+use function explode;
 use function file_get_contents;
 use function glob;
+use function implode;
+use function ltrim;
 use function preg_match;
+use function preg_match_all;
 use function sort;
+use function str_contains;
 use function str_ends_with;
 use function strlen;
 use function substr;
 use function substr_count;
+use function trim;
 
 require_once __DIR__ . '/../../tools/release/load.php';
 
@@ -39,21 +46,75 @@ function pipelineFile(string $path): string
     return (string) file_get_contents($fullPath);
 }
 
+/**
+ * Lists the workflow files of the repository.
+ *
+ * @return list<string> The paths relative to the repository root, such as '.github/workflows/test-unit.yml'
+ */
+function pipelineWorkflows(): array
+{
+    $workflows = array_merge(
+        glob(dirname(__DIR__, 2) . '/.github/workflows/*.yml') ?: [],
+        glob(dirname(__DIR__, 2) . '/.github/workflows/*.yaml') ?: [],
+    );
+    sort($workflows);
+
+    expect($workflows)->not->toBeEmpty();
+
+    $files = [];
+
+    foreach ($workflows as $workflow) {
+        $files[] = '.github/workflows/' . basename($workflow);
+    }
+
+    return $files;
+}
+
+/**
+ * Splits a workflow file into its list items, each with the job it belongs to.
+ *
+ * An item runs from a line starting with '- ' to the next line that is not indented deeper.
+ *
+ * @param  string                                 $path The workflow path relative to the repository root
+ * @return list<array{job: string, step: string}> The items, such as ['job' => 'tests', 'step' => '- name: Checkout']
+ */
+function pipelineSteps(string $path): array
+{
+    $lines = explode("\n", pipelineFile($path));
+    $steps = [];
+    $job = '';
+
+    foreach ($lines as $index => $line) {
+        if (1 === preg_match('/^  ([\w-]+):\s*$/', $line, $match)) {
+            $job = $match[1];
+        }
+
+        if (1 !== preg_match('/^(\s*)- /', $line, $match)) {
+            continue;
+        }
+
+        $indent = strlen($match[1]);
+        $step = [$line];
+
+        for ($next = $index + 1; $next < count($lines); ++$next) {
+            $text = $lines[$next];
+
+            if ('' !== trim($text) && strlen($text) - strlen(ltrim($text)) <= $indent) {
+                break;
+            }
+
+            $step[] = $text;
+        }
+
+        $steps[] = ['job' => $job, 'step' => implode("\n", $step)];
+    }
+
+    return $steps;
+}
+
 describe('Pipeline', function (): void {
     it('runs Psalm with taint analysis', function (): void {
-        $workflows = array_merge(
-            glob(dirname(__DIR__, 2) . '/.github/workflows/*.yml') ?: [],
-            glob(dirname(__DIR__, 2) . '/.github/workflows/*.yaml') ?: [],
-        );
-        sort($workflows);
-
-        expect($workflows)->not->toBeEmpty();
-
-        $files = ['composer.json'];
-
-        foreach ($workflows as $workflow) {
-            $files[] = '.github/workflows/' . basename($workflow);
-        }
+        $files = ['composer.json', ...pipelineWorkflows()];
 
         $disabling = array_filter(
             $files,
@@ -110,5 +171,56 @@ describe('Pipeline', function (): void {
 
     it('has Dependabot watch the plugin', function (): void {
         expect(pipelineFile('.github/dependabot.yml'))->toContain('directory: "/tools/sbom"');
+    });
+
+    it('keeps no credential after checkout', function (): void {
+        $keeping = [];
+        $badgePushes = 0;
+
+        foreach (pipelineWorkflows() as $workflow) {
+            foreach (pipelineSteps($workflow) as ['job' => $job, 'step' => $step]) {
+                if (! str_contains($step, 'uses: actions/checkout@')) {
+                    continue;
+                }
+
+                if (str_contains($step, 'persist-credentials: false')) {
+                    continue;
+                }
+
+                if ('.github/workflows/test-unit.yml' === $workflow && 'update-badge' === $job) {
+                    ++$badgePushes;
+
+                    continue;
+                }
+
+                $keeping[] = $workflow;
+            }
+        }
+
+        expect($keeping)->toBe([]);
+        expect($badgePushes)->toBe(1);
+    });
+
+    it('pins every integration image by digest', function (): void {
+        preg_match_all('/^\s*image:\s*(.*)$/m', pipelineFile('docker-compose.integration.yml'), $matches);
+
+        expect($matches[1])->not->toBeEmpty();
+
+        $floating = array_filter(
+            $matches[1],
+            static fn (string $image): bool => 1 !== preg_match('/:[^@\s]+@sha256:[0-9a-f]{64}$/', $image),
+        );
+
+        expect($floating)->toBe([]);
+    });
+
+    it('fails a pull request on a high severity dependency', function (): void {
+        expect(pipelineFile('.github/workflows/security-dependency-review.yml'))
+            ->toContain('fail-on-severity: high')
+            ->not->toContain('comment-summary-in-pr');
+    });
+
+    it('reads no repository variable in the contract workflow', function (): void {
+        expect(pipelineFile('.github/workflows/test-contract.yml'))->not->toContain('vars.');
     });
 });

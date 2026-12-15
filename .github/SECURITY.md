@@ -27,17 +27,19 @@ We will acknowledge receipt of your vulnerability report and send you regular up
 
 This project employs multiple layers of dependency security:
 
-- **Dependabot alerts** for automated vulnerability detection
-- **Composer audit** runs on schedule and when dependencies change
-- **Dependency review** for all pull requests changing dependencies
+- **Dependabot** alerts us to vulnerable dependencies and opens pull requests for Composer packages, GitHub Actions, and the Docker images our tests use
+- **Composer audit** runs every week and whenever `composer.lock` changes
+- **Dependency review** fails a pull request that adds a dependency with a known high or critical vulnerability
+- **A software bill of materials** in CycloneDX format is attached to every release
 
 ### Code Security
 
 We protect our codebase with:
 
-- **CodeQL analysis** to detect potential vulnerabilities
-- **Static analysis** via PHPStan and Psalm
-- **Comprehensive testing** with PEST and PSR mocking
+- **Static analysis** with PHPStan and Psalm, including Psalm's taint analysis, on every pull request
+- **CodeQL** scans our GitHub Actions workflows
+- **Pinned workflows**: every action runs from a full commit SHA, checked on every pull request
+- **Tests**: unit, integration, and contract suites run on every pull request
 
 ## Process for Handling Reports
 
