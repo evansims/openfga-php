@@ -7,6 +7,7 @@ namespace OpenFGA\Tests\Unit\Context;
 use Fiber;
 use OpenFGA\Context\Context;
 use RuntimeException;
+use WeakReference;
 
 test('each Fiber keeps its own context', function (): void {
     $seen = [];
@@ -62,4 +63,94 @@ test('an exception inside a Fiber context leaves nothing behind', function (): v
     expect(fn () => $fiber->start())->toThrow(RuntimeException::class, 'boom');
     expect(Context::hasContext())->toBeFalse();
     expect(Context::depth())->toBe(0);
+});
+
+test('nested contexts inside a Fiber unwind in order', function (): void {
+    $fiber = new Fiber(function (): array {
+        $seen = [];
+        $read = static fn (): array => [Context::getStore(), Context::getModel(), Context::depth()];
+
+        Context::with(function () use (&$seen, $read): void {
+            Context::with(function () use (&$seen, $read): void {
+                $seen[] = $read();
+            }, store: 'store-inner', model: 'model-inner');
+            $seen[] = $read();
+        }, store: 'store-outer');
+        $seen[] = $read();
+
+        return $seen;
+    });
+    $fiber->start();
+
+    expect($fiber->getReturn())->toBe([
+        ['store-inner', 'model-inner', 2],
+        ['store-outer', null, 1],
+        [null, null, 0],
+    ]);
+});
+
+test('a Fiber reads the surrounding context again after its own context returns', function (): void {
+    Context::with(function (): void {
+        $fiber = new Fiber(fn (): array => [
+            Context::with(static fn (): string | null => Context::getStore(), store: 'store-inner'),
+            Context::getStore(),
+            Context::depth(),
+        ]);
+        $fiber->start();
+
+        expect($fiber->getReturn())->toBe(['store-inner', 'outer', 1]);
+    }, store: 'outer');
+});
+
+test('a Fiber has no context again after its own context returns when none surrounds it', function (): void {
+    $fiber = new Fiber(fn (): array => [
+        Context::with(static fn (): string | null => Context::getStore(), store: 'store-inner'),
+        Context::hasContext(),
+        Context::depth(),
+    ]);
+    $fiber->start();
+
+    expect($fiber->getReturn())->toBe(['store-inner', false, 0]);
+});
+
+test('a Fiber dropped while suspended inside a context is destroyed without a collector run', function (): void {
+    gc_disable();
+
+    try {
+        $fiber = new Fiber(fn (): mixed => Context::with(static fn (): mixed => Fiber::suspend(), store: 'store-a'));
+        $fiber->start();
+        $reference = WeakReference::create($fiber);
+        unset($fiber);
+
+        expect($reference->get())->toBeNull();
+        expect(Context::hasContext())->toBeFalse();
+    } finally {
+        gc_enable();
+    }
+});
+
+test('a Fiber started inside another Fiber\'s context reads the context outside any Fiber', function (): void {
+    Context::with(function (): void {
+        $parent = new Fiber(fn (): mixed => Context::with(function (): mixed {
+            $child = new Fiber(static fn (): mixed => Context::getStore());
+            $child->start();
+
+            return $child->getReturn();
+        }, store: 'tenant-b'));
+        $parent->start();
+
+        expect($parent->getReturn())->toBe('default');
+    }, store: 'default');
+});
+
+test('a Fiber started inside another Fiber\'s context has no context when none is set outside', function (): void {
+    $parent = new Fiber(fn (): mixed => Context::with(function (): mixed {
+        $child = new Fiber(static fn (): bool => Context::hasContext());
+        $child->start();
+
+        return $child->getReturn();
+    }, store: 'tenant-b'));
+    $parent->start();
+
+    expect($parent->getReturn())->toBeFalse();
 });

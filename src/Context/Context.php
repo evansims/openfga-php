@@ -184,14 +184,19 @@ final class Context implements ContextInterface
         $fibers = self::$fibers ??= new WeakMap;
         $entered = isset($fibers[$fiber]);
         $fibers[$fiber] = $context;
+        unset($fiber);
 
         try {
             return $fn();
         } finally {
-            if ($entered && $previous instanceof self) {
-                $fibers[$fiber] = $previous;
-            } else {
-                unset($fibers[$fiber]);
+            $fiber = Fiber::getCurrent();
+
+            if ($fiber instanceof Fiber) {
+                if ($entered && $previous instanceof self) {
+                    $fibers[$fiber] = $previous;
+                } else {
+                    unset($fibers[$fiber]);
+                }
             }
         }
     }
