@@ -123,21 +123,28 @@ test('a 200,000 character run of spaces before an operator returns quickly', fun
     expect($seconds)->toBeLessThan(2.0);
 });
 
-test('a DSL input of 262,143 bytes of single-letter words returns quickly', function (): void {
+test('splitting single-letter words takes time in proportion to the input', function (): void {
     $base = limitsDslModel('');
-    $expression = implode(' ', array_fill(0, intdiv(262_143 - strlen($base) + 1, 2), 'a'));
+    $words = static fn (int $bytes): string => implode(
+        ' ',
+        array_fill(0, intdiv($bytes - strlen($base) + 1, 2), 'a'),
+    );
+    $expression = $words(262_143);
     $dsl = limitsDslModel($expression);
-    $result = null;
-
-    $seconds = limitsDslSeconds(static function () use ($dsl, &$result): void {
-        $result = limitsDslClient()->dsl($dsl);
-    });
+    $half = limitsDslModel($words(131_072));
+    $result = limitsDslClient()->dsl($dsl);
 
     expect(strlen($dsl))->toBe(262_143);
     expect($result->failed())->toBeTrue();
     expect($result->err())->toBeInstanceOf(SerializationException::class);
     expect($result->err()->context()['message'])->toBe('Unrecognized DSL term: ' . $expression);
-    expect($seconds)->toBeLessThan(0.5);
+
+    $fastest = static fn (string $input): float => min(array_map(
+        static fn (): float => limitsDslSeconds(static fn () => limitsDslClient()->dsl($input)),
+        [1, 2, 3],
+    ));
+
+    expect($fastest($dsl))->toBeLessThan(3 * $fastest($half));
 });
 
 test('operators match the same whitespace in every locale', function (): void {
