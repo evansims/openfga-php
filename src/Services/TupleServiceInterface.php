@@ -143,8 +143,9 @@ interface TupleServiceInterface
      *
      * The answer costs one read with the tuple as the filter and a page size of 1. The match is
      * exact: a userset such as 'organization:acme#member' or a wildcard such as 'user:*' matches
-     * only a tuple written with that same user. A blank user, relation or object fails with
-     * ClientError::Validation and sends nothing.
+     * only a tuple written with that same user. The answer is true only when the server returns a tuple whose
+     * user, relation and object equal the ones you pass, so an object without an ID such as 'document:' is false.
+     * A blank user, relation or object fails with ClientError::Validation and sends nothing.
      *
      * ```php
      * $isReader = $tupleService

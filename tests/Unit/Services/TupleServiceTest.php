@@ -137,6 +137,26 @@ describe('TupleService', function (): void {
             expect($result->unwrap())->toBeFalse();
         });
 
+        it('answers false when the read returns a different tuple', function (
+            string $user,
+            string $relation,
+            string $object,
+        ): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('read')
+                ->willReturn(($this->page)($this->tupleKey));
+
+            $result = $this->service->exists($this->store, $user, $relation, $object);
+
+            expect($result)->toBeInstanceOf(Success::class);
+            expect($result->unwrap())->toBeFalse();
+        })->with([
+            'user' => ['user:bob', 'reader', 'document:budget-2024'],
+            'relation' => ['user:anne', 'owner', 'document:budget-2024'],
+            'object' => ['user:anne', 'reader', 'document:'],
+        ]);
+
         it('matches a userset and a wildcard user exactly', function (string $user): void {
             $this->mockTupleRepository
                 ->expects($this->once())

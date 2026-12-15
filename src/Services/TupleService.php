@@ -178,7 +178,15 @@ final readonly class TupleService implements TupleServiceInterface
                 throw ClientError::Serialization->exception(context: ['message' => $message]);
             }
 
-            return new Success(0 < $response->getTuples()->count());
+            foreach ($response->getTuples() as $tuple) {
+                $key = $tuple->getKey();
+
+                if ($user === $key->getUser() && $relation === $key->getRelation() && $object === $key->getObject()) {
+                    return new Success(true);
+                }
+            }
+
+            return new Success(false);
         } catch (Throwable $throwable) {
             return new Failure($throwable);
         }

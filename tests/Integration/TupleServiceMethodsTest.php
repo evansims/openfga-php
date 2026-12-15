@@ -90,6 +90,16 @@ describe('TupleService methods', function (): void {
             ->toBeFalse();
     });
 
+    test('exists does not treat an object without an ID as a match', function (): void {
+        $this->tuples->write($this->storeId, 'user:anne', 'reader', 'document:roadmap', model: $this->modelId)
+            ->rethrow();
+
+        $result = $this->tuples->exists($this->storeId, 'user:anne', 'reader', 'document:');
+
+        expect($result)->toBeInstanceOf(Success::class);
+        expect($result->unwrap())->toBeFalse();
+    });
+
     test('delete removes a tuple', function (): void {
         $this->tuples->write($this->storeId, 'user:anne', 'owner', 'document:budget-2024', model: $this->modelId)
             ->rethrow();
