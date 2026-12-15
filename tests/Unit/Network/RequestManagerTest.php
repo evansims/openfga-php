@@ -6,6 +6,7 @@ namespace OpenFGA\Tests\Unit\Network;
 
 use Exception;
 use Nyholm\Psr7\Factory\Psr17Factory;
+use Nyholm\Psr7\Response;
 use OpenFGA\Client;
 use OpenFGA\Exceptions\{NetworkException};
 use OpenFGA\Network\{RequestContext, RequestManager, RequestMethod};
@@ -16,6 +17,8 @@ use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, RequestInterface, ResponseFactoryInterface, ResponseInterface, StreamFactoryInterface, StreamInterface};
 use Psr\Http\Message\UriInterface;
+
+use function strlen;
 
 describe('RequestManager', function (): void {
     test('constructs with required parameters', function (): void {
@@ -321,6 +324,33 @@ describe('RequestManager', function (): void {
 
         RequestManager::handleResponseException($response, $request);
     })->throws(NetworkException::class);
+
+    test('handleResponseException cuts long server error text to 8 KiB without splitting a character', function (string $body): void {
+        expect(fn () => RequestManager::handleResponseException(new Response(500, [], $body)))
+            ->toThrow(function (NetworkException $exception): void {
+                $error = $exception->context()['%error%'];
+
+                expect(strlen($error))->toBeLessThanOrEqual(8_192);
+                expect(strlen($error))->toBeGreaterThan(8_188);
+                expect(mb_check_encoding($error, 'UTF-8'))->toBeTrue();
+            });
+    })->with([
+        'a JSON string' => [json_encode(str_repeat('é', 9_000))],
+        'plain text' => [str_repeat('é', 9_000)],
+        'plain text cut inside a two-byte character' => ['a' . str_repeat('é', 9_000)],
+        'plain text cut inside a three-byte character' => [str_repeat('€', 9_000)],
+    ]);
+
+    test('handleResponseException keeps short server error text as it is', function (string $body, string $expected): void {
+        expect(fn () => RequestManager::handleResponseException(new Response(500, [], $body)))
+            ->toThrow(function (NetworkException $exception) use ($expected): void {
+                expect($exception->context()['%error%'])->toBe($expected);
+            });
+    })->with([
+        'a JSON string' => ['"deadline exceeded"', 'deadline exceeded'],
+        'plain text' => ['deadline exceeded', 'deadline exceeded'],
+        'a JSON object' => ['{"code":"internal_error"}', '{"code":"internal_error"}'],
+    ]);
 
     test('send throws exception on network failure', function (): void {
         $httpClient = test()->createMock(ClientInterface::class);

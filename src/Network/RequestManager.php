@@ -30,7 +30,10 @@ use function constant;
 use function count;
 use function defined;
 use function is_string;
+use function ord;
 use function sprintf;
+use function strlen;
+use function substr;
 
 /**
  * Concrete implementation of HTTP request management for OpenFGA API communication.
@@ -58,6 +61,11 @@ use function sprintf;
  */
 final class RequestManager implements RequestManagerInterface
 {
+    /**
+     * The most server error text kept in an exception's context, in bytes.
+     */
+    private const int MAX_ERROR_BYTES = 8_192;
+
     /**
      * Concurrent executor for parallel task execution.
      */
@@ -409,6 +417,30 @@ final class RequestManager implements RequestManagerInterface
     }
 
     /**
+     * Cut server error text to at most 8 KiB without splitting a UTF-8 character.
+     *
+     * When the cut falls inside a multi-byte character, it moves back to that character's first
+     * byte, at most three bytes, so text that was valid UTF-8 stays valid without ext-mbstring.
+     *
+     * @param  string $text The error text from the response (for example 'deadline exceeded')
+     * @return string The text unchanged when it fits, or its first 8 KiB less any partial character
+     */
+    private static function cutErrorText(string $text): string
+    {
+        if (self::MAX_ERROR_BYTES >= strlen($text)) {
+            return $text;
+        }
+
+        $end = self::MAX_ERROR_BYTES;
+
+        while (self::MAX_ERROR_BYTES - 3 < $end && 0x80 === (ord($text[$end]) & 0xC0)) {
+            --$end;
+        }
+
+        return substr($text, 0, $end);
+    }
+
+    /**
      * Parse error information from an HTTP error response.
      *
      * Extracts and processes error information from the response body of failed
@@ -424,6 +456,7 @@ final class RequestManager implements RequestManagerInterface
      *
      * This error information is used to provide meaningful error messages in
      * exception contexts, helping developers understand and resolve API issues.
+     * Text longer than 8 KiB is cut to 8 KiB.
      *
      * @param  ResponseInterface $response The HTTP error response to parse
      * @return string            A human-readable error message extracted from the response, or 'Unknown error' if no error information is available
@@ -438,10 +471,10 @@ final class RequestManager implements RequestManagerInterface
             /** @var mixed $decoded */
             $decoded = json_decode($error, true, 512, JSON_THROW_ON_ERROR);
 
-            return is_string($decoded) ? $decoded : $error;
+            return self::cutErrorText(is_string($decoded) ? $decoded : $error);
         } catch (Exception) {
             if ('' !== $error) {
-                return $error;
+                return self::cutErrorText($error);
             }
         }
 

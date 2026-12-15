@@ -73,6 +73,10 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
             ->method('isSeekable')
             ->willReturn(true);
 
+        $this->mockStream
+            ->method('eof')
+            ->willReturn(true);
+
         $this->client = new Client(
             url: 'https://api.openfga.dev',
             httpClient: $this->mockHttpClient,

@@ -48,7 +48,7 @@ final class HttpService implements HttpServiceInterface
      * @param RequestManagerInterface       $requestManager   The request manager for handling HTTP operations
      * @param EventDispatcherInterface|null $eventDispatcher  Optional event dispatcher for telemetry events
      * @param positive-int                  $maxResponseBytes Largest body to read, in bytes (for example 1048576);
-     *                                                        the streamed list of objects is exempt
+     *                                                        a streamed list of objects answered with 200 is exempt
      */
     public function __construct(
         private readonly RequestManagerInterface $requestManager,
@@ -109,12 +109,12 @@ final class HttpService implements HttpServiceInterface
         try {
             // Send the request and get response
             $httpResponse = $this->requestManager->send($httpRequest);
-
-            if (! $request instanceof StreamedListObjectsRequestInterface) {
-                $httpResponse = $this->limitedResponse($httpResponse, $safeRequest);
-            }
-
             $this->lastResponse = $httpResponse;
+
+            if (! $request instanceof StreamedListObjectsRequestInterface || 200 !== $httpResponse->getStatusCode()) {
+                $httpResponse = $this->limitedResponse($httpResponse, $safeRequest);
+                $this->lastResponse = $httpResponse;
+            }
 
             // Emit successful response event
             if ($this->eventDispatcher instanceof EventDispatcherInterface) {
@@ -268,7 +268,9 @@ final class HttpService implements HttpServiceInterface
      * A Content-Length over the limit fails the call without reading the body. Otherwise
      * at most one byte more than the limit is read, so a missing or false Content-Length
      * cannot lift the limit. The response passed on reads the same bytes from the start:
-     * its own body rewound when the body is seekable, or else a new stream of what was read.
+     * its own body rewound when the body is seekable and was read to its end, or else a new
+     * stream of what was read, so a read that comes back empty before the end cannot hand
+     * the parser more than was counted.
      *
      * @param HttpResponseInterface $response The response as the HTTP client returned it
      * @param HttpRequestInterface  $request  The request with its credentials redacted, for the exception
@@ -311,7 +313,7 @@ final class HttpService implements HttpServiceInterface
             throw $this->responseTooLarge($request, $response);
         }
 
-        if ($body->isSeekable()) {
+        if ($body->isSeekable() && $body->eof()) {
             $body->rewind();
 
             return $response;

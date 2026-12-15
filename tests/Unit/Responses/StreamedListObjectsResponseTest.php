@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Responses;
 
 use Generator;
-use OpenFGA\Exceptions\{NetworkException, SerializationException};
+use OpenFGA\Exceptions\{NetworkException, SerializationError, SerializationException};
 use OpenFGA\Responses\StreamedListObjectsResponse;
 use OpenFGA\Schemas\SchemaValidator;
 use OpenFGA\Tests\Support\Responses\SimpleStream;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
+
+use function strlen;
 
 describe('StreamedListObjectsResponse', function (): void {
     test('creates response with object identifier', function (): void {
@@ -253,5 +255,74 @@ describe('StreamedListObjectsResponse', function (): void {
         }
 
         expect($results)->toBe([]);
+    });
+
+    test('throws when a line passes 1 MiB without a newline', function (): void {
+        $request = test()->createMock(RequestInterface::class);
+        $validator = new SchemaValidator;
+
+        $stream = new SimpleStream(str_repeat('a', 2_097_152));
+        $response = test()->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn($stream);
+
+        expect(function () use ($response, $request, $validator): void {
+            foreach (StreamedListObjectsResponse::fromResponse($response, $request, $validator) as $item) {
+                $item->getObject();
+            }
+        })->toThrow(function (SerializationException $exception): void {
+            expect($exception->kind())->toBe(SerializationError::Response);
+            expect($exception->context()['message'])->toContain('1048576');
+        });
+
+        expect($stream->tell())->toBeLessThanOrEqual(1_048_576 + 8_192);
+    });
+
+    test('yields every object of a long stream in order', function (): void {
+        $request = test()->createMock(RequestInterface::class);
+        $validator = new SchemaValidator;
+
+        $expected = [];
+        $streamData = '';
+
+        for ($i = 0; 20_000 > $i; ++$i) {
+            $expected[] = 'document:' . $i;
+            $streamData .= '{"result":{"object":"document:' . $i . '"}}' . "\n";
+        }
+
+        $response = test()->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn(new SimpleStream($streamData));
+
+        $results = [];
+
+        foreach (StreamedListObjectsResponse::fromResponse($response, $request, $validator) as $streamedResponse) {
+            $results[] = $streamedResponse->getObject();
+        }
+
+        expect($results)->toBe($expected);
+    });
+
+    test('accepts a line of exactly 1 MiB', function (): void {
+        $request = test()->createMock(RequestInterface::class);
+        $validator = new SchemaValidator;
+
+        $prefix = '{"result":{"object":"';
+        $suffix = '"}}';
+        $object = 'document:' . str_repeat('a', 1_048_576 - strlen($prefix) - strlen($suffix) - 9);
+        $line = $prefix . $object . $suffix;
+
+        $response = test()->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn(new SimpleStream($line . "\n"));
+
+        $results = [];
+
+        foreach (StreamedListObjectsResponse::fromResponse($response, $request, $validator) as $streamedResponse) {
+            $results[] = $streamedResponse->getObject();
+        }
+
+        expect(strlen($line))->toBe(1_048_576);
+        expect($results)->toBe([$object]);
     });
 });

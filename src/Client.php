@@ -84,8 +84,12 @@ final class Client implements ClientInterface
      * @param TelemetryServiceInterface|null       $telemetryService      Optional telemetry service instance; will be created automatically if not provided
      * @param TupleFilterServiceInterface|null     $tupleFilterService    Optional tuple filter service instance; will be created automatically if not provided
      * @param TupleRepositoryInterface|null        $tupleRepository       Optional tuple repository instance; will be created automatically if not provided
-     * @param int                                  $httpMaxResponseBytes  Largest response body to read, in bytes;
-     *                                                                    a larger body fails the call (default 64 MiB)
+     * @param int                                  $httpMaxResponseBytes  Largest response body to read, in bytes (for
+     *                                                                    example 16_777_216); a larger body fails the
+     *                                                                    call (default 64 MiB). A value below 1 is
+     *                                                                    treated as 1. A streamed list of objects is
+     *                                                                    read line by line instead, each line up to
+     *                                                                    1 MiB.
      *
      * @throws ConfigurationException   If the URL is not an http or https URL with a host, or it carries user info,
      *                                  a query, a fragment, whitespace or a control character

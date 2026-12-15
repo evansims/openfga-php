@@ -11,7 +11,7 @@ use OpenFGA\Events\{EventDispatcher, HttpResponseReceivedEvent};
 use OpenFGA\Exceptions\{NetworkError, NetworkException};
 use OpenFGA\Responses\StreamedListObjectsResponseInterface;
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
-use Psr\Http\Message\{ResponseInterface, StreamInterface};
+use Psr\Http\Message\{RequestInterface, ResponseInterface, StreamInterface};
 use ReflectionParameter;
 use RuntimeException;
 
@@ -192,4 +192,94 @@ test('the failed call fires the response event with the size error', function ()
     expect($events[0]->getException())->toBe($error);
     expect($events[0]->getResponse())->toBe($error->response());
     expect($client->getLastResponse())->toBe($error->response());
+});
+
+test('a streamed list answered with an error over the limit fails with the size error', function (): void {
+    $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(500, oversizedBody()));
+
+    $result = $http->client(options: ['httpMaxResponseBytes' => 1024])->streamedListObjects(
+        store: 'store-1',
+        model: 'model-1',
+        type: 'document',
+        relation: 'viewer',
+        user: 'user:anne',
+    );
+
+    expect($result->failed())->toBeTrue();
+
+    $error = $result->err();
+
+    expect($error)->toBeInstanceOf(NetworkException::class);
+    expect($error->kind())->toBe(NetworkError::Unexpected);
+    expect($error->context()['message'])->toBe('The response is larger than the limit of 1024 bytes');
+});
+
+test('a body that returns an empty read before its end passes on only the bytes that were read', function (): void {
+    $text = '{"stores":[],"continuation_token":"' . str_repeat('a', 20000) . '"}';
+    $inner = Stream::create($text);
+    $reads = 0;
+    $counted = '';
+
+    $body = $this->createStub(StreamInterface::class);
+    $body->method('isSeekable')->willReturn(true);
+    $body->method('isReadable')->willReturn(true);
+    $body->method('getSize')->willReturnCallback(fn (): ?int => $inner->getSize());
+    $body->method('eof')->willReturnCallback(fn (): bool => $inner->eof());
+    $body->method('rewind')->willReturnCallback(fn () => $inner->rewind());
+    $body->method('getContents')->willReturnCallback(fn (): string => $inner->getContents());
+    $body->method('__toString')->willReturnCallback(fn (): string => (string) $inner);
+    $body->method('read')->willReturnCallback(function (int $length) use ($inner, &$reads, &$counted): string {
+        if (2 === ++$reads) {
+            return '';
+        }
+
+        $chunk = $inner->read(min($length, 100));
+        $counted .= $chunk;
+
+        return $chunk;
+    });
+
+    $http = new RecordingHttpClient(fn () => new Response(200, ['Content-Type' => 'application/json'], $body));
+    $client = $http->client(options: ['httpMaxResponseBytes' => 1024]);
+
+    $result = $client->listStores();
+
+    expect(strlen($text))->toBe(20037);
+    expect($result->failed())->toBeTrue();
+    expect(strlen($counted))->toBeLessThanOrEqual(1024);
+    expect((string) $client->getLastResponse()->getBody())->toBe($counted);
+});
+
+test('a body that fails to read is reported with the response of the call that read it', function (): void {
+    $events = [];
+    $dispatcher = new EventDispatcher;
+    $dispatcher->addListener(
+        HttpResponseReceivedEvent::class,
+        static function (HttpResponseReceivedEvent $event) use (&$events): void {
+            $events[] = $event;
+        },
+    );
+
+    $body = $this->createStub(StreamInterface::class);
+    $body->method('isSeekable')->willReturn(false);
+    $body->method('isReadable')->willReturn(true);
+    $body->method('eof')->willReturn(false);
+    $body->method('read')->willThrowException(new RuntimeException('the connection was reset'));
+
+    $first = RecordingHttpClient::json(200, '{"stores":[]}');
+    $second = new Response(200, ['Content-Type' => 'application/json'], $body);
+
+    $http = new RecordingHttpClient(fn (RequestInterface $request, int $number) => 1 === $number ? $first : $second);
+    $client = $http->client(options: ['eventDispatcher' => $dispatcher]);
+
+    expect($client->listStores()->succeeded())->toBeTrue();
+
+    $error = $client->listStores()->err();
+
+    expect($error)->toBeInstanceOf(RuntimeException::class);
+    expect($events)->toHaveCount(2);
+    expect($events[1]->isSuccessful())->toBeFalse();
+    expect($events[1]->getException())->toBe($error);
+    expect($events[1]->getResponse())->toBe($second);
+    expect($client->getLastResponse())->toBe($second);
 });

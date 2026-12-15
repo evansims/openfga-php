@@ -67,7 +67,7 @@ composer require guzzlehttp/guzzle
 
 ### Response size and timeouts
 
-A runaway response should not exhaust your memory, so the SDK stops reading a response body once it passes `httpMaxResponseBytes` (64 MiB by default) and fails the call. The SDK sets no connect or read timeouts of its own. Set those on the PSR-18 client you pass as `httpClient`, for example with Guzzle:
+A runaway response should not exhaust your memory, so the SDK stops reading a response body once it passes `httpMaxResponseBytes` (64 MiB by default) and fails the call. A streamed list of objects is read line by line instead, and each line may be up to 1 MiB. The SDK sets no connect or read timeouts of its own. Set those on the PSR-18 client you pass as `httpClient`, for example with Guzzle:
 
 ```php
 $httpClient = new GuzzleHttp\Client(['connect_timeout' => 5, 'timeout' => 30]);
