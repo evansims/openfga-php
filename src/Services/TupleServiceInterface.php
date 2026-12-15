@@ -183,7 +183,9 @@ interface TupleServiceInterface
      * Each tuple is counted once in each map: under its object type in `types`, under
      * `<object type>#<relation>` in `relations` and under its user type in `users`. A type is the
      * text before the first ':', so 'organization:acme#member' counts as 'organization' and
-     * 'user:*' as 'user'; an identifier without a ':' is its own type. Every map is sorted by key.
+     * 'user:*' as 'user'; an identifier without a ':' is its own type. Every map is sorted by key,
+     * compared as strings, and is an `array<array-key, int>` because PHP turns a type named only
+     * with digits, such as '10', into an int key.
      *
      * `complete` is true when the server returned the last page, so the counts cover the whole
      * store. It is false when `$maxItems` stopped the scan first, even if no tuples were left,

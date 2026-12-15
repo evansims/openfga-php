@@ -624,6 +624,23 @@ describe('TupleService', function (): void {
             expect(array_keys($statistics['users']))->toBe(['group', 'team', 'user']);
         });
 
+        it('sorts all-digit type names as strings', function (): void {
+            $this->mockTupleRepository
+                ->method('read')
+                ->willReturn(($this->statisticsPage)(
+                    null,
+                    new TupleKey('10:anne', 'reader', '10:budget'),
+                    new TupleKey('9:bob', 'reader', '9:roadmap'),
+                    new TupleKey('zebra:carol', 'reader', 'zebra:notes'),
+                    new TupleKey('apple:dan', 'reader', 'apple:plan'),
+                ));
+
+            $statistics = $this->service->getStatistics($this->store)->unwrap();
+
+            expect(array_keys($statistics['types']))->toBe([10, 9, 'apple', 'zebra']);
+            expect(array_keys($statistics['users']))->toBe([10, 9, 'apple', 'zebra']);
+        });
+
         it('treats a string without a colon as its own type', function (): void {
             $this->mockTupleRepository
                 ->method('read')

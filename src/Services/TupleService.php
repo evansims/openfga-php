@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OpenFGA\Services;
 
+use const SORT_STRING;
+
 use DateTimeImmutable;
 use InvalidArgumentException;
 use OpenFGA\Exceptions\{ClientError, ClientThrowable};
@@ -517,26 +519,29 @@ final readonly class TupleService implements TupleServiceInterface
     }
 
     /**
-     * Build the statistics result, with every map sorted by key.
+     * Build the statistics result, with every map sorted by key as a string.
      *
-     * @param int                $total     The number of tuples counted
-     * @param array<string, int> $types     Counts by object type, for example ['document' => 3]
-     * @param array<string, int> $relations Counts by object type and relation, for example ['document#reader' => 2]
-     * @param array<string, int> $users     Counts by user type, for example ['user' => 3]
-     * @param bool               $complete  Whether the whole store was counted
+     * The keys are array-key rather than string because PHP stores a type named only with digits,
+     * such as '10', as an int key; sorting as strings keeps the order the same for every name.
+     *
+     * @param int                   $total     The number of tuples counted
+     * @param array<array-key, int> $types     Counts by object type, for example ['document' => 3]
+     * @param array<array-key, int> $relations Counts by object type and relation, for example ['document#reader' => 2]
+     * @param array<array-key, int> $users     Counts by user type, for example ['user' => 3]
+     * @param bool                  $complete  Whether the whole store was counted
      * @return array{
      *     total_tuples: int,
-     *     types: array<string, int>,
-     *     relations: array<string, int>,
-     *     users: array<string, int>,
+     *     types: array<array-key, int>,
+     *     relations: array<array-key, int>,
+     *     users: array<array-key, int>,
      *     complete: bool,
      * }
      */
     private function statistics(int $total, array $types, array $relations, array $users, bool $complete): array
     {
-        ksort($types);
-        ksort($relations);
-        ksort($users);
+        ksort($types, SORT_STRING);
+        ksort($relations, SORT_STRING);
+        ksort($users, SORT_STRING);
 
         return [
             'total_tuples' => $total,
