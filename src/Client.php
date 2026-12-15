@@ -433,6 +433,26 @@ final class Client implements ClientInterface
      * @throws Throwable
      */
     #[Override]
+    public function getTupleStatistics(
+        StoreInterface | string $store,
+        ?int $maxItems = null,
+    ): FailureInterface | SuccessInterface {
+        return $this->withLanguageContext(function () use ($store, $maxItems) {
+            $tupleService = $this->getTupleService();
+
+            return $tupleService->getStatistics(
+                store: $store,
+                maxItems: $maxItems,
+            );
+        });
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @throws Throwable
+     */
+    #[Override]
     public function listAuthorizationModels(
         StoreInterface | string $store,
         ?string $continuationToken = null,
@@ -642,6 +662,28 @@ final class Client implements ClientInterface
                 context: $context,
                 contextualTuples: $contextualTuples,
                 consistency: $consistency,
+            );
+        });
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @throws Throwable
+     */
+    #[Override]
+    public function tupleExists(
+        StoreInterface | string $store,
+        TupleKeyInterface $tuple,
+    ): FailureInterface | SuccessInterface {
+        return $this->withLanguageContext(function () use ($store, $tuple) {
+            $tupleService = $this->getTupleService();
+
+            return $tupleService->exists(
+                store: $store,
+                user: $tuple->getUser(),
+                relation: $tuple->getRelation(),
+                object: $tuple->getObject(),
             );
         });
     }

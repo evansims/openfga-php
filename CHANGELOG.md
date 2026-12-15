@@ -27,6 +27,7 @@
 - `TupleService::getStatistics()` counts a store's tuples by object type, by relation, and by user type. It reads every tuple, one request per 100, unless you pass the new `maxItems` argument.
 - `AssertionService::executeAssertions()` checks each assertion against the server, 50 per request, and reports what passed, what failed, and any error the server gave for an assertion. It needs an authorization service and a store ID, which `AssertionService` takes as new optional constructor arguments; a service built without them returns a `Failure` from this method.
 - `CheckError`, the error OpenFGA reports for one check of a batch, with `getMessage()`, `getInputError()`, and `getInternalError()`.
+- `Client::tupleExists()` reports whether a tuple is stored, and `Client::getTupleStatistics()` counts a store's tuples by object type, relation, and user type. They run `TupleService::exists()` and `getStatistics()`, so you no longer build the service yourself.
 
 ### Changed
 

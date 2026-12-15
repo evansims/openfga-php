@@ -328,6 +328,43 @@ interface ClientInterface
     ): FailureInterface | SuccessInterface;
 
     /**
+     * Counts a store's tuples by object type, relation and user type.
+     *
+     * Use it to see what a store holds at a glance, such as how many documents have readers or how
+     * many grants go to organization members rather than to individual users. It reads every tuple
+     * in the store, 100 a page, so a large store costs one request per 100 tuples; pass `$maxItems`
+     * to stop after that many tuples.
+     *
+     * The array holds `total_tuples`, and three maps of counts sorted by key: `types` by object type,
+     * `relations` by `<object type>#<relation>` and `users` by user type. A type is the text before
+     * the first ':', so 'organization:acme#member' counts as 'organization'. `complete` is true when
+     * the counts cover the whole store, and false when `$maxItems` stopped the scan first or is below 1.
+     * A page that fails fails the whole call. An empty store ID returns a Failure and sends nothing.
+     *
+     * ```php
+     * $statistics = $client->getTupleStatistics(store: $storeId, maxItems: 1000)->unwrap();
+     *
+     * $documents = $statistics['types']['document'] ?? 0;
+     *
+     * echo "{$statistics['total_tuples']} tuples, {$documents} on documents\n";
+     *
+     * if (! $statistics['complete']) {
+     *     echo "Stopped after 1000 tuples\n";
+     * }
+     * ```
+     *
+     * @param  StoreInterface|string             $store    The store to count, or its ID
+     * @param  int|null                          $maxItems The most tuples to read (for example 1000), or null for all
+     * @return FailureInterface|SuccessInterface Success with the statistics array, or Failure with error details
+     *
+     * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Read Read tuples API reference
+     */
+    public function getTupleStatistics(
+        StoreInterface | string $store,
+        ?int $maxItems = null,
+    ): FailureInterface | SuccessInterface;
+
+    /**
      * Lists authorization models in a store with pagination.
      *
      * @param StoreInterface|string $store             The store to list models from
@@ -559,6 +596,40 @@ interface ClientInterface
         ?object $context = null,
         ?TupleKeysInterface $contextualTuples = null,
         ?Consistency $consistency = null,
+    ): FailureInterface | SuccessInterface;
+
+    /**
+     * Checks whether a specific tuple is stored.
+     *
+     * Use it to find out whether a relationship was written directly, such as whether anne was made
+     * a reader of a document. It reads stored tuples only and does not evaluate the model, so a
+     * relationship that only follows from other tuples is not found; use check() for that.
+     *
+     * The answer costs one read, with the tuple's user, relation and object as the filter. The match
+     * is exact: a userset such as 'organization:acme#member' or a wildcard such as 'user:*' matches
+     * only a tuple written with that same user. A condition on the key is neither sent nor compared.
+     * An empty user, relation or object, or an empty store ID, returns a Failure and sends nothing.
+     *
+     * ```php
+     * $isReader = $client
+     *     ->tupleExists(store: $storeId, tuple: tuple('user:anne', 'reader', 'document:roadmap'))
+     *     ->unwrap();
+     *
+     * if (! $isReader) {
+     *     echo "No reader tuple was written for anne\n";
+     * }
+     * ```
+     *
+     * @param  StoreInterface|string             $store The store to look in, or its ID
+     * @param  TupleKeyInterface                 $tuple The tuple (for example user:anne reader document:roadmap)
+     * @return FailureInterface|SuccessInterface Success with true when the tuple is stored and false when it is not,
+     *                                           or Failure with error details
+     *
+     * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Read Read tuples API reference
+     */
+    public function tupleExists(
+        StoreInterface | string $store,
+        TupleKeyInterface $tuple,
     ): FailureInterface | SuccessInterface;
 
     /**
