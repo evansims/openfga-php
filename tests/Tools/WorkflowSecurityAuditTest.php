@@ -302,6 +302,34 @@ describe('WorkflowSecurityAudit', function (): void {
         expect($output)->toContain('Checked 2 references in 2 workflow files: 0 problems.');
     });
 
+    it('reads dot-prefixed and upper-case workflow files', function (): void {
+        writeWorkflow($this->workflowDir, 'good.yml', workflowWithSteps(
+            '      - uses: actions/checkout@' . PINNED_SHA . ' # v4.2.2',
+        ));
+        writeWorkflow($this->workflowDir, '.hidden.yml', workflowWithSteps('      - uses: actions/checkout@v4'));
+        writeWorkflow($this->workflowDir, 'UPPER.YML', workflowWithSteps('      - uses: actions/checkout@v4'));
+
+        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+
+        expect($exitCode)->toBe(1);
+        expect($output)
+            ->toContain('.hidden.yml:7: not pinned to a commit SHA: - uses: actions/checkout@v4')
+            ->toContain('UPPER.YML:7: not pinned to a commit SHA: - uses: actions/checkout@v4')
+            ->toContain('3 workflow files');
+    });
+
+    it('fails a workflow file it cannot read', function (): void {
+        writeWorkflow($this->workflowDir, 'good.yml', workflowWithSteps(
+            '      - uses: actions/checkout@' . PINNED_SHA . ' # v4.2.2',
+        ));
+        mkdir($this->workflowDir . '/sub.yml');
+
+        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+
+        expect($exitCode)->toBe(1);
+        expect($output)->toContain('sub.yml: cannot read this file');
+    });
+
     it('fails when there is nothing to check', function (): void {
         [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
 

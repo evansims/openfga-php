@@ -44,6 +44,8 @@ final class WorkflowSecurityAudit
 
     private const string VERSION = '/^v?\d+(?:\.\d+)*(?:[-+][0-9A-Za-z.-]+)?$/';
 
+    private const string WORKFLOW = '/\.ya?ml$/i';
+
     /**
      * Runs the check and returns the process exit code.
      *
@@ -168,16 +170,23 @@ final class WorkflowSecurityAudit
     }
 
     /**
-     * Lists the workflow files in the workflow directory, sorted by path.
+     * Lists the entries of the workflow directory named like a workflow file, sorted by path.
      *
-     * @return list<string> The paths of the .yml and .yaml files
+     * The name decides, whatever its case or prefix, so an entry that is not a readable file is still reported.
+     *
+     * @return list<string> The paths of the entries whose name ends in .yml or .yaml
      */
     private function workflowFiles(): array
     {
-        $files = [
-            ...(glob(self::DIRECTORY . '/*.yml') ?: []),
-            ...(glob(self::DIRECTORY . '/*.yaml') ?: []),
-        ];
+        $names = scandir(self::DIRECTORY);
+        $files = [];
+
+        foreach (false === $names ? [] : $names as $name) {
+            if (1 === preg_match(self::WORKFLOW, $name)) {
+                $files[] = self::DIRECTORY . '/' . $name;
+            }
+        }
+
         sort($files);
 
         return $files;

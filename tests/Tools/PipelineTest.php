@@ -10,17 +10,15 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 use function array_filter;
-use function array_merge;
-use function basename;
 use function count;
 use function dirname;
 use function explode;
 use function file_get_contents;
-use function glob;
 use function implode;
 use function ltrim;
 use function preg_match;
 use function preg_match_all;
+use function scandir;
 use function sort;
 use function str_contains;
 use function str_ends_with;
@@ -47,25 +45,26 @@ function pipelineFile(string $path): string
 }
 
 /**
- * Lists the workflow files of the repository.
+ * Lists the workflow files of the repository, whatever the case or prefix of their names.
+ *
+ * An entry named like a workflow file that is not a file fails the test when pipelineFile() reads it.
  *
  * @return list<string> The paths relative to the repository root, such as '.github/workflows/test-unit.yml'
  */
 function pipelineWorkflows(): array
 {
-    $workflows = array_merge(
-        glob(dirname(__DIR__, 2) . '/.github/workflows/*.yml') ?: [],
-        glob(dirname(__DIR__, 2) . '/.github/workflows/*.yaml') ?: [],
-    );
-    sort($workflows);
-
-    expect($workflows)->not->toBeEmpty();
-
+    $names = scandir(dirname(__DIR__, 2) . '/.github/workflows');
     $files = [];
 
-    foreach ($workflows as $workflow) {
-        $files[] = '.github/workflows/' . basename($workflow);
+    foreach (false === $names ? [] : $names as $name) {
+        if (1 === preg_match('/\.ya?ml$/i', $name)) {
+            $files[] = '.github/workflows/' . $name;
+        }
     }
+
+    sort($files);
+
+    expect($files)->not->toBeEmpty();
 
     return $files;
 }
