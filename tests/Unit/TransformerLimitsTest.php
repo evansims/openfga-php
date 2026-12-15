@@ -54,13 +54,6 @@ function limitsDslWithoutId(AuthorizationModelInterface $model): array
     return $serialized;
 }
 
-function limitsDslOutcome(string $expression): array | string
-{
-    $result = limitsDslClient()->dsl(limitsDslModel($expression));
-
-    return $result->succeeded() ? limitsDslWithoutId($result->unwrap()) : $result->err()->context()['message'];
-}
-
 function limitsDslSeconds(callable $callback): float
 {
     $start = hrtime(true);

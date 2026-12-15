@@ -16,6 +16,8 @@ require_once implode(DIRECTORY_SEPARATOR, [OPENFGA_TESTS_DIR, '..', 'vendor', 'a
 
 require_once implode(DIRECTORY_SEPARATOR, [OPENFGA_TESTS_DIR, 'bootstrap.php']);
 
+ini_set('zend.exception_ignore_args', '0');
+
 pest()->extend(TestCase::class)->in(__DIR__);
 
 // Global beforeEach to reset translator state
