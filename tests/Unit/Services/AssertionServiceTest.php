@@ -8,12 +8,29 @@ use DateTimeImmutable;
 use Exception;
 use OpenFGA\Exceptions\{ClientError, ClientException};
 use OpenFGA\{Language, Messages};
-use OpenFGA\Models\{Assertion, AssertionTupleKey, BatchCheckSingleResult, Store, TupleKey};
-use OpenFGA\Models\Collections\{Assertions, BatchCheckItemsInterface, TupleKeys};
-use OpenFGA\Repositories\AssertionRepositoryInterface;
-use OpenFGA\Responses\BatchCheckResponse;
+use OpenFGA\Models\{
+    Assertion,
+    AssertionTupleKey,
+    AuthorizationModel,
+    BatchCheckSingleResult,
+    Store,
+    TupleKey,
+    TypeDefinition,
+    Userset,
+};
+use OpenFGA\Models\Collections\{
+    Assertions,
+    BatchCheckItemsInterface,
+    TupleKeys,
+    TypeDefinitionRelations,
+    TypeDefinitions,
+};
+use OpenFGA\Models\Enums\SchemaVersion;
+use OpenFGA\Repositories\{AssertionRepositoryInterface, ModelRepositoryInterface};
+use OpenFGA\Responses\{BatchCheckResponse, GetAuthorizationModelResponse, ReadAssertionsResponse};
 use OpenFGA\Results\{Failure, Success};
 use OpenFGA\Services\{AssertionService, AssertionServiceInterface, AuthorizationServiceInterface};
+use stdClass;
 
 beforeEach(function (): void {
     $this->mockAssertionRepository = test()->createMock(AssertionRepositoryInterface::class);
@@ -479,23 +496,255 @@ describe('AssertionService', function (): void {
     });
 
     describe('getAssertionStatistics', function (): void {
-        it('returns statistics for assertions', function (): void {
-            $this->mockAssertionRepository
-                ->expects(test()->once())
-                ->method('read')
-                ->with('model-123')
-                ->willReturn(new Success($this->assertions));
+        beforeEach(function (): void {
+            $this->modelRepository = test()->createMock(ModelRepositoryInterface::class);
+
+            $this->statistician = new AssertionService(
+                assertionRepository: $this->mockAssertionRepository,
+                language: Language::English,
+                storeId: 'store-123',
+                modelRepository: $this->modelRepository,
+            );
+
+            $this->assertionsOn = static fn (array $relationsAndObjects): Assertions => new Assertions(array_map(
+                static fn (array $relationAndObject): Assertion => new Assertion(
+                    new AssertionTupleKey('user:anne', $relationAndObject[0], $relationAndObject[1]),
+                    true,
+                ),
+                $relationsAndObjects,
+            ));
+
+            $this->modelOf = static fn (array $types): AuthorizationModel => new AuthorizationModel(
+                'model-123',
+                SchemaVersion::V1_1,
+                new TypeDefinitions(array_map(
+                    static fn (string $type, array $relations): TypeDefinition => new TypeDefinition(
+                        $type,
+                        [] === $relations ? null : new TypeDefinitionRelations(array_fill_keys(
+                            $relations,
+                            new Userset(direct: new stdClass),
+                        )),
+                    ),
+                    array_keys($types),
+                    $types,
+                )),
+            );
+
+            $this->modelRead = fn (array $types): Success => new Success(
+                new GetAuthorizationModelResponse(($this->modelOf)($types)),
+            );
+
+            $this->readingAssertions = function (array $relationsAndObjects): void {
+                $this->mockAssertionRepository
+                    ->method('read')
+                    ->with('model-123')
+                    ->willReturn(new Success(new ReadAssertionsResponse(
+                        ($this->assertionsOn)($relationsAndObjects),
+                        'model-123',
+                    )));
+            };
+        });
+
+        it('lists the types and relations the assertions cover', function (): void {
+            ($this->readingAssertions)([
+                ['owner', 'document:budget'],
+                ['viewer', 'document:budget'],
+            ]);
 
             $result = $this->service->getAssertionStatistics($this->store, 'model-123');
 
             expect($result)->toBeInstanceOf(Success::class);
-
-            $statistics = $result->unwrap();
-            expect($statistics)->toHaveKey('total_assertions');
-            expect($statistics)->toHaveKey('store_id');
-            expect($statistics)->toHaveKey('model_id');
-            expect($statistics)->toHaveKey('coverage_metrics');
+            expect($result->unwrap())->toBe([
+                'total_assertions' => 2,
+                'store_id' => 'store-123',
+                'model_id' => 'model-123',
+                'last_updated' => null,
+                'coverage_metrics' => [
+                    'types_covered' => ['document'],
+                    'relations_covered' => ['document#owner', 'document#viewer'],
+                    'coverage_percentage' => null,
+                ],
+            ]);
         });
+
+        it('lists each type and relation once, sorted', function (): void {
+            ($this->readingAssertions)([
+                ['viewer', 'folder:reports'],
+                ['viewer', 'document:budget'],
+                ['owner', 'document:budget'],
+                ['viewer', 'document:roadmap'],
+                ['viewer', 'folder:reports'],
+                ['viewer', '2024:q1'],
+            ]);
+
+            $metrics = $this->service->getAssertionStatistics('store-123', 'model-123')->unwrap()['coverage_metrics'];
+
+            expect($metrics['types_covered'])->toBe(['2024', 'document', 'folder']);
+            expect($metrics['relations_covered'])
+                ->toBe(['2024#viewer', 'document#owner', 'document#viewer', 'folder#viewer']);
+        });
+
+        it("reports the share of the model's relations that are covered", function (): void {
+            ($this->readingAssertions)([
+                ['owner', 'document:budget'],
+                ['viewer', 'document:budget'],
+            ]);
+
+            $this->modelRepository
+                ->expects($this->once())
+                ->method('get')
+                ->with('model-123')
+                ->willReturn(($this->modelRead)([
+                    'user' => [],
+                    'document' => ['owner', 'editor', 'viewer'],
+                    'folder' => ['viewer'],
+                ]));
+
+            $statistics = $this->statistician->getAssertionStatistics('store-123', 'model-123')->unwrap();
+
+            expect($statistics['coverage_metrics']['coverage_percentage'])->toBe(50.0);
+            expect($statistics['coverage_metrics']['relations_covered'])
+                ->toBe(['document#owner', 'document#viewer']);
+        });
+
+        it('does not count a covered relation the model does not define', function (): void {
+            ($this->readingAssertions)([
+                ['owner', 'document:budget'],
+                ['approver', 'document:budget'],
+            ]);
+
+            $this->modelRepository
+                ->method('get')
+                ->willReturn(($this->modelRead)([
+                    'document' => ['owner', 'editor', 'viewer'],
+                    'folder' => ['viewer'],
+                ]));
+
+            $metrics = $this->statistician->getAssertionStatistics('store-123', 'model-123')
+                ->unwrap()['coverage_metrics'];
+
+            expect($metrics['relations_covered'])->toBe(['document#approver', 'document#owner']);
+            expect($metrics['coverage_percentage'])->toBe(25.0);
+        });
+
+        it('reports 0.0 for a model that defines no relations', function (): void {
+            ($this->readingAssertions)([['viewer', 'document:budget']]);
+
+            $this->modelRepository
+                ->method('get')
+                ->willReturn(($this->modelRead)(['user' => [], 'document' => []]));
+
+            $metrics = $this->statistician->getAssertionStatistics('store-123', 'model-123')
+                ->unwrap()['coverage_metrics'];
+
+            expect($metrics['coverage_percentage'])->toBe(0.0);
+        });
+
+        it('treats an object without a colon as its own type', function (): void {
+            ($this->readingAssertions)([['viewer', 'document']]);
+
+            $metrics = $this->service->getAssertionStatistics('store-123', 'model-123')->unwrap()['coverage_metrics'];
+
+            expect($metrics['types_covered'])->toBe(['document']);
+            expect($metrics['relations_covered'])->toBe(['document#viewer']);
+        });
+
+        it('returns a failed model read as it is', function (): void {
+            ($this->readingAssertions)([['viewer', 'document:budget']]);
+
+            $failure = new Failure(new Exception('Model read failed'));
+
+            $this->modelRepository->method('get')->willReturn($failure);
+
+            $result = $this->statistician->getAssertionStatistics('store-123', 'model-123');
+
+            expect($result)->toBe($failure);
+        });
+
+        it('fails for a store the service was not built for, reading nothing', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method('read');
+            $this->modelRepository->expects($this->never())->method('get');
+
+            $error = $this->statistician->getAssertionStatistics('store-999', 'model-123')->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Validation);
+            expect($error->getMessage())
+                ->toBe(trans(Messages::MODEL_STORE_MISMATCH, ['expected' => 'store-123', 'actual' => 'store-999']));
+        });
+
+        it('accepts the store as an object or as an ID', function (Store | string $store): void {
+            ($this->readingAssertions)([['viewer', 'document:budget']]);
+
+            $this->modelRepository
+                ->method('get')
+                ->willReturn(($this->modelRead)(['document' => ['viewer']]));
+
+            $statistics = $this->statistician->getAssertionStatistics($store, 'model-123')->unwrap();
+
+            expect($statistics['store_id'])->toBe('store-123');
+            expect($statistics['coverage_metrics']['coverage_percentage'])->toBe(100.0);
+        })->with([
+            'object' => fn (): Store => $this->store,
+            'ID' => 'store-123',
+        ]);
+
+        it('counts a read that holds no assertions as none', function (): void {
+            $this->mockAssertionRepository
+                ->method('read')
+                ->willReturn(new Success(new ReadAssertionsResponse(null, 'model-123')));
+
+            $this->modelRepository
+                ->method('get')
+                ->willReturn(($this->modelRead)(['document' => ['owner', 'viewer']]));
+
+            $statistics = $this->statistician->getAssertionStatistics('store-123', 'model-123')->unwrap();
+
+            expect($statistics['total_assertions'])->toBe(0);
+            expect($statistics['coverage_metrics'])->toBe([
+                'types_covered' => [],
+                'relations_covered' => [],
+                'coverage_percentage' => 0.0,
+            ]);
+        });
+
+        it('fails when the model read holds no model', function (): void {
+            ($this->readingAssertions)([['viewer', 'document:budget']]);
+
+            $this->modelRepository
+                ->method('get')
+                ->willReturn(new Success(new GetAuthorizationModelResponse(null)));
+
+            $error = $this->statistician->getAssertionStatistics('store-123', 'model-123')->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Serialization);
+            expect($error->getMessage())->toBe(trans(Messages::RESPONSE_UNEXPECTED_TYPE));
+        });
+
+        it('fails when a repository returns something else', function (string $repository): void {
+            $assertions = ($this->assertionsOn)([['viewer', 'document:budget']]);
+            $model = ($this->modelOf)(['document' => ['viewer']]);
+
+            $this->mockAssertionRepository
+                ->method('read')
+                ->willReturn(new Success(
+                    'assertions' === $repository ? $assertions : new ReadAssertionsResponse($assertions, 'model-123'),
+                ));
+
+            $this->modelRepository
+                ->method('get')
+                ->willReturn(new Success('model' === $repository ? $model : new GetAuthorizationModelResponse($model)));
+
+            $error = $this->statistician->getAssertionStatistics('store-123', 'model-123')->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Serialization);
+            expect($error->getMessage())->toBe(trans(Messages::RESPONSE_UNEXPECTED_TYPE));
+        })->with([
+            'the assertion repository' => ['assertions'],
+            'the model repository' => ['model'],
+        ]);
 
         it('handles repository failure when generating statistics', function (): void {
             $repositoryFailure = new Failure(new Exception('Repository error'));

@@ -100,4 +100,31 @@ describe('AssertionService methods', function (): void {
         expect($report['passed'])->toBe(51);
         expect($report['results'])->toHaveCount(51);
     });
+
+    test('getAssertionStatistics reports the relations the assertions cover', function (): void {
+        $this->client->writeAssertions(
+            store: $this->storeId,
+            model: $this->modelId,
+            assertions: new Assertions([
+                new Assertion(new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'), true),
+                new Assertion(new AssertionTupleKey('user:anne', 'owner', 'document:roadmap'), true),
+            ]),
+        )->rethrow()->unwrap();
+
+        $statistics = $this->assertions->getAssertionStatistics($this->storeId, $this->modelId)
+            ->rethrow()
+            ->unwrap();
+
+        expect($statistics)->toBe([
+            'total_assertions' => 2,
+            'store_id' => $this->storeId,
+            'model_id' => $this->modelId,
+            'last_updated' => null,
+            'coverage_metrics' => [
+                'types_covered' => ['document'],
+                'relations_covered' => ['document#owner', 'document#viewer'],
+                'coverage_percentage' => 66.67,
+            ],
+        ]);
+    });
 });

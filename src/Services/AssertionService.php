@@ -5,15 +5,27 @@ declare(strict_types=1);
 namespace OpenFGA\Services;
 
 use const JSON_THROW_ON_ERROR;
+use const SORT_STRING;
 
 use InvalidArgumentException;
 use JsonException;
 use OpenFGA\Exceptions\{ClientError, ClientThrowable};
 use OpenFGA\{Language, Messages};
-use OpenFGA\Models\{AssertionInterface, BatchCheckItem, BatchCheckSingleResultInterface, StoreInterface, TupleKey};
+use OpenFGA\Models\{
+    AssertionInterface,
+    AuthorizationModelInterface,
+    BatchCheckItem,
+    BatchCheckSingleResultInterface,
+    StoreInterface,
+    TupleKey,
+};
 use OpenFGA\Models\Collections\{Assertions, AssertionsInterface, BatchCheckItems};
-use OpenFGA\Repositories\AssertionRepositoryInterface;
-use OpenFGA\Responses\BatchCheckResponseInterface;
+use OpenFGA\Repositories\{AssertionRepositoryInterface, ModelRepositoryInterface};
+use OpenFGA\Responses\{
+    BatchCheckResponseInterface,
+    GetAuthorizationModelResponseInterface,
+    ReadAssertionsResponseInterface,
+};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
 use OpenFGA\Translation\Translator;
 use Override;
@@ -21,11 +33,16 @@ use ReflectionException;
 use Throwable;
 
 use function array_chunk;
+use function array_intersect;
+use function array_keys;
+use function array_unique;
 use function count;
+use function explode;
 use function get_object_vars;
 use function is_string;
 use function json_encode;
 use function round;
+use function sort;
 
 /**
  * Service implementation for managing OpenFGA authorization model assertions.
@@ -51,12 +68,15 @@ final readonly class AssertionService implements AssertionServiceInterface
      *                                                                 sends; without it executeAssertions() fails
      * @param string|null                        $storeId              The store the assertions are checked against,
      *                                                                 for example '01HV...'
+     * @param ModelRepositoryInterface|null      $modelRepository      Repository getAssertionStatistics() reads the
+     *                                                                 model from; without it coverage is not computed
      */
     public function __construct(
         private AssertionRepositoryInterface $assertionRepository,
         private Language $language = Language::English,
         private ?AuthorizationServiceInterface $authorizationService = null,
         private ?string $storeId = null,
+        private ?ModelRepositoryInterface $modelRepository = null,
     ) {
     }
 
@@ -179,30 +199,88 @@ final readonly class AssertionService implements AssertionServiceInterface
         string $authorizationModelId,
     ): FailureInterface | SuccessInterface {
         try {
-            // Read current assertions
+            $storeId = is_string($store) ? $store : $store->getId();
+
+            if (null !== $this->storeId && $this->storeId !== $storeId) {
+                $message = Translator::trans(
+                    Messages::MODEL_STORE_MISMATCH,
+                    ['expected' => $this->storeId, 'actual' => $storeId],
+                    $this->language,
+                );
+
+                throw ClientError::Validation->exception(context: ['message' => $message]);
+            }
+
             $assertionsResult = $this->assertionRepository->read($authorizationModelId);
 
             if ($assertionsResult instanceof FailureInterface) {
                 return $assertionsResult;
             }
 
-            /** @var AssertionsInterface $assertions */
-            $assertions = $assertionsResult->unwrap();
+            $assertionsResponse = $assertionsResult->val();
 
-            // Generate statistics
-            $statistics = [
+            if (! $assertionsResponse instanceof ReadAssertionsResponseInterface) {
+                $message = Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language);
+
+                throw ClientError::Serialization->exception(context: ['message' => $message]);
+            }
+
+            $assertions = $assertionsResponse->getAssertions() ?? new Assertions([]);
+
+            $types = [];
+            $relations = [];
+
+            foreach ($assertions as $assertion) {
+                $tupleKey = $assertion->getTupleKey();
+                $type = explode(':', $tupleKey->getObject(), 2)[0];
+                $types[] = $type;
+                $relations[] = $type . '#' . $tupleKey->getRelation();
+            }
+
+            $relations = $this->sortedDistinct($relations);
+            $coverage = null;
+            $modelRepository = $this->modelRepository;
+
+            if ($modelRepository instanceof ModelRepositoryInterface) {
+                $modelResult = $modelRepository->get($authorizationModelId);
+
+                if ($modelResult instanceof FailureInterface) {
+                    return $modelResult;
+                }
+
+                $modelResponse = $modelResult->val();
+
+                if (! $modelResponse instanceof GetAuthorizationModelResponseInterface) {
+                    $message = Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language);
+
+                    throw ClientError::Serialization->exception(context: ['message' => $message]);
+                }
+
+                $model = $modelResponse->getModel();
+
+                if (! $model instanceof AuthorizationModelInterface) {
+                    $message = Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language);
+
+                    throw ClientError::Serialization->exception(context: ['message' => $message]);
+                }
+
+                $defined = $this->relationsDefinedBy($model);
+                $coverage = [] === $defined
+                    ? 0.0
+                    : round(100 * count(array_intersect($relations, $defined)) / count($defined), 2);
+            }
+
+            return new Success([
                 'total_assertions' => $assertions->count(),
-                'store_id' => is_string($store) ? $store : $store->getId(),
+                'store_id' => $storeId,
                 'model_id' => $authorizationModelId,
-                'last_updated' => null, // Would be populated from actual data
+                'last_updated' => null,
                 'coverage_metrics' => [
-                    'types_covered' => [], // Would analyze assertion coverage
-                    'relations_covered' => [],
-                    'coverage_percentage' => 0,
+                    'types_covered' => $this->sortedDistinct($types),
+                    'relations_covered' => $relations,
+                    'coverage_percentage' => $coverage,
                 ],
-            ];
-
-            return new Success($statistics);
+            ]);
         } catch (Throwable $throwable) {
             return new Failure($throwable);
         }
@@ -371,5 +449,47 @@ final readonly class AssertionService implements AssertionServiceInterface
             'passed' => null === $error && $actual === $expected,
             'error' => $error,
         ];
+    }
+
+    /**
+     * List every relation an authorization model defines, as `<type>#<relation>`.
+     *
+     * A type without relations, such as `user` in most models, contributes nothing.
+     *
+     * @param  AuthorizationModelInterface $model The model to read, for example one with `document` defining
+     *                                            `owner` and `viewer`
+     * @return list<string>                The model's relations, for example ['document#owner', 'document#viewer']
+     */
+    private function relationsDefinedBy(AuthorizationModelInterface $model): array
+    {
+        $defined = [];
+
+        foreach ($model->getTypeDefinitions() as $typeDefinition) {
+            $relations = $typeDefinition->getRelations();
+
+            if (null === $relations) {
+                continue;
+            }
+
+            foreach (array_keys($relations->toArray()) as $relation) {
+                $defined[] = $typeDefinition->getType() . '#' . $relation;
+            }
+        }
+
+        return $defined;
+    }
+
+    /**
+     * Remove repeated values and sort what is left as strings.
+     *
+     * @param  list<string> $values The values to sort, for example ['folder', 'document', 'folder']
+     * @return list<string> Each value once, sorted, for example ['document', 'folder']
+     */
+    private function sortedDistinct(array $values): array
+    {
+        $distinct = array_unique($values);
+        sort($distinct, SORT_STRING);
+
+        return $distinct;
     }
 }

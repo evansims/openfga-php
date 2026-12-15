@@ -113,15 +113,35 @@ interface AssertionServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Get assertion execution statistics.
+     * Report which types and relations a model's assertions cover.
      *
-     * Provides insights into assertion test results, including pass/fail counts,
-     * execution times, and common failure patterns. Useful for monitoring
-     * authorization model health and test coverage.
+     * Use this to find the parts of an authorization model your assertions never test. It reads the model's
+     * assertions and lists the object types and relations they exercise, without running them; use
+     * executeAssertions() to see whether they pass.
      *
-     * @param  StoreInterface|string             $store                The store to analyze
-     * @param  string                            $authorizationModelId The authorization model to analyze
-     * @return FailureInterface|SuccessInterface Success with statistics, or Failure with error details
+     * The Success holds an array with `total_assertions`, `store_id`, `model_id`, `last_updated` and
+     * `coverage_metrics`. `coverage_metrics` holds `types_covered` (the assertions' object types, such as
+     * `document`), `relations_covered` (each `<type>#<relation>` they check, such as `document#viewer`), both
+     * sorted and listed once, and `coverage_percentage`: the share of the relations the model defines that the
+     * assertions check, rounded to two decimals, or `0.0` for a model that defines no relation. A relation the
+     * assertions check but the model does not define is listed in `relations_covered` and not counted.
+     *
+     * `coverage_percentage` costs one more request, to read the model, and is `null` when the service has no
+     * model repository. `last_updated` is always `null`, because OpenFGA does not report when assertions
+     * were written.
+     *
+     * A model with no stored assertions reports `total_assertions` 0 and empty lists. A store other than the
+     * one the service was built for is a ClientError::Validation failure, and nothing is read. A failed read
+     * of the assertions or of the model is returned as it is, and a read that holds no model is a
+     * ClientError::Serialization failure.
+     *
+     * @param  StoreInterface|string             $store                The store the model belongs to, for example
+     *                                                                 '01HVMMBCMGZNT3SED4Z17ECXCA'
+     * @param  string                            $authorizationModelId The authorization model whose assertions to
+     *                                                                 analyze, for example '01HVMMBCMGZNT3SED4Z17ECXCA'
+     * @return FailureInterface|SuccessInterface Success with the coverage statistics, or Failure with error details
+     *
+     * @see https://openfga.dev/docs/api#/Assertions/ReadAssertions
      */
     public function getAssertionStatistics(
         StoreInterface | string $store,
