@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Authentication;
 
 use Closure;
+use InvalidArgumentException;
 use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Authentication\{
@@ -211,7 +212,8 @@ function ownAccessToken(): AccessTokenInterface
 /**
  * Build an HTTP client wrapper of the caller's own that keeps the test secret in a public property.
  *
- * @return HttpClientInterface A wrapper whose public $secret is 'SECRET-VALUE' and that answers with an empty store list
+ * @return HttpClientInterface A wrapper whose public $secret is 'SECRET-VALUE' and that answers with an empty
+ *                             store list
  */
 function ownHttpClientWrapper(): HttpClientInterface
 {
@@ -777,7 +779,7 @@ test('an issuer rejected for its credentials keeps them out of the stack trace',
     expect($http->requests)->toBe([]);
 });
 
-test('no dumper shows an HTTP client wrapper given to a request manager or its factory', function (object $subject): void {
+test('no dumper shows an HTTP client wrapper given to a request manager or factory', function (object $subject): void {
     expect(leakingDumpers(dumpsOf($subject)))->toBe([]);
 })->with([
     'a request manager' => fn () => new RequestManager(
@@ -840,12 +842,13 @@ test('a client credentials strategy that fails to build keeps the issuer out of 
     expect(leakingDumpers(dumpsOf(exceptionParts($error), export: false)))->toBe([]);
 });
 
-test('an Authorization value the PSR-7 library rejects fails the call without the value', function (Closure $fail): void {
+test('an Authorization value the PSR-7 library rejects fails a call without the value', function (Closure $fail): void {
     $error = $fail();
 
     expect($error)->toBeInstanceOf(AuthenticationException::class);
     expect($error->kind())->toBe(AuthenticationError::TokenInvalid);
     expect($error->getPrevious())->toBeNull();
+    expect($error->context())->toBe(['exception' => InvalidArgumentException::class]);
 
     foreach (dumpsOf(exceptionParts($error), export: false) as $dumper => $dump) {
         expect(str_contains($dump, 'SECRET-VALUE'))->toBeFalse($dumper);
@@ -853,10 +856,11 @@ test('an Authorization value the PSR-7 library rejects fails the call without th
     }
 })->with([
     'a token from the issuer with a line break in it' => fn (): ?Throwable => (new RecordingHttpClient(
-        static fn (RequestInterface $request): ResponseInterface => 'issuer.example.test' === $request->getUri()->getHost()
+        static fn (RequestInterface $sent): ResponseInterface => 'issuer.example.test' === $sent->getUri()->getHost()
             ? RecordingHttpClient::json(200, '{"access_token":"SECRET-VALUE\\nX","expires_in":3600}')
             : RecordingHttpClient::json(200, '{"stores":[]}'),
-    ))->client(new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'https://issuer.example.test'))->listStores()->err(),
+    ))->client(new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'https://issuer.example.test'))
+        ->listStores()->err(),
     'an authentication of your own whose header ends in a line break' => fn (): ?Throwable => (new RecordingHttpClient(
         static fn (): ResponseInterface => RecordingHttpClient::json(200, '{"stores":[]}'),
     ))->client(ownAuthentication("Bearer SECRET-VALUE\n"))->listStores()->err(),
