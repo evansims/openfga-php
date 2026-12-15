@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Коллекция утверждений не может быть пустой'
   invalid_tuple_key: 'Утверждение содержит недопустимый ключ кортежа: требуются пользователь, отношение и объект'
+  result_missing: 'Сервер не вернул результат для этого утверждения'
 
 auth:
   invalid_response_format: 'Недопустимый формат ответа'
@@ -81,6 +82,7 @@ service:
   tuple_filter_not_available: 'Служба фильтра кортежей недоступна'
   store_repository_not_available: 'Репозиторий хранилища недоступен'
   tuple_repository_not_available: 'Репозиторий кортежей недоступен'
+  authorization_not_available: 'Служба авторизации недоступна'
   method_not_implemented: '%method% не реализован и будет удалён в версии 2.0.'
   method_not_implemented_use: '%method% не реализован и будет удалён в версии 2.0. Используйте вместо него %alternative%.'
 

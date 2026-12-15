@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Påståendesamling kan inte vara tom'
   invalid_tuple_key: 'Påstående innehåller ogiltig tupel-nyckel: användare, relation och objekt krävs'
+  result_missing: 'Servern returnerade inget resultat för detta påstående'
 
 auth:
   invalid_response_format: 'Ogiltigt svarsformat'
@@ -81,6 +82,7 @@ service:
   tuple_filter_not_available: 'Tupel-filtertjänst inte tillgänglig'
   store_repository_not_available: 'Butiks-repository inte tillgängligt'
   tuple_repository_not_available: 'Tupel-repository inte tillgängligt'
+  authorization_not_available: 'Auktoriseringstjänst inte tillgänglig'
   method_not_implemented: '%method% är inte implementerad och tas bort i 2.0.'
   method_not_implemented_use: '%method% är inte implementerad och tas bort i 2.0. Använd %alternative% i stället.'
 

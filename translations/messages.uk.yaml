@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Колекція тверджень не може бути порожньою'
   invalid_tuple_key: "Твердження містить недійсний ключ кортежу: потрібні користувач, відношення та об'єкт"
+  result_missing: 'Сервер не повернув результат для цього твердження'
 
 auth:
   invalid_response_format: 'Недійсний формат відповіді'
@@ -81,6 +82,7 @@ service:
   tuple_filter_not_available: 'Служба фільтра кортежів недоступна'
   store_repository_not_available: 'Репозиторій сховища недоступний'
   tuple_repository_not_available: 'Репозиторій кортежів недоступний'
+  authorization_not_available: 'Служба авторизації недоступна'
   method_not_implemented: '%method% не реалізовано, його буде видалено у версії 2.0.'
   method_not_implemented_use: '%method% не реалізовано, його буде видалено у версії 2.0. Використовуйте натомість %alternative%.'
 

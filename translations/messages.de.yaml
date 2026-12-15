@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: "Assertion-Sammlung darf nicht leer sein"
   invalid_tuple_key: "Assertion enthält ungültigen Tupel-Schlüssel: Benutzer, Relation und Objekt sind erforderlich"
+  result_missing: "Der Server hat für diese Assertion kein Ergebnis zurückgegeben"
 
 auth:
   invalid_response_format: "Ungültiges Antwortformat"
@@ -81,6 +82,7 @@ service:
   tuple_filter_not_available: "Tupel-Filter-Service nicht verfügbar"
   store_repository_not_available: "Store-Repository nicht verfügbar"
   tuple_repository_not_available: "Tupel-Repository nicht verfügbar"
+  authorization_not_available: "Autorisierungsservice nicht verfügbar"
   method_not_implemented: "%method% ist nicht implementiert und wird in 2.0 entfernt."
   method_not_implemented_use: "%method% ist nicht implementiert und wird in 2.0 entfernt. Verwenden Sie stattdessen %alternative%."
 

@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Assertieverzameling kan niet leeg zijn'
   invalid_tuple_key: 'Assertie bevat ongeldige tuple-sleutel: gebruiker, relatie en object zijn vereist'
+  result_missing: 'De server heeft geen resultaat voor deze assertie geretourneerd'
 
 auth:
   invalid_response_format: 'Ongeldig responsformaat'
@@ -81,6 +82,7 @@ service:
   tuple_filter_not_available: 'Tuple-filterservice niet beschikbaar'
   store_repository_not_available: 'Store-repository niet beschikbaar'
   tuple_repository_not_available: 'Tuple-repository niet beschikbaar'
+  authorization_not_available: 'Autorisatieservice niet beschikbaar'
   method_not_implemented: '%method% is niet geïmplementeerd en wordt in 2.0 verwijderd.'
   method_not_implemented_use: '%method% is niet geïmplementeerd en wordt in 2.0 verwijderd. Gebruik in plaats daarvan %alternative%.'
 

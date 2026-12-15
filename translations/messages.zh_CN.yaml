@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: '断言集合不能为空'
   invalid_tuple_key: '断言包含无效的元组键：用户、关系和对象是必需的'
+  result_missing: '服务器未返回此断言的结果'
 
 auth:
   invalid_response_format: '无效的响应格式'
@@ -81,6 +82,7 @@ service:
   tuple_filter_not_available: '元组过滤器服务不可用'
   store_repository_not_available: '存储仓库不可用'
   tuple_repository_not_available: '元组仓库不可用'
+  authorization_not_available: '授权服务不可用'
   method_not_implemented: '%method% 未实现，将在 2.0 中移除。'
   method_not_implemented_use: '%method% 未实现，将在 2.0 中移除。请改用 %alternative%。'
 

@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Onaylama koleksiyonu boş olamaz'
   invalid_tuple_key: 'Onaylama geçersiz tuple anahtarı içeriyor: kullanıcı, ilişki ve nesne gerekli'
+  result_missing: 'Sunucu bu onaylama için sonuç döndürmedi'
 
 auth:
   invalid_response_format: 'Geçersiz yanıt formatı'
@@ -81,6 +82,7 @@ service:
   tuple_filter_not_available: 'Tuple filtre hizmeti kullanılamıyor'
   store_repository_not_available: 'Mağaza deposu kullanılamıyor'
   tuple_repository_not_available: 'Tuple deposu kullanılamıyor'
+  authorization_not_available: 'Yetkilendirme hizmeti kullanılamıyor'
   method_not_implemented: '%method% uygulanmamıştır ve 2.0 sürümünde kaldırılacaktır.'
   method_not_implemented_use: '%method% uygulanmamıştır ve 2.0 sürümünde kaldırılacaktır. Bunun yerine %alternative% kullanın.'
 

@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: '어설션 컬렉션은 비어있을 수 없습니다'
   invalid_tuple_key: '어설션에 잘못된 튜플 키가 포함되어 있습니다: 사용자, 관계, 객체가 필요합니다'
+  result_missing: '서버가 이 어설션에 대한 결과를 반환하지 않았습니다'
 
 auth:
   invalid_response_format: '잘못된 응답 형식'
@@ -81,6 +82,7 @@ service:
   tuple_filter_not_available: '튜플 필터 서비스를 사용할 수 없습니다'
   store_repository_not_available: '스토어 저장소를 사용할 수 없습니다'
   tuple_repository_not_available: '튜플 저장소를 사용할 수 없습니다'
+  authorization_not_available: '인가 서비스를 사용할 수 없습니다'
   method_not_implemented: '%method%은(는) 구현되지 않았으며 2.0에서 제거됩니다.'
   method_not_implemented_use: '%method%은(는) 구현되지 않았으며 2.0에서 제거됩니다. 대신 %alternative%을(를) 사용하세요.'
 

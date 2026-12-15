@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Coleção de assertions não pode estar vazia'
   invalid_tuple_key: 'Assertion contém chave de tupla inválida: usuário, relação e objeto são obrigatórios'
+  result_missing: 'O servidor não retornou nenhum resultado para esta assertion'
 
 auth:
   invalid_response_format: 'Formato de resposta inválido'
@@ -81,6 +82,7 @@ service:
   tuple_filter_not_available: 'Serviço de filtro de tupla não disponível'
   store_repository_not_available: 'Repositório de store não disponível'
   tuple_repository_not_available: 'Repositório de tupla não disponível'
+  authorization_not_available: 'Serviço de autorização não disponível'
   method_not_implemented: '%method% não está implementado e será removido na versão 2.0.'
   method_not_implemented_use: '%method% não está implementado e será removido na versão 2.0. Use %alternative% em vez disso.'
 

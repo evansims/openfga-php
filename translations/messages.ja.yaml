@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'アサーションコレクションを空にすることはできません'
   invalid_tuple_key: 'アサーションに無効なタプルキーが含まれています: ユーザー、関係、オブジェクトが必須です'
+  result_missing: 'サーバーはこのアサーションの結果を返しませんでした'
 
 auth:
   invalid_response_format: '無効なレスポンス形式です'
@@ -81,6 +82,7 @@ service:
   tuple_filter_not_available: 'タプルフィルターサービスが利用できません'
   store_repository_not_available: 'ストアリポジトリが利用できません'
   tuple_repository_not_available: 'タプルリポジトリが利用できません'
+  authorization_not_available: '認可サービスが利用できません'
   method_not_implemented: '%method% は実装されておらず、2.0 で削除されます。'
   method_not_implemented_use: '%method% は実装されておらず、2.0 で削除されます。代わりに %alternative% を使用してください。'
 

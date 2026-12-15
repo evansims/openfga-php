@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Assertions collection cannot be empty'
   invalid_tuple_key: 'Assertion contains invalid tuple key: user, relation, and object are required'
+  result_missing: 'The server returned no result for this assertion'
 
 auth:
   invalid_response_format: 'Invalid response format'
@@ -81,6 +82,7 @@ service:
   tuple_filter_not_available: 'Tuple filter service not available'
   store_repository_not_available: 'Store repository not available'
   tuple_repository_not_available: 'Tuple repository not available'
+  authorization_not_available: 'Authorization service not available'
   method_not_implemented: '%method% is not implemented and will be removed in 2.0.'
   method_not_implemented_use: '%method% is not implemented and will be removed in 2.0. Use %alternative% instead.'
 

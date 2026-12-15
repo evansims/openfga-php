@@ -126,6 +126,13 @@ describe('Messages', function (): void {
     test('Messages enum has all required service message cases', function (): void {
         expect(Messages::SERVICE_METHOD_NOT_IMPLEMENTED->value)->toBe('service.method_not_implemented');
         expect(Messages::SERVICE_METHOD_NOT_IMPLEMENTED_USE->value)->toBe('service.method_not_implemented_use');
+        expect(Messages::SERVICE_AUTHORIZATION_NOT_AVAILABLE->value)->toBe('service.authorization_not_available');
+    });
+
+    test('Messages enum has all required assertion message cases', function (): void {
+        expect(Messages::ASSERTIONS_EMPTY_COLLECTION->value)->toBe('assertions.empty_collection');
+        expect(Messages::ASSERTIONS_INVALID_TUPLE_KEY->value)->toBe('assertions.invalid_tuple_key');
+        expect(Messages::ASSERTIONS_RESULT_MISSING->value)->toBe('assertions.result_missing');
     });
 
     test('Messages enum has all required tuple message cases', function (): void {

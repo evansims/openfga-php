@@ -7,12 +7,13 @@ namespace OpenFGA\Tests\Unit\Services;
 use DateTimeImmutable;
 use Exception;
 use OpenFGA\Exceptions\{ClientError, ClientException};
-use OpenFGA\Language;
-use OpenFGA\Models\{Assertion, AssertionTupleKey, Store};
-use OpenFGA\Models\Collections\Assertions;
+use OpenFGA\{Language, Messages};
+use OpenFGA\Models\{Assertion, AssertionTupleKey, BatchCheckSingleResult, Store, TupleKey};
+use OpenFGA\Models\Collections\{Assertions, BatchCheckItemsInterface, TupleKeys};
 use OpenFGA\Repositories\AssertionRepositoryInterface;
+use OpenFGA\Responses\BatchCheckResponse;
 use OpenFGA\Results\{Failure, Success};
-use OpenFGA\Services\{AssertionService, AssertionServiceInterface};
+use OpenFGA\Services\{AssertionService, AssertionServiceInterface, AuthorizationServiceInterface};
 
 beforeEach(function (): void {
     $this->mockAssertionRepository = test()->createMock(AssertionRepositoryInterface::class);
@@ -126,24 +127,340 @@ describe('AssertionService', function (): void {
     });
 
     describe('executeAssertions', function (): void {
-        it('fails as not implemented for an empty collection', function (): void {
-            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+        beforeEach(function (): void {
+            $this->authorizationService = test()->createMock(AuthorizationServiceInterface::class);
 
-            $error = $this->service->executeAssertions('model-123', new Assertions([]))->err();
+            $this->executor = new AssertionService(
+                assertionRepository: $this->mockAssertionRepository,
+                language: Language::English,
+                authorizationService: $this->authorizationService,
+                storeId: 'store-123',
+            );
 
-            expect($error)->toBeInstanceOf(ClientException::class);
-            expect($error->kind())->toBe(ClientError::NotImplemented);
-            expect($error->context()['message'])->toContain('AssertionService::executeAssertions');
+            $this->manyAssertions = static fn (int $count): Assertions => new Assertions(array_map(
+                static fn (int $index): Assertion => new Assertion(
+                    new AssertionTupleKey('user:user-' . $index, 'reader', 'document:budget'),
+                    true,
+                ),
+                range(0, $count - 1),
+            ));
+
+            $this->allowEverything = static function (
+                string $store,
+                string $model,
+                BatchCheckItemsInterface $checks,
+            ): Success {
+                $results = [];
+
+                foreach ($checks as $check) {
+                    $results[$check->getCorrelationId()] = new BatchCheckSingleResult(allowed: true);
+                }
+
+                return new Success(new BatchCheckResponse($results));
+            };
+
+            $this->correlationIdsOf = static function (BatchCheckItemsInterface $checks): array {
+                $ids = [];
+
+                foreach ($checks as $check) {
+                    $ids[] = $check->getCorrelationId();
+                }
+
+                return $ids;
+            };
         });
 
-        it('fails as not implemented for filled assertions', function (): void {
-            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+        it('fails for an empty collection without checking', function (): void {
+            $this->authorizationService->expects($this->never())->method('batchCheck');
 
-            $error = $this->service->executeAssertions('model-123', $this->assertions)->err();
+            $error = $this->executor->executeAssertions('model-123', new Assertions([]))->err();
 
             expect($error)->toBeInstanceOf(ClientException::class);
-            expect($error->kind())->toBe(ClientError::NotImplemented);
-            expect($error->context()['message'])->toContain('AssertionService::executeAssertions');
+            expect($error->kind())->toBe(ClientError::Validation);
+            expect($error->getMessage())->toBe(trans(Messages::ASSERTIONS_EMPTY_COLLECTION));
+        });
+
+        it('fails without an authorization service', function (): void {
+            $service = new AssertionService(
+                assertionRepository: $this->mockAssertionRepository,
+                storeId: 'store-123',
+            );
+
+            $error = $service->executeAssertions('model-123', $this->assertions)->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Configuration);
+            expect($error->getMessage())->toBe(trans(Messages::SERVICE_AUTHORIZATION_NOT_AVAILABLE));
+        });
+
+        it('fails without a store ID without checking', function (?string $storeId): void {
+            $this->authorizationService->expects($this->never())->method('batchCheck');
+
+            $service = new AssertionService(
+                assertionRepository: $this->mockAssertionRepository,
+                authorizationService: $this->authorizationService,
+                storeId: $storeId,
+            );
+
+            $error = $service->executeAssertions('model-123', $this->assertions)->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Validation);
+            expect($error->getMessage())->toBe(trans(Messages::REQUEST_STORE_ID_EMPTY));
+        })->with([
+            'null' => [null],
+            'empty string' => [''],
+        ]);
+
+        it('reports each assertion with what the server answered', function (): void {
+            $first = new Assertion(new AssertionTupleKey('user:anne', 'reader', 'document:budget'), true);
+            $second = new Assertion(new AssertionTupleKey('user:bob', 'reader', 'document:budget'), true);
+            $third = new Assertion(new AssertionTupleKey('user:carol', 'approver', 'document:budget'), true);
+
+            $this->authorizationService
+                ->method('batchCheck')
+                ->willReturn(new Success(new BatchCheckResponse([
+                    'assertion_0' => new BatchCheckSingleResult(allowed: true),
+                    'assertion_1' => new BatchCheckSingleResult(allowed: false),
+                    'assertion_2' => new BatchCheckSingleResult(
+                        error: (object) ['input_error' => 'validation_error', 'message' => 'relation not found'],
+                    ),
+                ])));
+
+            $result = $this->executor->executeAssertions('model-123', new Assertions([$first, $second, $third]));
+
+            expect($result)->toBeInstanceOf(Success::class);
+            expect($result->unwrap())->toBe([
+                'total' => 3,
+                'passed' => 1,
+                'failed' => 2,
+                'success_rate' => 33.33,
+                'results' => [
+                    'assertion_0' => [
+                        'assertion' => $first,
+                        'expected' => true,
+                        'actual' => true,
+                        'passed' => true,
+                        'error' => null,
+                    ],
+                    'assertion_1' => [
+                        'assertion' => $second,
+                        'expected' => true,
+                        'actual' => false,
+                        'passed' => false,
+                        'error' => null,
+                    ],
+                    'assertion_2' => [
+                        'assertion' => $third,
+                        'expected' => true,
+                        'actual' => null,
+                        'passed' => false,
+                        'error' => 'relation not found',
+                    ],
+                ],
+            ]);
+        });
+
+        it('passes an assertion that expects false and gets false', function (): void {
+            $assertion = new Assertion(new AssertionTupleKey('user:bob', 'reader', 'document:budget'), false);
+
+            $this->authorizationService
+                ->method('batchCheck')
+                ->willReturn(new Success(new BatchCheckResponse([
+                    'assertion_0' => new BatchCheckSingleResult(allowed: false),
+                ])));
+
+            $statistics = $this->executor->executeAssertions('model-123', new Assertions([$assertion]))->unwrap();
+
+            expect($statistics['passed'])->toBe(1);
+            expect($statistics['failed'])->toBe(0);
+            expect($statistics['success_rate'])->toBe(100.0);
+            expect($statistics['results']['assertion_0']['expected'])->toBeFalse();
+            expect($statistics['results']['assertion_0']['actual'])->toBeFalse();
+            expect($statistics['results']['assertion_0']['passed'])->toBeTrue();
+        });
+
+        it('sends the store, the model and one item per assertion', function (): void {
+            $assertions = ($this->manyAssertions)(3);
+            $sent = null;
+
+            $this->authorizationService
+                ->expects($this->once())
+                ->method('batchCheck')
+                ->with('store-123', 'model-123', $this->anything())
+                ->willReturnCallback(function (
+                    string $store,
+                    string $model,
+                    BatchCheckItemsInterface $checks,
+                ) use (&$sent): Success {
+                    $sent = $checks;
+
+                    return ($this->allowEverything)($store, $model, $checks);
+                });
+
+            $this->executor->executeAssertions('model-123', $assertions);
+
+            expect(($this->correlationIdsOf)($sent))->toBe(['assertion_0', 'assertion_1', 'assertion_2']);
+
+            foreach ($sent as $index => $check) {
+                $expected = $assertions->get($index)->getTupleKey();
+
+                expect($check->getTupleKey()->getUser())->toBe($expected->getUser());
+                expect($check->getTupleKey()->getRelation())->toBe($expected->getRelation());
+                expect($check->getTupleKey()->getObject())->toBe($expected->getObject());
+                expect($check->getContext())->toBeNull();
+                expect($check->getContextualTuples())->toBeNull();
+            }
+        });
+
+        it("sends an assertion's context and contextual tuples", function (): void {
+            $contextualTuples = new TupleKeys([new TupleKey('user:anne', 'editor', 'document:budget')]);
+            $assertion = new Assertion(
+                new AssertionTupleKey('user:anne', 'reader', 'document:budget'),
+                true,
+                $contextualTuples,
+                ['region' => 'eu'],
+            );
+            $sent = null;
+
+            $this->authorizationService
+                ->method('batchCheck')
+                ->willReturnCallback(function (
+                    string $store,
+                    string $model,
+                    BatchCheckItemsInterface $checks,
+                ) use (&$sent): Success {
+                    $sent = $checks;
+
+                    return ($this->allowEverything)($store, $model, $checks);
+                });
+
+            $this->executor->executeAssertions('model-123', new Assertions([$assertion]));
+
+            $check = $sent->first();
+
+            expect($check->getContext())->toBeObject();
+            expect($check->getContext()->region)->toBe('eu');
+            expect($check->getContextualTuples())->toBe($contextualTuples);
+        });
+
+        it('sends 50 assertions in one request', function (): void {
+            $this->authorizationService
+                ->expects($this->once())
+                ->method('batchCheck')
+                ->willReturnCallback(function (
+                    string $store,
+                    string $model,
+                    BatchCheckItemsInterface $checks,
+                ): Success {
+                    expect($checks->count())->toBe(50);
+
+                    return ($this->allowEverything)($store, $model, $checks);
+                });
+
+            $statistics = $this->executor->executeAssertions('model-123', ($this->manyAssertions)(50))->unwrap();
+
+            expect($statistics['total'])->toBe(50);
+            expect($statistics['passed'])->toBe(50);
+        });
+
+        it('sends 51 assertions as 50 and 1', function (): void {
+            $batches = [];
+
+            $this->authorizationService
+                ->expects($this->exactly(2))
+                ->method('batchCheck')
+                ->willReturnCallback(function (
+                    string $store,
+                    string $model,
+                    BatchCheckItemsInterface $checks,
+                ) use (&$batches): Success {
+                    $batches[] = ($this->correlationIdsOf)($checks);
+
+                    return ($this->allowEverything)($store, $model, $checks);
+                });
+
+            $statistics = $this->executor->executeAssertions('model-123', ($this->manyAssertions)(51))->unwrap();
+
+            expect($batches)->toHaveCount(2);
+            expect($batches[0])->toHaveCount(50);
+            expect($batches[0][0])->toBe('assertion_0');
+            expect($batches[0][49])->toBe('assertion_49');
+            expect($batches[1])->toBe(['assertion_50']);
+            expect($statistics['total'])->toBe(51);
+            expect($statistics['passed'])->toBe(51);
+            expect($statistics['results'])->toHaveCount(51);
+        });
+
+        it('returns a failed batch as it is and stops', function (): void {
+            $failure = new Failure(new Exception('Batch check failed'));
+            $calls = 0;
+
+            $this->authorizationService
+                ->expects($this->exactly(2))
+                ->method('batchCheck')
+                ->willReturnCallback(function (
+                    string $store,
+                    string $model,
+                    BatchCheckItemsInterface $checks,
+                ) use (&$calls, $failure): Failure | Success {
+                    ++$calls;
+
+                    return 1 === $calls ? ($this->allowEverything)($store, $model, $checks) : $failure;
+                });
+
+            $result = $this->executor->executeAssertions('model-123', ($this->manyAssertions)(51));
+
+            expect($result)->toBe($failure);
+        });
+
+        it('fails when the authorization service returns something else', function (): void {
+            $this->authorizationService
+                ->method('batchCheck')
+                ->willReturn(new Success('not a batch check response'));
+
+            $error = $this->executor->executeAssertions('model-123', $this->assertions)->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Serialization);
+            expect($error->getMessage())->toBe(trans(Messages::RESPONSE_UNEXPECTED_TYPE));
+        });
+
+        it('reports a missing result as an error on that assertion', function (): void {
+            $this->authorizationService
+                ->method('batchCheck')
+                ->willReturn(new Success(new BatchCheckResponse([
+                    'assertion_1' => new BatchCheckSingleResult,
+                ])));
+
+            $statistics = $this->executor->executeAssertions('model-123', ($this->manyAssertions)(2))->unwrap();
+
+            expect($statistics['passed'])->toBe(0);
+            expect($statistics['failed'])->toBe(2);
+            expect($statistics['success_rate'])->toBe(0.0);
+
+            foreach (['assertion_0', 'assertion_1'] as $correlationId) {
+                expect($statistics['results'][$correlationId]['actual'])->toBeNull();
+                expect($statistics['results'][$correlationId]['passed'])->toBeFalse();
+                expect($statistics['results'][$correlationId]['error'])
+                    ->toBe(trans(Messages::ASSERTIONS_RESULT_MISSING));
+            }
+        });
+
+        it('reports a server error without a message as JSON', function (): void {
+            $this->authorizationService
+                ->method('batchCheck')
+                ->willReturn(new Success(new BatchCheckResponse([
+                    'assertion_0' => new BatchCheckSingleResult(error: (object) ['input_error' => 'validation_error']),
+                    'assertion_1' => new BatchCheckSingleResult(error: (object) ['code' => 2000, 'message' => '']),
+                ])));
+
+            $statistics = $this->executor->executeAssertions('model-123', ($this->manyAssertions)(2))->unwrap();
+
+            expect($statistics['results']['assertion_0']['error'])->toBe('{"input_error":"validation_error"}');
+            expect($statistics['results']['assertion_1']['error'])->toBe('{"code":2000,"message":""}');
+            expect($statistics['results']['assertion_0']['passed'])->toBeFalse();
+            expect($statistics['results']['assertion_1']['passed'])->toBeFalse();
         });
     });
 

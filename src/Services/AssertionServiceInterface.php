@@ -34,27 +34,29 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  * ## Usage Example
  *
  * ```php
- * $assertionService = new AssertionService($assertionRepository);
+ * $assertionService = new AssertionService(
+ *     assertionRepository: $assertionRepository,
+ *     authorizationService: $authorizationService,
+ *     storeId: $storeId,
+ * );
  *
  * // Read existing assertions
- * $assertions = $assertionService->readAssertions(
- *     $store,
- *     $authorizationModel
- * )->unwrap();
+ * $assertions = $assertionService->readAssertions($modelId)->unwrap();
  *
  * // Write new assertions
  * $newAssertions = new Assertions([
  *     new Assertion(
- *         new TupleKey('user:anne', 'reader', 'document:budget'),
+ *         new AssertionTupleKey('user:anne', 'reader', 'document:budget'),
  *         true // expected result
  *     )
  * ]);
  *
- * $result = $assertionService->writeAssertions(
- *     $store,
- *     $authorizationModel,
- *     $newAssertions
- * )->unwrap();
+ * $assertionService->writeAssertions($modelId, $newAssertions)->unwrap();
+ *
+ * // Run them against the model
+ * $report = $assertionService->executeAssertions($modelId, $newAssertions)->unwrap();
+ *
+ * echo "{$report['passed']} of {$report['total']} assertions passed\n";
  * ```
  *
  * @see AssertionInterface Individual assertion representation
@@ -77,17 +79,33 @@ interface AssertionServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Execute assertions against the authorization model. Never implemented.
+     * Run assertions against an authorization model and report which ones hold.
      *
-     * This method runs no checks and sends nothing to the server. It always
-     * returns a Failure holding a ClientException with ClientError::NotImplemented.
-     * The SDK has no replacement.
+     * Use this to test a model before you rely on it: each assertion is checked against the store the
+     * service was built for, with the assertion's contextual tuples and context, and its answer is
+     * compared with what the assertion expects. The checks go out as batch checks of at most 50
+     * assertions per request, so a suite of 120 assertions costs three requests.
      *
-     * @param  string                            $authorizationModelId The authorization model to test
-     * @param  AssertionsInterface               $assertions           The assertions to execute
-     * @return FailureInterface|SuccessInterface Always a Failure with ClientError::NotImplemented
+     * The Success holds an array with `total`, `passed`, `failed`, `success_rate` (the percentage
+     * that passed, rounded to two decimals) and `results`. `results` is keyed `assertion_0`,
+     * `assertion_1` and so on, in the order the collection yields the assertions, and each entry holds
+     * `assertion`, `expected`, `actual` (the server's answer, or `null` when it gave none), `passed`
+     * and `error`. `error` is the server's message for that assertion, the server's error as JSON when
+     * it carries no message, or a note that the server returned no result; otherwise it is `null`. An
+     * assertion passes only when it has no error and `actual` equals `expected`.
      *
-     * @deprecated 1.7.0 Never implemented; removed in 2.0.
+     * Three failures send nothing: an empty collection and a service without a store ID are
+     * ClientError::Validation failures, and a service without an authorization service is a
+     * ClientError::Configuration failure. A request that fails ends the run, and its Failure is
+     * returned as the result of the whole call.
+     *
+     * @param  string                            $authorizationModelId The authorization model to test, for example
+     *                                                                 '01HVMMBCMGZNT3SED4Z17ECXCA'
+     * @param  AssertionsInterface               $assertions           The assertions to run
+     * @return FailureInterface|SuccessInterface Success with the counts and each assertion's result, or Failure
+     *                                           with error details
+     *
+     * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck
      */
     public function executeAssertions(
         string $authorizationModelId,

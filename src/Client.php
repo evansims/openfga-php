@@ -954,6 +954,8 @@ final class Client implements ClientInterface
                 storeId: self::getStoreId($store),
             ),
             language: $this->language,
+            authorizationService: $this->getAuthorizationService(),
+            storeId: self::getStoreId($store),
         );
     }
 
