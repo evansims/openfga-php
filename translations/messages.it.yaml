@@ -50,7 +50,9 @@ result:
 
 request:
   store_id_empty: 'L''ID dello store non può essere vuoto'
+  store_id_invalid: "L'ID dello store non può essere «.» o «..»"
   model_id_empty: 'L''ID del modello di autorizzazione non può essere vuoto'
+  model_id_invalid: "L'ID del modello di autorizzazione non può essere «.» o «..»"
   store_name_empty: 'Il nome dello store non può essere vuoto'
   transactional_limit_exceeded: 'writeTuples transazionale ha superato il limite: %count% operazioni (massimo 100). Usa la modalità non transazionale o dividi in più richieste.'
   continuation_token_empty: 'Il token di continuazione non può essere vuoto'

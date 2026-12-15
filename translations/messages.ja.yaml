@@ -50,7 +50,9 @@ result:
 
 request:
   store_id_empty: 'ストアIDを空にすることはできません'
+  store_id_invalid: 'ストアIDを"."または".."にすることはできません'
   model_id_empty: '認可モデルIDを空にすることはできません'
+  model_id_invalid: '認可モデルIDを"."または".."にすることはできません'
   store_name_empty: 'ストア名を空にすることはできません'
   transactional_limit_exceeded: 'トランザクショナルwriteTuplesが制限を超えました: %count%個の操作（最大100個）。非トランザクショナルモードを使用するか、複数のリクエストに分割してください。'
   continuation_token_empty: '継続トークンを空にすることはできません'

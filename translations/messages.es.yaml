@@ -47,7 +47,9 @@ result:
 
 request:
   store_id_empty: "El ID del almacén no puede estar vacío"
+  store_id_invalid: 'El ID del almacén no puede ser "." ni ".."'
   model_id_empty: "El ID del modelo de autorización no puede estar vacío"
+  model_id_invalid: 'El ID del modelo de autorización no puede ser "." ni ".."'
   store_name_empty: "El nombre del almacén no puede estar vacío"
   transactional_limit_exceeded: "WriteTuples transaccional excedió el límite: %count% operaciones (máx. 100). Use modo no transaccional o divida en múltiples solicitudes."
   continuation_token_empty: "El token de continuación no puede estar vacío"

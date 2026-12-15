@@ -146,7 +146,7 @@ final class HttpService implements HttpServiceInterface
         $result = preg_match('/\/authorization-models\/([^\/]+)/', $path, $matches);
 
         if (1 === $result && isset($matches[1])) {
-            return $matches[1];
+            return rawurldecode($matches[1]);
         }
 
         return null;
@@ -214,7 +214,7 @@ final class HttpService implements HttpServiceInterface
         $result = preg_match('/\/stores\/([^\/]+)/', $path, $matches);
 
         if (1 === $result && isset($matches[1])) {
-            return $matches[1];
+            return rawurldecode($matches[1]);
         }
 
         return null;

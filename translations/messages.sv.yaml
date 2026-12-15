@@ -50,7 +50,9 @@ result:
 
 request:
   store_id_empty: 'Butiks-ID kan inte vara tomt'
+  store_id_invalid: 'Butiks-ID kan inte vara "." eller ".."'
   model_id_empty: 'Auktorisationsmodell-ID kan inte vara tomt'
+  model_id_invalid: 'Auktorisationsmodell-ID kan inte vara "." eller ".."'
   store_name_empty: 'Butiksnamn kan inte vara tomt'
   transactional_limit_exceeded: 'Transaktionell writeTuples överskred gränsen: %count% operationer (max 100). Använd icke-transaktionellt läge eller dela upp i flera förfrågningar.'
   continuation_token_empty: 'Fortsättningstoken kan inte vara tomt'

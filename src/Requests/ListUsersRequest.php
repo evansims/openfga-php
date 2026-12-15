@@ -43,7 +43,8 @@ final readonly class ListUsersRequest implements ListUsersRequestInterface
      * @param ?TupleKeysInterface      $contextualTuples Contextual tuples (optional)
      * @param ?Consistency             $consistency      Consistency requirement (optional)
      *
-     * @throws ClientThrowable          If the store ID, model ID, object, relation is empty or user filters are empty
+     * @throws ClientThrowable          If the store ID, model ID, object, relation is empty or user filters are empty,
+     *                                  or the store ID is "." or ".."
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -60,6 +61,8 @@ final readonly class ListUsersRequest implements ListUsersRequestInterface
         if ('' === $this->store) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         }
+
+        PathSegment::assertStore($this->store);
 
         if ('' === $this->model) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
@@ -159,7 +162,7 @@ final readonly class ListUsersRequest implements ListUsersRequestInterface
 
         return new RequestContext(
             method: RequestMethod::POST,
-            url: '/stores/' . $this->store . '/list-users',
+            url: '/stores/' . PathSegment::encode($this->store) . '/list-users',
             body: $stream,
         );
     }

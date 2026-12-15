@@ -42,7 +42,8 @@ final readonly class ListObjectsRequest implements ListObjectsRequestInterface
      * @param ?TupleKeysInterface $contextualTuples Contextual tuples (optional)
      * @param ?Consistency        $consistency      Consistency requirement (optional)
      *
-     * @throws ClientThrowable          If the store ID, type, relation, user, or model ID (when provided) is empty
+     * @throws ClientThrowable          If the store ID, type, relation, user, or model ID (when provided) is empty,
+     *                                  or the store ID is "." or ".."
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -59,6 +60,8 @@ final readonly class ListObjectsRequest implements ListObjectsRequestInterface
         if ('' === $this->store) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         }
+
+        PathSegment::assertStore($this->store);
 
         if ('' === $this->type) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_TYPE_EMPTY)]);
@@ -146,7 +149,7 @@ final readonly class ListObjectsRequest implements ListObjectsRequestInterface
 
         return new RequestContext(
             method: RequestMethod::POST,
-            url: '/stores/' . $this->store . '/list-objects',
+            url: '/stores/' . PathSegment::encode($this->store) . '/list-objects',
             body: $stream,
         );
     }

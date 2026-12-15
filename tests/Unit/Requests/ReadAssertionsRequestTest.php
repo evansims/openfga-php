@@ -78,7 +78,7 @@ describe('ReadAssertionsRequest', function (): void {
         expect($request->getModel())->toBe('  model-with-spaces  ');
 
         $context = $request->getRequest($this->streamFactory);
-        expect($context->getUrl())->toBe('/stores/  store-with-spaces  /assertions/  model-with-spaces  ');
+        expect($context->getUrl())->toBe('/stores/%20%20store-with-spaces%20%20/assertions/%20%20model-with-spaces%20%20');
     });
 
     test('throws when store is empty', function (): void {

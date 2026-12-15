@@ -50,7 +50,9 @@ result:
 
 request:
   store_id_empty: "L'ID du magasin ne peut pas être vide"
+  store_id_invalid: "L'ID du magasin ne peut pas être « . » ou « .. »"
   model_id_empty: "L'ID du modèle d'autorisation ne peut pas être vide"
+  model_id_invalid: "L'ID du modèle d'autorisation ne peut pas être « . » ou « .. »"
   store_name_empty: "Le nom du magasin ne peut pas être vide"
   transactional_limit_exceeded: "Limite de writeTuples transactionnel dépassée : %count% opérations (max 100). Utilisez le mode non transactionnel ou divisez en plusieurs requêtes."
   continuation_token_empty: "Le jeton de continuation ne peut pas être vide"

@@ -44,7 +44,7 @@ final readonly class CheckRequest implements CheckRequestInterface
      * @param ?TupleKeysInterface $contextualTuples
      * @param ?Consistency        $consistency
      *
-     * @throws ClientThrowable          If the store ID or model ID is empty
+     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is empty
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -60,6 +60,8 @@ final readonly class CheckRequest implements CheckRequestInterface
         if ('' === $this->store) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         }
+
+        PathSegment::assertStore($this->store);
 
         if ('' === $this->model) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
@@ -123,7 +125,7 @@ final readonly class CheckRequest implements CheckRequestInterface
 
         return new RequestContext(
             method: RequestMethod::POST,
-            url: '/stores/' . $this->store . '/check',
+            url: '/stores/' . PathSegment::encode($this->store) . '/check',
             body: $stream,
         );
     }

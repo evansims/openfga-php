@@ -50,7 +50,9 @@ result:
 
 request:
   store_id_empty: "Store-ID darf nicht leer sein"
+  store_id_invalid: 'Store-ID darf nicht "." oder ".." sein'
   model_id_empty: "Autorisierungsmodell-ID darf nicht leer sein"
+  model_id_invalid: 'Autorisierungsmodell-ID darf nicht "." oder ".." sein'
   store_name_empty: "Store-Name darf nicht leer sein"
   transactional_limit_exceeded: "Transaktionale writeTuples-Grenze überschritten: %count% Operationen (max. 100). Verwenden Sie den nicht-transaktionalen Modus oder teilen Sie in mehrere Anfragen auf."
   continuation_token_empty: "Fortsetzungstoken darf nicht leer sein"

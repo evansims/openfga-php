@@ -50,7 +50,9 @@ result:
 
 request:
   store_id_empty: 'Store-ID kan niet leeg zijn'
+  store_id_invalid: 'Store-ID kan niet "." of ".." zijn'
   model_id_empty: 'Autorisatiemodel-ID kan niet leeg zijn'
+  model_id_invalid: 'Autorisatiemodel-ID kan niet "." of ".." zijn'
   store_name_empty: 'Storenaam kan niet leeg zijn'
   transactional_limit_exceeded: 'Transactionele writeTuples heeft limiet overschreden: %count% operaties (max 100). Gebruik niet-transactionele modus of verdeel over meerdere verzoeken.'
   continuation_token_empty: 'Vervolgtoken kan niet leeg zijn'

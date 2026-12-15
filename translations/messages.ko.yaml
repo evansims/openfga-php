@@ -50,7 +50,9 @@ result:
 
 request:
   store_id_empty: '스토어 ID는 비어있을 수 없습니다'
+  store_id_invalid: '스토어 ID는 "." 또는 ".."일 수 없습니다'
   model_id_empty: '인증 모델 ID는 비어있을 수 없습니다'
+  model_id_invalid: '인증 모델 ID는 "." 또는 ".."일 수 없습니다'
   store_name_empty: '스토어 이름은 비어있을 수 없습니다'
   transactional_limit_exceeded: '트랜잭션 writeTuples가 제한을 초과했습니다: %count%개 작업 (최대 100개). 비트랜잭션 모드를 사용하거나 여러 요청으로 분할하세요.'
   continuation_token_empty: '연속 토큰은 비어있을 수 없습니다'

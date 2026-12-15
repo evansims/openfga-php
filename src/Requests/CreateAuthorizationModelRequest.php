@@ -36,7 +36,7 @@ final readonly class CreateAuthorizationModelRequest implements CreateAuthorizat
      * @param SchemaVersion            $schemaVersion   Schema version
      * @param ?ConditionsInterface     $conditions      Conditions (optional)
      *
-     * @throws ClientThrowable          If the store ID is empty
+     * @throws ClientThrowable          If the store ID is empty, "." or ".."
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -49,6 +49,8 @@ final readonly class CreateAuthorizationModelRequest implements CreateAuthorizat
         if ('' === $this->store) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         }
+
+        PathSegment::assertStore($this->store);
     }
 
     /**
@@ -85,7 +87,7 @@ final readonly class CreateAuthorizationModelRequest implements CreateAuthorizat
 
         return new RequestContext(
             method: RequestMethod::POST,
-            url: '/stores/' . $this->store . '/authorization-models',
+            url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models',
             body: $stream,
         );
     }

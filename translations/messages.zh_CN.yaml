@@ -50,7 +50,9 @@ result:
 
 request:
   store_id_empty: '存储ID不能为空'
+  store_id_invalid: '存储ID不能为"."或".."'
   model_id_empty: '授权模型ID不能为空'
+  model_id_invalid: '授权模型ID不能为"."或".."'
   store_name_empty: '存储名称不能为空'
   transactional_limit_exceeded: '事务性writeTuples超出限制：%count%个操作（最大100个）。请使用非事务模式或拆分为多个请求。'
   continuation_token_empty: '继续令牌不能为空'

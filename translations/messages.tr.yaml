@@ -50,7 +50,9 @@ result:
 
 request:
   store_id_empty: 'Mağaza ID boş olamaz'
+  store_id_invalid: 'Mağaza ID "." veya ".." olamaz'
   model_id_empty: 'Yetkilendirme Modeli ID boş olamaz'
+  model_id_invalid: 'Yetkilendirme Modeli ID "." veya ".." olamaz'
   store_name_empty: 'Mağaza adı boş olamaz'
   transactional_limit_exceeded: 'İşlemsel writeTuples sınırı aştı: %count% işlem (maksimum 100). İşlemsel olmayan modu kullanın veya birden fazla isteğe bölün.'
   continuation_token_empty: 'Devam tokeni boş olamaz'

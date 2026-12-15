@@ -30,7 +30,7 @@ final readonly class DeleteStoreRequest implements DeleteStoreRequestInterface
      *
      * @param string $store The ID of the store to delete
      *
-     * @throws ClientThrowable          If the store ID is empty
+     * @throws ClientThrowable          If the store ID is empty, "." or ".."
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -40,6 +40,8 @@ final readonly class DeleteStoreRequest implements DeleteStoreRequestInterface
         if ('' === $this->store) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         }
+
+        PathSegment::assertStore($this->store);
     }
 
     /**
@@ -50,7 +52,7 @@ final readonly class DeleteStoreRequest implements DeleteStoreRequestInterface
     {
         return new RequestContext(
             method: RequestMethod::DELETE,
-            url: '/stores/' . $this->store,
+            url: '/stores/' . PathSegment::encode($this->store),
         );
     }
 
