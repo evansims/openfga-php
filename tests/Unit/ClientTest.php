@@ -15,7 +15,12 @@ use OpenFGA\Models\{BatchCheckItem, Store, TupleKey};
 use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, Conditions, TupleKeys, TypeDefinitions, UserTypeFilters};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
 use OpenFGA\Results\{Failure, ResultInterface};
+use OpenFGA\Tests\Support\Http\RecordingHttpClient;
+use ReflectionObject;
 use RuntimeException;
+
+use function count;
+use function is_array;
 
 describe('Client', function (): void {
     test('Client implements ClientInterface', function (): void {
@@ -971,5 +976,23 @@ type document
         $result = $client->batchCheck($store, $model, $checks);
 
         expect($result)->toBeInstanceOf(ResultInterface::class);
+    });
+    test('keeps no per-store state between calls', function (): void {
+        $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"tuples":[],"authorization_models":[],"assertions":[]}'));
+        $client = $http->client();
+
+        for ($i = 0; 60 > $i; ++$i) {
+            $client->readTuples(store: 'store-' . $i, tuple: new TupleKey('user:anne', 'reader', 'document:1'));
+            $client->listAuthorizationModels(store: 'store-' . $i);
+            $client->readAssertions(store: 'store-' . $i, model: 'model-1');
+        }
+
+        foreach ((new ReflectionObject($client))->getProperties() as $property) {
+            $value = $property->getValue($client);
+
+            expect(is_array($value) ? count($value) : 0)->toBeLessThan(60);
+        }
+
+        expect($http->requests)->toHaveCount(180);
     });
 });

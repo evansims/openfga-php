@@ -52,9 +52,9 @@ final class Client implements ClientInterface
     public const string VERSION = '1.6.1';
 
     /**
-     * @var array<string, object> Store-specific service instances cache
+     * The tuple service, created on first use and shared by every store.
      */
-    private array $storeSpecificServices = [];
+    private ?TupleService $tupleService = null;
 
     /**
      * Create a new OpenFGA client instance.
@@ -472,7 +472,7 @@ final class Client implements ClientInterface
         ?DateTimeImmutable $startTime = null,
     ): FailureInterface | SuccessInterface {
         return $this->withLanguageContext(function () use ($store, $continuationToken, $pageSize, $type, $startTime) {
-            $tupleService = $this->getTupleServiceForStore($store);
+            $tupleService = $this->getTupleService();
 
             return $tupleService->listChanges(
                 store: $store,
@@ -550,7 +550,7 @@ final class Client implements ClientInterface
         ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
         return $this->withLanguageContext(function () use ($store, $tuple, $continuationToken, $pageSize, $consistency) {
-            $tupleService = $this->getTupleServiceForStore($store);
+            $tupleService = $this->getTupleService();
 
             return $tupleService->read(
                 store: $store,
@@ -635,7 +635,7 @@ final class Client implements ClientInterface
         bool $stopOnFirstError = false,
     ): FailureInterface | SuccessInterface {
         return $this->withLanguageContext(function () use ($store, $model, $writes, $deletes, $transactional, $maxParallelRequests, $maxTuplesPerChunk, $maxRetries, $retryDelaySeconds, $stopOnFirstError) {
-            $tupleService = $this->getTupleServiceForStore($store);
+            $tupleService = $this->getTupleService();
 
             return $tupleService->writeBatch(
                 store: $store,
@@ -890,9 +890,9 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Get an assertion service for the specified store.
+     * Build an assertion service for the specified store.
      *
-     * @param StoreInterface|string $store The store to get the service for
+     * @param StoreInterface|string $store The store to build the service for
      *
      * @throws ClientThrowable
      * @throws LogicException      If the service is not available
@@ -900,36 +900,14 @@ final class Client implements ClientInterface
      */
     private function getAssertionServiceForStore(StoreInterface | string $store): AssertionService
     {
-        $storeId = self::getStoreId($store);
-        $serviceId = 'service.assertion.' . $storeId;
-
-        // Check if store-specific service exists
-        if (isset($this->storeSpecificServices[$serviceId])) {
-            $service = $this->storeSpecificServices[$serviceId];
-
-            if (! $service instanceof AssertionService) {
-                throw new LogicException('Assertion service not available');
-            }
-
-            return $service;
-        }
-
-        // Create and register store-specific service
-        $httpService = $this->getHttpService();
-        $validator = $this->getSchemaValidator();
-        $assertionRepository = new HttpAssertionRepository(
-            httpService: $httpService,
-            validator: $validator,
-            storeId: $storeId,
-        );
-        $service = new AssertionService(
-            assertionRepository: $assertionRepository,
+        return new AssertionService(
+            assertionRepository: new HttpAssertionRepository(
+                httpService: $this->getHttpService(),
+                validator: $this->getSchemaValidator(),
+                storeId: self::getStoreId($store),
+            ),
             language: $this->language,
         );
-
-        $this->setStoreSpecificService($serviceId, $service);
-
-        return $service;
     }
 
     /**
@@ -971,9 +949,9 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Get a model service for the specified store.
+     * Build a model service for the specified store.
      *
-     * @param StoreInterface|string $store The store to get the service for
+     * @param StoreInterface|string $store The store to build the service for
      *
      * @throws ClientThrowable     If repository creation fails
      * @throws LogicException      If the service is not available
@@ -981,36 +959,14 @@ final class Client implements ClientInterface
      */
     private function getModelServiceForStore(StoreInterface | string $store): ModelService
     {
-        $storeId = self::getStoreId($store);
-        $serviceId = 'service.model.' . $storeId;
-
-        // Check if store-specific service exists
-        if (isset($this->storeSpecificServices[$serviceId])) {
-            $service = $this->storeSpecificServices[$serviceId];
-
-            if (! $service instanceof ModelService) {
-                throw new LogicException('Model service not available');
-            }
-
-            return $service;
-        }
-
-        // Create and register store-specific service
-        $httpService = $this->getHttpService();
-        $validator = $this->getSchemaValidator();
-        $modelRepository = new HttpModelRepository(
-            httpService: $httpService,
-            validator: $validator,
-            storeId: $storeId,
-        );
-        $service = new ModelService(
-            modelRepository: $modelRepository,
+        return new ModelService(
+            modelRepository: new HttpModelRepository(
+                httpService: $this->getHttpService(),
+                validator: $this->getSchemaValidator(),
+                storeId: self::getStoreId($store),
+            ),
             language: $this->language,
         );
-
-        $this->setStoreSpecificService($serviceId, $service);
-
-        return $service;
     }
 
     /**
@@ -1107,49 +1063,16 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Get a tuple service for the specified store.
-     *
-     * @param StoreInterface|string $store The store to get the service for
+     * Get the tuple service instance, which every store shares.
      *
      * @throws LogicException If the service is not available
      */
-    private function getTupleServiceForStore(StoreInterface | string $store): TupleService
+    private function getTupleService(): TupleService
     {
-        $storeId = self::getStoreId($store);
-        $serviceId = 'service.tuple.' . $storeId;
-
-        // Check if store-specific service exists
-        if (isset($this->storeSpecificServices[$serviceId])) {
-            $service = $this->storeSpecificServices[$serviceId];
-
-            if (! $service instanceof TupleService) {
-                throw new LogicException('Tuple service not available');
-            }
-
-            return $service;
-        }
-
-        // Create and register store-specific service
-        $tupleRepository = $this->getTupleRepository();
-
-        $service = new TupleService(
-            tupleRepository: $tupleRepository,
+        return $this->tupleService ??= new TupleService(
+            tupleRepository: $this->getTupleRepository(),
             language: $this->language,
         );
-        $this->setStoreSpecificService($serviceId, $service);
-
-        return $service;
-    }
-
-    /**
-     * Set a store-specific service instance.
-     *
-     * @param string $serviceId
-     * @param object $service
-     */
-    private function setStoreSpecificService(string $serviceId, object $service): void
-    {
-        $this->storeSpecificServices[$serviceId] = $service;
     }
 
     /**
