@@ -129,8 +129,8 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
      * The server sends one JSON document per line: a result carrying an object
      * identifier, or an error frame when it stops part-way through the stream.
      * An error frame becomes an exception so a failed stream is never mistaken
-     * for the end of the results. The frame's message, or the line itself when it
-     * is not JSON, is cut to 8 KiB before it goes into the exception's context.
+     * for the end of the results. The frame's message and string code, or the line
+     * itself when it is not JSON, are cut to 8 KiB before they go into the exception's context.
      *
      * @param string                $line     The raw line from the stream, with or without surrounding whitespace
      * @param HttpRequestInterface  $request  The request that produced the stream, attached to any exception
@@ -178,7 +178,7 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
             }
 
             if (isset($error['code']) && (is_string($error['code']) || is_int($error['code']))) {
-                $code = $error['code'];
+                $code = is_string($error['code']) ? ErrorText::cut($error['code']) : $error['code'];
             }
 
             $context = ['message' => $message, 'code' => $code];

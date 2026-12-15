@@ -381,6 +381,33 @@ describe('StreamedListObjectsResponse', function (): void {
         });
     });
 
+    test('cuts a string error code of an error frame to 8 KiB and keeps an integer code', function (string $code, callable $check): void {
+        $request = test()->createMock(RequestInterface::class);
+        $validator = new SchemaValidator;
+
+        $frame = '{"error":{"code":' . $code . ',"message":"deadline exceeded"}}' . "\n";
+
+        $response = test()->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn(new SimpleStream($frame));
+
+        expect(function () use ($response, $request, $validator): void {
+            foreach (StreamedListObjectsResponse::fromResponse($response, $request, $validator) as $item) {
+                $item->getObject();
+            }
+        })->toThrow(function (NetworkException $exception) use ($check): void {
+            $check($exception->context()['code']);
+        });
+    })->with([
+        'a 20,000-byte string' => ['"' . str_repeat('x', 20_000) . '"', function (mixed $code): void {
+            expect($code)->toBeString();
+            expect(strlen($code))->toBeLessThanOrEqual(8_192);
+        }],
+        'an integer' => ['4', function (mixed $code): void {
+            expect($code)->toBe(4);
+        }],
+    ]);
+
     test('cuts an undecodable line to 8 KiB in the exception context', function (): void {
         $request = test()->createMock(RequestInterface::class);
         $validator = new SchemaValidator;
