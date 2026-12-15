@@ -384,28 +384,33 @@ interface ClientInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Retrieves the last HTTP request the client sent.
+     * Retrieves the HTTP request the most recent call on the client sent.
      *
-     * A call that fails before its request is sent, such as one with rejected arguments or
-     * one whose authentication fails, leaves it as it was. The returned request shows
-     * `[redacted]` in place of credential headers, so it is for inspection and not for
-     * sending again. A token request to an identity provider is never recorded here.
+     * After a call that sent several requests, such as a non-transactional writeTuples() in
+     * chunks, this is the last of them. After a call that sent nothing, such as one with
+     * rejected arguments, one whose authentication failed, or dsl(), this is null; it never
+     * describes an earlier call. The returned request shows `[redacted]` in place of
+     * credential headers, so it is for inspection and not for sending again. A token request
+     * to an identity provider is never recorded here.
      *
-     * @return ?HttpRequestInterface The last request sent, or null if no request has been sent
+     * @return ?HttpRequestInterface The last request the most recent call sent, or null if it sent none
      */
     public function getLastRequest(): ?HttpRequestInterface;
 
     /**
-     * Retrieves the HTTP response to the last request the client sent.
+     * Retrieves the HTTP response to the last request the most recent call on the client sent.
      *
-     * This is the response to the request that getLastRequest() returns. A response with an
-     * error status, or with a body over the size limit, is still recorded. When that request
-     * got no response, for example because the connection failed, this is null. A call that
-     * fails before its request is sent, such as one with rejected arguments or one whose
-     * authentication fails, leaves getLastRequest() and getLastResponse() as they were.
-     * A token request to an identity provider, and its response, are never recorded here.
+     * This is the response to the request that getLastRequest() returns, so after a call that
+     * sent several requests it answers the last of them. A response with an error status, or
+     * with a body over the size limit, is still recorded. When that request got no response,
+     * for example because the connection failed, this is null. After a call that sent
+     * nothing, such as one with rejected arguments, one whose authentication failed, or
+     * dsl(), both getLastRequest() and getLastResponse() are null; they never describe an
+     * earlier call. A token request to an identity provider, and its response, are never
+     * recorded here.
      *
-     * @return ?HttpResponseInterface The response to the last request sent, or null if it got none
+     * @return ?HttpResponseInterface The response to the last request the most recent call sent, or null if
+     *                                there is none
      */
     public function getLastResponse(): ?HttpResponseInterface;
 

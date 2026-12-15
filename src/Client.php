@@ -52,6 +52,11 @@ final class Client implements ClientInterface
     public const string VERSION = '1.6.1';
 
     /**
+     * The request the HTTP service held as its last when the most recent call began, or null.
+     */
+    private ?HttpRequestInterface $requestBeforeCall = null;
+
+    /**
      * The tuple service, created on first use and shared by every store.
      */
     private ?TupleService $tupleService = null;
@@ -431,9 +436,9 @@ final class Client implements ClientInterface
     #[Override]
     public function getLastRequest(): ?HttpRequestInterface
     {
-        $httpService = $this->getHttpService();
+        $request = $this->getHttpService()->getLastRequest();
 
-        return $httpService->getLastRequest();
+        return $request === $this->requestBeforeCall ? null : $request;
     }
 
     /**
@@ -444,9 +449,11 @@ final class Client implements ClientInterface
     #[Override]
     public function getLastResponse(): ?HttpResponseInterface
     {
-        $httpService = $this->getHttpService();
+        if (null === $this->getLastRequest()) {
+            return null;
+        }
 
-        return $httpService->getLastResponse();
+        return $this->getHttpService()->getLastResponse();
     }
 
     /**
@@ -1252,12 +1259,14 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Execute a callback with the client's language set as the default locale.
+     * Run one API call with the client's language set as the default locale.
      *
-     * This method temporarily sets the Translator's default locale to the client's
-     * configured language, executes the callback, and then restores the original
-     * default locale. This ensures that any translations performed during the
-     * callback will use the client's language preference.
+     * Every API method of the client runs through here, so this is where a call begins. It
+     * records the request the HTTP service holds as its last, without building the service,
+     * so getLastRequest() and getLastResponse() report null until the call sends a request.
+     * It then sets the Translator's default locale to the client's configured language, runs
+     * the callback, and restores the original default locale, so any translation made during
+     * the call uses the client's language.
      *
      * @template T
      *
@@ -1269,6 +1278,7 @@ final class Client implements ClientInterface
      */
     private function withLanguageContext(callable $callback)
     {
+        $this->requestBeforeCall = $this->httpService?->getLastRequest();
         $originalLocale = Translator::getDefaultLocale();
 
         try {
