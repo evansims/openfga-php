@@ -574,7 +574,12 @@ final class Client implements ClientInterface
         AuthorizationModelInterface | string $model,
     ): FailureInterface | SuccessInterface {
         return $this->withLanguageContext(function () use ($store, $model) {
-            $assertionService = $this->getAssertionServiceForStore($store);
+            try {
+                $assertionService = $this->getAssertionServiceForStore($store);
+            } catch (ClientThrowable $clientThrowable) {
+                return new Failure($clientThrowable);
+            }
+
             $modelId = self::getModelId($model);
 
             return $assertionService->readAssertions(
@@ -653,7 +658,12 @@ final class Client implements ClientInterface
         AssertionsInterface $assertions,
     ): FailureInterface | SuccessInterface {
         return $this->withLanguageContext(function () use ($store, $model, $assertions) {
-            $assertionService = $this->getAssertionServiceForStore($store);
+            try {
+                $assertionService = $this->getAssertionServiceForStore($store);
+            } catch (ClientThrowable $clientThrowable) {
+                return new Failure($clientThrowable);
+            }
+
             $modelId = self::getModelId($model);
 
             return $assertionService->writeAssertions(
