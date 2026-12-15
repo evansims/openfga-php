@@ -88,17 +88,7 @@ function batchExecutor(?Closure $results = null): ConcurrentExecutorInterface
 }
 
 beforeEach(function (): void {
-    $this->processor = new BatchRequestProcessor(
-        new RequestManagerFactory(
-            url: 'https://test.example.com',
-            authorizationHeader: null,
-            httpClient: null,
-            httpStreamFactory: null,
-            httpRequestFactory: null,
-            httpResponseFactory: null,
-            telemetry: null,
-        ),
-    );
+    $this->processor = batchProcessor(batchAnswers(batchOk()));
 
     $this->tupleKeys = new TupleKeys([
         new TupleKey('user:alice', 'reader', 'document:doc1'),
@@ -460,6 +450,71 @@ test('a transport error is a Failure after one request', function (bool $transac
     expect($result->err()->kind())->toBe(NetworkError::Request);
     expect($http->requests)->toHaveCount(1);
 })->with(['transactional' => [true], 'non-transactional' => [false]]);
+
+test('a transport error after a success leaves no response behind', function (): void {
+    $http = new RecordingHttpClient(fn (RequestInterface $request, int $n): ResponseInterface => match ($n) {
+        1 => batchOk(),
+        default => throw new TransportException($request, 'connection reset'),
+    });
+    $processor = batchProcessor($http, 'Bearer SECRET-VALUE');
+    $write = new WriteTuplesRequest(
+        store: 'test-store',
+        model: 'test-model',
+        writes: new TupleKeys([new TupleKey('user:anne', 'reader', 'document:one')]),
+        transactional: false,
+    );
+
+    expect($processor->process($write))->toBeInstanceOf(SuccessInterface::class);
+    expect($processor->getLastResponse())->toBeInstanceOf(ResponseInterface::class);
+
+    expect($processor->process($write))->toBeInstanceOf(FailureInterface::class);
+    expect($http->requests)->toHaveCount(2);
+    expect($processor->getLastResponse())->toBeNull();
+    expect($processor->getLastRequest())->not->toBe($http->requests[1]);
+    expect($processor->getLastRequest()->getUri()->getPath())->toBe('/stores/test-store/write');
+    expect($processor->getLastRequest()->getHeaderLine('Authorization'))->toBe('[redacted]');
+    expect($http->requests[1]->getHeaderLine('Authorization'))->toBe('Bearer SECRET-VALUE');
+});
+
+test('a chunk that succeeds on its retry is a Success', function (): void {
+    $http = batchAnswers(batchRejected(503), batchOk());
+
+    $result = batchProcessor($http)->process(new WriteTuplesRequest(
+        store: 'test-store',
+        model: 'test-model',
+        writes: new TupleKeys([new TupleKey('user:anne', 'reader', 'document:one')]),
+        transactional: false,
+        maxRetries: 1,
+        retryDelaySeconds: 0.0,
+    ));
+
+    expect($result)->toBeInstanceOf(SuccessInterface::class);
+    expect($http->requests)->toHaveCount(2);
+
+    $response = $result->unwrap();
+    expect($response->getSuccessfulChunks())->toBe(1);
+    expect($response->getFailedChunks())->toBe(0);
+    expect($response->getErrors())->toBe([]);
+});
+
+test('a chunk the server applied but answered 5xx is counted failed with the later error', function (): void {
+    $http = batchAnswers(batchRejected(503), batchRejected(400));
+
+    $result = batchProcessor($http)->process(new WriteTuplesRequest(
+        store: 'test-store',
+        model: 'test-model',
+        writes: new TupleKeys([new TupleKey('user:anne', 'reader', 'document:one')]),
+        transactional: false,
+        maxRetries: 1,
+        retryDelaySeconds: 0.0,
+    ));
+
+    expect($http->requests)->toHaveCount(2);
+    expect($result)->toBeInstanceOf(FailureInterface::class);
+    expect($result->err())->toBeInstanceOf(NetworkException::class);
+    expect($result->err()->kind())->toBe(NetworkError::Invalid);
+    expect($result->err()->response()->getStatusCode())->toBe(400);
+});
 
 test('a chunk is retried only after 409, 429 or 5xx', function (int $status, int $posts): void {
     $http = batchAnswers(batchRejected($status));

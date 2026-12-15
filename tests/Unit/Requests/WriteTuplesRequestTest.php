@@ -313,7 +313,7 @@ describe('WriteTuplesRequest', function (): void {
         $request = new WriteTuplesRequest(store: 'store-id', model: 'model-id', retryDelaySeconds: $requested);
 
         expect($request->getRetryDelaySeconds())->toBe($expected);
-    })->with([[120.0, 30.0], [-1.0, 0.0], [2.5, 2.5]]);
+    })->with([[120.0, 30.0], [-1.0, 0.0], [2.5, 2.5], [NAN, 0.0]]);
 
     test('chunks keep the limited retry settings', function (): void {
         $request = new WriteTuplesRequest(
