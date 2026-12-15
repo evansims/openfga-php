@@ -89,6 +89,7 @@ model:
   leaf_missing_content: 'Leaf deve conter pelo menos um de users, computed ou tupleToUserset'
   not_found: 'Modelo de autorização %model_id% não foi encontrado'
   no_models_in_store: 'Nenhum modelo de autorização encontrado no store %store_id%'
+  store_mismatch: 'Este serviço trabalha com o store %expected%, não com %actual%'
   validation_failed: 'Validação do modelo falhou: %message%'
   type_definitions_empty: 'Definições de tipo não podem estar vazias'
   clone_source_not_found: 'Modelo fonte não encontrado para clonagem'

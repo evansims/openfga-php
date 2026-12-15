@@ -89,6 +89,7 @@ model:
   leaf_missing_content: "Blatt muss mindestens eines von users, computed oder tupleToUserset enthalten"
   not_found: "Autorisierungsmodell %model_id% wurde nicht gefunden"
   no_models_in_store: "Keine Autorisierungsmodelle in Store %store_id% gefunden"
+  store_mismatch: "Dieser Service arbeitet mit Store %expected%, nicht mit %actual%"
   validation_failed: "Modellvalidierung fehlgeschlagen: %message%"
   type_definitions_empty: "Typdefinitionen dürfen nicht leer sein"
   clone_source_not_found: "Quellmodell zum Klonen nicht gefunden"

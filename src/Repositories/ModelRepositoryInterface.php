@@ -65,7 +65,8 @@ interface ModelRepositoryInterface
      *
      * @param  int|null                          $pageSize          Maximum number of models to return (1-100)
      * @param  string|null                       $continuationToken Token from previous response for pagination
-     * @return FailureInterface|SuccessInterface Success with AuthorizationModelsInterface collection, or Failure with error details
+     * @return FailureInterface|SuccessInterface Success with a ListAuthorizationModelsResponseInterface, or Failure
+     *                                           with error details
      *
      * @see https://openfga.dev/docs/api#/Authorization%20Models/ListAuthorizationModels Listing models with pagination
      */

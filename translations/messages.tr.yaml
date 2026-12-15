@@ -89,6 +89,7 @@ model:
   leaf_missing_content: 'Leaf en az bir users, computed veya tupleToUserset içermelidir'
   not_found: 'Yetkilendirme modeli %model_id% bulunamadı'
   no_models_in_store: '%store_id% mağazasında yetkilendirme modeli bulunamadı'
+  store_mismatch: 'Bu hizmet %expected% mağazasıyla çalışır, %actual% ile değil'
   validation_failed: 'Model doğrulaması başarısız: %message%'
   type_definitions_empty: 'Tür tanımları boş olamaz'
   clone_source_not_found: 'Klonlama için kaynak model bulunamadı'

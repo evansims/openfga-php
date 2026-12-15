@@ -6,14 +6,39 @@ namespace OpenFGA\Tests\Unit\Services;
 
 use DateTimeImmutable;
 use Exception;
-use OpenFGA\Language;
-use OpenFGA\Models\AuthorizationModelInterface;
-use OpenFGA\Models\Collections\{AuthorizationModelsInterface, ConditionsInterface, TypeDefinitions, TypeDefinitionsInterface};
+use Nyholm\Psr7\Factory\Psr17Factory;
+use OpenFGA\Exceptions\{ClientError, ClientException, NetworkException};
+use OpenFGA\{Language, Messages};
+use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, Store, StoreInterface, TypeDefinition};
+use OpenFGA\Models\Collections\{AuthorizationModels, ConditionsInterface, TypeDefinitions, TypeDefinitionsInterface};
 use OpenFGA\Models\Enums\SchemaVersion;
-use OpenFGA\Models\{Store, TypeDefinition};
-use OpenFGA\Repositories\ModelRepositoryInterface;
+use OpenFGA\Network\RequestManager;
+use OpenFGA\Repositories\{HttpModelRepository, ModelRepositoryInterface};
+use OpenFGA\Responses\ListAuthorizationModelsResponse;
 use OpenFGA\Results\{Failure, Success};
-use OpenFGA\Services\{ModelService, ModelServiceInterface};
+use OpenFGA\Schemas\SchemaValidator;
+use OpenFGA\Services\{HttpService, ModelService, ModelServiceInterface};
+use OpenFGA\Tests\Support\Http\RecordingHttpClient;
+use OpenFGA\Translation\Translator;
+
+function modelServiceOverHttp(RecordingHttpClient $http): ModelService
+{
+    $factory = new Psr17Factory;
+
+    $manager = new RequestManager(
+        url: 'https://fga.example.test',
+        maxRetries: 0,
+        httpClient: $http,
+        httpResponseFactory: $factory,
+        httpStreamFactory: $factory,
+        httpRequestFactory: $factory,
+    );
+
+    return new ModelService(
+        new HttpModelRepository(new HttpService($manager), new SchemaValidator, 'store-1'),
+        Language::English,
+    );
+}
 
 beforeEach(function (): void {
     $this->mockModelRepository = test()->createMock(ModelRepositoryInterface::class);
@@ -243,37 +268,34 @@ describe('ModelService', function (): void {
 
     describe('getLatestModel', function (): void {
         it('returns latest model when models exist', function (): void {
-            $mockModels = test()->createMock(AuthorizationModelsInterface::class);
-            $mockModel = test()->createMock(AuthorizationModelInterface::class);
-
-            $mockModels->method('count')->willReturn(1);
-            $mockModels->method('first')->willReturn($mockModel);
+            $newest = new AuthorizationModel('01J7P9R5X5AAAAAAAAAAAAAAAA', SchemaVersion::V1_1, $this->typeDefinitions);
+            $older = new AuthorizationModel('01J7P9R5X5BBBBBBBBBBBBBBBB', SchemaVersion::V1_1, $this->typeDefinitions);
 
             $this->mockModelRepository
                 ->expects(test()->once())
                 ->method('list')
                 ->with(1)
-                ->willReturn(new Success($mockModels));
+                ->willReturn(new Success(new ListAuthorizationModelsResponse(
+                    new AuthorizationModels([$newest, $older]),
+                )));
 
             $result = $this->service->getLatestModel($this->store);
 
             expect($result)->toBeInstanceOf(Success::class);
-            expect($result->unwrap())->toBe($mockModel);
+            expect($result->unwrap())->toBe($newest);
         });
 
         it('returns failure when no models exist', function (): void {
-            $mockModels = test()->createMock(AuthorizationModelsInterface::class);
-            $mockModels->method('count')->willReturn(0);
-
             $this->mockModelRepository
                 ->expects(test()->once())
                 ->method('list')
                 ->with(1)
-                ->willReturn(new Success($mockModels));
+                ->willReturn(new Success(new ListAuthorizationModelsResponse(new AuthorizationModels([]))));
 
             $result = $this->service->getLatestModel($this->store);
 
             expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->kind())->toBe(ClientError::Validation);
         });
 
         it('forwards failure from repository', function (): void {
@@ -291,19 +313,116 @@ describe('ModelService', function (): void {
         });
 
         it('handles string store ID', function (): void {
-            $storeId = 'store-456';
-            $mockModels = test()->createMock(AuthorizationModelsInterface::class);
-            $mockModels->method('count')->willReturn(0);
+            $this->mockModelRepository
+                ->expects(test()->once())
+                ->method('list')
+                ->with(1)
+                ->willReturn(new Success(new ListAuthorizationModelsResponse(new AuthorizationModels([]))));
+
+            $result = $this->service->getLatestModel('store-456');
+
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->context()['message'])->toContain('store-456');
+        });
+
+        it('returns the newest model through the real repository', function (): void {
+            $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, json_encode([
+                'authorization_models' => [
+                    ['id' => '01J7P9R5X5AAAAAAAAAAAAAAAA', 'schema_version' => '1.1', 'type_definitions' => [
+                        ['type' => 'user'],
+                    ]],
+                    ['id' => '01J7P9R5X5BBBBBBBBBBBBBBBB', 'schema_version' => '1.1', 'type_definitions' => [
+                        ['type' => 'user'],
+                    ]],
+                ],
+                'continuation_token' => '',
+            ])));
+
+            $result = modelServiceOverHttp($http)->getLatestModel('store-1');
+
+            expect($result)->toBeInstanceOf(Success::class);
+            expect($result->unwrap())->toBeInstanceOf(AuthorizationModelInterface::class);
+            expect($result->unwrap()->getId())->toBe('01J7P9R5X5AAAAAAAAAAAAAAAA');
+            expect($http->requests)->toHaveCount(1);
+            expect($http->requests[0]->getMethod())->toBe('GET');
+            expect($http->requests[0]->getUri()->getPath())->toBe('/stores/store-1/authorization-models');
+            expect($http->requests[0]->getUri()->getQuery())->toContain('page_size=1');
+        });
+
+        it('a store with no models is a Failure', function (): void {
+            $http = new RecordingHttpClient(
+                fn () => RecordingHttpClient::json(200, '{"authorization_models":[]}'),
+            );
+
+            $result = modelServiceOverHttp($http)->getLatestModel('store-1');
+
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err())->toBeInstanceOf(ClientException::class);
+            expect($result->err()->kind())->toBe(ClientError::Validation);
+            expect($result->err()->context()['message'])->toBe('No authorization models found in store store-1');
+        });
+
+        it("another store's ID is a Failure and sends nothing", function (StoreInterface | string $store): void {
+            $http = new RecordingHttpClient(
+                fn () => RecordingHttpClient::json(200, '{"authorization_models":[]}'),
+            );
+
+            $result = modelServiceOverHttp($http)->getLatestModel($store);
+
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err())->toBeInstanceOf(ClientException::class);
+            expect($result->err()->kind())->toBe(ClientError::Validation);
+            expect($result->err()->context()['message'])
+                ->toBe('This service works with store store-1, not store-2');
+            expect($http->requests)->toHaveCount(0);
+        })->with([
+            'a store ID' => ['store-2'],
+            'a store' => fn () => new Store('store-2', 'Other Store', new DateTimeImmutable, new DateTimeImmutable),
+        ]);
+
+        it('a repository that cannot tell its store is asked anyway', function (): void {
+            $model = new AuthorizationModel('01J7P9R5X5AAAAAAAAAAAAAAAA', SchemaVersion::V1_1, $this->typeDefinitions);
 
             $this->mockModelRepository
                 ->expects(test()->once())
                 ->method('list')
                 ->with(1)
-                ->willReturn(new Success($mockModels));
+                ->willReturn(new Success(new ListAuthorizationModelsResponse(new AuthorizationModels([$model]))));
 
-            $result = $this->service->getLatestModel($storeId);
+            $result = $this->service->getLatestModel('anything');
+
+            expect($result)->toBeInstanceOf(Success::class);
+            expect($result->unwrap())->toBe($model);
+        });
+
+        it('a repository failure is passed on', function (): void {
+            $http = new RecordingHttpClient(
+                fn () => RecordingHttpClient::json(500, '{"code":"internal_error","message":"boom"}'),
+            );
+
+            $result = modelServiceOverHttp($http)->getLatestModel('store-1');
 
             expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err())->toBeInstanceOf(NetworkException::class);
+            expect($http->requests)->toHaveCount(1);
+        });
+
+        it('a response of an unexpected type is a Failure', function (): void {
+            $this->mockModelRepository
+                ->expects(test()->once())
+                ->method('list')
+                ->with(1)
+                ->willReturn(new Success(new AuthorizationModels([
+                    new AuthorizationModel('01J7P9R5X5AAAAAAAAAAAAAAAA', SchemaVersion::V1_1, $this->typeDefinitions),
+                ])));
+
+            $result = $this->service->getLatestModel($this->store);
+
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err())->toBeInstanceOf(ClientException::class);
+            expect($result->err()->kind())->toBe(ClientError::Serialization);
+            expect($result->err()->context()['message'])
+                ->toBe(Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE));
         });
     });
 

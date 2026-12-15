@@ -66,6 +66,16 @@ describe('HttpModelRepository', function (): void {
                 '',
             ))->toThrow(ClientError::Validation->exception()::class);
         });
+
+        it('reports the store it serves', function (): void {
+            $repository = new HttpModelRepository(
+                $this->httpService,
+                $this->validator,
+                $this->storeId,
+            );
+
+            expect($repository->getStoreId())->toBe('test-store-id');
+        });
     });
 
     describe('create()', function (): void {

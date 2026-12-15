@@ -89,6 +89,7 @@ model:
   leaf_missing_content: 'LeafにはusersまたはcomputedまたはtupleToUsersetのうち少なくとも1つが含まれている必要があります'
   not_found: '認可モデル%model_id%が見つかりませんでした'
   no_models_in_store: 'ストア%store_id%に認可モデルが見つかりません'
+  store_mismatch: 'このサービスはストア%expected%を扱います。%actual%ではありません'
   validation_failed: 'モデルの検証に失敗しました: %message%'
   type_definitions_empty: 'タイプ定義を空にすることはできません'
   clone_source_not_found: 'クローン用のソースモデルが見つかりません'

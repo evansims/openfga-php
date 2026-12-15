@@ -89,6 +89,7 @@ model:
   leaf_missing_content: 'Leaf는 users, computed 또는 tupleToUserset 중 적어도 하나를 포함해야 합니다'
   not_found: '인증 모델 %model_id%를 찾을 수 없습니다'
   no_models_in_store: '스토어 %store_id%에서 인증 모델을 찾을 수 없습니다'
+  store_mismatch: '이 서비스는 스토어 %expected%에서 작동하며 %actual%에서는 작동하지 않습니다'
   validation_failed: '모델 검증에 실패했습니다: %message%'
   type_definitions_empty: '타입 정의는 비어있을 수 없습니다'
   clone_source_not_found: '복제할 소스 모델을 찾을 수 없습니다'

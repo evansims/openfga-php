@@ -159,6 +159,8 @@ enum Messages: string
 
     case MODEL_SOURCE_INFO_FILE_EMPTY = 'model.source_info_file_empty';
 
+    case MODEL_STORE_MISMATCH = 'model.store_mismatch';
+
     case MODEL_TYPE_DEFINITIONS_EMPTY = 'model.type_definitions_empty';
 
     case MODEL_TYPED_WILDCARD_TYPE_EMPTY = 'model.typed_wildcard_type_empty';
@@ -345,7 +347,8 @@ enum Messages: string
      *         'model.invalid_identifier_format',
      *         'model.typed_wildcard_type_empty',
      *         'model.source_info_file_empty',
-     *         'model.leaf_missing_content'
+     *         'model.leaf_missing_content',
+     *         'model.store_mismatch'
      *     },
      *     collection: list{
      *         'collection.undefined_item_type',
@@ -439,6 +442,7 @@ enum Messages: string
                 self::MODEL_TYPED_WILDCARD_TYPE_EMPTY->value,
                 self::MODEL_SOURCE_INFO_FILE_EMPTY->value,
                 self::MODEL_LEAF_MISSING_CONTENT->value,
+                self::MODEL_STORE_MISMATCH->value,
             ],
             'collection' => [
                 self::COLLECTION_UNDEFINED_ITEM_TYPE->value,

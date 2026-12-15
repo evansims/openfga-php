@@ -89,6 +89,7 @@ model:
   leaf_missing_content: 'Leaf должен содержать хотя бы одно из users, computed или tupleToUserset'
   not_found: 'Модель авторизации %model_id% не найдена'
   no_models_in_store: 'Модели авторизации не найдены в хранилище %store_id%'
+  store_mismatch: 'Этот сервис работает с хранилищем %expected%, а не с %actual%'
   validation_failed: 'Проверка модели не удалась: %message%'
   type_definitions_empty: 'Определения типов не могут быть пустыми'
   clone_source_not_found: 'Исходная модель для клонирования не найдена'

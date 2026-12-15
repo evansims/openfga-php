@@ -96,6 +96,7 @@ describe('Messages', function (): void {
         expect(Messages::MODEL_INVALID_IDENTIFIER_FORMAT->value)->toBe('model.invalid_identifier_format');
         expect(Messages::MODEL_LEAF_MISSING_CONTENT->value)->toBe('model.leaf_missing_content');
         expect(Messages::MODEL_SOURCE_INFO_FILE_EMPTY->value)->toBe('model.source_info_file_empty');
+        expect(Messages::MODEL_STORE_MISMATCH->value)->toBe('model.store_mismatch');
         expect(Messages::MODEL_TYPED_WILDCARD_TYPE_EMPTY->value)->toBe('model.typed_wildcard_type_empty');
     });
 
@@ -244,6 +245,7 @@ describe('Messages', function (): void {
             'model.typed_wildcard_type_empty',
             'model.source_info_file_empty',
             'model.leaf_missing_content',
+            'model.store_mismatch',
         ]);
     });
 

@@ -89,6 +89,7 @@ model:
   leaf_missing_content: 'Leaf måste innehålla minst en av users, computed eller tupleToUserset'
   not_found: 'Auktorisationsmodell %model_id% hittades inte'
   no_models_in_store: 'Inga auktorisationsmodeller hittades i butik %store_id%'
+  store_mismatch: 'Den här tjänsten arbetar med butik %expected%, inte med %actual%'
   validation_failed: 'Modellvalidering misslyckades: %message%'
   type_definitions_empty: 'Typdefinitioner kan inte vara tomma'
   clone_source_not_found: 'Källmodell för kloning hittades inte'

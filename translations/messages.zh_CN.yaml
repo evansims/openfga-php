@@ -89,6 +89,7 @@ model:
   leaf_missing_content: 'Leaf必须包含users、computed或tupleToUserset中的至少一个'
   not_found: '未找到授权模型%model_id%'
   no_models_in_store: '在存储%store_id%中未找到授权模型'
+  store_mismatch: '此服务使用存储%expected%，而不是%actual%'
   validation_failed: '模型验证失败：%message%'
   type_definitions_empty: '类型定义不能为空'
   clone_source_not_found: '未找到克隆的源模型'

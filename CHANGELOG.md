@@ -29,6 +29,10 @@
 
 - `TupleService::write()`, `delete()`, `deleteBatch()`, `exists()`, and `getStatistics()`, and `AssertionService::executeAssertions()`, for removal in 2.0. None was ever implemented. Use `Client::writeTuples()` and `Client::readTuples()`.
 
+### Fixed
+
+- `ModelService::getLatestModel()` threw an `Error` against the SDK's own repository. It now returns the store's newest model, and a `Failure` when asked about a store other than the one its repository serves.
+
 ## [1.6.1] - 2026-12-14
 
 ### Security

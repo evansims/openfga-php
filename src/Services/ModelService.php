@@ -8,10 +8,10 @@ use InvalidArgumentException;
 use OpenFGA\Exceptions\{ClientError, ClientThrowable};
 use OpenFGA\{Language, Messages};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
-use OpenFGA\Models\Collections\AuthorizationModelsInterface;
 use OpenFGA\Models\Collections\{ConditionsInterface, TypeDefinitionsInterface};
 use OpenFGA\Models\Enums\SchemaVersion;
-use OpenFGA\Repositories\ModelRepositoryInterface;
+use OpenFGA\Repositories\{HttpModelRepository, ModelRepositoryInterface};
+use OpenFGA\Responses\ListAuthorizationModelsResponseInterface;
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
 use OpenFGA\Translation\Translator;
 use Override;
@@ -116,28 +116,46 @@ final readonly class ModelService implements ModelServiceInterface
     public function getLatestModel(
         StoreInterface | string $store,
     ): FailureInterface | SuccessInterface {
-        // List models with page size 1 to get just the latest
-        $result = $this->modelRepository->list(1);
+        $storeId = is_string($store) ? $store : $store->getId();
+        $repository = $this->modelRepository;
 
-        if ($result instanceof FailureInterface) {
-            return $result;
-        }
-
-        /** @var AuthorizationModelsInterface $models */
-        $models = $result->unwrap();
-
-        if (0 === $models->count()) {
+        if ($repository instanceof HttpModelRepository && $repository->getStoreId() !== $storeId) {
             return new Failure(ClientError::Validation->exception(context: [
                 'message' => Translator::trans(
-                    Messages::MODEL_NO_MODELS_IN_STORE,
-                    ['store_id' => is_string($store) ? $store : $store->getId()],
+                    Messages::MODEL_STORE_MISMATCH,
+                    ['expected' => $repository->getStoreId(), 'actual' => $storeId],
                     $this->language,
                 ),
             ]));
         }
 
-        // Models are returned in reverse chronological order, so first is latest
-        return new Success($models->first());
+        $result = $repository->list(1);
+
+        if ($result instanceof FailureInterface) {
+            return $result;
+        }
+
+        $response = $result->unwrap();
+
+        if (! $response instanceof ListAuthorizationModelsResponseInterface) {
+            return new Failure(ClientError::Serialization->exception(context: [
+                'message' => Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language),
+            ]));
+        }
+
+        $model = $response->getModels()->first();
+
+        if (! $model instanceof AuthorizationModelInterface) {
+            return new Failure(ClientError::Validation->exception(context: [
+                'message' => Translator::trans(
+                    Messages::MODEL_NO_MODELS_IN_STORE,
+                    ['store_id' => $storeId],
+                    $this->language,
+                ),
+            ]));
+        }
+
+        return new Success($model);
     }
 
     /**

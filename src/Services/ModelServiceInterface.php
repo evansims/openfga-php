@@ -112,8 +112,12 @@ interface ModelServiceInterface
      * being used for authorization decisions. This is a convenience method that
      * avoids needing to list all models and manually find the newest one.
      *
-     * @param  StoreInterface|string             $store The store to get the latest model from
-     * @return FailureInterface|SuccessInterface Success with the latest model, or Failure if no models exist
+     * A service built over an HttpModelRepository works with that repository's store
+     * only: asking about another store returns a Failure and sends no request.
+     *
+     * @param  StoreInterface|string             $store The store to get the latest model from (for example 'store-1')
+     * @return FailureInterface|SuccessInterface Success with the newest AuthorizationModelInterface, or Failure when
+     *                                           the store has no models, is not the repository's, or the request fails
      */
     public function getLatestModel(
         StoreInterface | string $store,

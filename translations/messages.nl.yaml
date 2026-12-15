@@ -89,6 +89,7 @@ model:
   leaf_missing_content: 'Leaf moet ten minste één van users, computed of tupleToUserset bevatten'
   not_found: 'Autorisatiemodel %model_id% niet gevonden'
   no_models_in_store: 'Geen autorisatiemodellen gevonden in store %store_id%'
+  store_mismatch: 'Deze service werkt met store %expected%, niet met %actual%'
   validation_failed: 'Modelvalidatie mislukt: %message%'
   type_definitions_empty: 'Typedefinities kunnen niet leeg zijn'
   clone_source_not_found: 'Bronmodel niet gevonden voor kloning'
