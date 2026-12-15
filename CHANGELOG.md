@@ -25,7 +25,7 @@
 - `TupleService::exists()` reports whether a tuple is stored, with one read. It answers `true` only for that exact tuple.
 - `TupleService::write()`, `delete()`, and `deleteBatch()` write and delete tuples and return the same `WriteTuplesResponse` as `writeBatch()`. They take the authorization model as a new last argument, `model`; without one they return a `Failure` and send nothing. With `confirmExists: true`, `delete()` and `deleteBatch()` read each tuple first and fail, deleting nothing, when one is missing.
 - `TupleService::getStatistics()` counts a store's tuples by object type, by relation, and by user type. It reads every tuple, one request per 100, unless you pass the new `maxItems` argument.
-- `AssertionService::executeAssertions()` checks each assertion against the server, 50 per request, and reports what passed, what failed, and any error the server gave for an assertion. `AssertionService` takes the authorization service and store ID it needs as optional constructor arguments; `Client` supplies them.
+- `AssertionService::executeAssertions()` checks each assertion against the server, 50 per request, and reports what passed, what failed, and any error the server gave for an assertion. It needs an authorization service and a store ID, which `AssertionService` takes as new optional constructor arguments; a service built without them returns a `Failure` from this method.
 
 ### Changed
 
@@ -36,6 +36,7 @@
 - `Client` no longer keeps a service object for every store ID it has seen, so a long-running process that touches many stores does not grow.
 - A PSR-7 request passed straight to `RequestManager::send()` is sent once. `RequestContext` takes a `resendable` argument (default `false`) for request classes of your own. A token request built by your own `AuthenticationInterface` is sent once unless its `RequestContext` passes `resendable: true`.
 - `ModelRepositoryInterface::list()` is documented as returning a `ListAuthorizationModelsResponseInterface`, which is what the SDK's own repository has always returned. Its docblock used to describe a collection; a repository of your own that returns one now gets a `Failure` from `ModelService::getLatestModel()`.
+- `AssertionRepositoryInterface::read()` and `ModelRepositoryInterface::get()` are documented as returning a `ReadAssertionsResponseInterface` and a `GetAuthorizationModelResponseInterface`, which is what the SDK's own repositories have always returned. Their docblocks used to describe a collection and a model; a repository of your own that returns those now gets a `Failure` from `AssertionService::getAssertionStatistics()` and `ModelService::cloneModel()`.
 - `read()`, `changes()`, and `models()` throw, and `StoreService::listAllStores()` returns a `Failure` (as do `findStoresByName()` and `getOrCreateStore()`, which list through it), when the server returns a continuation token it already returned in the same listing. 1.6.1 stopped quietly on an immediate repeat, returned the repeated page twice, and looped on a longer cycle. `changes()` still stops on an empty page.
 - A streamed line over 1 MiB reports its own message instead of the response size message.
 - After a request that got no response, `getLastResponse()` returns `null` and the response event carries no response. Both used to hold the previous call's response. A call that fails before its request is sent, such as one with rejected arguments, leaves `getLastRequest()` and `getLastResponse()` as they were.
@@ -47,8 +48,9 @@
 ### Fixed
 
 - `ModelService::getLatestModel()` threw an `Error` against the SDK's own repository. It now returns the store's newest model, and a `Failure` when asked about a store other than the one its repository serves.
-- `BatchCheckSingleResult::getError()` always returned `null`, so a check that failed inside `batchCheck()`, for example one naming a relation the model does not define, looked like a check with no answer. It now returns the server's error as an object with a `message` and an `input_error` or `internal_error`.
-- `AssertionService::getAssertionStatistics()` returned a `Failure` with the SDK's own assertion repository, because it read that repository's response as a collection, and with any other repository it reported a coverage of 0 and empty coverage lists whatever the assertions were. It now lists the object types and relations the assertions cover and, when it has a model repository (a `Client` supplies one), the share of the model's relations they cover. A store other than the one the service was built for is a `Failure`.
+- `BatchCheckSingleResult::getError()` always returned `null`, so a check that failed inside `batchCheck()`, for example one naming a relation the model does not define, looked like a check with no answer. It now returns the server's error as an object with a `message` and an `input_error` or `internal_error`. Read the text as `$result->getError()->message`; the batch check example called `getMessage()` on it, which no error has, and is corrected.
+- `AssertionService::getAssertionStatistics()` returned a `Failure` with the SDK's own assertion repository, because it read that repository's response as a collection, and its coverage figures were placeholders. It now lists the object types and relations the assertions cover and, when the service has a model repository (a new optional constructor argument), the share of the model's relations they cover. A store other than the one the service was built for is a `Failure`.
+- `ModelService::cloneModel()` threw an `Error` with the SDK's own model repository, because it read that repository's response as a model. It now reads the response, and returns a `Failure` when the response holds no model.
 
 ## [1.6.1] - 2026-12-14
 

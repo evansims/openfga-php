@@ -11,7 +11,7 @@ use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
 use OpenFGA\Models\Collections\{ConditionsInterface, TypeDefinitionsInterface};
 use OpenFGA\Models\Enums\SchemaVersion;
 use OpenFGA\Repositories\{HttpModelRepository, ModelRepositoryInterface};
-use OpenFGA\Responses\ListAuthorizationModelsResponseInterface;
+use OpenFGA\Responses\{GetAuthorizationModelResponseInterface, ListAuthorizationModelsResponseInterface};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
 use OpenFGA\Translation\Translator;
 use Override;
@@ -47,23 +47,30 @@ final readonly class ModelService implements ModelServiceInterface
 
     /**
      * @inheritDoc
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     * @throws Throwable                If result unwrapping fails
      */
     #[Override]
     public function cloneModel(
         string $modelId,
     ): FailureInterface | SuccessInterface {
-        // Get the source model
         $modelResult = $this->modelRepository->get($modelId);
 
         if ($modelResult instanceof FailureInterface) {
             return $modelResult;
         }
 
-        /** @var AuthorizationModelInterface $sourceModel */
-        $sourceModel = $modelResult->unwrap();
+        $response = $modelResult->unwrap();
 
-        // Create the model (assumes the repository is for the target store)
-        // TODO: Support cross-store cloning with repository factory
+        if (! $response instanceof GetAuthorizationModelResponseInterface
+            || ! ($sourceModel = $response->getModel()) instanceof AuthorizationModelInterface) {
+            return new Failure(ClientError::Serialization->exception(context: [
+                'message' => Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language),
+            ]));
+        }
+
         return $this->modelRepository->create(
             $sourceModel->getTypeDefinitions(),
             $sourceModel->getSchemaVersion(),

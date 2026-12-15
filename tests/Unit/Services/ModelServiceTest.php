@@ -14,7 +14,7 @@ use OpenFGA\Models\Collections\{AuthorizationModels, ConditionsInterface, TypeDe
 use OpenFGA\Models\Enums\SchemaVersion;
 use OpenFGA\Network\RequestManager;
 use OpenFGA\Repositories\{HttpModelRepository, ModelRepositoryInterface};
-use OpenFGA\Responses\ListAuthorizationModelsResponse;
+use OpenFGA\Responses\{GetAuthorizationModelResponse, ListAuthorizationModelsResponse};
 use OpenFGA\Results\{Failure, Success};
 use OpenFGA\Schemas\SchemaValidator;
 use OpenFGA\Services\{HttpService, ModelService, ModelServiceInterface};
@@ -206,7 +206,7 @@ describe('ModelService', function (): void {
                 ->expects(test()->once())
                 ->method('get')
                 ->with($sourceModelId)
-                ->willReturn(new Success($mockModel));
+                ->willReturn(new Success(new GetAuthorizationModelResponse($mockModel)));
 
             $this->mockModelRepository
                 ->expects(test()->once())
@@ -253,7 +253,7 @@ describe('ModelService', function (): void {
                 ->expects(test()->once())
                 ->method('get')
                 ->with($sourceModelId)
-                ->willReturn(new Success($mockModel));
+                ->willReturn(new Success(new GetAuthorizationModelResponse($mockModel)));
 
             $this->mockModelRepository
                 ->expects(test()->once())
@@ -263,6 +263,48 @@ describe('ModelService', function (): void {
             $result = $this->service->cloneModel($sourceModelId);
 
             expect($result)->toBe($createFailure);
+        });
+
+        it('a response with no model is a Failure and creates nothing', function (): void {
+            $this->mockModelRepository
+                ->expects(test()->once())
+                ->method('get')
+                ->with('model-123')
+                ->willReturn(new Success(new GetAuthorizationModelResponse));
+
+            $this->mockModelRepository
+                ->expects(test()->never())
+                ->method('create');
+
+            $result = $this->service->cloneModel('model-123');
+
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err())->toBeInstanceOf(ClientException::class);
+            expect($result->err()->kind())->toBe(ClientError::Serialization);
+            expect($result->err()->context()['message'])
+                ->toBe(Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE));
+        });
+
+        it('a response of an unexpected type is a Failure and creates nothing', function (): void {
+            $this->mockModelRepository
+                ->expects(test()->once())
+                ->method('get')
+                ->with('model-123')
+                ->willReturn(new Success(
+                    new AuthorizationModel('01J7P9R5X5AAAAAAAAAAAAAAAA', SchemaVersion::V1_1, $this->typeDefinitions),
+                ));
+
+            $this->mockModelRepository
+                ->expects(test()->never())
+                ->method('create');
+
+            $result = $this->service->cloneModel('model-123');
+
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err())->toBeInstanceOf(ClientException::class);
+            expect($result->err()->kind())->toBe(ClientError::Serialization);
+            expect($result->err()->context()['message'])
+                ->toBe(Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE));
         });
     });
 

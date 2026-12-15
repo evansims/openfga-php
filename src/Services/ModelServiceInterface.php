@@ -8,7 +8,6 @@ use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
 use OpenFGA\Models\Collections\{ConditionsInterface, TypeDefinitionsInterface};
 use OpenFGA\Models\Enums\SchemaVersion;
 use OpenFGA\Results\{FailureInterface, SuccessInterface};
-use Throwable;
 
 /**
  * Service interface for managing OpenFGA authorization models.
@@ -26,7 +25,7 @@ use Throwable;
  * The service supports model management with enhanced functionality:
  * - Create models with comprehensive validation
  * - Retrieve models with improved error handling
- * - Clone models between stores for multi-tenant scenarios
+ * - Copy a model as a new model in the store the repository serves
  * - Find the latest model version automatically
  *
  * ## Usage Example
@@ -44,12 +43,8 @@ use Throwable;
  * // Get the latest model for a store
  * $latest = $modelService->getLatestModel($store)->unwrap();
  *
- * // Clone a model to another store
- * $cloned = $modelService->cloneModel(
- *     $sourceStore,
- *     $modelId,
- *     $targetStore
- * )->unwrap();
+ * // Copy a model as a new model in the same store
+ * $cloned = $modelService->cloneModel($modelId)->unwrap();
  * ```
  *
  * @see ModelRepositoryInterface Underlying repository for data access
@@ -58,17 +53,19 @@ use Throwable;
 interface ModelServiceInterface
 {
     /**
-     * Clone an authorization model to another store.
+     * Clone an authorization model as a new model.
      *
-     * Copies a model from one store to another, useful for multi-tenant scenarios
-     * where you want to replicate a permission structure. The cloned model gets
-     * a new ID in the target store.
+     * Reads the model through the service's repository and creates a copy of its type
+     * definitions, schema version and conditions through that same repository, so the
+     * copy gets a new ID in the store that repository serves. To copy a model into
+     * another store, read it here and create it with a service for that store.
      *
-     * @param string $modelId The ID of the model to clone
+     * A repository failure is returned as it is. A read that does not answer with a
+     * GetAuthorizationModelResponseInterface holding a model is a ClientError::Serialization
+     * failure, and nothing is created.
      *
-     * @throws Throwable If result unwrapping fails
-     *
-     * @return FailureInterface|SuccessInterface Success with the cloned model, or Failure with error details
+     * @param  string                            $modelId The ID of the model to clone
+     * @return FailureInterface|SuccessInterface Success with what the repository's create() returns, or Failure
      */
     public function cloneModel(
         string $modelId,
@@ -99,7 +96,8 @@ interface ModelServiceInterface
      * when models are not found or other errors occur.
      *
      * @param  string                            $modelId The unique identifier of the model
-     * @return FailureInterface|SuccessInterface Success with the model, or Failure with detailed error information
+     * @return FailureInterface|SuccessInterface Success with the repository's GetAuthorizationModelResponseInterface,
+     *                                           or Failure with detailed error information
      */
     public function findModel(
         string $modelId,
