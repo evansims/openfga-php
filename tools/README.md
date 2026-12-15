@@ -7,13 +7,13 @@ This directory contains comprehensive tooling for documentation quality, develop
 ### Complete Documentation Workflow
 ```bash
 # Full documentation quality check
-composer docs:check
+composer docs
 
 # Individual checks
-composer docs:coverage    # API documentation coverage
-composer docs:links       # Link validation  
-composer docs:lint        # Style and grammar linting
-composer docs:metrics     # Generate quality dashboard
+php tools/docs-coverage.php   # API documentation coverage
+php tools/link-checker.php    # Link validation
+php tools/docs-lint.php       # Style and grammar linting
+php tools/docs-metrics.php    # Generate quality dashboard
 ```
 
 ### Documentation Coverage Analysis
@@ -29,7 +29,7 @@ composer docs:metrics     # Generate quality dashboard
 
 **Usage:**
 ```bash
-composer docs:coverage
+php tools/docs-coverage.php
 php tools/docs-coverage.php --format=json --min-coverage=90
 ```
 
@@ -45,7 +45,7 @@ php tools/docs-coverage.php --format=json --min-coverage=90
 
 **Usage:**
 ```bash
-composer docs:links
+php tools/link-checker.php
 php tools/link-checker.php --external --timeout=30
 ```
 
@@ -62,7 +62,7 @@ php tools/link-checker.php --external --timeout=30
 
 **Usage:**
 ```bash
-composer docs:metrics
+php tools/docs-metrics.php
 php tools/docs-metrics.php --format=html --output=dashboard.html
 ```
 
@@ -78,7 +78,7 @@ php tools/docs-metrics.php --format=html --output=dashboard.html
 
 **Usage:**
 ```bash
-composer docs:lint
+php tools/docs-lint.php
 php tools/docs-lint.php docs/ src/
 ```
 
@@ -104,7 +104,7 @@ php tools/docs/generate.php
 
 ### GitHub Workflow Security Audit
 
-`workflow-security-audit.php` - Checks that every `uses:` reference in `.github/workflows/*.yml` and `*.yaml` is pinned, so no workflow runs code that can change without a commit to this repository.
+`workflow-security-audit.php` - Checks that every `uses:` reference in `.github/workflows/*.yml` and `*.yaml` is pinned, so no action, reusable workflow or step image named there can change without a commit to this repository.
 
 **Usage:**
 ```bash
@@ -116,7 +116,7 @@ php tools/workflow-security-audit.php --help
 - An action or reusable workflow is pinned to a 40-character lower-case commit SHA and followed by a version comment, such as `actions/checkout@<sha> # v7.0.1`
 - A `docker://` image is pinned by its `sha256` digest
 - A local action (`./...`) passes as it is
-- A `uses:` line the check cannot read, such as a flow mapping, is reported as a problem, never skipped
+- The check reads lines, not YAML: it sees a reference where the word `uses` is followed by a colon on one line, and reports any such line it cannot read, such as a flow mapping. A key spelled another way (an explicit `?` key, an escape in a quoted key, an alias used as a key) is not seen
 
 **Output:** one line per problem, `<file>:<line>: <problem>: <text>`, then `Checked <n> references in <m> workflow files: <k> problems.` The exit code is 0 with no problem, 1 with at least one problem or no workflow file to check, and 2 for any argument other than `--help`.
 
@@ -147,7 +147,7 @@ Dependabot updates the plugin and its lock.
 
 **Usage:**
 ```bash
-composer wiki
+composer docs:update
 ./tools/sync-wiki.sh
 ```
 
@@ -157,9 +157,9 @@ The tools integrate into the standard development workflow:
 
 1. **Development**: Write code with proper documentation
 2. **Security Check**: Run `composer security` to check that GitHub Actions workflow references are pinned
-3. **Quality Check**: Run `composer lint` (includes documentation linting)
+3. **Quality Check**: Run `composer lint` (PHPStan, Psalm, Rector and PHP-CS-Fixer)
 4. **Documentation**: Run `composer docs` to generate API docs
-5. **Publication**: Run `composer wiki` to sync with GitHub wiki
+5. **Publication**: Run `composer docs:update` to sync with GitHub wiki
 
 ## Configuration Files
 

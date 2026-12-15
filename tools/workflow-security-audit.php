@@ -3,12 +3,16 @@
 declare(strict_types=1);
 
 /**
- * Checks that every uses: reference in the GitHub Actions workflows is pinned.
+ * Checks that the uses: references written in the GitHub Actions workflows are pinned.
  *
- * Reads .github/workflows/*.yml and *.yaml under the current directory, line by line, and reports every
- * reference that could change without a commit to this repository: an action or reusable workflow that is not
+ * Reads the .yml and .yaml files in .github/workflows under the current directory and reports every reference
+ * it sees that could change without a commit to this repository: an action or reusable workflow that is not
  * pinned to a 40-character commit SHA with a version comment, or a docker:// image that is not pinned by its
- * sha256 digest. A uses line it cannot read is a problem too, so the check fails closed.
+ * sha256 digest.
+ *
+ * The check reads lines, not YAML. It sees a reference where the word uses is followed by a colon on one line,
+ * and reports any such line it cannot read. A key spelled another way, such as an explicit ? key, an escape in a
+ * quoted key or an alias used as a key, is not seen.
  *
  * It only reads files. It opens no connection, starts no process and writes nothing, so it proves that a
  * reference is pinned, not that the SHA is the version its comment names; Dependabot keeps the pins current.
