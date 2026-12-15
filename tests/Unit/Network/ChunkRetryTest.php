@@ -28,6 +28,7 @@ describe('ChunkRetry', function (): void {
         [120.0, 0, 30_000_000],
         [0.0, 5, 0],
         [-1.0, 2, 0],
+        [NAN, 0, 0],
     ]);
 
     test('retries only a 409, 429 or 5xx answer', function (int $status, bool $expected): void {

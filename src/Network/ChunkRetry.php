@@ -8,6 +8,7 @@ use OpenFGA\Exceptions\NetworkException;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
 
+use function is_nan;
 use function max;
 use function min;
 
@@ -43,13 +44,15 @@ final class ChunkRetry
     /**
      * The wait before the retry that follows an attempt, doubling each time and capped at 30 seconds.
      *
-     * @param  float $baseSeconds The wait before the first retry in seconds (for example 1.0); below 0 counts as 0
+     * @param  float $baseSeconds The wait before the first retry in seconds (for example 1.0);
+     *                            below 0, or NAN, counts as 0
      * @param  int   $attempt     The 0-based number of the attempt that just failed (for example 0 for the first)
      * @return int   The wait in microseconds, from 0 to 30,000,000
      */
     public static function delayMicroseconds(float $baseSeconds, int $attempt): int
     {
-        $seconds = min(self::MAX_DELAY_SECONDS, max(0.0, $baseSeconds) * 2.0 ** $attempt);
+        $base = is_nan($baseSeconds) ? 0.0 : max(0.0, $baseSeconds);
+        $seconds = min(self::MAX_DELAY_SECONDS, $base * 2.0 ** $attempt);
 
         return (int) ($seconds * 1_000_000.0);
     }
