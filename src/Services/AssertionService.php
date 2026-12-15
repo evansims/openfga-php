@@ -121,15 +121,14 @@ final readonly class AssertionService implements AssertionServiceInterface
                 throw ClientError::Validation->exception(context: ['message' => $message]);
             }
 
-            $given = null !== $assertions;
-            $assertions ??= $this->storedAssertions($authorizationModelId);
+            $toRun = $assertions ?? $this->storedAssertions($authorizationModelId);
 
-            if ($assertions instanceof FailureInterface) {
-                return $assertions;
+            if ($toRun instanceof FailureInterface) {
+                return $toRun;
             }
 
-            if (0 === $assertions->count()) {
-                $message = $given
+            if (0 === $toRun->count()) {
+                $message = null !== $assertions
                     ? Translator::trans(Messages::ASSERTIONS_EMPTY_COLLECTION, [], $this->language)
                     : Translator::trans(
                         Messages::ASSERTIONS_NONE_STORED,
@@ -143,7 +142,7 @@ final readonly class AssertionService implements AssertionServiceInterface
             $pending = [];
             $index = 0;
 
-            foreach ($assertions as $assertion) {
+            foreach ($toRun as $assertion) {
                 $pending['assertion_' . $index] = $assertion;
                 ++$index;
             }
