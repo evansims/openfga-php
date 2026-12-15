@@ -15,6 +15,7 @@ use OpenFGA\Results\{Failure, Success};
 use OpenFGA\Services\StoreService;
 
 use function array_map;
+use function count;
 
 function storesNamed(string ...$ids): Stores
 {
@@ -269,6 +270,26 @@ describe('listAllStores', function (): void {
 
         expect($result)->toBeInstanceOf(Success::class);
         expect($result->unwrap())->toHaveCount(2);
+    });
+
+    it('asks each page for the token the page before it returned', function (): void {
+        $sent = [];
+        $pages = ['a', 'b', null];
+
+        $this->mockRepository
+            ->expects(test()->exactly(3))
+            ->method('list')
+            ->willReturnCallback(static function (?string $token) use (&$sent, $pages): Success {
+                $sent[] = $token;
+                $page = count($sent);
+
+                return new Success(new ListStoresResponse(storesNamed('store-' . $page), $pages[$page - 1]));
+            });
+
+        $result = $this->service->listAllStores();
+
+        expect($result->unwrap())->toHaveCount(3);
+        expect($sent)->toBe([null, 'a', 'b']);
     });
 
     it('stops after one request when the continuation token is empty', function (): void {

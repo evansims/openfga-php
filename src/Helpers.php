@@ -9,11 +9,12 @@ use DateTimeImmutable;
 use Generator;
 use InvalidArgumentException;
 use OpenFGA\Context\Context;
-use OpenFGA\Exceptions\{ClientError, ClientException, ClientThrowable, NetworkError, NetworkException};
+use OpenFGA\Exceptions\{ClientError, ClientException, ClientThrowable, NetworkException};
 use OpenFGA\Models\{AuthorizationModelInterface, BatchCheckItem, BatchCheckItemInterface, ConditionInterface, StoreInterface, TupleKey, TupleKeyInterface, UserObjectInterface, UserTypeFilter, UserTypeFilterInterface};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, UserTypeFilters, UserTypeFiltersInterface};
 use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Models\TupleChangeInterface;
+use OpenFGA\Network\ContinuationTokens;
 use OpenFGA\Responses\{WriteTuplesResponse, WriteTuplesResponseInterface};
 use OpenFGA\Results\{Failure, FailureInterface, ResultInterface, Success, SuccessInterface};
 use OpenFGA\{Translation\Translator};
@@ -711,7 +712,7 @@ function read(
 
     $allTuples = [];
     $continuationToken = null;
-    $seenTokens = [];
+    $tokens = new ContinuationTokens;
 
     while (true) {
         /** @var Responses\ReadTuplesResponseInterface $response */
@@ -734,13 +735,9 @@ function read(
             break;
         }
 
-        if (isset($seenTokens[$continuationToken])) {
-            $message = trans(Messages::NETWORK_CONTINUATION_TOKEN_REPEATED);
-
-            throw NetworkError::Unexpected->exception(context: ['message' => $message]);
+        if ($tokens->repeated($continuationToken)) {
+            throw ContinuationTokens::repeatedTokenException();
         }
-
-        $seenTokens[$continuationToken] = true;
     }
 
     return $allTuples;
@@ -806,7 +803,7 @@ function changes(
 
     $allChanges = [];
     $continuationToken = null;
-    $seenTokens = [];
+    $tokens = new ContinuationTokens;
 
     while (true) {
         /** @var Responses\ListTupleChangesResponseInterface $response */
@@ -829,13 +826,9 @@ function changes(
             break;
         }
 
-        if (isset($seenTokens[$continuationToken])) {
-            $message = trans(Messages::NETWORK_CONTINUATION_TOKEN_REPEATED);
-
-            throw NetworkError::Unexpected->exception(context: ['message' => $message]);
+        if ($tokens->repeated($continuationToken)) {
+            throw ContinuationTokens::repeatedTokenException();
         }
-
-        $seenTokens[$continuationToken] = true;
     }
 
     return $allChanges;
@@ -1096,7 +1089,7 @@ function models(
 
     $allModels = [];
     $continuationToken = null;
-    $seenTokens = [];
+    $tokens = new ContinuationTokens;
 
     while (true) {
         /** @var Responses\ListAuthorizationModelsResponseInterface $response */
@@ -1116,13 +1109,9 @@ function models(
             break;
         }
 
-        if (isset($seenTokens[$continuationToken])) {
-            $message = trans(Messages::NETWORK_CONTINUATION_TOKEN_REPEATED);
-
-            throw NetworkError::Unexpected->exception(context: ['message' => $message]);
+        if ($tokens->repeated($continuationToken)) {
+            throw ContinuationTokens::repeatedTokenException();
         }
-
-        $seenTokens[$continuationToken] = true;
     }
 
     return $allModels;

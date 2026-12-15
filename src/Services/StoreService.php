@@ -11,6 +11,7 @@ use OpenFGA\Exceptions\{ClientError, ClientThrowable, NetworkError};
 use OpenFGA\Messages;
 use OpenFGA\Models\Collections\Stores;
 use OpenFGA\Models\Store;
+use OpenFGA\Network\ContinuationTokens;
 use OpenFGA\Repositories\StoreRepositoryInterface;
 use OpenFGA\Responses\ListStoresResponse;
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
@@ -259,7 +260,7 @@ final readonly class StoreService implements StoreServiceInterface
         $allStores = new Stores;
         $continuationToken = null;
         $itemsRetrieved = 0;
-        $seenTokens = [];
+        $tokens = new ContinuationTokens;
 
         while (true) {
             $result = $this->storeRepository->list($continuationToken);
@@ -297,15 +298,9 @@ final readonly class StoreService implements StoreServiceInterface
                 break;
             }
 
-            if (isset($seenTokens[$continuationToken])) {
-                return new Failure(
-                    NetworkError::Unexpected->exception(
-                        context: ['message' => Translator::trans(Messages::NETWORK_CONTINUATION_TOKEN_REPEATED)],
-                    ),
-                );
+            if ($tokens->repeated($continuationToken)) {
+                return new Failure(ContinuationTokens::repeatedTokenException());
             }
-
-            $seenTokens[$continuationToken] = true;
         }
 
         return new Success($allStores);
