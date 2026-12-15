@@ -155,7 +155,8 @@ interface AssertionServiceInterface
      * Assertions validate that the model behaves correctly for specific scenarios.
      *
      * @param  string                            $authorizationModelId The authorization model ID containing assertions
-     * @return FailureInterface|SuccessInterface Success with assertions collection, or Failure with error details
+     * @return FailureInterface|SuccessInterface Success with the ReadAssertionsResponseInterface, or Failure with error
+     *                                           details
      */
     public function readAssertions(
         string $authorizationModelId,

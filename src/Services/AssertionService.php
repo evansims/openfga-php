@@ -161,9 +161,7 @@ final readonly class AssertionService implements AssertionServiceInterface
                 $response = $result->val();
 
                 if (! $response instanceof BatchCheckResponseInterface) {
-                    $message = Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language);
-
-                    throw ClientError::Serialization->exception(context: ['message' => $message]);
+                    throw $this->unexpectedResponse();
                 }
 
                 foreach ($batch as $correlationId => $assertion) {
@@ -220,9 +218,7 @@ final readonly class AssertionService implements AssertionServiceInterface
             $assertionsResponse = $assertionsResult->val();
 
             if (! $assertionsResponse instanceof ReadAssertionsResponseInterface) {
-                $message = Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language);
-
-                throw ClientError::Serialization->exception(context: ['message' => $message]);
+                throw $this->unexpectedResponse();
             }
 
             $assertions = $assertionsResponse->getAssertions() ?? new Assertions([]);
@@ -251,17 +247,13 @@ final readonly class AssertionService implements AssertionServiceInterface
                 $modelResponse = $modelResult->val();
 
                 if (! $modelResponse instanceof GetAuthorizationModelResponseInterface) {
-                    $message = Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language);
-
-                    throw ClientError::Serialization->exception(context: ['message' => $message]);
+                    throw $this->unexpectedResponse();
                 }
 
                 $model = $modelResponse->getModel();
 
                 if (! $model instanceof AuthorizationModelInterface) {
-                    $message = Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language);
-
-                    throw ClientError::Serialization->exception(context: ['message' => $message]);
+                    throw $this->unexpectedResponse();
                 }
 
                 $defined = $this->relationsDefinedBy($model);
@@ -491,5 +483,20 @@ final readonly class AssertionService implements AssertionServiceInterface
         sort($distinct, SORT_STRING);
 
         return $distinct;
+    }
+
+    /**
+     * Build the error for a value that is not the response the service expected.
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return ClientThrowable A ClientError::Serialization exception with the RESPONSE_UNEXPECTED_TYPE message
+     */
+    private function unexpectedResponse(): ClientThrowable
+    {
+        $message = Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language);
+
+        return ClientError::Serialization->exception(context: ['message' => $message]);
     }
 }
