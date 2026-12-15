@@ -309,3 +309,54 @@ test('a body that fails while being read fails the call with a request failure',
     expect($error->getPrevious())->toBeNull();
     expect($error->request()->getHeaderLine('Authorization'))->toBe('[redacted]');
 })->with(['rewind', 'eof', 'read']);
+
+test('a declared length with as many digits as the limit is compared by value', function (string $length, bool $passes): void {
+    $http = new RecordingHttpClient(fn () => new Response(
+        200,
+        ['Content-Type' => 'application/json', 'Content-Length' => $length],
+        '{"stores":[]}',
+    ));
+
+    $result = $http->client(options: ['httpMaxResponseBytes' => 1024])->listStores();
+
+    expect($result->succeeded())->toBe($passes);
+
+    if (! $passes) {
+        expect($result->err()->kind())->toBe(NetworkError::Unexpected);
+        expect($result->err()->context()['message'])->toBe('The response is larger than the limit of 1024 bytes');
+    }
+})->with([
+    'one below the limit' => ['1023', true],
+    'equal to the limit' => ['1024', true],
+    'one above the limit' => ['1025', false],
+    'one below the limit with leading zeros' => ['0001023', true],
+    'equal to the limit with leading zeros' => ['0001024', true],
+    'one above the limit with leading zeros' => ['0001025', false],
+]);
+
+test('a body that cannot be rewound and is over the limit fails after reading one byte more than the limit', function (): void {
+    $inner = Stream::create(str_repeat(' ', 2000) . '{"stores":[]}');
+    $read = 0;
+
+    $body = $this->createStub(StreamInterface::class);
+    $body->method('isSeekable')->willReturn(false);
+    $body->method('isReadable')->willReturn(true);
+    $body->method('eof')->willReturnCallback(fn (): bool => $inner->eof());
+    $body->method('read')->willReturnCallback(function (int $length) use ($inner, &$read): string {
+        $chunk = $inner->read($length);
+        $read += strlen($chunk);
+
+        return $chunk;
+    });
+    $body->method('rewind')->willThrowException(new RuntimeException('the body cannot be rewound'));
+    $body->method('seek')->willThrowException(new RuntimeException('the body cannot be rewound'));
+
+    $http = new RecordingHttpClient(fn () => new Response(200, ['Content-Type' => 'application/json'], $body));
+
+    $error = $http->client(options: ['httpMaxResponseBytes' => 1024])->listStores()->err();
+
+    expect($error)->toBeInstanceOf(NetworkException::class);
+    expect($error->kind())->toBe(NetworkError::Unexpected);
+    expect($error->context()['message'])->toBe('The response is larger than the limit of 1024 bytes');
+    expect($read)->toBe(1025);
+});

@@ -154,3 +154,24 @@ test('a Fiber started inside another Fiber\'s context has no context when none i
 
     expect($parent->getReturn())->toBeFalse();
 });
+
+test('a Fiber that left its own context reads the outside context current when it resumes', function (): void {
+    $fiber = null;
+
+    Context::with(function () use (&$fiber): void {
+        $fiber = new Fiber(function (): array {
+            Context::with(static fn (): null => null, store: 'store-inner');
+            Fiber::suspend();
+            $first = [Context::getStore(), Context::depth()];
+            Fiber::suspend();
+
+            return [$first, [Context::hasContext(), Context::depth()]];
+        });
+        $fiber->start();
+    }, store: 'tenant-a');
+
+    Context::with(static fn () => $fiber->resume(), store: 'tenant-b');
+    $fiber->resume();
+
+    expect($fiber->getReturn())->toBe([['tenant-b', 1], [false, 0]]);
+});
