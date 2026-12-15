@@ -260,6 +260,8 @@ function store(string $name, ?ClientInterface $client = null): string
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client.
  *
+ * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
+ *
  * @param string           $dsl    The authorization model DSL
  * @param ?ClientInterface $client An OpenFGA client (optional if in context)
  *

@@ -224,6 +224,8 @@ interface ClientInterface
      * authorization models using intuitive syntax for relationships and permissions.
      * This method converts DSL text into a structured authorization model object.
      *
+     * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
+     *
      * @param string $dsl The DSL string to parse
      *
      * @throws Exceptions\SerializationException If the DSL syntax is invalid

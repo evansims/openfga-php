@@ -33,6 +33,8 @@ interface TransformerInterface
      * authorization model object that can be used with the OpenFGA API. The DSL provides an intuitive
      * way to define authorization relationships and permissions using familiar syntax.
      *
+     * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
+     *
      * @param string                   $dsl       The DSL string containing the authorization model definition
      * @param SchemaValidatorInterface $validator Schema validator for validating the parsed model structure
      *

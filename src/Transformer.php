@@ -42,6 +42,17 @@ use function strlen;
 final class Transformer implements TransformerInterface
 {
     /**
+     * The anchored intersection operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
+     */
+    private const string AND_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'and' . self::WHITESPACE_RUN . '/iA';
+
+    /**
+     * The anchored exclusion operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
+     */
+    private const string BUT_NOT_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'but'
+        . self::WHITESPACE_RUN . 'not' . self::WHITESPACE_RUN . '/iA';
+
+    /**
      * The largest DSL input, in bytes, that fromDsl() parses.
      */
     private const int MAX_DSL_BYTES = 262_144;
@@ -52,9 +63,19 @@ final class Transformer implements TransformerInterface
     private const int MAX_NESTING_DEPTH = 100;
 
     /**
-     * The bytes PCRE treats as \s, which the operator patterns start with.
+     * The anchored union operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
+     */
+    private const string OR_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'or' . self::WHITESPACE_RUN . '/iA';
+
+    /**
+     * The whitespace bytes, the same in every locale, that surround an operator and start each operator match.
      */
     private const string WHITESPACE = " \t\n\v\f\r";
+
+    /**
+     * A run of whitespace bytes, as the operator patterns match it.
+     */
+    private const string WHITESPACE_RUN = '[' . self::WHITESPACE . ']+';
 
     /**
      * @inheritDoc
@@ -295,7 +316,7 @@ final class Transformer implements TransformerInterface
     private static function parseExclusionExpression(string $expr): array
     {
         // Check for "but not" pattern using regular expression for flexible spacing and case-insensitive matching
-        $butNotParts = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, '/\s+but\s+not\s+/iA'));
+        $butNotParts = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, self::BUT_NOT_PATTERN));
 
         if (1 < count($butNotParts)) {
             // Process multiple "but not" operations from left to right
@@ -373,7 +394,7 @@ final class Transformer implements TransformerInterface
      */
     private static function parseIntersectionExpression(string $expr): array
     {
-        $andTerms = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, '/\s+and\s+/iA'));
+        $andTerms = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, self::AND_PATTERN));
 
         if (1 === count($andTerms)) {
             return self::parseExclusionExpression($andTerms[0]);
@@ -502,7 +523,7 @@ final class Transformer implements TransformerInterface
      */
     private static function parseUnionExpression(string $expr): array
     {
-        $orTerms = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, '/\s+or\s+/iA'));
+        $orTerms = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, self::OR_PATTERN));
 
         if (1 === count($orTerms)) {
             return self::parseIntersectionExpression($orTerms[0]);
@@ -673,7 +694,7 @@ final class Transformer implements TransformerInterface
      * of each whitespace run: an operator that does not match there cannot match later in the same run.
      *
      * @param string $str     The expression to split (for example 'viewer or editor')
-     * @param string $pattern An anchored operator pattern that starts with \s+ (for example '/\s+or\s+/iA')
+     * @param string $pattern An anchored operator pattern that starts with a WHITESPACE run (for example OR_PATTERN)
      *
      * @throws ClientThrowable          If parsing fails
      * @throws InvalidArgumentException If input is invalid or parentheses are unbalanced or translation parameters are invalid

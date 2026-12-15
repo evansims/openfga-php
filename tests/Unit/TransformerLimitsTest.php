@@ -53,6 +53,13 @@ function limitsDslWithoutId(AuthorizationModelInterface $model): array
     return $serialized;
 }
 
+function limitsDslOutcome(string $expression): array | string
+{
+    $result = limitsDslClient()->dsl(limitsDslModel($expression));
+
+    return $result->succeeded() ? limitsDslWithoutId($result->unwrap()) : $result->err()->context()['message'];
+}
+
 function limitsDslSeconds(callable $callback): float
 {
     $start = hrtime(true);
@@ -120,6 +127,44 @@ test('a 200,000 character run of spaces before an operator returns quickly', fun
     $seconds = limitsDslSeconds(static fn () => limitsDslClient()->dsl(limitsDslModel($expression)));
 
     expect($seconds)->toBeLessThan(2.0);
+});
+
+test('a DSL input of 262,143 bytes of single-letter words returns quickly', function (): void {
+    $base = limitsDslModel('');
+    $expression = implode(' ', array_fill(0, intdiv(262_143 - strlen($base) + 1, 2), 'a'));
+    $dsl = limitsDslModel($expression);
+    $result = null;
+
+    $seconds = limitsDslSeconds(static function () use ($dsl, &$result): void {
+        $result = limitsDslClient()->dsl($dsl);
+    });
+
+    expect(strlen($dsl))->toBe(262_143);
+    expect($result->failed())->toBeTrue();
+    expect($result->err())->toBeInstanceOf(SerializationException::class);
+    expect($result->err()->context()['message'])->toBe('Unrecognized DSL term: ' . $expression);
+    expect($seconds)->toBeLessThan(0.5);
+});
+
+test('operators match the same whitespace in every locale', function (): void {
+    $expressions = ['editor or owner', "editor\xA0or owner", "editor \xA0or owner", "editor or\xA0 owner"];
+    $previous = setlocale(LC_CTYPE, '0');
+
+    try {
+        setlocale(LC_CTYPE, 'C');
+        $inC = array_map(limitsDslOutcome(...), $expressions);
+
+        if (false === setlocale(LC_CTYPE, 'en_US.UTF-8')) {
+            $this->markTestSkipped('The en_US.UTF-8 locale is not installed');
+        }
+
+        $inUtf8 = array_map(limitsDslOutcome(...), $expressions);
+    } finally {
+        setlocale(LC_CTYPE, $previous);
+    }
+
+    expect($inUtf8[0]['type_definitions'][1]['relations']['viewer'])->toHaveKey('union');
+    expect($inUtf8)->toEqual($inC);
 });
 
 test('tabs around an operator parse like spaces', function (): void {
