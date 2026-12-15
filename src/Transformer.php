@@ -459,14 +459,18 @@ final class Transformer implements TransformerInterface
 
             foreach ($types as $type) {
                 if (1 === preg_match('/^(\w+)#(\w+)$/', $type, $tm)) {
-                    // Userset type like "organization#member"
                     $directlyRelatedUserTypes[] = [
                         'type' => $tm[1],
                         'relation' => $tm[2],
                         'condition' => '',
                     ];
+                } elseif (1 === preg_match('/^(\w+):\*$/', $type, $tm)) {
+                    $directlyRelatedUserTypes[] = [
+                        'type' => $tm[1],
+                        'wildcard' => new stdClass,
+                        'condition' => '',
+                    ];
                 } else {
-                    // Simple type like "user"
                     $directlyRelatedUserTypes[] = [
                         'type' => $type,
                         'condition' => '',
@@ -547,6 +551,9 @@ final class Transformer implements TransformerInterface
     /**
      * Render direct relationships using metadata.
      *
+     * Each directly related user type is written as `type`, `type#relation` for a userset, or `type:*` for a
+     * wildcard reference (public access).
+     *
      * @param ?RelationMetadataInterface $metadata
      *
      * @throws ClientThrowable          If rendering fails
@@ -571,7 +578,11 @@ final class Transformer implements TransformerInterface
             $type = $directType->getType();
             $relation = $directType->getRelation();
 
-            $types[] = null !== $relation && '' !== $relation ? $type . '#' . $relation : $type;
+            $types[] = match (true) {
+                null !== $directType->getWildcard() => $type . ':*',
+                null !== $relation && '' !== $relation => $type . '#' . $relation,
+                default => $type,
+            };
         }
 
         if ([] === $types) {

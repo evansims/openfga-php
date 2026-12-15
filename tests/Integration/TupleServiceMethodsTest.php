@@ -30,7 +30,7 @@ describe('TupleService methods', function (): void {
                 define member: [user]
             type document
               relations
-                define reader: [user, organization#member]
+                define reader: [user, user:*, organization#member]
                 define owner: [user]
             DSL;
 
@@ -89,6 +89,19 @@ describe('TupleService methods', function (): void {
         expect($userset->unwrap())->toBeTrue();
         expect($this->tuples->exists($this->storeId, 'user:anne', 'reader', 'document:roadmap')->unwrap())
             ->toBeFalse();
+    });
+
+    test('exists matches a stored wildcard tuple and only that tuple', function (): void {
+        $this->tuples->write($this->storeId, 'user:*', 'reader', 'document:public', model: $this->modelId)
+            ->rethrow();
+
+        $wildcard = $this->tuples->exists($this->storeId, 'user:*', 'reader', 'document:public');
+        $anne = $this->tuples->exists($this->storeId, 'user:anne', 'reader', 'document:public');
+
+        expect($wildcard)->toBeInstanceOf(Success::class);
+        expect($wildcard->unwrap())->toBeTrue();
+        expect($anne)->toBeInstanceOf(Success::class);
+        expect($anne->unwrap())->toBeFalse();
     });
 
     test('exists does not treat an object without an ID as a match', function (): void {
