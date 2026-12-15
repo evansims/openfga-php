@@ -24,6 +24,9 @@ interface AuthenticationInterface
      * Returns a RequestContext for making an authentication request (such as OAuth token
      * request) if the strategy needs to obtain tokens dynamically. Returns null for
      * strategies that don't require authentication requests (like pre-shared tokens).
+     * Pass `resendable: true` to the RequestContext when the token request is safe to
+     * repeat; without it, a token request that hits a transport error is sent once and
+     * never reaches the retry strategy.
      *
      * @param  StreamFactoryInterface $streamFactory Factory for creating request body streams
      * @return RequestContext|null    The authentication request context, or null if not needed

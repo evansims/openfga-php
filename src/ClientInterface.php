@@ -297,7 +297,7 @@ interface ClientInterface
      * A call that fails before its request is sent, such as one with rejected arguments or
      * one whose authentication fails, leaves it as it was. The returned request shows
      * `[redacted]` in place of credential headers, so it is for inspection and not for
-     * sending again.
+     * sending again. A token request to an identity provider is never recorded here.
      *
      * @return ?HttpRequestInterface The last request sent, or null if no request has been sent
      */
@@ -311,6 +311,7 @@ interface ClientInterface
      * got no response, for example because the connection failed, this is null. A call that
      * fails before its request is sent, such as one with rejected arguments or one whose
      * authentication fails, leaves getLastRequest() and getLastResponse() as they were.
+     * A token request to an identity provider, and its response, are never recorded here.
      *
      * @return ?HttpResponseInterface The response to the last request sent, or null if it got none
      */

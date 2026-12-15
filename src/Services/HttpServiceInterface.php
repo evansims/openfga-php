@@ -24,7 +24,8 @@ interface HttpServiceInterface
      * and error reporting. A call that fails before its request is sent, such as one
      * whose authentication fails while the request is built, leaves it as it was.
      * The returned request shows `[redacted]` in place of credential headers, so it
-     * is for inspection and not for sending again.
+     * is for inspection and not for sending again. A token request to an identity
+     * provider is never recorded here.
      *
      * @return HttpRequestInterface|null The last request sent, or null if none has been sent
      */
@@ -38,6 +39,7 @@ interface HttpServiceInterface
      * over the size limit, is still recorded. When that request got no response, for
      * example because the connection failed, this is null. A call that fails before
      * its request is sent leaves getLastRequest() and getLastResponse() as they were.
+     * A token request to an identity provider, and its response, are never recorded here.
      *
      * @return HttpResponseInterface|null The response to the last request sent, or null if it got none
      */

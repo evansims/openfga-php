@@ -6,6 +6,7 @@ namespace OpenFGA\Tests\Unit\Network;
 
 use Closure;
 use Nyholm\Psr7\Factory\Psr17Factory;
+use OpenFGA\Authentication\AuthenticationInterface;
 use OpenFGA\Client;
 use OpenFGA\Exceptions\NetworkException;
 use OpenFGA\Models\{Assertion, AssertionTupleKey, BatchCheckItem, TupleKey, TypeDefinition};
@@ -124,6 +125,49 @@ function resendDefaultStrategy(): ExponentialBackoffRetryStrategy
     return new ExponentialBackoffRetryStrategy(maxRetries: 1, initialDelayMs: 0, maxDelayMs: 0);
 }
 
+function resendTokenStrategy(bool $resendable): AuthenticationInterface
+{
+    return new readonly class($resendable) implements AuthenticationInterface {
+        public function __construct(private bool $resendable)
+        {
+        }
+
+        public function getAuthenticationRequest(StreamFactoryInterface $streamFactory): RequestContext
+        {
+            return new RequestContext(
+                method: RequestMethod::POST,
+                url: 'https://issuer.example.test/oauth/token',
+                useApiUrl: false,
+                resendable: $this->resendable,
+            );
+        }
+
+        public function getAuthorizationHeader(): ?string
+        {
+            return null;
+        }
+
+        public function handleAuthenticationResponse(ResponseInterface $response): void
+        {
+        }
+
+        public function requiresAuthentication(): bool
+        {
+            return true;
+        }
+    };
+}
+
+function resendableListing(): ClientRequestInterface
+{
+    return new class implements ClientRequestInterface {
+        public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
+        {
+            return new RequestContext(RequestMethod::GET, '/stores', resendable: true);
+        }
+    };
+}
+
 function resendManager(RecordingHttpClient $http, RecordingRetryStrategy $strategy): RequestManager
 {
     $factory = new Psr17Factory;
@@ -205,6 +249,54 @@ test('a request handed straight to RequestManager::send() is sent once', functio
     expect(fn () => $manager->send($request))->toThrow(NetworkException::class);
     expect($http->requests)->toHaveCount(1);
     expect($strategy->configs)->toBe([]);
+});
+
+test('a token request from a custom strategy is sent once unless it says it is resendable', function (): void {
+    $http = resendHttp();
+    $strategy = new RecordingRetryStrategy;
+    $client = $http->client(resendTokenStrategy(false), ['httpMaxRetries' => 3, 'retryStrategy' => $strategy]);
+
+    $result = $client->listStores();
+
+    expect($result->failed())->toBeTrue();
+    expect($http->requests)->toHaveCount(1);
+    expect((string) $http->requests[0]->getUri())->toBe('https://issuer.example.test/oauth/token');
+    expect($strategy->configs)->toBe([]);
+});
+
+test('a token request from a custom strategy that says it is resendable goes to the retry strategy', function (): void {
+    $http = resendHttp();
+    $strategy = new RecordingRetryStrategy;
+    $client = $http->client(resendTokenStrategy(true), ['httpMaxRetries' => 3, 'retryStrategy' => $strategy]);
+
+    $result = $client->listStores();
+
+    expect($result->failed())->toBeTrue();
+    expect($http->requests)->toHaveCount(1);
+    expect((string) $http->requests[0]->getUri())->toBe('https://issuer.example.test/oauth/token');
+    expect($strategy->configs)->toHaveCount(1);
+});
+
+test('a resendable request altered after request() built it is sent once', function (): void {
+    $http = resendHttp();
+    $strategy = new RecordingRetryStrategy;
+    $manager = resendManager($http, $strategy);
+    $request = $manager->request(resendableListing())->withHeader('X-Trace-Id', 'trace-1');
+
+    expect(fn () => $manager->send($request))->toThrow(NetworkException::class);
+    expect($http->requests)->toHaveCount(1);
+    expect($strategy->configs)->toBe([]);
+});
+
+test('a resendable request sent straight from request() goes to the retry strategy', function (): void {
+    $http = resendHttp();
+    $strategy = new RecordingRetryStrategy;
+    $manager = resendManager($http, $strategy);
+    $request = $manager->request(resendableListing());
+
+    expect(fn () => $manager->send($request))->toThrow(NetworkException::class);
+    expect($http->requests)->toHaveCount(1);
+    expect($strategy->configs)->toHaveCount(1);
 });
 
 test('RequestContext is not resendable unless it says so', function (): void {
