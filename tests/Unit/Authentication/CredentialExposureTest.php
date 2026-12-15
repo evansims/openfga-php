@@ -16,7 +16,7 @@ use OpenFGA\Authentication\{
 };
 use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
-use OpenFGA\Exceptions\AuthenticationException;
+use OpenFGA\Exceptions\{AuthenticationException, ClientThrowable};
 use OpenFGA\Network\{
     HttpClientInterface,
     RequestManager,
@@ -24,7 +24,7 @@ use OpenFGA\Network\{
     RequestManagerInterface,
     RequestRedactor,
 };
-use OpenFGA\Requests\ListStoresRequest;
+use OpenFGA\Requests\{ListStoresRequest, RequestInterface as ClientRequestInterface};
 use OpenFGA\Services\{AuthenticationService, HttpService, HttpServiceInterface};
 use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
 use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
@@ -34,6 +34,7 @@ use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use ReflectionParameter;
 use SensitiveParameter;
 use SensitiveParameterValue;
+use Throwable;
 
 use function array_filter;
 use function array_key_last;
@@ -203,6 +204,93 @@ function ownAccessToken(): AccessTokenInterface
     };
 }
 
+/**
+ * Build an HTTP client wrapper of the caller's own that keeps the test secret in a public property.
+ *
+ * @return HttpClientInterface A wrapper whose public $secret is 'SECRET-VALUE' and that answers with an empty store list
+ */
+function ownHttpClientWrapper(): HttpClientInterface
+{
+    return new class implements HttpClientInterface {
+        public string $secret = 'SECRET-VALUE';
+
+        public function send(RequestInterface $request): ResponseInterface
+        {
+            return RecordingHttpClient::json(200, '{"stores":[]}');
+        }
+    };
+}
+
+/**
+ * Build an HTTP service of the caller's own that reports each request it sends with its real Authorization header.
+ *
+ * Each send() builds a new request carrying 'Authorization: Bearer SECRET-VALUE' and keeps it in a
+ * SensitiveParameterValue, so the service itself shows the header to no dumper. getLastRequest()
+ * returns null until the first send().
+ *
+ * @return HttpServiceInterface A service that answers every request with an empty store list
+ */
+function ownHttpService(): HttpServiceInterface
+{
+    return new class implements HttpServiceInterface {
+        private ?SensitiveParameterValue $lastRequest = null;
+
+        public function getLastRequest(): ?RequestInterface
+        {
+            $request = $this->lastRequest?->getValue();
+
+            return $request instanceof RequestInterface ? $request : null;
+        }
+
+        public function getLastResponse(): ?ResponseInterface
+        {
+            return null;
+        }
+
+        public function send(ClientRequestInterface $request): ResponseInterface
+        {
+            $this->lastRequest = new SensitiveParameterValue(
+                (new Psr17Factory)
+                    ->createRequest('GET', 'https://fga.example.test/stores')
+                    ->withHeader('Authorization', 'Bearer SECRET-VALUE'),
+            );
+
+            return RecordingHttpClient::json(200, '{"stores":[]}');
+        }
+    };
+}
+
+/**
+ * Collect what an exception carries, without the frames of the test runner.
+ *
+ * Dumping the exception itself reaches the runner's state through its frames, so a test dumps
+ * these parts instead. The stack trace is cut after the first frame called from this file.
+ *
+ * @param  Throwable   $error The exception a test caught, or the error of a Failure
+ * @return list<mixed> The message, then the context, request and response of an SDK exception, then the previous
+ *                     exception and the stack trace up to and including the first frame called from this file
+ */
+function exceptionParts(Throwable $error): array
+{
+    $frames = [];
+
+    foreach ($error->getTrace() as $frame) {
+        $frames[] = $frame;
+
+        if (__FILE__ === ($frame['file'] ?? null)) {
+            break;
+        }
+    }
+
+    expect(__FILE__ === ($frames[array_key_last($frames)]['file'] ?? null))->toBeTrue();
+
+    $sdkParts = $error instanceof ClientThrowable
+        ? [$error->context(), $error->request(), $error->response()]
+        : [];
+
+    return [$error->getMessage(), ...$sdkParts, $error->getPrevious(), $frames];
+}
+
 test('the request-sent payload redacts credential headers', function (string $name): void {
     $request = (new Psr17Factory)->createRequest('POST', 'https://fga.example.test/stores/s/check')->withHeader($name, 'SECRET-VALUE')->withHeader('Content-Type', 'application/json');
     $event = new HttpRequestSentEvent($request, 'check');
@@ -300,7 +388,7 @@ test('a client dumped after a call does not show its HTTP client', function (): 
         foreach ($http->requests as $request) {
             $id = spl_object_id($request);
 
-            expect(preg_match('/\)#' . $id . ' \(|\{#' . $id . '\b/', $dump))->toBe(0, $dumper);
+            expect(preg_match('/#' . $id . ' \(|\{#' . $id . '\b/', $dump))->toBe(0, $dumper);
         }
     }
 
@@ -383,8 +471,9 @@ test('an exception from a failed call shows no credential and no HTTP client', f
     expect($http->requests)->toHaveCount(1);
     expect($http->requests[0]->getHeaderLine('Authorization'))->toBe('Bearer SECRET-VALUE');
 
-    foreach (dumpsOf($error, export: false) as $dumper => $dump) {
+    foreach (dumpsOf(exceptionParts($error), export: false) as $dumper => $dump) {
         expect(shownCredentials($dump))->toBe([], $dumper);
+        expect(str_contains($dump, 'Bearer '))->toBeFalse($dumper);
         expect(httpClientObjectsShown($dumper, $dump))->toBe(0, $dumper);
     }
 })->with([
@@ -592,4 +681,33 @@ test('an issuer rejected for its credentials keeps them out of the stack trace',
     expect($error->getTraceAsString())->not->toContain('user:pw');
     expect(json_encode($error->getTrace(), JSON_PARTIAL_OUTPUT_ON_ERROR))->not->toContain('pw@');
     expect($http->requests)->toBe([]);
+});
+
+test('no dumper shows an HTTP client wrapper given to a request manager or its factory', function (object $subject): void {
+    expect(leakingDumpers(dumpsOf($subject)))->toBe([]);
+})->with([
+    'a request manager' => fn () => new RequestManager(
+        url: 'https://fga.example.test',
+        maxRetries: 0,
+        httpClientWrapper: ownHttpClientWrapper(),
+    ),
+    'a request manager factory' => fn () => new RequestManagerFactory(
+        url: 'https://fga.example.test',
+        authorizationHeader: null,
+        httpClient: null,
+        httpStreamFactory: null,
+        httpRequestFactory: null,
+        httpResponseFactory: null,
+        telemetry: null,
+        httpClientWrapper: ownHttpClientWrapper(),
+    ),
+]);
+
+test('a client keeps the request it saw before a call from every dumper', function (): void {
+    $client = new Client(url: 'https://fga.example.test', httpService: ownHttpService());
+
+    expect($client->listStores()->succeeded())->toBeTrue();
+    expect($client->listStores()->succeeded())->toBeTrue();
+    expect(leakingDumpers(dumpsOf($client, export: false)))->toBe([]);
+    expect($client->getLastRequest()?->getHeaderLine('Authorization'))->toBe('Bearer SECRET-VALUE');
 });

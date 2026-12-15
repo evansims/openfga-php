@@ -229,7 +229,7 @@ test('unserialize rejects a payload with a missing or mistyped field', function 
     ],
 ]);
 
-test('the rejection never shows a value from the payload', function (string $payload): void {
+test('the rejection never shows a value from the payload in its message or in the SDK\'s frames', function (string $payload): void {
     try {
         unserialize($payload);
     } catch (Throwable $error) {

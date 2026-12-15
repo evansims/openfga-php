@@ -14,8 +14,7 @@ use Psr\Http\Message\RequestInterface;
 use Throwable;
 
 use function array_slice;
-use function spl_object_id;
-use function sprintf;
+use function implode;
 
 test('a dumped client shows settings and class names only', function (): void {
     $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"stores":[]}'));
@@ -35,35 +34,25 @@ test('a dumped client shows settings and class names only', function (): void {
     expect(print_r($client, true))->not->toContain('s3cr3t-key')->not->toContain('requests');
 });
 
-test('a dumped client shows the same var_dump() as before it held a wrapped HTTP client', function (): void {
+test('a dumped client shows the same print_r() as before it held a wrapped HTTP client', function (): void {
     $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"stores":[]}'));
     $client = $http->client(new TokenAuthentication('s3cr3t-key'));
     $client->listStores();
 
-    ob_start();
-    var_dump($client);
-
-    expect(ob_get_clean())->toBe(sprintf(<<<'DUMP'
-        object(OpenFGA\Client)#%d (8) {
-          ["url"]=>
-          string(24) "https://fga.example.test"
-          ["language"]=>
-          string(2) "en"
-          ["httpMaxRetries"]=>
-          int(0)
-          ["httpMaxResponseBytes"]=>
-          int(16777216)
-          ["authentication"]=>
-          string(42) "OpenFGA\Authentication\TokenAuthentication"
-          ["httpClient"]=>
-          string(46) "OpenFGA\Tests\Support\Http\RecordingHttpClient"
-          ["retryStrategy"]=>
-          NULL
-          ["telemetry"]=>
-          NULL
-        }
-
-        DUMP, spl_object_id($client)));
+    expect(print_r($client, true))->toBe(implode("\n", [
+        'OpenFGA\Client Object',
+        '(',
+        '    [url] => https://fga.example.test',
+        '    [language] => en',
+        '    [httpMaxRetries] => 0',
+        '    [httpMaxResponseBytes] => 16777216',
+        '    [authentication] => OpenFGA\Authentication\TokenAuthentication',
+        '    [httpClient] => OpenFGA\Tests\Support\Http\RecordingHttpClient',
+        '    [retryStrategy] => ',
+        '    [telemetry] => ',
+        ')',
+        '',
+    ]));
 });
 
 test('a dumped client names every collaborator it was given', function (): void {

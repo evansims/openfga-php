@@ -186,7 +186,7 @@ function dumpsOf(mixed $value, bool $export = true): array
     $cloner->setMaxString(-1);
     $dumper = new CliDumper;
     $dumper->setColors(false);
-    $dumps['dump'] = (string) $dumper->dump($cloner->cloneVar($value), true);
+    $dumps['dump'] = (string) $dumper->dump($cloner->cloneVar($value)->withMaxDepth(-1), true);
 
     $visited = new WeakMap;
     $texts = [];
