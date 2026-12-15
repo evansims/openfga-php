@@ -122,7 +122,13 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
      *
      * @throws LogicException If the held issuer is not a string
      *
-     * @return array{clientId: string, clientSecret: string, audience: string, issuer: string, token: AccessToken|null} The configuration and current token, with the client secret redacted
+     * @return array{
+     *     clientId: string,
+     *     clientSecret: string,
+     *     audience: string,
+     *     issuer: string,
+     *     token: AccessToken|null,
+     * } The configuration and current token, with the client secret redacted
      */
     public function __debugInfo(): array
     {
