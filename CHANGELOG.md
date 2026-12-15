@@ -9,6 +9,7 @@
 - Store and model IDs are percent-encoded when they are placed in a request path, so an ID containing `/`, `?` or `#` can no longer change which endpoint is called. A store ID, or a model ID that goes in the path, of `.` or `..` is rejected like an empty one, with a `ClientException` (`ClientError::Validation`).
 - A response body larger than `httpMaxResponseBytes` (a new `Client` option, 64 MiB by default) fails the call with a `NetworkException` (`NetworkError::Unexpected`) instead of being read into memory. A `Content-Length` over the limit fails the call before the body is read. The streamed list of objects is not subject to this limit when the server answers with `200`; an error response to it is.
 - A single line of a streamed list of objects longer than 1 MiB, or a client credentials token response longer than 1 MiB, fails with a `SerializationException` (`SerializationError::Response`) instead of growing without limit. Reading a long stream no longer rescans what it has already read. Server error text kept in an exception's `context()` is cut to 8 KiB.
+- The client, store and model set with `context()` are kept per Fiber, so concurrent Fibers no longer read or overwrite each other's values, and one Fiber can no longer run a helper against another Fiber's store.
 
 ### Changed
 
