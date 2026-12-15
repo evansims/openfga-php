@@ -40,6 +40,7 @@ auth:
 network:
   error: 'Netwerkfout: %message%'
   unexpected_status: 'API reageerde met een onverwachte statuscode: %status_code%'
+  response_too_large: 'Het antwoord is groter dan de limiet van %limit% bytes'
 
 response:
   unexpected_type: 'Onverwacht responstype ontvangen'

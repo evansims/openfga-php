@@ -40,6 +40,7 @@ auth:
 network:
   error: 'Nätverksfel: %message%'
   unexpected_status: 'API svarade med en oväntad statuskod: %status_code%'
+  response_too_large: 'Svaret är större än gränsen på %limit% byte'
 
 response:
   unexpected_type: 'Oväntad svarstyp mottagen'

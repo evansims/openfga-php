@@ -7,6 +7,7 @@
 - Requests returned by `getLastRequest()`, by exceptions, and by `HttpRequestSentEvent` and `HttpResponseReceivedEvent` show `[redacted]` for the `Authorization`, `Proxy-Authorization`, and `Cookie` headers. A retry strategy or telemetry provider you supply receives the same redacted request, gets the client credentials token request without its body, and no longer finds an `endpoint` entry in the retry config. A `Client` that has sent a request can be dumped with `var_dump()` or `print_r()` without printing the credential.
 - The `uri` in the `HttpRequestSentEvent` and `HttpResponseReceivedEvent` payloads and the `http.url` and `http.target` telemetry attributes no longer include the query string, which can hold a continuation token, or user info. The request returned by `getRequest()` keeps its query string.
 - Store and model IDs are percent-encoded when they are placed in a request path, so an ID containing `/`, `?` or `#` can no longer change which endpoint is called. A store ID, or a model ID that goes in the path, of `.` or `..` is rejected like an empty one, with a `ClientException` (`ClientError::Validation`).
+- A response body larger than `httpMaxResponseBytes` (a new `Client` option, 64 MiB by default) fails the call with a `NetworkException` (`NetworkError::Unexpected`) instead of being read into memory. A `Content-Length` over the limit fails the call before the body is read. The streamed list of objects is not subject to this limit.
 
 ### Changed
 

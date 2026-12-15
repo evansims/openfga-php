@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Services;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
+use Nyholm\Psr7\Response;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent};
 use OpenFGA\Models\{TupleKey, TupleKeyInterface};
 use OpenFGA\Network\RequestManagerInterface;
 use OpenFGA\Requests\{CheckRequest, GetAuthorizationModelRequest, RequestInterface};
 use OpenFGA\Services\HttpService;
-use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
+use Psr\Http\Message\RequestInterface as HttpRequestInterface;
 
 describe('HttpService', function (): void {
     beforeEach(function (): void {
         $this->mockRequestManager = test()->createMock(RequestManagerInterface::class);
         $this->mockHttpRequest = test()->createMock(HttpRequestInterface::class);
-        $this->mockHttpResponse = test()->createMock(HttpResponseInterface::class);
+        $this->mockHttpResponse = new Response(200);
 
         $this->service = new HttpService($this->mockRequestManager);
     });
@@ -87,9 +88,9 @@ describe('HttpService', function (): void {
             );
 
             $mockHttpRequest1 = test()->createMock(HttpRequestInterface::class);
-            $mockHttpResponse1 = test()->createMock(HttpResponseInterface::class);
+            $mockHttpResponse1 = new Response(200);
             $mockHttpRequest2 = test()->createMock(HttpRequestInterface::class);
-            $mockHttpResponse2 = test()->createMock(HttpResponseInterface::class);
+            $mockHttpResponse2 = new Response(200);
 
             $this->mockRequestManager
                 ->method('request')

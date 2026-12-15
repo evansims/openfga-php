@@ -179,6 +179,8 @@ enum Messages: string
 
     case NETWORK_ERROR_UNEXPECTED = 'exception.network.unexpected';
 
+    case NETWORK_RESPONSE_TOO_LARGE = 'network.response_too_large';
+
     case NETWORK_UNEXPECTED_STATUS = 'network.unexpected_status';
 
     // Client validation messages
@@ -312,7 +314,8 @@ enum Messages: string
      *     },
      *     network: list{
      *         'network.error',
-     *         'network.unexpected_status'
+     *         'network.unexpected_status',
+     *         'network.response_too_large'
      *     },
      *     result: list{
      *         'result.success_no_error',
@@ -401,6 +404,7 @@ enum Messages: string
             'network' => [
                 self::NETWORK_ERROR->value,
                 self::NETWORK_UNEXPECTED_STATUS->value,
+                self::NETWORK_RESPONSE_TOO_LARGE->value,
             ],
             'result' => [
                 self::RESULT_SUCCESS_NO_ERROR->value,

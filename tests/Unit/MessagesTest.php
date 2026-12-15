@@ -68,6 +68,7 @@ describe('Messages', function (): void {
         expect(Messages::NETWORK_ERROR_UNAUTHENTICATED->value)->toBe('exception.network.unauthenticated');
         expect(Messages::NETWORK_ERROR_UNDEFINED_ENDPOINT->value)->toBe('exception.network.undefined_endpoint');
         expect(Messages::NETWORK_ERROR_UNEXPECTED->value)->toBe('exception.network.unexpected');
+        expect(Messages::NETWORK_RESPONSE_TOO_LARGE->value)->toBe('network.response_too_large');
         expect(Messages::NETWORK_UNEXPECTED_STATUS->value)->toBe('network.unexpected_status');
     });
 
@@ -199,6 +200,7 @@ describe('Messages', function (): void {
         expect($grouped['network'])->toEqual([
             'network.error',
             'network.unexpected_status',
+            'network.response_too_large',
         ]);
     });
 

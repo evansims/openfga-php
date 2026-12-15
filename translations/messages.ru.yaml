@@ -40,6 +40,7 @@ auth:
 network:
   error: 'Сетевая ошибка: %message%'
   unexpected_status: 'API ответил неожиданным кодом состояния: %status_code%'
+  response_too_large: 'Ответ превышает лимит в %limit% байт'
 
 response:
   unexpected_type: 'Получен неожиданный тип ответа'

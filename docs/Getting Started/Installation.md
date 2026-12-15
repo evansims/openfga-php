@@ -65,6 +65,16 @@ Laravel projects typically have Guzzle pre-installed. If not:
 composer require guzzlehttp/guzzle
 ```
 
+### Response size and timeouts
+
+A runaway response should not exhaust your memory, so the SDK stops reading a response body once it passes `httpMaxResponseBytes` (64 MiB by default) and fails the call. The SDK sets no connect or read timeouts of its own. Set those on the PSR-18 client you pass as `httpClient`, for example with Guzzle:
+
+```php
+$httpClient = new GuzzleHttp\Client(['connect_timeout' => 5, 'timeout' => 30]);
+
+$client = new OpenFGA\Client(url: $_ENV['FGA_API_URL'], httpClient: $httpClient, httpMaxResponseBytes: 16_777_216);
+```
+
 ## Common Installation Issues
 
 ### Missing PSR Implementation

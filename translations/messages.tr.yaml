@@ -40,6 +40,7 @@ auth:
 network:
   error: 'Ağ hatası: %message%'
   unexpected_status: 'API beklenmeyen durum koduyla yanıt verdi: %status_code%'
+  response_too_large: 'Yanıt %limit% baytlık sınırdan büyük'
 
 response:
   unexpected_type: 'Beklenmeyen yanıt türü alındı'

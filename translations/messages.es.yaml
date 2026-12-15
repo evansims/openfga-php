@@ -40,6 +40,7 @@ auth:
 network:
   error: "Error de red: %message%"
   unexpected_status: "La API respondió con un código de estado inesperado: %status_code%"
+  response_too_large: "La respuesta supera el límite de %limit% bytes"
 
 result:
   success_no_error: "El resultado exitoso no tiene error"

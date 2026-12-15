@@ -7,12 +7,21 @@ namespace OpenFGA\Services;
 use InvalidArgumentException;
 use JsonException;
 use OpenFGA\Events\{EventDispatcherInterface, HttpRequestSentEvent, HttpResponseReceivedEvent};
-use OpenFGA\Exceptions\{ClientThrowable, NetworkException};
+use OpenFGA\Exceptions\{ClientThrowable, NetworkError, NetworkException};
+use OpenFGA\Messages;
 use OpenFGA\Network\{RequestManager, RequestManagerInterface, RequestRedactor};
-use OpenFGA\Requests\RequestInterface;
+use OpenFGA\Requests\{RequestInterface, StreamedListObjectsRequestInterface};
+use OpenFGA\Translation\Translator;
 use Override;
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
+use ReflectionException;
+use RuntimeException;
 use Throwable;
+
+use function min;
+use function preg_match;
+use function strcmp;
+use function strlen;
 
 /**
  * Default implementation of HttpServiceInterface.
@@ -36,12 +45,15 @@ final class HttpService implements HttpServiceInterface
     /**
      * Create a new HttpService instance.
      *
-     * @param RequestManagerInterface       $requestManager  The request manager for handling HTTP operations
-     * @param EventDispatcherInterface|null $eventDispatcher Optional event dispatcher for telemetry events
+     * @param RequestManagerInterface       $requestManager   The request manager for handling HTTP operations
+     * @param EventDispatcherInterface|null $eventDispatcher  Optional event dispatcher for telemetry events
+     * @param positive-int                  $maxResponseBytes Largest body to read, in bytes (for example 1048576);
+     *                                                        the streamed list of objects is exempt
      */
     public function __construct(
         private readonly RequestManagerInterface $requestManager,
         private readonly ?EventDispatcherInterface $eventDispatcher = null,
+        private readonly int $maxResponseBytes = 67_108_864,
     ) {
     }
 
@@ -97,6 +109,11 @@ final class HttpService implements HttpServiceInterface
         try {
             // Send the request and get response
             $httpResponse = $this->requestManager->send($httpRequest);
+
+            if (! $request instanceof StreamedListObjectsRequestInterface) {
+                $httpResponse = $this->limitedResponse($httpResponse, $safeRequest);
+            }
+
             $this->lastResponse = $httpResponse;
 
             // Emit successful response event
@@ -131,6 +148,31 @@ final class HttpService implements HttpServiceInterface
 
             throw $throwable;
         }
+    }
+
+    /**
+     * Tell whether a Content-Length header declares a body larger than the limit.
+     *
+     * Only a value made of digits counts; anything else, including an empty header,
+     * declares nothing. The comparison is done on the digits, so a value too large
+     * for an integer still counts as over the limit.
+     *
+     * @param string $contentLength The Content-Length header line (for example '2048')
+     */
+    private function declaresMoreThanLimit(string $contentLength): bool
+    {
+        if (1 !== preg_match('/\A[0-9]+\z/', $contentLength)) {
+            return false;
+        }
+
+        $declared = ltrim($contentLength, '0');
+        $limit = (string) $this->maxResponseBytes;
+
+        if (strlen($declared) !== strlen($limit)) {
+            return strlen($declared) > strlen($limit);
+        }
+
+        return 0 < strcmp($declared, $limit);
     }
 
     /**
@@ -218,5 +260,81 @@ final class HttpService implements HttpServiceInterface
         }
 
         return null;
+    }
+
+    /**
+     * Check a response body against the limit before anything parses it.
+     *
+     * A Content-Length over the limit fails the call without reading the body. Otherwise
+     * at most one byte more than the limit is read, so a missing or false Content-Length
+     * cannot lift the limit. The response passed on reads the same bytes from the start:
+     * its own body rewound when the body is seekable, or else a new stream of what was read.
+     *
+     * @param HttpResponseInterface $response The response as the HTTP client returned it
+     * @param HttpRequestInterface  $request  The request with its credentials redacted, for the exception
+     *
+     * @throws ClientThrowable          If no PSR-17 stream factory is available for a body that cannot be rewound
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws NetworkException         If the body is larger than the limit
+     * @throws ReflectionException      If exception location capture fails
+     * @throws RuntimeException         If the body cannot be read or rewound
+     *
+     * @return HttpResponseInterface A response whose body reads from its first byte
+     */
+    private function limitedResponse(
+        HttpResponseInterface $response,
+        HttpRequestInterface $request,
+    ): HttpResponseInterface {
+        if ($this->declaresMoreThanLimit($response->getHeaderLine('Content-Length'))) {
+            throw $this->responseTooLarge($request, $response);
+        }
+
+        $body = $response->getBody();
+
+        if ($body->isSeekable()) {
+            $body->rewind();
+        }
+
+        $content = '';
+
+        while (! $body->eof() && strlen($content) <= $this->maxResponseBytes) {
+            $chunk = $body->read(min(8192, $this->maxResponseBytes + 1 - strlen($content)));
+
+            if ('' === $chunk) {
+                break;
+            }
+
+            $content .= $chunk;
+        }
+
+        if (strlen($content) > $this->maxResponseBytes) {
+            throw $this->responseTooLarge($request, $response);
+        }
+
+        if ($body->isSeekable()) {
+            $body->rewind();
+
+            return $response;
+        }
+
+        return $response->withBody($this->requestManager->getHttpStreamFactory()->createStream($content));
+    }
+
+    /**
+     * Build the failure for a response body larger than the limit.
+     *
+     * @param HttpRequestInterface  $request  The request with its credentials redacted
+     * @param HttpResponseInterface $response The response whose body is too large
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return NetworkException An Unexpected failure whose context message names the limit
+     */
+    private function responseTooLarge(HttpRequestInterface $request, HttpResponseInterface $response): NetworkException
+    {
+        return NetworkError::Unexpected->exception(request: $request, response: $response, context: [
+            'message' => Translator::trans(Messages::NETWORK_RESPONSE_TOO_LARGE, ['limit' => $this->maxResponseBytes]),
+        ]);
     }
 }

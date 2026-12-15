@@ -40,6 +40,7 @@ auth:
 network:
   error: 'ネットワークエラー: %message%'
   unexpected_status: 'APIが予期しないステータスコードで応答しました: %status_code%'
+  response_too_large: 'レスポンスが上限の%limit%バイトを超えています'
 
 response:
   unexpected_type: '予期しないレスポンスタイプを受信しました'

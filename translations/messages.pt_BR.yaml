@@ -40,6 +40,7 @@ auth:
 network:
   error: 'Erro de rede: %message%'
   unexpected_status: 'API respondeu com código de status inesperado: %status_code%'
+  response_too_large: 'A resposta é maior que o limite de %limit% bytes'
 
 response:
   unexpected_type: 'Tipo de resposta inesperado recebido'

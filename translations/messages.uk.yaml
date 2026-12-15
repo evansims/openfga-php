@@ -40,6 +40,7 @@ auth:
 network:
   error: 'Мережева помилка: %message%'
   unexpected_status: 'API відповів неочікуваним кодом стану: %status_code%'
+  response_too_large: 'Відповідь перевищує ліміт у %limit% байтів'
 
 response:
   unexpected_type: 'Отримано неочікуваний тип відповіді'

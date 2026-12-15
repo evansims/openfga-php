@@ -84,6 +84,8 @@ final class Client implements ClientInterface
      * @param TelemetryServiceInterface|null       $telemetryService      Optional telemetry service instance; will be created automatically if not provided
      * @param TupleFilterServiceInterface|null     $tupleFilterService    Optional tuple filter service instance; will be created automatically if not provided
      * @param TupleRepositoryInterface|null        $tupleRepository       Optional tuple repository instance; will be created automatically if not provided
+     * @param int                                  $httpMaxResponseBytes  Largest response body to read, in bytes;
+     *                                                                    a larger body fails the call (default 64 MiB)
      *
      * @throws ConfigurationException   If the URL is not an http or https URL with a host, or it carries user info,
      *                                  a query, a fragment, whitespace or a control character
@@ -115,6 +117,7 @@ final class Client implements ClientInterface
         private ?TelemetryServiceInterface $telemetryService = null,
         private ?TupleFilterServiceInterface $tupleFilterService = null,
         private ?TupleRepositoryInterface $tupleRepository = null,
+        private readonly int $httpMaxResponseBytes = 67_108_864,
     ) {
         if ('' === $url) {
             throw new InvalidArgumentException('URL is required and cannot be empty');
@@ -783,8 +786,9 @@ final class Client implements ClientInterface
         );
 
         return new HttpService(
-            $requestManager,
-            $eventDispatcher,
+            requestManager: $requestManager,
+            eventDispatcher: $eventDispatcher,
+            maxResponseBytes: max(1, $this->httpMaxResponseBytes),
         );
     }
 
