@@ -57,6 +57,7 @@
 - `AssertionService::getAssertionStatistics()` returned a `Failure` with the SDK's own assertion repository, because it read that repository's response as a collection, and its coverage figures were placeholders. It now lists the object types and relations the assertions cover and, when the service has a model repository (a new optional constructor argument), the share of the model's relations they cover. A store other than the one the service was built for is a `Failure`.
 - `ModelService::cloneModel()` threw an `Error` with the SDK's own model repository, because it read that repository's response as a model. It now reads the response, and returns a `Failure` when the response holds no model.
 - `dsl()` and `Transformer::fromDsl()` read public access, such as `[user, user:*]`, as a type named `user:*`, which the server rejects. They now produce a wildcard reference (`{"type": "user", "wildcard": {}}`). `Transformer::toDsl()` wrote a wildcard reference as the bare type and now writes `user:*`.
+- `readAssertions()` returned `['raw' => '']` in place of each stored assertion's context, so writing back the assertions it returned replaced every context. It now returns the context as stored.
 
 ## [1.6.1] - 2026-12-14
 

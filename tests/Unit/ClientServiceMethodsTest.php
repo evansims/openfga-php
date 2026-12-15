@@ -43,6 +43,7 @@ function clientServiceMethodsAssertionsAnswer(array $assertions): ResponseInterf
             static fn (array $assertion): array => [
                 'tuple_key' => ['user' => $assertion[0], 'relation' => $assertion[1], 'object' => $assertion[2]],
                 'expectation' => $assertion[3],
+                ...(isset($assertion[4]) ? ['context' => $assertion[4]] : []),
             ],
             $assertions,
         ),
@@ -331,6 +332,31 @@ describe('Client service methods', function (): void {
         expect($http->requests[1]->getMethod())->toBe('POST');
         expect($http->requests[1]->getUri()->getPath())->toBe('/stores/store-1/batch-check');
         expect(clientServiceMethodsCheckIds($http->requests[1]))->toBe(['assertion_0', 'assertion_1']);
+    });
+
+    test('executeAssertions sends the context each stored assertion carries', function (): void {
+        $context = ['view_count' => 100, 'region' => 'us', 'tags' => ['a', 'b']];
+        $http = new RecordingHttpClient(
+            static fn (RequestInterface $request, int $number): ResponseInterface => 1 === $number
+                ? clientServiceMethodsAssertionsAnswer([
+                    ['user:anne', 'viewer', 'document:roadmap', true, $context],
+                    ['user:bob', 'viewer', 'document:roadmap', false],
+                ])
+                : clientServiceMethodsBatchCheckAnswer([
+                    'assertion_0' => ['allowed' => true],
+                    'assertion_1' => ['allowed' => false],
+                ]),
+        );
+
+        $result = $http->client()->executeAssertions(store: 'store-1', model: 'model-1');
+
+        expect($result->unwrap()['passed'])->toBe(2);
+        expect($http->requests)->toHaveCount(2);
+
+        $checks = clientServiceMethodsBody($http->requests[1])['checks'];
+
+        expect($checks[0]['context'])->toBe($context);
+        expect($checks[1])->not->toHaveKey('context');
     });
 
     test('executeAssertions fails without checking when the model has no stored assertions', function (): void {

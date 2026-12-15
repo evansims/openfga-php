@@ -164,7 +164,7 @@ final class Assertion implements AssertionInterface
                 new SchemaProperty(name: 'tuple_key', type: 'object', className: AssertionTupleKey::class, required: true),
                 new SchemaProperty(name: 'expectation', type: 'boolean', required: true),
                 new SchemaProperty(name: 'contextual_tuples', type: 'array', items: ['type' => 'object', 'className' => TupleKey::class], required: false),
-                new SchemaProperty(name: 'context', type: 'array', required: false),
+                new SchemaProperty(name: 'context', type: 'object', required: false),
             ],
         );
     }

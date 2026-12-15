@@ -113,6 +113,36 @@ describe('Client service methods', function (): void {
         expect($result->err()->getMessage())->toBe(trans(Messages::ASSERTIONS_EMPTY_COLLECTION));
     });
 
+    test("executeAssertions sends each stored assertion's context", function (): void {
+        $this->client->writeAssertions(
+            store: $this->storeId,
+            model: $this->modelId,
+            assertions: new Assertions([
+                new Assertion(new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'), true, context: [
+                    'region' => 'us',
+                ]),
+                new Assertion(new AssertionTupleKey('user:bob', 'viewer', 'document:roadmap'), false, context: [
+                    'region' => 'eu',
+                    'tags' => ['a', 'b'],
+                ]),
+            ]),
+        )->rethrow()->unwrap();
+
+        $report = $this->client->executeAssertions(store: $this->storeId, model: $this->modelId)
+            ->rethrow()
+            ->unwrap();
+
+        $body = (string) $this->client->getLastRequest()?->getBody();
+        $checks = json_decode($body, true, 512, JSON_THROW_ON_ERROR)['checks'];
+
+        expect($report['total'])->toBe(2);
+        expect($report['failed'])->toBe(0);
+        expect(array_column($checks, 'context', 'correlation_id'))->toBe([
+            'assertion_0' => ['region' => 'us'],
+            'assertion_1' => ['region' => 'eu', 'tags' => ['a', 'b']],
+        ]);
+    });
+
     test("getAssertionStatistics reports the share of the model's relations the assertions cover", function (): void {
         $this->client->writeAssertions(
             store: $this->storeId,

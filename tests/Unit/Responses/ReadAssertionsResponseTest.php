@@ -323,5 +323,35 @@ describe('ReadAssertionsResponse', function (): void {
             expect($assertions[1]->getTupleKey()->getUser())->toBe('user:bob');
             expect($assertions[1]->getExpectation())->toBeFalse();
         });
+
+        test('keeps a nested context by value', function (): void {
+            $context = [
+                'region' => 'us',
+                'view_count' => 100,
+                'tags' => ['a', 'b'],
+                'owner' => ['team' => 'finance', 'levels' => [1, 2]],
+            ];
+            $responseData = [
+                'assertions' => [
+                    [
+                        'tuple_key' => [
+                            'user' => 'user:alice',
+                            'relation' => 'reader',
+                            'object' => 'document:budget',
+                        ],
+                        'expectation' => true,
+                        'context' => $context,
+                    ],
+                ],
+                'authorization_model_id' => 'model-123',
+            ];
+
+            $httpResponse = new SimpleResponse(200, json_encode($responseData));
+            $request = test()->createMock(RequestInterface::class);
+
+            $result = ReadAssertionsResponse::fromResponse($httpResponse, $request, new SchemaValidator);
+
+            expect($result->getAssertions()->first()->getContext())->toBe($context);
+        });
     });
 });
