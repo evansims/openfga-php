@@ -52,6 +52,18 @@ updates:
         patterns:
           - "*"
 
+  - package-ecosystem: "composer"
+    directory: "/tools/sbom"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      sbom-tooling:
+        patterns:
+          - "*"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

@@ -246,11 +246,14 @@ abstract readonly class AbstractRetryHandler implements RetryHandlerInterface
      * Bound a delay read from a response header.
      *
      * The result is never shorter than the backoff for the attempt and never longer
-     * than 30 seconds, whatever the header said.
+     * than 30 seconds, whatever the header said. It is safe to sleep on because that
+     * limit is applied here.
      *
      * @param  int $delayMs The delay the header asked for, in milliseconds
      * @param  int $attempt Current attempt number (0-indexed)
      * @return int Delay in milliseconds
+     *
+     * @psalm-taint-escape sleep
      */
     private function boundedDelay(int $delayMs, int $attempt): int
     {

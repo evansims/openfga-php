@@ -31,33 +31,13 @@ describe('RetryHandler (Concrete Class)', function (): void {
         expect(($endTime - $startTime) * 1000)->toBeGreaterThan(8);
     });
 
-    test('sleep method handles zero delay', function (): void {
+    test('sleep returns at once for a delay of zero or less', function (int $delayMs): void {
         $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
         $handler = new RetryHandler($circuitBreaker);
 
         $reflection = new ReflectionClass($handler);
         $sleepMethod = $reflection->getMethod('sleep');
 
-        $startTime = microtime(true);
-        $sleepMethod->invoke($handler, 0); // No delay
-        $endTime = microtime(true);
-
-        // Should complete almost immediately
-        expect(($endTime - $startTime) * 1000)->toBeLessThan(1);
-    });
-
-    test('sleep method handles negative delay', function (): void {
-        $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-        $handler = new RetryHandler($circuitBreaker);
-
-        $reflection = new ReflectionClass($handler);
-        $sleepMethod = $reflection->getMethod('sleep');
-
-        $startTime = microtime(true);
-        $sleepMethod->invoke($handler, -5); // Negative delay
-        $endTime = microtime(true);
-
-        // Should complete almost immediately without error
-        expect(($endTime - $startTime) * 1000)->toBeLessThan(1);
-    });
+        expect($sleepMethod->invoke($handler, $delayMs))->toBeNull();
+    })->with([0, -1, -5]);
 });

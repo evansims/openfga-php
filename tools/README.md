@@ -7,13 +7,13 @@ This directory contains comprehensive tooling for documentation quality, develop
 ### Complete Documentation Workflow
 ```bash
 # Full documentation quality check
-composer docs:check
+composer docs
 
 # Individual checks
-composer docs:coverage    # API documentation coverage
-composer docs:links       # Link validation  
-composer docs:lint        # Style and grammar linting
-composer docs:metrics     # Generate quality dashboard
+php tools/docs-coverage.php   # API documentation coverage
+php tools/link-checker.php    # Link validation
+php tools/docs-lint.php       # Style and grammar linting
+php tools/docs-metrics.php    # Generate quality dashboard
 ```
 
 ### Documentation Coverage Analysis
@@ -29,7 +29,7 @@ composer docs:metrics     # Generate quality dashboard
 
 **Usage:**
 ```bash
-composer docs:coverage
+php tools/docs-coverage.php
 php tools/docs-coverage.php --format=json --min-coverage=90
 ```
 
@@ -45,7 +45,7 @@ php tools/docs-coverage.php --format=json --min-coverage=90
 
 **Usage:**
 ```bash
-composer docs:links
+php tools/link-checker.php
 php tools/link-checker.php --external --timeout=30
 ```
 
@@ -62,7 +62,7 @@ php tools/link-checker.php --external --timeout=30
 
 **Usage:**
 ```bash
-composer docs:metrics
+php tools/docs-metrics.php
 php tools/docs-metrics.php --format=html --output=dashboard.html
 ```
 
@@ -78,7 +78,7 @@ php tools/docs-metrics.php --format=html --output=dashboard.html
 
 **Usage:**
 ```bash
-composer docs:lint
+php tools/docs-lint.php
 php tools/docs-lint.php docs/ src/
 ```
 
@@ -96,7 +96,7 @@ php tools/docs-lint.php docs/ src/
 
 **Usage:**
 ```bash
-composer docs
+composer docs:update
 php tools/docs/generate.php
 ```
 
@@ -104,46 +104,40 @@ php tools/docs/generate.php
 
 ### GitHub Workflow Security Audit
 
-`workflow-security-audit.php` - Comprehensive security audit tool for GitHub Actions workflows.
-
-**Features:**
-- **Commit Hash Pinning**: Ensures all `uses` statements are pinned to specific commit hashes
-- **Version Comments**: Validates that each pinned action includes a version comment
-- **Update Detection**: Checks for newer versions and can automatically update workflows
-- **Security Best Practices**: Prevents supply chain attacks through proper pinning
+`workflow-security-audit.php` - Checks that the `uses:` references written in the workflow files in `.github/workflows` (any file whose name ends in `.yml` or `.yaml`, whatever its case, dot-prefixed ones included) are pinned, so no action, reusable workflow or step image named there can change without a commit to this repository.
 
 **Usage:**
 ```bash
-# Audit workflows (read-only)
-composer security:workflows
-
-# Audit and automatically fix workflows 
-composer security:workflows:fix
-
-# Using GitHub CLI (recommended)
-gh auth login
-composer security:workflows:fix
-
-# Manual usage with GitHub token
-php tools/workflow-security-audit.php --fix --token=ghp_xxxxxxxxxxxx
+composer security
+php tools/workflow-security-audit.php --help
 ```
+
+**Rules:**
+- An action or reusable workflow is pinned to a 40-character lower-case commit SHA and followed by a version comment, such as `actions/checkout@<sha> # v7.0.1`
+- A `docker://` image is pinned by its `sha256` digest
+- A local action (`./...`) passes as it is
+- The check reads lines, not YAML: it sees a reference where the word `uses` is followed by a colon on one line, and reports any such line it cannot read, such as a flow mapping. A key spelled another way (an explicit `?` key, an escape in a quoted key, an alias used as a key) is not seen
+
+**Output:** one line per problem, `<file>:<line>: <problem>: <text>`, then `Checked <n> references in <m> workflow files: <k> problems.` The exit code is 0 with no problem, 1 with at least one problem or no workflow file to check, and 2 for any argument other than `--help`.
+
+**Scope:** the check runs offline. It reads the workflow files and nothing else: no network access, no process, no write. It proves that a reference is pinned, not that the SHA is the version its comment names. Dependabot updates the pins and their version comments.
 
 **Security Rationale:**
 Using commit hashes instead of version tags prevents:
 - Supply chain attacks where malicious code is introduced
 - Tag moving attacks where attackers change what a tag points to
-- Dependency confusion with similarly named actions
 
-**Options:**
-- `--fix` - Automatically update workflows to latest pinned versions
-- `--token=<token>` - GitHub personal access token for API calls
-- `--help` - Show help message
+### SBOM
 
-**Authentication (in order of preference):**
-1. `--token=<token>` - Command line token
-2. `GITHUB_TOKEN` - Environment variable  
-3. `gh` CLI - GitHub CLI tool (if installed and authenticated)
-4. Unauthenticated - Limited to 60 requests/hour
+`sbom/` holds the Composer manifest and lock of the CycloneDX plugin that builds the SDK's software bill of materials. CI builds the SBOM with the locked plugin in the `Security: SBOM` workflow, and the release tool attaches that build to the GitHub release. The SBOM lists only the packages `composer require evansims/openfga-php` installs.
+
+**Usage:**
+```bash
+composer install --working-dir=tools/sbom --no-interaction --no-progress
+composer --working-dir=tools/sbom CycloneDX:make-sbom --omit=dev --output-format=JSON --output-file=../../sbom.cyclonedx.json ../../composer.json
+```
+
+Dependabot updates the plugin and its lock.
 
 ## Wiki Synchronization
 
@@ -153,7 +147,7 @@ Using commit hashes instead of version tags prevents:
 
 **Usage:**
 ```bash
-composer wiki
+composer docs:update
 ./tools/sync-wiki.sh
 ```
 
@@ -162,10 +156,10 @@ composer wiki
 The tools integrate into the standard development workflow:
 
 1. **Development**: Write code with proper documentation
-2. **Security Check**: Run `composer security:workflows` to audit GitHub Actions
-3. **Quality Check**: Run `composer lint` (includes documentation linting)
-4. **Documentation**: Run `composer docs` to generate API docs
-5. **Publication**: Run `composer wiki` to sync with GitHub wiki
+2. **Security Check**: Run `composer security` to check that GitHub Actions workflow references are pinned
+3. **Quality Check**: Run `composer lint` (PHPStan, Psalm, Rector and PHP-CS-Fixer)
+4. **Documentation**: Run `composer docs` to check the documentation
+5. **Publication**: Run `composer docs:update` to regenerate the API docs and sync the wiki
 
 ## Configuration Files
 

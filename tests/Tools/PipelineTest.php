@@ -1,0 +1,250 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OpenFGA\Tests\Tools;
+
+use FilesystemIterator;
+use OpenFGA\Tools\Release\TagRelease;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+
+use function array_filter;
+use function count;
+use function dirname;
+use function explode;
+use function file_get_contents;
+use function implode;
+use function ltrim;
+use function preg_match;
+use function preg_match_all;
+use function scandir;
+use function sort;
+use function str_ends_with;
+use function strlen;
+use function substr;
+use function substr_count;
+use function trim;
+
+require_once __DIR__ . '/../../tools/release/load.php';
+
+/**
+ * Reads a file of the repository and fails the test when it is missing.
+ *
+ * @param  string $path The path relative to the repository root, such as 'psalm.xml.dist'
+ * @return string The content of the file
+ */
+function pipelineFile(string $path): string
+{
+    $fullPath = dirname(__DIR__, 2) . '/' . $path;
+
+    expect($fullPath)->toBeFile();
+
+    return (string) file_get_contents($fullPath);
+}
+
+/**
+ * Lists the workflow files of the repository, whatever the case or prefix of their names.
+ *
+ * An entry named like a workflow file that is not a file fails the test when pipelineFile() reads it.
+ *
+ * @return list<string> The paths relative to the repository root, such as '.github/workflows/test-unit.yml'
+ */
+function pipelineWorkflows(): array
+{
+    $names = scandir(dirname(__DIR__, 2) . '/.github/workflows');
+    $files = [];
+
+    foreach (false === $names ? [] : $names as $name) {
+        if (1 === preg_match('/\.ya?ml$/i', $name)) {
+            $files[] = '.github/workflows/' . $name;
+        }
+    }
+
+    sort($files);
+
+    expect($files)->not->toBeEmpty();
+
+    return $files;
+}
+
+/**
+ * Splits a workflow file into its list items, each with the job it belongs to.
+ *
+ * An item runs from a line starting with '-' and a space or the line end to the next line that is not indented deeper.
+ *
+ * @param  string                                 $path The workflow path relative to the repository root
+ * @return list<array{job: string, step: string}> The items, such as ['job' => 'tests', 'step' => '- name: Checkout']
+ */
+function pipelineSteps(string $path): array
+{
+    $lines = explode("\n", pipelineFile($path));
+    $steps = [];
+    $job = '';
+
+    foreach ($lines as $index => $line) {
+        if (1 === preg_match('/^  ([\w-]+):\s*$/', $line, $match)) {
+            $job = $match[1];
+        }
+
+        if (1 !== preg_match('/^(\s*)-(?:\s|$)/', $line, $match)) {
+            continue;
+        }
+
+        $indent = strlen($match[1]);
+        $step = [$line];
+
+        for ($next = $index + 1; $next < count($lines); ++$next) {
+            $text = $lines[$next];
+
+            if ('' !== trim($text) && strlen($text) - strlen(ltrim($text)) <= $indent) {
+                break;
+            }
+
+            $step[] = $text;
+        }
+
+        $steps[] = ['job' => $job, 'step' => implode("\n", $step)];
+    }
+
+    return $steps;
+}
+
+describe('Pipeline', function (): void {
+    it('runs Psalm with taint analysis', function (): void {
+        $files = ['composer.json', ...pipelineWorkflows()];
+
+        $disabling = array_filter(
+            $files,
+            static fn (string $file): bool => 1 === preg_match('/--no-taint-analysis|--shepherd/', pipelineFile($file)),
+        );
+
+        expect($disabling)->toBe([]);
+        expect(pipelineFile('composer.json'))->toContain('"@php ./vendor/bin/psalm"');
+        expect(pipelineFile('.github/workflows/quality-static-analysis.yml'))
+            ->toContain("run: vendor/bin/psalm --output-format=github\n");
+        expect(pipelineFile('psalm.xml.dist'))
+            ->toContain('runTaintAnalysis="true"')
+            ->not->toContain('errorBaseline')
+            ->not->toContain('<Tainted')
+            ->not->toContain('<ignoreFiles');
+    });
+
+    it('checks workflow pins on every pull request', function (): void {
+        expect(pipelineFile('.github/workflows/test-unit.yml'))->toContain("run: composer security\n");
+        expect(pipelineFile('composer.json'))->toContain("\"@php tools/workflow-security-audit.php\"\n");
+    });
+
+    it('declares one taint escape', function (): void {
+        $root = dirname(__DIR__, 2) . '/';
+        $entries = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($root . 'src', FilesystemIterator::SKIP_DOTS),
+        );
+        $escapes = [];
+        $suppressed = [];
+
+        foreach ($entries as $entry) {
+            if (! str_ends_with($entry->getPathname(), '.php')) {
+                continue;
+            }
+
+            $path = substr($entry->getPathname(), strlen($root));
+            $source = pipelineFile($path);
+            $count = substr_count($source, '@psalm-taint-escape');
+
+            if (0 < $count) {
+                $escapes[$path] = $count;
+            }
+
+            if (1 === preg_match('/psalm-suppress[^\n]*Tainted/', $source)) {
+                $suppressed[] = $path;
+            }
+        }
+
+        expect($escapes)->toBe(['src/Network/AbstractRetryHandler.php' => 1]);
+        expect($suppressed)->toBe([]);
+    });
+
+    it('builds the SBOM with the locked plugin', function (): void {
+        expect(pipelineFile('.github/workflows/security-sbom.yml'))
+            ->not->toContain('composer global')
+            ->toContain('run: composer install --working-dir=tools/sbom ')
+            ->toContain(' --omit=dev ');
+        expect(pipelineFile('tools/sbom/composer.lock'))->toContain('"name": "cyclonedx/cyclonedx-php-composer"');
+    });
+
+    it('uploads the artifact the release tool downloads', function (): void {
+        $workflow = pipelineFile('.github/workflows/' . TagRelease::SBOM_WORKFLOW);
+
+        expect($workflow)
+            ->toContain('name: ' . TagRelease::SBOM_ARTIFACT . "\n")
+            ->toContain('path: ' . TagRelease::SBOM_ARTIFACT_FILE . "\n")
+            ->toContain('--output-file=../../' . TagRelease::SBOM_ARTIFACT_FILE);
+    });
+
+    it('has Dependabot watch the plugin', function (): void {
+        expect(pipelineFile('.github/dependabot.yml'))->toContain('directory: "/tools/sbom"');
+    });
+
+    it('keeps no credential after checkout', function (): void {
+        $optOut = '/^(\s+)with:\s*\n(?:\1\s+\S.*\n)*?\1\s+persist-credentials: false\s*$/m';
+        $keeping = [];
+        $badgePushes = 0;
+        $seen = [];
+        $present = [];
+
+        foreach (pipelineWorkflows() as $workflow) {
+            $examined = 0;
+
+            foreach (pipelineSteps($workflow) as ['job' => $job, 'step' => $step]) {
+                if (1 !== preg_match('/\buses\b[\'"]?\s*:\s*[\'"]?actions\/checkout@/i', $step)) {
+                    continue;
+                }
+
+                ++$examined;
+
+                if (1 === preg_match($optOut, $step)) {
+                    continue;
+                }
+
+                if ('.github/workflows/test-unit.yml' === $workflow && 'update-badge' === $job) {
+                    ++$badgePushes;
+
+                    continue;
+                }
+
+                $keeping[] = $workflow;
+            }
+
+            $seen[$workflow] = $examined;
+            $present[$workflow] = preg_match_all('/actions\/checkout@/i', pipelineFile($workflow));
+        }
+
+        expect($seen)->toBe($present);
+        expect($keeping)->toBe([]);
+        expect($badgePushes)->toBe(1);
+    });
+
+    it('pins every integration image by digest', function (): void {
+        preg_match_all('/^\s*image:\s*(.*)$/m', pipelineFile('docker-compose.integration.yml'), $matches);
+
+        expect($matches[1])->not->toBeEmpty();
+
+        $floating = array_filter(
+            $matches[1],
+            static fn (string $image): bool => 1 !== preg_match('/:[^@\s]+@sha256:[0-9a-f]{64}$/', $image),
+        );
+
+        expect($floating)->toBe([]);
+    });
+
+    it('fails a pull request on a high severity dependency', function (): void {
+        expect(pipelineFile('.github/workflows/security-dependency-review.yml'))
+            ->toContain('fail-on-severity: high')
+            ->not->toContain('comment-summary-in-pr');
+    });
+
+    it('reads no repository variable in the contract workflow', function (): void {
+        expect(pipelineFile('.github/workflows/test-contract.yml'))->not->toContain('vars.');
+    });
+});
