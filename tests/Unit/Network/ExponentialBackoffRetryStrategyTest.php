@@ -7,9 +7,11 @@ namespace OpenFGA\Tests\Unit\Network;
 use Exception;
 use OpenFGA\Exceptions\{NetworkError, NetworkException};
 use OpenFGA\Network\ExponentialBackoffRetryStrategy;
+use OpenFGA\Tests\Support\Http\{ClientFailureException, RejectedRequestException, TransportException};
 use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use RuntimeException;
+use TypeError;
 
 describe('ExponentialBackoffRetryStrategy', function (): void {
     beforeEach(function (): void {
@@ -138,6 +140,20 @@ describe('ExponentialBackoffRetryStrategy', function (): void {
 
             expect($this->strategy->isRetryable($exception))->toBeFalse();
         });
+
+        test('retries a request failure without a response by what the HTTP client threw', function (?string $class, bool $retryable): void {
+            $context = null === $class ? [] : ['exception' => $class];
+            $exception = NetworkError::Request->exception(context: $context);
+
+            expect($this->strategy->isRetryable($exception))->toBe($retryable);
+        })->with([
+            'no exception entry' => [null, true],
+            'a PSR-18 network exception' => [TransportException::class, true],
+            'a PSR-18 request exception' => [RejectedRequestException::class, true],
+            'a bare PSR-18 client exception' => [ClientFailureException::class, false],
+            'a RuntimeException' => [RuntimeException::class, false],
+            'a TypeError' => [TypeError::class, false],
+        ]);
 
         test('identifies generic exceptions as non-retryable', function (): void {
             $exception = new RuntimeException('Generic error');
