@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: '어설션 컬렉션은 비어있을 수 없습니다'
   invalid_tuple_key: '어설션에 잘못된 튜플 키가 포함되어 있습니다: 사용자, 관계, 객체가 필요합니다'
+  none_stored: '인증 모델 %model_id%에 저장된 어설션이 없습니다. writeAssertions()로 작성하거나 실행할 어설션을 전달하세요'
   result_missing: '서버가 이 어설션에 대한 결과를 반환하지 않았습니다'
 
 auth:

@@ -6,6 +6,7 @@ namespace OpenFGA\Tests\Unit;
 
 use DateTimeImmutable;
 use OpenFGA\{Client, ClientInterface, Messages};
+use OpenFGA\Exceptions\ClientError;
 use OpenFGA\Models\{Assertion, AssertionTupleKey, AuthorizationModel, Condition, Store};
 use OpenFGA\Models\Collections\{Assertions, TypeDefinitions};
 use OpenFGA\Models\Enums\SchemaVersion;
@@ -365,7 +366,8 @@ describe('Client service methods', function (): void {
         $result = $http->client()->executeAssertions(store: 'store-1', model: 'model-1');
 
         expect($result)->toBeInstanceOf(FailureInterface::class);
-        expect($result->err()->getMessage())->toBe(trans(Messages::ASSERTIONS_EMPTY_COLLECTION));
+        expect($result->err()->kind())->toBe(ClientError::Validation);
+        expect($result->err()->getMessage())->toBe(trans(Messages::ASSERTIONS_NONE_STORED, ['model_id' => 'model-1']));
         expect($http->requests)->toHaveCount(1);
         expect($http->requests[0]->getUri()->getPath())->toBe('/stores/store-1/assertions/model-1');
     });

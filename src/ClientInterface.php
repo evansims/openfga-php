@@ -278,9 +278,10 @@ interface ClientInterface
      * Test `failed === 0` to know that every assertion passed: `success_rate` is rounded, so a large suite
      * can read 100.0 while one failed.
      *
-     * An empty store ID returns a Failure and sends nothing. No assertions to run, given or stored, returns
-     * a Failure and sends no check. A failed read of the stored assertions, or a failed batch check, is
-     * returned as it is.
+     * An empty store ID returns a Failure and sends nothing. An empty `$assertions` collection, and a model
+     * with no stored assertions when `$assertions` is null, are each a ClientError::Validation Failure with
+     * its own message, and send no check. A failed read of the stored assertions, or a failed batch check,
+     * is returned as it is.
      *
      * ```php
      * $report = $client->executeAssertions(store: $storeId, model: $modelId)->unwrap();

@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'アサーションコレクションを空にすることはできません'
   invalid_tuple_key: 'アサーションに無効なタプルキーが含まれています: ユーザー、関係、オブジェクトが必須です'
+  none_stored: '認可モデル%model_id%には保存されたアサーションがありません。writeAssertions()で書き込むか、実行するアサーションを渡してください'
   result_missing: 'サーバーはこのアサーションの結果を返しませんでした'
 
 auth:

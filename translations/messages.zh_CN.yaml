@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: '断言集合不能为空'
   invalid_tuple_key: '断言包含无效的元组键：用户、关系和对象是必需的'
+  none_stored: '授权模型%model_id%没有已存储的断言；请使用 writeAssertions() 写入断言，或传入要运行的断言'
   result_missing: '服务器未返回此断言的结果'
 
 auth:

@@ -24,6 +24,8 @@ enum Messages: string
 
     case ASSERTIONS_INVALID_TUPLE_KEY = 'assertions.invalid_tuple_key';
 
+    case ASSERTIONS_NONE_STORED = 'assertions.none_stored';
+
     case ASSERTIONS_RESULT_MISSING = 'assertions.result_missing';
 
     case AUTH_ACCESS_TOKEN_MUST_BE_STRING = 'auth.access_token_must_be_string';
@@ -400,6 +402,7 @@ enum Messages: string
      *     assertions: list{
      *         'assertions.empty_collection',
      *         'assertions.invalid_tuple_key',
+     *         'assertions.none_stored',
      *         'assertions.result_missing'
      *     }
      * }
@@ -504,6 +507,7 @@ enum Messages: string
             'assertions' => [
                 self::ASSERTIONS_EMPTY_COLLECTION->value,
                 self::ASSERTIONS_INVALID_TUPLE_KEY->value,
+                self::ASSERTIONS_NONE_STORED->value,
                 self::ASSERTIONS_RESULT_MISSING->value,
             ],
         ];

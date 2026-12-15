@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: "Assertion-Sammlung darf nicht leer sein"
   invalid_tuple_key: "Assertion enthält ungültigen Tupel-Schlüssel: Benutzer, Relation und Objekt sind erforderlich"
+  none_stored: "Autorisierungsmodell %model_id% hat keine gespeicherten Assertions; schreiben Sie welche mit writeAssertions() oder übergeben Sie die auszuführenden Assertions"
   result_missing: "Der Server hat für diese Assertion kein Ergebnis zurückgegeben"
 
 auth:

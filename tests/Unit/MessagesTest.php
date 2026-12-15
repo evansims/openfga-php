@@ -129,6 +129,7 @@ describe('Messages', function (): void {
     test('Messages enum has all required assertion message cases', function (): void {
         expect(Messages::ASSERTIONS_EMPTY_COLLECTION->value)->toBe('assertions.empty_collection');
         expect(Messages::ASSERTIONS_INVALID_TUPLE_KEY->value)->toBe('assertions.invalid_tuple_key');
+        expect(Messages::ASSERTIONS_NONE_STORED->value)->toBe('assertions.none_stored');
         expect(Messages::ASSERTIONS_RESULT_MISSING->value)->toBe('assertions.result_missing');
     });
 

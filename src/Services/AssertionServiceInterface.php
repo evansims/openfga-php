@@ -100,8 +100,9 @@ interface AssertionServiceInterface
      *
      * Three failures send no check, and are found in this order: a service without an authorization
      * service is a ClientError::Configuration failure and a service without a store ID is a
-     * ClientError::Validation failure, and neither reads the stored assertions; then no assertions to
-     * run, given or stored, is a ClientError::Validation failure. A read of the
+     * ClientError::Validation failure, and neither reads the stored assertions; then an empty
+     * `$assertions` collection and a model with no stored assertions are each a ClientError::Validation
+     * failure, each with its own message. A read of the
      * stored assertions that fails is returned as it is, and a repository that answers it with anything
      * but a ReadAssertionsResponseInterface is a ClientError::Serialization failure. A request that
      * fails ends the run, and its Failure is returned as the result of the whole call.

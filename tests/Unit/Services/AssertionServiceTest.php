@@ -551,7 +551,7 @@ describe('AssertionService', function (): void {
             },
         );
 
-        it('fails with the empty-collection failure when the model has no stored assertions', function (
+        it('fails with a failure that names the model when the model has no stored assertions', function (
             ?Assertions $stored,
         ): void {
             $this->mockAssertionRepository
@@ -564,7 +564,7 @@ describe('AssertionService', function (): void {
 
             expect($error)->toBeInstanceOf(ClientException::class);
             expect($error->kind())->toBe(ClientError::Validation);
-            expect($error->getMessage())->toBe(trans(Messages::ASSERTIONS_EMPTY_COLLECTION));
+            expect($error->getMessage())->toBe(trans(Messages::ASSERTIONS_NONE_STORED, ['model_id' => 'model-123']));
         })->with([
             'an empty collection' => [new Assertions([])],
             'no collection' => [null],

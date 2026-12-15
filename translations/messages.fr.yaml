@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: "La collection d'assertions ne peut pas être vide"
   invalid_tuple_key: "L'assertion contient une clé de tuple invalide : utilisateur, relation et objet sont requis"
+  none_stored: "Le modèle d'autorisation %model_id% n'a aucune assertion enregistrée ; écrivez-en avec writeAssertions() ou transmettez les assertions à exécuter"
   result_missing: "Le serveur n'a renvoyé aucun résultat pour cette assertion"
 
 auth:

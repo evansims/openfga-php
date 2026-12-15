@@ -110,7 +110,10 @@ describe('Client service methods', function (): void {
         $result = $this->client->executeAssertions(store: $this->storeId, model: $this->modelId);
 
         expect($result->failed())->toBeTrue();
-        expect($result->err()->getMessage())->toBe(trans(Messages::ASSERTIONS_EMPTY_COLLECTION));
+        expect($result->err()->getMessage())->toBe(trans(
+            Messages::ASSERTIONS_NONE_STORED,
+            ['model_id' => $this->modelId],
+        ));
     });
 
     test("executeAssertions sends each stored assertion's context", function (): void {
