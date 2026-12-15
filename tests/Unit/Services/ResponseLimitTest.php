@@ -166,10 +166,10 @@ test('the streamed list is not subject to the body limit', function (): void {
     expect($objects)->toBe($expected);
 });
 
-test('the default limit is 64 MiB', function (): void {
+test('the default limit is 16 MiB', function (): void {
     $parameter = new ReflectionParameter([Client::class, '__construct'], 'httpMaxResponseBytes');
 
-    expect($parameter->getDefaultValue())->toBe(67108864);
+    expect($parameter->getDefaultValue())->toBe(16777216);
 });
 
 test('the failed call fires the response event with the size error', function (): void {

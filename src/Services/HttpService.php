@@ -53,7 +53,7 @@ final class HttpService implements HttpServiceInterface
     public function __construct(
         private readonly RequestManagerInterface $requestManager,
         private readonly ?EventDispatcherInterface $eventDispatcher = null,
-        private readonly int $maxResponseBytes = 67_108_864,
+        private readonly int $maxResponseBytes = 16_777_216,
     ) {
     }
 

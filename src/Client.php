@@ -85,8 +85,8 @@ final class Client implements ClientInterface
      * @param TupleFilterServiceInterface|null     $tupleFilterService    Optional tuple filter service instance; will be created automatically if not provided
      * @param TupleRepositoryInterface|null        $tupleRepository       Optional tuple repository instance; will be created automatically if not provided
      * @param int                                  $httpMaxResponseBytes  Largest response body to read, in bytes (for
-     *                                                                    example 16_777_216); a larger body fails the
-     *                                                                    call (default 64 MiB). A value below 1 is
+     *                                                                    example 4_194_304); a larger body fails the
+     *                                                                    call (default 16 MiB). A value below 1 is
      *                                                                    treated as 1. A streamed list of objects is
      *                                                                    read line by line instead, each line up to
      *                                                                    1 MiB.
@@ -121,7 +121,7 @@ final class Client implements ClientInterface
         private ?TelemetryServiceInterface $telemetryService = null,
         private ?TupleFilterServiceInterface $tupleFilterService = null,
         private ?TupleRepositoryInterface $tupleRepository = null,
-        private readonly int $httpMaxResponseBytes = 67_108_864,
+        private readonly int $httpMaxResponseBytes = 16_777_216,
     ) {
         if ('' === $url) {
             throw new InvalidArgumentException('URL is required and cannot be empty');
