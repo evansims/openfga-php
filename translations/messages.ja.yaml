@@ -44,6 +44,8 @@ network:
   unexpected_status: 'APIが予期しないステータスコードで応答しました: %status_code%'
   response_too_large: 'レスポンスが上限の%limit%バイトを超えています'
   continuation_token_repeated: 'サーバーが既に返した継続トークンを再び返したため、一覧を完了できません'
+  stream_line_too_large: 'ストリーミングレスポンスの行が上限の%limit%バイトを超えています'
+  stream_stalled: 'ストリーミングレスポンスが終了前に停止しました'
 
 response:
   unexpected_type: '予期しないレスポンスタイプを受信しました'

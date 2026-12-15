@@ -73,6 +73,8 @@ describe('Messages', function (): void {
         expect(Messages::NETWORK_ERROR_UNDEFINED_ENDPOINT->value)->toBe('exception.network.undefined_endpoint');
         expect(Messages::NETWORK_ERROR_UNEXPECTED->value)->toBe('exception.network.unexpected');
         expect(Messages::NETWORK_RESPONSE_TOO_LARGE->value)->toBe('network.response_too_large');
+        expect(Messages::NETWORK_STREAM_LINE_TOO_LARGE->value)->toBe('network.stream_line_too_large');
+        expect(Messages::NETWORK_STREAM_STALLED->value)->toBe('network.stream_stalled');
         expect(Messages::NETWORK_UNEXPECTED_STATUS->value)->toBe('network.unexpected_status');
     });
 
@@ -214,6 +216,8 @@ describe('Messages', function (): void {
             'network.unexpected_status',
             'network.response_too_large',
             'network.continuation_token_repeated',
+            'network.stream_line_too_large',
+            'network.stream_stalled',
         ]);
     });
 

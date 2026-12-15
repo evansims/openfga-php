@@ -524,6 +524,13 @@ interface ClientInterface
      * with, using a streaming response for memory-efficient processing of large result sets.
      * This is ideal for handling thousands of objects without loading them all into memory.
      *
+     * An error status from the server, such as 401 or 500, returns a Failure before anything
+     * is iterated. While you iterate, the generator delivers each object as it arrives and then
+     * throws a NetworkException when the stream carries an error, fails while it is read, or
+     * stops sending without ending: at once when the stream reports a read timeout, otherwise
+     * after 100 empty reads in a row. Objects delivered before the exception stay valid.
+     * A line longer than 1 MiB throws a SerializationException.
+     *
      * @param  StoreInterface|string              $store            The store to query
      * @param  AuthorizationModelInterface|string $model            The authorization model to use
      * @param  string                             $type             The object type to find

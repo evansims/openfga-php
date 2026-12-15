@@ -191,6 +191,10 @@ enum Messages: string
 
     case NETWORK_RESPONSE_TOO_LARGE = 'network.response_too_large';
 
+    case NETWORK_STREAM_LINE_TOO_LARGE = 'network.stream_line_too_large';
+
+    case NETWORK_STREAM_STALLED = 'network.stream_stalled';
+
     case NETWORK_UNEXPECTED_STATUS = 'network.unexpected_status';
 
     // Client validation messages
@@ -332,7 +336,9 @@ enum Messages: string
      *         'network.error',
      *         'network.unexpected_status',
      *         'network.response_too_large',
-     *         'network.continuation_token_repeated'
+     *         'network.continuation_token_repeated',
+     *         'network.stream_line_too_large',
+     *         'network.stream_stalled'
      *     },
      *     result: list{
      *         'result.success_no_error',
@@ -428,6 +434,8 @@ enum Messages: string
                 self::NETWORK_UNEXPECTED_STATUS->value,
                 self::NETWORK_RESPONSE_TOO_LARGE->value,
                 self::NETWORK_CONTINUATION_TOKEN_REPEATED->value,
+                self::NETWORK_STREAM_LINE_TOO_LARGE->value,
+                self::NETWORK_STREAM_STALLED->value,
             ],
             'result' => [
                 self::RESULT_SUCCESS_NO_ERROR->value,

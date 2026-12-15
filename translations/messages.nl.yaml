@@ -44,6 +44,8 @@ network:
   unexpected_status: 'API reageerde met een onverwachte statuscode: %status_code%'
   response_too_large: 'Het antwoord is groter dan de limiet van %limit% bytes'
   continuation_token_repeated: 'De server gaf een vervolgtoken terug dat hij al eerder had teruggegeven, waardoor de lijst niet kan worden voltooid'
+  stream_line_too_large: 'Een regel van het gestreamde antwoord is langer dan de limiet van %limit% bytes'
+  stream_stalled: 'Het gestreamde antwoord stopte voordat het was afgelopen'
 
 response:
   unexpected_type: 'Onverwacht responstype ontvangen'

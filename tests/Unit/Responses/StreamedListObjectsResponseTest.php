@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Responses;
 
 use Generator;
-use OpenFGA\Exceptions\{NetworkException, SerializationError, SerializationException};
+use Nyholm\Psr7\{Request, Response};
+use OpenFGA\Exceptions\{NetworkError, NetworkException, SerializationError, SerializationException};
+use OpenFGA\Messages;
 use OpenFGA\Responses\StreamedListObjectsResponse;
 use OpenFGA\Schemas\SchemaValidator;
+use OpenFGA\Tests\Support\Http\ScriptedStream;
 use OpenFGA\Tests\Support\Responses\SimpleStream;
+use OpenFGA\Translation\Translator;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
+use RuntimeException;
 
 use function strlen;
 
@@ -19,6 +24,18 @@ function streamedResultLine(int $bytes): string
     $suffix = '"}}';
 
     return $prefix . str_repeat('a', $bytes - strlen($prefix) - strlen($suffix)) . $suffix;
+}
+
+/**
+ * @param list<string>      $seen
+ * @param ResponseInterface $response
+ * @param RequestInterface  $request
+ */
+function readStreamedObjects(ResponseInterface $response, RequestInterface $request, array &$seen): void
+{
+    foreach (StreamedListObjectsResponse::fromResponse($response, $request, new SchemaValidator) as $item) {
+        $seen[] = $item->getObject();
+    }
 }
 
 describe('StreamedListObjectsResponse', function (): void {
@@ -198,13 +215,10 @@ describe('StreamedListObjectsResponse', function (): void {
         $response = test()->createMock(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(404);
 
-        $generator = StreamedListObjectsResponse::fromResponse($response, $request, $validator);
-
-        expect(function () use ($generator): void {
-            foreach ($generator as $streamedResponse) {
-                // Exception should be thrown during iteration
-            }
-        })->toThrow(NetworkException::class);
+        expect(fn () => StreamedListObjectsResponse::fromResponse($response, $request, $validator))
+            ->toThrow(function (NetworkException $exception): void {
+                expect($exception->kind())->toBe(NetworkError::UndefinedEndpoint);
+            });
     });
 
     test('handles server errors (500)', function (): void {
@@ -214,13 +228,131 @@ describe('StreamedListObjectsResponse', function (): void {
         $response = test()->createMock(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(500);
 
-        $generator = StreamedListObjectsResponse::fromResponse($response, $request, $validator);
+        expect(fn () => StreamedListObjectsResponse::fromResponse($response, $request, $validator))
+            ->toThrow(function (NetworkException $exception): void {
+                expect($exception->kind())->toBe(NetworkError::Server);
+            });
+    });
 
-        expect(function () use ($generator): void {
-            foreach ($generator as $streamedResponse) {
-                // Exception should be thrown during iteration
-            }
-        })->toThrow(NetworkException::class);
+    test('fromResponse() throws for an error status before anything is iterated', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $response = new Response(401, ['Content-Type' => 'application/json'], '{"code":"x","message":"no"}');
+
+        expect(fn () => StreamedListObjectsResponse::fromResponse($response, $request, new SchemaValidator))
+            ->toThrow(function (NetworkException $exception) use ($request, $response): void {
+                expect($exception->kind())->toBe(NetworkError::Unauthenticated);
+                expect($exception->request())->toBe($request);
+                expect($exception->response())->toBe($response);
+            });
+    });
+
+    test('a stream that stalls delivers what it read, then fails', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $body = new ScriptedStream(['{"result":{"object":"document:1"}}' . "\n"], stalls: true);
+        $response = new Response(200, [], $body);
+        $seen = [];
+
+        expect(function () use ($response, $request, &$seen): void {
+            readStreamedObjects($response, $request, $seen);
+        })->toThrow(function (NetworkException $exception) use ($request, $response): void {
+            expect($exception->kind())->toBe(NetworkError::Request);
+            expect($exception->getMessage())->toBe('The streamed response stopped before it ended');
+            expect($exception->request())->toBe($request);
+            expect($exception->response())->toBe($response);
+        });
+
+        expect($seen)->toBe(['document:1']);
+        expect($body->emptyReads)->toBe(100);
+    });
+
+    test('a stream that reports a timeout fails on the first empty read', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $body = new ScriptedStream(['{"result":{"object":"document:1"}}' . "\n"], stalls: true, timedOut: true);
+        $seen = [];
+
+        expect(function () use ($body, $request, &$seen): void {
+            readStreamedObjects(new Response(200, [], $body), $request, $seen);
+        })->toThrow(function (NetworkException $exception): void {
+            expect($exception->kind())->toBe(NetworkError::Request);
+            expect($exception->getMessage())->toBe('The streamed response stopped before it ended');
+        });
+
+        expect($seen)->toBe(['document:1']);
+        expect($body->emptyReads)->toBe(1);
+    });
+
+    test('an empty read just before the end is not a failure', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $body = new ScriptedStream(['{"result":{"object":"document:1"}}' . "\n", '']);
+        $seen = [];
+
+        readStreamedObjects(new Response(200, [], $body), $request, $seen);
+
+        expect($seen)->toBe(['document:1']);
+        expect($body->emptyReads)->toBe(1);
+    });
+
+    test('99 empty reads between two lines are tolerated', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $body = new ScriptedStream([
+            '{"result":{"object":"document:1"}}' . "\n",
+            ...array_fill(0, 99, ''),
+            '{"result":{"object":"document:2"}}' . "\n",
+            ...array_fill(0, 99, ''),
+            '{"result":{"object":"document:3"}}' . "\n",
+        ]);
+        $seen = [];
+
+        readStreamedObjects(new Response(200, [], $body), $request, $seen);
+
+        expect($seen)->toBe(['document:1', 'document:2', 'document:3']);
+        expect($body->emptyReads)->toBe(198);
+    });
+
+    test('a body that throws while streaming fails with an SDK error', function (ScriptedStream $body): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $response = new Response(200, [], $body);
+        $seen = [];
+
+        expect(function () use ($response, $request, &$seen): void {
+            readStreamedObjects($response, $request, $seen);
+        })->toThrow(function (NetworkException $exception) use ($request, $response): void {
+            expect($exception->kind())->toBe(NetworkError::Request);
+            expect($exception->context()['exception'])->toBe(RuntimeException::class);
+            expect($exception->context()['message'])->toBe('connection reset marker-5c1e');
+            expect($exception->getPrevious())->toBeNull();
+            expect($exception->request())->toBe($request);
+            expect($exception->response())->toBe($response);
+        });
+
+        expect($seen)->toBe(['document:1']);
+    })->with([
+        'from read()' => fn () => new ScriptedStream([
+            '{"result":{"object":"document:1"}}' . "\n",
+            new RuntimeException('connection reset marker-5c1e'),
+        ]),
+        'from eof()' => fn () => new ScriptedStream(
+            ['{"result":{"object":"document:1"}}' . "\n"],
+            eofFails: new RuntimeException('connection reset marker-5c1e'),
+        ),
+    ]);
+
+    test('a line over the limit names the line limit', function (): void {
+        $request = test()->createMock(RequestInterface::class);
+        $response = new Response(200, [], new SimpleStream(str_repeat('a', 2_097_152)));
+        $seen = [];
+
+        expect(function () use ($response, $request, &$seen): void {
+            readStreamedObjects($response, $request, $seen);
+        })->toThrow(function (SerializationException $exception): void {
+            $message = $exception->context()['message'];
+            $responseLimit = Translator::trans(Messages::NETWORK_RESPONSE_TOO_LARGE, ['limit' => 1_048_576]);
+
+            expect($exception->kind())->toBe(SerializationError::Response);
+            expect($message)->toContain('1048576');
+            expect($message)->toContain('line');
+            expect($message)->not->toBe($responseLimit);
+        });
     });
 
     test('processes single object correctly', function (): void {

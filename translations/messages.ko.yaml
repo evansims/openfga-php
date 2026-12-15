@@ -44,6 +44,8 @@ network:
   unexpected_status: 'API가 예상치 못한 상태 코드로 응답했습니다: %status_code%'
   response_too_large: '응답이 %limit%바이트 제한보다 큽니다'
   continuation_token_repeated: '서버가 이미 반환한 연속 토큰을 다시 반환했으므로 목록을 완료할 수 없습니다'
+  stream_line_too_large: '스트리밍 응답의 한 줄이 %limit%바이트 제한보다 깁니다'
+  stream_stalled: '스트리밍 응답이 끝나기 전에 멈췄습니다'
 
 response:
   unexpected_type: '예상치 못한 응답 타입을 받았습니다'

@@ -44,6 +44,8 @@ network:
   unexpected_status: 'L''API ha risposto con un codice di stato inaspettato: %status_code%'
   response_too_large: 'La risposta supera il limite di %limit% byte'
   continuation_token_repeated: 'Il server ha restituito un token di continuazione che aveva già restituito, quindi l''elenco non può essere completato'
+  stream_line_too_large: 'Una riga della risposta in streaming supera il limite di %limit% byte'
+  stream_stalled: 'La risposta in streaming si è interrotta prima della fine'
 
 response:
   unexpected_type: 'Tipo di risposta inaspettato ricevuto'

@@ -44,6 +44,8 @@ network:
   unexpected_status: 'API svarade med en oväntad statuskod: %status_code%'
   response_too_large: 'Svaret är större än gränsen på %limit% byte'
   continuation_token_repeated: 'Servern returnerade en fortsättningstoken som den redan hade returnerat, så listningen kan inte slutföras'
+  stream_line_too_large: 'En rad i det strömmade svaret är längre än gränsen på %limit% byte'
+  stream_stalled: 'Det strömmade svaret stannade innan det var slut'
 
 response:
   unexpected_type: 'Oväntad svarstyp mottagen'

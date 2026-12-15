@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAuthentication};
 use OpenFGA\{Client, ClientInterface};
-use OpenFGA\Exceptions\{ClientException, ConfigurationError, ConfigurationException};
+use OpenFGA\Exceptions\{ClientException, ConfigurationError, ConfigurationException, NetworkError};
 use OpenFGA\Language;
 use OpenFGA\Models\AuthorizationModel;
 use OpenFGA\Models\{BatchCheckItem, Store, TupleKey};
@@ -800,6 +800,28 @@ type document
 
         expect($result)->toBeInstanceOf(ResultInterface::class);
     });
+
+    test(
+        'streamedListObjects() returns a Failure for an error status',
+        function (int $status, NetworkError $kind): void {
+            $http = new RecordingHttpClient(
+                fn () => RecordingHttpClient::json($status, '{"code":"x","message":"no"}'),
+            );
+
+            $result = $http->client(new TokenAuthentication('streamed-secret-key'))->streamedListObjects(
+                store: 'store-1',
+                model: 'model-1',
+                type: 'document',
+                relation: 'viewer',
+                user: 'user:anne',
+            );
+
+            expect($result->failed())->toBeTrue();
+            expect($result->err()->kind())->toBe($kind);
+            expect($http->requests[0]->getHeaderLine('Authorization'))->toContain('streamed-secret-key');
+            expect($result->err()->request()->getHeaderLine('Authorization'))->not->toContain('streamed-secret-key');
+        },
+    )->with([[401, NetworkError::Unauthenticated], [403, NetworkError::Forbidden], [500, NetworkError::Server]]);
 
     test('Client createAuthorizationModel with all parameters', function (): void {
         $client = new Client('https://api.example.com');
