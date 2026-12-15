@@ -66,7 +66,7 @@ describe('CheckError Model', function (): void {
         expect($error->getInternalError())->toBeNull();
     });
 
-    test('ignores a field the API does not define without an error', function (): void {
+    test('ignores a field the API does not define that holds an array, beside an input error', function (): void {
         $error = CheckError::fromArray(['input_error' => 'validation_error', 'details' => ['line' => 3]]);
 
         expect($error->getInputError())->toBe('validation_error');
@@ -74,7 +74,7 @@ describe('CheckError Model', function (): void {
         expect($error->jsonSerialize())->toBe(['input_error' => 'validation_error']);
     });
 
-    test('ignores a field the API does not define', function (): void {
+    test('ignores a field the API does not define that holds a number, beside a message', function (): void {
         $error = CheckError::fromArray(['code' => 2000, 'message' => 'x']);
 
         expect($error->jsonSerialize())->toBe(['message' => 'x']);
