@@ -457,21 +457,27 @@ test('a transport error after a success leaves no response behind', function ():
         default => throw new TransportException($request, 'connection reset'),
     });
     $processor = batchProcessor($http, 'Bearer SECRET-VALUE');
-    $write = new WriteTuplesRequest(
-        store: 'test-store',
-        model: 'test-model',
-        writes: new TupleKeys([new TupleKey('user:anne', 'reader', 'document:one')]),
-        transactional: false,
-    );
+    $tuples = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:one')]);
 
-    expect($processor->process($write))->toBeInstanceOf(SuccessInterface::class);
+    $first = $processor->process(
+        new WriteTuplesRequest(store: 'test-store', model: 'test-model', writes: $tuples, transactional: false),
+    );
+    $firstRequest = $processor->getLastRequest();
+
+    expect($first)->toBeInstanceOf(SuccessInterface::class);
+    expect($firstRequest->getUri()->getPath())->toBe('/stores/test-store/write');
     expect($processor->getLastResponse())->toBeInstanceOf(ResponseInterface::class);
 
-    expect($processor->process($write))->toBeInstanceOf(FailureInterface::class);
+    $second = $processor->process(
+        new WriteTuplesRequest(store: 'other-store', model: 'test-model', writes: $tuples, transactional: false),
+    );
+
+    expect($second)->toBeInstanceOf(FailureInterface::class);
     expect($http->requests)->toHaveCount(2);
-    expect($processor->getLastResponse())->toBeNull();
+    expect($processor->getLastRequest())->not->toBe($firstRequest);
     expect($processor->getLastRequest())->not->toBe($http->requests[1]);
-    expect($processor->getLastRequest()->getUri()->getPath())->toBe('/stores/test-store/write');
+    expect($processor->getLastRequest()->getUri()->getPath())->toBe('/stores/other-store/write');
+    expect($processor->getLastResponse())->toBeNull();
     expect($processor->getLastRequest()->getHeaderLine('Authorization'))->toBe('[redacted]');
     expect($http->requests[1]->getHeaderLine('Authorization'))->toBe('Bearer SECRET-VALUE');
 });
