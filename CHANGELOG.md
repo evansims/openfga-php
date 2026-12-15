@@ -5,10 +5,12 @@
 ### Security
 
 - Requests returned by `getLastRequest()`, by exceptions, and by `HttpRequestSentEvent` and `HttpResponseReceivedEvent` show `[redacted]` for the `Authorization`, `Proxy-Authorization`, and `Cookie` headers. A retry strategy or telemetry provider you supply receives the same redacted request, gets the client credentials token request without its body, and no longer finds an `endpoint` entry in the retry config. A `Client` that has sent a request can be dumped with `var_dump()` or `print_r()` without printing the credential.
+- The `uri` in the `HttpRequestSentEvent` and `HttpResponseReceivedEvent` payloads and the `http.url` and `http.target` telemetry attributes no longer include the query string, which can hold a continuation token, or user info. The request returned by `getRequest()` keeps its query string.
 
 ### Changed
 
 - When the HTTP client cannot send a request, the `NetworkException` no longer has the client's exception as `getPrevious()`. The class name and message of what the client threw are in `context()`, under `exception` and `message`. A retry strategy or telemetry provider you supply receives that `NetworkException` in place of a PSR-18 network or request exception.
+- `new Client()` throws `ConfigurationException` (`ConfigurationError::InvalidUrl`) for a URL that is not `http` or `https`, has no host, or carries user info, a query, a fragment, whitespace or a control character. A trailing newline read from an environment variable is rejected too. Plain `http://` is still accepted. The URL is shown in the message with any user info as `[redacted]`.
 
 ## [1.6.1] - 2026-12-14
 

@@ -6,6 +6,7 @@ namespace OpenFGA\Tests\Unit\Observability;
 
 use DateTimeImmutable;
 use Exception;
+use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Models\{AuthorizationModel, Store};
 use OpenFGA\Models\Collections\TypeDefinitions;
 use OpenFGA\Models\Enums\SchemaVersion;
@@ -143,6 +144,15 @@ describe('OpenTelemetryProvider', function (): void {
         $span = $this->provider->startHttpRequest($request);
 
         expect($span)->toBeObject();
+    });
+
+    test('records the HTTP request URL without its query string', function (): void {
+        $request = (new Psr17Factory)->createRequest('GET', 'https://user:pw@fga.example.test/stores?continuation_token=TOKEN');
+
+        $span = $this->provider->startHttpRequest($request);
+
+        expect($span->attributes['http.url'])->toBe('https://fga.example.test/stores');
+        expect($span->attributes['http.target'])->toBe('/stores');
     });
 
     test('starts operation span with store objects', function (): void {

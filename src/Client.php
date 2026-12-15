@@ -9,11 +9,11 @@ use InvalidArgumentException;
 use LogicException;
 use OpenFGA\Authentication\AuthenticationInterface;
 use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface, HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent, OperationStartedEvent};
-use OpenFGA\Exceptions\{ClientError, ClientThrowable};
+use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, ConfigurationException};
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, DifferenceV1, Metadata, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, StoreInterface, TupleKeyInterface, TupleToUsersetV1, TypeDefinition, Userset};
 use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, Conditions, ConditionsInterface, RelationMetadataCollection, RelationReferences, TupleKeysInterface, TypeDefinitionRelations, TypeDefinitions, TypeDefinitionsInterface, UserTypeFiltersInterface, Usersets};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
-use OpenFGA\Network\{RequestManager, RetryStrategyInterface};
+use OpenFGA\Network\{RequestManager, RequestRedactor, RetryStrategyInterface};
 use OpenFGA\Observability\{TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
 use OpenFGA\Repositories\{HttpAssertionRepository, HttpModelRepository, HttpStoreRepository, HttpTupleRepository, StoreRepositoryInterface, TupleRepositoryInterface};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
@@ -24,7 +24,11 @@ use Override;
 use Psr\Http\Client\ClientInterface as HttpClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, RequestInterface as HttpRequestInterface, ResponseFactoryInterface, ResponseInterface as HttpResponseInterface, StreamFactoryInterface};
 use ReflectionException;
+use SensitiveParameter;
 use Throwable;
+
+use function in_array;
+use function is_array;
 
 /**
  * OpenFGA Client implementation for relationship-based access control operations.
@@ -82,11 +86,15 @@ final class Client implements ClientInterface
      * @param TupleFilterServiceInterface|null     $tupleFilterService    Optional tuple filter service instance; will be created automatically if not provided
      * @param TupleRepositoryInterface|null        $tupleRepository       Optional tuple repository instance; will be created automatically if not provided
      *
+     * @throws ConfigurationException   If the URL is not an http or https URL with a host, or it carries user info,
+     *                                  a query, a fragment, whitespace or a control character
      * @throws InvalidArgumentException If the URL or language parameter is empty
+     * @throws ReflectionException      If exception location capture fails
      *
      * @see https://openfga.dev/docs/getting-started/setup-sdk-client Client configuration guide
      */
     public function __construct(
+        #[SensitiveParameter]
         private readonly string $url,
         private readonly ?AuthenticationInterface $authentication = null,
         private readonly Language $language = Language::English,
@@ -111,6 +119,10 @@ final class Client implements ClientInterface
     ) {
         if ('' === $url) {
             throw new InvalidArgumentException('URL is required and cannot be empty');
+        }
+
+        if (! self::isValidUrl($url)) {
+            throw ConfigurationError::InvalidUrl->exception(context: ['url' => self::redactedUrl($url)]);
         }
     }
 
@@ -670,6 +682,52 @@ final class Client implements ClientInterface
         }
 
         return $store;
+    }
+
+    /**
+     * Check that a base URL is a plain http or https URL.
+     *
+     * The URL is valid when it holds no whitespace or control character, parses with an
+     * http or https scheme (in any case) and a non-empty host, and carries no user info,
+     * query string or fragment.
+     *
+     * @param  string $url The configured base URL (for example 'https://api.fga.example/fga')
+     * @return bool   True when the client can use the URL as its base
+     */
+    private static function isValidUrl(#[SensitiveParameter] string $url): bool
+    {
+        $parts = 1 === preg_match('/[\x00-\x20\x7F]/', $url) ? false : parse_url($url);
+
+        return is_array($parts)
+            && isset($parts['scheme'], $parts['host'])
+            && in_array(strtolower($parts['scheme']), ['http', 'https'], true)
+            && '' !== $parts['host']
+            && ! isset($parts['user'])
+            && ! isset($parts['pass'])
+            && ! isset($parts['query'])
+            && ! isset($parts['fragment']);
+    }
+
+    /**
+     * Show a rejected base URL without its user info.
+     *
+     * When the URL contains an @, everything before the last @ is replaced with [redacted],
+     * keeping only a leading scheme:// prefix, so a username or password is never shown.
+     *
+     * @param  string $url The rejected base URL (for example 'https://user:pass@api.fga.example')
+     * @return string The URL to show (for example 'https://[redacted]@api.fga.example')
+     */
+    private static function redactedUrl(#[SensitiveParameter] string $url): string
+    {
+        $at = strrpos($url, '@');
+
+        if (false === $at) {
+            return $url;
+        }
+
+        $scheme = 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $url, $match) ? $match[0] : '';
+
+        return $scheme . RequestRedactor::PLACEHOLDER . '@' . substr($url, $at + 1);
     }
 
     /**

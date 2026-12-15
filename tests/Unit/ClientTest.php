@@ -8,13 +8,14 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAuthentication};
 use OpenFGA\{Client, ClientInterface};
-use OpenFGA\Exceptions\ClientException;
+use OpenFGA\Exceptions\{ClientException, ConfigurationError, ConfigurationException};
 use OpenFGA\Language;
 use OpenFGA\Models\AuthorizationModel;
 use OpenFGA\Models\{BatchCheckItem, Store, TupleKey};
 use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, Conditions, TupleKeys, TypeDefinitions, UserTypeFilters};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
 use OpenFGA\Results\{Failure, ResultInterface};
+use RuntimeException;
 
 describe('Client', function (): void {
     test('Client implements ClientInterface', function (): void {
@@ -25,6 +26,35 @@ describe('Client', function (): void {
 
     test('Client constructor requires non-empty URL', function (): void {
         expect(fn () => new Client(''))->toThrow(InvalidArgumentException::class, 'URL is required and cannot be empty');
+    });
+
+    test('accepts http and https base URLs', function (string $url): void {
+        expect(new Client(url: $url))->toBeInstanceOf(Client::class);
+    })->with([
+        'http://localhost:8080', 'https://api.fga.example', 'https://api.fga.example/', 'https://api.fga.example/fga/v1',
+        'HTTPS://API.FGA.EXAMPLE', 'http://[::1]:8080', 'http://127.0.0.1:8080',
+    ]);
+
+    test('rejects a base URL that is not a plain http or https URL', function (string $url): void {
+        expect(fn () => new Client(url: $url))->toThrow(ConfigurationException::class);
+    })->with([
+        'localhost:8080', 'api.fga.example', '//api.fga.example', 'ftp://api.fga.example', 'https://',
+        'https://user:pw@api.fga.example', 'https://user@api.fga.example', 'https://api.fga.example?x=1',
+        'https://api.fga.example/#frag', "https://api.fga.example\n", ' https://api.fga.example', 'https://api fga.example',
+    ]);
+
+    test('the exception that rejects a base URL does not show its password', function (): void {
+        try {
+            new Client(url: 'https://user:pw@api.fga.example');
+        } catch (ConfigurationException $exception) {
+            expect($exception->kind())->toBe(ConfigurationError::InvalidUrl);
+            expect($exception->getMessage())->toContain('api.fga.example')->not->toContain('pw');
+            expect(json_encode($exception->getTrace(), JSON_PARTIAL_OUTPUT_ON_ERROR))->not->toContain('pw@');
+
+            return;
+        }
+
+        throw new RuntimeException('no exception');
     });
 
     test('Client constructs with minimal configuration', function (): void {

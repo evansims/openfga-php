@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace OpenFGA\Observability;
 
+use InvalidArgumentException;
 use OpenFGA\Client;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
+use OpenFGA\Network\RequestRedactor;
 use OpenTelemetry\API\Common\Attributes\Attributes;
 use Override;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
@@ -479,13 +481,15 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
 
     /**
      * @inheritDoc
+     *
+     * @throws InvalidArgumentException If the PSR-7 implementation rejects an emptied URI part
      */
     #[Override]
     public function startHttpRequest(RequestInterface $request): object
     {
         $method = $request->getMethod();
         $uri = $request->getUri();
-        $url = $uri->__toString();
+        $url = RequestRedactor::url($uri);
 
         /** @var mixed $spanAttributes */
         $spanAttributes = $this->createAttributes([
@@ -493,7 +497,7 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
             'http.url' => $url,
             'http.scheme' => $uri->getScheme(),
             'http.host' => $uri->getHost(),
-            'http.target' => $uri->getPath() . ('' !== $uri->getQuery() ? '?' . $uri->getQuery() : ''),
+            'http.target' => $uri->getPath(),
             'http.user_agent' => $request->getHeaderLine('User-Agent'),
             'openfga.sdk.name' => 'openfga-php',
             'openfga.sdk.version' => Client::VERSION,

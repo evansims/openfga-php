@@ -30,6 +30,16 @@ test('the request-sent payload redacts credential headers', function (string $na
     expect($event->getRequest()->getHeaderLine($name))->toBe('[redacted]');
 })->with(['Authorization', 'authorization', 'Proxy-Authorization', 'Cookie']);
 
+test('event payloads show the URI without its query string', function (string $event): void {
+    $request = (new Psr17Factory)->createRequest('GET', 'https://fga.example.test/stores?continuation_token=TOKEN');
+    $event = HttpRequestSentEvent::class === $event
+        ? new HttpRequestSentEvent($request, 'listStores')
+        : new HttpResponseReceivedEvent($request, operation: 'listStores');
+
+    expect($event->getPayload()['uri'])->toBe('https://fga.example.test/stores');
+    expect($event->getRequest()->getUri()->getQuery())->toBe('continuation_token=TOKEN');
+})->with([HttpRequestSentEvent::class, HttpResponseReceivedEvent::class]);
+
 test('requests the SDK hands back carry no credential', function (int $status): void {
     $handedBack = [];
     $dispatcher = new EventDispatcher;

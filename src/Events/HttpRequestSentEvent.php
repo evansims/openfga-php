@@ -42,7 +42,7 @@ final class HttpRequestSentEvent extends AbstractEvent
 
         parent::__construct([
             'method' => $this->request->getMethod(),
-            'uri' => (string) $this->request->getUri(),
+            'uri' => RequestRedactor::url($this->request->getUri()),
             'operation' => $this->operation,
             'store_id' => $this->storeId,
             'model_id' => $this->modelId,

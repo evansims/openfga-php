@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Network;
 
 use InvalidArgumentException;
-use Psr\Http\Message\{RequestInterface, StreamFactoryInterface};
+use Psr\Http\Message\{RequestInterface, StreamFactoryInterface, UriInterface};
 use SensitiveParameter;
 
 use function array_keys;
@@ -86,6 +86,23 @@ final class RequestRedactor
         }
 
         return $request;
+    }
+
+    /**
+     * Show a URI without its user info, query string or fragment.
+     *
+     * Use this for a URL recorded in telemetry or an event payload, where a password or a
+     * continuation token in the query string must not appear. The URI itself is left untouched.
+     *
+     * @param UriInterface $uri The request URI (for example 'https://fga.example/stores?continuation_token=abc')
+     *
+     * @throws InvalidArgumentException If the PSR-7 implementation rejects an emptied part
+     *
+     * @return string The URI without those parts (for example 'https://fga.example/stores')
+     */
+    public static function url(#[SensitiveParameter] UriInterface $uri): string
+    {
+        return (string) $uri->withUserInfo('')->withQuery('')->withFragment('');
     }
 
     /**
