@@ -104,46 +104,28 @@ php tools/docs/generate.php
 
 ### GitHub Workflow Security Audit
 
-`workflow-security-audit.php` - Comprehensive security audit tool for GitHub Actions workflows.
-
-**Features:**
-- **Commit Hash Pinning**: Ensures all `uses` statements are pinned to specific commit hashes
-- **Version Comments**: Validates that each pinned action includes a version comment
-- **Update Detection**: Checks for newer versions and can automatically update workflows
-- **Security Best Practices**: Prevents supply chain attacks through proper pinning
+`workflow-security-audit.php` - Checks that every `uses:` reference in `.github/workflows/*.yml` and `*.yaml` is pinned, so no workflow runs code that can change without a commit to this repository.
 
 **Usage:**
 ```bash
-# Audit workflows (read-only)
-composer security:workflows
-
-# Audit and automatically fix workflows 
-composer security:workflows:fix
-
-# Using GitHub CLI (recommended)
-gh auth login
-composer security:workflows:fix
-
-# Manual usage with GitHub token
-php tools/workflow-security-audit.php --fix --token=ghp_xxxxxxxxxxxx
+composer security
+php tools/workflow-security-audit.php --help
 ```
+
+**Rules:**
+- An action or reusable workflow is pinned to a 40-character lower-case commit SHA and followed by a version comment, such as `actions/checkout@<sha> # v7.0.1`
+- A `docker://` image is pinned by its `sha256` digest
+- A local action (`./...`) passes as it is
+- A `uses:` line the check cannot read, such as a flow mapping, is reported as a problem, never skipped
+
+**Output:** one line per problem, `<file>:<line>: <problem>: <text>`, then `Checked <n> references in <m> workflow files: <k> problems.` The exit code is 0 with no problem, 1 with at least one problem or no workflow file to check, and 2 for any argument other than `--help`.
+
+**Scope:** the check runs offline. It reads the workflow files and nothing else: no network access, no process, no write. It proves that a reference is pinned, not that the SHA is the version its comment names. Dependabot updates the pins and their version comments.
 
 **Security Rationale:**
 Using commit hashes instead of version tags prevents:
 - Supply chain attacks where malicious code is introduced
 - Tag moving attacks where attackers change what a tag points to
-- Dependency confusion with similarly named actions
-
-**Options:**
-- `--fix` - Automatically update workflows to latest pinned versions
-- `--token=<token>` - GitHub personal access token for API calls
-- `--help` - Show help message
-
-**Authentication (in order of preference):**
-1. `--token=<token>` - Command line token
-2. `GITHUB_TOKEN` - Environment variable  
-3. `gh` CLI - GitHub CLI tool (if installed and authenticated)
-4. Unauthenticated - Limited to 60 requests/hour
 
 ## Wiki Synchronization
 
@@ -162,7 +144,7 @@ composer wiki
 The tools integrate into the standard development workflow:
 
 1. **Development**: Write code with proper documentation
-2. **Security Check**: Run `composer security:workflows` to audit GitHub Actions
+2. **Security Check**: Run `composer security` to check that GitHub Actions workflow references are pinned
 3. **Quality Check**: Run `composer lint` (includes documentation linting)
 4. **Documentation**: Run `composer docs` to generate API docs
 5. **Publication**: Run `composer wiki` to sync with GitHub wiki

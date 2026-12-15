@@ -123,6 +123,9 @@ jobs:
       - name: Execute tools tests
         run: composer test:tools
 
+      - name: Check workflow pins
+        run: composer security
+
   update-badge:
     name: "Coverage badge"
     needs: coverage

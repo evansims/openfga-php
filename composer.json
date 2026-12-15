@@ -158,9 +158,6 @@
     "security": [
       "@php tools/workflow-security-audit.php"
     ],
-    "security:fix": [
-      "@php tools/workflow-security-audit.php --fix"
-    ],
     "test": [
       "@test:unit",
       "@test:integration",
