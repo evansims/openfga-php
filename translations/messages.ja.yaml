@@ -129,7 +129,7 @@ exception:
     http_request_factory_missing: 'HTTPリクエストファクトリが設定されていません'
     http_response_factory_missing: 'HTTPレスポンスファクトリが設定されていません'
     http_stream_factory_missing: 'HTTPストリームファクトリが設定されていません'
-    invalid_url: '無効なURLが提供されました: %url%'
+    invalid_url: '無効なURLが提供されました: %url%。ホストを含み、ユーザー情報、クエリ、フラグメントを含まない http:// または https:// の URL を使用してください。'
     invalid_language: '無効な言語コードが提供されました: %language%'
     invalid_retry_count: '無効な再試行回数が提供されました: %retries%'
   network:

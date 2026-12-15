@@ -129,7 +129,7 @@ exception:
     http_request_factory_missing: 'HTTP请求工厂未配置'
     http_response_factory_missing: 'HTTP响应工厂未配置'
     http_stream_factory_missing: 'HTTP流工厂未配置'
-    invalid_url: '提供的URL无效：%url%'
+    invalid_url: '提供的URL无效：%url%。请使用包含主机、且不含用户信息、查询或片段的 http:// 或 https:// URL。'
     invalid_language: '提供的语言代码无效：%language%'
     invalid_retry_count: '提供的重试次数无效：%retries%'
   network:

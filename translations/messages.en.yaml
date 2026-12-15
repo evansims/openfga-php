@@ -129,7 +129,7 @@ exception:
     http_request_factory_missing: 'HTTP request factory is not configured'
     http_response_factory_missing: 'HTTP response factory is not configured'
     http_stream_factory_missing: 'HTTP stream factory is not configured'
-    invalid_url: 'Invalid URL provided: %url%'
+    invalid_url: 'Invalid URL provided: %url%. Use an http:// or https:// URL with a host and no user info, query, or fragment.'
     invalid_language: 'Invalid language code provided: %language%'
     invalid_retry_count: 'Invalid retry count provided: %retries%'
   network:

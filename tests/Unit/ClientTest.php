@@ -48,6 +48,10 @@ describe('Client', function (): void {
         'https://api.fga.example/#frag', "https://api.fga.example\n", ' https://api.fga.example', 'https://api fga.example',
     ]);
 
+    test('the exception that rejects a base URL without a scheme says which URLs are accepted', function (): void {
+        expect(fn () => new Client(url: 'localhost:8080'))->toThrow(ConfigurationException::class, 'http://');
+    });
+
     test('the exception that rejects a base URL does not show its password', function (): void {
         try {
             new Client(url: 'https://user:pw@api.fga.example');
@@ -67,7 +71,9 @@ describe('Client', function (): void {
             new Client(url: $url);
         } catch (ConfigurationException $exception) {
             expect($exception->context()['url'])->toBe($shown);
-            expect($exception->getMessage())->toBe('Invalid URL provided: ' . $shown)->not->toContain('SECRET');
+            expect($exception->getMessage())
+                ->toBe('Invalid URL provided: ' . $shown . '. Use an http:// or https:// URL with a host and no user info, query, or fragment.')
+                ->not->toContain('SECRET');
 
             return;
         }

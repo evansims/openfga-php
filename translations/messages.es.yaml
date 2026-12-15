@@ -126,7 +126,7 @@ exception:
     http_request_factory_missing: "La fábrica de solicitudes HTTP no está configurada"
     http_response_factory_missing: "La fábrica de respuestas HTTP no está configurada"
     http_stream_factory_missing: "La fábrica de streams HTTP no está configurada"
-    invalid_url: "URL inválida proporcionada: %url%"
+    invalid_url: "URL inválida proporcionada: %url%. Use una URL http:// o https:// con un host y sin información de usuario, consulta ni fragmento."
     invalid_language: "Código de idioma inválido proporcionado: %language%"
     invalid_retry_count: "Número de reintentos inválido proporcionado: %retries%"
   network:

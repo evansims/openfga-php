@@ -129,7 +129,7 @@ exception:
     http_request_factory_missing: 'Factory de requisição HTTP não está configurada'
     http_response_factory_missing: 'Factory de resposta HTTP não está configurada'
     http_stream_factory_missing: 'Factory de stream HTTP não está configurada'
-    invalid_url: 'URL inválida fornecida: %url%'
+    invalid_url: 'URL inválida fornecida: %url%. Use uma URL http:// ou https:// com um host e sem informações de usuário, consulta ou fragmento.'
     invalid_language: 'Código de idioma inválido fornecido: %language%'
     invalid_retry_count: 'Contagem de tentativas inválida fornecida: %retries%'
   network:

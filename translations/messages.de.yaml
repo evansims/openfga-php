@@ -129,7 +129,7 @@ exception:
     http_request_factory_missing: "HTTP-Request-Factory ist nicht konfiguriert"
     http_response_factory_missing: "HTTP-Response-Factory ist nicht konfiguriert"
     http_stream_factory_missing: "HTTP-Stream-Factory ist nicht konfiguriert"
-    invalid_url: "Ungültige URL bereitgestellt: %url%"
+    invalid_url: "Ungültige URL bereitgestellt: %url%. Verwenden Sie eine http://- oder https://-URL mit einem Host und ohne Benutzerinformationen, Abfrage oder Fragment."
     invalid_language: "Ungültiger Sprachcode bereitgestellt: %language%"
     invalid_retry_count: "Ungültige Wiederholungsanzahl bereitgestellt: %retries%"
   network:

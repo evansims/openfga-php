@@ -129,7 +129,7 @@ exception:
     http_request_factory_missing: 'Фабрика HTTP запросов не настроена'
     http_response_factory_missing: 'Фабрика HTTP ответов не настроена'
     http_stream_factory_missing: 'Фабрика HTTP потоков не настроена'
-    invalid_url: 'Предоставлен недопустимый URL: %url%'
+    invalid_url: 'Предоставлен недопустимый URL: %url%. Используйте URL http:// или https:// с хостом и без данных пользователя, строки запроса или фрагмента.'
     invalid_language: 'Предоставлен недопустимый код языка: %language%'
     invalid_retry_count: 'Предоставлено недопустимое количество повторов: %retries%'
   network:

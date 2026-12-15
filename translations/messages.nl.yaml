@@ -129,7 +129,7 @@ exception:
     http_request_factory_missing: 'HTTP-verzoek factory is niet geconfigureerd'
     http_response_factory_missing: 'HTTP-respons factory is niet geconfigureerd'
     http_stream_factory_missing: 'HTTP-stream factory is niet geconfigureerd'
-    invalid_url: 'Ongeldige URL verstrekt: %url%'
+    invalid_url: 'Ongeldige URL verstrekt: %url%. Gebruik een http://- of https://-URL met een host en zonder gebruikersgegevens, query of fragment.'
     invalid_language: 'Ongeldige taalcode verstrekt: %language%'
     invalid_retry_count: 'Ongeldig aantal herhalingen verstrekt: %retries%'
   network:

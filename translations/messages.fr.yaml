@@ -129,7 +129,7 @@ exception:
     http_request_factory_missing: "La fabrique de requêtes HTTP n'est pas configurée"
     http_response_factory_missing: "La fabrique de réponses HTTP n'est pas configurée"
     http_stream_factory_missing: "La fabrique de flux HTTP n'est pas configurée"
-    invalid_url: "URL invalide fournie : %url%"
+    invalid_url: "URL invalide fournie : %url%. Utilisez une URL http:// ou https:// avec un hôte et sans informations d'utilisateur, requête ni fragment."
     invalid_language: "Code de langue invalide fourni : %language%"
     invalid_retry_count: "Nombre de tentatives invalide fourni : %retries%"
   network:

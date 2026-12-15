@@ -129,7 +129,7 @@ exception:
     http_request_factory_missing: 'HTTP 요청 팩토리가 구성되지 않았습니다'
     http_response_factory_missing: 'HTTP 응답 팩토리가 구성되지 않았습니다'
     http_stream_factory_missing: 'HTTP 스트림 팩토리가 구성되지 않았습니다'
-    invalid_url: '잘못된 URL이 제공되었습니다: %url%'
+    invalid_url: '잘못된 URL이 제공되었습니다: %url%. 호스트가 있고 사용자 정보, 쿼리, 프래그먼트가 없는 http:// 또는 https:// URL을 사용하세요.'
     invalid_language: '잘못된 언어 코드가 제공되었습니다: %language%'
     invalid_retry_count: '잘못된 재시도 횟수가 제공되었습니다: %retries%'
   network:

@@ -129,7 +129,7 @@ exception:
     http_request_factory_missing: 'HTTP istek fabrikası yapılandırılmamış'
     http_response_factory_missing: 'HTTP yanıt fabrikası yapılandırılmamış'
     http_stream_factory_missing: 'HTTP akış fabrikası yapılandırılmamış'
-    invalid_url: 'Geçersiz URL sağlandı: %url%'
+    invalid_url: 'Geçersiz URL sağlandı: %url%. Ana makine adı içeren; kullanıcı bilgisi, sorgu veya parça içermeyen bir http:// ya da https:// URL kullanın.'
     invalid_language: 'Geçersiz dil kodu sağlandı: %language%'
     invalid_retry_count: 'Geçersiz yeniden deneme sayısı sağlandı: %retries%'
   network:

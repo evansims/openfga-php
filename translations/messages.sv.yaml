@@ -129,7 +129,7 @@ exception:
     http_request_factory_missing: 'HTTP-begäranfabrik är inte konfigurerad'
     http_response_factory_missing: 'HTTP-svarsfabrik är inte konfigurerad'
     http_stream_factory_missing: 'HTTP-strömfabrik är inte konfigurerad'
-    invalid_url: 'Ogiltig URL tillhandahållen: %url%'
+    invalid_url: 'Ogiltig URL tillhandahållen: %url%. Använd en http://- eller https://-URL med en värd och utan användarinformation, frågesträng eller fragment.'
     invalid_language: 'Ogiltig språkkod tillhandahållen: %language%'
     invalid_retry_count: 'Ogiltigt antal återförsök tillhandahållet: %retries%'
   network:
