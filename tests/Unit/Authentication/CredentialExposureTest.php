@@ -21,27 +21,10 @@ use ReflectionParameter;
 use SensitiveParameter;
 use SensitiveParameterValue;
 
-use function array_filter;
-use function array_keys;
 use function count;
-use function str_contains;
-
-/**
- * Name the dumpers whose output shows the test secret.
- *
- * @param  array<string, string> $dumps What each dumper printed, keyed by the dumper's name
- * @return list<string>          The names of the dumpers that printed 'SECRET-VALUE', in the order given
- */
-function leakingDumpers(array $dumps): array
-{
-    return array_keys(array_filter($dumps, static fn (string $dump): bool => str_contains($dump, 'SECRET-VALUE')));
-}
 
 /**
  * Build an access token of the caller's own that keeps its value in a plain property.
- *
- * Like the SDK's own token, it hides the value from var_dump() and print_r() through
- * __debugInfo(), so only a dumper that reads properties directly could show it.
  *
  * @return AccessTokenInterface A token whose value is 'SECRET-VALUE' and that expires in a minute
  */
@@ -52,11 +35,6 @@ function ownAccessToken(): AccessTokenInterface
 
         public function __construct(private readonly int $expires)
         {
-        }
-
-        public function __debugInfo(): array
-        {
-            return ['expires' => $this->expires];
         }
 
         public function __toString(): string
@@ -265,7 +243,8 @@ test('var_dump() and print_r() name a token object of your own by its class only
     $dumps = dumpsOf($strategy);
 
     foreach (['var_dump', 'print_r'] as $dumper) {
-        expect($dumps[$dumper])->toContain($own::class);
+        expect($dumps[$dumper])->toContain(get_debug_type($own))->toContain(AccessTokenInterface::class . '@anonymous');
+        expect($dumps[$dumper])->not->toContain("\0")->not->toContain('.php');
         expect($dumps[$dumper])->not->toContain('SECRET-VALUE');
         expect($dumps[$dumper])->not->toContain('expires');
     }

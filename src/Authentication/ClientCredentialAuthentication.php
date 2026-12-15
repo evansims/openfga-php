@@ -10,7 +10,7 @@ use InvalidArgumentException;
 use JsonException;
 use LogicException;
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ClientThrowable};
-use OpenFGA\Network\{HttpUrl, RequestContext, RequestMethod, RequestRedactor};
+use OpenFGA\Network\{HttpUrl, RequestContext, RequestMethod};
 use Override;
 use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
 use ReflectionException;
@@ -84,7 +84,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     /**
      * The current access token, if any.
      */
-    private ?AccessTokenInterface $token = null;
+    private ?AccessToken $token = null;
 
     /**
      * Create a new client credentials authentication strategy.
@@ -121,7 +121,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
      *
      * @throws LogicException If the held issuer is not a string
      *
-     * @return array{clientId: string, clientSecret: string, audience: string, issuer: string, token: AccessTokenInterface|null} The configuration and current token, with the client secret redacted
+     * @return array{clientId: string, clientSecret: string, audience: string, issuer: string, token: AccessToken|null} The configuration and current token, with the client secret redacted
      */
     public function __debugInfo(): array
     {
@@ -137,9 +137,11 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     /**
      * Serialize the strategy, its client secret and current token included.
      *
-     * The secret, the issuer as configured and the token are written out in full, so a
-     * strategy restored with unserialize() can reuse the token and fetch the next one.
-     * Store the result as you would store the client secret itself.
+     * The client ID, the audience, the secret and the issuer as configured are written out
+     * in full, with the SDK's own AccessToken this strategy last fetched (or null) and the
+     * Unix timestamp from which that token is no longer reused (or null). A strategy
+     * restored with unserialize() can reuse the token and fetch the next one. Store the
+     * result as you would store the client secret itself.
      *
      * @throws LogicException If the held client secret or issuer is not a string
      *
@@ -148,7 +150,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
      *     clientSecret: string,
      *     audience: string,
      *     issuer: string,
-     *     token: AccessTokenInterface|null,
+     *     token: AccessToken|null,
      *     refreshAt: int|null,
      * } The configuration, the current token and its refresh point
      */
@@ -177,7 +179,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
      */
     public function __unserialize(#[SensitiveParameter] array $data): void
     {
-        $fields = RequestRedactor::unmangledProperties($data);
+        $fields = PropertyNameUnmangler::unmangle($data);
         $token = $fields['token'] ?? null;
         $refreshAt = $fields['refreshAt'] ?? null;
 
@@ -250,13 +252,15 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
 
     /**
      * @inheritDoc
+     *
+     * @throws LogicException If the held token's value is not a string
      */
     #[Override]
     public function getAuthorizationHeader(): ?string
     {
         $token = $this->token;
 
-        if ($token instanceof AccessTokenInterface && $this->hasUsableToken()) {
+        if ($token instanceof AccessToken && $this->hasUsableToken()) {
             return 'Bearer ' . $token->getToken();
         }
 
@@ -364,7 +368,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
      */
     private function hasUsableToken(): bool
     {
-        return $this->token instanceof AccessTokenInterface
+        return $this->token instanceof AccessToken
             && null !== $this->refreshAt
             && time() < $this->refreshAt;
     }

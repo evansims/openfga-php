@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace OpenFGA\Authentication;
 
 use LogicException;
-use OpenFGA\Network\{RequestContext, RequestRedactor};
+use OpenFGA\Network\RequestContext;
 use Override;
 use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
 use SensitiveParameter;
 use SensitiveParameterValue;
 use UnexpectedValueException;
 
+use function get_debug_type;
 use function is_string;
 use function preg_match;
 use function sprintf;
@@ -79,7 +80,9 @@ final readonly class TokenAuthentication implements AuthenticationInterface
      * returned as the object, since it hides its value itself. Any other token object
      * is named by its class only and never returned: dump() from symfony/var-dumper
      * reads the properties of every object __debugInfo() returns, so your own
-     * AccessTokenInterface implementation could otherwise show its value there.
+     * AccessTokenInterface implementation could otherwise show its value there. An
+     * anonymous class is named as its parent class or first interface and then
+     * "@anonymous", without the NUL byte and file path its ::class name carries.
      * dump(), var_export() and array casts read this strategy's properties directly and
      * see only a SensitiveParameterValue in place of either kind of token. serialize()
      * and getToken() still expose the token.
@@ -96,7 +99,7 @@ final readonly class TokenAuthentication implements AuthenticationInterface
             'token' => match (true) {
                 is_string($token) => '[redacted]',
                 $token instanceof AccessToken => $token,
-                default => $token::class,
+                default => get_debug_type($token),
             },
         ];
     }
@@ -125,7 +128,7 @@ final readonly class TokenAuthentication implements AuthenticationInterface
      */
     public function __unserialize(#[SensitiveParameter] array $data): void
     {
-        $token = RequestRedactor::unmangledProperties($data)['token'] ?? null;
+        $token = PropertyNameUnmangler::unmangle($data)['token'] ?? null;
 
         if (! is_string($token) && ! $token instanceof AccessTokenInterface) {
             throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'token'));

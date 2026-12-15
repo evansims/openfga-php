@@ -10,7 +10,6 @@ use InvalidArgumentException;
 use LogicException;
 use OpenFGA\Exceptions\SerializationError;
 use OpenFGA\Messages;
-use OpenFGA\Network\RequestRedactor;
 use OpenFGA\Translation\Translator;
 use Override;
 use Psr\Http\Message\ResponseInterface;
@@ -135,7 +134,7 @@ final readonly class AccessToken implements AccessTokenInterface
      */
     public function __unserialize(#[SensitiveParameter] array $data): void
     {
-        $fields = RequestRedactor::unmangledProperties($data);
+        $fields = PropertyNameUnmangler::unmangle($data);
         $token = $fields['token'] ?? null;
         $expires = $fields['expires'] ?? null;
         $scope = $fields['scope'] ?? null;

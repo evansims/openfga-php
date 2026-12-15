@@ -227,3 +227,14 @@ function dumpsOf(mixed $value, bool $export = true): array
 
     return $dumps;
 }
+
+/**
+ * Name the dumpers whose output shows the test secret.
+ *
+ * @param  array<string, string> $dumps What each dumper printed, keyed by the dumper's name (for example dumpsOf())
+ * @return list<string>          The names of the dumpers that printed 'SECRET-VALUE', in the order given
+ */
+function leakingDumpers(array $dumps): array
+{
+    return array_keys(array_filter($dumps, static fn (string $dump): bool => str_contains($dump, 'SECRET-VALUE')));
+}

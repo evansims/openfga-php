@@ -8,14 +8,9 @@ use InvalidArgumentException;
 use Psr\Http\Message\{RequestInterface, StreamFactoryInterface, UriInterface};
 use SensitiveParameter;
 
-use function array_combine;
-use function array_intersect_key;
 use function array_keys;
 use function in_array;
-use function is_string;
-use function strrpos;
 use function strtolower;
-use function substr;
 
 /**
  * Make copies of HTTP requests that are safe to hand back to an application.
@@ -24,10 +19,6 @@ use function substr;
  * Everything it returns, throws, dispatches or passes to a retry strategy or
  * telemetry provider holds a copy made here instead, so the Authorization,
  * Proxy-Authorization and Cookie values never leave the transport layer.
- *
- * The authentication classes that hold a credential also read their serialized
- * payloads back through here, so the property names of a 1.6.1 payload are decoded
- * in one place.
  *
  * @internal
  */
@@ -97,35 +88,6 @@ final class RequestRedactor
         }
 
         return $request;
-    }
-
-    /**
-     * Key a serialized payload by bare property names.
-     *
-     * PHP's default serialization keys a private property as NUL, the class name, NUL and
-     * the property name, and a protected one as NUL, an asterisk, NUL and the name. That is
-     * how 1.6.1 serialized AccessToken, TokenAuthentication and ClientCredentialAuthentication,
-     * which now define __serialize() with bare names. Removing the prefix lets __unserialize()
-     * read both. An integer key is dropped, since no property has one.
-     *
-     * @internal Only the SDK's authentication classes call this, from __unserialize()
-     *
-     * @param  array<mixed>         $data The payload unserialize() passed to __unserialize()
-     *                                    (for example `["\0OpenFGA\Authentication\AccessToken\0token" => '…']`)
-     * @return array<string, mixed> The same values keyed by property name (for example `['token' => '…']`)
-     */
-    public static function unmangledProperties(#[SensitiveParameter] array $data): array
-    {
-        $names = [];
-
-        foreach (array_keys($data) as $key) {
-            if (is_string($key)) {
-                $prefixEnd = strrpos($key, "\0");
-                $names[$key] = false === $prefixEnd ? $key : substr($key, $prefixEnd + 1);
-            }
-        }
-
-        return array_combine($names, array_intersect_key($data, $names));
     }
 
     /**

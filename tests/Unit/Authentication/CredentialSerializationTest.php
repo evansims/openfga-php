@@ -6,16 +6,15 @@ namespace OpenFGA\Tests\Unit\Authentication;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAuthentication};
+use OpenFGA\Tests\Support\Authentication\ForeignAccessToken;
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
-use SensitiveParameterValue;
 use Throwable;
 use UnexpectedValueException;
 
-use function array_filter;
-use function array_keys;
+use function print_r;
 use function serialize;
-use function str_contains;
 use function str_replace;
+use function str_starts_with;
 use function time;
 use function unserialize;
 
@@ -68,6 +67,7 @@ test('a token strategy survives serialize and unserialize', function (TokenAuthe
 })->with([
     'a string token' => fn () => new TokenAuthentication('SECRET-VALUE'),
     'a token object' => fn () => new TokenAuthentication(new AccessToken('SECRET-VALUE', time() + 60)),
+    'a token object of your own' => fn () => new TokenAuthentication(new ForeignAccessToken),
 ]);
 
 test('a client credentials strategy survives serialize and unserialize', function (bool $fetched): void {
@@ -238,12 +238,20 @@ test('the rejection never shows a value from the payload', function (string $pay
     expect($error ?? null)->toBeInstanceOf(UnexpectedValueException::class);
     expect($error->getMessage())->not->toContain('SECRET-VALUE');
 
+    $sdkFrames = 0;
+
     foreach ($error->getTrace() as $frame) {
-        if ('__unserialize' === ($frame['function'] ?? null)) {
-            expect($frame['args'] ?? [])->each->toBeInstanceOf(SensitiveParameterValue::class);
+        if (str_starts_with($frame['class'] ?? '', 'OpenFGA\\')) {
+            ++$sdkFrames;
+            expect($frame)->toHaveKey('args');
+            expect(print_r($frame['args'], true))->not->toContain('SECRET-VALUE');
         }
     }
+
+    expect($sdkFrames)->toBeGreaterThan(0);
 })->with([
+    'a token strategy with a token of the wrong type' => 'O:42:"OpenFGA\Authentication\TokenAuthentication":1:{'
+        . 's:5:"token";a:1:{i:0;s:12:"SECRET-VALUE";}}',
     'a token of the wrong type' => 'O:34:"OpenFGA\Authentication\AccessToken":2:{'
         . 's:5:"token";a:1:{i:0;s:12:"SECRET-VALUE";}s:7:"expires";i:1;}',
     'a string where a token object belongs' => 'O:53:"OpenFGA\Authentication\ClientCredentialAuthentication":5:{'
@@ -255,13 +263,10 @@ test('the rejection never shows a value from the payload', function (string $pay
 
 test('an unserialized object hides its secret from every dumper', function (object $subject): void {
     $copy = unserialize(serialize($subject));
-    $leaks = array_keys(array_filter(
-        dumpsOf($copy),
-        static fn (string $dump): bool => str_contains($dump, 'SECRET-VALUE'),
-    ));
 
-    expect($copy)->toEqual($subject);
-    expect($leaks)->toBe([]);
+    expect($copy)->toBeInstanceOf($subject::class);
+    expect(serialize($copy))->toBe(serialize($subject));
+    expect(leakingDumpers(dumpsOf($copy)))->toBe([]);
 })->with([
     'an access token' => fn () => new AccessToken('SECRET-VALUE', time() + 60),
     'a token strategy with a string token' => fn () => new TokenAuthentication('SECRET-VALUE'),
