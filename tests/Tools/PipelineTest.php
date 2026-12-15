@@ -20,7 +20,6 @@ use function preg_match;
 use function preg_match_all;
 use function scandir;
 use function sort;
-use function str_contains;
 use function str_ends_with;
 use function strlen;
 use function substr;
@@ -121,7 +120,19 @@ describe('Pipeline', function (): void {
         );
 
         expect($disabling)->toBe([]);
-        expect(pipelineFile('psalm.xml.dist'))->toContain('runTaintAnalysis="true"');
+        expect(pipelineFile('composer.json'))->toContain('"@php ./vendor/bin/psalm"');
+        expect(pipelineFile('.github/workflows/quality-static-analysis.yml'))
+            ->toContain("run: vendor/bin/psalm --output-format=github\n");
+        expect(pipelineFile('psalm.xml.dist'))
+            ->toContain('runTaintAnalysis="true"')
+            ->not->toContain('errorBaseline')
+            ->not->toContain('<Tainted')
+            ->not->toContain('<ignoreFiles');
+    });
+
+    it('checks workflow pins on every pull request', function (): void {
+        expect(pipelineFile('.github/workflows/test-unit.yml'))->toContain("run: composer security\n");
+        expect(pipelineFile('composer.json'))->toContain("\"@php tools/workflow-security-audit.php\"\n");
     });
 
     it('declares one taint escape', function (): void {
@@ -155,7 +166,10 @@ describe('Pipeline', function (): void {
     });
 
     it('builds the SBOM with the locked plugin', function (): void {
-        expect(pipelineFile('.github/workflows/security-sbom.yml'))->not->toContain('composer global');
+        expect(pipelineFile('.github/workflows/security-sbom.yml'))
+            ->not->toContain('composer global')
+            ->toContain('run: composer install --working-dir=tools/sbom ')
+            ->toContain(' --omit=dev ');
         expect(pipelineFile('tools/sbom/composer.lock'))->toContain('"name": "cyclonedx/cyclonedx-php-composer"');
     });
 
@@ -173,6 +187,7 @@ describe('Pipeline', function (): void {
     });
 
     it('keeps no credential after checkout', function (): void {
+        $optOut = '/^(\s+)with:\s*\n(?:\1\s+\S.*\n)*?\1\s+persist-credentials: false\s*$/m';
         $keeping = [];
         $badgePushes = 0;
         $seen = [];
@@ -188,7 +203,7 @@ describe('Pipeline', function (): void {
 
                 ++$examined;
 
-                if (str_contains($step, 'persist-credentials: false')) {
+                if (1 === preg_match($optOut, $step)) {
                     continue;
                 }
 
