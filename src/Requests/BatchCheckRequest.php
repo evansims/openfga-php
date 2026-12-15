@@ -34,7 +34,7 @@ final readonly class BatchCheckRequest implements BatchCheckRequestInterface
      * @param string                   $model  The authorization model ID
      * @param BatchCheckItemsInterface $checks The batch check items
      *
-     * @throws ClientThrowable          If the store ID or model ID is empty
+     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is empty
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -46,6 +46,8 @@ final readonly class BatchCheckRequest implements BatchCheckRequestInterface
         if ('' === $this->store) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY), ]);
         }
+
+        PathSegment::assertStore($this->store);
 
         if ('' === $this->model) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY), ]);
@@ -80,7 +82,7 @@ final readonly class BatchCheckRequest implements BatchCheckRequestInterface
 
         return new RequestContext(
             method: RequestMethod::POST,
-            url: '/stores/' . $this->store . '/batch-check',
+            url: '/stores/' . PathSegment::encode($this->store) . '/batch-check',
             body: $stream,
         );
     }

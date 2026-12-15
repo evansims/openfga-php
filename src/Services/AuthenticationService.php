@@ -16,6 +16,7 @@ use OpenFGA\Network\RequestContext;
 use Override;
 use Psr\Http\Message\{ResponseInterface as HttpResponseInterface, StreamFactoryInterface};
 use ReflectionException;
+use SensitiveParameter;
 use Throwable;
 
 use function sprintf;
@@ -117,8 +118,11 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
      * @inheritDoc
      */
     #[Override]
-    public function sendAuthenticationRequest(RequestContext $context, callable $requestSender): HttpResponseInterface
-    {
+    public function sendAuthenticationRequest(
+        #[SensitiveParameter]
+        RequestContext $context,
+        callable $requestSender,
+    ): HttpResponseInterface {
         $startTime = microtime(true);
 
         try {
@@ -195,6 +199,7 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
      */
     private function requestAuthorizationHeader(
         AuthenticationInterface $authentication,
+        #[SensitiveParameter]
         RequestContext $authRequest,
         callable $requestSender,
     ): string {

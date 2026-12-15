@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: "Parenthèses déséquilibrées : %count% %parentheses% ouvrantes non fermées"
   invalid_computed_userset: "Ensemble d'utilisateurs calculé invalide"
   invalid_computed_userset_relation: "La relation de l'ensemble d'utilisateurs calculé ne peut pas être vide."
+  input_too_large: "L'entrée DSL dépasse la limite de %limit% octets"
+  nesting_too_deep: "L'expression DSL imbrique des parenthèses au-delà de la limite de %limit% niveaux"
 
 assertions:
   empty_collection: "La collection d'assertions ne peut pas être vide"
@@ -40,6 +42,7 @@ auth:
 network:
   error: "Erreur réseau : %message%"
   unexpected_status: "L'API a répondu avec un code de statut inattendu : %status_code%"
+  response_too_large: "La réponse dépasse la limite de %limit% octets"
 
 response:
   unexpected_type: "Type de réponse inattendu reçu"
@@ -50,7 +53,9 @@ result:
 
 request:
   store_id_empty: "L'ID du magasin ne peut pas être vide"
+  store_id_invalid: "L'ID du magasin ne peut pas être « . » ou « .. »"
   model_id_empty: "L'ID du modèle d'autorisation ne peut pas être vide"
+  model_id_invalid: "L'ID du modèle d'autorisation ne peut pas être « . » ou « .. »"
   store_name_empty: "Le nom du magasin ne peut pas être vide"
   transactional_limit_exceeded: "Limite de writeTuples transactionnel dépassée : %count% opérations (max 100). Utilisez le mode non transactionnel ou divisez en plusieurs requêtes."
   continuation_token_empty: "Le jeton de continuation ne peut pas être vide"
@@ -124,7 +129,7 @@ exception:
     http_request_factory_missing: "La fabrique de requêtes HTTP n'est pas configurée"
     http_response_factory_missing: "La fabrique de réponses HTTP n'est pas configurée"
     http_stream_factory_missing: "La fabrique de flux HTTP n'est pas configurée"
-    invalid_url: "URL invalide fournie : %url%"
+    invalid_url: "URL invalide fournie : %url%. Utilisez une URL http:// ou https:// avec un hôte et sans informations d'utilisateur, requête ni fragment."
     invalid_language: "Code de langue invalide fourni : %language%"
     invalid_retry_count: "Nombre de tentatives invalide fourni : %retries%"
   network:

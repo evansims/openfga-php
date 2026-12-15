@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: 'Незбалансовані дужки: %count% незакритих відкриваючих %parentheses%'
   invalid_computed_userset: 'Недійсний обчислений набір користувачів'
   invalid_computed_userset_relation: 'Відношення обчисленого набору користувачів не може бути порожнім.'
+  input_too_large: 'Введення DSL перевищує обмеження в %limit% байт'
+  nesting_too_deep: 'Вираз DSL вкладає дужки глибше за обмеження в %limit% рівнів'
 
 assertions:
   empty_collection: 'Колекція тверджень не може бути порожньою'
@@ -40,6 +42,7 @@ auth:
 network:
   error: 'Мережева помилка: %message%'
   unexpected_status: 'API відповів неочікуваним кодом стану: %status_code%'
+  response_too_large: 'Відповідь перевищує ліміт у %limit% байтів'
 
 response:
   unexpected_type: 'Отримано неочікуваний тип відповіді'
@@ -50,7 +53,9 @@ result:
 
 request:
   store_id_empty: 'ID сховища не може бути порожнім'
+  store_id_invalid: 'ID сховища не може бути "." або ".."'
   model_id_empty: 'ID моделі авторизації не може бути порожнім'
+  model_id_invalid: 'ID моделі авторизації не може бути "." або ".."'
   store_name_empty: "Ім'я сховища не може бути порожнім"
   transactional_limit_exceeded: 'Транзакційний writeTuples перевищив ліміт: %count% операцій (максимум 100). Використовуйте нетранзакційний режим або розділіть на кілька запитів.'
   continuation_token_empty: 'Токен продовження не може бути порожнім'
@@ -124,7 +129,7 @@ exception:
     http_request_factory_missing: 'Фабрика HTTP запитів не налаштована'
     http_response_factory_missing: 'Фабрика HTTP відповідей не налаштована'
     http_stream_factory_missing: 'Фабрика HTTP потоків не налаштована'
-    invalid_url: 'Надано недійсний URL: %url%'
+    invalid_url: 'Надано недійсний URL: %url%. Використовуйте URL http:// або https:// з хостом і без даних користувача, рядка запиту чи фрагмента.'
     invalid_language: 'Надано недійсний код мови: %language%'
     invalid_retry_count: 'Надано недійсну кількість повторів: %retries%'
   network:

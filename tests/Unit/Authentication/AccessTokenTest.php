@@ -5,17 +5,18 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Authentication;
 
 use JsonException;
+use Nyholm\Psr7\{Response, Stream};
 use OpenFGA\Authentication\{AccessToken, AccessTokenInterface};
-use OpenFGA\Exceptions\SerializationException;
+use OpenFGA\Exceptions\{SerializationError, SerializationException};
 use OpenFGA\Messages;
-use Psr\Http\Message\{ResponseInterface, StreamInterface};
+use Psr\Http\Message\ResponseInterface;
+
+use function strlen;
 
 // Helper functions for JWT testing
 function createMockResponse(array $data): ResponseInterface
 {
-    $stream = test()->createMock(StreamInterface::class);
-    $stream->method('getContents')
-        ->willReturn(json_encode($data));
+    $stream = Stream::create(json_encode($data));
 
     $response = test()->createMock(ResponseInterface::class);
     $response->method('getBody')
@@ -108,9 +109,7 @@ describe('AccessToken', function (): void {
             'scope' => 'read write',
         ];
 
-        $stream = test()->createMock(StreamInterface::class);
-        $stream->method('getContents')
-            ->willReturn(json_encode($responseData));
+        $stream = Stream::create(json_encode($responseData));
 
         $response = test()->createMock(ResponseInterface::class);
         $response->method('getBody')
@@ -133,9 +132,7 @@ describe('AccessToken', function (): void {
             'expires_in' => 7200,
         ];
 
-        $stream = test()->createMock(StreamInterface::class);
-        $stream->method('getContents')
-            ->willReturn(json_encode($responseData));
+        $stream = Stream::create(json_encode($responseData));
 
         $response = test()->createMock(ResponseInterface::class);
         $response->method('getBody')
@@ -148,9 +145,7 @@ describe('AccessToken', function (): void {
     });
 
     test('fromResponse throws on invalid JSON', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
-        $stream->method('getContents')
-            ->willReturn('invalid json');
+        $stream = Stream::create('invalid json');
 
         $response = test()->createMock(ResponseInterface::class);
         $response->method('getBody')
@@ -160,9 +155,7 @@ describe('AccessToken', function (): void {
     })->throws(JsonException::class);
 
     test('fromResponse throws on non-array response', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
-        $stream->method('getContents')
-            ->willReturn('"not an array"');
+        $stream = Stream::create('"not an array"');
 
         $response = test()->createMock(ResponseInterface::class);
         $response->method('getBody')
@@ -176,9 +169,7 @@ describe('AccessToken', function (): void {
             'expires_in' => 3600,
         ];
 
-        $stream = test()->createMock(StreamInterface::class);
-        $stream->method('getContents')
-            ->willReturn(json_encode($responseData));
+        $stream = Stream::create(json_encode($responseData));
 
         $response = test()->createMock(ResponseInterface::class);
         $response->method('getBody')
@@ -192,9 +183,7 @@ describe('AccessToken', function (): void {
             'access_token' => 'test_token',
         ];
 
-        $stream = test()->createMock(StreamInterface::class);
-        $stream->method('getContents')
-            ->willReturn(json_encode($responseData));
+        $stream = Stream::create(json_encode($responseData));
 
         $response = test()->createMock(ResponseInterface::class);
         $response->method('getBody')
@@ -209,9 +198,7 @@ describe('AccessToken', function (): void {
             'expires_in' => 3600,
         ];
 
-        $stream = test()->createMock(StreamInterface::class);
-        $stream->method('getContents')
-            ->willReturn(json_encode($responseData));
+        $stream = Stream::create(json_encode($responseData));
 
         $response = test()->createMock(ResponseInterface::class);
         $response->method('getBody')
@@ -230,9 +217,7 @@ describe('AccessToken', function (): void {
             'expires_in' => '3600',
         ];
 
-        $stream = test()->createMock(StreamInterface::class);
-        $stream->method('getContents')
-            ->willReturn(json_encode($responseData));
+        $stream = Stream::create(json_encode($responseData));
 
         $response = test()->createMock(ResponseInterface::class);
         $response->method('getBody')
@@ -248,9 +233,7 @@ describe('AccessToken', function (): void {
             'scope' => 123, // Invalid type
         ];
 
-        $stream = test()->createMock(StreamInterface::class);
-        $stream->method('getContents')
-            ->willReturn(json_encode($responseData));
+        $stream = Stream::create(json_encode($responseData));
 
         $response = test()->createMock(ResponseInterface::class);
         $response->method('getBody')
@@ -265,6 +248,30 @@ describe('AccessToken', function (): void {
         $token = new AccessToken('token', time() + 3600, '');
 
         expect($token->getScope())->toBe('');
+    });
+
+    test('fromResponse rejects a token response larger than 1 MiB', function (): void {
+        $prefix = '{"access_token":"';
+        $suffix = '","expires_in":3600}';
+        $body = $prefix . str_repeat('a', 1_048_577 - strlen($prefix) - strlen($suffix)) . $suffix;
+
+        expect(strlen($body))->toBe(1_048_577);
+
+        expect(fn () => AccessToken::fromResponse(new Response(200, [], $body)))
+            ->toThrow(function (SerializationException $exception): void {
+                expect($exception->kind())->toBe(SerializationError::Response);
+                expect($exception->context()['message'])->toContain('1048576');
+            });
+    });
+
+    test('fromResponse accepts a token response of exactly 1 MiB', function (): void {
+        $prefix = '{"access_token":"';
+        $suffix = '","expires_in":3600}';
+        $tokenValue = str_repeat('a', 1_048_576 - strlen($prefix) - strlen($suffix));
+        $body = $prefix . $tokenValue . $suffix;
+
+        expect(strlen($body))->toBe(1_048_576);
+        expect(AccessToken::fromResponse(new Response(200, [], $body))->getToken())->toBe($tokenValue);
     });
 
     describe('tokens that look like JWTs', function (): void {

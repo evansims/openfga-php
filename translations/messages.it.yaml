@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: 'Parentesi non bilanciate: %count% %parentheses% di apertura non chiuse'
   invalid_computed_userset: 'Set di utenti calcolato non valido'
   invalid_computed_userset_relation: "La relazione del set di utenti calcolato non può essere vuota."
+  input_too_large: "L'input DSL supera il limite di %limit% byte"
+  nesting_too_deep: "L'espressione DSL annida le parentesi oltre il limite di %limit% livelli"
 
 assertions:
   empty_collection: 'La collezione di asserzioni non può essere vuota'
@@ -40,6 +42,7 @@ auth:
 network:
   error: 'Errore di rete: %message%'
   unexpected_status: 'L''API ha risposto con un codice di stato inaspettato: %status_code%'
+  response_too_large: 'La risposta supera il limite di %limit% byte'
 
 response:
   unexpected_type: 'Tipo di risposta inaspettato ricevuto'
@@ -50,7 +53,9 @@ result:
 
 request:
   store_id_empty: 'L''ID dello store non può essere vuoto'
+  store_id_invalid: "L'ID dello store non può essere «.» o «..»"
   model_id_empty: 'L''ID del modello di autorizzazione non può essere vuoto'
+  model_id_invalid: "L'ID del modello di autorizzazione non può essere «.» o «..»"
   store_name_empty: 'Il nome dello store non può essere vuoto'
   transactional_limit_exceeded: 'writeTuples transazionale ha superato il limite: %count% operazioni (massimo 100). Usa la modalità non transazionale o dividi in più richieste.'
   continuation_token_empty: 'Il token di continuazione non può essere vuoto'
@@ -124,7 +129,7 @@ exception:
     http_request_factory_missing: 'Factory delle richieste HTTP non configurata'
     http_response_factory_missing: 'Factory delle risposte HTTP non configurata'
     http_stream_factory_missing: 'Factory degli stream HTTP non configurata'
-    invalid_url: 'URL non valido fornito: %url%'
+    invalid_url: 'URL non valido fornito: %url%. Usa un URL http:// o https:// con un host e senza informazioni utente, query o frammento.'
     invalid_language: 'Codice lingua non valido fornito: %language%'
     invalid_retry_count: 'Numero di tentativi non valido fornito: %retries%'
   network:

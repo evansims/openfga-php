@@ -8,13 +8,19 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAuthentication};
 use OpenFGA\{Client, ClientInterface};
-use OpenFGA\Exceptions\ClientException;
+use OpenFGA\Exceptions\{ClientException, ConfigurationError, ConfigurationException};
 use OpenFGA\Language;
 use OpenFGA\Models\AuthorizationModel;
 use OpenFGA\Models\{BatchCheckItem, Store, TupleKey};
 use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, Conditions, TupleKeys, TypeDefinitions, UserTypeFilters};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
 use OpenFGA\Results\{Failure, ResultInterface};
+use OpenFGA\Tests\Support\Http\RecordingHttpClient;
+use ReflectionObject;
+use RuntimeException;
+
+use function count;
+use function is_array;
 
 describe('Client', function (): void {
     test('Client implements ClientInterface', function (): void {
@@ -26,6 +32,86 @@ describe('Client', function (): void {
     test('Client constructor requires non-empty URL', function (): void {
         expect(fn () => new Client(''))->toThrow(InvalidArgumentException::class, 'URL is required and cannot be empty');
     });
+
+    test('accepts http and https base URLs', function (string $url): void {
+        expect(new Client(url: $url))->toBeInstanceOf(Client::class);
+    })->with([
+        'http://localhost:8080', 'https://api.fga.example', 'https://api.fga.example/', 'https://api.fga.example/fga/v1',
+        'HTTPS://API.FGA.EXAMPLE', 'http://[::1]:8080', 'http://127.0.0.1:8080',
+    ]);
+
+    test('rejects a base URL that is not a plain http or https URL', function (string $url): void {
+        expect(fn () => new Client(url: $url))->toThrow(ConfigurationException::class);
+    })->with([
+        'localhost:8080', 'api.fga.example', '//api.fga.example', 'ftp://api.fga.example', 'https://',
+        'https://user:pw@api.fga.example', 'https://user@api.fga.example', 'https://api.fga.example?x=1',
+        'https://api.fga.example/#frag', "https://api.fga.example\n", ' https://api.fga.example', 'https://api fga.example',
+    ]);
+
+    test('the exception that rejects a base URL without a scheme says which URLs are accepted', function (): void {
+        expect(fn () => new Client(url: 'localhost:8080'))->toThrow(ConfigurationException::class, 'http://');
+    });
+
+    test('the exception that rejects a base URL does not show its password', function (): void {
+        try {
+            new Client(url: 'https://user:pw@api.fga.example');
+        } catch (ConfigurationException $exception) {
+            expect($exception->kind())->toBe(ConfigurationError::InvalidUrl);
+            expect($exception->getMessage())->toContain('api.fga.example')->not->toContain('pw');
+            expect(json_encode($exception->getTrace(), JSON_PARTIAL_OUTPUT_ON_ERROR))->not->toContain('pw@');
+
+            return;
+        }
+
+        throw new RuntimeException('no exception');
+    });
+
+    test('the exception that rejects a base URL shows it without user info, query or control bytes', function (string $url, string $shown): void {
+        try {
+            new Client(url: $url);
+        } catch (ConfigurationException $exception) {
+            expect($exception->context()['url'])->toBe($shown);
+            expect($exception->getMessage())
+                ->toBe('Invalid URL provided: ' . $shown . '. Use an http:// or https:// URL with a host and no user info, query, or fragment.')
+                ->not->toContain('SECRET');
+
+            return;
+        }
+
+        throw new RuntimeException('no exception');
+    })->with([
+        'user info' => ['https://user:pw@api.fga.example', 'https://[redacted]@api.fga.example'],
+        'query' => ['https://api.fga.example?api_key=SECRET', 'https://api.fga.example'],
+        'an @ in the query' => ['https://api.fga.example/p?email=a@b.example', 'https://[redacted]'],
+        'a fragment' => ['https://api.fga.example/#frag', 'https://api.fga.example/'],
+        'trailing newline' => ["https://api.fga.example\n", 'https://api.fga.example%0A'],
+        'user info without a scheme' => ['user:pw@api.fga.example', '[redacted]@api.fga.example'],
+        'only a query' => ['?x=1', '[redacted]'],
+        'a ? in the password' => ['https://admin:hunter2?@api.fga.example', 'https://[redacted]'],
+        'a # in the password' => ['https://admin:pa#ssword@api.fga.example', 'https://[redacted]'],
+        'a # in the user name' => ['https://admin#1:pw@api.fga.example', 'https://[redacted]'],
+        'DEL in the host' => ["https://api.fga\x7F.example", 'https://api.fga%7F.example'],
+        'ESC in the host' => ["https://api.fga\x1B.example", 'https://api.fga%1B.example'],
+        'NUL in the host' => ["https://api.fga\x00.example", 'https://api.fga%00.example'],
+        'a space in the host' => ['https://api fga.example', 'https://api%20fga.example'],
+    ]);
+
+    test('the exception that rejects a base URL never shows part of its user info', function (string $url, string $password): void {
+        try {
+            new Client(url: $url);
+        } catch (ConfigurationException $exception) {
+            expect($exception->getMessage())->not->toContain($password)->not->toContain('admin');
+            expect($exception->context()['url'])->not->toContain($password)->not->toContain('admin');
+
+            return;
+        }
+
+        throw new RuntimeException('no exception');
+    })->with([
+        'a ? in the password' => ['https://admin:hunter2?@api.fga.example', 'hunter2'],
+        'a # in the password' => ['https://admin:pa#ssword@api.fga.example', 'pa'],
+        'a # in the user name' => ['https://admin#1:pw@api.fga.example', 'pw'],
+    ]);
 
     test('Client constructs with minimal configuration', function (): void {
         $url = 'https://api.example.com';
@@ -896,5 +982,23 @@ type document
         $result = $client->batchCheck($store, $model, $checks);
 
         expect($result)->toBeInstanceOf(ResultInterface::class);
+    });
+    test('keeps no per-store state between calls', function (): void {
+        $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"tuples":[],"authorization_models":[],"assertions":[]}'));
+        $client = $http->client();
+
+        for ($i = 0; 60 > $i; ++$i) {
+            $client->readTuples(store: 'store-' . $i, tuple: new TupleKey('user:anne', 'reader', 'document:1'));
+            $client->listAuthorizationModels(store: 'store-' . $i);
+            $client->readAssertions(store: 'store-' . $i, model: 'model-1');
+        }
+
+        foreach ((new ReflectionObject($client))->getProperties() as $property) {
+            $value = $property->getValue($client);
+
+            expect(is_array($value) ? count($value) : 0)->toBeLessThan(60);
+        }
+
+        expect($http->requests)->toHaveCount(180);
     });
 });

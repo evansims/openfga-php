@@ -96,7 +96,7 @@ describe('Utility Methods', function (): void {
 
         $lastRequest = $authClient->getLastRequest();
         expect($lastRequest->hasHeader('Authorization'))->toBeTrue();
-        expect($lastRequest->getHeader('Authorization')[0])->toBe($token);
+        expect($lastRequest->getHeader('Authorization')[0])->toBe('[redacted]');
     });
 
     test('POST request body is captured', function (): void {

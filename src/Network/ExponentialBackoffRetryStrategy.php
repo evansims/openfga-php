@@ -11,8 +11,10 @@ use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 use Throwable;
 
+use function is_a;
 use function is_float;
 use function is_int;
+use function is_string;
 use function min;
 use function random_int;
 use function usleep;
@@ -120,6 +122,12 @@ final readonly class ExponentialBackoffRetryStrategy implements RetryStrategyInt
 
     /**
      * @inheritDoc
+     *
+     * A PSR-18 network or request exception is retried. So is a NetworkException that
+     * carries no response, unless its context `exception` entry names a class that is
+     * neither a PSR-18 network nor request exception: the SDK records there what the HTTP
+     * client threw, and anything else it threw is not retried. A NetworkException with a
+     * response is retried for 408, 429, 502, 503 and 504.
      */
     #[Override]
     public function isRetryable(Throwable $exception): bool
@@ -149,8 +157,7 @@ final readonly class ExponentialBackoffRetryStrategy implements RetryStrategyInt
                 };
             }
 
-            // If no response, consider it retryable (network failure)
-            return true;
+            return $this->wasTransportFailure($exception->context()['exception'] ?? null);
         }
 
         return false;
@@ -184,5 +191,21 @@ final readonly class ExponentialBackoffRetryStrategy implements RetryStrategyInt
         $value = $config[$key] ?? null;
 
         return is_int($value) ? $value : $default;
+    }
+
+    /**
+     * Tell whether a failure without a response came from a retryable transport failure.
+     *
+     * @param  mixed $class The context `exception` entry: the class name of what the HTTP client threw, if any
+     * @return bool  False when the entry names a class that is neither a PSR-18 network nor request exception
+     */
+    private function wasTransportFailure(mixed $class): bool
+    {
+        if (! is_string($class)) {
+            return true;
+        }
+
+        return is_a($class, NetworkExceptionInterface::class, true)
+            || is_a($class, RequestExceptionInterface::class, true);
     }
 }

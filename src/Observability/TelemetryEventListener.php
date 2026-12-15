@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace OpenFGA\Observability;
 
+use InvalidArgumentException;
 use OpenFGA\Events\{HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent, OperationStartedEvent};
+use OpenFGA\Network\RequestRedactor;
 use Override;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
@@ -24,6 +26,8 @@ final readonly class TelemetryEventListener implements TelemetryEventListenerInt
 
     /**
      * @inheritDoc
+     *
+     * @throws InvalidArgumentException If the PSR-7 implementation rejects an emptied URI part
      */
     #[Override]
     public function onHttpRequestSent(HttpRequestSentEvent $event): void
@@ -31,7 +35,7 @@ final readonly class TelemetryEventListener implements TelemetryEventListenerInt
         $request = $event->getRequest();
         $this->telemetry?->recordSpan('http.request.sent', [
             'http.method' => $request->getMethod(),
-            'http.url' => (string) $request->getUri(),
+            'http.url' => RequestRedactor::url($request->getUri()),
             'http.request.body.size' => $request->getBody()->getSize(),
             'openfga.operation' => $event->getOperation(),
             'openfga.store_id' => $event->getStoreId(),

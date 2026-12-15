@@ -8,6 +8,7 @@ use const JSON_THROW_ON_ERROR;
 
 use Exception;
 use InvalidArgumentException;
+use LogicException;
 use OpenFGA\{Client, Messages};
 use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\Exceptions\{ConfigurationError, NetworkError, NetworkException};
@@ -22,11 +23,10 @@ use Psr\Http\Message\{RequestFactoryInterface, RequestInterface, ResponseFactory
 use PsrDiscovery\Discover;
 use ReflectionException;
 use SensitiveParameter;
+use SensitiveParameterValue;
 use Throwable;
 
-use function constant;
 use function count;
-use function defined;
 use function is_string;
 use function sprintf;
 
@@ -115,6 +115,26 @@ final class RequestManager implements RequestManagerInterface
     }
 
     /**
+     * Describe the request manager for var_dump() and print_r() without revealing credentials.
+     *
+     * Only the base URL, the retry limit and whether a static Authorization header is
+     * configured are shown. The header value, the HTTP client and the authentication
+     * service are left out.
+     *
+     * @return array{url: string, maxRetries: int, authorizationHeader: string|null} The base URL, the retry limit,
+     *                                                                               and '[redacted]' or null for the
+     *                                                                               static header
+     */
+    public function __debugInfo(): array
+    {
+        return [
+            'url' => $this->url,
+            'maxRetries' => $this->maxRetries,
+            'authorizationHeader' => null === $this->authorizationHeader ? null : RequestRedactor::PLACEHOLDER,
+        ];
+    }
+
+    /**
      * @inheritDoc
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
@@ -194,18 +214,6 @@ final class RequestManager implements RequestManagerInterface
     public function getHttpClient(): ClientInterface
     {
         if (! $this->httpClient instanceof ClientInterface) {
-            // Check for integration test override
-            if (defined('OPENFGA_TEST_HTTP_CLIENT')) {
-                /** @var mixed $testClient */
-                $testClient = constant('OPENFGA_TEST_HTTP_CLIENT');
-
-                if ($testClient instanceof ClientInterface) {
-                    $this->httpClient = $testClient;
-
-                    return $this->httpClient;
-                }
-            }
-
             $httpClient = Discover::httpClient();
 
             if (null === $httpClient) {
@@ -228,18 +236,6 @@ final class RequestManager implements RequestManagerInterface
     public function getHttpRequestFactory(): RequestFactoryInterface
     {
         if (! $this->httpRequestFactory instanceof RequestFactoryInterface) {
-            // Check for integration test override
-            if (defined('OPENFGA_TEST_HTTP_REQUEST_FACTORY')) {
-                /** @var mixed $testFactory */
-                $testFactory = constant('OPENFGA_TEST_HTTP_REQUEST_FACTORY');
-
-                if ($testFactory instanceof RequestFactoryInterface) {
-                    $this->httpRequestFactory = $testFactory;
-
-                    return $this->httpRequestFactory;
-                }
-            }
-
             $httpRequestFactory = Discover::httpRequestFactory();
 
             if (null === $httpRequestFactory) {
@@ -262,18 +258,6 @@ final class RequestManager implements RequestManagerInterface
     public function getHttpResponseFactory(): ResponseFactoryInterface
     {
         if (! $this->httpResponseFactory instanceof ResponseFactoryInterface) {
-            // Check for integration test override
-            if (defined('OPENFGA_TEST_HTTP_RESPONSE_FACTORY')) {
-                /** @var mixed $testFactory */
-                $testFactory = constant('OPENFGA_TEST_HTTP_RESPONSE_FACTORY');
-
-                if ($testFactory instanceof ResponseFactoryInterface) {
-                    $this->httpResponseFactory = $testFactory;
-
-                    return $this->httpResponseFactory;
-                }
-            }
-
             $httpResponseFactory = Discover::httpResponseFactory();
 
             if (null === $httpResponseFactory) {
@@ -296,18 +280,6 @@ final class RequestManager implements RequestManagerInterface
     public function getHttpStreamFactory(): StreamFactoryInterface
     {
         if (! $this->httpStreamFactory instanceof StreamFactoryInterface) {
-            // Check for integration test override
-            if (defined('OPENFGA_TEST_HTTP_STREAM_FACTORY')) {
-                /** @var mixed $testFactory */
-                $testFactory = constant('OPENFGA_TEST_HTTP_STREAM_FACTORY');
-
-                if ($testFactory instanceof StreamFactoryInterface) {
-                    $this->httpStreamFactory = $testFactory;
-
-                    return $this->httpStreamFactory;
-                }
-            }
-
             $httpStreamFactory = Discover::httpStreamFactory();
 
             if (null === $httpStreamFactory) {
@@ -383,35 +355,9 @@ final class RequestManager implements RequestManagerInterface
      * @throws Throwable                If the request fails and cannot be recovered
      */
     #[Override]
-    public function send(RequestInterface $request): ResponseInterface
+    public function send(#[SensitiveParameter] RequestInterface $request): ResponseInterface
     {
-        // Create a single-task array for unified execution
-        $task = function () use ($request): FailureInterface | SuccessInterface {
-            try {
-                $response = $this->executeSingleRequest($request);
-
-                return new Success($response);
-            } catch (Throwable $throwable) {
-                return new Failure($throwable);
-            }
-        };
-
-        // Execute using the unified concurrent infrastructure with concurrency of 1
-        $results = $this->executeParallel([$task], 1, true);
-
-        // Extract the single result
-        if (! isset($results[0])) {
-            throw new NetworkException(kind: NetworkError::Unexpected, context: ['message' => 'No result returned from request execution']);
-        }
-
-        $result = $results[0];
-
-        if ($result instanceof FailureInterface) {
-            throw $result->err();
-        }
-
-        /** @var ResponseInterface */
-        return $result->unwrap();
+        return $this->sendPrepared(RequestRedactor::request($request), new SensitiveParameterValue($request));
     }
 
     /**
@@ -430,6 +376,7 @@ final class RequestManager implements RequestManagerInterface
      *
      * This error information is used to provide meaningful error messages in
      * exception contexts, helping developers understand and resolve API issues.
+     * Text longer than 8 KiB is cut to 8 KiB.
      *
      * @param  ResponseInterface $response The HTTP error response to parse
      * @return string            A human-readable error message extracted from the response, or 'Unknown error' if no error information is available
@@ -444,10 +391,10 @@ final class RequestManager implements RequestManagerInterface
             /** @var mixed $decoded */
             $decoded = json_decode($error, true, 512, JSON_THROW_ON_ERROR);
 
-            return is_string($decoded) ? $decoded : $error;
+            return ErrorText::cut(is_string($decoded) ? $decoded : $error);
         } catch (Exception) {
             if ('' !== $error) {
-                return $error;
+                return ErrorText::cut($error);
             }
         }
 
@@ -457,31 +404,37 @@ final class RequestManager implements RequestManagerInterface
     /**
      * Execute a single HTTP request without retry logic.
      *
-     * Performs the actual HTTP request using the configured PSR-18 client.
-     * This method is called by the retry handler for each attempt.
+     * Performs the actual HTTP request using the configured PSR-18 client. This
+     * method is called once without a retry strategy, or by the retry strategy for
+     * each attempt. Whatever the HTTP client throws may hold the real request, in a
+     * property or in its trace, so every throwable is replaced by a Request failure
+     * carrying the redacted copy, the original class name and its cut message before
+     * telemetry or the retry strategy sees it.
      *
-     * @param RequestInterface $request The HTTP request to execute
+     * @param RequestInterface        $safe The request with its credentials redacted, given to telemetry
+     * @param SensitiveParameterValue $real The request as it is sent on the wire
      *
-     * @throws ClientThrowable
-     * @throws InvalidArgumentException
-     * @throws ReflectionException
-     * @throws Throwable                When the HTTP request fails
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws NetworkException         When the HTTP client throws anything at all
+     * @throws ReflectionException      If exception location capture fails
      *
      * @return ResponseInterface The HTTP response
      */
-    private function executeRequest(RequestInterface $request): ResponseInterface
+    private function executeRequest(RequestInterface $safe, SensitiveParameterValue $real): ResponseInterface
     {
-        $span = $this->telemetry?->startHttpRequest($request);
+        $span = $this->telemetry?->startHttpRequest($safe);
 
         try {
-            $response = $this->getHttpClientWrapper()->send($request);
+            $response = $this->getHttpClientWrapper()->send($this->realRequest($real));
             $this->telemetry?->endHttpRequest($span, $response);
 
             return $response;
         } catch (Throwable $throwable) {
-            $this->telemetry?->endHttpRequest($span, null, $throwable);
+            $failure = $this->requestFailure($safe, $throwable::class, $throwable->getMessage());
 
-            throw $throwable;
+            $this->telemetry?->endHttpRequest($span, null, $failure);
+
+            throw $failure;
         }
     }
 
@@ -522,53 +475,37 @@ final class RequestManager implements RequestManagerInterface
      *
      * Handles the execution of a single HTTP request, applying retry logic
      * based on the configured maxRetries setting. This method provides a
-     * unified execution path for both single and concurrent requests.
+     * unified execution path for both single and concurrent requests. A
+     * NetworkException, including one a retry strategy throws, is rethrown as it
+     * is; anything else the retry strategy or telemetry throws becomes a Request
+     * failure that names its class and cut message but does not chain it.
      *
-     * @param RequestInterface $request The HTTP request to execute
+     * @param RequestInterface        $safe The request with its credentials redacted, given to telemetry,
+     *                                      the retry strategy and exceptions
+     * @param SensitiveParameterValue $real The request as it is sent on the wire
      *
      * @throws ClientThrowable
      * @throws InvalidArgumentException
-     * @throws NetworkException
      * @throws NetworkException         If the request fails after all retries
      * @throws ReflectionException
-     * @throws Throwable                For any other errors during execution
      *
      * @return ResponseInterface The HTTP response
      */
-    private function executeSingleRequest(RequestInterface $request): ResponseInterface
+    private function executeSingleRequest(RequestInterface $safe, SensitiveParameterValue $real): ResponseInterface
     {
-        $endpoint = $request->getUri()->__toString();
-
-        // Direct execution without retry if maxRetries is 0
-        if (0 === $this->maxRetries) {
-            $span = $this->telemetry?->startHttpRequest($request);
-
-            try {
-                $response = $this->getHttpClientWrapper()->send($request);
-                $this->telemetry?->endHttpRequest($span, $response);
-
-                return $response;
-            } catch (Throwable $throwable) {
-                $this->telemetry?->endHttpRequest($span, null, $throwable);
-
-                throw NetworkError::Request->exception(request: $request, context: ['message' => Translator::trans(Messages::NETWORK_ERROR, ['message' => $throwable->getMessage()])], prev: $throwable);
-            }
-        }
-
-        // Use new retry strategy for requests with retry enabled
         try {
+            if (0 === $this->maxRetries) {
+                return $this->executeRequest($safe, $real);
+            }
+
             return $this->retryStrategy->execute(
-                fn (): ResponseInterface => $this->executeRequest($request),
-                [
-                    'request' => $request,
-                    'endpoint' => $endpoint,
-                ],
+                fn (): ResponseInterface => $this->executeRequest($safe, $real),
+                ['request' => $safe],
             );
         } catch (NetworkException $networkException) {
-            // Preserve the response from the original NetworkException if available
-            throw NetworkError::Request->exception(request: $request, response: $networkException->response(), context: ['message' => Translator::trans(Messages::NETWORK_ERROR, ['message' => $networkException->getMessage()])], prev: $networkException);
+            throw $networkException;
         } catch (Throwable $throwable) {
-            throw NetworkError::Request->exception(request: $request, context: ['message' => Translator::trans(Messages::NETWORK_ERROR, ['message' => $throwable->getMessage()])], prev: $throwable);
+            throw $this->requestFailure($safe, $throwable::class, $throwable->getMessage());
         }
     }
 
@@ -591,12 +528,58 @@ final class RequestManager implements RequestManagerInterface
     }
 
     /**
+     * Unwrap the request that goes to the PSR-18 client.
+     *
+     * @param SensitiveParameterValue $real The wrapped request as it is sent on the wire
+     *
+     * @throws LogicException If the wrapper holds anything other than a request
+     *
+     * @return RequestInterface The real request, credentials included
+     */
+    private function realRequest(SensitiveParameterValue $real): RequestInterface
+    {
+        if ($real->getValue() instanceof RequestInterface) {
+            return $real->getValue();
+        }
+
+        throw new LogicException('The request to send must be a PSR-7 request.');
+    }
+
+    /**
+     * Build the exception for a request the HTTP client could not send.
+     *
+     * The exception carries the redacted request, the failure's message cut to 8 KiB and
+     * the class name of what was thrown. It takes them as strings and never the throwable
+     * itself, so its own trace cannot hold the HTTP client's exception, which may hold the
+     * real request, credentials included.
+     *
+     * @param RequestInterface $safe    The request with its credentials redacted
+     * @param string           $class   The class of what was thrown
+     *                                  (for example 'GuzzleHttp\Exception\ConnectException')
+     * @param string           $message The message of what was thrown (for example 'Connection refused')
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return NetworkException A Request failure whose context holds `message` and `exception`
+     */
+    private function requestFailure(RequestInterface $safe, string $class, string $message): NetworkException
+    {
+        return NetworkError::Request->exception(request: $safe, context: [
+            'message' => Translator::trans(Messages::NETWORK_ERROR, ['message' => ErrorText::cut($message)]),
+            'exception' => $class,
+        ]);
+    }
+
+    /**
      * Send a token request built by an authentication strategy.
      *
      * The request is built from the context exactly as given (method, URL, headers
-     * and body) and sent straight through the HTTP client with the usual retry
-     * policy. It bypasses HttpService, so it never reaches the request events or
-     * getLastRequest(), and it never carries the Authorization header.
+     * and body) and sent through the HTTP client with the usual retry policy. It
+     * bypasses HttpService, so it never reaches the request events or
+     * getLastRequest(), and it never carries the Authorization header. The retry
+     * strategy, telemetry and any exception receive a copy without its body, which
+     * holds the client secret.
      *
      * @param RequestContext $context The token request built by the authentication strategy
      *
@@ -607,7 +590,7 @@ final class RequestManager implements RequestManagerInterface
      *
      * @return ResponseInterface The issuer's response, whatever its status
      */
-    private function sendAuthenticationRequest(RequestContext $context): ResponseInterface
+    private function sendAuthenticationRequest(#[SensitiveParameter] RequestContext $context): ResponseInterface
     {
         $request = $this->getHttpRequestFactory()->createRequest(
             method: $context->getMethod()->value,
@@ -624,6 +607,56 @@ final class RequestManager implements RequestManagerInterface
             $request = $request->withBody($body);
         }
 
-        return $this->send($request);
+        return $this->sendPrepared(
+            RequestRedactor::withoutBody($request, $this->getHttpStreamFactory()),
+            new SensitiveParameterValue($request),
+        );
+    }
+
+    /**
+     * Send a request whose real copy is hidden from traces and dumps.
+     *
+     * Every frame and closure below this point receives the redacted copy for
+     * telemetry, the retry strategy and exceptions, and the real request only
+     * wrapped in a SensitiveParameterValue, which is unwrapped solely for the
+     * PSR-18 client.
+     *
+     * @param RequestInterface        $safe The request with its credentials redacted
+     * @param SensitiveParameterValue $real The request as it is sent on the wire
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     * @throws Throwable                If the request fails and cannot be recovered
+     *
+     * @return ResponseInterface The HTTP response
+     */
+    private function sendPrepared(RequestInterface $safe, SensitiveParameterValue $real): ResponseInterface
+    {
+        $task = function () use ($safe, $real): FailureInterface | SuccessInterface {
+            try {
+                $response = $this->executeSingleRequest($safe, $real);
+
+                return new Success($response);
+            } catch (Throwable $throwable) {
+                return new Failure($throwable);
+            }
+        };
+
+        $results = $this->executeParallel([$task], 1, true);
+
+        if (! isset($results[0])) {
+            $context = ['message' => 'No result returned from request execution'];
+
+            throw new NetworkException(kind: NetworkError::Unexpected, context: $context);
+        }
+
+        $result = $results[0];
+
+        if ($result instanceof FailureInterface) {
+            throw $result->err();
+        }
+
+        /** @var ResponseInterface */
+        return $result->unwrap();
     }
 }

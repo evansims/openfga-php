@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: 'Ongelijke haakjes: %count% ongesloten %parentheses%'
   invalid_computed_userset: 'Ongeldige berekende gebruikersset'
   invalid_computed_userset_relation: 'Berekende gebruikersset relatie kan niet leeg zijn.'
+  input_too_large: 'DSL-invoer is groter dan de limiet van %limit% bytes'
+  nesting_too_deep: 'DSL-expressie nest haakjes dieper dan de limiet van %limit% niveaus'
 
 assertions:
   empty_collection: 'Assertieverzameling kan niet leeg zijn'
@@ -40,6 +42,7 @@ auth:
 network:
   error: 'Netwerkfout: %message%'
   unexpected_status: 'API reageerde met een onverwachte statuscode: %status_code%'
+  response_too_large: 'Het antwoord is groter dan de limiet van %limit% bytes'
 
 response:
   unexpected_type: 'Onverwacht responstype ontvangen'
@@ -50,7 +53,9 @@ result:
 
 request:
   store_id_empty: 'Store-ID kan niet leeg zijn'
+  store_id_invalid: 'Store-ID kan niet "." of ".." zijn'
   model_id_empty: 'Autorisatiemodel-ID kan niet leeg zijn'
+  model_id_invalid: 'Autorisatiemodel-ID kan niet "." of ".." zijn'
   store_name_empty: 'Storenaam kan niet leeg zijn'
   transactional_limit_exceeded: 'Transactionele writeTuples heeft limiet overschreden: %count% operaties (max 100). Gebruik niet-transactionele modus of verdeel over meerdere verzoeken.'
   continuation_token_empty: 'Vervolgtoken kan niet leeg zijn'
@@ -124,7 +129,7 @@ exception:
     http_request_factory_missing: 'HTTP-verzoek factory is niet geconfigureerd'
     http_response_factory_missing: 'HTTP-respons factory is niet geconfigureerd'
     http_stream_factory_missing: 'HTTP-stream factory is niet geconfigureerd'
-    invalid_url: 'Ongeldige URL verstrekt: %url%'
+    invalid_url: 'Ongeldige URL verstrekt: %url%. Gebruik een http://- of https://-URL met een host en zonder gebruikersgegevens, query of fragment.'
     invalid_language: 'Ongeldige taalcode verstrekt: %language%'
     invalid_retry_count: 'Ongeldig aantal herhalingen verstrekt: %retries%'
   network:

@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: 'Dengesiz parantezler: %count% kapatılmamış açılış %parentheses%'
   invalid_computed_userset: 'Geçersiz hesaplanmış kullanıcı kümesi'
   invalid_computed_userset_relation: 'Hesaplanmış kullanıcı kümesi ilişkisi boş olamaz.'
+  input_too_large: 'DSL girişi %limit% bayt sınırından büyük'
+  nesting_too_deep: 'DSL ifadesi parantezleri %limit% düzey sınırından daha derine iç içe yerleştiriyor'
 
 assertions:
   empty_collection: 'Onaylama koleksiyonu boş olamaz'
@@ -40,6 +42,7 @@ auth:
 network:
   error: 'Ağ hatası: %message%'
   unexpected_status: 'API beklenmeyen durum koduyla yanıt verdi: %status_code%'
+  response_too_large: 'Yanıt %limit% baytlık sınırdan büyük'
 
 response:
   unexpected_type: 'Beklenmeyen yanıt türü alındı'
@@ -50,7 +53,9 @@ result:
 
 request:
   store_id_empty: 'Mağaza ID boş olamaz'
+  store_id_invalid: 'Mağaza ID "." veya ".." olamaz'
   model_id_empty: 'Yetkilendirme Modeli ID boş olamaz'
+  model_id_invalid: 'Yetkilendirme Modeli ID "." veya ".." olamaz'
   store_name_empty: 'Mağaza adı boş olamaz'
   transactional_limit_exceeded: 'İşlemsel writeTuples sınırı aştı: %count% işlem (maksimum 100). İşlemsel olmayan modu kullanın veya birden fazla isteğe bölün.'
   continuation_token_empty: 'Devam tokeni boş olamaz'
@@ -124,7 +129,7 @@ exception:
     http_request_factory_missing: 'HTTP istek fabrikası yapılandırılmamış'
     http_response_factory_missing: 'HTTP yanıt fabrikası yapılandırılmamış'
     http_stream_factory_missing: 'HTTP akış fabrikası yapılandırılmamış'
-    invalid_url: 'Geçersiz URL sağlandı: %url%'
+    invalid_url: 'Geçersiz URL sağlandı: %url%. Ana makine adı içeren; kullanıcı bilgisi, sorgu veya parça içermeyen bir http:// ya da https:// URL kullanın.'
     invalid_language: 'Geçersiz dil kodu sağlandı: %language%'
     invalid_retry_count: 'Geçersiz yeniden deneme sayısı sağlandı: %retries%'
   network:

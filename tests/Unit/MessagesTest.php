@@ -49,7 +49,9 @@ describe('Messages', function (): void {
 
     test('Messages enum has all required DSL message cases', function (): void {
         expect(Messages::DSL_INPUT_EMPTY->value)->toBe('dsl.input_empty');
+        expect(Messages::DSL_INPUT_TOO_LARGE->value)->toBe('dsl.input_too_large');
         expect(Messages::DSL_INVALID_COMPUTED_USERSET->value)->toBe('dsl.invalid_computed_userset');
+        expect(Messages::DSL_NESTING_TOO_DEEP->value)->toBe('dsl.nesting_too_deep');
         expect(Messages::DSL_PARSE_FAILED->value)->toBe('dsl.parse_failed');
         expect(Messages::DSL_PATTERN_EMPTY->value)->toBe('dsl.pattern_empty');
         expect(Messages::DSL_UNBALANCED_PARENTHESES_CLOSING->value)->toBe('dsl.unbalanced_parentheses_closing');
@@ -68,17 +70,20 @@ describe('Messages', function (): void {
         expect(Messages::NETWORK_ERROR_UNAUTHENTICATED->value)->toBe('exception.network.unauthenticated');
         expect(Messages::NETWORK_ERROR_UNDEFINED_ENDPOINT->value)->toBe('exception.network.undefined_endpoint');
         expect(Messages::NETWORK_ERROR_UNEXPECTED->value)->toBe('exception.network.unexpected');
+        expect(Messages::NETWORK_RESPONSE_TOO_LARGE->value)->toBe('network.response_too_large');
         expect(Messages::NETWORK_UNEXPECTED_STATUS->value)->toBe('network.unexpected_status');
     });
 
     test('Messages enum has all required request validation message cases', function (): void {
         expect(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY->value)->toBe('request.continuation_token_empty');
         expect(Messages::REQUEST_MODEL_ID_EMPTY->value)->toBe('request.model_id_empty');
+        expect(Messages::REQUEST_MODEL_ID_INVALID->value)->toBe('request.model_id_invalid');
         expect(Messages::REQUEST_OBJECT_EMPTY->value)->toBe('request.object_empty');
         expect(Messages::REQUEST_OBJECT_TYPE_EMPTY->value)->toBe('request.object_type_empty');
         expect(Messages::REQUEST_PAGE_SIZE_INVALID->value)->toBe('request.page_size_invalid');
         expect(Messages::REQUEST_RELATION_EMPTY->value)->toBe('request.relation_empty');
         expect(Messages::REQUEST_STORE_ID_EMPTY->value)->toBe('request.store_id_empty');
+        expect(Messages::REQUEST_STORE_ID_INVALID->value)->toBe('request.store_id_invalid');
         expect(Messages::REQUEST_STORE_NAME_EMPTY->value)->toBe('request.store_name_empty');
         expect(Messages::REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED->value)->toBe('request.transactional_limit_exceeded');
         expect(Messages::REQUEST_TYPE_EMPTY->value)->toBe('request.type_empty');
@@ -169,6 +174,8 @@ describe('Messages', function (): void {
             'dsl.unbalanced_parentheses_opening',
             'dsl.invalid_computed_userset',
             'dsl.invalid_computed_userset_relation',
+            'dsl.input_too_large',
+            'dsl.nesting_too_deep',
         ]);
     });
 
@@ -197,6 +204,7 @@ describe('Messages', function (): void {
         expect($grouped['network'])->toEqual([
             'network.error',
             'network.unexpected_status',
+            'network.response_too_large',
         ]);
     });
 
@@ -214,7 +222,9 @@ describe('Messages', function (): void {
 
         expect($grouped['request'])->toEqual([
             'request.store_id_empty',
+            'request.store_id_invalid',
             'request.model_id_empty',
+            'request.model_id_invalid',
             'request.transactional_limit_exceeded',
         ]);
     });

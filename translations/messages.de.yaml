@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: "Unausgeglichene Klammern: %count% ungeschlossene öffnende %parentheses%"
   invalid_computed_userset: "Ungültiges berechnetes Benutzerset"
   invalid_computed_userset_relation: "Berechnete Benutzerset-Relation darf nicht leer sein."
+  input_too_large: "Die DSL-Eingabe ist größer als das Limit von %limit% Bytes"
+  nesting_too_deep: "Der DSL-Ausdruck verschachtelt Klammern tiefer als das Limit von %limit% Ebenen"
 
 assertions:
   empty_collection: "Assertion-Sammlung darf nicht leer sein"
@@ -40,6 +42,7 @@ auth:
 network:
   error: "Netzwerkfehler: %message%"
   unexpected_status: "API antwortete mit einem unerwarteten Statuscode: %status_code%"
+  response_too_large: "Die Antwort ist größer als das Limit von %limit% Bytes"
 
 response:
   unexpected_type: "Unerwarteter Antworttyp erhalten"
@@ -50,7 +53,9 @@ result:
 
 request:
   store_id_empty: "Store-ID darf nicht leer sein"
+  store_id_invalid: 'Store-ID darf nicht "." oder ".." sein'
   model_id_empty: "Autorisierungsmodell-ID darf nicht leer sein"
+  model_id_invalid: 'Autorisierungsmodell-ID darf nicht "." oder ".." sein'
   store_name_empty: "Store-Name darf nicht leer sein"
   transactional_limit_exceeded: "Transaktionale writeTuples-Grenze überschritten: %count% Operationen (max. 100). Verwenden Sie den nicht-transaktionalen Modus oder teilen Sie in mehrere Anfragen auf."
   continuation_token_empty: "Fortsetzungstoken darf nicht leer sein"
@@ -124,7 +129,7 @@ exception:
     http_request_factory_missing: "HTTP-Request-Factory ist nicht konfiguriert"
     http_response_factory_missing: "HTTP-Response-Factory ist nicht konfiguriert"
     http_stream_factory_missing: "HTTP-Stream-Factory ist nicht konfiguriert"
-    invalid_url: "Ungültige URL bereitgestellt: %url%"
+    invalid_url: "Ungültige URL bereitgestellt: %url%. Verwenden Sie eine http://- oder https://-URL mit einem Host und ohne Benutzerinformationen, Abfrage oder Fragment."
     invalid_language: "Ungültiger Sprachcode bereitgestellt: %language%"
     invalid_retry_count: "Ungültige Wiederholungsanzahl bereitgestellt: %retries%"
   network:

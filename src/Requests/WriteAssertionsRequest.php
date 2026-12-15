@@ -36,7 +36,7 @@ final readonly class WriteAssertionsRequest implements WriteAssertionsRequestInt
      * @param string              $store      The ID of the store to write assertions to
      * @param string              $model      The ID of the authorization model to write assertions for
      *
-     * @throws ClientThrowable          If the store ID or model ID is empty
+     * @throws ClientThrowable          If the store ID or model ID is empty, "." or ".."
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -49,9 +49,13 @@ final readonly class WriteAssertionsRequest implements WriteAssertionsRequestInt
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         }
 
+        PathSegment::assertStore($this->store);
+
         if ('' === $this->model) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
         }
+
+        PathSegment::assertModel($this->model);
     }
 
     /**
@@ -86,7 +90,7 @@ final readonly class WriteAssertionsRequest implements WriteAssertionsRequestInt
 
         return new RequestContext(
             method: RequestMethod::PUT,
-            url: '/stores/' . $this->store . '/assertions/' . $this->model,
+            url: '/stores/' . PathSegment::encode($this->store) . '/assertions/' . PathSegment::encode($this->model),
             body: $stream,
         );
     }

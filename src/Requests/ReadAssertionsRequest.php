@@ -31,7 +31,7 @@ final readonly class ReadAssertionsRequest implements ReadAssertionsRequestInter
      * @param string $store The ID of the store containing the assertions
      * @param string $model The ID of the authorization model containing the assertions
      *
-     * @throws ClientThrowable          If the store ID or model ID is empty
+     * @throws ClientThrowable          If the store ID or model ID is empty, "." or ".."
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -43,9 +43,13 @@ final readonly class ReadAssertionsRequest implements ReadAssertionsRequestInter
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         }
 
+        PathSegment::assertStore($this->store);
+
         if ('' === $this->model) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
         }
+
+        PathSegment::assertModel($this->model);
     }
 
     /**
@@ -65,7 +69,7 @@ final readonly class ReadAssertionsRequest implements ReadAssertionsRequestInter
     {
         return new RequestContext(
             method: RequestMethod::GET,
-            url: '/stores/' . $this->store . '/assertions/' . $this->model,
+            url: '/stores/' . PathSegment::encode($this->store) . '/assertions/' . PathSegment::encode($this->model),
         );
     }
 

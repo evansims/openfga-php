@@ -32,7 +32,7 @@ final readonly class ListAuthorizationModelsRequest implements ListAuthorization
      * @param string|null $continuationToken Token for pagination to get the next page of results
      * @param int|null    $pageSize          Maximum number of models to return per page
      *
-     * @throws ClientThrowable          If the store ID is empty
+     * @throws ClientThrowable          If the store ID is empty, "." or ".."
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -44,6 +44,8 @@ final readonly class ListAuthorizationModelsRequest implements ListAuthorization
         if ('' === $this->store) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         }
+
+        PathSegment::assertStore($this->store);
     }
 
     /**
@@ -79,7 +81,7 @@ final readonly class ListAuthorizationModelsRequest implements ListAuthorization
 
         return new RequestContext(
             method: RequestMethod::GET,
-            url: '/stores/' . $this->store . '/authorization-models' . $query,
+            url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models' . $query,
         );
     }
 

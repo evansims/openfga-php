@@ -66,6 +66,14 @@ describe('Client writeTuples duplicate filtering', function (): void {
             ->willReturn($this->mockStream);
 
         $this->mockStream
+            ->method('isSeekable')
+            ->willReturn(true);
+
+        $this->mockStream
+            ->method('eof')
+            ->willReturn(true);
+
+        $this->mockStream
             ->method('getContents')
             ->willReturn('{"revision":"1","deletes":{"tuple_keys":[]},"writes":{"tuple_keys":[]}}');
 

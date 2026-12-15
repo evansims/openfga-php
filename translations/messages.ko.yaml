@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: '불균형한 괄호: %count%개의 열린 %parentheses%가 닫히지 않았습니다'
   invalid_computed_userset: '잘못된 계산된 사용자 집합'
   invalid_computed_userset_relation: '계산된 사용자 집합 관계는 비어있을 수 없습니다.'
+  input_too_large: 'DSL 입력이 제한인 %limit%바이트보다 큽니다'
+  nesting_too_deep: 'DSL 표현식의 괄호 중첩이 제한인 %limit%단계보다 깊습니다'
 
 assertions:
   empty_collection: '어설션 컬렉션은 비어있을 수 없습니다'
@@ -40,6 +42,7 @@ auth:
 network:
   error: '네트워크 오류: %message%'
   unexpected_status: 'API가 예상치 못한 상태 코드로 응답했습니다: %status_code%'
+  response_too_large: '응답이 %limit%바이트 제한보다 큽니다'
 
 response:
   unexpected_type: '예상치 못한 응답 타입을 받았습니다'
@@ -50,7 +53,9 @@ result:
 
 request:
   store_id_empty: '스토어 ID는 비어있을 수 없습니다'
+  store_id_invalid: '스토어 ID는 "." 또는 ".."일 수 없습니다'
   model_id_empty: '인증 모델 ID는 비어있을 수 없습니다'
+  model_id_invalid: '인증 모델 ID는 "." 또는 ".."일 수 없습니다'
   store_name_empty: '스토어 이름은 비어있을 수 없습니다'
   transactional_limit_exceeded: '트랜잭션 writeTuples가 제한을 초과했습니다: %count%개 작업 (최대 100개). 비트랜잭션 모드를 사용하거나 여러 요청으로 분할하세요.'
   continuation_token_empty: '연속 토큰은 비어있을 수 없습니다'
@@ -124,7 +129,7 @@ exception:
     http_request_factory_missing: 'HTTP 요청 팩토리가 구성되지 않았습니다'
     http_response_factory_missing: 'HTTP 응답 팩토리가 구성되지 않았습니다'
     http_stream_factory_missing: 'HTTP 스트림 팩토리가 구성되지 않았습니다'
-    invalid_url: '잘못된 URL이 제공되었습니다: %url%'
+    invalid_url: '잘못된 URL이 제공되었습니다: %url%. 호스트가 있고 사용자 정보, 쿼리, 프래그먼트가 없는 http:// 또는 https:// URL을 사용하세요.'
     invalid_language: '잘못된 언어 코드가 제공되었습니다: %language%'
     invalid_retry_count: '잘못된 재시도 횟수가 제공되었습니다: %retries%'
   network:

@@ -40,7 +40,7 @@ final readonly class ExpandRequest implements ExpandRequestInterface
      * @param ?TupleKeysInterface $contextualTuples Contextual tuples (optional)
      * @param ?Consistency        $consistency      Consistency requirement (optional)
      *
-     * @throws ClientThrowable          If the store ID is empty or model ID is empty (when provided)
+     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is empty (when provided)
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -54,6 +54,8 @@ final readonly class ExpandRequest implements ExpandRequestInterface
         if ('' === $this->store) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         }
+
+        PathSegment::assertStore($this->store);
     }
 
     /**
@@ -104,7 +106,7 @@ final readonly class ExpandRequest implements ExpandRequestInterface
 
         return new RequestContext(
             method: RequestMethod::POST,
-            url: '/stores/' . $this->store . '/expand',
+            url: '/stores/' . PathSegment::encode($this->store) . '/expand',
             body: $stream,
         );
     }

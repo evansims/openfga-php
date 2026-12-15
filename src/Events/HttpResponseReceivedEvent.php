@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OpenFGA\Events;
 
+use InvalidArgumentException;
+use OpenFGA\Network\RequestRedactor;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use Throwable;
 
@@ -11,30 +13,41 @@ use Throwable;
  * Event fired when an HTTP response is received from the OpenFGA API.
  *
  * This event contains both the request and response for complete telemetry tracking.
+ * The request shows the values of the Authorization, Proxy-Authorization and Cookie
+ * headers as '[redacted]'.
  */
 final class HttpResponseReceivedEvent extends AbstractEvent
 {
     /**
+     * The sent request with its credential headers redacted.
+     */
+    private readonly RequestInterface $request;
+
+    /**
      * Create a new HTTP response received event.
      *
-     * @param RequestInterface       $request   The HTTP request that was sent
+     * @param RequestInterface       $request   The HTTP request that was sent; the event keeps a redacted copy
      * @param ResponseInterface|null $response  The HTTP response received (null if exception occurred)
      * @param Throwable|null         $exception The exception if the request failed
      * @param string                 $operation The OpenFGA operation name (for example, 'check', 'write')
      * @param string|null            $storeId   The store ID for the operation
      * @param string|null            $modelId   The model ID for the operation
+     *
+     * @throws InvalidArgumentException If the PSR-7 implementation rejects a redacted header
      */
     public function __construct(
-        private readonly RequestInterface $request,
+        RequestInterface $request,
         private readonly ?ResponseInterface $response = null,
         private readonly ?Throwable $exception = null,
         private readonly string $operation = '',
         private readonly ?string $storeId = null,
         private readonly ?string $modelId = null,
     ) {
+        $this->request = RequestRedactor::request($request);
+
         parent::__construct([
             'method' => $this->request->getMethod(),
-            'uri' => (string) $this->request->getUri(),
+            'uri' => RequestRedactor::url($this->request->getUri()),
             'operation' => $this->operation,
             'store_id' => $this->storeId,
             'model_id' => $this->modelId,
@@ -78,7 +91,7 @@ final class HttpResponseReceivedEvent extends AbstractEvent
     /**
      * Get the HTTP request that was sent.
      *
-     * @return RequestInterface The PSR-7 request object
+     * @return RequestInterface The PSR-7 request, with '[redacted]' in place of credential header values
      */
     public function getRequest(): RequestInterface
     {

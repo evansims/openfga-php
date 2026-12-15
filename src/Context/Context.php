@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace OpenFGA\Context;
 
+use Fiber;
 use OpenFGA\ClientInterface;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
 use Override;
 use RuntimeException;
+use WeakMap;
 
 /**
  * Ambient Context Manager.
@@ -20,6 +22,13 @@ use RuntimeException;
  * Contexts support inheritance - child contexts automatically inherit values
  * from their parent context unless explicitly overridden. This allows for
  * flexible nesting where you can override just the pieces you need.
+ *
+ * Each Fiber keeps its own context, so concurrent Fibers never read or replace
+ * each other's client, store or model. A Fiber that has not entered a context
+ * of its own reads the context of the code outside any Fiber. A Fiber started
+ * inside another Fiber's context does not inherit that context. Runtimes whose
+ * coroutines are not Fibers share one context, so pass the client, store and
+ * model to the helpers explicitly there.
  *
  * @example Basic usage with all parameters
  * context(function() {
@@ -60,15 +69,22 @@ use RuntimeException;
  */
 final class Context implements ContextInterface
 {
+    private const string NO_CONTEXT = 'No context is currently active. '
+        . 'Wrap your code in Context::with() or use the context helper method.';
+
     private static ?self $current = null;
 
-    private static int $depth = 0;
+    /**
+     * @var WeakMap<object, self>|null
+     */
+    private static ?WeakMap $fibers = null;
 
     private function __construct(
         private readonly ?ClientInterface $client = null,
         private readonly StoreInterface | string | null $store = null,
         private readonly AuthorizationModelInterface | string | null $model = null,
         private readonly ?self $previous = null,
+        private readonly int $level = 0,
     ) {
     }
 
@@ -78,7 +94,7 @@ final class Context implements ContextInterface
     #[Override]
     public static function current(): self
     {
-        return self::$current ?? throw new RuntimeException('No context is currently active. Wrap your code in Context::with() or use the context helper method.');
+        return self::active() ?? throw new RuntimeException(self::NO_CONTEXT);
     }
 
     /**
@@ -87,7 +103,7 @@ final class Context implements ContextInterface
     #[Override]
     public static function depth(): int
     {
-        return self::$depth;
+        return self::active()->level ?? 0;
     }
 
     /**
@@ -96,7 +112,7 @@ final class Context implements ContextInterface
     #[Override]
     public static function getClient(): ?ClientInterface
     {
-        return self::$current?->client;
+        return self::active()?->client;
     }
 
     /**
@@ -105,7 +121,7 @@ final class Context implements ContextInterface
     #[Override]
     public static function getModel(): AuthorizationModelInterface | string | null
     {
-        return self::$current?->model;
+        return self::active()?->model;
     }
 
     /**
@@ -114,7 +130,7 @@ final class Context implements ContextInterface
     #[Override]
     public static function getPrevious(): ?self
     {
-        return self::$current?->previous;
+        return self::active()?->previous;
     }
 
     /**
@@ -123,7 +139,7 @@ final class Context implements ContextInterface
     #[Override]
     public static function getStore(): StoreInterface | string | null
     {
-        return self::$current?->store;
+        return self::active()?->store;
     }
 
     /**
@@ -132,7 +148,7 @@ final class Context implements ContextInterface
     #[Override]
     public static function hasContext(): bool
     {
-        return self::$current instanceof self;
+        return self::active() instanceof self;
     }
 
     /**
@@ -145,23 +161,63 @@ final class Context implements ContextInterface
         StoreInterface | string | null $store = null,
         AuthorizationModelInterface | string | null $model = null,
     ): mixed {
-        $previous = self::$current;
-
-        // Inherit from parent context if values not explicitly provided
-        self::$current = new self(
+        $previous = self::active();
+        $context = new self(
             client: $client ?? $previous?->client,
             store: $store ?? $previous?->store,
             model: $model ?? $previous?->model,
             previous: $previous,
+            level: ($previous->level ?? 0) + 1,
         );
+        $fiber = Fiber::getCurrent();
 
-        ++self::$depth;
+        if (! $fiber instanceof Fiber) {
+            self::$current = $context;
+
+            try {
+                return $fn();
+            } finally {
+                self::$current = $previous;
+            }
+        }
+
+        $fibers = self::$fibers ??= new WeakMap;
+        $entered = isset($fibers[$fiber]);
+        $fibers[$fiber] = $context;
+        unset($fiber);
 
         try {
             return $fn();
         } finally {
-            --self::$depth;
-            self::$current = $previous;
+            $fiber = Fiber::getCurrent();
+
+            if ($fiber instanceof Fiber) {
+                if ($entered && $previous instanceof self) {
+                    $fibers[$fiber] = $previous;
+                } else {
+                    unset($fibers[$fiber]);
+                }
+            }
         }
+    }
+
+    /**
+     * Get the context that the running code reads.
+     *
+     * Inside a Fiber that has entered a context of its own, this is that Fiber's
+     * innermost context; everywhere else it is the context of the code outside
+     * any Fiber.
+     *
+     * @return self|null The active context, or null when none is active
+     */
+    private static function active(): ?self
+    {
+        $fiber = Fiber::getCurrent();
+
+        if (! $fiber instanceof Fiber || ! self::$fibers instanceof WeakMap) {
+            return self::$current;
+        }
+
+        return self::$fibers[$fiber] ?? self::$current;
     }
 }

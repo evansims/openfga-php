@@ -9,6 +9,7 @@ use Psr\Http\Client\{ClientExceptionInterface, ClientInterface};
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use PsrDiscovery\Discover;
 use RuntimeException;
+use SensitiveParameter;
 
 /**
  * PSR-18 compliant HTTP client implementation.
@@ -41,7 +42,7 @@ final readonly class PsrHttpClient implements HttpClientInterface
      * @throws ClientExceptionInterface If an error happens during processing the request
      */
     #[Override]
-    public function send(RequestInterface $request): ResponseInterface
+    public function send(#[SensitiveParameter] RequestInterface $request): ResponseInterface
     {
         return $this->httpClient->sendRequest($request);
     }

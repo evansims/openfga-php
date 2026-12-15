@@ -15,6 +15,8 @@ use Throwable;
  * This interface provides a way to manage and access contextual information
  * (client, store, and model) throughout the execution of OpenFGA operations.
  * It implements a stack-based context system that allows nested contexts.
+ * Each Fiber keeps its own stack, so concurrent Fibers never see each other's
+ * contexts; a Fiber that has not entered a context reads the one outside any Fiber.
  */
 interface ContextInterface
 {

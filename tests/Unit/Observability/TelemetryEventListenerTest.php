@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Observability;
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Events\{HttpRequestSentEvent, OperationCompletedEvent, OperationStartedEvent};
 use OpenFGA\Observability\TelemetryEventListener;
 use OpenFGA\Tests\Support\Http\MockRequest;
@@ -31,6 +32,15 @@ describe('TelemetryEventListener', function (): void {
         expect($telemetry->recordedSpans[0]['attributes']['http.method'])->toBe('POST');
         expect($telemetry->recordedSpans[0]['attributes']['openfga.operation'])->toBe('check');
         expect($telemetry->recordedSpans[0]['attributes']['openfga.store_id'])->toBe('store-123');
+    });
+
+    test('onHttpRequestSent records the URL without its query string', function (): void {
+        $telemetry = new MockTelemetry;
+        $request = (new Psr17Factory)->createRequest('GET', 'https://fga.example.test/stores?continuation_token=TOKEN');
+
+        (new TelemetryEventListener($telemetry))->onHttpRequestSent(new HttpRequestSentEvent($request, 'listStores'));
+
+        expect($telemetry->recordedSpans[0]['attributes']['http.url'])->toBe('https://fga.example.test/stores');
     });
 
     test('onOperationStarted records operation start telemetry', function (): void {

@@ -21,7 +21,9 @@ interface HttpServiceInterface
      * Get the last HTTP request sent.
      *
      * Returns the most recent HTTP request sent by this service,
-     * useful for debugging and error reporting.
+     * useful for debugging and error reporting. The returned request shows
+     * `[redacted]` in place of credential headers, so it is for inspection
+     * and not for sending again.
      *
      * @return HttpRequestInterface|null The last request, or null if no requests sent
      */
@@ -42,7 +44,9 @@ interface HttpServiceInterface
      *
      * Sends a request to the OpenFGA API and returns the response.
      * This method handles all HTTP-level concerns including authentication,
-     * retries, and error handling.
+     * retries, and error handling. A response body larger than the configured
+     * limit fails with a NetworkException (NetworkError::Unexpected) whose context
+     * message names the limit; a streamed list of objects answered with 200 is exempt.
      *
      * @param RequestInterface $request The OpenFGA request to send
      *

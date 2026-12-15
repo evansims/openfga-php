@@ -52,7 +52,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
      * @param float                   $retryDelaySeconds   Retry delay in seconds (default: 1.0)
      * @param bool                    $stopOnFirstError    Stop processing on first error (default: false)
      *
-     * @throws ClientThrowable          If the store ID or model ID is empty
+     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is empty
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -71,6 +71,8 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
         if ('' === $this->store) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         }
+
+        PathSegment::assertStore($this->store);
 
         if ('' === $this->model) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
@@ -223,7 +225,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
 
         return new RequestContext(
             method: RequestMethod::POST,
-            url: '/stores/' . $this->store . '/write',
+            url: '/stores/' . PathSegment::encode($this->store) . '/write',
             body: $stream,
         );
     }

@@ -40,7 +40,8 @@ final readonly class ReadTuplesRequest implements ReadTuplesRequestInterface
      * @param int|null          $pageSize          Maximum number of tuples to return per page
      * @param Consistency|null  $consistency       The read consistency level for the operation
      *
-     * @throws ClientThrowable          If the store ID is empty, page size is invalid, or continuation token is empty (but not null)
+     * @throws ClientThrowable          If the store ID is empty, "." or "..", page size is invalid,
+     *                                  or continuation token is empty (but not null)
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -54,6 +55,8 @@ final readonly class ReadTuplesRequest implements ReadTuplesRequestInterface
         if ('' === $this->store) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         }
+
+        PathSegment::assertStore($this->store);
 
         if (null !== $pageSize && 0 >= $pageSize) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_PAGE_SIZE_INVALID, ['className' => 'ReadTuplesRequest'])]);
@@ -116,7 +119,7 @@ final readonly class ReadTuplesRequest implements ReadTuplesRequestInterface
 
         return new RequestContext(
             method: RequestMethod::POST,
-            url: '/stores/' . $this->store . '/read',
+            url: '/stores/' . PathSegment::encode($this->store) . '/read',
             body: $stream,
         );
     }

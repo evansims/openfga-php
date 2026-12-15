@@ -37,7 +37,8 @@ final readonly class ListTupleChangesRequest implements ListTupleChangesRequestI
      * @param string|null            $type              Object type to filter changes by
      * @param DateTimeImmutable|null $startTime         Earliest time to include changes from
      *
-     * @throws ClientThrowable          If the store ID is empty or the continuation token is empty (but not null)
+     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the continuation token is empty
+     *                                  (but not null)
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -51,6 +52,8 @@ final readonly class ListTupleChangesRequest implements ListTupleChangesRequestI
         if ('' === $this->store) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         }
+
+        PathSegment::assertStore($this->store);
 
         if (null !== $this->continuationToken && '' === $this->continuationToken) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY)]);
@@ -92,7 +95,7 @@ final readonly class ListTupleChangesRequest implements ListTupleChangesRequestI
 
         return new RequestContext(
             method: RequestMethod::GET,
-            url: '/stores/' . $this->store . '/changes' . $query,
+            url: '/stores/' . PathSegment::encode($this->store) . '/changes' . $query,
         );
     }
 

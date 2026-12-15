@@ -19,6 +19,7 @@ use function is_array;
 use function is_int;
 use function is_string;
 use function json_decode;
+use function strlen;
 use function time;
 use function trim;
 
@@ -33,6 +34,11 @@ use function trim;
  */
 final readonly class AccessToken implements AccessTokenInterface
 {
+    /**
+     * The largest token response body to read, in bytes.
+     */
+    private const int MAX_RESPONSE_BYTES = 1_048_576;
+
     /**
      * Create a new access token instance.
      *
@@ -85,6 +91,7 @@ final readonly class AccessToken implements AccessTokenInterface
      * The token is treated as opaque: its contents are never decoded or checked here,
      * because the API server verifies it. The expected issuer and audience are unused.
      * An access_token that is empty or holds only whitespace is rejected as missing.
+     * A response body larger than 1 MiB is rejected without reading more of it.
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If location capture fails during exception creation
@@ -92,7 +99,25 @@ final readonly class AccessToken implements AccessTokenInterface
     #[Override]
     public static function fromResponse(ResponseInterface $response, ?string $expectedIssuer = null, ?string $expectedAudience = null): self
     {
-        $body = $response->getBody()->getContents();
+        $stream = $response->getBody();
+        $body = '';
+
+        while (! $stream->eof() && self::MAX_RESPONSE_BYTES >= strlen($body)) {
+            $chunk = $stream->read(self::MAX_RESPONSE_BYTES + 1 - strlen($body));
+
+            if ('' === $chunk) {
+                break;
+            }
+
+            $body .= $chunk;
+        }
+
+        if (self::MAX_RESPONSE_BYTES < strlen($body)) {
+            $message = Translator::trans(Messages::NETWORK_RESPONSE_TOO_LARGE, ['limit' => self::MAX_RESPONSE_BYTES]);
+
+            throw SerializationError::Response->exception(response: $response, context: ['message' => $message]);
+        }
+
         $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
 
         if (! is_array($data)) {

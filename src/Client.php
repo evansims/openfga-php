@@ -9,11 +9,11 @@ use InvalidArgumentException;
 use LogicException;
 use OpenFGA\Authentication\AuthenticationInterface;
 use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface, HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent, OperationStartedEvent};
-use OpenFGA\Exceptions\{ClientError, ClientThrowable};
+use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, ConfigurationException};
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, DifferenceV1, Metadata, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, StoreInterface, TupleKeyInterface, TupleToUsersetV1, TypeDefinition, Userset};
 use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, Conditions, ConditionsInterface, RelationMetadataCollection, RelationReferences, TupleKeysInterface, TypeDefinitionRelations, TypeDefinitions, TypeDefinitionsInterface, UserTypeFiltersInterface, Usersets};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
-use OpenFGA\Network\{RequestManager, RetryStrategyInterface};
+use OpenFGA\Network\{HttpUrl, RequestManager, RequestRedactor, RetryStrategyInterface};
 use OpenFGA\Observability\{TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
 use OpenFGA\Repositories\{HttpAssertionRepository, HttpModelRepository, HttpStoreRepository, HttpTupleRepository, StoreRepositoryInterface, TupleRepositoryInterface};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
@@ -24,7 +24,10 @@ use Override;
 use Psr\Http\Client\ClientInterface as HttpClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, RequestInterface as HttpRequestInterface, ResponseFactoryInterface, ResponseInterface as HttpResponseInterface, StreamFactoryInterface};
 use ReflectionException;
+use SensitiveParameter;
 use Throwable;
+
+use function ord;
 
 /**
  * OpenFGA Client implementation for relationship-based access control operations.
@@ -49,9 +52,9 @@ final class Client implements ClientInterface
     public const string VERSION = '1.6.1';
 
     /**
-     * @var array<string, object> Store-specific service instances cache
+     * The tuple service, created on first use and shared by every store.
      */
-    private array $storeSpecificServices = [];
+    private ?TupleService $tupleService = null;
 
     /**
      * Create a new OpenFGA client instance.
@@ -81,12 +84,22 @@ final class Client implements ClientInterface
      * @param TelemetryServiceInterface|null       $telemetryService      Optional telemetry service instance; will be created automatically if not provided
      * @param TupleFilterServiceInterface|null     $tupleFilterService    Optional tuple filter service instance; will be created automatically if not provided
      * @param TupleRepositoryInterface|null        $tupleRepository       Optional tuple repository instance; will be created automatically if not provided
+     * @param int                                  $httpMaxResponseBytes  Largest response body to read, in bytes (for
+     *                                                                    example 4_194_304); a larger body fails the
+     *                                                                    call (default 16 MiB). A value below 1 is
+     *                                                                    treated as 1. A streamed list of objects is
+     *                                                                    read line by line instead, each line up to
+     *                                                                    1 MiB.
      *
+     * @throws ConfigurationException   If the URL is not an http or https URL with a host, or it carries user info,
+     *                                  a query, a fragment, whitespace or a control character
      * @throws InvalidArgumentException If the URL or language parameter is empty
+     * @throws ReflectionException      If exception location capture fails
      *
      * @see https://openfga.dev/docs/getting-started/setup-sdk-client Client configuration guide
      */
     public function __construct(
+        #[SensitiveParameter]
         private readonly string $url,
         private readonly ?AuthenticationInterface $authentication = null,
         private readonly Language $language = Language::English,
@@ -108,9 +121,14 @@ final class Client implements ClientInterface
         private ?TelemetryServiceInterface $telemetryService = null,
         private ?TupleFilterServiceInterface $tupleFilterService = null,
         private ?TupleRepositoryInterface $tupleRepository = null,
+        private readonly int $httpMaxResponseBytes = 16_777_216,
     ) {
         if ('' === $url) {
             throw new InvalidArgumentException('URL is required and cannot be empty');
+        }
+
+        if (! self::isValidUrl($url)) {
+            throw ConfigurationError::InvalidUrl->exception(context: ['url' => self::shownUrl($url)]);
         }
     }
 
@@ -454,7 +472,7 @@ final class Client implements ClientInterface
         ?DateTimeImmutable $startTime = null,
     ): FailureInterface | SuccessInterface {
         return $this->withLanguageContext(function () use ($store, $continuationToken, $pageSize, $type, $startTime) {
-            $tupleService = $this->getTupleServiceForStore($store);
+            $tupleService = $this->getTupleService();
 
             return $tupleService->listChanges(
                 store: $store,
@@ -532,7 +550,7 @@ final class Client implements ClientInterface
         ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
         return $this->withLanguageContext(function () use ($store, $tuple, $continuationToken, $pageSize, $consistency) {
-            $tupleService = $this->getTupleServiceForStore($store);
+            $tupleService = $this->getTupleService();
 
             return $tupleService->read(
                 store: $store,
@@ -617,7 +635,7 @@ final class Client implements ClientInterface
         bool $stopOnFirstError = false,
     ): FailureInterface | SuccessInterface {
         return $this->withLanguageContext(function () use ($store, $model, $writes, $deletes, $transactional, $maxParallelRequests, $maxTuplesPerChunk, $maxRetries, $retryDelaySeconds, $stopOnFirstError) {
-            $tupleService = $this->getTupleServiceForStore($store);
+            $tupleService = $this->getTupleService();
 
             return $tupleService->writeBatch(
                 store: $store,
@@ -673,6 +691,55 @@ final class Client implements ClientInterface
     }
 
     /**
+     * Check that a base URL is a plain http or https URL.
+     *
+     * The URL is valid when HttpUrl accepts it (no whitespace or control character, an http
+     * or https scheme and a non-empty host) and it carries no user info, query string or fragment.
+     *
+     * @param  string $url The configured base URL (for example 'https://api.fga.example/fga')
+     * @return bool   True when the client can use the URL as its base
+     */
+    private static function isValidUrl(#[SensitiveParameter] string $url): bool
+    {
+        $parts = HttpUrl::parse($url);
+
+        return null !== $parts
+            && ! isset($parts['user'])
+            && ! isset($parts['pass'])
+            && ! isset($parts['query'])
+            && ! isset($parts['fragment']);
+    }
+
+    /**
+     * Show a rejected base URL without anything secret or unprintable in it.
+     *
+     * When an @ follows the first ? or #, user info holding a raw ? or # cannot be told apart
+     * from a query holding an @, so only the scheme:// prefix and [redacted] are shown.
+     * Otherwise the URL is cut at its first ? or #, every whitespace or control byte is
+     * percent-encoded, and any user info is replaced with [redacted]. A URL that leaves
+     * nothing to show is shown as [redacted].
+     *
+     * @param  string $url The rejected base URL (for example 'https://user:pass@api.fga.example?api_key=abc')
+     * @return string The URL to show (for example 'https://[redacted]@api.fga.example')
+     */
+    private static function shownUrl(#[SensitiveParameter] string $url): string
+    {
+        $length = strcspn($url, '?#');
+
+        if (str_contains(substr($url, $length), '@')) {
+            return HttpUrl::schemePrefix($url) . RequestRedactor::PLACEHOLDER;
+        }
+
+        $encoded = implode('', array_map(
+            static fn (string $byte): string => 0x20 >= ord($byte) || 0x7F === ord($byte) ? rawurlencode($byte) : $byte,
+            str_split(substr($url, 0, $length)),
+        ));
+        $shown = HttpUrl::withoutUserInfo($encoded);
+
+        return '' === $shown ? RequestRedactor::PLACEHOLDER : $shown;
+    }
+
+    /**
      * Create authentication service.
      *
      * @throws LogicException If required services are not available
@@ -723,8 +790,9 @@ final class Client implements ClientInterface
         );
 
         return new HttpService(
-            $requestManager,
-            $eventDispatcher,
+            requestManager: $requestManager,
+            eventDispatcher: $eventDispatcher,
+            maxResponseBytes: max(1, $this->httpMaxResponseBytes),
         );
     }
 
@@ -822,9 +890,9 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Get an assertion service for the specified store.
+     * Build an assertion service for the specified store.
      *
-     * @param StoreInterface|string $store The store to get the service for
+     * @param StoreInterface|string $store The store to build the service for
      *
      * @throws ClientThrowable
      * @throws LogicException      If the service is not available
@@ -832,36 +900,14 @@ final class Client implements ClientInterface
      */
     private function getAssertionServiceForStore(StoreInterface | string $store): AssertionService
     {
-        $storeId = self::getStoreId($store);
-        $serviceId = 'service.assertion.' . $storeId;
-
-        // Check if store-specific service exists
-        if (isset($this->storeSpecificServices[$serviceId])) {
-            $service = $this->storeSpecificServices[$serviceId];
-
-            if (! $service instanceof AssertionService) {
-                throw new LogicException('Assertion service not available');
-            }
-
-            return $service;
-        }
-
-        // Create and register store-specific service
-        $httpService = $this->getHttpService();
-        $validator = $this->getSchemaValidator();
-        $assertionRepository = new HttpAssertionRepository(
-            httpService: $httpService,
-            validator: $validator,
-            storeId: $storeId,
-        );
-        $service = new AssertionService(
-            assertionRepository: $assertionRepository,
+        return new AssertionService(
+            assertionRepository: new HttpAssertionRepository(
+                httpService: $this->getHttpService(),
+                validator: $this->getSchemaValidator(),
+                storeId: self::getStoreId($store),
+            ),
             language: $this->language,
         );
-
-        $this->setStoreSpecificService($serviceId, $service);
-
-        return $service;
     }
 
     /**
@@ -903,9 +949,9 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Get a model service for the specified store.
+     * Build a model service for the specified store.
      *
-     * @param StoreInterface|string $store The store to get the service for
+     * @param StoreInterface|string $store The store to build the service for
      *
      * @throws ClientThrowable     If repository creation fails
      * @throws LogicException      If the service is not available
@@ -913,36 +959,14 @@ final class Client implements ClientInterface
      */
     private function getModelServiceForStore(StoreInterface | string $store): ModelService
     {
-        $storeId = self::getStoreId($store);
-        $serviceId = 'service.model.' . $storeId;
-
-        // Check if store-specific service exists
-        if (isset($this->storeSpecificServices[$serviceId])) {
-            $service = $this->storeSpecificServices[$serviceId];
-
-            if (! $service instanceof ModelService) {
-                throw new LogicException('Model service not available');
-            }
-
-            return $service;
-        }
-
-        // Create and register store-specific service
-        $httpService = $this->getHttpService();
-        $validator = $this->getSchemaValidator();
-        $modelRepository = new HttpModelRepository(
-            httpService: $httpService,
-            validator: $validator,
-            storeId: $storeId,
-        );
-        $service = new ModelService(
-            modelRepository: $modelRepository,
+        return new ModelService(
+            modelRepository: new HttpModelRepository(
+                httpService: $this->getHttpService(),
+                validator: $this->getSchemaValidator(),
+                storeId: self::getStoreId($store),
+            ),
             language: $this->language,
         );
-
-        $this->setStoreSpecificService($serviceId, $service);
-
-        return $service;
     }
 
     /**
@@ -1039,49 +1063,16 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Get a tuple service for the specified store.
-     *
-     * @param StoreInterface|string $store The store to get the service for
+     * Get the tuple service instance, which every store shares.
      *
      * @throws LogicException If the service is not available
      */
-    private function getTupleServiceForStore(StoreInterface | string $store): TupleService
+    private function getTupleService(): TupleService
     {
-        $storeId = self::getStoreId($store);
-        $serviceId = 'service.tuple.' . $storeId;
-
-        // Check if store-specific service exists
-        if (isset($this->storeSpecificServices[$serviceId])) {
-            $service = $this->storeSpecificServices[$serviceId];
-
-            if (! $service instanceof TupleService) {
-                throw new LogicException('Tuple service not available');
-            }
-
-            return $service;
-        }
-
-        // Create and register store-specific service
-        $tupleRepository = $this->getTupleRepository();
-
-        $service = new TupleService(
-            tupleRepository: $tupleRepository,
+        return $this->tupleService ??= new TupleService(
+            tupleRepository: $this->getTupleRepository(),
             language: $this->language,
         );
-        $this->setStoreSpecificService($serviceId, $service);
-
-        return $service;
-    }
-
-    /**
-     * Set a store-specific service instance.
-     *
-     * @param string $serviceId
-     * @param object $service
-     */
-    private function setStoreSpecificService(string $serviceId, object $service): void
-    {
-        $this->storeSpecificServices[$serviceId] = $service;
     }
 
     /**

@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: 'Несбалансированные скобки: %count% незакрытых открывающих %parentheses%'
   invalid_computed_userset: 'Недопустимый вычисленный набор пользователей'
   invalid_computed_userset_relation: 'Отношение вычисленного набора пользователей не может быть пустым.'
+  input_too_large: 'Ввод DSL превышает ограничение в %limit% байт'
+  nesting_too_deep: 'Выражение DSL вкладывает скобки глубже ограничения в %limit% уровней'
 
 assertions:
   empty_collection: 'Коллекция утверждений не может быть пустой'
@@ -40,6 +42,7 @@ auth:
 network:
   error: 'Сетевая ошибка: %message%'
   unexpected_status: 'API ответил неожиданным кодом состояния: %status_code%'
+  response_too_large: 'Ответ превышает лимит в %limit% байт'
 
 response:
   unexpected_type: 'Получен неожиданный тип ответа'
@@ -50,7 +53,9 @@ result:
 
 request:
   store_id_empty: 'ID хранилища не может быть пустым'
+  store_id_invalid: 'ID хранилища не может быть "." или ".."'
   model_id_empty: 'ID модели авторизации не может быть пустым'
+  model_id_invalid: 'ID модели авторизации не может быть "." или ".."'
   store_name_empty: 'Имя хранилища не может быть пустым'
   transactional_limit_exceeded: 'Транзакционный writeTuples превысил лимит: %count% операций (максимум 100). Используйте нетранзакционный режим или разделите на несколько запросов.'
   continuation_token_empty: 'Токен продолжения не может быть пустым'
@@ -124,7 +129,7 @@ exception:
     http_request_factory_missing: 'Фабрика HTTP запросов не настроена'
     http_response_factory_missing: 'Фабрика HTTP ответов не настроена'
     http_stream_factory_missing: 'Фабрика HTTP потоков не настроена'
-    invalid_url: 'Предоставлен недопустимый URL: %url%'
+    invalid_url: 'Предоставлен недопустимый URL: %url%. Используйте URL http:// или https:// с хостом и без данных пользователя, строки запроса или фрагмента.'
     invalid_language: 'Предоставлен недопустимый код языка: %language%'
     invalid_retry_count: 'Предоставлено недопустимое количество повторов: %retries%'
   network:

@@ -10,8 +10,10 @@ use Generator;
 use InvalidArgumentException;
 use JsonException;
 use OpenFGA\Exceptions\{ClientThrowable, NetworkError, NetworkException, SerializationError, SerializationException};
-use OpenFGA\Network\RequestManager;
+use OpenFGA\Messages;
+use OpenFGA\Network\{ErrorText, RequestManager};
 use OpenFGA\Schemas\SchemaValidatorInterface;
+use OpenFGA\Translation\Translator;
 use Override;
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
 use ReflectionException;
@@ -22,6 +24,7 @@ use function is_array;
 use function is_int;
 use function is_string;
 use function json_decode;
+use function strlen;
 use function strpos;
 use function substr;
 use function trim;
@@ -38,6 +41,11 @@ use function trim;
  */
 final readonly class StreamedListObjectsResponse implements StreamedListObjectsResponseInterface
 {
+    /**
+     * The longest line the stream may send, in bytes, not counting its newline.
+     */
+    private const int MAX_LINE_BYTES = 1_048_576;
+
     /**
      * Create a new streamed list objects response instance.
      *
@@ -56,7 +64,7 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
      * @throws NetworkException         If the API returns an error response or the stream carries an error frame
      * @throws ReflectionException      If exception location capture fails
      * @throws RuntimeException         If reading from the response stream fails
-     * @throws SerializationException   If JSON parsing or streaming fails
+     * @throws SerializationException   If JSON parsing or streaming fails, or a line is longer than 1 MiB
      */
     #[Override]
     public static function fromResponse(
@@ -73,17 +81,29 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
 
         $body = $response->getBody();
         $buffer = '';
+        $searched = 0;
 
         while (! $body->eof()) {
             $buffer .= $body->read(1024);
 
-            while (false !== ($pos = strpos($buffer, "\n"))) {
+            while (false !== ($pos = strpos($buffer, "\n", $searched))) {
+                if (self::MAX_LINE_BYTES < $pos) {
+                    throw self::lineTooLong($request, $response);
+                }
+
                 $item = self::decodeLine(substr($buffer, 0, $pos), $request, $response);
                 $buffer = substr($buffer, $pos + 1);
+                $searched = 0;
 
                 if ($item instanceof self) {
                     yield $item;
                 }
+            }
+
+            $searched = strlen($buffer);
+
+            if (self::MAX_LINE_BYTES < $searched) {
+                throw self::lineTooLong($request, $response);
             }
         }
 
@@ -109,7 +129,8 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
      * The server sends one JSON document per line: a result carrying an object
      * identifier, or an error frame when it stops part-way through the stream.
      * An error frame becomes an exception so a failed stream is never mistaken
-     * for the end of the results.
+     * for the end of the results. The frame's message and string code, or the line
+     * itself when it is not JSON, are cut to 8 KiB before they go into the exception's context.
      *
      * @param string                $line     The raw line from the stream, with or without surrounding whitespace
      * @param HttpRequestInterface  $request  The request that produced the stream, attached to any exception
@@ -133,7 +154,14 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
         try {
             $data = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $jsonException) {
-            throw SerializationError::Response->exception(request: $request, response: $response, context: ['line' => $line, 'error' => $jsonException->getMessage(), ], prev: $jsonException, );
+            $failure = SerializationError::Response->exception(
+                request: $request,
+                response: $response,
+                context: ['line' => ErrorText::cut($line), 'error' => $jsonException->getMessage()],
+                prev: $jsonException,
+            );
+
+            throw $failure;
         }
 
         if (! is_array($data)) {
@@ -146,11 +174,11 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
             $code = null;
 
             if (isset($error['message']) && is_string($error['message'])) {
-                $message = $error['message'];
+                $message = ErrorText::cut($error['message']);
             }
 
             if (isset($error['code']) && (is_string($error['code']) || is_int($error['code']))) {
-                $code = $error['code'];
+                $code = is_string($error['code']) ? ErrorText::cut($error['code']) : $error['code'];
             }
 
             $context = ['message' => $message, 'code' => $code];
@@ -163,5 +191,25 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
         }
 
         return null;
+    }
+
+    /**
+     * Build the failure for a line longer than the limit.
+     *
+     * @param HttpRequestInterface  $request  The request that produced the stream
+     * @param HttpResponseInterface $response The streaming response
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return SerializationException A Response failure whose context message names the limit
+     */
+    private static function lineTooLong(
+        HttpRequestInterface $request,
+        HttpResponseInterface $response,
+    ): SerializationException {
+        return SerializationError::Response->exception(request: $request, response: $response, context: [
+            'message' => Translator::trans(Messages::NETWORK_RESPONSE_TOO_LARGE, ['limit' => self::MAX_LINE_BYTES]),
+        ]);
     }
 }

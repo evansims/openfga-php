@@ -6,6 +6,7 @@ namespace OpenFGA\Tests\Unit\Authentication;
 
 use const PHP_QUERY_RFC1738;
 
+use Nyholm\Psr7\Stream;
 use OpenFGA\Authentication\{AccessTokenInterface, AuthenticationInterface, ClientCredentialAuthentication};
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException};
 use OpenFGA\Network\{RequestContext, RequestMethod};
@@ -14,9 +15,7 @@ use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface, StreamInterface
 // Helper functions for JWT testing in ClientCredentialAuthentication
 function createMockResponseForClientCreds(array $data): ResponseInterface
 {
-    $stream = test()->createMock(StreamInterface::class);
-    $stream->method('getContents')
-        ->willReturn(json_encode($data));
+    $stream = Stream::create(json_encode($data));
 
     $response = test()->createMock(ResponseInterface::class);
     $response->method('getBody')

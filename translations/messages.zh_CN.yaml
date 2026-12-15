@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: '括号不匹配：%count%个未关闭的%parentheses%'
   invalid_computed_userset: '无效的计算用户集'
   invalid_computed_userset_relation: '计算用户集关系不能为空。'
+  input_too_large: 'DSL输入超过了%limit%字节的限制'
+  nesting_too_deep: 'DSL表达式的括号嵌套深度超过了%limit%层的限制'
 
 assertions:
   empty_collection: '断言集合不能为空'
@@ -40,6 +42,7 @@ auth:
 network:
   error: '网络错误：%message%'
   unexpected_status: 'API返回了意外的状态代码：%status_code%'
+  response_too_large: '响应大于 %limit% 字节的限制'
 
 response:
   unexpected_type: '收到意外的响应类型'
@@ -50,7 +53,9 @@ result:
 
 request:
   store_id_empty: '存储ID不能为空'
+  store_id_invalid: '存储ID不能为"."或".."'
   model_id_empty: '授权模型ID不能为空'
+  model_id_invalid: '授权模型ID不能为"."或".."'
   store_name_empty: '存储名称不能为空'
   transactional_limit_exceeded: '事务性writeTuples超出限制：%count%个操作（最大100个）。请使用非事务模式或拆分为多个请求。'
   continuation_token_empty: '继续令牌不能为空'
@@ -124,7 +129,7 @@ exception:
     http_request_factory_missing: 'HTTP请求工厂未配置'
     http_response_factory_missing: 'HTTP响应工厂未配置'
     http_stream_factory_missing: 'HTTP流工厂未配置'
-    invalid_url: '提供的URL无效：%url%'
+    invalid_url: '提供的URL无效：%url%。请使用包含主机、且不含用户信息、查询或片段的 http:// 或 https:// URL。'
     invalid_language: '提供的语言代码无效：%language%'
     invalid_retry_count: '提供的重试次数无效：%retries%'
   network:

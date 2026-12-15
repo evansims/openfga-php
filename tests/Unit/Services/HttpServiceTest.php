@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Services;
 
-use OpenFGA\Models\TupleKeyInterface;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Nyholm\Psr7\Response;
+use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent};
+use OpenFGA\Models\{TupleKey, TupleKeyInterface};
 use OpenFGA\Network\RequestManagerInterface;
-use OpenFGA\Requests\CheckRequest;
+use OpenFGA\Requests\{CheckRequest, GetAuthorizationModelRequest, RequestInterface};
 use OpenFGA\Services\HttpService;
-use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
+use Psr\Http\Message\RequestInterface as HttpRequestInterface;
 
 describe('HttpService', function (): void {
     beforeEach(function (): void {
         $this->mockRequestManager = test()->createMock(RequestManagerInterface::class);
         $this->mockHttpRequest = test()->createMock(HttpRequestInterface::class);
-        $this->mockHttpResponse = test()->createMock(HttpResponseInterface::class);
+        $this->mockHttpResponse = new Response(200);
 
         $this->service = new HttpService($this->mockRequestManager);
     });
@@ -85,9 +88,9 @@ describe('HttpService', function (): void {
             );
 
             $mockHttpRequest1 = test()->createMock(HttpRequestInterface::class);
-            $mockHttpResponse1 = test()->createMock(HttpResponseInterface::class);
+            $mockHttpResponse1 = new Response(200);
             $mockHttpRequest2 = test()->createMock(HttpRequestInterface::class);
-            $mockHttpResponse2 = test()->createMock(HttpResponseInterface::class);
+            $mockHttpResponse2 = new Response(200);
 
             $this->mockRequestManager
                 ->method('request')
@@ -107,6 +110,51 @@ describe('HttpService', function (): void {
             expect($this->service->getLastRequest())->toBe($mockHttpRequest2);
             expect($this->service->getLastResponse())->toBe($mockHttpResponse2);
         });
+
+        test('reports the raw IDs in events when they were encoded in the path', function (
+            RequestInterface $request,
+            string $storeId,
+            ?string $modelId,
+        ): void {
+            $factory = new Psr17Factory;
+            $httpRequest = $factory->createRequest(
+                'POST',
+                'https://api.example.com' . $request->getRequest($factory)->getUrl(),
+            );
+
+            $this->mockRequestManager->method('request')->willReturn($httpRequest);
+            $this->mockRequestManager->method('send')->willReturn($this->mockHttpResponse);
+
+            $events = [];
+            $dispatcher = new EventDispatcher;
+            $dispatcher->addListener(
+                HttpRequestSentEvent::class,
+                static function (HttpRequestSentEvent $event) use (&$events): void {
+                    $events[] = $event;
+                },
+            );
+
+            (new HttpService($this->mockRequestManager, $dispatcher))->send($request);
+
+            expect($events)->toHaveCount(1);
+            expect($events[0]->getStoreId())->toBe($storeId);
+            expect($events[0]->getModelId())->toBe($modelId);
+        })->with([
+            'store ID with a space' => [
+                new CheckRequest(
+                    store: 'a b',
+                    model: 'model-456',
+                    tupleKey: new TupleKey('user:anne', 'reader', 'document:budget'),
+                ),
+                'a b',
+                null,
+            ],
+            'store and model IDs with reserved characters' => [
+                new GetAuthorizationModelRequest(store: 'a/b?c', model: '50% é'),
+                'a/b?c',
+                '50% é',
+            ],
+        ]);
     });
 
     describe('getLastRequest()', function (): void {

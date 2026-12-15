@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: '括弧の対応が取れていません: %count%個の開き%parentheses%が閉じられていません'
   invalid_computed_userset: '無効な計算済みユーザーセットです'
   invalid_computed_userset_relation: "計算済みユーザーセットの関係を空にすることはできません。"
+  input_too_large: 'DSL入力が上限の%limit%バイトを超えています'
+  nesting_too_deep: 'DSL式の括弧のネストが上限の%limit%レベルを超えています'
 
 assertions:
   empty_collection: 'アサーションコレクションを空にすることはできません'
@@ -40,6 +42,7 @@ auth:
 network:
   error: 'ネットワークエラー: %message%'
   unexpected_status: 'APIが予期しないステータスコードで応答しました: %status_code%'
+  response_too_large: 'レスポンスが上限の%limit%バイトを超えています'
 
 response:
   unexpected_type: '予期しないレスポンスタイプを受信しました'
@@ -50,7 +53,9 @@ result:
 
 request:
   store_id_empty: 'ストアIDを空にすることはできません'
+  store_id_invalid: 'ストアIDを"."または".."にすることはできません'
   model_id_empty: '認可モデルIDを空にすることはできません'
+  model_id_invalid: '認可モデルIDを"."または".."にすることはできません'
   store_name_empty: 'ストア名を空にすることはできません'
   transactional_limit_exceeded: 'トランザクショナルwriteTuplesが制限を超えました: %count%個の操作（最大100個）。非トランザクショナルモードを使用するか、複数のリクエストに分割してください。'
   continuation_token_empty: '継続トークンを空にすることはできません'
@@ -124,7 +129,7 @@ exception:
     http_request_factory_missing: 'HTTPリクエストファクトリが設定されていません'
     http_response_factory_missing: 'HTTPレスポンスファクトリが設定されていません'
     http_stream_factory_missing: 'HTTPストリームファクトリが設定されていません'
-    invalid_url: '無効なURLが提供されました: %url%'
+    invalid_url: '無効なURLが提供されました: %url%。ホストを含み、ユーザー情報、クエリ、フラグメントを含まない http:// または https:// の URL を使用してください。'
     invalid_language: '無効な言語コードが提供されました: %language%'
     invalid_retry_count: '無効な再試行回数が提供されました: %retries%'
   network:
