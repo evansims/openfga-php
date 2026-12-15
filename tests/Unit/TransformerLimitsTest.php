@@ -10,6 +10,7 @@ use OpenFGA\Models\AuthorizationModelInterface;
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
 use RuntimeException;
 
+use function dirname;
 use function OpenFGA\dsl;
 use function strlen;
 
@@ -148,23 +149,28 @@ test('a DSL input of 262,143 bytes of single-letter words returns quickly', func
 
 test('operators match the same whitespace in every locale', function (): void {
     $expressions = ['editor or owner', "editor\xA0or owner", "editor \xA0or owner", "editor or\xA0 owner"];
-    $previous = setlocale(LC_CTYPE, '0');
+    $documents = array_map(static fn (string $expression): string => base64_encode(limitsDslModel($expression)), $expressions);
+    $before = preg_match('/\s/', "\xA0");
 
-    try {
-        setlocale(LC_CTYPE, 'C');
-        $inC = array_map(limitsDslOutcome(...), $expressions);
+    $command = implode(' ', array_map(escapeshellarg(...), [
+        PHP_BINARY,
+        dirname(__DIR__) . '/Support/Dsl/parse-in-locales.php',
+        json_encode($documents, JSON_THROW_ON_ERROR),
+    ]));
+    exec($command, $output, $exitCode);
 
-        if (false === setlocale(LC_CTYPE, 'en_US.UTF-8')) {
-            $this->markTestSkipped('The en_US.UTF-8 locale is not installed');
-        }
+    expect(preg_match('/\s/', "\xA0"))->toBe($before);
+    expect($exitCode)->toBe(0);
 
-        $inUtf8 = array_map(limitsDslOutcome(...), $expressions);
-    } finally {
-        setlocale(LC_CTYPE, $previous);
+    $outcome = json_decode(implode("\n", $output), true, 512, JSON_THROW_ON_ERROR);
+
+    if (! $outcome['available']) {
+        $this->markTestSkipped('The en_US.UTF-8 locale is not installed');
     }
 
-    expect($inUtf8[0]['type_definitions'][1]['relations']['viewer'])->toHaveKey('union');
-    expect($inUtf8)->toEqual($inC);
+    expect($outcome['utf8'][0]['type_definitions'][1]['relations']['viewer'])->toHaveKey('union');
+    expect($outcome['utf8'])->toHaveCount(4);
+    expect($outcome['utf8'])->toEqual($outcome['c']);
 });
 
 test('tabs around an operator parse like spaces', function (): void {
