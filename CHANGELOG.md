@@ -14,7 +14,7 @@
 - The SDK no longer reads the `OPENFGA_TEST_HTTP_*` constants. A constant with one of those names, defined anywhere in the process, could replace the HTTP client and the PSR-17 factories of every `Client` built without them.
 - A request that creates something is no longer sent again after a transport error. `createStore()`, `createAuthorizationModel()`, and `writeTuples()` make one attempt and report the error, because the server may already have applied the first one; before, a lost answer could create a second store or model. `httpMaxRetries` and a custom `retryStrategy` now apply only to requests that are safe to repeat.
 - A chunk of a non-transactional write is retried only when the server answers 409, 429, or 5xx. It is no longer retried after any other answer (a 400, 401, or 403 was sent again up to `maxRetries` times) or after a transport error, where the outcome is unknown. `maxRetries` is limited to 10 and each wait to 30 seconds, and one attempt is one request: with the defaults of 1.6.1, 3 retries could send a chunk 16 times.
-- Six service methods that were never implemented no longer report success. `TupleService::write()`, `delete()`, and `deleteBatch()` returned `Success(true)` without writing anything, `exists()` always answered `false`, `getStatistics()` returned zeros, and `AssertionService::executeAssertions()` reported every assertion as passed. Each now returns a `Failure` with `ClientError::NotImplemented` and sends nothing.
+- Six service methods that were never implemented no longer report success. `TupleService::write()`, `delete()`, and `deleteBatch()` returned `Success(true)` without writing anything, `exists()` always answered `false`, `getStatistics()` returned zeros, and `AssertionService::executeAssertions()` reported each assertion's expected result as its outcome without checking anything. Each now returns a `Failure` with `ClientError::NotImplemented` and sends nothing.
 
 ### Changed
 
@@ -27,7 +27,7 @@
 
 ### Deprecated
 
-- Those six methods, for removal in 2.0. Use `Client::writeTuples()` and `Client::readTuples()`.
+- `TupleService::write()`, `delete()`, `deleteBatch()`, `exists()`, and `getStatistics()`, and `AssertionService::executeAssertions()`, for removal in 2.0. None was ever implemented. Use `Client::writeTuples()` and `Client::readTuples()`.
 
 ## [1.6.1] - 2026-12-14
 
