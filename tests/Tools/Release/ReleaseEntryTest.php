@@ -17,7 +17,7 @@ describe('release entry', function (): void {
                 [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]],
                 $pipes,
                 __DIR__,
-                ['PATH' => '/usr/bin:/bin'],
+                ['PATH' => '/nonexistent'],
             );
 
             expect($process)->toBeResource();

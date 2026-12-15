@@ -27,7 +27,7 @@ use function unlink;
 const PINNED_SHA = '11bd71901bbe5b1630ceea73d27597364c9af683';
 
 /**
- * Runs the audit tool in a separate PHP process with no network, no process functions and an empty PATH.
+ * Runs the audit tool in a separate PHP process with no network, no process functions and a PATH that reaches nothing.
  *
  * @param  string                   $toolPath     The path of the audit tool
  * @param  string                   $cwd          The project directory to run the tool in
@@ -49,7 +49,7 @@ function runAudit(string $toolPath, string $cwd, string ...$arguments): array
         [1 => ['pipe', 'w'], 2 => ['redirect', 1]],
         $pipes,
         $cwd,
-        ['PATH' => ''],
+        ['PATH' => '/nonexistent'],
     );
 
     expect($process)->toBeResource();
