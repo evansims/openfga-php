@@ -43,6 +43,7 @@ network:
   error: 'Сетевая ошибка: %message%'
   unexpected_status: 'API ответил неожиданным кодом состояния: %status_code%'
   response_too_large: 'Ответ превышает лимит в %limit% байт'
+  continuation_token_repeated: 'Сервер вернул токен продолжения, который уже возвращал ранее, поэтому список не может быть завершён'
 
 response:
   unexpected_type: 'Получен неожиданный тип ответа'

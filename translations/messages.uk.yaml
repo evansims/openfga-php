@@ -43,6 +43,7 @@ network:
   error: 'Мережева помилка: %message%'
   unexpected_status: 'API відповів неочікуваним кодом стану: %status_code%'
   response_too_large: 'Відповідь перевищує ліміт у %limit% байтів'
+  continuation_token_repeated: 'Сервер повернув токен продовження, який уже повертав раніше, тому список не може бути завершено'
 
 response:
   unexpected_type: 'Отримано неочікуваний тип відповіді'

@@ -9,7 +9,7 @@ use DateTimeImmutable;
 use Generator;
 use InvalidArgumentException;
 use OpenFGA\Context\Context;
-use OpenFGA\Exceptions\{ClientError, ClientException, ClientThrowable};
+use OpenFGA\Exceptions\{ClientError, ClientException, ClientThrowable, NetworkError, NetworkException};
 use OpenFGA\Models\{AuthorizationModelInterface, BatchCheckItem, BatchCheckItemInterface, ConditionInterface, StoreInterface, TupleKey, TupleKeyInterface, UserObjectInterface, UserTypeFilter, UserTypeFilterInterface};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, UserTypeFilters, UserTypeFiltersInterface};
 use OpenFGA\Models\Enums\Consistency;
@@ -671,8 +671,9 @@ function revoke(
  * @param int                        $pageSize    Number of tuples per page (default: 50, max: 1000)
  * @param ?Consistency               $consistency Optional consistency level for the query
  *
- * @throws ClientException If required parameters are missing and not available in context
- * @throws Throwable       If the read operation fails
+ * @throws ClientException  If required parameters are missing and not available in context
+ * @throws NetworkException If the server returns a continuation token it already returned
+ * @throws Throwable        If the read operation fails
  *
  * @return array<TupleKeyInterface> Array of all tuples matching the query
  *
@@ -710,10 +711,9 @@ function read(
 
     $allTuples = [];
     $continuationToken = null;
+    $seenTokens = [];
 
-    do {
-        $sentToken = $continuationToken;
-
+    while (true) {
         /** @var Responses\ReadTuplesResponseInterface $response */
         $response = $client->readTuples(
             store: $store,
@@ -728,9 +728,20 @@ function read(
             $allTuples[] = $responseTuple->getKey();
         }
 
-        // Get continuation token for next page
         $continuationToken = $response->getContinuationToken();
-    } while (null !== $continuationToken && '' !== $continuationToken && $sentToken !== $continuationToken);
+
+        if (null === $continuationToken || '' === $continuationToken) {
+            break;
+        }
+
+        if (isset($seenTokens[$continuationToken])) {
+            $message = trans(Messages::NETWORK_CONTINUATION_TOKEN_REPEATED);
+
+            throw NetworkError::Unexpected->exception(context: ['message' => $message]);
+        }
+
+        $seenTokens[$continuationToken] = true;
+    }
 
     return $allTuples;
 }
@@ -754,6 +765,7 @@ function read(
  *
  * @throws ClientException          If required parameters are missing and not available in context
  * @throws InvalidArgumentException If pageSize is not positive
+ * @throws NetworkException         If the server returns a continuation token it already returned on a page of changes
  * @throws Throwable                If the operation fails
  *
  * @return array<TupleChangeInterface> Array of all tuple changes in the store
@@ -794,10 +806,9 @@ function changes(
 
     $allChanges = [];
     $continuationToken = null;
+    $seenTokens = [];
 
-    do {
-        $sentToken = $continuationToken;
-
+    while (true) {
         /** @var Responses\ListTupleChangesResponseInterface $response */
         $response = $client->listTupleChanges(
             store: $store,
@@ -812,14 +823,20 @@ function changes(
             $allChanges[] = $change;
         }
 
-        // Get continuation token for next page
         $continuationToken = $response->getContinuationToken();
-    } while (
-        null !== $continuationToken
-        && '' !== $continuationToken
-        && $sentToken !== $continuationToken
-        && 0 < $response->getChanges()->count()
-    );
+
+        if (null === $continuationToken || '' === $continuationToken || 0 === $response->getChanges()->count()) {
+            break;
+        }
+
+        if (isset($seenTokens[$continuationToken])) {
+            $message = trans(Messages::NETWORK_CONTINUATION_TOKEN_REPEATED);
+
+            throw NetworkError::Unexpected->exception(context: ['message' => $message]);
+        }
+
+        $seenTokens[$continuationToken] = true;
+    }
 
     return $allChanges;
 }
@@ -1047,8 +1064,9 @@ function objects(
  * @param ?ClientInterface           $client The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null $store  The store to list models from (optional if in context)
  *
- * @throws ClientException If required parameters are missing and not available in context
- * @throws Throwable       If the operation fails
+ * @throws ClientException  If required parameters are missing and not available in context
+ * @throws NetworkException If the server returns a continuation token it already returned
+ * @throws Throwable        If the operation fails
  *
  * @return array<AuthorizationModelInterface> Array of all authorization models in the store
  *
@@ -1078,10 +1096,9 @@ function models(
 
     $allModels = [];
     $continuationToken = null;
+    $seenTokens = [];
 
-    do {
-        $sentToken = $continuationToken;
-
+    while (true) {
         /** @var Responses\ListAuthorizationModelsResponseInterface $response */
         $response = $client->listAuthorizationModels(
             store: $store,
@@ -1093,9 +1110,20 @@ function models(
             $allModels[] = $model;
         }
 
-        // Get continuation token for next page
         $continuationToken = $response->getContinuationToken();
-    } while (null !== $continuationToken && '' !== $continuationToken && $sentToken !== $continuationToken);
+
+        if (null === $continuationToken || '' === $continuationToken) {
+            break;
+        }
+
+        if (isset($seenTokens[$continuationToken])) {
+            $message = trans(Messages::NETWORK_CONTINUATION_TOKEN_REPEATED);
+
+            throw NetworkError::Unexpected->exception(context: ['message' => $message]);
+        }
+
+        $seenTokens[$continuationToken] = true;
+    }
 
     return $allModels;
 }

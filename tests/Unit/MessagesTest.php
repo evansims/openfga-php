@@ -61,6 +61,7 @@ describe('Messages', function (): void {
     });
 
     test('Messages enum has all required network error message cases', function (): void {
+        expect(Messages::NETWORK_CONTINUATION_TOKEN_REPEATED->value)->toBe('network.continuation_token_repeated');
         expect(Messages::NETWORK_ERROR->value)->toBe('network.error');
         expect(Messages::NETWORK_ERROR_CONFLICT->value)->toBe('exception.network.conflict');
         expect(Messages::NETWORK_ERROR_FORBIDDEN->value)->toBe('exception.network.forbidden');
@@ -212,6 +213,7 @@ describe('Messages', function (): void {
             'network.error',
             'network.unexpected_status',
             'network.response_too_large',
+            'network.continuation_token_repeated',
         ]);
     });
 

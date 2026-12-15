@@ -27,6 +27,7 @@
 - `Client` no longer keeps a service object for every store ID it has seen, so a long-running process that touches many stores does not grow.
 - A PSR-7 request passed straight to `RequestManager::send()` is sent once. `RequestContext` takes a `resendable` argument (default `false`) for request classes of your own.
 - `ModelRepositoryInterface::list()` is documented as returning a `ListAuthorizationModelsResponseInterface`, which is what the SDK's own repository has always returned. Its docblock used to describe a collection; a repository of your own that returns one now gets a `Failure` from `ModelService::getLatestModel()`.
+- `read()`, `changes()`, and `models()` throw, and `StoreService::listAllStores()` returns a `Failure`, when the server returns a continuation token it already returned in the same listing. 1.6.1 stopped quietly on an immediate repeat, returned the repeated page twice, and looped on a longer cycle. `changes()` still stops on an empty page.
 
 ### Deprecated
 

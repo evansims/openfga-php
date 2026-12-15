@@ -43,6 +43,7 @@ network:
   error: 'Network error: %message%'
   unexpected_status: 'API responded with an unexpected status code: %status_code%'
   response_too_large: 'The response is larger than the limit of %limit% bytes'
+  continuation_token_repeated: 'The server returned a continuation token it had already returned, so the listing cannot finish'
 
 response:
   unexpected_type: 'Unexpected response type received'

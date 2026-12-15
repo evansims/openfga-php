@@ -166,6 +166,8 @@ enum Messages: string
     case MODEL_TYPED_WILDCARD_TYPE_EMPTY = 'model.typed_wildcard_type_empty';
 
     // Network messages
+    case NETWORK_CONTINUATION_TOKEN_REPEATED = 'network.continuation_token_repeated';
+
     case NETWORK_ERROR = 'network.error';
 
     // NetworkError defaults
@@ -329,7 +331,8 @@ enum Messages: string
      *     network: list{
      *         'network.error',
      *         'network.unexpected_status',
-     *         'network.response_too_large'
+     *         'network.response_too_large',
+     *         'network.continuation_token_repeated'
      *     },
      *     result: list{
      *         'result.success_no_error',
@@ -424,6 +427,7 @@ enum Messages: string
                 self::NETWORK_ERROR->value,
                 self::NETWORK_UNEXPECTED_STATUS->value,
                 self::NETWORK_RESPONSE_TOO_LARGE->value,
+                self::NETWORK_CONTINUATION_TOKEN_REPEATED->value,
             ],
             'result' => [
                 self::RESULT_SUCCESS_NO_ERROR->value,

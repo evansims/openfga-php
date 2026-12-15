@@ -6,12 +6,31 @@ namespace OpenFGA\Tests\Unit\Services;
 
 use DateTimeImmutable;
 use Exception;
+use OpenFGA\Exceptions\{NetworkError, NetworkException};
 use OpenFGA\Models\Collections\Stores;
 use OpenFGA\Models\Store;
 use OpenFGA\Repositories\StoreRepositoryInterface;
 use OpenFGA\Responses\ListStoresResponse;
 use OpenFGA\Results\{Failure, Success};
 use OpenFGA\Services\StoreService;
+
+use function array_map;
+
+function storesNamed(string ...$ids): Stores
+{
+    $stores = new Stores;
+
+    foreach ($ids as $id) {
+        $stores->add(new Store(
+            id: $id,
+            name: $id,
+            createdAt: new DateTimeImmutable('2024-01-01T00:00:00Z'),
+            updatedAt: new DateTimeImmutable('2024-01-01T00:00:00Z'),
+        ));
+    }
+
+    return $stores;
+}
 
 beforeEach(function (): void {
     $this->mockRepository = test()->createMock(StoreRepositoryInterface::class);
@@ -198,23 +217,58 @@ describe('listAllStores', function (): void {
         expect($limitedStores)->toHaveCount(3);
     });
 
-    it('stops when the server repeats the continuation token', function (): void {
-        $stores = new Stores;
-        $stores->add(new Store(
-            id: 'store-1',
-            name: 'Store 1',
-            createdAt: new DateTimeImmutable('2024-01-01T00:00:00Z'),
-            updatedAt: new DateTimeImmutable('2024-01-01T00:00:00Z'),
-        ));
+    it('returns a Failure when a token repeats', function (array $tokens, int $requests): void {
+        $responses = array_map(
+            static fn (string $token): Success => new Success(new ListStoresResponse(storesNamed('store-1'), $token)),
+            $tokens,
+        );
 
+        $this->mockRepository
+            ->expects(test()->exactly($requests))
+            ->method('list')
+            ->willReturnOnConsecutiveCalls(...$responses);
+
+        $error = $this->service->listAllStores()->err();
+
+        expect($error)->toBeInstanceOf(NetworkException::class);
+        expect($error->kind())->toBe(NetworkError::Unexpected);
+        expect($error->getMessage())->toContain('already returned');
+    })->with([
+        'the same token twice' => [['a', 'a'], 2],
+        'a cycle of two' => [['a', 'b', 'a'], 3],
+        'a cycle after progress' => [['a', 'b', 'c', 'b'], 4],
+    ]);
+
+    it('returns its one store when the first page fills the limit', function (?string $token): void {
+        $this->mockRepository
+            ->expects(test()->once())
+            ->method('list')
+            ->with(null)
+            ->willReturn(new Success(new ListStoresResponse(storesNamed('store-1'), $token)));
+
+        $result = $this->service->listAllStores(maxItems: 1);
+
+        expect($result)->toBeInstanceOf(Success::class);
+        expect($result->unwrap())->toHaveCount(1);
+    })->with([
+        'a token' => ['a'],
+        'an empty token' => [''],
+        'no token' => [null],
+    ]);
+
+    it('returns the stores that fill the limit when that page repeats a token', function (): void {
         $this->mockRepository
             ->expects(test()->exactly(2))
             ->method('list')
-            ->willReturn(new Success(new ListStoresResponse($stores, 'same-token')));
+            ->willReturnOnConsecutiveCalls(
+                new Success(new ListStoresResponse(storesNamed('store-1'), 'a')),
+                new Success(new ListStoresResponse(storesNamed('store-2'), 'a')),
+            );
 
-        $result = $this->service->listAllStores();
+        $result = $this->service->listAllStores(maxItems: 2);
 
         expect($result)->toBeInstanceOf(Success::class);
+        expect($result->unwrap())->toHaveCount(2);
     });
 
     it('stops after one request when the continuation token is empty', function (): void {

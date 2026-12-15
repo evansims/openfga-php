@@ -259,9 +259,9 @@ final readonly class StoreService implements StoreServiceInterface
         $allStores = new Stores;
         $continuationToken = null;
         $itemsRetrieved = 0;
+        $seenTokens = [];
 
-        do {
-            $sentToken = $continuationToken;
+        while (true) {
             $result = $this->storeRepository->list($continuationToken);
 
             if ($result instanceof FailureInterface) {
@@ -288,12 +288,25 @@ final readonly class StoreService implements StoreServiceInterface
             }
 
             $continuationToken = $response->getContinuationToken();
-        } while (
-            null !== $continuationToken
-            && '' !== $continuationToken
-            && $sentToken !== $continuationToken
-            && (null === $maxItems || $itemsRetrieved < $maxItems)
-        );
+
+            if (null === $continuationToken || '' === $continuationToken) {
+                break;
+            }
+
+            if (null !== $maxItems && $itemsRetrieved >= $maxItems) {
+                break;
+            }
+
+            if (isset($seenTokens[$continuationToken])) {
+                return new Failure(
+                    NetworkError::Unexpected->exception(
+                        context: ['message' => Translator::trans(Messages::NETWORK_CONTINUATION_TOKEN_REPEATED)],
+                    ),
+                );
+            }
+
+            $seenTokens[$continuationToken] = true;
+        }
 
         return new Success($allStores);
     }

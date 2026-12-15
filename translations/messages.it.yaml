@@ -43,6 +43,7 @@ network:
   error: 'Errore di rete: %message%'
   unexpected_status: 'L''API ha risposto con un codice di stato inaspettato: %status_code%'
   response_too_large: 'La risposta supera il limite di %limit% byte'
+  continuation_token_repeated: 'Il server ha restituito un token di continuazione che aveva già restituito, quindi l''elenco non può essere completato'
 
 response:
   unexpected_type: 'Tipo di risposta inaspettato ricevuto'

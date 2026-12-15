@@ -43,6 +43,7 @@ network:
   error: '网络错误：%message%'
   unexpected_status: 'API返回了意外的状态代码：%status_code%'
   response_too_large: '响应大于 %limit% 字节的限制'
+  continuation_token_repeated: '服务器返回了一个之前已返回过的继续令牌，因此无法完成列表'
 
 response:
   unexpected_type: '收到意外的响应类型'
