@@ -18,6 +18,7 @@
 - `RetryHandler`, which the client does not use, slept for as long as a response's `Retry-After` or `X-Rate-Limit-Reset` header said. The value is now parsed strictly and the wait is limited to 30 seconds; a header it cannot read falls back to the handler's own backoff and no longer raises a `TypeError`.
 - `BatchRequestProcessor`, which the client does not use, reported a write as a `Success` when no chunk was stored, retried every failure, and kept the request with its credential. It now follows the contract `writeTuples()` has had since 1.6.1: a `Failure` when nothing is confirmed, retries only for 409, 429, and 5xx, a redacted `getLastRequest()`, and the response size limit. `process()` now declares `FailureInterface | SuccessInterface`.
 - `streamedListObjects()` returned a `Success` for a 401 or 500 and threw only when the caller iterated. It now returns a `Failure`. While iterating, a stream that stops sending without ending fails instead of waiting forever (at once when the stream reports a timeout, otherwise after 100 empty reads in a row), and whatever the stream throws arrives as a `NetworkException`. Results read before the failure are still delivered.
+- A dumped `Client` (`var_dump()`, `print_r()`, or an exception trace that holds it) shows its URL, its settings, and the class names of the authentication, HTTP client, retry strategy, and telemetry it was given, not the objects. Before, a dumped SDK exception showed your HTTP client and whatever it kept.
 
 ### Changed
 

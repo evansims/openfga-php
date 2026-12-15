@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OpenFGA\Tests\Unit;
+
+use OpenFGA\Authentication\TokenAuthentication;
+use OpenFGA\{Client, Language};
+use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
+use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
+use OpenFGA\Tests\Support\Observability\MockTelemetry;
+
+use function array_slice;
+
+test('a dumped client shows settings and class names only', function (): void {
+    $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"stores":[]}'));
+    $client = $http->client(new TokenAuthentication('s3cr3t-key'));
+    $client->listStores();
+
+    expect($client->__debugInfo())->toBe([
+        'url' => 'https://fga.example.test',
+        'language' => Language::English->value,
+        'httpMaxRetries' => 0,
+        'httpMaxResponseBytes' => 16_777_216,
+        'authentication' => TokenAuthentication::class,
+        'httpClient' => RecordingHttpClient::class,
+        'retryStrategy' => null,
+        'telemetry' => null,
+    ]);
+    expect(print_r($client, true))->not->toContain('s3cr3t-key')->not->toContain('requests');
+});
+
+test('a dumped client names every collaborator it was given', function (): void {
+    $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"stores":[]}'));
+    $client = $http->client(new TokenAuthentication('s3cr3t-key'), [
+        'retryStrategy' => new RecordingRetryStrategy,
+        'telemetry' => new MockTelemetry,
+    ]);
+
+    expect(array_slice($client->__debugInfo(), 4))->toBe([
+        'authentication' => TokenAuthentication::class,
+        'httpClient' => RecordingHttpClient::class,
+        'retryStrategy' => RecordingRetryStrategy::class,
+        'telemetry' => MockTelemetry::class,
+    ]);
+});
+
+test('a dumped client built with only a URL shows its defaults', function (): void {
+    expect((new Client(url: 'https://fga.example.test'))->__debugInfo())->toBe([
+        'url' => 'https://fga.example.test',
+        'language' => Language::English->value,
+        'httpMaxRetries' => 3,
+        'httpMaxResponseBytes' => 16_777_216,
+        'authentication' => null,
+        'httpClient' => null,
+        'retryStrategy' => null,
+        'telemetry' => null,
+    ]);
+});
+
+test('a dumped SDK exception does not show the HTTP client', function (): void {
+    $http = new RecordingHttpClient(fn () => throw new TransportException('connection reset'));
+    $result = $http->client(new TokenAuthentication('s3cr3t-key'))->listStores();
+
+    $trace = print_r($result->err()->getTrace(), true);
+    ob_start();
+    var_dump($result->err());
+    $dump = (string) ob_get_clean();
+
+    expect($trace)->toContain('OpenFGA\\Client Object')
+        ->toContain('[httpClient] => ' . RecordingHttpClient::class . "\n");
+    expect($dump)->toContain('object(OpenFGA\\Client)')
+        ->toContain('"' . RecordingHttpClient::class . '"');
+
+    foreach ([$trace, $dump] as $output) {
+        expect($output)->not->toContain('s3cr3t-key')->not->toContain('[requests]')->not->toContain('["requests"]');
+    }
+});

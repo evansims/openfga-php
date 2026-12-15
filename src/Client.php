@@ -139,6 +139,39 @@ final class Client implements ClientInterface
     }
 
     /**
+     * Show the client's settings, not the objects it holds, when it is dumped.
+     *
+     * print_r() and var_dump() call this, also when they print an exception trace that holds the client, so a
+     * dump shows the URL, the settings, and the class name of each collaborator you supplied instead of the
+     * collaborator itself and whatever it keeps, such as the requests your HTTP client has recorded.
+     * var_export(), an (array) cast and serialize() do not call it and still see every property.
+     *
+     * @return array{
+     *     url: string,
+     *     language: string,
+     *     httpMaxRetries: int|null,
+     *     httpMaxResponseBytes: int,
+     *     authentication: class-string|null,
+     *     httpClient: class-string|null,
+     *     retryStrategy: class-string|null,
+     *     telemetry: class-string|null,
+     * } The settings (for example 'httpMaxRetries' => 3) and class names, or null for a collaborator not given
+     */
+    public function __debugInfo(): array
+    {
+        return [
+            'url' => $this->url,
+            'language' => $this->language->value,
+            'httpMaxRetries' => $this->httpMaxRetries,
+            'httpMaxResponseBytes' => $this->httpMaxResponseBytes,
+            'authentication' => null === $this->authentication ? null : $this->authentication::class,
+            'httpClient' => null === $this->httpClient ? null : $this->httpClient::class,
+            'retryStrategy' => null === $this->retryStrategy ? null : $this->retryStrategy::class,
+            'telemetry' => null === $this->telemetry ? null : $this->telemetry::class,
+        ];
+    }
+
+    /**
      * @inheritDoc
      *
      * @throws Throwable
