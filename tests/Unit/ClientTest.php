@@ -57,6 +57,25 @@ describe('Client', function (): void {
         throw new RuntimeException('no exception');
     });
 
+    test('the exception that rejects a base URL shows it without user info, query or control bytes', function (string $url, string $shown): void {
+        try {
+            new Client(url: $url);
+        } catch (ConfigurationException $exception) {
+            expect($exception->context()['url'])->toBe($shown);
+            expect($exception->getMessage())->toBe('Invalid URL provided: ' . $shown)->not->toContain('SECRET');
+
+            return;
+        }
+
+        throw new RuntimeException('no exception');
+    })->with([
+        'user info' => ['https://user:pw@api.fga.example', 'https://[redacted]@api.fga.example'],
+        'query' => ['https://api.fga.example?api_key=SECRET', 'https://api.fga.example'],
+        'an @ in the query' => ['https://api.fga.example/p?email=a@b.example', 'https://api.fga.example/p'],
+        'trailing newline' => ["https://api.fga.example\n", 'https://api.fga.example%0A'],
+        'user info without a scheme' => ['user:pw@api.fga.example', '[redacted]@api.fga.example'],
+    ]);
+
     test('Client constructs with minimal configuration', function (): void {
         $url = 'https://api.example.com';
         $client = new Client($url);

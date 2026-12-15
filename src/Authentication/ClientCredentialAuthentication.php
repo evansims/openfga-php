@@ -9,7 +9,7 @@ use const PHP_QUERY_RFC1738;
 use InvalidArgumentException;
 use JsonException;
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ClientThrowable};
-use OpenFGA\Network\{RequestContext, RequestMethod};
+use OpenFGA\Network\{HttpUrl, RequestContext, RequestMethod};
 use Override;
 use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
 use ReflectionException;
@@ -17,17 +17,12 @@ use RuntimeException;
 use SensitiveParameter;
 
 use function http_build_query;
-use function in_array;
 use function intdiv;
-use function is_array;
 use function min;
-use function parse_url;
 use function preg_match;
 use function rtrim;
 use function strcspn;
 use function strlen;
-use function strrpos;
-use function strtolower;
 use function substr;
 use function time;
 use function trim;
@@ -106,7 +101,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
             'clientId' => $this->clientId,
             'clientSecret' => '[redacted]',
             'audience' => $this->audience,
-            'issuer' => self::redactedIssuer($this->issuer),
+            'issuer' => HttpUrl::withoutUserInfo(trim($this->issuer, self::WHITESPACE)),
             'token' => $this->token,
         ];
     }
@@ -235,30 +230,6 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     }
 
     /**
-     * Describe the issuer without any credentials it may carry.
-     *
-     * The issuer is trimmed. When it contains an @, everything before the last @ is
-     * replaced with [redacted], keeping only a leading scheme:// prefix, so a username
-     * or password is never shown however it is written.
-     *
-     * @param  string $issuer The configured issuer (for example 'https://user:pass@auth.example.com/x')
-     * @return string The issuer to show (for example 'https://[redacted]@auth.example.com/x')
-     */
-    private static function redactedIssuer(#[SensitiveParameter] string $issuer): string
-    {
-        $issuer = trim($issuer, self::WHITESPACE);
-        $at = strrpos($issuer, '@');
-
-        if (false === $at) {
-            return $issuer;
-        }
-
-        $scheme = 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $issuer, $match) ? $match[0] : '';
-
-        return $scheme . '[redacted]@' . substr($issuer, $at + 1);
-    }
-
-    /**
      * Check whether a token is held and has not reached its refresh point.
      *
      * @return bool True while the stored token may still be sent
@@ -314,14 +285,9 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     private function tokenUrl(#[SensitiveParameter] string $issuer): string
     {
         $url = 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $issuer) ? $issuer : 'https://' . $issuer;
-        $parts = 1 === preg_match('/[\x00-\x20\x7F]/', $url) ? false : parse_url($url);
+        $parts = HttpUrl::parse($url);
 
-        if (
-            ! is_array($parts)
-            || ! isset($parts['scheme'], $parts['host'])
-            || ! in_array(strtolower($parts['scheme']), ['http', 'https'], true)
-            || '' === $parts['host']
-        ) {
+        if (null === $parts) {
             throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => 'the issuer is not a valid http or https URL']);
         }
 

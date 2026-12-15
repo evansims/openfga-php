@@ -13,7 +13,7 @@ use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, Config
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, DifferenceV1, Metadata, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, StoreInterface, TupleKeyInterface, TupleToUsersetV1, TypeDefinition, Userset};
 use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, Conditions, ConditionsInterface, RelationMetadataCollection, RelationReferences, TupleKeysInterface, TypeDefinitionRelations, TypeDefinitions, TypeDefinitionsInterface, UserTypeFiltersInterface, Usersets};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
-use OpenFGA\Network\{RequestManager, RequestRedactor, RetryStrategyInterface};
+use OpenFGA\Network\{HttpUrl, RequestManager, RetryStrategyInterface};
 use OpenFGA\Observability\{TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
 use OpenFGA\Repositories\{HttpAssertionRepository, HttpModelRepository, HttpStoreRepository, HttpTupleRepository, StoreRepositoryInterface, TupleRepositoryInterface};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
@@ -27,8 +27,7 @@ use ReflectionException;
 use SensitiveParameter;
 use Throwable;
 
-use function in_array;
-use function is_array;
+use function ord;
 
 /**
  * OpenFGA Client implementation for relationship-based access control operations.
@@ -122,7 +121,7 @@ final class Client implements ClientInterface
         }
 
         if (! self::isValidUrl($url)) {
-            throw ConfigurationError::InvalidUrl->exception(context: ['url' => self::redactedUrl($url)]);
+            throw ConfigurationError::InvalidUrl->exception(context: ['url' => self::shownUrl($url)]);
         }
     }
 
@@ -687,21 +686,17 @@ final class Client implements ClientInterface
     /**
      * Check that a base URL is a plain http or https URL.
      *
-     * The URL is valid when it holds no whitespace or control character, parses with an
-     * http or https scheme (in any case) and a non-empty host, and carries no user info,
-     * query string or fragment.
+     * The URL is valid when HttpUrl accepts it (no whitespace or control character, an http
+     * or https scheme and a non-empty host) and it carries no user info, query string or fragment.
      *
      * @param  string $url The configured base URL (for example 'https://api.fga.example/fga')
      * @return bool   True when the client can use the URL as its base
      */
     private static function isValidUrl(#[SensitiveParameter] string $url): bool
     {
-        $parts = 1 === preg_match('/[\x00-\x20\x7F]/', $url) ? false : parse_url($url);
+        $parts = HttpUrl::parse($url);
 
-        return is_array($parts)
-            && isset($parts['scheme'], $parts['host'])
-            && in_array(strtolower($parts['scheme']), ['http', 'https'], true)
-            && '' !== $parts['host']
+        return null !== $parts
             && ! isset($parts['user'])
             && ! isset($parts['pass'])
             && ! isset($parts['query'])
@@ -709,25 +704,23 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Show a rejected base URL without its user info.
+     * Show a rejected base URL without anything secret or unprintable in it.
      *
-     * When the URL contains an @, everything before the last @ is replaced with [redacted],
-     * keeping only a leading scheme:// prefix, so a username or password is never shown.
+     * The URL is cut at its first ? or #, every whitespace or control byte is
+     * percent-encoded, and any user info is replaced with [redacted].
      *
-     * @param  string $url The rejected base URL (for example 'https://user:pass@api.fga.example')
+     * @param  string $url The rejected base URL (for example 'https://user:pass@api.fga.example?api_key=abc')
      * @return string The URL to show (for example 'https://[redacted]@api.fga.example')
      */
-    private static function redactedUrl(#[SensitiveParameter] string $url): string
+    private static function shownUrl(#[SensitiveParameter] string $url): string
     {
-        $at = strrpos($url, '@');
+        $cut = substr($url, 0, strcspn($url, '?#'));
+        $encoded = implode('', array_map(
+            static fn (string $byte): string => 0x20 >= ord($byte) || 0x7F === ord($byte) ? rawurlencode($byte) : $byte,
+            str_split($cut),
+        ));
 
-        if (false === $at) {
-            return $url;
-        }
-
-        $scheme = 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $url, $match) ? $match[0] : '';
-
-        return $scheme . RequestRedactor::PLACEHOLDER . '@' . substr($url, $at + 1);
+        return HttpUrl::withoutUserInfo($encoded);
     }
 
     /**
