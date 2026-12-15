@@ -22,11 +22,10 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  *
  * The service supports tuple management with enhanced functionality:
  * - Write and delete tuples in batches with duplicate filtering
+ * - Check whether a specific tuple exists
  * - Read tuples with flexible filtering and pagination
+ * - Count a store's tuples by object type, relation and user type
  * - Track tuple changes over time for auditing
- *
- * `getStatistics()` was never implemented. It returns a Failure with ClientError::NotImplemented,
- * sends nothing, and will be removed in 2.0.
  *
  * ## Batch Operations
  *
@@ -41,15 +40,18 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  * ```php
  * $tupleService = new TupleService($tupleRepository);
  *
- * // Read tuples with filters
+ * // Read the tuples that make anne a reader
  * $tuples = $tupleService->read(
  *     $store,
- *     user: 'user:anne',
- *     relation: 'reader'
+ *     tupleKey: new TupleKey('user:anne', 'reader', 'document:'),
  * )->unwrap();
  *
  * // Write multiple tuples
- * $batch = $tupleService->writeBatch($store, $tupleKeys)->unwrap();
+ * $batch = $tupleService->writeBatch($store, $modelId, writes: $tupleKeys)->unwrap();
+ *
+ * // Check one tuple, then count the store
+ * $isReader = $tupleService->exists($store, 'user:anne', 'reader', 'document:budget-2024')->unwrap();
+ * $statistics = $tupleService->getStatistics($store)->unwrap();
  * ```
  *
  * @see TupleRepositoryInterface Underlying repository for data access
@@ -170,19 +172,46 @@ interface TupleServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Get statistics about tuples in the store. Never implemented.
+     * Count the tuples in a store by object type, relation and user type.
      *
-     * This method reads nothing and sends nothing to the server. It always
-     * returns a Failure holding a ClientException with ClientError::NotImplemented.
-     * The SDK has no replacement.
+     * See what a store holds at a glance, such as how many documents have readers or how many
+     * grants go to organization members rather than to individual users. The service reads
+     * every tuple in the store with an empty filter, 100 tuples a page, so the call costs one
+     * request per 100 tuples. Pass `$maxItems` to stop after that many tuples; each page then
+     * asks only for what the cap leaves.
      *
-     * @param  StoreInterface|string             $store The store to analyze
-     * @return FailureInterface|SuccessInterface Always a Failure with ClientError::NotImplemented
+     * Each tuple is counted once in each map: under its object type in `types`, under
+     * `<object type>#<relation>` in `relations` and under its user type in `users`. A type is the
+     * text before the first ':', so 'organization:acme#member' counts as 'organization' and
+     * 'user:*' as 'user'; an identifier without a ':' is its own type. Every map is sorted by key.
      *
-     * @deprecated 1.7.0 Never implemented; removed in 2.0.
+     * `complete` is true when the server returned the last page, so the counts cover the whole
+     * store. It is false when `$maxItems` stopped the scan first, even if no tuples were left,
+     * and when `$maxItems` is below 1, which reads nothing and returns zero counts.
+     *
+     * A server that repeats a continuation token fails the call with NetworkError::Unexpected.
+     *
+     * ```php
+     * $statistics = $tupleService->getStatistics($storeId)->unwrap();
+     *
+     * // [
+     * //     'total_tuples' => 4,
+     * //     'types' => ['document' => 3, 'folder' => 1],
+     * //     'relations' => ['document#owner' => 1, 'document#reader' => 2, 'folder#reader' => 1],
+     * //     'users' => ['organization' => 1, 'user' => 3],
+     * //     'complete' => true,
+     * // ]
+     * ```
+     *
+     * @param  StoreInterface|string             $store    The store to count, or its ID
+     * @param  int|null                          $maxItems The most tuples to read (for example 1000), or null for all
+     * @return FailureInterface|SuccessInterface Success with the statistics array shown above, or Failure
+     *
+     * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Read
      */
     public function getStatistics(
         StoreInterface | string $store,
+        ?int $maxItems = null,
     ): FailureInterface | SuccessInterface;
 
     /**
@@ -270,7 +299,8 @@ interface TupleServiceInterface
      * @param  AuthorizationModelInterface|string $model               The authorization model to use
      * @param  TupleKeysInterface|null            $writes              The tuples to write (optional)
      * @param  TupleKeysInterface|null            $deletes             The tuples to delete (optional)
-     * @param  bool                               $transactional       Whether to use transactional writes (default: true)
+     * @param  bool                               $transactional       Whether to use transactional writes
+     *                                                                 (default: true)
      * @param  int                                $maxParallelRequests Maximum parallel requests (default: 1)
      * @param  int                                $maxTuplesPerChunk   Maximum tuples per chunk (default: 100)
      * @param  int                                $maxRetries          Maximum retries (default: 0)

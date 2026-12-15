@@ -4,19 +4,21 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Services;
 
-use Closure;
 use DateTimeImmutable;
-use OpenFGA\Exceptions\{ClientError, ClientException};
+use OpenFGA\Exceptions\{ClientError, ClientException, NetworkException};
 use OpenFGA\{Language, Messages};
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, Store, StoreInterface, Tuple, TupleKey};
 use OpenFGA\Models\Collections\{TupleChanges, Tuples};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, TypeDefinitions};
 use OpenFGA\Models\Enums\SchemaVersion;
+use OpenFGA\Network\ContinuationTokens;
 use OpenFGA\Repositories\TupleRepositoryInterface;
 use OpenFGA\Responses\{ListTupleChangesResponse, ReadTuplesResponse, WriteTuplesResponse};
 use OpenFGA\Results\{Failure, Success};
 use OpenFGA\Services\{TupleService, TupleServiceInterface};
 use RuntimeException;
+
+use function count;
 
 beforeEach(function (): void {
     $this->mockTupleRepository = test()->createMock(TupleRepositoryInterface::class);
@@ -69,30 +71,6 @@ describe('TupleService', function (): void {
     it('implements TupleServiceInterface', function (): void {
         expect($this->service)->toBeInstanceOf(TupleServiceInterface::class);
     });
-
-    test('an unimplemented method fails and touches nothing', function (
-        Closure $call,
-        string $method,
-        ?string $use,
-    ): void {
-        $this->mockTupleRepository->expects($this->never())->method($this->anything());
-
-        $error = $call($this->service)->err();
-
-        expect($error)->toBeInstanceOf(ClientException::class);
-        expect($error->kind())->toBe(ClientError::NotImplemented);
-        expect($error->context()['message'])->toContain($method);
-
-        if (null !== $use) {
-            expect($error->context()['message'])->toContain($use);
-        }
-    })->with([
-        'getStatistics' => [
-            fn ($s) => $s->getStatistics('store-1'),
-            'TupleService::getStatistics',
-            null,
-        ],
-    ]);
 
     test('blank arguments get the same answer', function (): void {
         $this->mockTupleRepository->expects($this->never())->method($this->anything());
@@ -565,6 +543,223 @@ describe('TupleService', function (): void {
         });
     });
 
+    describe('getStatistics', function (): void {
+        beforeEach(function (): void {
+            $this->statisticsPage = static fn (?string $token, TupleKey ...$keys): Success => new Success(
+                new ReadTuplesResponse(
+                    tuples: new Tuples(array_map(
+                        static fn (TupleKey $key): Tuple => new Tuple($key, new DateTimeImmutable),
+                        $keys,
+                    )),
+                    continuationToken: $token,
+                ),
+            );
+
+            $this->readers = static fn (int $count): array => array_map(
+                static fn (int $i): TupleKey => new TupleKey("user:user{$i}", 'reader', "document:doc{$i}"),
+                range(1, $count),
+            );
+        });
+
+        it('counts an empty store as complete', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('read')
+                ->with(
+                    $this->callback($this->isStore),
+                    $this->callback(static fn (TupleKey $filter): bool => '' === $filter->getUser()
+                        && '' === $filter->getRelation()
+                        && '' === $filter->getObject()),
+                    null,
+                    100,
+                )
+                ->willReturn(($this->statisticsPage)(null));
+
+            expect($this->service->getStatistics('store-123')->unwrap())->toBe([
+                'total_tuples' => 0,
+                'types' => [],
+                'relations' => [],
+                'users' => [],
+                'complete' => true,
+            ]);
+        });
+
+        it('counts tuples by object type, relation and user type', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('read')
+                ->willReturn(($this->statisticsPage)(
+                    null,
+                    new TupleKey('user:anne', 'owner', 'document:budget-2024'),
+                    new TupleKey('user:anne', 'reader', 'document:budget-2024'),
+                    new TupleKey('organization:acme#member', 'reader', 'document:roadmap'),
+                    new TupleKey('user:*', 'reader', 'folder:shared'),
+                ));
+
+            expect($this->service->getStatistics($this->store)->unwrap())->toBe([
+                'total_tuples' => 4,
+                'types' => ['document' => 3, 'folder' => 1],
+                'relations' => ['document#owner' => 1, 'document#reader' => 2, 'folder#reader' => 1],
+                'users' => ['organization' => 1, 'user' => 3],
+                'complete' => true,
+            ]);
+        });
+
+        it('sorts every map by key', function (): void {
+            $this->mockTupleRepository
+                ->method('read')
+                ->willReturn(($this->statisticsPage)(
+                    null,
+                    new TupleKey('user:anne', 'viewer', 'report:q3'),
+                    new TupleKey('team:design#member', 'editor', 'folder:assets'),
+                    new TupleKey('group:finance#member', 'reader', 'document:budget-2024'),
+                    new TupleKey('user:bob', 'admin', 'report:q4'),
+                ));
+
+            $statistics = $this->service->getStatistics($this->store)->unwrap();
+
+            expect(array_keys($statistics['types']))->toBe(['document', 'folder', 'report']);
+            expect(array_keys($statistics['relations']))
+                ->toBe(['document#reader', 'folder#editor', 'report#admin', 'report#viewer']);
+            expect(array_keys($statistics['users']))->toBe(['group', 'team', 'user']);
+        });
+
+        it('treats a string without a colon as its own type', function (): void {
+            $this->mockTupleRepository
+                ->method('read')
+                ->willReturn(($this->statisticsPage)(null, new TupleKey('anne', 'reader', 'budget')));
+
+            expect($this->service->getStatistics($this->store)->unwrap())->toBe([
+                'total_tuples' => 1,
+                'types' => ['budget' => 1],
+                'relations' => ['budget#reader' => 1],
+                'users' => ['anne' => 1],
+                'complete' => true,
+            ]);
+        });
+
+        it('follows the continuation token across pages', function (): void {
+            $reads = [];
+
+            $this->mockTupleRepository
+                ->expects($this->exactly(2))
+                ->method('read')
+                ->willReturnCallback(function (
+                    StoreInterface $store,
+                    TupleKey $filter,
+                    ?string $token,
+                    ?int $pageSize,
+                ) use (&$reads): Success {
+                    $reads[] = [$token, $pageSize];
+
+                    return null === $token
+                        ? ($this->statisticsPage)(
+                            'token-1',
+                            new TupleKey('user:anne', 'reader', 'document:budget-2024'),
+                            new TupleKey('user:bob', 'reader', 'document:budget-2024'),
+                        )
+                        : ($this->statisticsPage)(null, new TupleKey('user:anne', 'owner', 'folder:finance'));
+                });
+
+            $statistics = $this->service->getStatistics($this->store)->unwrap();
+
+            expect($reads)->toBe([[null, 100], ['token-1', 100]]);
+            expect($statistics)->toBe([
+                'total_tuples' => 3,
+                'types' => ['document' => 2, 'folder' => 1],
+                'relations' => ['document#reader' => 2, 'folder#owner' => 1],
+                'users' => ['user' => 3],
+                'complete' => true,
+            ]);
+        });
+
+        it('asks only for what the cap leaves', function (): void {
+            $reads = [];
+
+            $this->mockTupleRepository
+                ->expects($this->exactly(2))
+                ->method('read')
+                ->willReturnCallback(function (
+                    StoreInterface $store,
+                    TupleKey $filter,
+                    ?string $token,
+                    ?int $pageSize,
+                ) use (&$reads): Success {
+                    $reads[] = [$token, $pageSize];
+
+                    return ($this->statisticsPage)('token-' . count($reads), ...($this->readers)($pageSize));
+                });
+
+            $statistics = $this->service->getStatistics($this->store, maxItems: 150)->unwrap();
+
+            expect($reads)->toBe([[null, 100], ['token-1', 50]]);
+            expect($statistics['total_tuples'])->toBe(150);
+            expect($statistics['types'])->toBe(['document' => 150]);
+            expect($statistics['complete'])->toBeFalse();
+        });
+
+        it('is complete when the cap and the end of the store coincide', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('read')
+                ->with($this->anything(), $this->anything(), null, 5)
+                ->willReturn(($this->statisticsPage)(null, ...($this->readers)(5)));
+
+            $statistics = $this->service->getStatistics($this->store, maxItems: 5)->unwrap();
+
+            expect($statistics['total_tuples'])->toBe(5);
+            expect($statistics['complete'])->toBeTrue();
+        });
+
+        it('reads nothing for a cap below one', function (int $maxItems): void {
+            $this->mockTupleRepository->expects($this->never())->method($this->anything());
+
+            expect($this->service->getStatistics($this->store, $maxItems)->unwrap())->toBe([
+                'total_tuples' => 0,
+                'types' => [],
+                'relations' => [],
+                'users' => [],
+                'complete' => false,
+            ]);
+        })->with([
+            'zero' => [0],
+            'negative' => [-1],
+        ]);
+
+        it('fails when the server repeats a continuation token', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->exactly(2))
+                ->method('read')
+                ->willReturn(($this->statisticsPage)('token-1', $this->tupleKey));
+
+            $error = $this->service->getStatistics($this->store)->err();
+            $expected = ContinuationTokens::repeatedTokenException();
+
+            expect($error)->toBeInstanceOf(NetworkException::class);
+            expect($error->kind())->toBe($expected->kind());
+            expect($error->getMessage())->toBe($expected->getMessage());
+            expect($error->context())->toBe($expected->context());
+        });
+
+        it('returns the repository failure as it is', function (): void {
+            $failure = new Failure(new RuntimeException('read failed'));
+
+            $this->mockTupleRepository->method('read')->willReturn($failure);
+
+            expect($this->service->getStatistics($this->store))->toBe($failure);
+        });
+
+        it('fails when the repository returns something else', function (): void {
+            $this->mockTupleRepository->method('read')->willReturn(new Success('not a read response'));
+
+            $error = $this->service->getStatistics($this->store)->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Serialization);
+            expect($error->getMessage())->toBe(trans(Messages::RESPONSE_UNEXPECTED_TYPE));
+        });
+    });
+
     describe('writeBatch', function (): void {
         it('handles empty batch', function (): void {
             $emptyTupleKeys = new TupleKeys([]);
@@ -680,12 +875,6 @@ describe('TupleService', function (): void {
 
             $result = $this->service->listChanges($this->store);
             expect($result)->toBeInstanceOf(Success::class);
-        });
-
-        it('getStatistics fails as not implemented', function (): void {
-            $result = $this->service->getStatistics($this->store);
-            expect($result)->toBeInstanceOf(Failure::class);
-            expect($result->err()->kind())->toBe(ClientError::NotImplemented);
         });
     });
 });

@@ -7,6 +7,7 @@ namespace OpenFGA\Tests\Integration;
 use OpenFGA\{Client, Messages};
 use OpenFGA\Exceptions\{ClientError, ClientException};
 use OpenFGA\Models\Collections\TupleKeys;
+use OpenFGA\Models\TupleKeyInterface;
 use OpenFGA\Results\{Failure, Success};
 
 use function OpenFGA\tuple;
@@ -187,5 +188,38 @@ describe('TupleService methods', function (): void {
         expect($result)->toBeInstanceOf(Failure::class);
         expect($this->tuples->exists($this->storeId, 'user:anne', 'reader', 'document:budget-2024')->unwrap())
             ->toBeTrue();
+    });
+    test('getStatistics counts every tuple in the store across pages', function (): void {
+        foreach ([1, 61] as $first) {
+            $this->client->writeTuples(
+                store: $this->storeId,
+                model: $this->modelId,
+                writes: new TupleKeys(array_map(
+                    static fn (int $n): TupleKeyInterface => tuple("user:{$n}", 'reader', "document:{$n}"),
+                    range($first, $first + 59),
+                )),
+            )->rethrow();
+        }
+
+        $this->tuples->write(
+            $this->storeId,
+            'organization:acme#member',
+            'reader',
+            'document:shared',
+            model: $this->modelId,
+        )->rethrow();
+
+        expect($this->tuples->getStatistics($this->storeId)->unwrap())->toBe([
+            'total_tuples' => 121,
+            'types' => ['document' => 121],
+            'relations' => ['document#reader' => 121],
+            'users' => ['organization' => 1, 'user' => 120],
+            'complete' => true,
+        ]);
+
+        $capped = $this->tuples->getStatistics($this->store, maxItems: 10)->unwrap();
+
+        expect($capped['total_tuples'])->toBe(10);
+        expect($capped['complete'])->toBeFalse();
     });
 });

@@ -13,6 +13,7 @@ use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
 use OpenFGA\Models\Collections\{Conditions, TypeDefinitions};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, Tuples};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
+use OpenFGA\Network\ContinuationTokens;
 use OpenFGA\Repositories\TupleRepositoryInterface;
 use OpenFGA\Responses\{ReadTuplesResponseInterface, WriteTuplesResponse};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
@@ -21,7 +22,10 @@ use Override;
 use ReflectionException;
 use Throwable;
 
+use function explode;
 use function is_string;
+use function ksort;
+use function min;
 
 /**
  * Service implementation for managing OpenFGA relationship tuples.
@@ -195,16 +199,79 @@ final readonly class TupleService implements TupleServiceInterface
     /**
      * @inheritDoc
      *
-     * @deprecated 1.7.0 Never implemented; removed in 2.0.
-     *
+     * @throws ClientThrowable          If validation or serialization errors occur
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
     public function getStatistics(
         StoreInterface | string $store,
+        ?int $maxItems = null,
     ): FailureInterface | SuccessInterface {
-        return $this->notImplemented('TupleService::getStatistics');
+        try {
+            $types = [];
+            $relations = [];
+            $users = [];
+            $counted = 0;
+
+            if (null !== $maxItems && 1 > $maxItems) {
+                return new Success($this->statistics($counted, $types, $relations, $users, false));
+            }
+
+            $storeObj = $this->resolveStore($store);
+            $filter = new TupleKey(user: '', relation: '', object: '');
+            $tokens = new ContinuationTokens;
+            $continuationToken = null;
+
+            while (true) {
+                $result = $this->tupleRepository->read(
+                    store: $storeObj,
+                    filter: $filter,
+                    continuationToken: $continuationToken,
+                    pageSize: null === $maxItems ? 100 : min(100, $maxItems - $counted),
+                );
+
+                if ($result instanceof FailureInterface) {
+                    return $result;
+                }
+
+                $response = $result->val();
+
+                if (! $response instanceof ReadTuplesResponseInterface) {
+                    $message = Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language);
+
+                    throw ClientError::Serialization->exception(context: ['message' => $message]);
+                }
+
+                foreach ($response->getTuples() as $tuple) {
+                    $key = $tuple->getKey();
+                    $objectType = $this->typeOf($key->getObject());
+                    $relation = $objectType . '#' . $key->getRelation();
+                    $userType = $this->typeOf($key->getUser());
+
+                    $types[$objectType] = ($types[$objectType] ?? 0) + 1;
+                    $relations[$relation] = ($relations[$relation] ?? 0) + 1;
+                    $users[$userType] = ($users[$userType] ?? 0) + 1;
+                    ++$counted;
+                }
+
+                $continuationToken = $response->getContinuationToken();
+
+                if (null === $continuationToken || '' === $continuationToken) {
+                    return new Success($this->statistics($counted, $types, $relations, $users, true));
+                }
+
+                if (null !== $maxItems && $counted >= $maxItems) {
+                    return new Success($this->statistics($counted, $types, $relations, $users, false));
+                }
+
+                if ($tokens->repeated($continuationToken)) {
+                    return new Failure(ContinuationTokens::repeatedTokenException($this->language));
+                }
+            }
+        } catch (Throwable $throwable) {
+            return new Failure($throwable);
+        }
     }
 
     /**
@@ -404,36 +471,6 @@ final readonly class TupleService implements TupleServiceInterface
     }
 
     /**
-     * Build the failure that every method this service never implemented returns.
-     *
-     * The failure carries a ClientException of kind ClientError::NotImplemented whose message names
-     * the method and, when there is one, the method to call instead. Nothing is sent to the server.
-     *
-     * @param string      $method      The method that was called, for example 'TupleService::write'
-     * @param string|null $alternative The method to call instead, for example 'Client::writeTuples()', or null
-     *
-     * @throws InvalidArgumentException If message translation parameters are invalid
-     * @throws ReflectionException      If exception location capture fails
-     *
-     * @return Failure A Failure holding a ClientError::NotImplemented exception
-     */
-    private function notImplemented(string $method, ?string $alternative = null): Failure
-    {
-        $message = null === $alternative
-            ? Translator::trans(Messages::SERVICE_METHOD_NOT_IMPLEMENTED, ['method' => $method], $this->language)
-            : Translator::trans(
-                Messages::SERVICE_METHOD_NOT_IMPLEMENTED_USE,
-                ['method' => $method, 'alternative' => $alternative],
-                $this->language,
-            );
-
-        return new Failure(ClientError::NotImplemented->exception(context: [
-            'message' => $message,
-            'method' => $method,
-        ]));
-    }
-
-    /**
      * Turn the model a caller passed into the model object the repository expects.
      *
      * An AuthorizationModelInterface is returned as it is. A model ID becomes an AuthorizationModel
@@ -477,5 +514,50 @@ final readonly class TupleService implements TupleServiceInterface
         return is_string($store)
             ? new Store($store, $store, new DateTimeImmutable, new DateTimeImmutable)
             : $store;
+    }
+
+    /**
+     * Build the statistics result, with every map sorted by key.
+     *
+     * @param int                $total     The number of tuples counted
+     * @param array<string, int> $types     Counts by object type, for example ['document' => 3]
+     * @param array<string, int> $relations Counts by object type and relation, for example ['document#reader' => 2]
+     * @param array<string, int> $users     Counts by user type, for example ['user' => 3]
+     * @param bool               $complete  Whether the whole store was counted
+     * @return array{
+     *     total_tuples: int,
+     *     types: array<string, int>,
+     *     relations: array<string, int>,
+     *     users: array<string, int>,
+     *     complete: bool,
+     * }
+     */
+    private function statistics(int $total, array $types, array $relations, array $users, bool $complete): array
+    {
+        ksort($types);
+        ksort($relations);
+        ksort($users);
+
+        return [
+            'total_tuples' => $total,
+            'types' => $types,
+            'relations' => $relations,
+            'users' => $users,
+            'complete' => $complete,
+        ];
+    }
+
+    /**
+     * Find the type of an object or user identifier.
+     *
+     * The type is the text before the first ':', so 'organization:acme#member' is 'organization' and
+     * 'user:*' is 'user'. An identifier without a ':' is its own type.
+     *
+     * @param  string $identifier The object or user, for example 'document:budget-2024'
+     * @return string The type, for example 'document'
+     */
+    private function typeOf(string $identifier): string
+    {
+        return explode(':', $identifier, 2)[0];
     }
 }
