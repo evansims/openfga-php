@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: 'Obalanserade parenteser: %count% ostängda öppnande %parentheses%'
   invalid_computed_userset: 'Ogiltig beräknad användaruppsättning'
   invalid_computed_userset_relation: 'Beräknad användaruppsättnings relation kan inte vara tom.'
+  input_too_large: 'DSL-inmatningen är större än gränsen på %limit% byte'
+  nesting_too_deep: 'DSL-uttrycket nästlar parenteser djupare än gränsen på %limit% nivåer'
 
 assertions:
   empty_collection: 'Påståendesamling kan inte vara tom'

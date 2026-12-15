@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: "Parenthèses déséquilibrées : %count% %parentheses% ouvrantes non fermées"
   invalid_computed_userset: "Ensemble d'utilisateurs calculé invalide"
   invalid_computed_userset_relation: "La relation de l'ensemble d'utilisateurs calculé ne peut pas être vide."
+  input_too_large: "L'entrée DSL dépasse la limite de %limit% octets"
+  nesting_too_deep: "L'expression DSL imbrique des parenthèses au-delà de la limite de %limit% niveaux"
 
 assertions:
   empty_collection: "La collection d'assertions ne peut pas être vide"

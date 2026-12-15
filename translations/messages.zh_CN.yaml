@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: '括号不匹配：%count%个未关闭的%parentheses%'
   invalid_computed_userset: '无效的计算用户集'
   invalid_computed_userset_relation: '计算用户集关系不能为空。'
+  input_too_large: 'DSL输入超过了%limit%字节的限制'
+  nesting_too_deep: 'DSL表达式的括号嵌套深度超过了%limit%层的限制'
 
 assertions:
   empty_collection: '断言集合不能为空'

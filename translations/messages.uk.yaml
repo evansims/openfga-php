@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: 'Незбалансовані дужки: %count% незакритих відкриваючих %parentheses%'
   invalid_computed_userset: 'Недійсний обчислений набір користувачів'
   invalid_computed_userset_relation: 'Відношення обчисленого набору користувачів не може бути порожнім.'
+  input_too_large: 'Введення DSL перевищує обмеження в %limit% байт'
+  nesting_too_deep: 'Вираз DSL вкладає дужки глибше за обмеження в %limit% рівнів'
 
 assertions:
   empty_collection: 'Колекція тверджень не може бути порожньою'

@@ -49,7 +49,9 @@ describe('Messages', function (): void {
 
     test('Messages enum has all required DSL message cases', function (): void {
         expect(Messages::DSL_INPUT_EMPTY->value)->toBe('dsl.input_empty');
+        expect(Messages::DSL_INPUT_TOO_LARGE->value)->toBe('dsl.input_too_large');
         expect(Messages::DSL_INVALID_COMPUTED_USERSET->value)->toBe('dsl.invalid_computed_userset');
+        expect(Messages::DSL_NESTING_TOO_DEEP->value)->toBe('dsl.nesting_too_deep');
         expect(Messages::DSL_PARSE_FAILED->value)->toBe('dsl.parse_failed');
         expect(Messages::DSL_PATTERN_EMPTY->value)->toBe('dsl.pattern_empty');
         expect(Messages::DSL_UNBALANCED_PARENTHESES_CLOSING->value)->toBe('dsl.unbalanced_parentheses_closing');
@@ -172,6 +174,8 @@ describe('Messages', function (): void {
             'dsl.unbalanced_parentheses_opening',
             'dsl.invalid_computed_userset',
             'dsl.invalid_computed_userset_relation',
+            'dsl.input_too_large',
+            'dsl.nesting_too_deep',
         ]);
     });
 

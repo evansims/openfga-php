@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: '括弧の対応が取れていません: %count%個の開き%parentheses%が閉じられていません'
   invalid_computed_userset: '無効な計算済みユーザーセットです'
   invalid_computed_userset_relation: "計算済みユーザーセットの関係を空にすることはできません。"
+  input_too_large: 'DSL入力が上限の%limit%バイトを超えています'
+  nesting_too_deep: 'DSL式の括弧のネストが上限の%limit%レベルを超えています'
 
 assertions:
   empty_collection: 'アサーションコレクションを空にすることはできません'

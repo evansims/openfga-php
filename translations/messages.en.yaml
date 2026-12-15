@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: 'Unbalanced parentheses: %count% unclosed opening %parentheses%'
   invalid_computed_userset: 'Invalid computed userset'
   invalid_computed_userset_relation: "Computed userset relation cannot be empty."
+  input_too_large: 'DSL input is larger than the limit of %limit% bytes'
+  nesting_too_deep: 'DSL expression nests parentheses deeper than the limit of %limit% levels'
 
 assertions:
   empty_collection: 'Assertions collection cannot be empty'

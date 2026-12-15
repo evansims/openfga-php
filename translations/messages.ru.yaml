@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: 'Несбалансированные скобки: %count% незакрытых открывающих %parentheses%'
   invalid_computed_userset: 'Недопустимый вычисленный набор пользователей'
   invalid_computed_userset_relation: 'Отношение вычисленного набора пользователей не может быть пустым.'
+  input_too_large: 'Ввод DSL превышает ограничение в %limit% байт'
+  nesting_too_deep: 'Выражение DSL вкладывает скобки глубже ограничения в %limit% уровней'
 
 assertions:
   empty_collection: 'Коллекция утверждений не может быть пустой'

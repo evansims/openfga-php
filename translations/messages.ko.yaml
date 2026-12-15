@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: '불균형한 괄호: %count%개의 열린 %parentheses%가 닫히지 않았습니다'
   invalid_computed_userset: '잘못된 계산된 사용자 집합'
   invalid_computed_userset_relation: '계산된 사용자 집합 관계는 비어있을 수 없습니다.'
+  input_too_large: 'DSL 입력이 제한인 %limit%바이트보다 큽니다'
+  nesting_too_deep: 'DSL 표현식의 괄호 중첩이 제한인 %limit%단계보다 깊습니다'
 
 assertions:
   empty_collection: '어설션 컬렉션은 비어있을 수 없습니다'

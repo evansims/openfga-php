@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: 'Ongelijke haakjes: %count% ongesloten %parentheses%'
   invalid_computed_userset: 'Ongeldige berekende gebruikersset'
   invalid_computed_userset_relation: 'Berekende gebruikersset relatie kan niet leeg zijn.'
+  input_too_large: 'DSL-invoer is groter dan de limiet van %limit% bytes'
+  nesting_too_deep: 'DSL-expressie nest haakjes dieper dan de limiet van %limit% niveaus'
 
 assertions:
   empty_collection: 'Assertieverzameling kan niet leeg zijn'

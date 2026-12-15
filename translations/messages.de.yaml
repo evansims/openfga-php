@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: "Unausgeglichene Klammern: %count% ungeschlossene öffnende %parentheses%"
   invalid_computed_userset: "Ungültiges berechnetes Benutzerset"
   invalid_computed_userset_relation: "Berechnete Benutzerset-Relation darf nicht leer sein."
+  input_too_large: "Die DSL-Eingabe ist größer als das Limit von %limit% Bytes"
+  nesting_too_deep: "Der DSL-Ausdruck verschachtelt Klammern tiefer als das Limit von %limit% Ebenen"
 
 assertions:
   empty_collection: "Assertion-Sammlung darf nicht leer sein"

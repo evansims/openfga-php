@@ -10,6 +10,7 @@
 - A response body larger than `httpMaxResponseBytes` (a new `Client` option, 64 MiB by default) fails the call with a `NetworkException` (`NetworkError::Unexpected`) instead of being read into memory. A `Content-Length` over the limit fails the call before the body is read. The streamed list of objects is not subject to this limit when the server answers with `200`; an error response to it is.
 - A single line of a streamed list of objects longer than 1 MiB, or a client credentials token response longer than 1 MiB, fails with a `SerializationException` (`SerializationError::Response`) instead of growing without limit. Reading a long stream no longer rescans what it has already read. Server error text kept in an exception's `context()` is cut to 8 KiB.
 - The client, store and model set with `context()` are kept per Fiber, so concurrent Fibers no longer read or overwrite each other's values, and one Fiber can no longer run a helper against another Fiber's store. A Fiber started inside another Fiber's `context()` does not inherit that context: it reads the context set outside any Fiber, and when there is none the helpers throw as they do with no context.
+- DSL longer than 256 KiB, or with parentheses nested more than 100 deep, is rejected instead of exhausting the stack, and long expressions parse in linear time.
 
 ### Changed
 

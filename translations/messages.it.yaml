@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: 'Parentesi non bilanciate: %count% %parentheses% di apertura non chiuse'
   invalid_computed_userset: 'Set di utenti calcolato non valido'
   invalid_computed_userset_relation: "La relazione del set di utenti calcolato non può essere vuota."
+  input_too_large: "L'input DSL supera il limite di %limit% byte"
+  nesting_too_deep: "L'espressione DSL annida le parentesi oltre il limite di %limit% livelli"
 
 assertions:
   empty_collection: 'La collezione di asserzioni non può essere vuota'

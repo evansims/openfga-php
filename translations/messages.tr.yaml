@@ -13,6 +13,8 @@ dsl:
   unbalanced_parentheses_opening: 'Dengesiz parantezler: %count% kapatılmamış açılış %parentheses%'
   invalid_computed_userset: 'Geçersiz hesaplanmış kullanıcı kümesi'
   invalid_computed_userset_relation: 'Hesaplanmış kullanıcı kümesi ilişkisi boş olamaz.'
+  input_too_large: 'DSL girişi %limit% bayt sınırından büyük'
+  nesting_too_deep: 'DSL ifadesi parantezleri %limit% düzey sınırından daha derine iç içe yerleştiriyor'
 
 assertions:
   empty_collection: 'Onaylama koleksiyonu boş olamaz'

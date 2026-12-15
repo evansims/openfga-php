@@ -42,6 +42,21 @@ use function strlen;
 final class Transformer implements TransformerInterface
 {
     /**
+     * The largest DSL input, in bytes, that fromDsl() parses.
+     */
+    private const int MAX_DSL_BYTES = 262_144;
+
+    /**
+     * The deepest parenthesis nesting allowed on one line of DSL input.
+     */
+    private const int MAX_NESTING_DEPTH = 100;
+
+    /**
+     * The bytes PCRE treats as \s, which the operator patterns start with.
+     */
+    private const string WHITESPACE = " \t\n\v\f\r";
+
+    /**
      * @inheritDoc
      *
      * @throws InvalidArgumentException If DSL parsing fails or translation parameters are invalid
@@ -50,6 +65,8 @@ final class Transformer implements TransformerInterface
     #[Override]
     public static function fromDsl(string $dsl, SchemaValidatorInterface $validator): AuthorizationModelInterface
     {
+        self::assertWithinLimits($dsl);
+
         $lines = preg_split('/\r?\n/', $dsl);
         $schemaVersion = SchemaVersion::V1_1;
         $typeDefinitions = [];
@@ -175,6 +192,45 @@ final class Transformer implements TransformerInterface
     }
 
     /**
+     * Reject DSL input that is too large or nests parentheses too deeply, before any parsing.
+     *
+     * Both limits keep a hostile or broken model from exhausting memory or the stack: the input
+     * may be at most 262,144 bytes, and no line may nest parentheses more than 100 levels deep.
+     *
+     * @param string $dsl The DSL input to check
+     *
+     * @throws ClientThrowable          If the input is too large or nests parentheses too deeply
+     * @throws InvalidArgumentException If translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     */
+    private static function assertWithinLimits(string $dsl): void
+    {
+        $length = strlen($dsl);
+
+        if (self::MAX_DSL_BYTES < $length) {
+            $message = Translator::trans(Messages::DSL_INPUT_TOO_LARGE, ['limit' => self::MAX_DSL_BYTES]);
+
+            throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
+        }
+
+        $depth = 0;
+
+        for ($i = 0; $i < $length; ++$i) {
+            $char = $dsl[$i];
+
+            if ("\n" === $char) {
+                $depth = 0;
+            } elseif (')' === $char) {
+                $depth = max(0, $depth - 1);
+            } elseif ('(' === $char && self::MAX_NESTING_DEPTH < ++$depth) {
+                $message = Translator::trans(Messages::DSL_NESTING_TOO_DEEP, ['limit' => self::MAX_NESTING_DEPTH]);
+
+                throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
+            }
+        }
+    }
+
+    /**
      * @param  string                                          $type
      * @param  array<string, array<string, mixed>>             $relations
      * @param  array<string, array<string, mixed>>             $relationMetadata
@@ -239,7 +295,7 @@ final class Transformer implements TransformerInterface
     private static function parseExclusionExpression(string $expr): array
     {
         // Check for "but not" pattern using regular expression for flexible spacing and case-insensitive matching
-        $butNotParts = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, '/\s+but\s+not\s+/i'));
+        $butNotParts = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, '/\s+but\s+not\s+/iA'));
 
         if (1 < count($butNotParts)) {
             // Process multiple "but not" operations from left to right
@@ -317,7 +373,7 @@ final class Transformer implements TransformerInterface
      */
     private static function parseIntersectionExpression(string $expr): array
     {
-        $andTerms = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, '/\s+and\s+/i'));
+        $andTerms = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, '/\s+and\s+/iA'));
 
         if (1 === count($andTerms)) {
             return self::parseExclusionExpression($andTerms[0]);
@@ -446,7 +502,7 @@ final class Transformer implements TransformerInterface
      */
     private static function parseUnionExpression(string $expr): array
     {
-        $orTerms = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, '/\s+or\s+/i'));
+        $orTerms = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, '/\s+or\s+/iA'));
 
         if (1 === count($orTerms)) {
             return self::parseIntersectionExpression($orTerms[0]);
@@ -613,8 +669,11 @@ final class Transformer implements TransformerInterface
     /**
      * Split a string by a regular expression pattern, but respect parentheses.
      *
-     * @param string $str
-     * @param string $pattern
+     * The string is read once. Outside parentheses, the anchored pattern is tried only at the first byte
+     * of each whitespace run: an operator that does not match there cannot match later in the same run.
+     *
+     * @param string $str     The expression to split (for example 'viewer or editor')
+     * @param string $pattern An anchored operator pattern that starts with \s+ (for example '/\s+or\s+/iA')
      *
      * @throws ClientThrowable          If parsing fails
      * @throws InvalidArgumentException If input is invalid or parentheses are unbalanced or translation parameters are invalid
@@ -626,7 +685,6 @@ final class Transformer implements TransformerInterface
      */
     private static function splitRespectingParenthesesWithRegex(string $str, string $pattern): array
     {
-        // Validate inputs
         if ('' === $str) {
             throw SerializationError::InvalidItemType->exception(context: ['message' => Translator::trans(Messages::DSL_INPUT_EMPTY)]);
         }
@@ -636,54 +694,64 @@ final class Transformer implements TransformerInterface
         }
 
         $parts = [];
-        $current = '';
         $depth = 0;
+        $start = 0;
         $len = strlen($str);
 
         for ($i = 0; $i < $len; ++$i) {
             if ('(' === $str[$i]) {
                 ++$depth;
-            } elseif (')' === $str[$i]) {
+
+                continue;
+            }
+
+            if (')' === $str[$i]) {
                 --$depth;
 
-                // Check for too many closing parentheses
                 if (0 > $depth) {
                     throw SerializationError::InvalidItemType->exception(context: ['message' => Translator::trans(Messages::DSL_UNBALANCED_PARENTHESES_CLOSING, ['position' => $i])]);
                 }
+
+                continue;
             }
 
-            // If we're not inside parentheses, check for regular expression match
-            if (0 === $depth) {
-                // Look ahead to see if we have a match starting at current position
-                $remaining = substr($str, $i);
-
-                if (1 === preg_match($pattern, $remaining, $matches, PREG_OFFSET_CAPTURE) && isset($matches[0][0], $matches[0][1])) {
-                    $matchStart = $matches[0][1];
-                    $matchLength = strlen($matches[0][0]);
-
-                    // If match starts at the beginning of remaining string
-                    if (0 === $matchStart) {
-                        $parts[] = $current;
-                        $current = '';
-                        $i += max(0, $matchLength - 1); // Advance by matchLength - 1 since for loop will increment
-
-                        continue;
-                    }
-                }
+            if (0 !== $depth || ! self::startsWhitespaceRun($str, $i)) {
+                continue;
             }
 
-            $current .= $str[$i];
+            if (1 === preg_match($pattern, $str, $matches, 0, $i) && isset($matches[0])) {
+                $parts[] = substr($str, $start, $i - $start);
+                $start = $i + max(1, strlen($matches[0]));
+                $i = $start - 1;
+            }
         }
 
-        // Check for unbalanced parentheses after processing
         if (0 !== $depth) {
             throw SerializationError::InvalidItemType->exception(context: ['message' => Translator::trans(Messages::DSL_UNBALANCED_PARENTHESES_OPENING, ['count' => $depth, 'parentheses' => 1 === $depth ? 'parenthesis' : 'parentheses'])]);
         }
 
-        if ('' !== $current) {
-            $parts[] = $current;
+        $rest = substr($str, $start);
+
+        if ('' !== $rest) {
+            $parts[] = $rest;
         }
 
         return $parts;
+    }
+
+    /**
+     * Check whether the byte at an offset is whitespace that does not follow other whitespace.
+     *
+     * @param  string $str    The expression being split
+     * @param  int    $offset The byte offset to check, within the expression
+     * @return bool   True if the byte starts a run of whitespace
+     */
+    private static function startsWhitespaceRun(string $str, int $offset): bool
+    {
+        if (! str_contains(self::WHITESPACE, $str[$offset])) {
+            return false;
+        }
+
+        return 0 === $offset || ! str_contains(self::WHITESPACE, $str[$offset - 1]);
     }
 }

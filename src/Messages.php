@@ -103,9 +103,13 @@ enum Messages: string
 
     case DSL_INPUT_EMPTY = 'dsl.input_empty';
 
+    case DSL_INPUT_TOO_LARGE = 'dsl.input_too_large';
+
     case DSL_INVALID_COMPUTED_USERSET = 'dsl.invalid_computed_userset';
 
     case DSL_INVALID_COMPUTED_USERSET_RELATION = 'dsl.invalid_computed_userset_relation';
+
+    case DSL_NESTING_TOO_DEEP = 'dsl.nesting_too_deep';
 
     // DSL Transformer messages
     case DSL_PARSE_FAILED = 'dsl.parse_failed';
@@ -296,7 +300,9 @@ enum Messages: string
      *         'dsl.unbalanced_parentheses_closing',
      *         'dsl.unbalanced_parentheses_opening',
      *         'dsl.invalid_computed_userset',
-     *         'dsl.invalid_computed_userset_relation'
+     *         'dsl.invalid_computed_userset_relation',
+     *         'dsl.input_too_large',
+     *         'dsl.nesting_too_deep'
      *     },
      *     auth: list{
      *         'auth.invalid_response_format',
@@ -386,6 +392,8 @@ enum Messages: string
                 self::DSL_UNBALANCED_PARENTHESES_OPENING->value,
                 self::DSL_INVALID_COMPUTED_USERSET->value,
                 self::DSL_INVALID_COMPUTED_USERSET_RELATION->value,
+                self::DSL_INPUT_TOO_LARGE->value,
+                self::DSL_NESTING_TOO_DEEP->value,
             ],
             'auth' => [
                 self::AUTH_INVALID_RESPONSE_FORMAT->value,
