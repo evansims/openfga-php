@@ -6,7 +6,7 @@ namespace OpenFGA\Tests\Unit;
 
 use DateTimeImmutable;
 use OpenFGA\{Client, ClientInterface, Messages};
-use OpenFGA\Exceptions\ClientError;
+use OpenFGA\Exceptions\{ClientError, NetworkError, NetworkException};
 use OpenFGA\Models\{Assertion, AssertionTupleKey, AuthorizationModel, Condition, Store};
 use OpenFGA\Models\Collections\{Assertions, TypeDefinitions};
 use OpenFGA\Models\Enums\SchemaVersion;
@@ -152,24 +152,27 @@ describe('Client service methods', function (): void {
         expect(clientServiceMethodsBody($http->requests[0])['tuple_key'])->not->toHaveKey('condition');
     });
 
-    test('tupleExists returns a Failure and sends nothing for a blank user, relation or object', function (
+    test('tupleExists returns a validation Failure and sends nothing for a blank user, relation or object', function (
         string $user,
         string $relation,
         string $object,
+        Messages $message,
     ): void {
         $http = new RecordingHttpClient(static fn (): ResponseInterface => clientServiceMethodsReadAnswer([]));
 
         $result = $http->client()->tupleExists(store: 'store-1', tuple: tuple($user, $relation, $object));
 
         expect($result)->toBeInstanceOf(FailureInterface::class);
+        expect($result->err()->kind())->toBe(ClientError::Validation);
+        expect($result->err()->getMessage())->toBe(trans($message));
         expect($http->requests)->toBe([]);
     })->with([
-        'blank user' => ['', 'reader', 'document:roadmap'],
-        'blank relation' => ['user:anne', '', 'document:roadmap'],
-        'blank object' => ['user:anne', 'reader', ''],
+        'blank user' => ['', 'reader', 'document:roadmap', Messages::REQUEST_USER_EMPTY],
+        'blank relation' => ['user:anne', '', 'document:roadmap', Messages::REQUEST_RELATION_EMPTY],
+        'blank object' => ['user:anne', 'reader', '', Messages::REQUEST_OBJECT_EMPTY],
     ]);
 
-    test('tupleExists returns a Failure and sends nothing for an empty store ID', function (): void {
+    test('tupleExists returns a validation Failure and sends nothing for an empty store ID', function (): void {
         $http = new RecordingHttpClient(static fn (): ResponseInterface => clientServiceMethodsReadAnswer([]));
 
         $result = $http->client()->tupleExists(
@@ -178,6 +181,8 @@ describe('Client service methods', function (): void {
         );
 
         expect($result)->toBeInstanceOf(FailureInterface::class);
+        expect($result->err()->kind())->toBe(ClientError::Validation);
+        expect($result->err()->getMessage())->toBe(trans(Messages::REQUEST_STORE_ID_EMPTY));
         expect($http->requests)->toBe([]);
     });
 
@@ -195,6 +200,9 @@ describe('Client service methods', function (): void {
         );
 
         expect($result)->toBeInstanceOf(FailureInterface::class);
+        expect($result->err())->toBeInstanceOf(NetworkException::class);
+        expect($result->err()->kind())->toBe(NetworkError::Server);
+        expect($result->err()->response()?->getStatusCode())->toBe(500);
         expect($http->requests)->toHaveCount(1);
     });
 
@@ -383,6 +391,9 @@ describe('Client service methods', function (): void {
         $result = $http->client()->executeAssertions(store: 'store-1', model: 'model-1');
 
         expect($result)->toBeInstanceOf(FailureInterface::class);
+        expect($result->err())->toBeInstanceOf(NetworkException::class);
+        expect($result->err()->kind())->toBe(NetworkError::Server);
+        expect($result->err()->response()?->getStatusCode())->toBe(500);
         expect($http->requests)->toHaveCount(1);
         expect($http->requests[0]->getUri()->getPath())->toBe('/stores/store-1/assertions/model-1');
     });
@@ -472,6 +483,24 @@ describe('Client service methods', function (): void {
         expect($http->requests[1]->getUri()->getPath())->toBe('/stores/store-1/authorization-models/model-1');
     });
 
+    test('getAssertionStatistics accepts a Store and an AuthorizationModel', function (): void {
+        $http = new RecordingHttpClient(
+            static fn (RequestInterface $request, int $number): ResponseInterface => 1 === $number
+                ? clientServiceMethodsAssertionsAnswer([['user:anne', 'viewer', 'document:roadmap', true]])
+                : clientServiceMethodsModelAnswer(),
+        );
+        $store = new Store('store-2', 'Roadmaps', new DateTimeImmutable, new DateTimeImmutable);
+        $model = new AuthorizationModel('model-2', SchemaVersion::V1_1, new TypeDefinitions([]));
+
+        $result = $http->client()->getAssertionStatistics(store: $store, model: $model);
+
+        expect($result->unwrap()['store_id'])->toBe('store-2');
+        expect($result->unwrap()['model_id'])->toBe('model-2');
+        expect($http->requests)->toHaveCount(2);
+        expect($http->requests[0]->getUri()->getPath())->toBe('/stores/store-2/assertions/model-2');
+        expect($http->requests[1]->getUri()->getPath())->toBe('/stores/store-2/authorization-models/model-2');
+    });
+
     test('getAssertionStatistics returns a Failure and sends nothing for an empty store ID', function (): void {
         $http = new RecordingHttpClient(static fn (): ResponseInterface => clientServiceMethodsAssertionsAnswer([]));
 
@@ -482,7 +511,7 @@ describe('Client service methods', function (): void {
         expect($http->requests)->toBe([]);
     });
 
-    test('the client declares both methods on its interface', function (string $method): void {
+    test('the client declares each new method on its interface', function (string $method): void {
         expect(method_exists(ClientInterface::class, $method))->toBeTrue();
         expect(new Client(url: 'https://fga.example.test'))->toBeInstanceOf(ClientInterface::class);
     })->with(['tupleExists', 'getTupleStatistics', 'executeAssertions', 'getAssertionStatistics']);

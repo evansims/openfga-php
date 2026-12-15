@@ -58,6 +58,22 @@ describe('CheckError Model', function (): void {
         'message as an object' => ['message', new stdClass],
     ]);
 
+    test('reads a code that comes without a message', function (): void {
+        $error = CheckError::fromArray(['input_error' => 'validation_error']);
+
+        expect($error->getInputError())->toBe('validation_error');
+        expect($error->getMessage())->toBeNull();
+        expect($error->getInternalError())->toBeNull();
+    });
+
+    test('ignores a field the API does not define without an error', function (): void {
+        $error = CheckError::fromArray(['input_error' => 'validation_error', 'details' => ['line' => 3]]);
+
+        expect($error->getInputError())->toBe('validation_error');
+        expect($error->getMessage())->toBeNull();
+        expect($error->jsonSerialize())->toBe(['input_error' => 'validation_error']);
+    });
+
     test('ignores a field the API does not define', function (): void {
         $error = CheckError::fromArray(['code' => 2000, 'message' => 'x']);
 

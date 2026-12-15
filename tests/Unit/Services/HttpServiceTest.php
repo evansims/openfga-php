@@ -287,7 +287,10 @@ describe('HttpService', function (): void {
 
         test('both getters describe the next call that sends a request', function (): void {
             $http = new RecordingHttpClient(
-                static fn (): ResponseInterface => RecordingHttpClient::json(200, '{"stores":[]}'),
+                static fn (HttpRequestInterface $request, int $n): ResponseInterface => RecordingHttpClient::json(
+                    200,
+                    '{"stores":[]}',
+                )->withHeader('X-Call', (string) $n),
             );
             $client = $http->client();
 
@@ -295,11 +298,13 @@ describe('HttpService', function (): void {
 
             $firstRequest = $client->getLastRequest();
 
+            expect($client->getLastResponse()?->getHeaderLine('X-Call'))->toBe('1');
             expect($client->getStore('')->failed())->toBeTrue();
             expect($client->listStores()->succeeded())->toBeTrue();
             expect($http->requests)->toHaveCount(2);
             expect($client->getLastRequest())->not->toBeNull()->not->toBe($firstRequest);
             expect($client->getLastResponse()?->getStatusCode())->toBe(200);
+            expect($client->getLastResponse()?->getHeaderLine('X-Call'))->toBe('2');
         });
 
         test('a call that sends several requests leaves the last of them', function (): void {
