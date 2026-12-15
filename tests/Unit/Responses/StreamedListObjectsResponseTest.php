@@ -13,6 +13,14 @@ use Psr\Http\Message\{RequestInterface, ResponseInterface};
 
 use function strlen;
 
+function streamedResultLine(int $bytes): string
+{
+    $prefix = '{"result":{"object":"document:';
+    $suffix = '"}}';
+
+    return $prefix . str_repeat('a', $bytes - strlen($prefix) - strlen($suffix)) . $suffix;
+}
+
 describe('StreamedListObjectsResponse', function (): void {
     test('creates response with object identifier', function (): void {
         $response = new StreamedListObjectsResponse('document:budget-2024');
@@ -324,5 +332,69 @@ describe('StreamedListObjectsResponse', function (): void {
 
         expect(strlen($line))->toBe(1_048_576);
         expect($results)->toBe([$object]);
+    });
+
+    test('rejects a line longer than 1 MiB that is followed by a newline', function (string $before, int $yielded): void {
+        $request = test()->createMock(RequestInterface::class);
+        $validator = new SchemaValidator;
+
+        $response = test()->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn(new SimpleStream($before . streamedResultLine(1_048_577) . "\n"));
+
+        $seen = [];
+
+        expect(function () use ($response, $request, $validator, &$seen): void {
+            foreach (StreamedListObjectsResponse::fromResponse($response, $request, $validator) as $item) {
+                $seen[] = $item->getObject();
+            }
+        })->toThrow(function (SerializationException $exception): void {
+            expect($exception->kind())->toBe(SerializationError::Response);
+            expect($exception->context()['message'])->toContain('1048576');
+        });
+
+        expect($seen)->toHaveCount($yielded);
+    })->with([
+        'as the first line' => ['', 0],
+        'after a 1,023-byte line' => [streamedResultLine(1_023) . "\n", 1],
+    ]);
+
+    test('cuts the message of an error frame to 8 KiB', function (): void {
+        $request = test()->createMock(RequestInterface::class);
+        $validator = new SchemaValidator;
+
+        $frame = '{"error":{"code":"internal_error","message":"' . str_repeat('é', 9_000) . '"}}' . "\n";
+
+        $response = test()->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn(new SimpleStream($frame));
+
+        expect(function () use ($response, $request, $validator): void {
+            foreach (StreamedListObjectsResponse::fromResponse($response, $request, $validator) as $item) {
+                $item->getObject();
+            }
+        })->toThrow(function (NetworkException $exception): void {
+            $message = $exception->context()['message'];
+
+            expect(strlen($message))->toBeLessThanOrEqual(8_192);
+            expect(mb_check_encoding($message, 'UTF-8'))->toBeTrue();
+        });
+    });
+
+    test('cuts an undecodable line to 8 KiB in the exception context', function (): void {
+        $request = test()->createMock(RequestInterface::class);
+        $validator = new SchemaValidator;
+
+        $response = test()->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn(new SimpleStream(str_repeat('x', 20_000) . "\n"));
+
+        expect(function () use ($response, $request, $validator): void {
+            foreach (StreamedListObjectsResponse::fromResponse($response, $request, $validator) as $item) {
+                $item->getObject();
+            }
+        })->toThrow(function (SerializationException $exception): void {
+            expect(strlen($exception->context()['line']))->toBeLessThanOrEqual(8_192);
+        });
     });
 });

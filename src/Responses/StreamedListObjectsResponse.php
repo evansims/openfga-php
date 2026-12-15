@@ -11,7 +11,7 @@ use InvalidArgumentException;
 use JsonException;
 use OpenFGA\Exceptions\{ClientThrowable, NetworkError, NetworkException, SerializationError, SerializationException};
 use OpenFGA\Messages;
-use OpenFGA\Network\RequestManager;
+use OpenFGA\Network\{ErrorText, RequestManager};
 use OpenFGA\Schemas\SchemaValidatorInterface;
 use OpenFGA\Translation\Translator;
 use Override;
@@ -87,6 +87,10 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
             $buffer .= $body->read(1024);
 
             while (false !== ($pos = strpos($buffer, "\n", $searched))) {
+                if (self::MAX_LINE_BYTES < $pos) {
+                    throw self::lineTooLong($request, $response);
+                }
+
                 $item = self::decodeLine(substr($buffer, 0, $pos), $request, $response);
                 $buffer = substr($buffer, $pos + 1);
                 $searched = 0;
@@ -125,7 +129,8 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
      * The server sends one JSON document per line: a result carrying an object
      * identifier, or an error frame when it stops part-way through the stream.
      * An error frame becomes an exception so a failed stream is never mistaken
-     * for the end of the results.
+     * for the end of the results. The frame's message, or the line itself when it
+     * is not JSON, is cut to 8 KiB before it goes into the exception's context.
      *
      * @param string                $line     The raw line from the stream, with or without surrounding whitespace
      * @param HttpRequestInterface  $request  The request that produced the stream, attached to any exception
@@ -149,7 +154,14 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
         try {
             $data = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $jsonException) {
-            throw SerializationError::Response->exception(request: $request, response: $response, context: ['line' => $line, 'error' => $jsonException->getMessage(), ], prev: $jsonException, );
+            $failure = SerializationError::Response->exception(
+                request: $request,
+                response: $response,
+                context: ['line' => ErrorText::cut($line), 'error' => $jsonException->getMessage()],
+                prev: $jsonException,
+            );
+
+            throw $failure;
         }
 
         if (! is_array($data)) {
@@ -162,7 +174,7 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
             $code = null;
 
             if (isset($error['message']) && is_string($error['message'])) {
-                $message = $error['message'];
+                $message = ErrorText::cut($error['message']);
             }
 
             if (isset($error['code']) && (is_string($error['code']) || is_int($error['code']))) {
