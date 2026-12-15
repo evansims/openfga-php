@@ -84,6 +84,7 @@ final readonly class BatchCheckRequest implements BatchCheckRequestInterface
             method: RequestMethod::POST,
             url: '/stores/' . PathSegment::encode($this->store) . '/batch-check',
             body: $stream,
+            resendable: true,
         );
     }
 }

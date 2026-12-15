@@ -92,6 +92,7 @@ final readonly class WriteAssertionsRequest implements WriteAssertionsRequestInt
             method: RequestMethod::PUT,
             url: '/stores/' . PathSegment::encode($this->store) . '/assertions/' . PathSegment::encode($this->model),
             body: $stream,
+            resendable: true,
         );
     }
 

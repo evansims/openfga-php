@@ -108,6 +108,7 @@ final readonly class ExpandRequest implements ExpandRequestInterface
             method: RequestMethod::POST,
             url: '/stores/' . PathSegment::encode($this->store) . '/expand',
             body: $stream,
+            resendable: true,
         );
     }
 

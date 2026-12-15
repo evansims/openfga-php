@@ -25,6 +25,7 @@ use ReflectionException;
 use SensitiveParameter;
 use SensitiveParameterValue;
 use Throwable;
+use WeakMap;
 
 use function count;
 use function is_string;
@@ -60,6 +61,13 @@ final class RequestManager implements RequestManagerInterface
      * Concurrent executor for parallel task execution.
      */
     private readonly ConcurrentExecutorInterface $concurrentExecutor;
+
+    /**
+     * The PSR-7 requests built by request() that may be sent again after a transport error.
+     *
+     * @var WeakMap<RequestInterface, true>
+     */
+    private readonly WeakMap $resendable;
 
     /**
      * Retry strategy for handling failures.
@@ -112,6 +120,7 @@ final class RequestManager implements RequestManagerInterface
         }
         $this->retryStrategy = $retryStrategy ?? new ExponentialBackoffRetryStrategy($this->maxRetries);
         $this->concurrentExecutor = $concurrentExecutor ?? new FiberConcurrentExecutor;
+        $this->resendable = new WeakMap;
     }
 
     /**
@@ -301,14 +310,14 @@ final class RequestManager implements RequestManagerInterface
     #[Override]
     public function request(ClientRequestInterface $request): RequestInterface
     {
-        $request = $request->getRequest($this->getHttpStreamFactory());
+        $context = $request->getRequest($this->getHttpStreamFactory());
 
-        $method = $request->getMethod();
-        $uri = $request->getUrl();
-        $headers = $request->getHeaders();
-        $body = $request->getBody();
+        $method = $context->getMethod();
+        $uri = $context->getUrl();
+        $headers = $context->getHeaders();
+        $body = $context->getBody();
 
-        if ($request->useApiUrl()) {
+        if ($context->useApiUrl()) {
             $uri = $this->url . '/' . trim($uri, '/');
         }
 
@@ -331,20 +340,24 @@ final class RequestManager implements RequestManagerInterface
             $headers['Authorization'] = $this->authorizationHeader;
         }
 
-        $request = $this->getHttpRequestFactory()->createRequest(
+        $built = $this->getHttpRequestFactory()->createRequest(
             method: $method->value,
             uri: $uri,
         );
 
         foreach ($headers as $name => $value) {
-            $request = $request->withHeader($name, $value);
+            $built = $built->withHeader($name, $value);
         }
 
         if ($body instanceof StreamInterface) {
-            return $request->withBody($body);
+            $built = $built->withBody($body);
         }
 
-        return $request;
+        if ($context->isResendable()) {
+            $this->resendable[$built] = true;
+        }
+
+        return $built;
     }
 
     /**
@@ -357,7 +370,11 @@ final class RequestManager implements RequestManagerInterface
     #[Override]
     public function send(#[SensitiveParameter] RequestInterface $request): ResponseInterface
     {
-        return $this->sendPrepared(RequestRedactor::request($request), new SensitiveParameterValue($request));
+        return $this->sendPrepared(
+            RequestRedactor::request($request),
+            new SensitiveParameterValue($request),
+            isset($this->resendable[$request]),
+        );
     }
 
     /**
@@ -474,15 +491,18 @@ final class RequestManager implements RequestManagerInterface
      * Execute a single HTTP request with retry logic.
      *
      * Handles the execution of a single HTTP request, applying retry logic
-     * based on the configured maxRetries setting. This method provides a
+     * based on the configured maxRetries setting. A request that is not
+     * resendable is attempted once and never reaches the retry strategy,
+     * because the server may already have applied it. This method provides a
      * unified execution path for both single and concurrent requests. A
      * NetworkException, including one a retry strategy throws, is rethrown as it
      * is; anything else the retry strategy or telemetry throws becomes a Request
      * failure that names its class and cut message but does not chain it.
      *
-     * @param RequestInterface        $safe The request with its credentials redacted, given to telemetry,
-     *                                      the retry strategy and exceptions
-     * @param SensitiveParameterValue $real The request as it is sent on the wire
+     * @param RequestInterface        $safe       The request with its credentials redacted, given to telemetry,
+     *                                            the retry strategy and exceptions
+     * @param SensitiveParameterValue $real       The request as it is sent on the wire
+     * @param bool                    $resendable Whether the retry strategy may send the request again
      *
      * @throws ClientThrowable
      * @throws InvalidArgumentException
@@ -491,10 +511,13 @@ final class RequestManager implements RequestManagerInterface
      *
      * @return ResponseInterface The HTTP response
      */
-    private function executeSingleRequest(RequestInterface $safe, SensitiveParameterValue $real): ResponseInterface
-    {
+    private function executeSingleRequest(
+        RequestInterface $safe,
+        SensitiveParameterValue $real,
+        bool $resendable,
+    ): ResponseInterface {
         try {
-            if (0 === $this->maxRetries) {
+            if (0 === $this->maxRetries || ! $resendable) {
                 return $this->executeRequest($safe, $real);
             }
 
@@ -575,11 +598,11 @@ final class RequestManager implements RequestManagerInterface
      * Send a token request built by an authentication strategy.
      *
      * The request is built from the context exactly as given (method, URL, headers
-     * and body) and sent through the HTTP client with the usual retry policy. It
-     * bypasses HttpService, so it never reaches the request events or
-     * getLastRequest(), and it never carries the Authorization header. The retry
-     * strategy, telemetry and any exception receive a copy without its body, which
-     * holds the client secret.
+     * and body) and sent through the HTTP client, with the usual retry policy when
+     * the context says it may be resent. It bypasses HttpService, so it never
+     * reaches the request events or getLastRequest(), and it never carries the
+     * Authorization header. The retry strategy, telemetry and any exception
+     * receive a copy without its body, which holds the client secret.
      *
      * @param RequestContext $context The token request built by the authentication strategy
      *
@@ -610,6 +633,7 @@ final class RequestManager implements RequestManagerInterface
         return $this->sendPrepared(
             RequestRedactor::withoutBody($request, $this->getHttpStreamFactory()),
             new SensitiveParameterValue($request),
+            $context->isResendable(),
         );
     }
 
@@ -621,8 +645,9 @@ final class RequestManager implements RequestManagerInterface
      * wrapped in a SensitiveParameterValue, which is unwrapped solely for the
      * PSR-18 client.
      *
-     * @param RequestInterface        $safe The request with its credentials redacted
-     * @param SensitiveParameterValue $real The request as it is sent on the wire
+     * @param RequestInterface        $safe       The request with its credentials redacted
+     * @param SensitiveParameterValue $real       The request as it is sent on the wire
+     * @param bool                    $resendable Whether the retry strategy may send the request again
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
@@ -630,11 +655,14 @@ final class RequestManager implements RequestManagerInterface
      *
      * @return ResponseInterface The HTTP response
      */
-    private function sendPrepared(RequestInterface $safe, SensitiveParameterValue $real): ResponseInterface
-    {
-        $task = function () use ($safe, $real): FailureInterface | SuccessInterface {
+    private function sendPrepared(
+        RequestInterface $safe,
+        SensitiveParameterValue $real,
+        bool $resendable,
+    ): ResponseInterface {
+        $task = function () use ($safe, $real, $resendable): FailureInterface | SuccessInterface {
             try {
-                $response = $this->executeSingleRequest($safe, $real);
+                $response = $this->executeSingleRequest($safe, $real, $resendable);
 
                 return new Success($response);
             } catch (Throwable $throwable) {

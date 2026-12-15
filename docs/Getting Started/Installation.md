@@ -75,6 +75,16 @@ $httpClient = new GuzzleHttp\Client(['connect_timeout' => 5, 'timeout' => 30]);
 $client = new OpenFGA\Client(url: $_ENV['FGA_API_URL'], httpClient: $httpClient, httpMaxResponseBytes: 4_194_304);
 ```
 
+### Retries
+
+A dropped connection shouldn't fail a permission check, so the SDK sends a request again when the PSR-18 client reports a transport failure, up to `httpMaxRetries` times (3 by default). That covers requests that are safe to repeat: checks, listings, reads, store lookups and deletes, and assertions.
+
+`createStore()`, `createAuthorizationModel()`, and `writeTuples()` are never resent. When their answer is lost, the server may already have applied the first attempt, and a second one could create a duplicate store or model. They make one attempt and return the transport error, so you can check what was applied before you try again. A custom `retryStrategy` is not consulted for them either.
+
+```php
+$client = new OpenFGA\Client(url: $_ENV['FGA_API_URL'], httpMaxRetries: 5);
+```
+
 ## Common Installation Issues
 
 ### Missing PSR Implementation

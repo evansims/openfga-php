@@ -12,6 +12,7 @@
 - The client, store, and model set with `context()` are kept per Fiber, so concurrent Fibers no longer read or overwrite each other's values, and one Fiber can no longer run a helper against another Fiber's store. A Fiber started inside another Fiber's `context()` does not inherit that context: it reads the context set outside any Fiber, and when there is none the helpers throw as they do with no context.
 - DSL longer than 256 KiB, or with parentheses nested more than 100 deep, is rejected with a `SerializationException` instead of exhausting memory, and long expressions parse in linear time.
 - The SDK no longer reads the `OPENFGA_TEST_HTTP_*` constants. A constant with one of those names, defined anywhere in the process, could replace the HTTP client and the PSR-17 factories of every `Client` built without them.
+- A request that creates something is no longer sent again after a transport error. `createStore()`, `createAuthorizationModel()`, and `writeTuples()` make one attempt and report the error, because the server may already have applied the first one; before, a lost answer could create a second store or model. `httpMaxRetries` and a custom `retryStrategy` now apply only to requests that are safe to repeat.
 
 ### Changed
 
@@ -20,6 +21,7 @@
 - A response body that throws while it is being read fails the call with a `NetworkException` (`NetworkError::Request`) that carries the response, with the class name and message of what the body threw in `context()`, under `exception` and `message`. 1.6.1 reported a `SerializationException` for it, or a `NetworkException` for an error status. The streamed list of objects answered with `200` is read as you iterate it, and what its body throws there still reaches you unchanged.
 - `new Client()` throws `ConfigurationException` (`ConfigurationError::InvalidUrl`) for a URL that is not `http` or `https`, has no host, or carries user info, a query, a fragment, whitespace, or a control character. A trailing newline read from an environment variable is rejected too. Plain `http://` is still accepted. The message says which URLs are accepted and shows the URL up to its first `?` or `#`, with whitespace and control characters percent-encoded and any user info as `[redacted]`. When an `@` follows the first `?` or `#`, it shows only the scheme and `[redacted]`.
 - `Client` no longer keeps a service object for every store ID it has seen, so a long-running process that touches many stores does not grow.
+- A PSR-7 request passed straight to `RequestManager::send()` is sent once. `RequestContext` takes a `resendable` argument (default `false`) for request classes of your own.
 
 ## [1.6.1] - 2026-12-14
 

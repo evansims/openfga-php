@@ -127,6 +127,7 @@ final readonly class CheckRequest implements CheckRequestInterface
             method: RequestMethod::POST,
             url: '/stores/' . PathSegment::encode($this->store) . '/check',
             body: $stream,
+            resendable: true,
         );
     }
 

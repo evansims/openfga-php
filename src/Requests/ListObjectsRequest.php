@@ -151,6 +151,7 @@ final readonly class ListObjectsRequest implements ListObjectsRequestInterface
             method: RequestMethod::POST,
             url: '/stores/' . PathSegment::encode($this->store) . '/list-objects',
             body: $stream,
+            resendable: true,
         );
     }
 

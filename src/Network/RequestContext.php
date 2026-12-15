@@ -32,11 +32,19 @@ final readonly class RequestContext implements RequestContextInterface
      * encapsulates the request method, target URL, optional body content,
      * custom headers, and routing configuration.
      *
-     * @param RequestMethod         $method    The HTTP method for this request (GET, POST, PUT, DELETE)
-     * @param string                $url       The target URL path for the API operation, typically relative to the base API URL
-     * @param StreamInterface|null  $body      Optional request body stream containing JSON data for POST/PUT operations
-     * @param array<string, string> $headers   Custom HTTP headers to include with the request, merged with default headers
-     * @param bool                  $useApiUrl Whether to prepend the base API URL to the request URL (true for most operations)
+     * @param RequestMethod         $method     The HTTP method for this request (GET, POST, PUT, DELETE)
+     * @param string                $url        The target URL path for the API operation, typically relative to the
+     *                                          base API URL
+     * @param StreamInterface|null  $body       Optional request body stream containing JSON data for POST/PUT
+     *                                          operations
+     * @param array<string, string> $headers    Custom HTTP headers to include with the request, merged with default
+     *                                          headers
+     * @param bool                  $useApiUrl  Whether to prepend the base API URL to the request URL (true for most
+     *                                          operations)
+     * @param bool                  $resendable Whether the request may be sent again after a transport error, because
+     *                                          repeating it has no further effect (true for a check, a read, or an
+     *                                          assertion write that replaces; false for anything that creates
+     *                                          something or writes tuples)
      */
     public function __construct(
         private RequestMethod $method,
@@ -44,6 +52,7 @@ final readonly class RequestContext implements RequestContextInterface
         private ?StreamInterface $body = null,
         private array $headers = [],
         private bool $useApiUrl = true,
+        private bool $resendable = false,
     ) {
     }
 
@@ -81,6 +90,20 @@ final readonly class RequestContext implements RequestContextInterface
     public function getUrl(): string
     {
         return $this->url;
+    }
+
+    /**
+     * Tell whether the request may be sent again after a transport error.
+     *
+     * A request that is safe to repeat, such as a check or a listing, may be handed
+     * to the retry strategy. Anything else is sent once, because the server may have
+     * applied the first attempt even though its answer never arrived.
+     *
+     * @return bool True when the retry strategy may send the request again, false when it is sent once
+     */
+    public function isResendable(): bool
+    {
+        return $this->resendable;
     }
 
     /**

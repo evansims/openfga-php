@@ -82,6 +82,7 @@ final readonly class ListAuthorizationModelsRequest implements ListAuthorization
         return new RequestContext(
             method: RequestMethod::GET,
             url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models' . $query,
+            resendable: true,
         );
     }
 

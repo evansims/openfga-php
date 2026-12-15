@@ -71,6 +71,7 @@ final readonly class GetAuthorizationModelRequest implements GetAuthorizationMod
             method: RequestMethod::GET,
             url: '/stores/' . PathSegment::encode($this->store)
                 . '/authorization-models/' . PathSegment::encode($this->model),
+            resendable: true,
         );
     }
 

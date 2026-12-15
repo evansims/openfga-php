@@ -153,6 +153,7 @@ final readonly class StreamedListObjectsRequest implements StreamedListObjectsRe
             method: RequestMethod::POST,
             url: '/stores/' . PathSegment::encode($this->store) . '/streamed-list-objects',
             body: $stream,
+            resendable: true,
         );
     }
 
