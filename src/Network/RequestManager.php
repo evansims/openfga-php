@@ -10,7 +10,13 @@ use Exception;
 use InvalidArgumentException;
 use LogicException;
 use OpenFGA\{Client, Messages};
-use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ConfigurationError, NetworkError, NetworkException};
+use OpenFGA\Exceptions\{
+    AuthenticationError,
+    AuthenticationException,
+    ConfigurationError,
+    NetworkError,
+    NetworkException,
+};
 use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\Observability\TelemetryInterface;
 use OpenFGA\Requests\RequestInterface as ClientRequestInterface;
@@ -30,6 +36,7 @@ use WeakMap;
 use function count;
 use function is_string;
 use function sprintf;
+use function strcasecmp;
 
 /**
  * Concrete implementation of HTTP request management for OpenFGA API communication.
@@ -324,7 +331,8 @@ final class RequestManager implements RequestManagerInterface
     /**
      * @inheritDoc
      *
-     * @throws AuthenticationException  If the PSR-7 library rejects the Authorization header value
+     * @throws AuthenticationException  If the PSR-7 library rejects the Authorization header value: the SDK's, or
+     *                                  the request context's own when the SDK has none
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      * @throws Throwable                If authentication header retrieval fails
@@ -364,6 +372,12 @@ final class RequestManager implements RequestManagerInterface
         );
 
         foreach ($headers as $name => $value) {
+            if (0 === strcasecmp($name, 'Authorization')) {
+                $authHeader ??= $value;
+
+                continue;
+            }
+
             $built = $built->withHeader($name, $value);
         }
 

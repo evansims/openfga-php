@@ -24,6 +24,7 @@ use OpenFGA\Network\{
     RequestManager,
     RequestManagerFactory,
     RequestManagerInterface,
+    RequestMethod,
     RequestRedactor,
 };
 use OpenFGA\Requests\{ListStoresRequest, RequestInterface as ClientRequestInterface};
@@ -326,6 +327,55 @@ function exceptionParts(Throwable $error): array
         : [];
 
     return [$error->getMessage(), ...$sdkParts, $error->getPrevious(), $frames];
+}
+
+/**
+ * Build a request of the caller's own whose context carries an Authorization header.
+ *
+ * The request keeps the header value in a SensitiveParameterValue, as the SDK keeps its own credentials, so the
+ * request object in a stack trace does not show it.
+ *
+ * @param  string                 $name  The header name the context uses, such as 'Authorization' or 'authorization'
+ * @param  string                 $value The header value the context carries, such as 'Bearer CTX-OK'
+ * @return ClientRequestInterface A request for GET /stores whose context carries that header
+ */
+function requestWithOwnAuthorization(string $name, #[SensitiveParameter] string $value): ClientRequestInterface
+{
+    return new readonly class($name, new SensitiveParameterValue($value)) implements ClientRequestInterface {
+        public function __construct(
+            private string $name,
+            private SensitiveParameterValue $value,
+        ) {
+        }
+
+        public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
+        {
+            $headers = [$this->name => $this->value->getValue()];
+
+            return new RequestContext(RequestMethod::GET, '/stores', headers: $headers);
+        }
+    };
+}
+
+/**
+ * Build a request manager on the test HTTP client and the PSR-17 factories of nyholm/psr7.
+ *
+ * @param  string|null    $authorizationHeader The static Authorization header, or null for none
+ * @return RequestManager A manager for https://fga.example.test that does not retry and has no authentication service
+ */
+function staticHeaderManager(#[SensitiveParameter] ?string $authorizationHeader): RequestManager
+{
+    $factory = new Psr17Factory;
+
+    return new RequestManager(
+        url: 'https://fga.example.test',
+        maxRetries: 0,
+        authorizationHeader: $authorizationHeader,
+        httpClient: credentialHttp(),
+        httpResponseFactory: $factory,
+        httpStreamFactory: $factory,
+        httpRequestFactory: $factory,
+    );
 }
 
 test('the request-sent payload redacts credential headers', function (string $name): void {
@@ -831,3 +881,30 @@ test('an Authorization value the PSR-7 library rejects fails the call without th
         return null;
     },
 ]);
+
+test('a request\'s own Authorization header gives way to the static header', function (string $name): void {
+    $built = staticHeaderManager('Bearer OK')->request(requestWithOwnAuthorization($name, "Bearer CTX-SECRET\n"));
+
+    expect($built->getHeader('Authorization'))->toBe(['Bearer OK']);
+})->with(['Authorization', 'authorization']);
+
+test('a request\'s own malformed Authorization header fails without the value', function (string $name): void {
+    try {
+        staticHeaderManager(null)->request(requestWithOwnAuthorization($name, "Bearer CTX-SECRET\n"));
+    } catch (Throwable $error) {
+    }
+
+    expect($error ?? null)->toBeInstanceOf(AuthenticationException::class);
+    expect($error->kind())->toBe(AuthenticationError::TokenInvalid);
+    expect($error->getPrevious())->toBeNull();
+
+    foreach (dumpsOf(exceptionParts($error), export: false) as $dumper => $dump) {
+        expect(str_contains($dump, 'CTX-SECRET'))->toBeFalse($dumper);
+    }
+})->with(['Authorization', 'authorization']);
+
+test('a request carries its own Authorization header when the manager has none', function (string $name): void {
+    $built = staticHeaderManager(null)->request(requestWithOwnAuthorization($name, 'Bearer CTX-OK'));
+
+    expect($built->getHeader('Authorization'))->toBe(['Bearer CTX-OK']);
+})->with(['Authorization', 'authorization']);
