@@ -276,10 +276,36 @@ test('a body that fails to read is reported with the response of the call that r
 
     $error = $client->listStores()->err();
 
-    expect($error)->toBeInstanceOf(RuntimeException::class);
+    expect($error)->toBeInstanceOf(NetworkException::class);
+    expect($error->kind())->toBe(NetworkError::Request);
+    expect($error->context()['message'])->toBe('the connection was reset');
+    expect($error->context()['exception'])->toBe(RuntimeException::class);
+    expect($error->getPrevious())->toBeNull();
+    expect($error->response())->toBe($second);
     expect($events)->toHaveCount(2);
     expect($events[1]->isSuccessful())->toBeFalse();
     expect($events[1]->getException())->toBe($error);
     expect($events[1]->getResponse())->toBe($second);
     expect($client->getLastResponse())->toBe($second);
 });
+
+test('a body that fails while being read fails the call with a request failure', function (string $method): void {
+    $inner = Stream::create('{"stores":[]}');
+    $body = $this->createStub(StreamInterface::class);
+    $body->method('isSeekable')->willReturn(true);
+    $body->method('isReadable')->willReturn(true);
+    $body->method('eof')->willReturnCallback(fn (): bool => $inner->eof());
+    $body->method('read')->willReturnCallback(fn (int $length): string => $inner->read($length));
+    $body->method('rewind')->willReturnCallback(fn () => $inner->rewind());
+    $body->method($method)->willThrowException(new RuntimeException(str_repeat('x', 20_000)));
+
+    $http = new RecordingHttpClient(fn () => new Response(200, ['Content-Type' => 'application/json'], $body));
+    $error = $http->client(new TokenAuthentication('SECRET-VALUE'))->listStores()->err();
+
+    expect($error)->toBeInstanceOf(NetworkException::class);
+    expect($error->kind())->toBe(NetworkError::Request);
+    expect($error->context()['message'])->toBe(str_repeat('x', 8_192));
+    expect($error->context()['exception'])->toBe(RuntimeException::class);
+    expect($error->getPrevious())->toBeNull();
+    expect($error->request()->getHeaderLine('Authorization'))->toBe('[redacted]');
+})->with(['rewind', 'eof', 'read']);
