@@ -31,3 +31,13 @@ test('shows a URL with its user info as [redacted]', function (string $url, stri
     'no scheme at all' => ['user:pw@api.fga.example', '[redacted]@api.fga.example'],
     'no credentials' => ['https://issuer.example.test/x', 'https://issuer.example.test/x'],
 ]);
+
+test('reads the scheme prefix of a URL', function (string $url, string $prefix): void {
+    expect(HttpUrl::schemePrefix($url))->toBe($prefix);
+})->with([
+    ['https://api.fga.example', 'https://'],
+    ['HTTP://api.fga.example', 'HTTP://'],
+    ['//api.fga.example', ''],
+    ['user:pw@api.fga.example', ''],
+    [' https://api.fga.example', ''],
+]);

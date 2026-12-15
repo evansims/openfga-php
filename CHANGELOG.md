@@ -10,7 +10,7 @@
 ### Changed
 
 - When the HTTP client cannot send a request, the `NetworkException` no longer has the client's exception as `getPrevious()`. The class name and message of what the client threw are in `context()`, under `exception` and `message`. A retry strategy or telemetry provider you supply receives that `NetworkException` in place of a PSR-18 network or request exception.
-- `new Client()` throws `ConfigurationException` (`ConfigurationError::InvalidUrl`) for a URL that is not `http` or `https`, has no host, or carries user info, a query, a fragment, whitespace or a control character. A trailing newline read from an environment variable is rejected too. Plain `http://` is still accepted. The message shows the URL up to its first `?` or `#`, with whitespace and control characters percent-encoded and any user info as `[redacted]`.
+- `new Client()` throws `ConfigurationException` (`ConfigurationError::InvalidUrl`) for a URL that is not `http` or `https`, has no host, or carries user info, a query, a fragment, whitespace or a control character. A trailing newline read from an environment variable is rejected too. Plain `http://` is still accepted. The message shows the URL up to its first `?` or `#`, with whitespace and control characters percent-encoded and any user info as `[redacted]`. When an `@` follows the first `?` or `#`, it shows only the scheme and `[redacted]`.
 
 ## [1.6.1] - 2026-12-14
 

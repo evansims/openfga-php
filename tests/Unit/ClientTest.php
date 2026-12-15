@@ -71,9 +71,35 @@ describe('Client', function (): void {
     })->with([
         'user info' => ['https://user:pw@api.fga.example', 'https://[redacted]@api.fga.example'],
         'query' => ['https://api.fga.example?api_key=SECRET', 'https://api.fga.example'],
-        'an @ in the query' => ['https://api.fga.example/p?email=a@b.example', 'https://api.fga.example/p'],
+        'an @ in the query' => ['https://api.fga.example/p?email=a@b.example', 'https://[redacted]'],
+        'a fragment' => ['https://api.fga.example/#frag', 'https://api.fga.example/'],
         'trailing newline' => ["https://api.fga.example\n", 'https://api.fga.example%0A'],
         'user info without a scheme' => ['user:pw@api.fga.example', '[redacted]@api.fga.example'],
+        'only a query' => ['?x=1', '[redacted]'],
+        'a ? in the password' => ['https://admin:hunter2?@api.fga.example', 'https://[redacted]'],
+        'a # in the password' => ['https://admin:pa#ssword@api.fga.example', 'https://[redacted]'],
+        'a # in the user name' => ['https://admin#1:pw@api.fga.example', 'https://[redacted]'],
+        'DEL in the host' => ["https://api.fga\x7F.example", 'https://api.fga%7F.example'],
+        'ESC in the host' => ["https://api.fga\x1B.example", 'https://api.fga%1B.example'],
+        'NUL in the host' => ["https://api.fga\x00.example", 'https://api.fga%00.example'],
+        'a space in the host' => ['https://api fga.example', 'https://api%20fga.example'],
+    ]);
+
+    test('the exception that rejects a base URL never shows part of its user info', function (string $url, string $password): void {
+        try {
+            new Client(url: $url);
+        } catch (ConfigurationException $exception) {
+            expect($exception->getMessage())->not->toContain($password)->not->toContain('admin');
+            expect($exception->context()['url'])->not->toContain($password)->not->toContain('admin');
+
+            return;
+        }
+
+        throw new RuntimeException('no exception');
+    })->with([
+        'a ? in the password' => ['https://admin:hunter2?@api.fga.example', 'hunter2'],
+        'a # in the password' => ['https://admin:pa#ssword@api.fga.example', 'pa'],
+        'a # in the user name' => ['https://admin#1:pw@api.fga.example', 'pw'],
     ]);
 
     test('Client constructs with minimal configuration', function (): void {

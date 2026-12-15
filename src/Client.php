@@ -13,7 +13,7 @@ use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, Config
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, DifferenceV1, Metadata, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, StoreInterface, TupleKeyInterface, TupleToUsersetV1, TypeDefinition, Userset};
 use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, Conditions, ConditionsInterface, RelationMetadataCollection, RelationReferences, TupleKeysInterface, TypeDefinitionRelations, TypeDefinitions, TypeDefinitionsInterface, UserTypeFiltersInterface, Usersets};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
-use OpenFGA\Network\{HttpUrl, RequestManager, RetryStrategyInterface};
+use OpenFGA\Network\{HttpUrl, RequestManager, RequestRedactor, RetryStrategyInterface};
 use OpenFGA\Observability\{TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
 use OpenFGA\Repositories\{HttpAssertionRepository, HttpModelRepository, HttpStoreRepository, HttpTupleRepository, StoreRepositoryInterface, TupleRepositoryInterface};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
@@ -706,21 +706,30 @@ final class Client implements ClientInterface
     /**
      * Show a rejected base URL without anything secret or unprintable in it.
      *
-     * The URL is cut at its first ? or #, every whitespace or control byte is
-     * percent-encoded, and any user info is replaced with [redacted].
+     * When an @ follows the first ? or #, user info holding a raw ? or # cannot be told apart
+     * from a query holding an @, so only the scheme:// prefix and [redacted] are shown.
+     * Otherwise the URL is cut at its first ? or #, every whitespace or control byte is
+     * percent-encoded, and any user info is replaced with [redacted]. A URL that leaves
+     * nothing to show is shown as [redacted].
      *
      * @param  string $url The rejected base URL (for example 'https://user:pass@api.fga.example?api_key=abc')
      * @return string The URL to show (for example 'https://[redacted]@api.fga.example')
      */
     private static function shownUrl(#[SensitiveParameter] string $url): string
     {
-        $cut = substr($url, 0, strcspn($url, '?#'));
+        $length = strcspn($url, '?#');
+
+        if (str_contains(substr($url, $length), '@')) {
+            return HttpUrl::schemePrefix($url) . RequestRedactor::PLACEHOLDER;
+        }
+
         $encoded = implode('', array_map(
             static fn (string $byte): string => 0x20 >= ord($byte) || 0x7F === ord($byte) ? rawurlencode($byte) : $byte,
-            str_split($cut),
+            str_split(substr($url, 0, $length)),
         ));
+        $shown = HttpUrl::withoutUserInfo($encoded);
 
-        return HttpUrl::withoutUserInfo($encoded);
+        return '' === $shown ? RequestRedactor::PLACEHOLDER : $shown;
     }
 
     /**

@@ -64,6 +64,17 @@ final class HttpUrl
     }
 
     /**
+     * Return the scheme:// prefix a URL starts with, if any.
+     *
+     * @param  string $url The URL to read (for example 'https://user:pass@auth.example.com/x')
+     * @return string The prefix (for example 'https://'), or an empty string when the URL has none
+     */
+    public static function schemePrefix(#[SensitiveParameter] string $url): string
+    {
+        return 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $url, $match) ? $match[0] : '';
+    }
+
+    /**
      * Show a URL with any user info it may carry replaced by the placeholder.
      *
      * When the URL contains an @, everything before the last @ is replaced with [redacted],
@@ -81,8 +92,6 @@ final class HttpUrl
             return $url;
         }
 
-        $scheme = 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $url, $match) ? $match[0] : '';
-
-        return $scheme . RequestRedactor::PLACEHOLDER . '@' . substr($url, $at + 1);
+        return self::schemePrefix($url) . RequestRedactor::PLACEHOLDER . '@' . substr($url, $at + 1);
     }
 }
