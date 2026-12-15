@@ -7,11 +7,11 @@ namespace OpenFGA\Tests\Unit;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAuthentication};
-use OpenFGA\{Client, ClientInterface};
-use OpenFGA\Exceptions\{ClientException, ConfigurationError, ConfigurationException, NetworkError};
+use OpenFGA\{Client, ClientInterface, Messages};
+use OpenFGA\Exceptions\{ClientError, ClientException, ConfigurationError, ConfigurationException, NetworkError};
 use OpenFGA\Language;
+use OpenFGA\Models\{Assertion, AssertionTupleKey, BatchCheckItem, Store, TupleKey};
 use OpenFGA\Models\AuthorizationModel;
-use OpenFGA\Models\{BatchCheckItem, Store, TupleKey};
 use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, Conditions, TupleKeys, TypeDefinitions, UserTypeFilters};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
 use OpenFGA\Results\{Failure, ResultInterface};
@@ -21,6 +21,7 @@ use RuntimeException;
 
 use function count;
 use function is_array;
+use function OpenFGA\trans;
 
 describe('Client', function (): void {
     test('Client implements ClientInterface', function (): void {
@@ -459,6 +460,31 @@ describe('Client', function (): void {
         $result = $client->writeAssertions('store-123', 'model-456', $assertions);
 
         expect($result)->toBeInstanceOf(ResultInterface::class);
+    });
+
+    test('readAssertions returns a Failure for an empty store ID', function (): void {
+        $client = new Client('https://api.example.com');
+
+        $result = $client->readAssertions('', 'model-1');
+
+        expect($result)->toBeInstanceOf(Failure::class);
+        expect($result->err())->toBeInstanceOf(ClientException::class);
+        expect($result->err()->kind())->toBe(ClientError::Validation);
+        expect($result->err()->getMessage())->toBe(trans(Messages::REQUEST_STORE_ID_EMPTY));
+    });
+
+    test('writeAssertions returns a Failure for an empty store ID', function (): void {
+        $client = new Client('https://api.example.com');
+        $assertions = new Assertions([
+            new Assertion(new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'), true),
+        ]);
+
+        $result = $client->writeAssertions('', 'model-1', $assertions);
+
+        expect($result)->toBeInstanceOf(Failure::class);
+        expect($result->err())->toBeInstanceOf(ClientException::class);
+        expect($result->err()->kind())->toBe(ClientError::Validation);
+        expect($result->err()->getMessage())->toBe(trans(Messages::REQUEST_STORE_ID_EMPTY));
     });
 
     test('Client writeTuples returns Result interface', function (): void {

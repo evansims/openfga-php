@@ -34,27 +34,29 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  * ## Usage Example
  *
  * ```php
- * $assertionService = new AssertionService($assertionRepository);
+ * $assertionService = new AssertionService(
+ *     assertionRepository: $assertionRepository,
+ *     authorizationService: $authorizationService,
+ *     storeId: $storeId,
+ * );
  *
  * // Read existing assertions
- * $assertions = $assertionService->readAssertions(
- *     $store,
- *     $authorizationModel
- * )->unwrap();
+ * $assertions = $assertionService->readAssertions($modelId)->unwrap()->getAssertions();
  *
  * // Write new assertions
  * $newAssertions = new Assertions([
  *     new Assertion(
- *         new TupleKey('user:anne', 'reader', 'document:budget'),
+ *         new AssertionTupleKey('user:anne', 'reader', 'document:budget'),
  *         true // expected result
  *     )
  * ]);
  *
- * $result = $assertionService->writeAssertions(
- *     $store,
- *     $authorizationModel,
- *     $newAssertions
- * )->unwrap();
+ * $assertionService->writeAssertions($modelId, $newAssertions)->unwrap();
+ *
+ * // Run them against the model
+ * $report = $assertionService->executeAssertions($modelId, $newAssertions)->unwrap();
+ *
+ * echo "{$report['passed']} of {$report['total']} assertions passed\n";
  * ```
  *
  * @see AssertionInterface Individual assertion representation
@@ -77,17 +79,35 @@ interface AssertionServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Execute assertions against the authorization model. Never implemented.
+     * Run assertions against an authorization model and report which ones hold.
      *
-     * This method runs no checks and sends nothing to the server. It always
-     * returns a Failure holding a ClientException with ClientError::NotImplemented.
-     * The SDK has no replacement.
+     * Use this to test a model before you rely on it: each assertion is checked against the store the
+     * service was built for, with the assertion's contextual tuples and context, and its answer is
+     * compared with what the assertion expects. The checks go out as batch checks of at most 50
+     * assertions per request, so a suite of 120 assertions costs three requests.
      *
-     * @param  string                            $authorizationModelId The authorization model to test
-     * @param  AssertionsInterface               $assertions           The assertions to execute
-     * @return FailureInterface|SuccessInterface Always a Failure with ClientError::NotImplemented
+     * The Success holds an array with `total`, `passed`, `failed`, `success_rate` (the percentage
+     * that passed, rounded to two decimals) and `results`. `results` is keyed `assertion_0`,
+     * `assertion_1` and so on, in the order the collection yields the assertions, and each entry holds
+     * `assertion`, `expected`, `actual` (the server's answer, or `null` when it gave none), `passed`
+     * and `error`. `error` is the server's message for that assertion, the server's error as JSON when
+     * it carries no message, or a note that the server returned no result; otherwise it is `null`. An
+     * assertion passes only when it has no error and `actual` equals `expected`. Because
+     * `success_rate` is rounded, a large suite can read `100.0` while `failed` is not 0; test
+     * `failed === 0` to know that every assertion passed.
      *
-     * @deprecated 1.7.0 Never implemented; removed in 2.0.
+     * Three failures send nothing: an empty collection and a service without a store ID are
+     * ClientError::Validation failures, and a service without an authorization service is a
+     * ClientError::Configuration failure. A request that fails ends the run, and its Failure is
+     * returned as the result of the whole call.
+     *
+     * @param  string                            $authorizationModelId The authorization model to test, for example
+     *                                                                 '01HVMMBCMGZNT3SED4Z17ECXCA'
+     * @param  AssertionsInterface               $assertions           The assertions to run
+     * @return FailureInterface|SuccessInterface Success with the counts and each assertion's result, or Failure
+     *                                           with error details
+     *
+     * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck
      */
     public function executeAssertions(
         string $authorizationModelId,
@@ -95,15 +115,37 @@ interface AssertionServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Get assertion execution statistics.
+     * Report which types and relations a model's assertions cover.
      *
-     * Provides insights into assertion test results, including pass/fail counts,
-     * execution times, and common failure patterns. Useful for monitoring
-     * authorization model health and test coverage.
+     * Use this to find the parts of an authorization model your assertions never test. It reads the model's
+     * assertions and lists the object types and relations they exercise, without running them; use
+     * executeAssertions() to see whether they pass.
      *
-     * @param  StoreInterface|string             $store                The store to analyze
-     * @param  string                            $authorizationModelId The authorization model to analyze
-     * @return FailureInterface|SuccessInterface Success with statistics, or Failure with error details
+     * The Success holds an array with `total_assertions`, `store_id`, `model_id`, `last_updated` and
+     * `coverage_metrics`. `coverage_metrics` holds `types_covered` (the assertions' object types, such as
+     * `document`), `relations_covered` (each `<type>#<relation>` they check, such as `document#viewer`), both
+     * sorted and listed once, and `coverage_percentage`: the share of the relations the model defines that the
+     * assertions check, rounded to two decimals, or `0.0` for a model that defines no relation. A relation the
+     * assertions check but the model does not define is listed in `relations_covered` and not counted.
+     *
+     * `coverage_percentage` costs one more request, to read the model, and is `null` when the service has no
+     * model repository. `last_updated` is always `null`, because OpenFGA does not report when assertions
+     * were written.
+     *
+     * A model with no stored assertions reports `total_assertions` 0 and empty lists. For a service built
+     * with a store ID, a store other than that one is a ClientError::Validation failure, and nothing is read;
+     * a service built without a store ID does not check the store. A failed read of the assertions or of the
+     * model is returned as it is. A repository that answers with anything but a ReadAssertionsResponseInterface
+     * or a GetAuthorizationModelResponseInterface, or a model read that holds no model, is a
+     * ClientError::Serialization failure.
+     *
+     * @param  StoreInterface|string             $store                The store the model belongs to, for example
+     *                                                                 '01HVMMBCMGZNT3SED4Z17ECXCA'
+     * @param  string                            $authorizationModelId The authorization model whose assertions to
+     *                                                                 analyze, for example '01HVMMBCMGZNT3SED4Z17ECXCA'
+     * @return FailureInterface|SuccessInterface Success with the coverage statistics, or Failure with error details
+     *
+     * @see https://openfga.dev/docs/api#/Assertions/ReadAssertions
      */
     public function getAssertionStatistics(
         StoreInterface | string $store,
@@ -117,7 +159,8 @@ interface AssertionServiceInterface
      * Assertions validate that the model behaves correctly for specific scenarios.
      *
      * @param  string                            $authorizationModelId The authorization model ID containing assertions
-     * @return FailureInterface|SuccessInterface Success with assertions collection, or Failure with error details
+     * @return FailureInterface|SuccessInterface Success with the ReadAssertionsResponseInterface, or Failure with error
+     *                                           details
      */
     public function readAssertions(
         string $authorizationModelId,

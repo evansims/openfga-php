@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'La collezione di asserzioni non può essere vuota'
   invalid_tuple_key: 'L''asserzione contiene una chiave tupla non valida: utente, relazione e oggetto sono obbligatori'
+  result_missing: 'Il server non ha restituito alcun risultato per questa asserzione'
 
 auth:
   invalid_response_format: 'Formato di risposta non valido'
@@ -81,8 +82,7 @@ service:
   tuple_filter_not_available: 'Servizio filtro tuple non disponibile'
   store_repository_not_available: 'Repository store non disponibile'
   tuple_repository_not_available: 'Repository tuple non disponibile'
-  method_not_implemented: '%method% non è implementato e verrà rimosso nella versione 2.0.'
-  method_not_implemented_use: '%method% non è implementato e verrà rimosso nella versione 2.0. Usa invece %alternative%.'
+  authorization_not_available: 'Servizio di autorizzazione non disponibile'
 
 model:
   invalid_tuple_key: 'tuple_key non valido fornito ad Assertion::fromArray'
@@ -126,7 +126,6 @@ exception:
     network: 'Errore di comunicazione di rete'
     serialization: 'Errore di serializzazione dati'
     validation: 'Validazione della richiesta fallita'
-    not_implemented: 'Questo metodo non è implementato'
   auth:
     token_expired: 'Il token di autenticazione è scaduto'
     token_invalid: 'Il token di autenticazione non è valido'
@@ -156,6 +155,9 @@ exception:
     missing_required_constructor_parameter: 'Parametro del costruttore obbligatorio "%paramName%" mancante per la classe %className%'
     response: 'Fallita la serializzazione/deserializzazione dei dati di risposta'
     undefined_item_type: 'Tipo di elemento non definito per %className%'
+
+tuple:
+  not_found: 'La tupla %user% %relation% %object% non esiste; non è stato eliminato nulla'
 
 tuple_operation:
   write:

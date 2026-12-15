@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Коллекция утверждений не может быть пустой'
   invalid_tuple_key: 'Утверждение содержит недопустимый ключ кортежа: требуются пользователь, отношение и объект'
+  result_missing: 'Сервер не вернул результат для этого утверждения'
 
 auth:
   invalid_response_format: 'Недопустимый формат ответа'
@@ -81,8 +82,7 @@ service:
   tuple_filter_not_available: 'Служба фильтра кортежей недоступна'
   store_repository_not_available: 'Репозиторий хранилища недоступен'
   tuple_repository_not_available: 'Репозиторий кортежей недоступен'
-  method_not_implemented: '%method% не реализован и будет удалён в версии 2.0.'
-  method_not_implemented_use: '%method% не реализован и будет удалён в версии 2.0. Используйте вместо него %alternative%.'
+  authorization_not_available: 'Служба авторизации недоступна'
 
 model:
   invalid_tuple_key: 'Недопустимый tuple_key предоставлен для Assertion::fromArray'
@@ -126,7 +126,6 @@ exception:
     network: 'Ошибка сетевого соединения'
     serialization: 'Ошибка сериализации данных'
     validation: 'Проверка запроса не удалась'
-    not_implemented: 'Этот метод не реализован'
   auth:
     token_expired: 'Токен аутентификации истек'
     token_invalid: 'Токен аутентификации недействителен'
@@ -156,6 +155,9 @@ exception:
     missing_required_constructor_parameter: 'Отсутствует обязательный параметр конструктора "%paramName%" для класса %className%'
     response: 'Не удалось сериализовать/десериализовать данные ответа'
     undefined_item_type: 'Тип элемента не определен для %className%'
+
+tuple:
+  not_found: 'Кортеж %user% %relation% %object% не существует; ничего не удалено'
 
 tuple_operation:
   write:

@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: "Assertion-Sammlung darf nicht leer sein"
   invalid_tuple_key: "Assertion enthält ungültigen Tupel-Schlüssel: Benutzer, Relation und Objekt sind erforderlich"
+  result_missing: "Der Server hat für diese Assertion kein Ergebnis zurückgegeben"
 
 auth:
   invalid_response_format: "Ungültiges Antwortformat"
@@ -81,8 +82,7 @@ service:
   tuple_filter_not_available: "Tupel-Filter-Service nicht verfügbar"
   store_repository_not_available: "Store-Repository nicht verfügbar"
   tuple_repository_not_available: "Tupel-Repository nicht verfügbar"
-  method_not_implemented: "%method% ist nicht implementiert und wird in 2.0 entfernt."
-  method_not_implemented_use: "%method% ist nicht implementiert und wird in 2.0 entfernt. Verwenden Sie stattdessen %alternative%."
+  authorization_not_available: "Autorisierungsservice nicht verfügbar"
 
 model:
   invalid_tuple_key: "Ungültiger tuple_key für Assertion::fromArray bereitgestellt"
@@ -126,7 +126,6 @@ exception:
     network: "Netzwerkkommunikationsfehler"
     serialization: "Datenserialisierungsfehler"
     validation: "Anfragvalidierung fehlgeschlagen"
-    not_implemented: "Diese Methode ist nicht implementiert"
   auth:
     token_expired: "Authentifizierungstoken ist abgelaufen"
     token_invalid: "Authentifizierungstoken ist ungültig"
@@ -156,6 +155,9 @@ exception:
     missing_required_constructor_parameter: "Erforderlicher Konstruktorparameter '%paramName%' für Klasse %className% fehlt"
     response: "Serialisierung/Deserialisierung der Antwortdaten fehlgeschlagen"
     undefined_item_type: "Elementtyp ist für %className% nicht definiert"
+
+tuple:
+  not_found: "Tupel %user% %relation% %object% existiert nicht; es wurde nichts gelöscht"
 
 tuple_operation:
   write:

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 use Buzz\Client\Curl;
 use Nyholm\Psr7\Factory\Psr17Factory;
-use OpenFGA\{Language, Messages};
+use OpenFGA\{Client, Language, Messages};
+use OpenFGA\Services\{AssertionServiceInterface, TupleServiceInterface};
 use OpenFGA\Translation\Translator;
 use PHPUnit\Framework\TestCase;
 use PsrDiscovery\Implementations\Psr17\{RequestFactories, ResponseFactories, StreamFactories};
@@ -107,6 +108,39 @@ function getOidcOpenFgaUrl(): string
 function getTokenIssuerUrl(): string
 {
     return getenv('FGA_TOKEN_ISSUER') ?: 'http://127.0.0.1:8090/default/token';
+}
+
+/**
+ * Helper function to get the assertion service a client builds for a store.
+ *
+ * Calls the client's private getAssertionServiceForStore() through a closure bound to the client, so
+ * integration tests exercise the same wiring the client uses in production.
+ *
+ * @param  Client                    $client  The client whose assertion service to return
+ * @param  string                    $storeId The store the service works with
+ * @return AssertionServiceInterface The client's own assertion service for that store
+ */
+function assertionServiceOf(Client $client, string $storeId): AssertionServiceInterface
+{
+    return Closure::bind(
+        fn (): AssertionServiceInterface => $this->getAssertionServiceForStore($storeId),
+        $client,
+        Client::class,
+    )();
+}
+
+/**
+ * Helper function to get the tuple service a client builds for itself.
+ *
+ * Calls the client's private getTupleService() through a closure bound to the client, so
+ * integration tests exercise the same wiring the client uses in production.
+ *
+ * @param  Client                $client The client whose tuple service to return
+ * @return TupleServiceInterface The client's own tuple service
+ */
+function tupleServiceOf(Client $client): TupleServiceInterface
+{
+    return Closure::bind(fn (): TupleServiceInterface => $this->getTupleService(), $client, Client::class)();
 }
 
 /**

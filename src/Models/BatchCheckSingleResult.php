@@ -9,6 +9,7 @@ use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
 use Override;
 use ReflectionException;
 
+use function is_array;
 use function is_bool;
 use function is_object;
 
@@ -16,7 +17,8 @@ use function is_object;
  * Represents the result of a single check within a batch check response.
  *
  * Each result contains whether the check was allowed and any error information
- * if the check failed to complete successfully.
+ * if the check failed to complete successfully. An error is an object carrying the
+ * server's fields: a `message` and an `input_error` or `internal_error` code.
  *
  * @see BatchCheckSingleResultInterface For the complete API specification
  * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck
@@ -31,7 +33,8 @@ final class BatchCheckSingleResult implements BatchCheckSingleResultInterface
      * Create a new batch check single result.
      *
      * @param ?bool   $allowed Whether this check was allowed
-     * @param ?object $error   Error information if the check failed
+     * @param ?object $error   The server's error if the check failed, for example
+     *                         {"input_error": "validation_error", "message": "..."}
      */
     public function __construct(
         private readonly ?bool $allowed = null,
@@ -57,7 +60,9 @@ final class BatchCheckSingleResult implements BatchCheckSingleResultInterface
 
         $error = null;
 
-        if (isset($data['error']) && is_object($data['error'])) {
+        if (isset($data['error']) && is_array($data['error'])) {
+            $error = (object) $data['error'];
+        } elseif (isset($data['error']) && is_object($data['error'])) {
             $error = $data['error'];
         }
 

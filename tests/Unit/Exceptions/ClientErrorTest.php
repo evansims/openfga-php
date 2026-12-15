@@ -9,9 +9,8 @@ use PsrMock\Psr7\{Request, Response};
 use RuntimeException;
 
 describe('ClientError', function (): void {
-    test('NotImplemented has the value not_implemented', function (): void {
-        expect(ClientError::NotImplemented->value)->toBe('not_implemented');
-        expect(ClientError::from('not_implemented'))->toBe(ClientError::NotImplemented);
+    test('there is no not_implemented kind', function (): void {
+        expect(ClientError::tryFrom('not_implemented'))->toBeNull();
     });
 
     /*

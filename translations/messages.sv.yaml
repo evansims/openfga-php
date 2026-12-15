@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Påståendesamling kan inte vara tom'
   invalid_tuple_key: 'Påstående innehåller ogiltig tupel-nyckel: användare, relation och objekt krävs'
+  result_missing: 'Servern returnerade inget resultat för detta påstående'
 
 auth:
   invalid_response_format: 'Ogiltigt svarsformat'
@@ -81,8 +82,7 @@ service:
   tuple_filter_not_available: 'Tupel-filtertjänst inte tillgänglig'
   store_repository_not_available: 'Butiks-repository inte tillgängligt'
   tuple_repository_not_available: 'Tupel-repository inte tillgängligt'
-  method_not_implemented: '%method% är inte implementerad och tas bort i 2.0.'
-  method_not_implemented_use: '%method% är inte implementerad och tas bort i 2.0. Använd %alternative% i stället.'
+  authorization_not_available: 'Auktoriseringstjänst inte tillgänglig'
 
 model:
   invalid_tuple_key: 'Ogiltig tuple_key tillhandahållen till Assertion::fromArray'
@@ -126,7 +126,6 @@ exception:
     network: 'Nätverkskommunikationsfel'
     serialization: 'Dataserialiseringsfel'
     validation: 'Begäranvalidering misslyckades'
-    not_implemented: 'Den här metoden är inte implementerad'
   auth:
     token_expired: 'Autentiseringstoken har gått ut'
     token_invalid: 'Autentiseringstoken är ogiltig'
@@ -156,6 +155,9 @@ exception:
     missing_required_constructor_parameter: 'Saknas obligatorisk konstruktorparameter "%paramName%" för klass %className%'
     response: 'Misslyckades med att serialisera/deserialisera svarsdata'
     undefined_item_type: 'Objekttyp är inte definierad för %className%'
+
+tuple:
+  not_found: 'Tupeln %user% %relation% %object% finns inte; inget togs bort'
 
 tuple_operation:
   write:

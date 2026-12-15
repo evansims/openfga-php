@@ -153,6 +153,16 @@ it('creates from array with error', function (): void {
     expect($result->getError())->toBe($error);
 });
 
+it('creates from array with an error the server sent as an array, as an object', function (): void {
+    $data = ['error' => ['input_error' => 'validation_error', 'message' => "relation 'document#approver' not found"]];
+    $result = BatchCheckSingleResult::fromArray($data);
+
+    expect($result->getAllowed())->toBeNull();
+    expect($result->getError())->toBeObject();
+    expect($result->getError()->message)->toBe("relation 'document#approver' not found");
+    expect($result->getError()->input_error)->toBe('validation_error');
+});
+
 it('creates from array with both allowed and error', function (): void {
     $error = (object) ['code' => 'TIMEOUT', 'message' => 'Request timed out'];
     $data = ['allowed' => false, 'error' => $error];

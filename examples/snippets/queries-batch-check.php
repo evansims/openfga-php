@@ -81,8 +81,10 @@ if ($result->succeeded()) {
     $results = $response->getResult();
 
     foreach ($results as $correlationId => $checkResult) {
-        if (null !== $checkResult->getError()) {
-            echo "Check {$correlationId} failed: {$checkResult->getError()->getMessage()}\n";
+        $error = $checkResult->getError();
+
+        if (null !== $error) {
+            echo "Check {$correlationId} failed: {$error->message}\n";
         } else {
             $allowed = $checkResult->getAllowed();
             echo "Check {$correlationId}: " . ($allowed ? 'allowed' : 'denied') . "\n";

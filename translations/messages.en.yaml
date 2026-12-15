@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Assertions collection cannot be empty'
   invalid_tuple_key: 'Assertion contains invalid tuple key: user, relation, and object are required'
+  result_missing: 'The server returned no result for this assertion'
 
 auth:
   invalid_response_format: 'Invalid response format'
@@ -81,8 +82,7 @@ service:
   tuple_filter_not_available: 'Tuple filter service not available'
   store_repository_not_available: 'Store repository not available'
   tuple_repository_not_available: 'Tuple repository not available'
-  method_not_implemented: '%method% is not implemented and will be removed in 2.0.'
-  method_not_implemented_use: '%method% is not implemented and will be removed in 2.0. Use %alternative% instead.'
+  authorization_not_available: 'Authorization service not available'
 
 model:
   invalid_tuple_key: 'Invalid tuple_key provided to Assertion::fromArray'
@@ -126,7 +126,6 @@ exception:
     network: 'Network communication error'
     serialization: 'Data serialization error'
     validation: 'Request validation failed'
-    not_implemented: 'This method is not implemented'
   auth:
     token_expired: 'Authentication token has expired'
     token_invalid: 'Authentication token is invalid'
@@ -156,6 +155,9 @@ exception:
     missing_required_constructor_parameter: 'Missing required constructor parameter "%paramName%" for class %className%'
     response: 'Failed to serialize/deserialize response data'
     undefined_item_type: 'Item type is not defined for %className%'
+
+tuple:
+  not_found: 'Tuple %user% %relation% %object% does not exist; nothing was deleted'
 
 tuple_operation:
   write:

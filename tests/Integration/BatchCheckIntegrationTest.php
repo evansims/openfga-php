@@ -200,6 +200,48 @@ it('handles batch check with contextual tuples', function (): void {
     expect($deleteResult->succeeded())->toBeTrue();
 })->group('batch-check', 'integration', 'contextual');
 
+it('reports the error of a check that names an undefined relation', function (): void {
+    $client = new Client(url: getOpenFgaUrl());
+    $storeId = $client->createStore(name: 'batch-check-error-test-store')->rethrow()->unwrap()->getId();
+
+    $authModel = $client->dsl(<<<'DSL'
+        model
+          schema 1.1
+        type user
+        type document
+          relations
+            define reader: [user]
+        DSL)->rethrow()->unwrap();
+
+    $modelId = $client->createAuthorizationModel(
+        store: $storeId,
+        typeDefinitions: $authModel->getTypeDefinitions(),
+        schemaVersion: $authModel->getSchemaVersion(),
+    )->rethrow()->unwrap()->getModel();
+
+    $response = $client->batchCheck(
+        store: $storeId,
+        model: $modelId,
+        checks: new BatchCheckItems([
+            new BatchCheckItem(tupleKey: tuple('user:anne', 'reader', 'document:roadmap'), correlationId: 'valid'),
+            new BatchCheckItem(tupleKey: tuple('user:anne', 'approver', 'document:roadmap'), correlationId: 'invalid'),
+        ]),
+    )->rethrow()->unwrap();
+
+    $valid = $response->getResultForCorrelationId('valid');
+    expect($valid)->not()->toBeNull();
+    expect($valid->getAllowed())->toBeFalse();
+    expect($valid->getError())->toBeNull();
+
+    $invalid = $response->getResultForCorrelationId('invalid');
+    expect($invalid)->not()->toBeNull();
+    expect($invalid->getAllowed())->toBeNull();
+    expect($invalid->getError())->toBeObject();
+    expect($invalid->getError()->message)->toContain('approver');
+
+    expect($client->deleteStore(store: $storeId)->succeeded())->toBeTrue();
+})->group('batch-check', 'integration');
+
 it('validates correlation ID format', function (): void {
     expect(function (): void {
         new BatchCheckItem(

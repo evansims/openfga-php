@@ -51,7 +51,8 @@ interface ModelRepositoryInterface
      * will never change once created.
      *
      * @param  string                            $modelId The unique identifier of the authorization model
-     * @return FailureInterface|SuccessInterface Success with the AuthorizationModelInterface, or Failure with error details
+     * @return FailureInterface|SuccessInterface Success with the GetAuthorizationModelResponseInterface, or Failure
+     *                                           with error details
      *
      * @see https://openfga.dev/docs/api#/Authorization%20Models/GetAuthorizationModel Getting a specific model
      */

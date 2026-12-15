@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Колекція тверджень не може бути порожньою'
   invalid_tuple_key: "Твердження містить недійсний ключ кортежу: потрібні користувач, відношення та об'єкт"
+  result_missing: 'Сервер не повернув результат для цього твердження'
 
 auth:
   invalid_response_format: 'Недійсний формат відповіді'
@@ -81,8 +82,7 @@ service:
   tuple_filter_not_available: 'Служба фільтра кортежів недоступна'
   store_repository_not_available: 'Репозиторій сховища недоступний'
   tuple_repository_not_available: 'Репозиторій кортежів недоступний'
-  method_not_implemented: '%method% не реалізовано, його буде видалено у версії 2.0.'
-  method_not_implemented_use: '%method% не реалізовано, його буде видалено у версії 2.0. Використовуйте натомість %alternative%.'
+  authorization_not_available: 'Служба авторизації недоступна'
 
 model:
   invalid_tuple_key: 'Недійсний tuple_key надано для Assertion::fromArray'
@@ -126,7 +126,6 @@ exception:
     network: "Помилка мережевого з'єднання"
     serialization: 'Помилка серіалізації даних'
     validation: 'Перевірка запиту не вдалася'
-    not_implemented: 'Цей метод не реалізовано'
   auth:
     token_expired: 'Токен автентифікації закінчився'
     token_invalid: 'Токен автентифікації недійсний'
@@ -156,6 +155,9 @@ exception:
     missing_required_constructor_parameter: "Відсутній обов'язковий параметр конструктора '%paramName%' для класу %className%"
     response: 'Не вдалося серіалізувати/десеріалізувати дані відповіді'
     undefined_item_type: 'Тип елемента не визначений для %className%'
+
+tuple:
+  not_found: 'Кортеж %user% %relation% %object% не існує; нічого не видалено'
 
 tuple_operation:
   write:

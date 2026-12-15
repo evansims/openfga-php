@@ -574,7 +574,12 @@ final class Client implements ClientInterface
         AuthorizationModelInterface | string $model,
     ): FailureInterface | SuccessInterface {
         return $this->withLanguageContext(function () use ($store, $model) {
-            $assertionService = $this->getAssertionServiceForStore($store);
+            try {
+                $assertionService = $this->getAssertionServiceForStore($store);
+            } catch (ClientThrowable $clientThrowable) {
+                return new Failure($clientThrowable);
+            }
+
             $modelId = self::getModelId($model);
 
             return $assertionService->readAssertions(
@@ -653,7 +658,12 @@ final class Client implements ClientInterface
         AssertionsInterface $assertions,
     ): FailureInterface | SuccessInterface {
         return $this->withLanguageContext(function () use ($store, $model, $assertions) {
-            $assertionService = $this->getAssertionServiceForStore($store);
+            try {
+                $assertionService = $this->getAssertionServiceForStore($store);
+            } catch (ClientThrowable $clientThrowable) {
+                return new Failure($clientThrowable);
+            }
+
             $modelId = self::getModelId($model);
 
             return $assertionService->writeAssertions(
@@ -954,6 +964,9 @@ final class Client implements ClientInterface
                 storeId: self::getStoreId($store),
             ),
             language: $this->language,
+            authorizationService: $this->getAuthorizationService(),
+            storeId: self::getStoreId($store),
+            modelRepository: $this->getModelRepositoryForStore($store),
         );
     }
 
@@ -996,6 +1009,24 @@ final class Client implements ClientInterface
     }
 
     /**
+     * Build a model repository for the specified store.
+     *
+     * @param StoreInterface|string $store The store the repository reads and writes models in
+     *
+     * @throws ClientThrowable     If repository creation fails
+     * @throws LogicException      If the service is not available
+     * @throws ReflectionException If repository creation fails
+     */
+    private function getModelRepositoryForStore(StoreInterface | string $store): HttpModelRepository
+    {
+        return new HttpModelRepository(
+            httpService: $this->getHttpService(),
+            validator: $this->getSchemaValidator(),
+            storeId: self::getStoreId($store),
+        );
+    }
+
+    /**
      * Build a model service for the specified store.
      *
      * @param StoreInterface|string $store The store to build the service for
@@ -1007,11 +1038,7 @@ final class Client implements ClientInterface
     private function getModelServiceForStore(StoreInterface | string $store): ModelService
     {
         return new ModelService(
-            modelRepository: new HttpModelRepository(
-                httpService: $this->getHttpService(),
-                validator: $this->getSchemaValidator(),
-                storeId: self::getStoreId($store),
-            ),
+            modelRepository: $this->getModelRepositoryForStore($store),
             language: $this->language,
         );
     }

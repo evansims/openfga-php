@@ -24,6 +24,8 @@ enum Messages: string
 
     case ASSERTIONS_INVALID_TUPLE_KEY = 'assertions.invalid_tuple_key';
 
+    case ASSERTIONS_RESULT_MISSING = 'assertions.result_missing';
+
     case AUTH_ACCESS_TOKEN_MUST_BE_STRING = 'auth.access_token_must_be_string';
 
     // AuthenticationError defaults
@@ -59,8 +61,6 @@ enum Messages: string
     case CLIENT_ERROR_CONFIGURATION = 'exception.client.configuration';
 
     case CLIENT_ERROR_NETWORK = 'exception.client.network';
-
-    case CLIENT_ERROR_NOT_IMPLEMENTED = 'exception.client.not_implemented';
 
     case CLIENT_ERROR_SERIALIZATION = 'exception.client.serialization';
 
@@ -253,11 +253,9 @@ enum Messages: string
     case SERIALIZATION_ERROR_UNDEFINED_ITEM_TYPE = 'exception.serialization.undefined_item_type';
 
     // Service availability messages
+    case SERVICE_AUTHORIZATION_NOT_AVAILABLE = 'service.authorization_not_available';
+
     case SERVICE_HTTP_NOT_AVAILABLE = 'service.http_not_available';
-
-    case SERVICE_METHOD_NOT_IMPLEMENTED = 'service.method_not_implemented';
-
-    case SERVICE_METHOD_NOT_IMPLEMENTED_USE = 'service.method_not_implemented_use';
 
     case SERVICE_SCHEMA_VALIDATOR_NOT_AVAILABLE = 'service.schema_validator_not_available';
 
@@ -278,6 +276,8 @@ enum Messages: string
     case TRANSLATION_FILE_NOT_FOUND = 'translation.file_not_found';
 
     case TRANSLATION_UNSUPPORTED_FORMAT = 'translation.unsupported_format';
+
+    case TUPLE_NOT_FOUND = 'tuple.not_found';
 
     // TupleOperation enum descriptions
     case TUPLE_OPERATION_DELETE_DESCRIPTION = 'tuple_operation.delete.description';
@@ -392,8 +392,15 @@ enum Messages: string
      *         'service.tuple_filter_not_available',
      *         'service.store_repository_not_available',
      *         'service.tuple_repository_not_available',
-     *         'service.method_not_implemented',
-     *         'service.method_not_implemented_use'
+     *         'service.authorization_not_available'
+     *     },
+     *     tuple: list{
+     *         'tuple.not_found'
+     *     },
+     *     assertions: list{
+     *         'assertions.empty_collection',
+     *         'assertions.invalid_tuple_key',
+     *         'assertions.result_missing'
      *     }
      * }
      */
@@ -489,8 +496,15 @@ enum Messages: string
                 self::SERVICE_TUPLE_FILTER_NOT_AVAILABLE->value,
                 self::SERVICE_STORE_REPOSITORY_NOT_AVAILABLE->value,
                 self::SERVICE_TUPLE_REPOSITORY_NOT_AVAILABLE->value,
-                self::SERVICE_METHOD_NOT_IMPLEMENTED->value,
-                self::SERVICE_METHOD_NOT_IMPLEMENTED_USE->value,
+                self::SERVICE_AUTHORIZATION_NOT_AVAILABLE->value,
+            ],
+            'tuple' => [
+                self::TUPLE_NOT_FOUND->value,
+            ],
+            'assertions' => [
+                self::ASSERTIONS_EMPTY_COLLECTION->value,
+                self::ASSERTIONS_INVALID_TUPLE_KEY->value,
+                self::ASSERTIONS_RESULT_MISSING->value,
             ],
         ];
     }

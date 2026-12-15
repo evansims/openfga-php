@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: '어설션 컬렉션은 비어있을 수 없습니다'
   invalid_tuple_key: '어설션에 잘못된 튜플 키가 포함되어 있습니다: 사용자, 관계, 객체가 필요합니다'
+  result_missing: '서버가 이 어설션에 대한 결과를 반환하지 않았습니다'
 
 auth:
   invalid_response_format: '잘못된 응답 형식'
@@ -81,8 +82,7 @@ service:
   tuple_filter_not_available: '튜플 필터 서비스를 사용할 수 없습니다'
   store_repository_not_available: '스토어 저장소를 사용할 수 없습니다'
   tuple_repository_not_available: '튜플 저장소를 사용할 수 없습니다'
-  method_not_implemented: '%method%은(는) 구현되지 않았으며 2.0에서 제거됩니다.'
-  method_not_implemented_use: '%method%은(는) 구현되지 않았으며 2.0에서 제거됩니다. 대신 %alternative%을(를) 사용하세요.'
+  authorization_not_available: '인가 서비스를 사용할 수 없습니다'
 
 model:
   invalid_tuple_key: 'Assertion::fromArray에 잘못된 tuple_key가 제공되었습니다'
@@ -126,7 +126,6 @@ exception:
     network: '네트워크 통신 오류'
     serialization: '데이터 직렬화 오류'
     validation: '요청 검증에 실패했습니다'
-    not_implemented: '이 메서드는 구현되지 않았습니다'
   auth:
     token_expired: '인증 토큰이 만료되었습니다'
     token_invalid: '인증 토큰이 잘못되었습니다'
@@ -156,6 +155,9 @@ exception:
     missing_required_constructor_parameter: '클래스 %className%의 필수 생성자 매개변수 "%paramName%"이 누락되었습니다'
     response: '응답 데이터 직렬화/역직렬화에 실패했습니다'
     undefined_item_type: '%className%의 항목 타입이 정의되지 않았습니다'
+
+tuple:
+  not_found: '튜플 %user% %relation% %object%이(가) 존재하지 않습니다. 아무것도 삭제되지 않았습니다'
 
 tuple_operation:
   write:

@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Assertieverzameling kan niet leeg zijn'
   invalid_tuple_key: 'Assertie bevat ongeldige tuple-sleutel: gebruiker, relatie en object zijn vereist'
+  result_missing: 'De server heeft geen resultaat voor deze assertie geretourneerd'
 
 auth:
   invalid_response_format: 'Ongeldig responsformaat'
@@ -81,8 +82,7 @@ service:
   tuple_filter_not_available: 'Tuple-filterservice niet beschikbaar'
   store_repository_not_available: 'Store-repository niet beschikbaar'
   tuple_repository_not_available: 'Tuple-repository niet beschikbaar'
-  method_not_implemented: '%method% is niet geïmplementeerd en wordt in 2.0 verwijderd.'
-  method_not_implemented_use: '%method% is niet geïmplementeerd en wordt in 2.0 verwijderd. Gebruik in plaats daarvan %alternative%.'
+  authorization_not_available: 'Autorisatieservice niet beschikbaar'
 
 model:
   invalid_tuple_key: 'Ongeldige tuple_key verstrekt aan Assertion::fromArray'
@@ -126,7 +126,6 @@ exception:
     network: 'Netwerkcommunicatiefout'
     serialization: 'Data serialisatiefout'
     validation: 'Verzoekvalidatie mislukt'
-    not_implemented: 'Deze methode is niet geïmplementeerd'
   auth:
     token_expired: 'Authenticatietoken is verlopen'
     token_invalid: 'Authenticatietoken is ongeldig'
@@ -156,6 +155,9 @@ exception:
     missing_required_constructor_parameter: 'Ontbrekende vereiste constructor parameter "%paramName%" voor klasse %className%'
     response: 'Mislukt om responsdata te serialiseren/deserialiseren'
     undefined_item_type: 'Itemtype is niet gedefinieerd voor %className%'
+
+tuple:
+  not_found: 'Tuple %user% %relation% %object% bestaat niet; er is niets verwijderd'
 
 tuple_operation:
   write:
