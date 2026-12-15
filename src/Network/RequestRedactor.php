@@ -40,7 +40,8 @@ final class RequestRedactor
      * Header names are matched case-insensitively and keep their original spelling and
      * order. A header with several values is reduced to a single placeholder value.
      *
-     * @param  array<array<string>> $headers The request headers, keyed by name (for example `['Authorization' => ['Bearer abc']]`)
+     * @param  array<array<string>> $headers The request headers, keyed by name
+     *                                       (for example `['Authorization' => ['Bearer abc']]`)
      * @return array<array<string>> The headers with every credential value replaced by '[redacted]'
      */
     public static function headers(#[SensitiveParameter] array $headers): array
@@ -66,7 +67,8 @@ final class RequestRedactor
      *
      * @throws InvalidArgumentException If the PSR-7 implementation rejects a header it returned itself
      *
-     * @return RequestInterface The request with 'Authorization', 'Proxy-Authorization' and 'Cookie' shown as '[redacted]'
+     * @return RequestInterface The request with 'Authorization', 'Proxy-Authorization' and 'Cookie'
+     *                          shown as '[redacted]'
      */
     public static function request(#[SensitiveParameter] RequestInterface $request): RequestInterface
     {
@@ -110,15 +112,19 @@ final class RequestRedactor
      *
      * Use this for a token request, whose body carries the client secret.
      *
-     * @param RequestInterface       $request The request as it is sent on the wire (for example a client credentials token request)
+     * @param RequestInterface       $request The request as it is sent on the wire
+     *                                        (for example a client credentials token request)
      * @param StreamFactoryInterface $streams The factory that creates the empty body
      *
      * @throws InvalidArgumentException If the PSR-7 implementation rejects a header or the empty body
      *
      * @return RequestInterface The redacted request with an empty body
      */
-    public static function withoutBody(#[SensitiveParameter] RequestInterface $request, StreamFactoryInterface $streams): RequestInterface
-    {
+    public static function withoutBody(
+        #[SensitiveParameter]
+        RequestInterface $request,
+        StreamFactoryInterface $streams,
+    ): RequestInterface {
         return self::request($request)->withBody($streams->createStream(''));
     }
 }

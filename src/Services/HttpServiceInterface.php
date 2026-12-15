@@ -44,7 +44,9 @@ interface HttpServiceInterface
      *
      * Sends a request to the OpenFGA API and returns the response.
      * This method handles all HTTP-level concerns including authentication,
-     * retries, and error handling.
+     * retries, and error handling. A response body larger than the configured
+     * limit fails with a NetworkException (NetworkError::Unexpected) whose context
+     * message names the limit; a streamed list of objects answered with 200 is exempt.
      *
      * @param RequestInterface $request The OpenFGA request to send
      *

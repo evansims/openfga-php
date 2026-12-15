@@ -121,7 +121,9 @@ final class RequestManager implements RequestManagerInterface
      * configured are shown. The header value, the HTTP client and the authentication
      * service are left out.
      *
-     * @return array{url: string, maxRetries: int, authorizationHeader: string|null} The base URL, the retry limit, and '[redacted]' or null for the static header
+     * @return array{url: string, maxRetries: int, authorizationHeader: string|null} The base URL, the retry limit,
+     *                                                                               and '[redacted]' or null for the
+     *                                                                               static header
      */
     public function __debugInfo(): array
     {
@@ -478,7 +480,8 @@ final class RequestManager implements RequestManagerInterface
      * is; anything else the retry strategy or telemetry throws becomes a Request
      * failure that names its class and cut message but does not chain it.
      *
-     * @param RequestInterface        $safe The request with its credentials redacted, given to telemetry, the retry strategy and exceptions
+     * @param RequestInterface        $safe The request with its credentials redacted, given to telemetry,
+     *                                      the retry strategy and exceptions
      * @param SensitiveParameterValue $real The request as it is sent on the wire
      *
      * @throws ClientThrowable
@@ -551,7 +554,8 @@ final class RequestManager implements RequestManagerInterface
      * real request, credentials included.
      *
      * @param RequestInterface $safe    The request with its credentials redacted
-     * @param string           $class   The class of what was thrown (for example 'GuzzleHttp\Exception\ConnectException')
+     * @param string           $class   The class of what was thrown
+     *                                  (for example 'GuzzleHttp\Exception\ConnectException')
      * @param string           $message The message of what was thrown (for example 'Connection refused')
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
@@ -641,7 +645,9 @@ final class RequestManager implements RequestManagerInterface
         $results = $this->executeParallel([$task], 1, true);
 
         if (! isset($results[0])) {
-            throw new NetworkException(kind: NetworkError::Unexpected, context: ['message' => 'No result returned from request execution']);
+            $context = ['message' => 'No result returned from request execution'];
+
+            throw new NetworkException(kind: NetworkError::Unexpected, context: $context);
         }
 
         $result = $results[0];

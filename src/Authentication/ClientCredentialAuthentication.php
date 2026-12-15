@@ -19,7 +19,6 @@ use SensitiveParameter;
 use function http_build_query;
 use function intdiv;
 use function min;
-use function preg_match;
 use function rtrim;
 use function strcspn;
 use function strlen;
@@ -284,7 +283,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
      */
     private function tokenUrl(#[SensitiveParameter] string $issuer): string
     {
-        $url = 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $issuer) ? $issuer : 'https://' . $issuer;
+        $url = '' !== HttpUrl::schemePrefix($issuer) ? $issuer : 'https://' . $issuer;
         $parts = HttpUrl::parse($url);
 
         if (null === $parts) {

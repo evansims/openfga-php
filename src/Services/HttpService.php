@@ -13,7 +13,7 @@ use OpenFGA\Network\{ErrorText, RequestManager, RequestManagerInterface, Request
 use OpenFGA\Requests\{RequestInterface, StreamedListObjectsRequestInterface};
 use OpenFGA\Translation\Translator;
 use Override;
-use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface, StreamInterface};
+use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
 use ReflectionException;
 use RuntimeException;
 use Throwable;
@@ -295,7 +295,7 @@ final class HttpService implements HttpServiceInterface
         }
 
         try {
-            [$content, $rewound] = $this->readBody($response->getBody());
+            [$content, $rewound] = $this->readBody($response);
         } catch (Throwable $throwable) {
             throw $this->unreadableBody($request, $response, $throwable::class, $throwable->getMessage());
         }
@@ -317,14 +317,16 @@ final class HttpService implements HttpServiceInterface
      * A seekable body is rewound first. When what was read fits the limit and the body is
      * seekable and at its end, it is rewound again, so the response can be passed on as it is.
      *
-     * @param StreamInterface $body The response body
+     * @param HttpResponseInterface $response The response whose body is read
      *
      * @throws RuntimeException If the body cannot be read or rewound
      *
      * @return array{string, bool} What was read, and whether the body was rewound after it
      */
-    private function readBody(StreamInterface $body): array
+    private function readBody(HttpResponseInterface $response): array
     {
+        $body = $response->getBody();
+
         if ($body->isSeekable()) {
             $body->rewind();
         }

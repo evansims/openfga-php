@@ -118,8 +118,11 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
      * @inheritDoc
      */
     #[Override]
-    public function sendAuthenticationRequest(#[SensitiveParameter] RequestContext $context, callable $requestSender): HttpResponseInterface
-    {
+    public function sendAuthenticationRequest(
+        #[SensitiveParameter]
+        RequestContext $context,
+        callable $requestSender,
+    ): HttpResponseInterface {
         $startTime = microtime(true);
 
         try {
