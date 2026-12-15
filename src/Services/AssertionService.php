@@ -97,10 +97,6 @@ final readonly class AssertionService implements AssertionServiceInterface
 
     /**
      * @inheritDoc
-     *
-     * @throws ClientThrowable          If validation or serialization errors occur
-     * @throws InvalidArgumentException If message translation parameters are invalid
-     * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
     public function executeAssertions(

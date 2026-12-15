@@ -41,7 +41,7 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  * );
  *
  * // Read existing assertions
- * $assertions = $assertionService->readAssertions($modelId)->unwrap();
+ * $assertions = $assertionService->readAssertions($modelId)->unwrap()->getAssertions();
  *
  * // Write new assertions
  * $newAssertions = new Assertions([
@@ -92,7 +92,9 @@ interface AssertionServiceInterface
      * `assertion`, `expected`, `actual` (the server's answer, or `null` when it gave none), `passed`
      * and `error`. `error` is the server's message for that assertion, the server's error as JSON when
      * it carries no message, or a note that the server returned no result; otherwise it is `null`. An
-     * assertion passes only when it has no error and `actual` equals `expected`.
+     * assertion passes only when it has no error and `actual` equals `expected`. Because
+     * `success_rate` is rounded, a large suite can read `100.0` while `failed` is not 0; test
+     * `failed === 0` to know that every assertion passed.
      *
      * Three failures send nothing: an empty collection and a service without a store ID are
      * ClientError::Validation failures, and a service without an authorization service is a
@@ -130,9 +132,11 @@ interface AssertionServiceInterface
      * model repository. `last_updated` is always `null`, because OpenFGA does not report when assertions
      * were written.
      *
-     * A model with no stored assertions reports `total_assertions` 0 and empty lists. A store other than the
-     * one the service was built for is a ClientError::Validation failure, and nothing is read. A failed read
-     * of the assertions or of the model is returned as it is, and a read that holds no model is a
+     * A model with no stored assertions reports `total_assertions` 0 and empty lists. For a service built
+     * with a store ID, a store other than that one is a ClientError::Validation failure, and nothing is read;
+     * a service built without a store ID does not check the store. A failed read of the assertions or of the
+     * model is returned as it is. A repository that answers with anything but a ReadAssertionsResponseInterface
+     * or a GetAuthorizationModelResponseInterface, or a model read that holds no model, is a
      * ClientError::Serialization failure.
      *
      * @param  StoreInterface|string             $store                The store the model belongs to, for example

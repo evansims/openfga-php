@@ -44,7 +44,7 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  * $tuples = $tupleService->read(
  *     $store,
  *     tupleKey: new TupleKey('user:anne', 'reader', 'document:'),
- * )->unwrap();
+ * )->unwrap()->getTuples();
  *
  * // Write multiple tuples
  * $batch = $tupleService->writeBatch($store, $modelId, writes: $tupleKeys)->unwrap();
@@ -112,10 +112,23 @@ interface TupleServiceInterface
      * `$transactional` is false, splits the tuples into chunks. A transactional batch holds at
      * most 100 tuples; a larger one fails with ClientError::Validation and sends nothing.
      *
+     * With `$transactional` false, a Success can hold chunks that failed: the call succeeds when
+     * the server confirmed at least one chunk, and fails with the first error only when no chunk
+     * was confirmed or a chunk failed authentication. Check `isCompleteSuccess()` on the response,
+     * and read `getErrors()` for the chunks that failed.
+     *
+     * An empty collection is a Success with no operations and sends nothing; `isCompleteSuccess()`
+     * is false for it, because it has no chunks.
+     *
      * With `$confirmExists`, the service checks each tuple in order with `exists()`, one read
-     * per tuple, and stops at the first one that is missing or whose read fails: nothing is
-     * deleted and the Failure names that tuple. The checks are not atomic with the delete, so
-     * another writer can still remove a tuple between the checks and the delete.
+     * per tuple, and stops at the first one that is missing or whose read fails, deleting nothing.
+     * For a missing tuple the Failure is a ClientError::Validation that names that tuple; a read
+     * that fails returns the repository's failure unchanged. The checks are not atomic with the
+     * delete, so another writer can still remove a tuple between the checks and the delete.
+     *
+     * A blank user, relation or object is checked only with `$confirmExists`, where it fails with
+     * ClientError::Validation before anything is deleted; without it, the tuple goes to the server
+     * as it is.
      *
      * A call without a model fails with ClientError::Validation and sends nothing.
      *
@@ -191,6 +204,10 @@ interface TupleServiceInterface
      * store. It is false when `$maxItems` stopped the scan first, even if no tuples were left,
      * and when `$maxItems` is below 1, which reads nothing and returns zero counts.
      *
+     * A page that fails fails the whole call, and the counts so far are discarded. A capped scan
+     * counts the first `$maxItems` tuples in the order the server returns them. The scan is not a
+     * snapshot: tuples written or deleted while it runs may or may not be counted.
+     *
      * A server that repeats a continuation token fails the call with NetworkError::Unexpected.
      *
      * ```php
@@ -263,7 +280,7 @@ interface TupleServiceInterface
      *
      * Grant one relationship, such as making anne a reader of a document. The tuple is written
      * in one transactional request against the model you pass, and the server validates it
-     * against that model.
+     * against that model. The server fails the call when the tuple already exists.
      *
      * A call without a model, or with a blank user, relation or object, fails with
      * ClientError::Validation and sends nothing.
