@@ -11,10 +11,10 @@ use OpenFGA\{Language, Messages};
 use OpenFGA\Models\{AuthorizationModel, Store, TupleKey, TupleKeyInterface};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
 use OpenFGA\Models\Collections\{Conditions, TypeDefinitions};
-use OpenFGA\Models\Collections\{TupleKeysInterface, Tuples};
+use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, Tuples};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
 use OpenFGA\Repositories\TupleRepositoryInterface;
-use OpenFGA\Responses\{WriteTuplesResponse};
+use OpenFGA\Responses\{ReadTuplesResponseInterface, WriteTuplesResponse};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
 use OpenFGA\Translation\Translator;
 use Override;
@@ -51,8 +51,7 @@ final readonly class TupleService implements TupleServiceInterface
     /**
      * @inheritDoc
      *
-     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::writeTuples() instead.
-     *
+     * @throws ClientThrowable          If validation or serialization errors occur
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -63,15 +62,27 @@ final readonly class TupleService implements TupleServiceInterface
         string $relation,
         string $object,
         bool $confirmExists = false,
+        AuthorizationModelInterface | string | null $model = null,
     ): FailureInterface | SuccessInterface {
-        return $this->notImplemented('TupleService::delete', 'Client::writeTuples()');
+        try {
+            $this->assertTupleParts($user, $relation, $object);
+
+            return $this->deleteBatch(
+                store: $store,
+                tupleKeys: new TupleKeys([new TupleKey($user, $relation, $object)]),
+                transactional: true,
+                confirmExists: $confirmExists,
+                model: $model,
+            );
+        } catch (Throwable $throwable) {
+            return new Failure($throwable);
+        }
     }
 
     /**
      * @inheritDoc
      *
-     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::writeTuples() instead.
-     *
+     * @throws ClientThrowable          If validation or serialization errors occur
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -81,15 +92,60 @@ final readonly class TupleService implements TupleServiceInterface
         TupleKeysInterface $tupleKeys,
         bool $transactional = true,
         bool $confirmExists = false,
+        AuthorizationModelInterface | string | null $model = null,
     ): FailureInterface | SuccessInterface {
-        return $this->notImplemented('TupleService::deleteBatch', 'Client::writeTuples()');
+        try {
+            if ($transactional && 100 < $tupleKeys->count()) {
+                $message = Translator::trans(
+                    Messages::REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED,
+                    ['count' => $tupleKeys->count()],
+                    $this->language,
+                );
+
+                throw ClientError::Validation->exception(context: ['message' => $message]);
+            }
+
+            $storeObj = $this->resolveStore($store);
+            $modelObj = $this->resolveModel($model);
+
+            if ($confirmExists) {
+                foreach ($tupleKeys as $tupleKey) {
+                    $user = $tupleKey->getUser();
+                    $relation = $tupleKey->getRelation();
+                    $object = $tupleKey->getObject();
+                    $exists = $this->exists($storeObj, $user, $relation, $object);
+
+                    if ($exists instanceof FailureInterface) {
+                        return $exists;
+                    }
+
+                    if (true !== $exists->val()) {
+                        $message = Translator::trans(
+                            Messages::TUPLE_NOT_FOUND,
+                            ['user' => $user, 'relation' => $relation, 'object' => $object],
+                            $this->language,
+                        );
+
+                        throw ClientError::Validation->exception(context: ['message' => $message]);
+                    }
+                }
+            }
+
+            return $this->tupleRepository->delete(
+                store: $storeObj,
+                model: $modelObj,
+                tuples: $tupleKeys,
+                transactional: $transactional,
+            );
+        } catch (Throwable $throwable) {
+            return new Failure($throwable);
+        }
     }
 
     /**
      * @inheritDoc
      *
-     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::readTuples() instead.
-     *
+     * @throws ClientThrowable          If validation or serialization errors occur
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -100,7 +156,32 @@ final readonly class TupleService implements TupleServiceInterface
         string $relation,
         string $object,
     ): FailureInterface | SuccessInterface {
-        return $this->notImplemented('TupleService::exists', 'Client::readTuples()');
+        try {
+            $this->assertTupleParts($user, $relation, $object);
+
+            $result = $this->tupleRepository->read(
+                store: $this->resolveStore($store),
+                filter: new TupleKey($user, $relation, $object),
+                continuationToken: null,
+                pageSize: 1,
+            );
+
+            if ($result instanceof FailureInterface) {
+                return $result;
+            }
+
+            $response = $result->val();
+
+            if (! $response instanceof ReadTuplesResponseInterface) {
+                $message = Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language);
+
+                throw ClientError::Serialization->exception(context: ['message' => $message]);
+            }
+
+            return new Success(0 < $response->getTuples()->count());
+        } catch (Throwable $throwable) {
+            return new Failure($throwable);
+        }
     }
 
     /**
@@ -134,14 +215,9 @@ final readonly class TupleService implements TupleServiceInterface
         ?int $pageSize = null,
     ): FailureInterface | SuccessInterface {
         try {
-            // Convert store to required type for repository
-            $storeObj = is_string($store)
-                ? new Store($store, $store, new DateTimeImmutable, new DateTimeImmutable)
-                : $store;
-
             // Delegate to repository
             return $this->tupleRepository->listChanges(
-                store: $storeObj,
+                store: $this->resolveStore($store),
                 type: $type,
                 startTime: $startTime,
                 continuationToken: $continuationToken,
@@ -168,11 +244,6 @@ final readonly class TupleService implements TupleServiceInterface
         ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
         try {
-            // Convert store to required type for repository
-            $storeObj = is_string($store)
-                ? new Store($store, $store, new DateTimeImmutable, new DateTimeImmutable)
-                : $store;
-
             // Create a default tuple key filter if none provided
             if (! $tupleKey instanceof TupleKeyInterface) {
                 $tupleKey = new TupleKey(user: '', relation: '', object: '');
@@ -180,7 +251,7 @@ final readonly class TupleService implements TupleServiceInterface
 
             // Delegate to repository
             return $this->tupleRepository->read(
-                store: $storeObj,
+                store: $this->resolveStore($store),
                 filter: $tupleKey,
                 continuationToken: $continuationToken,
                 pageSize: $pageSize,
@@ -193,8 +264,7 @@ final readonly class TupleService implements TupleServiceInterface
     /**
      * @inheritDoc
      *
-     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::writeTuples() instead.
-     *
+     * @throws ClientThrowable          If validation or serialization errors occur
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -204,8 +274,20 @@ final readonly class TupleService implements TupleServiceInterface
         string $user,
         string $relation,
         string $object,
+        AuthorizationModelInterface | string | null $model = null,
     ): FailureInterface | SuccessInterface {
-        return $this->notImplemented('TupleService::write', 'Client::writeTuples()');
+        try {
+            $this->assertTupleParts($user, $relation, $object);
+
+            return $this->tupleRepository->write(
+                store: $this->resolveStore($store),
+                model: $this->resolveModel($model),
+                tuples: new TupleKeys([new TupleKey($user, $relation, $object)]),
+                transactional: true,
+            );
+        } catch (Throwable $throwable) {
+            return new Failure($throwable);
+        }
     }
 
     /**
@@ -262,17 +344,13 @@ final readonly class TupleService implements TupleServiceInterface
 
             // The repository will handle duplicate filtering automatically
 
-            // Convert store and model to required types for repository
-            $storeObj = is_string($store)
-                ? new Store($store, $store, new DateTimeImmutable, new DateTimeImmutable)
-                : $store;
             $modelObj = is_string($model)
                 ? new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]))
                 : $model;
 
             // Use the repository to write the tuples
             return $this->tupleRepository->writeAndDelete(
-                store: $storeObj,
+                store: $this->resolveStore($store),
                 model: $modelObj,
                 writes: $writes,
                 deletes: $deletes,
@@ -287,6 +365,33 @@ final readonly class TupleService implements TupleServiceInterface
             );
         } catch (Throwable $throwable) {
             return new Failure($throwable);
+        }
+    }
+
+    /**
+     * Reject a tuple whose user, relation or object is empty, before anything is sent.
+     *
+     * @param string $user     The user identifier, for example 'user:anne'
+     * @param string $relation The relation, for example 'reader'
+     * @param string $object   The object identifier, for example 'document:budget-2024'
+     *
+     * @throws ClientThrowable          A ClientError::Validation exception naming the first empty part
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     */
+    private function assertTupleParts(string $user, string $relation, string $object): void
+    {
+        $empty = match (true) {
+            '' === $user => Messages::REQUEST_USER_EMPTY,
+            '' === $relation => Messages::REQUEST_RELATION_EMPTY,
+            '' === $object => Messages::REQUEST_OBJECT_EMPTY,
+            default => null,
+        };
+
+        if (null !== $empty) {
+            $message = Translator::trans($empty, [], $this->language);
+
+            throw ClientError::Validation->exception(context: ['message' => $message]);
         }
     }
 
@@ -318,5 +423,51 @@ final readonly class TupleService implements TupleServiceInterface
             'message' => $message,
             'method' => $method,
         ]));
+    }
+
+    /**
+     * Turn the model a caller passed into the model object the repository expects.
+     *
+     * An AuthorizationModelInterface is returned as it is. A model ID becomes an AuthorizationModel
+     * carrying only that ID, which is all the repository sends. A missing model is rejected, so a
+     * call without one fails before anything is sent.
+     *
+     * @param AuthorizationModelInterface|string|null $model The model or its ID, for example '01HV...'
+     *
+     * @throws ClientThrowable          A ClientError::Validation exception when the model is null or ''
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return AuthorizationModelInterface The model to pass to the repository
+     */
+    private function resolveModel(AuthorizationModelInterface | string | null $model): AuthorizationModelInterface
+    {
+        if ($model instanceof AuthorizationModelInterface) {
+            return $model;
+        }
+
+        if (null === $model || '' === $model) {
+            $message = Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY, [], $this->language);
+
+            throw ClientError::Validation->exception(context: ['message' => $message]);
+        }
+
+        return new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]));
+    }
+
+    /**
+     * Turn the store a caller passed into the store object the repository expects.
+     *
+     * A StoreInterface is returned as it is. A store ID becomes a Store carrying that ID, which is all
+     * the repository sends.
+     *
+     * @param  StoreInterface|string $store The store or its ID, for example '01HV...'
+     * @return StoreInterface        The store to pass to the repository
+     */
+    private function resolveStore(StoreInterface | string $store): StoreInterface
+    {
+        return is_string($store)
+            ? new Store($store, $store, new DateTimeImmutable, new DateTimeImmutable)
+            : $store;
     }
 }

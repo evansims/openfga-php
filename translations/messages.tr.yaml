@@ -157,6 +157,9 @@ exception:
     response: 'Yanıt verilerini serileştirme/deserileştirme başarısız'
     undefined_item_type: '%className% için öğe türü tanımlanmamış'
 
+tuple:
+  not_found: 'Tuple %user% %relation% %object% mevcut değil; hiçbir şey silinmedi'
+
 tuple_operation:
   write:
     description: 'Yeni bir ilişki tuple ekler, izinler verir veya ilişkiler kurar'

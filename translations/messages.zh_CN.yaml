@@ -157,6 +157,9 @@ exception:
     response: '序列化/反序列化响应数据失败'
     undefined_item_type: '%className%的项目类型未定义'
 
+tuple:
+  not_found: '元组 %user% %relation% %object% 不存在；未删除任何内容'
+
 tuple_operation:
   write:
     description: '添加新的关系元组，授予权限或建立关系'

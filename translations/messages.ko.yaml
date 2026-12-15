@@ -157,6 +157,9 @@ exception:
     response: '응답 데이터 직렬화/역직렬화에 실패했습니다'
     undefined_item_type: '%className%의 항목 타입이 정의되지 않았습니다'
 
+tuple:
+  not_found: '튜플 %user% %relation% %object%이(가) 존재하지 않습니다. 아무것도 삭제되지 않았습니다'
+
 tuple_operation:
   write:
     description: '새로운 관계 튜플을 추가하여 권한을 부여하거나 관계를 설정합니다'

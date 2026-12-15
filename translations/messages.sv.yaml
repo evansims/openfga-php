@@ -157,6 +157,9 @@ exception:
     response: 'Misslyckades med att serialisera/deserialisera svarsdata'
     undefined_item_type: 'Objekttyp är inte definierad för %className%'
 
+tuple:
+  not_found: 'Tupeln %user% %relation% %object% finns inte; inget togs bort'
+
 tuple_operation:
   write:
     description: 'Lägger till en ny relationstupel, beviljar behörigheter eller etablerar relationer'

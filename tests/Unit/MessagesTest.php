@@ -128,6 +128,10 @@ describe('Messages', function (): void {
         expect(Messages::SERVICE_METHOD_NOT_IMPLEMENTED_USE->value)->toBe('service.method_not_implemented_use');
     });
 
+    test('Messages enum has all required tuple message cases', function (): void {
+        expect(Messages::TUPLE_NOT_FOUND->value)->toBe('tuple.not_found');
+    });
+
     test('Messages enum has all required serialization error message cases', function (): void {
         expect(Messages::SERIALIZATION_ERROR_COULD_NOT_ADD_ITEMS->value)->toBe('exception.serialization.could_not_add_items_to_collection');
         expect(Messages::SERIALIZATION_ERROR_EMPTY_COLLECTION->value)->toBe('exception.serialization.empty_collection');

@@ -157,6 +157,9 @@ exception:
     response: 'Mislukt om responsdata te serialiseren/deserialiseren'
     undefined_item_type: 'Itemtype is niet gedefinieerd voor %className%'
 
+tuple:
+  not_found: 'Tuple %user% %relation% %object% bestaat niet; er is niets verwijderd'
+
 tuple_operation:
   write:
     description: 'Voegt een nieuwe relatietuple toe, verleent machtigingen of vestigt relaties'

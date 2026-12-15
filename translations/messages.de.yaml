@@ -157,6 +157,9 @@ exception:
     response: "Serialisierung/Deserialisierung der Antwortdaten fehlgeschlagen"
     undefined_item_type: "Elementtyp ist für %className% nicht definiert"
 
+tuple:
+  not_found: "Tupel %user% %relation% %object% existiert nicht; es wurde nichts gelöscht"
+
 tuple_operation:
   write:
     description: "Fügt ein neues Beziehungstupel hinzu, gewährt Berechtigungen oder stellt Beziehungen her"

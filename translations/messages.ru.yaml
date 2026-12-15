@@ -157,6 +157,9 @@ exception:
     response: 'Не удалось сериализовать/десериализовать данные ответа'
     undefined_item_type: 'Тип элемента не определен для %className%'
 
+tuple:
+  not_found: 'Кортеж %user% %relation% %object% не существует; ничего не удалено'
+
 tuple_operation:
   write:
     description: 'Добавляет новый кортеж отношений, предоставляя разрешения или устанавливая отношения'

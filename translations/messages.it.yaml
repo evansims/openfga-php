@@ -157,6 +157,9 @@ exception:
     response: 'Fallita la serializzazione/deserializzazione dei dati di risposta'
     undefined_item_type: 'Tipo di elemento non definito per %className%'
 
+tuple:
+  not_found: 'La tupla %user% %relation% %object% non esiste; non è stato eliminato nulla'
+
 tuple_operation:
   write:
     description: 'Aggiunge una nuova tupla di relazione, concedendo permessi o stabilendo relazioni'

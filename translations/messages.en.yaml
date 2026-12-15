@@ -157,6 +157,9 @@ exception:
     response: 'Failed to serialize/deserialize response data'
     undefined_item_type: 'Item type is not defined for %className%'
 
+tuple:
+  not_found: 'Tuple %user% %relation% %object% does not exist; nothing was deleted'
+
 tuple_operation:
   write:
     description: 'Adds a new relationship tuple, granting permissions or establishing relationships'

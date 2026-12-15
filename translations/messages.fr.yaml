@@ -157,6 +157,9 @@ exception:
     response: "Échec de la sérialisation/désérialisation des données de réponse"
     undefined_item_type: "Le type d'élément n'est pas défini pour %className%"
 
+tuple:
+  not_found: "Le tuple %user% %relation% %object% n'existe pas ; rien n'a été supprimé"
+
 tuple_operation:
   write:
     description: "Ajoute un nouveau tuple de relation, accordant des permissions ou établissant des relations"

@@ -25,9 +25,8 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  * - Read tuples with flexible filtering and pagination
  * - Track tuple changes over time for auditing
  *
- * `write()`, `delete()`, `deleteBatch()`, `exists()`, and `getStatistics()` were never
- * implemented. They return a Failure with ClientError::NotImplemented, send nothing, and
- * will be removed in 2.0.
+ * `getStatistics()` was never implemented. It returns a Failure with ClientError::NotImplemented,
+ * sends nothing, and will be removed in 2.0.
  *
  * ## Batch Operations
  *
@@ -59,20 +58,40 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
 interface TupleServiceInterface
 {
     /**
-     * Delete a single relationship tuple. Never implemented.
+     * Delete a single relationship tuple.
      *
-     * This method deletes nothing and sends nothing to the server. It always
-     * returns a Failure holding a ClientException with ClientError::NotImplemented.
-     * Call `Client::writeTuples()` with the tuple in `deletes` instead.
+     * Revoke one relationship, such as removing anne as a reader of a document. The tuple is
+     * deleted in a transactional write against the model you pass. Without `$confirmExists`
+     * this costs one request, and the server fails the call when the tuple does not exist.
      *
-     * @param  StoreInterface|string             $store         The store containing the tuple
-     * @param  string                            $user          The user identifier
-     * @param  string                            $relation      The relationship type
-     * @param  string                            $object        The object identifier
-     * @param  bool                              $confirmExists Ignored
-     * @return FailureInterface|SuccessInterface Always a Failure with ClientError::NotImplemented
+     * With `$confirmExists`, the service first checks the tuple with `exists()`, one more read,
+     * and returns a ClientError::Validation failure without deleting anything when it is missing.
+     * The check is not atomic with the delete: another writer can still remove the tuple between
+     * the two requests, and the delete then fails as it would without the check.
      *
-     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::writeTuples() instead.
+     * A call without a model, or with a blank user, relation or object, fails with
+     * ClientError::Validation and sends nothing.
+     *
+     * ```php
+     * $result = $tupleService->delete(
+     *     store: $storeId,
+     *     user: 'user:anne',
+     *     relation: 'reader',
+     *     object: 'document:budget-2024',
+     *     confirmExists: true,
+     *     model: $modelId,
+     * );
+     * ```
+     *
+     * @param  StoreInterface|string                   $store         The store, or its ID
+     * @param  string                                  $user          The user identifier (for example 'user:anne')
+     * @param  string                                  $relation      The relation (for example 'reader')
+     * @param  string                                  $object        The object (for example 'document:budget-2024')
+     * @param  bool                                    $confirmExists Read the tuple first and fail if it is missing
+     * @param  AuthorizationModelInterface|string|null $model         The authorization model, or its ID; required
+     * @return FailureInterface|SuccessInterface       Success with the WriteTuplesResponse, or Failure
+     *
+     * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write
      */
     public function delete(
         StoreInterface | string $store,
@@ -80,45 +99,67 @@ interface TupleServiceInterface
         string $relation,
         string $object,
         bool $confirmExists = false,
+        AuthorizationModelInterface | string | null $model = null,
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Delete multiple relationship tuples in a batch operation. Never implemented.
+     * Delete multiple relationship tuples in a batch operation.
      *
-     * This method deletes nothing and sends nothing to the server, whatever the
-     * tuples. It always returns a Failure holding a ClientException with
-     * ClientError::NotImplemented. Call `Client::writeTuples()` with the tuples
-     * in `deletes` instead.
+     * Revoke many relationships at once, such as every share of a document being archived. The
+     * whole collection goes to the repository's delete, which removes duplicates and, when
+     * `$transactional` is false, splits the tuples into chunks. A transactional batch holds at
+     * most 100 tuples; a larger one fails with ClientError::Validation and sends nothing.
      *
-     * @param  StoreInterface|string             $store         The store containing the tuples
-     * @param  TupleKeysInterface                $tupleKeys     The tuples to delete
-     * @param  bool                              $transactional Ignored
-     * @param  bool                              $confirmExists Ignored
-     * @return FailureInterface|SuccessInterface Always a Failure with ClientError::NotImplemented
+     * With `$confirmExists`, the service checks each tuple in order with `exists()`, one read
+     * per tuple, and stops at the first one that is missing or whose read fails: nothing is
+     * deleted and the Failure names that tuple. The checks are not atomic with the delete, so
+     * another writer can still remove a tuple between the checks and the delete.
      *
-     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::writeTuples() instead.
+     * A call without a model fails with ClientError::Validation and sends nothing.
+     *
+     * @param  StoreInterface|string                   $store         The store, or its ID
+     * @param  TupleKeysInterface                      $tupleKeys     The tuples to delete
+     * @param  bool                                    $transactional Delete all or none (default: true)
+     * @param  bool                                    $confirmExists Read each tuple first; fail if one is missing
+     * @param  AuthorizationModelInterface|string|null $model         The authorization model, or its ID; required
+     * @return FailureInterface|SuccessInterface       Success with the WriteTuplesResponse, or Failure
+     *
+     * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write
      */
     public function deleteBatch(
         StoreInterface | string $store,
         TupleKeysInterface $tupleKeys,
         bool $transactional = true,
         bool $confirmExists = false,
+        AuthorizationModelInterface | string | null $model = null,
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Check if a specific tuple exists in the store. Never implemented.
+     * Check whether a specific tuple exists in the store.
      *
-     * This method checks nothing and sends nothing to the server. It always
-     * returns a Failure holding a ClientException with ClientError::NotImplemented.
-     * Call `Client::readTuples()` with the tuple as the filter instead.
+     * Find out whether a relationship was written directly, such as whether anne was made a
+     * reader of a document. This reads stored tuples; it does not evaluate the model, so a
+     * relationship that only follows from other tuples is not found. Use a check for that.
      *
-     * @param  StoreInterface|string             $store    The store to check
-     * @param  string                            $user     The user identifier
-     * @param  string                            $relation The relationship type
-     * @param  string                            $object   The object identifier
-     * @return FailureInterface|SuccessInterface Always a Failure with ClientError::NotImplemented
+     * The answer costs one read with the tuple as the filter and a page size of 1. The match is
+     * exact: a userset such as 'organization:acme#member' or a wildcard such as 'user:*' matches
+     * only a tuple written with that same user. A blank user, relation or object fails with
+     * ClientError::Validation and sends nothing.
      *
-     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::readTuples() instead.
+     * ```php
+     * $isReader = $tupleService
+     *     ->exists($storeId, 'user:anne', 'reader', 'document:budget-2024')
+     *     ->unwrap();
+     * ```
+     *
+     * @param  StoreInterface|string             $store    The store to check, or its ID
+     * @param  string                            $user     The user identifier (for example 'user:anne')
+     * @param  string                            $relation The relation (for example 'reader')
+     * @param  string                            $object   The object identifier (for example 'document:budget-2024')
+     * @return FailureInterface|SuccessInterface Success with true when the tuple exists and false when it does not,
+     *                                           or Failure with error details
+     *
+     * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Read
      */
     public function exists(
         StoreInterface | string $store,
@@ -186,25 +227,36 @@ interface TupleServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Write a single relationship tuple. Never implemented.
+     * Write a single relationship tuple.
      *
-     * This method writes nothing and sends nothing to the server. It always
-     * returns a Failure holding a ClientException with ClientError::NotImplemented.
-     * Call `Client::writeTuples()` with the tuple in `writes` instead.
+     * Grant one relationship, such as making anne a reader of a document. The tuple is written
+     * in one transactional request against the model you pass, and the server validates it
+     * against that model.
      *
-     * @param  StoreInterface|string             $store    The store where the tuple would be written
-     * @param  string                            $user     The user identifier (for example 'user:anne')
-     * @param  string                            $relation The relationship type (for example 'reader', 'writer')
-     * @param  string                            $object   The object identifier (for example 'document:budget-2024')
-     * @return FailureInterface|SuccessInterface Always a Failure with ClientError::NotImplemented
+     * A call without a model, or with a blank user, relation or object, fails with
+     * ClientError::Validation and sends nothing.
      *
-     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::writeTuples() instead.
+     * ```php
+     * $tupleService
+     *     ->write($storeId, 'user:anne', 'reader', 'document:budget-2024', model: $modelId)
+     *     ->unwrap();
+     * ```
+     *
+     * @param  StoreInterface|string                   $store    The store to write to, or its ID
+     * @param  string                                  $user     The user identifier (for example 'user:anne')
+     * @param  string                                  $relation The relation (for example 'reader', 'writer')
+     * @param  string                                  $object   The object (for example 'document:budget-2024')
+     * @param  AuthorizationModelInterface|string|null $model    The authorization model, or its ID; required
+     * @return FailureInterface|SuccessInterface       Success with the WriteTuplesResponse, or Failure
+     *
+     * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write
      */
     public function write(
         StoreInterface | string $store,
         string $user,
         string $relation,
         string $object,
+        AuthorizationModelInterface | string | null $model = null,
     ): FailureInterface | SuccessInterface;
 
     /**

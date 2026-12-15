@@ -279,6 +279,8 @@ enum Messages: string
 
     case TRANSLATION_UNSUPPORTED_FORMAT = 'translation.unsupported_format';
 
+    case TUPLE_NOT_FOUND = 'tuple.not_found';
+
     // TupleOperation enum descriptions
     case TUPLE_OPERATION_DELETE_DESCRIPTION = 'tuple_operation.delete.description';
 
@@ -394,6 +396,9 @@ enum Messages: string
      *         'service.tuple_repository_not_available',
      *         'service.method_not_implemented',
      *         'service.method_not_implemented_use'
+     *     },
+     *     tuple: list{
+     *         'tuple.not_found'
      *     }
      * }
      */
@@ -491,6 +496,9 @@ enum Messages: string
                 self::SERVICE_TUPLE_REPOSITORY_NOT_AVAILABLE->value,
                 self::SERVICE_METHOD_NOT_IMPLEMENTED->value,
                 self::SERVICE_METHOD_NOT_IMPLEMENTED_USE->value,
+            ],
+            'tuple' => [
+                self::TUPLE_NOT_FOUND->value,
             ],
         ];
     }

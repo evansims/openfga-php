@@ -157,6 +157,9 @@ exception:
     response: 'レスポンスデータのシリアライズ/デシリアライズに失敗しました'
     undefined_item_type: '%className%のアイテムタイプが定義されていません'
 
+tuple:
+  not_found: 'タプル %user% %relation% %object% は存在しません。何も削除されていません'
+
 tuple_operation:
   write:
     description: '新しい関係タプルを追加し、権限を付与するか関係を確立します'
