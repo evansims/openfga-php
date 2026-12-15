@@ -16,9 +16,10 @@ use OpenFGA\Authentication\{
 };
 use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
-use OpenFGA\Exceptions\{AuthenticationException, ClientThrowable};
+use OpenFGA\Exceptions\{AuthenticationException, ClientThrowable, ConfigurationException};
 use OpenFGA\Network\{
     HttpClientInterface,
+    PsrHttpClient,
     RequestManager,
     RequestManagerFactory,
     RequestManagerInterface,
@@ -35,6 +36,7 @@ use ReflectionParameter;
 use SensitiveParameter;
 use SensitiveParameterValue;
 use Throwable;
+use TypeError;
 
 use function array_filter;
 use function array_key_last;
@@ -660,6 +662,13 @@ test('secret parameters are marked sensitive', function (string $class, string $
     [RequestRedactor::class, 'headers', 'headers'],
     [RequestRedactor::class, 'request', 'request'],
     [RequestRedactor::class, 'withoutBody', 'request'],
+    [Client::class, '__construct', 'httpClient'],
+    [RequestManager::class, '__construct', 'httpClient'],
+    [RequestManager::class, '__construct', 'httpClientWrapper'],
+    [RequestManagerFactory::class, '__construct', 'httpClient'],
+    [RequestManagerFactory::class, '__construct', 'httpClientWrapper'],
+    [ClientCredentialAuthentication::class, '__construct', 'issuer'],
+    [PsrHttpClient::class, '__construct', 'httpClient'],
 ]);
 
 test('dumping a client credentials strategy does not print the issuer credentials', function (string $issuer, string $shown): void {
@@ -710,4 +719,38 @@ test('a client keeps the request it saw before a call from every dumper', functi
     expect($client->listStores()->succeeded())->toBeTrue();
     expect(leakingDumpers(dumpsOf($client, export: false)))->toBe([]);
     expect($client->getLastRequest()?->getHeaderLine('Authorization'))->toBe('Bearer SECRET-VALUE');
+});
+
+test('a client that fails to build keeps your HTTP client out of its stack trace', function (): void {
+    $http = new class implements ClientInterface {
+        public string $marker = 'SECRET-VALUE';
+
+        public function sendRequest(RequestInterface $request): ResponseInterface
+        {
+            return RecordingHttpClient::json(200, '{"stores":[]}');
+        }
+    };
+
+    try {
+        new Client(url: 'not a url', httpClient: $http);
+    } catch (Throwable $error) {
+    }
+
+    expect($error ?? null)->toBeInstanceOf(ConfigurationException::class);
+    expect(leakingDumpers(dumpsOf(exceptionParts($error), export: false)))->toBe([]);
+});
+
+test('a client credentials strategy that fails to build keeps the issuer out of its stack trace', function (): void {
+    try {
+        new ClientCredentialAuthentication(
+            clientId: null,
+            clientSecret: 'client-secret',
+            audience: 'aud',
+            issuer: 'https://user:SECRET-VALUE@issuer.example.test',
+        );
+    } catch (TypeError $error) {
+    }
+
+    expect($error ?? null)->toBeInstanceOf(TypeError::class);
+    expect(leakingDumpers(dumpsOf(exceptionParts($error), export: false)))->toBe([]);
 });

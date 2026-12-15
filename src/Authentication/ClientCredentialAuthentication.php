@@ -103,6 +103,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
         #[SensitiveParameter]
         string $clientSecret,
         private readonly string $audience,
+        #[SensitiveParameter]
         string $issuer,
     ) {
         $this->clientSecret = new SensitiveParameterValue($clientSecret);

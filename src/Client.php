@@ -142,6 +142,7 @@ final class Client implements ClientInterface
         private readonly ?AuthenticationInterface $authentication = null,
         private readonly Language $language = Language::English,
         private readonly ?int $httpMaxRetries = 3,
+        #[SensitiveParameter]
         ?HttpClientInterface $httpClient = null,
         private readonly ?ResponseFactoryInterface $httpResponseFactory = null,
         private readonly ?StreamFactoryInterface $httpStreamFactory = null,

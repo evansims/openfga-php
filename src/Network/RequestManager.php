@@ -114,11 +114,13 @@ final class RequestManager implements RequestManagerInterface
         private readonly int $maxRetries,
         #[SensitiveParameter]
         ?string $authorizationHeader = null,
+        #[SensitiveParameter]
         ?ClientInterface $httpClient = null,
         private ?ResponseFactoryInterface $httpResponseFactory = null,
         private ?StreamFactoryInterface $httpStreamFactory = null,
         private ?RequestFactoryInterface $httpRequestFactory = null,
         private readonly ?TelemetryInterface $telemetry = null,
+        #[SensitiveParameter]
         ?HttpClientInterface $httpClientWrapper = null,
         ?RetryStrategyInterface $retryStrategy = null,
         ?ConcurrentExecutorInterface $concurrentExecutor = null,

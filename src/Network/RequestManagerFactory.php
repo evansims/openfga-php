@@ -60,12 +60,14 @@ final readonly class RequestManagerFactory
         private string $url,
         #[SensitiveParameter]
         ?string $authorizationHeader,
+        #[SensitiveParameter]
         ?PsrHttpClientInterface $httpClient,
         private ?StreamFactoryInterface $httpStreamFactory,
         private ?RequestFactoryInterface $httpRequestFactory,
         private ?ResponseFactoryInterface $httpResponseFactory,
         private ?TelemetryInterface $telemetry,
         private int $defaultMaxRetries = 3,
+        #[SensitiveParameter]
         ?HttpClientInterface $httpClientWrapper = null,
         private ?RetryStrategyInterface $retryStrategy = null,
         private ?ConcurrentExecutorInterface $concurrentExecutor = null,

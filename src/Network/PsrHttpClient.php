@@ -35,7 +35,7 @@ final readonly class PsrHttpClient implements HttpClientInterface
      *
      * @param ClientInterface|null $httpClient Optional PSR-18 HTTP client; will use discovery if not provided
      */
-    public function __construct(?ClientInterface $httpClient = null)
+    public function __construct(#[SensitiveParameter] ?ClientInterface $httpClient = null)
     {
         $this->httpClient = new SensitiveParameterValue($httpClient ?? $this->discoverHttpClient());
     }
