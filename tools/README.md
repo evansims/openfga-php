@@ -96,7 +96,7 @@ php tools/docs-lint.php docs/ src/
 
 **Usage:**
 ```bash
-composer docs
+composer docs:update
 php tools/docs/generate.php
 ```
 
@@ -104,7 +104,7 @@ php tools/docs/generate.php
 
 ### GitHub Workflow Security Audit
 
-`workflow-security-audit.php` - Checks that every `uses:` reference in `.github/workflows/*.yml` and `*.yaml` is pinned, so no action, reusable workflow or step image named there can change without a commit to this repository.
+`workflow-security-audit.php` - Checks that the `uses:` references written in the workflow files in `.github/workflows` (any file whose name ends in `.yml` or `.yaml`, whatever its case, dot-prefixed ones included) are pinned, so no action, reusable workflow or step image named there can change without a commit to this repository.
 
 **Usage:**
 ```bash
@@ -158,8 +158,8 @@ The tools integrate into the standard development workflow:
 1. **Development**: Write code with proper documentation
 2. **Security Check**: Run `composer security` to check that GitHub Actions workflow references are pinned
 3. **Quality Check**: Run `composer lint` (PHPStan, Psalm, Rector and PHP-CS-Fixer)
-4. **Documentation**: Run `composer docs` to generate API docs
-5. **Publication**: Run `composer docs:update` to sync with GitHub wiki
+4. **Documentation**: Run `composer docs` to check the documentation
+5. **Publication**: Run `composer docs:update` to regenerate the API docs and sync the wiki
 
 ## Configuration Files
 

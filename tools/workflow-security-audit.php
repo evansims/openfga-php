@@ -32,9 +32,10 @@ final class WorkflowSecurityAudit
     private const string USAGE = <<<'TEXT'
         Usage: php tools/workflow-security-audit.php [--help]
 
-        Checks that every uses: reference in .github/workflows/*.yml and *.yaml is pinned: an action or
-        reusable workflow to a 40-character commit SHA followed by a version comment, a docker:// image
-        to a sha256 digest. It reads the workflow files and nothing else.
+        Checks that the uses: references written in the workflow files in .github/workflows are pinned:
+        an action or reusable workflow to a 40-character commit SHA followed by a version comment, a
+        docker:// image to a sha256 digest. A workflow file is any file there whose name ends in .yml or
+        .yaml, whatever its case, dot-prefixed ones included. It reads the workflow files and nothing else.
 
         Exit codes: 0 no problem, 1 at least one problem or nothing to check, 2 an unknown argument.
 
