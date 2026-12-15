@@ -27,7 +27,7 @@ We will acknowledge receipt of your vulnerability report and send you regular up
 
 This project employs multiple layers of dependency security:
 
-- **Dependabot** opens pull requests for Composer packages, GitHub Actions, and the Docker images our tests use
+- **Dependabot** alerts us to vulnerable dependencies and opens pull requests for Composer packages, GitHub Actions, and the Docker images our tests use
 - **Composer audit** runs every week and whenever `composer.lock` changes
 - **Dependency review** fails a pull request that adds a dependency with a known high or critical vulnerability
 - **A software bill of materials** in CycloneDX format is attached to every release
