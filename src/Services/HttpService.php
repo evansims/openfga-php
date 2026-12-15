@@ -38,7 +38,7 @@ final class HttpService implements HttpServiceInterface
     private ?HttpRequestInterface $lastRequest = null;
 
     /**
-     * The last HTTP response received.
+     * The response to the last request sent, or null when that request got no response.
      */
     private ?HttpResponseInterface $lastResponse = null;
 
@@ -86,12 +86,11 @@ final class HttpService implements HttpServiceInterface
     #[Override]
     public function send(RequestInterface $request): HttpResponseInterface
     {
-        $this->lastResponse = null;
-
         // Convert OpenFGA request to HTTP request
         $httpRequest = $this->requestManager->request($request);
         $safeRequest = RequestRedactor::request($httpRequest);
         $this->lastRequest = $safeRequest;
+        $this->lastResponse = null;
 
         // Extract operation context from HTTP request
         $operation = $this->extractOperation($safeRequest);

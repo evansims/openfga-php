@@ -181,8 +181,10 @@ describe('HttpService', function (): void {
             expect($client->listStores()->succeeded())->toBeTrue();
             expect($client->getLastResponse())->not->toBeNull();
 
+            $firstRequest = $client->getLastRequest();
             $error = $client->listStores()->err();
 
+            expect($client->getLastRequest())->not->toBeNull()->not->toBe($firstRequest);
             expect($client->getLastResponse())->toBeNull();
             expect($events)->toHaveCount(2);
             expect($events[1]->getResponse())->toBeNull();
@@ -190,7 +192,7 @@ describe('HttpService', function (): void {
             expect($events[1]->getException())->toBe($error);
         });
 
-        test('getLastResponse() is null after a call that failed before anything was sent', function (): void {
+        test('an authentication failure while building leaves both getters as they were', function (): void {
             $authentication = new class implements AuthenticationInterface {
                 private int $calls = 0;
 
@@ -223,10 +225,35 @@ describe('HttpService', function (): void {
             $client = $http->client($authentication);
 
             expect($client->listStores()->succeeded())->toBeTrue();
-            expect($client->getLastResponse())->not->toBeNull();
+
+            $request = $client->getLastRequest();
+            $response = $client->getLastResponse();
+
+            expect($request)->not->toBeNull();
+            expect($response)->not->toBeNull();
             expect($client->listStores()->err())->toBeInstanceOf(RuntimeException::class);
             expect($http->requests)->toHaveCount(1);
-            expect($client->getLastResponse())->toBeNull();
+            expect($client->getLastRequest())->toBe($request);
+            expect($client->getLastResponse())->toBe($response);
+        });
+
+        test('a call with rejected arguments leaves both getters as they were', function (): void {
+            $http = new RecordingHttpClient(
+                static fn (): ResponseInterface => RecordingHttpClient::json(200, '{"stores":[]}'),
+            );
+            $client = $http->client();
+
+            expect($client->listStores()->succeeded())->toBeTrue();
+
+            $request = $client->getLastRequest();
+            $response = $client->getLastResponse();
+
+            expect($request)->not->toBeNull();
+            expect($response)->not->toBeNull();
+            expect($client->getStore('')->failed())->toBeTrue();
+            expect($http->requests)->toHaveCount(1);
+            expect($client->getLastRequest())->toBe($request);
+            expect($client->getLastResponse())->toBe($response);
         });
 
         test('an error status is still the last response', function (): void {

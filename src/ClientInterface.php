@@ -292,23 +292,27 @@ interface ClientInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Retrieves the last HTTP request made by the client.
+     * Retrieves the last HTTP request the client sent.
      *
-     * The returned request shows `[redacted]` in place of credential headers, so it is for
-     * inspection and not for sending again.
+     * A call that fails before its request is sent, such as one with rejected arguments or
+     * one whose authentication fails, leaves it as it was. The returned request shows
+     * `[redacted]` in place of credential headers, so it is for inspection and not for
+     * sending again.
      *
-     * @return ?HttpRequestInterface The last request, or null if no request has been made
+     * @return ?HttpRequestInterface The last request sent, or null if no request has been sent
      */
     public function getLastRequest(): ?HttpRequestInterface;
 
     /**
-     * Retrieves the HTTP response to the client's last call.
+     * Retrieves the HTTP response to the last request the client sent.
      *
-     * A response with an error status, or with a body over the size limit, is still
-     * recorded. After a call that got no response, because it failed before it was sent
-     * or the connection failed, this is null rather than the response to an earlier call.
+     * This is the response to the request that getLastRequest() returns. A response with an
+     * error status, or with a body over the size limit, is still recorded. When that request
+     * got no response, for example because the connection failed, this is null. A call that
+     * fails before its request is sent, such as one with rejected arguments or one whose
+     * authentication fails, leaves getLastRequest() and getLastResponse() as they were.
      *
-     * @return ?HttpResponseInterface The last call's response, or null if that call received none
+     * @return ?HttpResponseInterface The response to the last request sent, or null if it got none
      */
     public function getLastResponse(): ?HttpResponseInterface;
 

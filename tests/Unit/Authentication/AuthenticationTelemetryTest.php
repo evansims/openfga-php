@@ -96,11 +96,11 @@ test('a failed token request still records one auth_failure', function (): void 
     expect($result->failed())->toBeTrue();
     expect($http->requests)->toHaveCount(1);
 
-    $failures = authenticationTelemetryEvents($telemetry, 'auth_failure');
+    $events = $telemetry->authenticationEvents;
 
-    expect($failures)->toHaveCount(1);
-    expect($failures[0]['success'])->toBeFalse();
-    expect($failures[0]['attributes'])->toBe([
+    expect(array_column($events, 'event'))->toBe(['auth_failure']);
+    expect($events[0]['success'])->toBeFalse();
+    expect($events[0]['attributes'])->toBe([
         'strategy' => ClientCredentialAuthentication::class,
         'error' => 'token_request_failed',
     ]);

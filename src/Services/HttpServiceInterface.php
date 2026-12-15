@@ -20,25 +20,26 @@ interface HttpServiceInterface
     /**
      * Get the last HTTP request sent.
      *
-     * Returns the most recent HTTP request sent by this service,
-     * useful for debugging and error reporting. The returned request shows
-     * `[redacted]` in place of credential headers, so it is for inspection
-     * and not for sending again.
+     * Returns the most recent HTTP request this service sent, useful for debugging
+     * and error reporting. A call that fails before its request is sent, such as one
+     * whose authentication fails while the request is built, leaves it as it was.
+     * The returned request shows `[redacted]` in place of credential headers, so it
+     * is for inspection and not for sending again.
      *
-     * @return HttpRequestInterface|null The last request, or null if no requests sent
+     * @return HttpRequestInterface|null The last request sent, or null if none has been sent
      */
     public function getLastRequest(): ?HttpRequestInterface;
 
     /**
-     * Get the HTTP response to the last call.
+     * Get the HTTP response to the last request sent.
      *
-     * Returns the response to the most recent call sent through this service,
-     * useful for debugging and error reporting. A response with an error status,
-     * or with a body over the size limit, is still recorded. After a call that got
-     * no response, because it failed before it was sent or the connection failed,
-     * this is null rather than the response to an earlier call.
+     * Returns the response to the request that getLastRequest() returns, useful for
+     * debugging and error reporting. A response with an error status, or with a body
+     * over the size limit, is still recorded. When that request got no response, for
+     * example because the connection failed, this is null. A call that fails before
+     * its request is sent leaves getLastRequest() and getLastResponse() as they were.
      *
-     * @return HttpResponseInterface|null The last call's response, or null if that call received none
+     * @return HttpResponseInterface|null The response to the last request sent, or null if it got none
      */
     public function getLastResponse(): ?HttpResponseInterface;
 
