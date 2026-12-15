@@ -426,7 +426,7 @@ describe('AssertionService', function (): void {
                     return 1 === $calls ? ($this->allowEverything)($store, $model, $checks) : $failure;
                 });
 
-            $result = $this->executor->executeAssertions('model-123', ($this->manyAssertions)(51));
+            $result = $this->executor->executeAssertions('model-123', ($this->manyAssertions)(101));
 
             expect($result)->toBe($failure);
         });
@@ -755,7 +755,7 @@ describe('AssertionService', function (): void {
 
             $result = $this->service->getAssertionStatistics($this->store, 'model-123');
 
-            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result)->toBe($repositoryFailure);
         });
     });
 });

@@ -230,7 +230,7 @@ it('reports the error of a check that names an undefined relation', function ():
 
     $valid = $response->getResultForCorrelationId('valid');
     expect($valid)->not()->toBeNull();
-    expect($valid->getAllowed())->toBeBool();
+    expect($valid->getAllowed())->toBeFalse();
     expect($valid->getError())->toBeNull();
 
     $invalid = $response->getResultForCorrelationId('invalid');

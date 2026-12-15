@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Integration;
 
-use OpenFGA\{Client, Messages};
+use OpenFGA\Client;
 use OpenFGA\Models\{Assertion, AssertionTupleKey};
 use OpenFGA\Models\Collections\Assertions;
 
@@ -81,8 +81,9 @@ describe('AssertionService methods', function (): void {
         expect($results['assertion_3']['passed'])->toBeTrue();
         expect($results['assertion_3']['actual'])->toBeTrue();
         expect($results['assertion_4']['passed'])->toBeFalse();
+        expect($results['assertion_4']['actual'])->toBeNull();
         expect($results['assertion_4']['error'])->toContain('approver');
-        expect($results['assertion_4']['error'])->not->toBe(trans(Messages::ASSERTIONS_RESULT_MISSING));
+        expect($results['assertion_4']['error'])->not->toStartWith('{');
     });
 
     test('executeAssertions runs 51 assertions across two requests', function (): void {

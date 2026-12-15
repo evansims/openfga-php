@@ -137,6 +137,27 @@ describe('TupleService methods', function (): void {
         ]));
     });
 
+    test('delete with confirmExists removes a tuple that exists', function (): void {
+        $this->tuples->write($this->storeId, 'user:anne', 'owner', 'document:budget-2024', model: $this->modelId)
+            ->rethrow();
+
+        $deleted = $this->tuples->delete(
+            $this->storeId,
+            'user:anne',
+            'owner',
+            'document:budget-2024',
+            confirmExists: true,
+            model: $this->modelId,
+        );
+
+        expect($deleted)->toBeInstanceOf(Success::class);
+
+        $exists = $this->tuples->exists($this->storeId, 'user:anne', 'owner', 'document:budget-2024');
+
+        expect($exists)->toBeInstanceOf(Success::class);
+        expect($exists->unwrap())->toBeFalse();
+    });
+
     test('delete without confirmExists fails for a missing tuple', function (): void {
         $result = $this->tuples->delete(
             $this->storeId,
@@ -185,10 +206,19 @@ describe('TupleService methods', function (): void {
             model: $this->modelId,
         );
 
-        expect($result)->toBeInstanceOf(Failure::class);
+        $error = $result->err();
+
+        expect($error)->toBeInstanceOf(ClientException::class);
+        expect($error->kind())->toBe(ClientError::Validation);
+        expect($error->getMessage())->toBe(trans(Messages::TUPLE_NOT_FOUND, [
+            'user' => 'user:bob',
+            'relation' => 'owner',
+            'object' => 'document:budget-2024',
+        ]));
         expect($this->tuples->exists($this->storeId, 'user:anne', 'reader', 'document:budget-2024')->unwrap())
             ->toBeTrue();
     });
+
     test('getStatistics counts every tuple in the store across pages', function (): void {
         foreach ([1, 61] as $first) {
             $this->client->writeTuples(

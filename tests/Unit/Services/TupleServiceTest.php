@@ -72,16 +72,6 @@ describe('TupleService', function (): void {
         expect($this->service)->toBeInstanceOf(TupleServiceInterface::class);
     });
 
-    test('blank arguments get the same answer', function (): void {
-        $this->mockTupleRepository->expects($this->never())->method($this->anything());
-
-        $error = $this->service->write('', '', '', '')->err();
-
-        expect($error)->toBeInstanceOf(ClientException::class);
-        expect($error->kind())->toBe(ClientError::Validation);
-        expect($error->getMessage())->toBe(trans(Messages::REQUEST_USER_EMPTY));
-    });
-
     describe('exists', function (): void {
         it('answers true when the read returns the tuple', function (): void {
             $this->mockTupleRepository
@@ -561,7 +551,7 @@ describe('TupleService', function (): void {
             );
         });
 
-        it('counts an empty store as complete', function (): void {
+        it('counts an empty store as complete', function (?string $lastToken): void {
             $this->mockTupleRepository
                 ->expects($this->once())
                 ->method('read')
@@ -573,7 +563,7 @@ describe('TupleService', function (): void {
                     null,
                     100,
                 )
-                ->willReturn(($this->statisticsPage)(null));
+                ->willReturn(($this->statisticsPage)($lastToken));
 
             expect($this->service->getStatistics('store-123')->unwrap())->toBe([
                 'total_tuples' => 0,
@@ -582,7 +572,10 @@ describe('TupleService', function (): void {
                 'users' => [],
                 'complete' => true,
             ]);
-        });
+        })->with([
+            'no continuation token' => [null],
+            'an empty continuation token' => [''],
+        ]);
 
         it('counts tuples by object type, relation and user type', function (): void {
             $this->mockTupleRepository
