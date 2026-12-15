@@ -83,8 +83,6 @@ service:
   store_repository_not_available: 'Mağaza deposu kullanılamıyor'
   tuple_repository_not_available: 'Tuple deposu kullanılamıyor'
   authorization_not_available: 'Yetkilendirme hizmeti kullanılamıyor'
-  method_not_implemented: '%method% uygulanmamıştır ve 2.0 sürümünde kaldırılacaktır.'
-  method_not_implemented_use: '%method% uygulanmamıştır ve 2.0 sürümünde kaldırılacaktır. Bunun yerine %alternative% kullanın.'
 
 model:
   invalid_tuple_key: 'Assertion::fromArray için geçersiz tuple_key sağlandı'
@@ -128,7 +126,6 @@ exception:
     network: 'Ağ iletişim hatası'
     serialization: 'Veri serileştirme hatası'
     validation: 'İstek doğrulaması başarısız'
-    not_implemented: 'Bu yöntem uygulanmamıştır'
   auth:
     token_expired: 'Kimlik doğrulama tokeni süresi doldu'
     token_invalid: 'Kimlik doğrulama tokeni geçersiz'

@@ -14,11 +14,18 @@
 - The SDK no longer reads the `OPENFGA_TEST_HTTP_*` constants. A constant with one of those names, defined anywhere in the process, could replace the HTTP client and the PSR-17 factories of every `Client` built without them.
 - A request that creates something is no longer sent again after a transport error. `createStore()`, `createAuthorizationModel()`, and `writeTuples()` report the transport error without resending, and the HTTP retry strategy is not consulted for them, because the server may already have applied the first one; before, a lost answer could create a second store or model. `httpMaxRetries` and a custom `retryStrategy` now apply only to requests that are safe to repeat.
 - A chunk of a non-transactional write is retried only when the server answers 409, 429, or 5xx. It is no longer retried after any other answer (a 400, 401, or 403 was sent again up to `maxRetries` times) or after a transport error, where the outcome is unknown. `maxRetries` is limited to 10 and each wait to 30 seconds, and one attempt is one request: with the defaults of 1.6.1, 3 retries could send a chunk 16 times.
-- Six service methods that were never implemented no longer report success. `TupleService::write()`, `delete()`, and `deleteBatch()` returned `Success(true)` without writing anything, `exists()` always answered `false`, `getStatistics()` returned zeros, and `AssertionService::executeAssertions()` reported each assertion's expected result as its outcome without checking anything. Each now returns a `Failure` with `ClientError::NotImplemented` and sends nothing.
+- Six service methods that were never implemented reported success. `TupleService::write()`, `delete()`, and `deleteBatch()` returned `Success(true)` without writing anything, `exists()` always answered `false`, `getStatistics()` returned zeros, and `AssertionService::executeAssertions()` reported each assertion's expected result as its outcome without checking anything. All six are now implemented (see Added).
 - `RetryHandler`, which the client does not use, slept for as long as a response's `Retry-After` or `X-Rate-Limit-Reset` header said. The value is now parsed strictly and the wait is limited to 30 seconds; a header it cannot read falls back to the handler's own backoff and no longer raises a `TypeError`.
 - `BatchRequestProcessor`, which the client does not use, reported a write as a `Success` when no chunk was stored, retried every failure, and kept the request with its credential. It now follows the same contract as `writeTuples()`: a `Failure` when nothing is confirmed, retries only for 409, 429, and 5xx, a redacted `getLastRequest()`, and the response size limit. `process()` now declares `FailureInterface | SuccessInterface`.
 - `streamedListObjects()` returned a `Success` for a 401 or 500 and threw only when the caller iterated. It now returns a `Failure`. While iterating, a stream that stops sending without ending fails instead of waiting forever (at once when the stream reports a timeout, otherwise after 100 empty reads in a row), and whatever the stream throws arrives as a `NetworkException`. Results read before the failure are still delivered.
 - A dumped `Client` (`var_dump()`, `print_r()`, or an exception trace that holds it) shows its URL, its settings, and the type names of the authentication, HTTP client, retry strategy, and telemetry it was given, not the objects. Before, a dumped SDK exception showed your HTTP client and whatever it kept.
+
+### Added
+
+- `TupleService::exists()` reports whether a tuple is stored, with one read. It answers `true` only for that exact tuple.
+- `TupleService::write()`, `delete()`, and `deleteBatch()` write and delete tuples and return the same `WriteTuplesResponse` as `writeBatch()`. They take the authorization model as a new last argument, `model`; without one they return a `Failure` and send nothing. With `confirmExists: true`, `delete()` and `deleteBatch()` read each tuple first and fail, deleting nothing, when one is missing.
+- `TupleService::getStatistics()` counts a store's tuples by object type, by relation, and by user type. It reads every tuple, one request per 100, unless you pass the new `maxItems` argument.
+- `AssertionService::executeAssertions()` checks each assertion against the server, 50 per request, and reports what passed, what failed, and any error the server gave for an assertion. `AssertionService` takes the authorization service and store ID it needs as optional constructor arguments; `Client` supplies them.
 
 ### Changed
 
@@ -35,14 +42,13 @@
 - The `auth_failure` telemetry event is also recorded when authentication fails before a token is requested: a blank credential, an invalid issuer, or an expired token. Authentication telemetry names an anonymous strategy by its debug type, such as `OpenFGA\Authentication\AuthenticationInterface@anonymous`, instead of a name that held a file path.
 - For contributors: `composer security` checks workflow pins without network access, and `composer security:fix` is removed. `composer lint` runs Psalm's taint analysis.
 - The SBOM attached to a release is built with a locked version of the CycloneDX plugin and lists only the packages `composer require evansims/openfga-php` installs. 1.6.1's also listed three `psr-mock` packages that are used only by this repository's tests.
-
-### Deprecated
-
-- `TupleService::write()`, `delete()`, `deleteBatch()`, `exists()`, and `getStatistics()`, and `AssertionService::executeAssertions()`, for removal in 2.0. None was ever implemented. Use `Client::writeTuples()` and `Client::readTuples()`.
+- A class of your own that implements `TupleServiceInterface` must add the new optional parameters: `model` on `write()`, `delete()`, and `deleteBatch()`, and `maxItems` on `getStatistics()`.
 
 ### Fixed
 
 - `ModelService::getLatestModel()` threw an `Error` against the SDK's own repository. It now returns the store's newest model, and a `Failure` when asked about a store other than the one its repository serves.
+- `BatchCheckSingleResult::getError()` always returned `null`, so a check that failed inside `batchCheck()`, for example one naming a relation the model does not define, looked like a check with no answer. It now returns the server's error as an object with a `message` and an `input_error` or `internal_error`.
+- `AssertionService::getAssertionStatistics()` returned a `Failure` with the SDK's own assertion repository, because it read that repository's response as a collection, and with any other repository it reported a coverage of 0 and empty coverage lists whatever the assertions were. It now lists the object types and relations the assertions cover and, when it has a model repository (a `Client` supplies one), the share of the model's relations they cover. A store other than the one the service was built for is a `Failure`.
 
 ## [1.6.1] - 2026-12-14
 

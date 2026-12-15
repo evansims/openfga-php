@@ -83,8 +83,6 @@ service:
   store_repository_not_available: 'Butiks-repository inte tillgängligt'
   tuple_repository_not_available: 'Tupel-repository inte tillgängligt'
   authorization_not_available: 'Auktoriseringstjänst inte tillgänglig'
-  method_not_implemented: '%method% är inte implementerad och tas bort i 2.0.'
-  method_not_implemented_use: '%method% är inte implementerad och tas bort i 2.0. Använd %alternative% i stället.'
 
 model:
   invalid_tuple_key: 'Ogiltig tuple_key tillhandahållen till Assertion::fromArray'
@@ -128,7 +126,6 @@ exception:
     network: 'Nätverkskommunikationsfel'
     serialization: 'Dataserialiseringsfel'
     validation: 'Begäranvalidering misslyckades'
-    not_implemented: 'Den här metoden är inte implementerad'
   auth:
     token_expired: 'Autentiseringstoken har gått ut'
     token_invalid: 'Autentiseringstoken är ogiltig'

@@ -83,8 +83,6 @@ service:
   store_repository_not_available: 'Store-repository niet beschikbaar'
   tuple_repository_not_available: 'Tuple-repository niet beschikbaar'
   authorization_not_available: 'Autorisatieservice niet beschikbaar'
-  method_not_implemented: '%method% is niet geïmplementeerd en wordt in 2.0 verwijderd.'
-  method_not_implemented_use: '%method% is niet geïmplementeerd en wordt in 2.0 verwijderd. Gebruik in plaats daarvan %alternative%.'
 
 model:
   invalid_tuple_key: 'Ongeldige tuple_key verstrekt aan Assertion::fromArray'
@@ -128,7 +126,6 @@ exception:
     network: 'Netwerkcommunicatiefout'
     serialization: 'Data serialisatiefout'
     validation: 'Verzoekvalidatie mislukt'
-    not_implemented: 'Deze methode is niet geïmplementeerd'
   auth:
     token_expired: 'Authenticatietoken is verlopen'
     token_invalid: 'Authenticatietoken is ongeldig'

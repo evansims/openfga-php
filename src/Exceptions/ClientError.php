@@ -23,7 +23,6 @@ use Throwable;
  * - Authentication: Token-related issues, expired credentials, OAuth failures
  * - Configuration: Missing PSR components, invalid SDK setup, configuration errors
  * - Network: HTTP communication failures, timeouts, API connectivity issues
- * - NotImplemented: A deprecated method that was never implemented and sends nothing
  * - Serialization: JSON parsing errors, schema validation failures, data format issues
  * - Validation: Parameter validation failures, invalid API usage, constraint violations
  *
@@ -57,14 +56,6 @@ enum ClientError: string
      * network-level problems that prevent successful API requests.
      */
     case Network = 'network';
-
-    /**
-     * A method that was never implemented was called.
-     *
-     * Returned by deprecated service methods that do nothing and send nothing,
-     * so a caller is never told that work was done when it was not.
-     */
-    case NotImplemented = 'not_implemented';
 
     /**
      * Data serialization and deserialization failures.

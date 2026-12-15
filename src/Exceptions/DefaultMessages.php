@@ -49,7 +49,6 @@ final class DefaultMessages implements DefaultMessagesInterface
         ClientError::Authentication->value => Messages::CLIENT_ERROR_AUTHENTICATION,
         ClientError::Configuration->value => Messages::CLIENT_ERROR_CONFIGURATION,
         ClientError::Network->value => Messages::CLIENT_ERROR_NETWORK,
-        ClientError::NotImplemented->value => Messages::CLIENT_ERROR_NOT_IMPLEMENTED,
         ClientError::Serialization->value => Messages::CLIENT_ERROR_SERIALIZATION,
         ClientError::Validation->value => Messages::CLIENT_ERROR_VALIDATION,
     ];

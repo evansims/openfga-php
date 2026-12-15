@@ -83,8 +83,6 @@ service:
   store_repository_not_available: 'Repository store non disponibile'
   tuple_repository_not_available: 'Repository tuple non disponibile'
   authorization_not_available: 'Servizio di autorizzazione non disponibile'
-  method_not_implemented: '%method% non è implementato e verrà rimosso nella versione 2.0.'
-  method_not_implemented_use: '%method% non è implementato e verrà rimosso nella versione 2.0. Usa invece %alternative%.'
 
 model:
   invalid_tuple_key: 'tuple_key non valido fornito ad Assertion::fromArray'
@@ -128,7 +126,6 @@ exception:
     network: 'Errore di comunicazione di rete'
     serialization: 'Errore di serializzazione dati'
     validation: 'Validazione della richiesta fallita'
-    not_implemented: 'Questo metodo non è implementato'
   auth:
     token_expired: 'Il token di autenticazione è scaduto'
     token_invalid: 'Il token di autenticazione non è valido'
