@@ -127,6 +127,18 @@ Using commit hashes instead of version tags prevents:
 - Supply chain attacks where malicious code is introduced
 - Tag moving attacks where attackers change what a tag points to
 
+### SBOM
+
+`sbom/` holds the Composer manifest and lock of the CycloneDX plugin that builds the SDK's software bill of materials. CI builds the SBOM with the locked plugin in the `Security: SBOM` workflow, and the release tool attaches that build to the GitHub release. The SBOM lists only the packages `composer require evansims/openfga-php` installs.
+
+**Usage:**
+```bash
+composer install --working-dir=tools/sbom --no-interaction --no-progress
+composer --working-dir=tools/sbom CycloneDX:make-sbom --omit=dev --output-format=JSON --output-file=../../sbom.cyclonedx.json ../../composer.json
+```
+
+Dependabot updates the plugin and its lock.
+
 ## Wiki Synchronization
 
 ### Wiki Sync Script

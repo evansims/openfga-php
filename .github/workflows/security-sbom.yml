@@ -6,11 +6,17 @@ on:
     paths:
       - composer.json
       - composer.lock
+      - tools/sbom/composer.json
+      - tools/sbom/composer.lock
+      - .github/workflows/security-sbom.yml
   pull_request:
     branches: [main]
     paths:
       - composer.json
       - composer.lock
+      - tools/sbom/composer.json
+      - tools/sbom/composer.lock
+      - .github/workflows/security-sbom.yml
   workflow_dispatch:
 
 concurrency:
@@ -44,13 +50,13 @@ jobs:
       - name: Install dependencies
         run: composer install --no-dev --no-interaction --prefer-dist
 
-      - name: Install SBOM composer plugin
-        run: |-
-          composer global config --no-plugins allow-plugins.cyclonedx/cyclonedx-php-composer true
-          composer global require cyclonedx/cyclonedx-php-composer
+      - name: Install the SBOM plugin
+        run: composer install --working-dir=tools/sbom --no-interaction --no-progress
 
       - name: Generate SBOM
-        run: composer cyclonedx:make-sbom --output-format=JSON --output-file=sbom.cyclonedx.json
+        run: >-
+          composer --working-dir=tools/sbom CycloneDX:make-sbom --omit=dev --output-format=JSON
+          --output-file=../../sbom.cyclonedx.json ../../composer.json
 
       - name: Upload SBOM as artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -34,6 +34,7 @@
 - After a request that got no response, `getLastResponse()` returns `null` and the response event carries no response. Both used to hold the previous call's response. A call that fails before its request is sent, such as one with rejected arguments, leaves `getLastRequest()` and `getLastResponse()` as they were.
 - The `auth_failure` telemetry event is also recorded when authentication fails before a token is requested: a blank credential, an invalid issuer, or an expired token. Authentication telemetry names an anonymous strategy by its debug type, such as `OpenFGA\Authentication\AuthenticationInterface@anonymous`, instead of a name that held a file path.
 - For contributors: `composer security` checks workflow pins without network access, and `composer security:fix` is removed. `composer lint` runs Psalm's taint analysis.
+- The SBOM attached to a release is built with a locked version of the CycloneDX plugin and lists only the packages `composer require evansims/openfga-php` installs. 1.6.1's also listed three `psr-mock` packages that are used only by this repository's tests.
 
 ### Deprecated
 

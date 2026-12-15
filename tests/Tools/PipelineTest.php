@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Tools;
 
 use FilesystemIterator;
+use OpenFGA\Tools\Release\TagRelease;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
@@ -20,6 +21,8 @@ use function str_ends_with;
 use function strlen;
 use function substr;
 use function substr_count;
+
+require_once __DIR__ . '/../../tools/release/load.php';
 
 /**
  * Reads a file of the repository and fails the test when it is missing.
@@ -89,5 +92,23 @@ describe('Pipeline', function (): void {
 
         expect($escapes)->toBe(['src/Network/AbstractRetryHandler.php' => 1]);
         expect($suppressed)->toBe([]);
+    });
+
+    it('builds the SBOM with the locked plugin', function (): void {
+        expect(pipelineFile('.github/workflows/security-sbom.yml'))->not->toContain('composer global');
+        expect(pipelineFile('tools/sbom/composer.lock'))->toContain('"name": "cyclonedx/cyclonedx-php-composer"');
+    });
+
+    it('uploads the artifact the release tool downloads', function (): void {
+        $workflow = pipelineFile('.github/workflows/' . TagRelease::SBOM_WORKFLOW);
+
+        expect($workflow)
+            ->toContain('name: ' . TagRelease::SBOM_ARTIFACT . "\n")
+            ->toContain('path: ' . TagRelease::SBOM_ARTIFACT_FILE . "\n")
+            ->toContain('--output-file=../../' . TagRelease::SBOM_ARTIFACT_FILE);
+    });
+
+    it('has Dependabot watch the plugin', function (): void {
+        expect(pipelineFile('.github/dependabot.yml'))->toContain('directory: "/tools/sbom"');
     });
 });

@@ -1,0 +1,19 @@
+{
+    "name": "openfga/php-sdk-sbom",
+    "description": "CycloneDX plugin that builds the OpenFGA PHP SDK's SBOM",
+    "type": "project",
+    "license": "Apache-2.0",
+    "require": {
+        "php": "^8.3",
+        "cyclonedx/cyclonedx-php-composer": "^7.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "cyclonedx/cyclonedx-php-composer": true
+        },
+        "platform": {
+            "php": "8.3.16"
+        },
+        "sort-packages": true
+    }
+}

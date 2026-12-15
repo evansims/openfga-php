@@ -59,6 +59,7 @@ composer.phar
 /.openapi/
 /wiki-repo/
 /tools/docs/vendor/
+/tools/sbom/vendor/
 /tools/vendor/
 
 # Node.js (if using for documentation/tooling)
