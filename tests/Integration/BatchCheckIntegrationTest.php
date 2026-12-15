@@ -6,7 +6,7 @@ namespace OpenFGA\Tests\Integration;
 
 use OpenFGA\Client;
 use OpenFGA\Exceptions\ClientException;
-use OpenFGA\Models\{BatchCheckItem, Store};
+use OpenFGA\Models\{BatchCheckItem, CheckErrorInterface, Store};
 use OpenFGA\Models\Collections\BatchCheckItems;
 use OpenFGA\Responses\BatchCheckResponseInterface;
 
@@ -236,8 +236,11 @@ it('reports the error of a check that names an undefined relation', function ():
     $invalid = $response->getResultForCorrelationId('invalid');
     expect($invalid)->not()->toBeNull();
     expect($invalid->getAllowed())->toBeNull();
-    expect($invalid->getError())->toBeObject();
-    expect($invalid->getError()->message)->toContain('approver');
+    expect($invalid->getError())->toBeInstanceOf(CheckErrorInterface::class);
+    expect($invalid->getError()->getMessage())->toContain('approver');
+    expect($invalid->getError()->getInputError() ?? $invalid->getError()->getInternalError())
+        ->toBeString()
+        ->not->toBeEmpty();
 
     expect($client->deleteStore(store: $storeId)->succeeded())->toBeTrue();
 })->group('batch-check', 'integration');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Services;
 
+use const JSON_FORCE_OBJECT;
 use const JSON_THROW_ON_ERROR;
 use const SORT_STRING;
 
@@ -16,6 +17,7 @@ use OpenFGA\Models\{
     AuthorizationModelInterface,
     BatchCheckItem,
     BatchCheckSingleResultInterface,
+    CheckErrorInterface,
     StoreInterface,
     TupleKey,
 };
@@ -38,7 +40,6 @@ use function array_keys;
 use function array_unique;
 use function count;
 use function explode;
-use function get_object_vars;
 use function is_string;
 use function json_encode;
 use function round;
@@ -379,21 +380,22 @@ final readonly class AssertionService implements AssertionServiceInterface
     /**
      * Describe an error the server reported for one assertion.
      *
-     * @param object $error The error the server returned, for example {"input_error": "validation_error"}
+     * @param CheckErrorInterface $error The error the server returned, for example
+     *                                   new CheckError(inputError: 'validation_error')
      *
      * @throws JsonException If the error cannot be encoded as JSON
      *
-     * @return string The error's message when it is a non-empty string, otherwise the whole error as JSON
+     * @return string The error's message when it is a non-empty string, otherwise the error as a JSON object
      */
-    private function describeError(object $error): string
+    private function describeError(CheckErrorInterface $error): string
     {
-        $properties = get_object_vars($error);
+        $message = $error->getMessage();
 
-        if (isset($properties['message']) && is_string($properties['message']) && '' !== $properties['message']) {
-            return $properties['message'];
+        if (null !== $message && '' !== $message) {
+            return $message;
         }
 
-        return json_encode($error, JSON_THROW_ON_ERROR);
+        return json_encode($error, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT);
     }
 
     /**

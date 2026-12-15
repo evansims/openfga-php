@@ -13,6 +13,7 @@ use OpenFGA\Models\{
     AssertionTupleKey,
     AuthorizationModel,
     BatchCheckSingleResult,
+    CheckError,
     Store,
     TupleKey,
     TypeDefinition,
@@ -240,7 +241,7 @@ describe('AssertionService', function (): void {
                     'assertion_0' => new BatchCheckSingleResult(allowed: true),
                     'assertion_1' => new BatchCheckSingleResult(allowed: false),
                     'assertion_2' => new BatchCheckSingleResult(
-                        error: (object) ['input_error' => 'validation_error', 'message' => 'relation not found'],
+                        error: new CheckError(message: 'relation not found', inputError: 'validation_error'),
                     ),
                 ])));
 
@@ -468,16 +469,32 @@ describe('AssertionService', function (): void {
             $this->authorizationService
                 ->method('batchCheck')
                 ->willReturn(new Success(new BatchCheckResponse([
-                    'assertion_0' => new BatchCheckSingleResult(error: (object) ['input_error' => 'validation_error']),
-                    'assertion_1' => new BatchCheckSingleResult(error: (object) ['code' => 2000, 'message' => '']),
+                    'assertion_0' => new BatchCheckSingleResult(error: new CheckError(inputError: 'validation_error')),
+                    'assertion_1' => new BatchCheckSingleResult(
+                        error: new CheckError(message: '', internalError: 'internal_error'),
+                    ),
                 ])));
 
             $statistics = $this->executor->executeAssertions('model-123', ($this->manyAssertions)(2))->unwrap();
 
             expect($statistics['results']['assertion_0']['error'])->toBe('{"input_error":"validation_error"}');
-            expect($statistics['results']['assertion_1']['error'])->toBe('{"code":2000,"message":""}');
+            expect($statistics['results']['assertion_1']['error'])
+                ->toBe('{"internal_error":"internal_error","message":""}');
             expect($statistics['results']['assertion_0']['passed'])->toBeFalse();
             expect($statistics['results']['assertion_1']['passed'])->toBeFalse();
+        });
+
+        it('reports a server error that holds nothing as an empty JSON object', function (): void {
+            $this->authorizationService
+                ->method('batchCheck')
+                ->willReturn(new Success(new BatchCheckResponse([
+                    'assertion_0' => new BatchCheckSingleResult(error: new CheckError),
+                ])));
+
+            $statistics = $this->executor->executeAssertions('model-123', ($this->manyAssertions)(1))->unwrap();
+
+            expect($statistics['results']['assertion_0']['error'])->toBe('{}');
+            expect($statistics['results']['assertion_0']['passed'])->toBeFalse();
         });
     });
 

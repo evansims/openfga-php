@@ -11,14 +11,13 @@ use ReflectionException;
 
 use function is_array;
 use function is_bool;
-use function is_object;
 
 /**
  * Represents the result of a single check within a batch check response.
  *
- * Each result contains whether the check was allowed and any error information
- * if the check failed to complete successfully. An error is an object carrying the
- * server's fields: a `message` and an `input_error` or `internal_error` code.
+ * Each result contains whether the check was allowed and, when the check could not
+ * be answered, the server's error as a CheckError with a message and an input error
+ * or internal error code.
  *
  * @see BatchCheckSingleResultInterface For the complete API specification
  * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck
@@ -32,13 +31,13 @@ final class BatchCheckSingleResult implements BatchCheckSingleResultInterface
     /**
      * Create a new batch check single result.
      *
-     * @param ?bool   $allowed Whether this check was allowed
-     * @param ?object $error   The server's error if the check failed, for example
-     *                         {"input_error": "validation_error", "message": "..."}
+     * @param ?bool                $allowed Whether this check was allowed
+     * @param ?CheckErrorInterface $error   The server's error if the check failed, for example
+     *                                      new CheckError(message: '...', inputError: 'validation_error')
      */
     public function __construct(
         private readonly ?bool $allowed = null,
-        private readonly ?object $error = null,
+        private readonly ?CheckErrorInterface $error = null,
     ) {
     }
 
@@ -61,8 +60,8 @@ final class BatchCheckSingleResult implements BatchCheckSingleResultInterface
         $error = null;
 
         if (isset($data['error']) && is_array($data['error'])) {
-            $error = (object) $data['error'];
-        } elseif (isset($data['error']) && is_object($data['error'])) {
+            $error = CheckError::fromArray($data['error']);
+        } elseif (isset($data['error']) && $data['error'] instanceof CheckErrorInterface) {
             $error = $data['error'];
         }
 
@@ -84,7 +83,7 @@ final class BatchCheckSingleResult implements BatchCheckSingleResultInterface
             className: self::class,
             properties: [
                 new SchemaProperty(name: 'allowed', type: 'boolean', required: false),
-                new SchemaProperty(name: 'error', type: 'object', required: false),
+                new SchemaProperty(name: 'error', type: 'object', className: CheckError::class, required: false),
             ],
         );
     }
@@ -102,7 +101,7 @@ final class BatchCheckSingleResult implements BatchCheckSingleResultInterface
      * @inheritDoc
      */
     #[Override]
-    public function getError(): ?object
+    public function getError(): ?CheckErrorInterface
     {
         return $this->error;
     }
@@ -115,10 +114,17 @@ final class BatchCheckSingleResult implements BatchCheckSingleResultInterface
     #[Override]
     public function jsonSerialize(): array
     {
-        return array_filter([
-            'allowed' => $this->allowed,
-            'error' => $this->error,
-        ], static fn ($value): bool => null !== $value);
+        $data = [];
+
+        if (null !== $this->allowed) {
+            $data['allowed'] = $this->allowed;
+        }
+
+        if ($this->error instanceof CheckErrorInterface) {
+            $data['error'] = $this->error->jsonSerialize();
+        }
+
+        return $data;
     }
 
     /**

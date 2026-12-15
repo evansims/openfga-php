@@ -4,7 +4,40 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Contract;
 
-use OpenFGA\Models\{Assertion, AssertionTupleKey, AuthorizationModel, BatchCheckItem, BatchCheckSingleResult, Computed, Condition, ConditionMetadata, ConditionParameter, DifferenceV1, Leaf, Metadata, Node, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, Store, Tuple, TupleChange, TupleKey, TupleToUsersetV1, TypeDefinition, TypedWildcard, User, UserTypeFilter, Userset, UsersetTree, UsersetTreeDifference, UsersetTreeTupleToUserset, UsersetUser};
+use OpenFGA\Models\{
+    Assertion,
+    AssertionTupleKey,
+    AuthorizationModel,
+    BatchCheckItem,
+    BatchCheckSingleResult,
+    CheckError,
+    Computed,
+    Condition,
+    ConditionMetadata,
+    ConditionParameter,
+    DifferenceV1,
+    Leaf,
+    Metadata,
+    Node,
+    ObjectRelation,
+    RelationMetadata,
+    RelationReference,
+    SourceInfo,
+    Store,
+    Tuple,
+    TupleChange,
+    TupleKey,
+    TupleToUsersetV1,
+    TypeDefinition,
+    TypedWildcard,
+    User,
+    UserTypeFilter,
+    Userset,
+    UsersetTree,
+    UsersetTreeDifference,
+    UsersetTreeTupleToUserset,
+    UsersetUser,
+};
 use OpenFGA\Models\Collections\{TypeDefinitionRelations, TypeDefinitions};
 use OpenFGA\Models\Enums\{SchemaVersion};
 use OpenFGA\Schemas\SchemaValidator;
@@ -391,6 +424,20 @@ describe('OpenAPI Contract Validation', function (): void {
         $properties = $openApiSchema['properties'] ?? [];
         expect($properties)->toHaveKey('allowed');
         expect($properties)->toHaveKey('error');
+        expect($properties['error']['$ref'] ?? null)->toBe('#/definitions/CheckError');
+    });
+
+    test('CheckError model OpenAPI schema', function (): void {
+        $openApiSchema = $this->openApiSpec['definitions']['CheckError'] ?? null;
+        expect($openApiSchema)->not->toBeNull();
+
+        $properties = array_keys($openApiSchema['properties'] ?? []);
+        $schemaProperties = array_keys(CheckError::schema()->getProperties());
+
+        sort($properties);
+        sort($schemaProperties);
+
+        expect($schemaProperties)->toBe($properties);
     });
 
     test('Computed model OpenAPI schema', function (): void {
@@ -653,6 +700,7 @@ describe('OpenAPI Contract Validation', function (): void {
             AuthorizationModel::class => AuthorizationModel::OPENAPI_MODEL,
             BatchCheckItem::class => BatchCheckItem::OPENAPI_MODEL,
             BatchCheckSingleResult::class => BatchCheckSingleResult::OPENAPI_MODEL,
+            CheckError::class => CheckError::OPENAPI_MODEL,
             Computed::class => Computed::OPENAPI_MODEL,
             Condition::class => Condition::OPENAPI_MODEL,
             ConditionMetadata::class => ConditionMetadata::OPENAPI_MODEL,

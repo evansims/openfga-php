@@ -26,6 +26,7 @@
 - `TupleService::write()`, `delete()`, and `deleteBatch()` write and delete tuples and return the same `WriteTuplesResponse` as `writeBatch()`. They take the authorization model as a new last argument, `model`; without one they return a `Failure` and send nothing. With `confirmExists: true`, `delete()` and `deleteBatch()` read each tuple first and fail, deleting nothing, when one is missing.
 - `TupleService::getStatistics()` counts a store's tuples by object type, by relation, and by user type. It reads every tuple, one request per 100, unless you pass the new `maxItems` argument.
 - `AssertionService::executeAssertions()` checks each assertion against the server, 50 per request, and reports what passed, what failed, and any error the server gave for an assertion. It needs an authorization service and a store ID, which `AssertionService` takes as new optional constructor arguments; a service built without them returns a `Failure` from this method.
+- `CheckError`, the error OpenFGA reports for one check of a batch, with `getMessage()`, `getInputError()`, and `getInternalError()`.
 
 ### Changed
 
@@ -44,11 +45,12 @@
 - For contributors: `composer security` checks workflow pins without network access, and `composer security:fix` is removed. `composer lint` runs Psalm's taint analysis.
 - The SBOM attached to a release is built with a locked version of the CycloneDX plugin and lists only the packages `composer require evansims/openfga-php` installs. 1.6.1's also listed three `psr-mock` packages that are used only by this repository's tests.
 - A class of your own that implements `TupleServiceInterface` must add the new optional parameters: `model` on `write()`, `delete()`, and `deleteBatch()`, and `maxItems` on `getStatistics()`.
+- `BatchCheckSingleResultInterface::getError()` is declared as `?CheckErrorInterface`, where 1.6.1 declared `?object`, and the `BatchCheckSingleResult` constructor takes a `CheckErrorInterface`. A class of your own that implements the interface, or code that builds a `BatchCheckSingleResult` with a plain object, must change. Nothing that reads `getError()` can break, because 1.6.1 never returned an error.
 
 ### Fixed
 
 - `ModelService::getLatestModel()` threw an `Error` against the SDK's own repository. It now returns the store's newest model, and a `Failure` when asked about a store other than the one its repository serves.
-- `BatchCheckSingleResult::getError()` always returned `null`, so a check that failed inside `batchCheck()`, for example one naming a relation the model does not define, looked like a check with no answer. It now returns the server's error as an object with a `message` and an `input_error` or `internal_error`. Read the text as `$result->getError()->message`; the batch check example called `getMessage()` on it, which no error has, and is corrected.
+- `BatchCheckSingleResult::getError()` always returned `null`, so a check that failed inside `batchCheck()`, for example one naming a relation the model does not define, looked like a check with no answer. It now returns the server's error as a `CheckError`: read the text with `getMessage()` and the code with `getInputError()` or `getInternalError()`.
 - `AssertionService::getAssertionStatistics()` returned a `Failure` with the SDK's own assertion repository, because it read that repository's response as a collection, and its coverage figures were placeholders. It now lists the object types and relations the assertions cover and, when the service has a model repository (a new optional constructor argument), the share of the model's relations they cover. A store other than the one the service was built for is a `Failure`.
 - `ModelService::cloneModel()` threw an `Error` with the SDK's own model repository, because it read that repository's response as a model. It now reads the response, and returns a `Failure` when the response holds no model.
 
