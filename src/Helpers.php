@@ -145,6 +145,12 @@ function check(
  * success or failure of each chunk. It's designed to work with the non-transaction
  * mode similar to the OpenFGA Go SDK.
  *
+ * A chunk is sent again only when the server answers 409, 429, or 5xx, up to
+ * `maxRetries` times (at most 10). The first retry waits `retryDelaySeconds`
+ * and each later one twice as long, never more than 30 seconds. A chunk is never
+ * sent again after a connection failure, because the server may already have
+ * applied it.
+ *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
  *
@@ -155,8 +161,8 @@ function check(
  * @param TupleKeysInterface|null                 $deletes             Collection of tuples to delete
  * @param int                                     $maxParallelRequests Maximum concurrent requests (default: 1)
  * @param int                                     $maxTuplesPerChunk   Maximum tuples per chunk (default: 100)
- * @param int                                     $maxRetries          Maximum retry attempts for failed chunks (default: 0)
- * @param float                                   $retryDelaySeconds   Delay between retries in seconds (default: 1.0)
+ * @param int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
+ * @param float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
  * @param bool                                    $stopOnFirstError    Stop processing remaining chunks on first error (default: false)
  *
  * @throws ClientException If required parameters are missing and not available in context

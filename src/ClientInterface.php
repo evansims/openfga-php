@@ -567,6 +567,12 @@ interface ClientInterface
      * succeed or the entire request fails. In non-transactional mode, operations
      * are processed independently with detailed success/failure tracking.
      *
+     * In non-transactional mode, a chunk is sent again only when the server
+     * answers 409, 429, or 5xx, up to `maxRetries` times (at most 10). The
+     * first retry waits `retryDelaySeconds` and each later one twice as long,
+     * never more than 30 seconds. A chunk is never sent again after a connection
+     * failure, because the server may already have applied it.
+     *
      * @param  StoreInterface|string              $store               The store to modify
      * @param  AuthorizationModelInterface|string $model               The authorization model to use
      * @param  TupleKeysInterface|null            $writes              Tuples to write (create or update)
@@ -574,8 +580,8 @@ interface ClientInterface
      * @param  bool                               $transactional       Whether to use transactional mode (default: true)
      * @param  int                                $maxParallelRequests Maximum concurrent requests (non-transactional only, default: 1)
      * @param  int                                $maxTuplesPerChunk   Maximum tuples per chunk (non-transactional only, default: 100)
-     * @param  int                                $maxRetries          Maximum retry attempts (non-transactional only, default: 0)
-     * @param  float                              $retryDelaySeconds   Retry delay in seconds (non-transactional only, default: 1.0)
+     * @param  int                                $maxRetries          Chunk retries, 0 to 10 (default: 0)
+     * @param  float                              $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
      * @param  bool                               $stopOnFirstError    Stop on first error (non-transactional only, default: false)
      * @return FailureInterface|SuccessInterface  Success contains WriteTuplesResponseInterface, Failure contains Throwable
      *

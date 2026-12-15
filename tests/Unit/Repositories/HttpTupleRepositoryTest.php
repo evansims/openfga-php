@@ -230,12 +230,14 @@ describe('HttpTupleRepository', function (): void {
 
             $httpRequest = test()->createMock(HttpRequestInterface::class);
 
-            // Simulate first attempt failing, second succeeding
+            $unavailable = test()->createMock(HttpResponseInterface::class);
+            $unavailable->method('getStatusCode')->willReturn(503);
+
             $this->httpService
                 ->expects(test()->exactly(2))
                 ->method('send')
                 ->willReturnOnConsecutiveCalls(
-                    test()->throwException(NetworkError::Request->exception(context: ['message' => 'Temporary failure'])),
+                    test()->throwException(NetworkError::Unexpected->exception(response: $unavailable)),
                     $httpResponse,
                 );
 
@@ -251,7 +253,7 @@ describe('HttpTupleRepository', function (): void {
                 transactional: false,
                 options: [
                     'maxRetries' => 1,
-                    'retryDelaySeconds' => 0.001,
+                    'retryDelaySeconds' => 0.0,
                 ],
             );
 

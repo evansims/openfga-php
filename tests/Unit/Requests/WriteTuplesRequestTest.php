@@ -303,6 +303,40 @@ describe('WriteTuplesRequest', function (): void {
         expect($context->getUrl())->toBe("/stores/{$storeId}/write");
     });
 
+    test('limits maxRetries to 0 through 10', function (int $requested, int $expected): void {
+        $request = new WriteTuplesRequest(store: 'store-id', model: 'model-id', maxRetries: $requested);
+
+        expect($request->getMaxRetries())->toBe($expected);
+    })->with([[50, 10], [-1, 0], [3, 3]]);
+
+    test('limits retryDelaySeconds to 0 through 30', function (float $requested, float $expected): void {
+        $request = new WriteTuplesRequest(store: 'store-id', model: 'model-id', retryDelaySeconds: $requested);
+
+        expect($request->getRetryDelaySeconds())->toBe($expected);
+    })->with([[120.0, 30.0], [-1.0, 0.0], [2.5, 2.5]]);
+
+    test('chunks keep the limited retry settings', function (): void {
+        $request = new WriteTuplesRequest(
+            store: 'store-id',
+            model: 'model-id',
+            writes: new TupleKeys(
+                new TupleKey('user:anne', 'viewer', 'document:1'),
+                new TupleKey('user:bob', 'viewer', 'document:2'),
+            ),
+            maxRetries: 50,
+            retryDelaySeconds: 120.0,
+        );
+
+        $chunks = $request->chunk(1);
+
+        expect($chunks)->toHaveCount(2);
+
+        foreach ($chunks as $chunk) {
+            expect($chunk->getMaxRetries())->toBe(10);
+            expect($chunk->getRetryDelaySeconds())->toBe(30.0);
+        }
+    });
+
     test('throws when store is empty', function (): void {
         new WriteTuplesRequest(
             store: '',
