@@ -215,12 +215,18 @@ final readonly class TupleService implements TupleServiceInterface
             $relations = [];
             $users = [];
             $counted = 0;
+            $storeObj = $this->resolveStore($store);
+
+            if ('' === $storeObj->getId()) {
+                $message = Translator::trans(Messages::REQUEST_STORE_ID_EMPTY, [], $this->language);
+
+                throw ClientError::Validation->exception(context: ['message' => $message]);
+            }
 
             if (null !== $maxItems && 1 > $maxItems) {
                 return new Success($this->statistics($counted, $types, $relations, $users, false));
             }
 
-            $storeObj = $this->resolveStore($store);
             $filter = new TupleKey(user: '', relation: '', object: '');
             $tokens = new ContinuationTokens;
             $continuationToken = null;

@@ -6,13 +6,14 @@ namespace OpenFGA\Tests\Unit;
 
 use DateTimeImmutable;
 use OpenFGA\{Client, ClientInterface, Messages};
-use OpenFGA\Exceptions\{ClientError, NetworkError, NetworkException};
+use OpenFGA\Exceptions\{ClientError, ClientException, NetworkError, NetworkException};
 use OpenFGA\Models\{Assertion, AssertionTupleKey, AuthorizationModel, Condition, Store};
 use OpenFGA\Models\Collections\{Assertions, TypeDefinitions};
 use OpenFGA\Models\Enums\SchemaVersion;
 use OpenFGA\Results\{FailureInterface, SuccessInterface};
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
+use ReflectionMethod;
 use stdClass;
 
 use function OpenFGA\tuple;
@@ -271,22 +272,33 @@ describe('Client service methods', function (): void {
         expect($http->requests)->toBe([]);
     });
 
-    test('getTupleStatistics reads nothing and counts nothing for a maxItems below 1', function (
-        string $store,
-        int $maxItems,
+    test('getTupleStatistics fails an empty store ID the same way whatever maxItems is', function (
+        ?int $maxItems,
     ): void {
         $http = new RecordingHttpClient(static fn (): ResponseInterface => clientServiceMethodsReadAnswer([]));
 
-        $result = $http->client()->getTupleStatistics(store: $store, maxItems: $maxItems);
+        $error = $http->client()->getTupleStatistics(store: '', maxItems: $maxItems)->err();
+
+        expect($error)->toBeInstanceOf(ClientException::class);
+        expect($error->kind())->toBe(ClientError::Validation);
+        expect($error->getMessage())->toBe(trans(Messages::REQUEST_STORE_ID_EMPTY));
+        expect($http->requests)->toBe([]);
+    })->with([
+        'no maxItems' => [null],
+        'zero' => [0],
+        'a negative number' => [-5],
+    ]);
+
+    test('getTupleStatistics reads nothing and counts nothing for a maxItems below 1', function (int $maxItems): void {
+        $http = new RecordingHttpClient(static fn (): ResponseInterface => clientServiceMethodsReadAnswer([]));
+
+        $result = $http->client()->getTupleStatistics(store: 'store-1', maxItems: $maxItems);
 
         expect($result)->toBeInstanceOf(SuccessInterface::class);
         expect($result->unwrap()['total_tuples'])->toBe(0);
         expect($result->unwrap()['complete'])->toBeFalse();
         expect($http->requests)->toBe([]);
     })->with([
-        'a store ID' => ['store-1'],
-        'an empty store ID' => [''],
-    ])->with([
         'zero' => [0],
         'a negative number' => [-5],
     ]);
@@ -513,6 +525,6 @@ describe('Client service methods', function (): void {
 
     test('the client declares each new method on its interface', function (string $method): void {
         expect(method_exists(ClientInterface::class, $method))->toBeTrue();
-        expect(new Client(url: 'https://fga.example.test'))->toBeInstanceOf(ClientInterface::class);
+        expect((new ReflectionMethod(Client::class, $method))->getPrototype()->class)->toBe(ClientInterface::class);
     })->with(['tupleExists', 'getTupleStatistics', 'executeAssertions', 'getAssertionStatistics']);
 });

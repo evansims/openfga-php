@@ -721,6 +721,20 @@ describe('TupleService', function (): void {
             expect($statistics['complete'])->toBeTrue();
         });
 
+        it('fails an empty store ID and reads nothing, whatever the cap', function (?int $maxItems): void {
+            $this->mockTupleRepository->expects($this->never())->method($this->anything());
+
+            $error = $this->service->getStatistics('', $maxItems)->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Validation);
+            expect($error->getMessage())->toBe(trans(Messages::REQUEST_STORE_ID_EMPTY));
+        })->with([
+            'no cap' => [null],
+            'zero' => [0],
+            'negative' => [-5],
+        ]);
+
         it('reads nothing for a cap below one', function (int $maxItems): void {
             $this->mockTupleRepository->expects($this->never())->method($this->anything());
 
