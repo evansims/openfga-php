@@ -60,6 +60,7 @@ composer.phar
 /wiki-repo/
 /tools/docs/vendor/
 /tools/sbom/vendor/
+/sbom.cyclonedx.json
 /tools/vendor/
 
 # Node.js (if using for documentation/tooling)
