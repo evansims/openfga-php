@@ -35,6 +35,7 @@ describe('Messages', function (): void {
         expect(Messages::CLIENT_ERROR_AUTHENTICATION->value)->toBe('exception.client.authentication');
         expect(Messages::CLIENT_ERROR_CONFIGURATION->value)->toBe('exception.client.configuration');
         expect(Messages::CLIENT_ERROR_NETWORK->value)->toBe('exception.client.network');
+        expect(Messages::CLIENT_ERROR_NOT_IMPLEMENTED->value)->toBe('exception.client.not_implemented');
         expect(Messages::CLIENT_ERROR_SERIALIZATION->value)->toBe('exception.client.serialization');
         expect(Messages::CLIENT_ERROR_VALIDATION->value)->toBe('exception.client.validation');
         expect(Messages::NO_LAST_REQUEST_FOUND->value)->toBe('client.no_last_request_found');
@@ -60,6 +61,7 @@ describe('Messages', function (): void {
     });
 
     test('Messages enum has all required network error message cases', function (): void {
+        expect(Messages::NETWORK_CONTINUATION_TOKEN_REPEATED->value)->toBe('network.continuation_token_repeated');
         expect(Messages::NETWORK_ERROR->value)->toBe('network.error');
         expect(Messages::NETWORK_ERROR_CONFLICT->value)->toBe('exception.network.conflict');
         expect(Messages::NETWORK_ERROR_FORBIDDEN->value)->toBe('exception.network.forbidden');
@@ -71,6 +73,8 @@ describe('Messages', function (): void {
         expect(Messages::NETWORK_ERROR_UNDEFINED_ENDPOINT->value)->toBe('exception.network.undefined_endpoint');
         expect(Messages::NETWORK_ERROR_UNEXPECTED->value)->toBe('exception.network.unexpected');
         expect(Messages::NETWORK_RESPONSE_TOO_LARGE->value)->toBe('network.response_too_large');
+        expect(Messages::NETWORK_STREAM_LINE_TOO_LARGE->value)->toBe('network.stream_line_too_large');
+        expect(Messages::NETWORK_STREAM_STALLED->value)->toBe('network.stream_stalled');
         expect(Messages::NETWORK_UNEXPECTED_STATUS->value)->toBe('network.unexpected_status');
     });
 
@@ -95,6 +99,7 @@ describe('Messages', function (): void {
         expect(Messages::MODEL_INVALID_IDENTIFIER_FORMAT->value)->toBe('model.invalid_identifier_format');
         expect(Messages::MODEL_LEAF_MISSING_CONTENT->value)->toBe('model.leaf_missing_content');
         expect(Messages::MODEL_SOURCE_INFO_FILE_EMPTY->value)->toBe('model.source_info_file_empty');
+        expect(Messages::MODEL_STORE_MISMATCH->value)->toBe('model.store_mismatch');
         expect(Messages::MODEL_TYPED_WILDCARD_TYPE_EMPTY->value)->toBe('model.typed_wildcard_type_empty');
     });
 
@@ -116,6 +121,11 @@ describe('Messages', function (): void {
     test('Messages enum has all required schema validation message cases', function (): void {
         expect(Messages::SCHEMA_CLASS_NOT_FOUND->value)->toBe('schema.class_not_found');
         expect(Messages::SCHEMA_ITEM_TYPE_NOT_FOUND->value)->toBe('schema.item_type_not_found');
+    });
+
+    test('Messages enum has all required service message cases', function (): void {
+        expect(Messages::SERVICE_METHOD_NOT_IMPLEMENTED->value)->toBe('service.method_not_implemented');
+        expect(Messages::SERVICE_METHOD_NOT_IMPLEMENTED_USE->value)->toBe('service.method_not_implemented_use');
     });
 
     test('Messages enum has all required serialization error message cases', function (): void {
@@ -205,6 +215,9 @@ describe('Messages', function (): void {
             'network.error',
             'network.unexpected_status',
             'network.response_too_large',
+            'network.continuation_token_repeated',
+            'network.stream_line_too_large',
+            'network.stream_stalled',
         ]);
     });
 
@@ -238,6 +251,7 @@ describe('Messages', function (): void {
             'model.typed_wildcard_type_empty',
             'model.source_info_file_empty',
             'model.leaf_missing_content',
+            'model.store_mismatch',
         ]);
     });
 

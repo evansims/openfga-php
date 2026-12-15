@@ -292,19 +292,28 @@ interface ClientInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Retrieves the last HTTP request made by the client.
+     * Retrieves the last HTTP request the client sent.
      *
-     * The returned request shows `[redacted]` in place of credential headers, so it is for
-     * inspection and not for sending again.
+     * A call that fails before its request is sent, such as one with rejected arguments or
+     * one whose authentication fails, leaves it as it was. The returned request shows
+     * `[redacted]` in place of credential headers, so it is for inspection and not for
+     * sending again. A token request to an identity provider is never recorded here.
      *
-     * @return ?HttpRequestInterface The last request, or null if no request has been made
+     * @return ?HttpRequestInterface The last request sent, or null if no request has been sent
      */
     public function getLastRequest(): ?HttpRequestInterface;
 
     /**
-     * Retrieves the last HTTP response received by the client.
+     * Retrieves the HTTP response to the last request the client sent.
      *
-     * @return ?HttpResponseInterface The last response, or null if no response has been received
+     * This is the response to the request that getLastRequest() returns. A response with an
+     * error status, or with a body over the size limit, is still recorded. When that request
+     * got no response, for example because the connection failed, this is null. A call that
+     * fails before its request is sent, such as one with rejected arguments or one whose
+     * authentication fails, leaves getLastRequest() and getLastResponse() as they were.
+     * A token request to an identity provider, and its response, are never recorded here.
+     *
+     * @return ?HttpResponseInterface The response to the last request sent, or null if it got none
      */
     public function getLastResponse(): ?HttpResponseInterface;
 
@@ -524,6 +533,13 @@ interface ClientInterface
      * with, using a streaming response for memory-efficient processing of large result sets.
      * This is ideal for handling thousands of objects without loading them all into memory.
      *
+     * An error status from the server, such as 401 or 500, returns a Failure before anything
+     * is iterated. While you iterate, the generator delivers each object as it arrives and then
+     * throws a NetworkException when the stream carries an error, fails while it is read, or
+     * stops sending without ending: at once when the stream reports a read timeout, otherwise
+     * after 100 empty reads in a row. Objects delivered before the exception stay valid.
+     * A line longer than 1 MiB throws a SerializationException.
+     *
      * @param  StoreInterface|string              $store            The store to query
      * @param  AuthorizationModelInterface|string $model            The authorization model to use
      * @param  string                             $type             The object type to find
@@ -567,6 +583,12 @@ interface ClientInterface
      * succeed or the entire request fails. In non-transactional mode, operations
      * are processed independently with detailed success/failure tracking.
      *
+     * In non-transactional mode, a chunk is sent again only when the server
+     * answers 409, 429, or 5xx, up to `maxRetries` times (at most 10). The
+     * first retry waits `retryDelaySeconds` and each later one twice as long,
+     * never more than 30 seconds. A chunk is never sent again after a connection
+     * failure, because the server may already have applied it.
+     *
      * @param  StoreInterface|string              $store               The store to modify
      * @param  AuthorizationModelInterface|string $model               The authorization model to use
      * @param  TupleKeysInterface|null            $writes              Tuples to write (create or update)
@@ -574,8 +596,8 @@ interface ClientInterface
      * @param  bool                               $transactional       Whether to use transactional mode (default: true)
      * @param  int                                $maxParallelRequests Maximum concurrent requests (non-transactional only, default: 1)
      * @param  int                                $maxTuplesPerChunk   Maximum tuples per chunk (non-transactional only, default: 100)
-     * @param  int                                $maxRetries          Maximum retry attempts (non-transactional only, default: 0)
-     * @param  float                              $retryDelaySeconds   Retry delay in seconds (non-transactional only, default: 1.0)
+     * @param  int                                $maxRetries          Chunk retries, 0 to 10 (default: 0)
+     * @param  float                              $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
      * @param  bool                               $stopOnFirstError    Stop on first error (non-transactional only, default: false)
      * @return FailureInterface|SuccessInterface  Success contains WriteTuplesResponseInterface, Failure contains Throwable
      *

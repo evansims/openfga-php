@@ -9,11 +9,12 @@ use DateTimeImmutable;
 use Generator;
 use InvalidArgumentException;
 use OpenFGA\Context\Context;
-use OpenFGA\Exceptions\{ClientError, ClientException, ClientThrowable};
+use OpenFGA\Exceptions\{ClientError, ClientException, ClientThrowable, NetworkException};
 use OpenFGA\Models\{AuthorizationModelInterface, BatchCheckItem, BatchCheckItemInterface, ConditionInterface, StoreInterface, TupleKey, TupleKeyInterface, UserObjectInterface, UserTypeFilter, UserTypeFilterInterface};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, UserTypeFilters, UserTypeFiltersInterface};
 use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Models\TupleChangeInterface;
+use OpenFGA\Network\ContinuationTokens;
 use OpenFGA\Responses\{WriteTuplesResponse, WriteTuplesResponseInterface};
 use OpenFGA\Results\{Failure, FailureInterface, ResultInterface, Success, SuccessInterface};
 use OpenFGA\{Translation\Translator};
@@ -145,6 +146,12 @@ function check(
  * success or failure of each chunk. It's designed to work with the non-transaction
  * mode similar to the OpenFGA Go SDK.
  *
+ * A chunk is sent again only when the server answers 409, 429, or 5xx, up to
+ * `maxRetries` times (at most 10). The first retry waits `retryDelaySeconds`
+ * and each later one twice as long, never more than 30 seconds. A chunk is never
+ * sent again after a connection failure, because the server may already have
+ * applied it.
+ *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
  *
@@ -155,8 +162,8 @@ function check(
  * @param TupleKeysInterface|null                 $deletes             Collection of tuples to delete
  * @param int                                     $maxParallelRequests Maximum concurrent requests (default: 1)
  * @param int                                     $maxTuplesPerChunk   Maximum tuples per chunk (default: 100)
- * @param int                                     $maxRetries          Maximum retry attempts for failed chunks (default: 0)
- * @param float                                   $retryDelaySeconds   Delay between retries in seconds (default: 1.0)
+ * @param int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
+ * @param float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
  * @param bool                                    $stopOnFirstError    Stop processing remaining chunks on first error (default: false)
  *
  * @throws ClientException If required parameters are missing and not available in context
@@ -665,8 +672,9 @@ function revoke(
  * @param int                        $pageSize    Number of tuples per page (default: 50, max: 1000)
  * @param ?Consistency               $consistency Optional consistency level for the query
  *
- * @throws ClientException If required parameters are missing and not available in context
- * @throws Throwable       If the read operation fails
+ * @throws ClientException  If required parameters are missing and not available in context
+ * @throws NetworkException If the server returns a continuation token it already returned
+ * @throws Throwable        If the read operation fails
  *
  * @return array<TupleKeyInterface> Array of all tuples matching the query
  *
@@ -704,10 +712,9 @@ function read(
 
     $allTuples = [];
     $continuationToken = null;
+    $tokens = new ContinuationTokens;
 
-    do {
-        $sentToken = $continuationToken;
-
+    while (true) {
         /** @var Responses\ReadTuplesResponseInterface $response */
         $response = $client->readTuples(
             store: $store,
@@ -722,9 +729,16 @@ function read(
             $allTuples[] = $responseTuple->getKey();
         }
 
-        // Get continuation token for next page
         $continuationToken = $response->getContinuationToken();
-    } while (null !== $continuationToken && '' !== $continuationToken && $sentToken !== $continuationToken);
+
+        if (null === $continuationToken || '' === $continuationToken) {
+            break;
+        }
+
+        if ($tokens->repeated($continuationToken)) {
+            throw ContinuationTokens::repeatedTokenException();
+        }
+    }
 
     return $allTuples;
 }
@@ -748,6 +762,7 @@ function read(
  *
  * @throws ClientException          If required parameters are missing and not available in context
  * @throws InvalidArgumentException If pageSize is not positive
+ * @throws NetworkException         If the server returns a continuation token it already returned on a page of changes
  * @throws Throwable                If the operation fails
  *
  * @return array<TupleChangeInterface> Array of all tuple changes in the store
@@ -788,10 +803,9 @@ function changes(
 
     $allChanges = [];
     $continuationToken = null;
+    $tokens = new ContinuationTokens;
 
-    do {
-        $sentToken = $continuationToken;
-
+    while (true) {
         /** @var Responses\ListTupleChangesResponseInterface $response */
         $response = $client->listTupleChanges(
             store: $store,
@@ -806,14 +820,16 @@ function changes(
             $allChanges[] = $change;
         }
 
-        // Get continuation token for next page
         $continuationToken = $response->getContinuationToken();
-    } while (
-        null !== $continuationToken
-        && '' !== $continuationToken
-        && $sentToken !== $continuationToken
-        && 0 < $response->getChanges()->count()
-    );
+
+        if (null === $continuationToken || '' === $continuationToken || 0 === $response->getChanges()->count()) {
+            break;
+        }
+
+        if ($tokens->repeated($continuationToken)) {
+            throw ContinuationTokens::repeatedTokenException();
+        }
+    }
 
     return $allChanges;
 }
@@ -1041,8 +1057,9 @@ function objects(
  * @param ?ClientInterface           $client The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null $store  The store to list models from (optional if in context)
  *
- * @throws ClientException If required parameters are missing and not available in context
- * @throws Throwable       If the operation fails
+ * @throws ClientException  If required parameters are missing and not available in context
+ * @throws NetworkException If the server returns a continuation token it already returned
+ * @throws Throwable        If the operation fails
  *
  * @return array<AuthorizationModelInterface> Array of all authorization models in the store
  *
@@ -1072,10 +1089,9 @@ function models(
 
     $allModels = [];
     $continuationToken = null;
+    $tokens = new ContinuationTokens;
 
-    do {
-        $sentToken = $continuationToken;
-
+    while (true) {
         /** @var Responses\ListAuthorizationModelsResponseInterface $response */
         $response = $client->listAuthorizationModels(
             store: $store,
@@ -1087,9 +1103,16 @@ function models(
             $allModels[] = $model;
         }
 
-        // Get continuation token for next page
         $continuationToken = $response->getContinuationToken();
-    } while (null !== $continuationToken && '' !== $continuationToken && $sentToken !== $continuationToken);
+
+        if (null === $continuationToken || '' === $continuationToken) {
+            break;
+        }
+
+        if ($tokens->repeated($continuationToken)) {
+            throw ContinuationTokens::repeatedTokenException();
+        }
+    }
 
     return $allModels;
 }

@@ -10,6 +10,7 @@ use OpenFGA\Models\Collections\TupleKeys;
 use OpenFGA\Observability\TelemetryInterface;
 use OpenFGA\Responses\WriteTuplesResponse;
 use OpenFGA\Results\{Failure, Success};
+use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
 use Psr\Http\Client\ClientInterface as HttpClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, RequestInterface, ResponseFactoryInterface, ResponseInterface, StreamFactoryInterface, StreamInterface, UriInterface};
 use RuntimeException;
@@ -216,6 +217,7 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
             writes: $writes,
             transactional: false,
             maxRetries: 1, // Allow one retry to see if behavior changes
+            retryDelaySeconds: 0.0,
         );
 
         expect($result)->toBeInstanceOf(Failure::class);
@@ -247,7 +249,7 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
             writes: $writes,
             transactional: false,
             maxRetries: 1,
-            retryDelaySeconds: 0.001, // Very short delay for testing
+            retryDelaySeconds: 0.0,
         );
 
         expect($result)->toBeInstanceOf(Success::class);
@@ -436,5 +438,102 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
         expect($response->getTotalChunks())->toBe(1);
         expect($response->getSuccessfulChunks())->toBe(1);
         expect($response->getFailedChunks())->toBe(0);
+    });
+});
+
+describe('writeTuples chunk retries', function (): void {
+    test('a chunk is retried only after a 409, 429 or 5xx answer', function (int $status, int $posts): void {
+        $http = new RecordingHttpClient(
+            fn () => RecordingHttpClient::json($status, '{"code":"internal_error","message":"no"}'),
+        );
+
+        $result = $http->client()->writeTuples(
+            store: 'store-1',
+            model: 'model-1',
+            writes: tuples(tuple('user:anne', 'viewer', 'document:1')),
+            transactional: false,
+            maxRetries: 2,
+            retryDelaySeconds: 0.0,
+        );
+
+        expect($result->failed())->toBeTrue();
+        expect($http->requests)->toHaveCount($posts);
+    })->with([[400, 1], [401, 1], [403, 1], [404, 1], [422, 1], [409, 3], [429, 3], [500, 3], [503, 3]]);
+
+    test('a chunk is not retried after a transport error', function (): void {
+        $http = new RecordingHttpClient(
+            fn (RequestInterface $request) => throw new TransportException($request, 'connection reset'),
+        );
+
+        $result = $http->client(options: ['httpMaxRetries' => 3])->writeTuples(
+            store: 'store-1',
+            model: 'model-1',
+            writes: tuples(tuple('user:anne', 'viewer', 'document:1')),
+            transactional: false,
+            maxRetries: 2,
+            retryDelaySeconds: 0.0,
+        );
+
+        expect($result->failed())->toBeTrue();
+        expect($result->err())->toBeInstanceOf(NetworkException::class);
+        expect($http->requests)->toHaveCount(1);
+    });
+
+    test('one chunk attempt is one POST', function (): void {
+        $http = new RecordingHttpClient(
+            fn () => RecordingHttpClient::json(503, '{"code":"unavailable","message":"try again"}'),
+        );
+
+        $result = $http->client(options: ['httpMaxRetries' => 3])->writeTuples(
+            store: 'store-1',
+            model: 'model-1',
+            writes: tuples(tuple('user:anne', 'viewer', 'document:1')),
+            transactional: false,
+            maxRetries: 3,
+            retryDelaySeconds: 0.0,
+        );
+
+        expect($result->failed())->toBeTrue();
+        expect($http->requests)->toHaveCount(4);
+    });
+
+    test('a chunk the server applied but answered 503 for is counted failed', function (): void {
+        $http = new RecordingHttpClient(fn (RequestInterface $request, int $n): ResponseInterface => match ($n) {
+            1 => RecordingHttpClient::json(503, '{"code":"unavailable","message":"try again"}'),
+            2 => RecordingHttpClient::json(
+                400,
+                '{"code":"write_failed_due_to_invalid_input","message":"cannot write a tuple which already exists"}',
+            ),
+            default => RecordingHttpClient::json(200, '{}'),
+        });
+
+        $result = $http->client()->writeTuples(
+            store: 'store-1',
+            model: 'model-1',
+            writes: tuples(
+                tuple('user:anne', 'viewer', 'document:1'),
+                tuple('user:bob', 'viewer', 'document:2'),
+            ),
+            transactional: false,
+            maxTuplesPerChunk: 1,
+            maxRetries: 2,
+            retryDelaySeconds: 0.0,
+        );
+
+        expect($result)->toBeInstanceOf(Success::class);
+
+        /** @var WriteTuplesResponse $response */
+        $response = $result->unwrap();
+        expect($response->getSuccessfulChunks())->toBe(1);
+        expect($response->getFailedChunks())->toBe(1);
+
+        $error = $response->getFirstError();
+        expect($error)->toBeInstanceOf(NetworkException::class);
+        expect($error->response()?->getStatusCode())->toBe(400);
+
+        expect($http->requests)->toHaveCount(3);
+        expect((string) $http->requests[0]->getBody())->toContain('user:anne');
+        expect((string) $http->requests[1]->getBody())->toContain('user:anne');
+        expect((string) $http->requests[2]->getBody())->toContain('user:bob');
     });
 });

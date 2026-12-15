@@ -4,12 +4,39 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Network;
 
-use OpenFGA\{Exceptions\NetworkException, Network\AbstractRetryHandler, Network\CircuitBreakerInterface};
+use Nyholm\Psr7\{Request, Response};
+use OpenFGA\Exceptions\NetworkException;
+use OpenFGA\Network\{AbstractRetryHandler, CircuitBreaker, CircuitBreakerInterface};
 use OpenFGA\Tests\Support\Network\RapidRetryHandler;
 use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use RuntimeException;
 use Throwable;
+
+use function array_shift;
+use function gmdate;
+use function time;
+
+function retryHandlerSleepsAfter(ResponseInterface $first): array
+{
+    $handler = new RapidRetryHandler(new CircuitBreaker, 1);
+    $responses = [$first, new Response(200)];
+
+    $handler->executeWithRetry(
+        static function () use (&$responses): ResponseInterface {
+            return array_shift($responses);
+        },
+        new Request('GET', 'https://fga.example.test/stores'),
+        'stores',
+    );
+
+    return $handler->sleeps->getArrayCopy();
+}
+
+function retryHandlerHttpDate(int $offsetSeconds): string
+{
+    return gmdate('D, d M Y H:i:s', time() + $offsetSeconds) . ' GMT';
+}
 
 describe('RetryHandler', function (): void {
     describe('constructor', function (): void {
@@ -150,16 +177,11 @@ describe('RetryHandler', function (): void {
             };
 
             $handler = new RapidRetryHandler($circuitBreaker);
-            $startTime = microtime(true);
             $result = $handler->executeWithRetry($requestExecutor, $request, 'https://api.example.com');
-            $endTime = microtime(true);
 
             expect($result)->toBe($response);
             expect($callCount)->toBe(2);
-            // Should wait at least 0.0019 seconds (100ms * 0.02 factor * 0.95 for timing variance)
-            expect($endTime - $startTime)->toBeGreaterThan(0.0019);
-            // But not more than 0.004 seconds (ensuring we're using the reduced delay)
-            expect($endTime - $startTime)->toBeLessThan(0.004);
+            expect($handler->sleeps->getArrayCopy())->toBe([5000]);
         });
 
         test('retries on 504 status code', function (): void {
@@ -340,16 +362,10 @@ describe('RetryHandler', function (): void {
             };
 
             $handler = new RapidRetryHandler($circuitBreaker);
-
-            $startTime = microtime(true);
             $result = $handler->executeWithRetry($requestExecutor, $request, 'https://api.example.com');
-            $endTime = microtime(true);
 
             expect($result)->toBe($response);
-            // Should wait at least 0.038 seconds (2000ms * 0.02 factor * 0.95 for timing variance)
-            expect($endTime - $startTime)->toBeGreaterThan(0.038);
-            // But not more than 0.1 seconds (ensuring we're using the reduced delay)
-            expect($endTime - $startTime)->toBeLessThan(0.1);
+            expect($handler->sleeps->getArrayCopy())->toBe([2000]);
         });
 
         test('respects retry-after header with HTTP date', function (): void {
@@ -358,7 +374,7 @@ describe('RetryHandler', function (): void {
             $response = test()->createMock(ResponseInterface::class);
             $failureResponse = test()->createMock(ResponseInterface::class);
 
-            $futureTime = time() + 1;
+            $futureTime = time() + 5;
             $httpDate = gmdate('D, d M Y H:i:s T', $futureTime);
 
             $request->method('getMethod')->willReturn('GET');
@@ -377,16 +393,11 @@ describe('RetryHandler', function (): void {
             };
 
             $handler = new RapidRetryHandler($circuitBreaker);
-
-            $startTime = microtime(true);
             $result = $handler->executeWithRetry($requestExecutor, $request, 'https://api.example.com');
-            $endTime = microtime(true);
 
             expect($result)->toBe($response);
-            // Should wait at least 0.018 seconds (1000ms * 0.02 factor * 0.9 for timing variance)
-            expect($endTime - $startTime)->toBeGreaterThan(0.018);
-            // But not more than 0.05 seconds (ensuring we're using the reduced delay)
-            expect($endTime - $startTime)->toBeLessThan(0.05);
+            expect($handler->sleeps)->toHaveCount(1);
+            expect($handler->sleeps[0])->toBeGreaterThanOrEqual(3000)->toBeLessThanOrEqual(5000);
         });
 
         test('respects x-rate-limit-reset header', function (): void {
@@ -395,7 +406,7 @@ describe('RetryHandler', function (): void {
             $response = test()->createMock(ResponseInterface::class);
             $failureResponse = test()->createMock(ResponseInterface::class);
 
-            $resetTime = time() + 1;
+            $resetTime = time() + 5;
 
             $request->method('getMethod')->willReturn('GET');
             $failureResponse->method('getStatusCode')->willReturn(429);
@@ -413,16 +424,11 @@ describe('RetryHandler', function (): void {
             };
 
             $handler = new RapidRetryHandler($circuitBreaker);
-
-            $startTime = microtime(true);
             $result = $handler->executeWithRetry($requestExecutor, $request, 'https://api.example.com');
-            $endTime = microtime(true);
 
             expect($result)->toBe($response);
-            // Should wait at least 0.018 seconds (1000ms * 0.02 factor * 0.9 for timing variance)
-            expect($endTime - $startTime)->toBeGreaterThan(0.018);
-            // But not more than 0.05 seconds (ensuring we're using the reduced delay)
-            expect($endTime - $startTime)->toBeLessThan(0.05);
+            expect($handler->sleeps)->toHaveCount(1);
+            expect($handler->sleeps[0])->toBeGreaterThanOrEqual(3000)->toBeLessThanOrEqual(5000);
         });
 
         test('handles invalid retry-after header gracefully', function (): void {
@@ -475,16 +481,10 @@ describe('RetryHandler', function (): void {
             };
 
             $handler = new RapidRetryHandler($circuitBreaker);
-
-            $startTime = microtime(true);
             $result = $handler->executeWithRetry($requestExecutor, $request, 'https://api.example.com');
-            $endTime = microtime(true);
 
             expect($result)->toBe($response);
-            // Should wait at least 0.018 seconds (1000ms * 0.02 factor * 0.9 for timing variance)
-            expect($endTime - $startTime)->toBeGreaterThan(0.018);
-            // But not more than 0.05 seconds (ensuring we're using the reduced delay)
-            expect($endTime - $startTime)->toBeLessThan(0.05);
+            expect($handler->sleeps->getArrayCopy())->toBe([1000]);
         });
 
         test('uses fast retry for first network error', function (): void {
@@ -511,14 +511,10 @@ describe('RetryHandler', function (): void {
             };
 
             $handler = new RapidRetryHandler($circuitBreaker);
-
-            $startTime = microtime(true);
             $result = $handler->executeWithRetry($requestExecutor, $request, 'https://api.example.com');
-            $endTime = microtime(true);
 
             expect($result)->toBe($response);
-            // Should use fast retry (5ms * 0.02 = 0.1ms), so total time should be very low
-            expect($endTime - $startTime)->toBeLessThan(0.01);
+            expect($handler->sleeps->getArrayCopy())->toBe([50]);
         });
 
         test('handles non-idempotent methods conservatively for network errors', function (): void {
@@ -633,7 +629,7 @@ describe('RetryHandler', function (): void {
                 ->toThrow(NetworkException::class);
         });
 
-        test('calculates exponential backoff with jitter', function (): void {
+        test('doubles the backoff with each attempt', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
             $request = test()->createMock(RequestInterface::class);
             $response = test()->createMock(ResponseInterface::class);
@@ -648,37 +644,109 @@ describe('RetryHandler', function (): void {
             $circuitBreaker->expects(test()->once())->method('recordSuccess');
 
             $callCount = 0;
-            $delays = [];
-            $requestExecutor = function () use ($failureResponse, $response, &$callCount, &$delays) {
+            $requestExecutor = function () use ($failureResponse, $response, &$callCount) {
                 ++$callCount;
 
-                if (1 === $callCount) {
-                    $start = microtime(true);
-
-                    return $failureResponse;
-                }
-
-                if (2 === $callCount) {
-                    $delays[] = microtime(true);
-
-                    return $failureResponse;
-                }
-
-                return $response;
+                return 3 > $callCount ? $failureResponse : $response;
             };
 
             $handler = new RapidRetryHandler($circuitBreaker, 3);
-
-            $startTime = microtime(true);
             $result = $handler->executeWithRetry($requestExecutor, $request, 'https://api.example.com');
 
             expect($result)->toBe($response);
             expect($callCount)->toBe(3);
-
-            // Should have some delay for exponential backoff (reduced by factor)
-            $totalTime = microtime(true) - $startTime;
-            expect($totalTime)->toBeGreaterThan(0.0001); // At least 0.1ms total (base delay 10ms * 0.02 * 0.5 for variance)
-            expect($totalTime)->toBeLessThan(0.01); // But not more than 10ms (ensuring we're using reduced delays)
+            expect($handler->sleeps->getArrayCopy())->toBe([100, 200]);
         });
+    });
+});
+
+describe('RetryHandler delays read from response headers', function (): void {
+    test('a Retry-After header gives a bounded delay', function (string $header, int $min, int $max): void {
+        $sleeps = retryHandlerSleepsAfter(new Response(429, ['Retry-After' => $header]));
+
+        expect($sleeps)->toHaveCount(1);
+        expect($sleeps[0])->toBeGreaterThanOrEqual($min)->toBeLessThanOrEqual($max);
+    })->with([
+        ['0', 100, 100], ['1', 1000, 1000], ['30', 30000, 30000], ['31', 30000, 30000], ['86400', 30000, 30000],
+        ['99999999999999999999', 100, 100], ['-1', 100, 100], ['1.5', 100, 100], ['1e3', 100, 100],
+        ['+5', 100, 100], ['soon', 100, 100], ['Sunday, 06-Nov-94 08:49:37 GMT', 100, 100],
+        ['Fri, 30 Feb 2027 10:00:00 GMT', 100, 100], ['999999999', 30000, 30000], ['1000000000', 100, 100],
+    ]);
+
+    test('a Retry-After with a null byte falls back to the backoff', function (string $header): void {
+        $response = test()->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(429);
+        $response->method('getHeaders')->willReturn(['Retry-After' => [$header]]);
+
+        expect(retryHandlerSleepsAfter($response))->toBe([100]);
+    })->with(["5\0", "a\0b"]);
+
+    test('the backoff for the attempt is the shortest delay a header can give', function (): void {
+        $handler = new RapidRetryHandler(new CircuitBreaker, 2);
+        $responses = [
+            new Response(429, ['Retry-After' => '0']),
+            new Response(429, ['Retry-After' => '0']),
+            new Response(200),
+        ];
+
+        $handler->executeWithRetry(
+            static function () use (&$responses): ResponseInterface {
+                return array_shift($responses);
+            },
+            new Request('GET', 'https://fga.example.test/stores'),
+            'stores',
+        );
+
+        expect($handler->sleeps->getArrayCopy())->toBe([100, 200]);
+    });
+
+    test('a Retry-After date gives a bounded delay', function (int $offsetSeconds, int $min, int $max): void {
+        $sleeps = retryHandlerSleepsAfter(new Response(429, ['Retry-After' => retryHandlerHttpDate($offsetSeconds)]));
+
+        expect($sleeps)->toHaveCount(1);
+        expect($sleeps[0])->toBeGreaterThanOrEqual($min)->toBeLessThanOrEqual($max);
+    })->with([
+        'ten seconds ahead' => [10, 8000, 10000],
+        'in the past' => [-60, 100, 100],
+        'a year ahead' => [31536000, 30000, 30000],
+    ]);
+
+    test('an X-Rate-Limit-Reset time gives a bounded delay', function (int $offsetSeconds, int $min, int $max): void {
+        $header = (string) (time() + $offsetSeconds);
+        $sleeps = retryHandlerSleepsAfter(new Response(429, ['X-Rate-Limit-Reset' => $header]));
+
+        expect($sleeps)->toHaveCount(1);
+        expect($sleeps[0])->toBeGreaterThanOrEqual($min)->toBeLessThanOrEqual($max);
+    })->with([
+        'five seconds ahead' => [5, 3000, 5000],
+        'an hour ahead' => [3600, 30000, 30000],
+        'in the past' => [-60, 100, 100],
+    ]);
+
+    test('an unusable X-Rate-Limit-Reset falls back to the backoff', function (string $header): void {
+        expect(retryHandlerSleepsAfter(new Response(429, ['X-Rate-Limit-Reset' => $header])))->toBe([100]);
+    })->with(['abc', '-5', '1.5', '10000000000', '99999999999999999999']);
+
+    test('an unusable Retry-After leaves the decision to X-Rate-Limit-Reset', function (): void {
+        $sleeps = retryHandlerSleepsAfter(new Response(429, [
+            'Retry-After' => 'soon',
+            'X-Rate-Limit-Reset' => (string) (time() + 3600),
+        ]));
+
+        expect($sleeps)->toBe([30000]);
+    });
+
+    test('a 503 with an unusable Retry-After keeps the maintenance delay', function (): void {
+        expect(retryHandlerSleepsAfter(new Response(503, ['Retry-After' => 'soon'])))->toBe([5000]);
+    });
+
+    test('a 503 with a Retry-After of 0 waits for the backoff', function (): void {
+        expect(retryHandlerSleepsAfter(new Response(503, ['Retry-After' => '0'])))->toBe([100]);
+    });
+
+    test('a 503 with a past X-Rate-Limit-Reset keeps the maintenance delay', function (): void {
+        $header = (string) (time() - 60);
+
+        expect(retryHandlerSleepsAfter(new Response(503, ['X-Rate-Limit-Reset' => $header])))->toBe([5000]);
     });
 });

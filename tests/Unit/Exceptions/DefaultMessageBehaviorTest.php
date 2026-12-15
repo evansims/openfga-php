@@ -155,6 +155,8 @@ describe('All error enums have default messages', function (): void {
             ->toBe('Data serialization error');
         expect(ClientError::Validation->exception()->getMessage())
             ->toBe('Request validation failed');
+        expect(ClientError::NotImplemented->exception()->getMessage())
+            ->toBe('This method is not implemented');
     });
 
     it('provides default messages for all AuthenticationError variants', function (): void {
@@ -220,6 +222,7 @@ dataset('error-messages', [
     'client:network' => [ClientError::Network, 'Network communication error'],
     'client:serialization' => [ClientError::Serialization, 'Data serialization error'],
     'client:validation' => [ClientError::Validation, 'Request validation failed'],
+    'client:not-implemented' => [ClientError::NotImplemented, 'This method is not implemented'],
 
     // AuthenticationError cases
     'auth:token-expired' => [AuthenticationError::TokenExpired, 'Authentication token has expired'],

@@ -13,6 +13,8 @@ use Throwable;
  */
 final class MockTelemetry implements TelemetryInterface
 {
+    public array $authenticationEvents = [];
+
     public array $httpExceptions = [];
 
     public array $httpRequests = [];
@@ -32,6 +34,7 @@ final class MockTelemetry implements TelemetryInterface
 
     public function recordAuthenticationEvent(string $event, bool $success, float $duration, array $attributes = []): void
     {
+        $this->authenticationEvents[] = ['event' => $event, 'success' => $success, 'attributes' => $attributes];
     }
 
     public function recordCircuitBreakerState(string $endpoint, string $state, int $failures, float $failureRate): void

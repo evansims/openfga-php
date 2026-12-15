@@ -96,6 +96,7 @@ final readonly class ListTupleChangesRequest implements ListTupleChangesRequestI
         return new RequestContext(
             method: RequestMethod::GET,
             url: '/stores/' . PathSegment::encode($this->store) . '/changes' . $query,
+            resendable: true,
         );
     }
 

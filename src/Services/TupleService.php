@@ -51,7 +51,8 @@ final readonly class TupleService implements TupleServiceInterface
     /**
      * @inheritDoc
      *
-     * @throws ClientThrowable          If validation or serialization errors occur
+     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::writeTuples() instead.
+     *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -63,31 +64,14 @@ final readonly class TupleService implements TupleServiceInterface
         string $object,
         bool $confirmExists = false,
     ): FailureInterface | SuccessInterface {
-        try {
-            // Validate inputs
-            if ('' === $user) {
-                throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_USER_EMPTY, [], $this->language), ]);
-            }
-
-            if ('' === $relation) {
-                throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_RELATION_EMPTY, [], $this->language), ]);
-            }
-
-            if ('' === $object) {
-                throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_OBJECT_EMPTY, [], $this->language), ]);
-            }
-
-            // TODO: Implement existence check and repository delegation
-            return new Success(true);
-        } catch (Throwable $throwable) {
-            return new Failure($throwable);
-        }
+        return $this->notImplemented('TupleService::delete', 'Client::writeTuples()');
     }
 
     /**
      * @inheritDoc
      *
-     * @throws ClientThrowable          If validation or serialization errors occur
+     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::writeTuples() instead.
+     *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -98,28 +82,14 @@ final readonly class TupleService implements TupleServiceInterface
         bool $transactional = true,
         bool $confirmExists = false,
     ): FailureInterface | SuccessInterface {
-        try {
-            // Validate input
-            if (0 === $tupleKeys->count()) {
-                throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::INVALID_BATCH_CHECK_EMPTY, [], $this->language), ]);
-            }
-
-            // Check transactional limits
-            if ($transactional && 100 < $tupleKeys->count()) {
-                throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED, ['count' => $tupleKeys->count()], $this->language), ]);
-            }
-
-            // TODO: Implement existence check and repository delegation
-            return new Success(true);
-        } catch (Throwable $throwable) {
-            return new Failure($throwable);
-        }
+        return $this->notImplemented('TupleService::deleteBatch', 'Client::writeTuples()');
     }
 
     /**
      * @inheritDoc
      *
-     * @throws ClientThrowable          If validation or serialization errors occur
+     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::readTuples() instead.
+     *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -129,29 +99,23 @@ final readonly class TupleService implements TupleServiceInterface
         string $user,
         string $relation,
         string $object,
-    ): SuccessInterface {
-        // TODO: Implement repository delegation
-        return new Success(false);
+    ): FailureInterface | SuccessInterface {
+        return $this->notImplemented('TupleService::exists', 'Client::readTuples()');
     }
 
     /**
      * @inheritDoc
      *
-     * @throws ClientThrowable          If validation or serialization errors occur
+     * @deprecated 1.7.0 Never implemented; removed in 2.0.
+     *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
     public function getStatistics(
         StoreInterface | string $store,
-    ): SuccessInterface {
-        // TODO: Implement repository delegation and statistics calculation
-        return new Success([
-            'total_tuples' => 0,
-            'types' => [],
-            'relations' => [],
-            'users' => [],
-        ]);
+    ): FailureInterface | SuccessInterface {
+        return $this->notImplemented('TupleService::getStatistics');
     }
 
     /**
@@ -229,7 +193,8 @@ final readonly class TupleService implements TupleServiceInterface
     /**
      * @inheritDoc
      *
-     * @throws ClientThrowable          If validation or serialization errors occur
+     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::writeTuples() instead.
+     *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -240,26 +205,7 @@ final readonly class TupleService implements TupleServiceInterface
         string $relation,
         string $object,
     ): FailureInterface | SuccessInterface {
-        try {
-            // Validate inputs
-            if ('' === $user) {
-                throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_USER_EMPTY, [], $this->language), ]);
-            }
-
-            if ('' === $relation) {
-                throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_RELATION_EMPTY, [], $this->language), ]);
-            }
-
-            if ('' === $object) {
-                throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_OBJECT_EMPTY, [], $this->language), ]);
-            }
-
-            // TODO: Implement repository delegation with proper store and model parameters
-            // For now, return success to demonstrate the pattern
-            return new Success(true);
-        } catch (Throwable $throwable) {
-            return new Failure($throwable);
-        }
+        return $this->notImplemented('TupleService::write', 'Client::writeTuples()');
     }
 
     /**
@@ -342,5 +288,35 @@ final readonly class TupleService implements TupleServiceInterface
         } catch (Throwable $throwable) {
             return new Failure($throwable);
         }
+    }
+
+    /**
+     * Build the failure that every method this service never implemented returns.
+     *
+     * The failure carries a ClientException of kind ClientError::NotImplemented whose message names
+     * the method and, when there is one, the method to call instead. Nothing is sent to the server.
+     *
+     * @param string      $method      The method that was called, for example 'TupleService::write'
+     * @param string|null $alternative The method to call instead, for example 'Client::writeTuples()', or null
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return Failure A Failure holding a ClientError::NotImplemented exception
+     */
+    private function notImplemented(string $method, ?string $alternative = null): Failure
+    {
+        $message = null === $alternative
+            ? Translator::trans(Messages::SERVICE_METHOD_NOT_IMPLEMENTED, ['method' => $method], $this->language)
+            : Translator::trans(
+                Messages::SERVICE_METHOD_NOT_IMPLEMENTED_USE,
+                ['method' => $method, 'alternative' => $alternative],
+                $this->language,
+            );
+
+        return new Failure(ClientError::NotImplemented->exception(context: [
+            'message' => $message,
+            'method' => $method,
+        ]));
     }
 }

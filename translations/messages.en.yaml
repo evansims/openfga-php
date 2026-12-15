@@ -43,6 +43,9 @@ network:
   error: 'Network error: %message%'
   unexpected_status: 'API responded with an unexpected status code: %status_code%'
   response_too_large: 'The response is larger than the limit of %limit% bytes'
+  continuation_token_repeated: 'The server returned a continuation token it had already returned, so the listing cannot finish'
+  stream_line_too_large: 'A line of the streamed response is longer than the limit of %limit% bytes'
+  stream_stalled: 'The streamed response stopped before it ended'
 
 response:
   unexpected_type: 'Unexpected response type received'
@@ -78,6 +81,8 @@ service:
   tuple_filter_not_available: 'Tuple filter service not available'
   store_repository_not_available: 'Store repository not available'
   tuple_repository_not_available: 'Tuple repository not available'
+  method_not_implemented: '%method% is not implemented and will be removed in 2.0.'
+  method_not_implemented_use: '%method% is not implemented and will be removed in 2.0. Use %alternative% instead.'
 
 model:
   invalid_tuple_key: 'Invalid tuple_key provided to Assertion::fromArray'
@@ -87,6 +92,7 @@ model:
   leaf_missing_content: 'Leaf must contain at least one of users, computed or tupleToUserset'
   not_found: 'Authorization model %model_id% was not found'
   no_models_in_store: 'No authorization models found in store %store_id%'
+  store_mismatch: 'This service works with store %expected%, not %actual%'
   validation_failed: 'Model validation failed: %message%'
   type_definitions_empty: 'Type definitions cannot be empty'
   clone_source_not_found: 'Source model not found for cloning'
@@ -120,6 +126,7 @@ exception:
     network: 'Network communication error'
     serialization: 'Data serialization error'
     validation: 'Request validation failed'
+    not_implemented: 'This method is not implemented'
   auth:
     token_expired: 'Authentication token has expired'
     token_invalid: 'Authentication token is invalid'

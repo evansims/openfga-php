@@ -94,7 +94,7 @@ $result = writes(
     store: $storeId,
     model: $modelId,
     writes: $tuplesToWrite,
-    maxRetries: 3, // Retry failed chunks
+    maxRetries: 3, // Retry chunks the server answered with 409, 429, or 5xx
     stopOnFirstError: false // Don't stop on first failure
 );
 
@@ -110,7 +110,7 @@ if ($result->hasErrors()) {
 
 ### Retry strategies
 
-Configure retry behavior for transient failures:
+A chunk is a write, so the SDK sends it again only when the server answered and asked for another try: `409`, `429`, or a `5xx` status. Any other answer, such as a `400` for a tuple that already exists, fails the chunk at once. A connection failure is never retried either, because the server may have applied the chunk before the connection dropped. `maxRetries` is limited to 10, and no wait is longer than 30 seconds:
 
 ```php
 use function OpenFGA\{tuple, tuples, writes};
@@ -120,12 +120,12 @@ $result = writes(
     store: $storeId,
     model: $modelId,
     writes: $tuplesToWrite,
-    maxRetries: 3, // Retry up to 3 times
-    retryDelaySeconds: 1.0, // Start with 1 second delay
+    maxRetries: 3, // Retry up to 3 times (at most 10)
+    retryDelaySeconds: 1.0, // Start with 1 second delay (at most 30)
     maxParallelRequests: 5
 );
 
-// The SDK uses exponential backoff:
+// The SDK uses exponential backoff, capped at 30 seconds per wait:
 // - First retry: 1 second delay
 // - Second retry: 2 second delay
 // - Third retry: 4 second delay

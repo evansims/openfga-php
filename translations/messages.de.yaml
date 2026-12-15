@@ -43,6 +43,9 @@ network:
   error: "Netzwerkfehler: %message%"
   unexpected_status: "API antwortete mit einem unerwarteten Statuscode: %status_code%"
   response_too_large: "Die Antwort ist größer als das Limit von %limit% Bytes"
+  continuation_token_repeated: "Der Server hat ein Fortsetzungstoken zurückgegeben, das er bereits zurückgegeben hatte, daher kann die Auflistung nicht abgeschlossen werden"
+  stream_line_too_large: "Eine Zeile der gestreamten Antwort ist länger als das Limit von %limit% Bytes"
+  stream_stalled: "Die gestreamte Antwort wurde vor ihrem Ende unterbrochen"
 
 response:
   unexpected_type: "Unerwarteter Antworttyp erhalten"
@@ -78,6 +81,8 @@ service:
   tuple_filter_not_available: "Tupel-Filter-Service nicht verfügbar"
   store_repository_not_available: "Store-Repository nicht verfügbar"
   tuple_repository_not_available: "Tupel-Repository nicht verfügbar"
+  method_not_implemented: "%method% ist nicht implementiert und wird in 2.0 entfernt."
+  method_not_implemented_use: "%method% ist nicht implementiert und wird in 2.0 entfernt. Verwenden Sie stattdessen %alternative%."
 
 model:
   invalid_tuple_key: "Ungültiger tuple_key für Assertion::fromArray bereitgestellt"
@@ -87,6 +92,7 @@ model:
   leaf_missing_content: "Blatt muss mindestens eines von users, computed oder tupleToUserset enthalten"
   not_found: "Autorisierungsmodell %model_id% wurde nicht gefunden"
   no_models_in_store: "Keine Autorisierungsmodelle in Store %store_id% gefunden"
+  store_mismatch: "Dieser Service arbeitet mit Store %expected%, nicht mit %actual%"
   validation_failed: "Modellvalidierung fehlgeschlagen: %message%"
   type_definitions_empty: "Typdefinitionen dürfen nicht leer sein"
   clone_source_not_found: "Quellmodell zum Klonen nicht gefunden"
@@ -120,6 +126,7 @@ exception:
     network: "Netzwerkkommunikationsfehler"
     serialization: "Datenserialisierungsfehler"
     validation: "Anfragvalidierung fehlgeschlagen"
+    not_implemented: "Diese Methode ist nicht implementiert"
   auth:
     token_expired: "Authentifizierungstoken ist abgelaufen"
     token_invalid: "Authentifizierungstoken ist ungültig"

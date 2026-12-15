@@ -6,24 +6,34 @@ namespace OpenFGA\Network;
 
 use InvalidArgumentException;
 use JsonException;
-use OpenFGA\Exceptions\{ClientThrowable, NetworkException, SerializationException};
+use OpenFGA\Exceptions\{
+    AuthenticationException,
+    ClientError,
+    ClientThrowable,
+    NetworkException,
+    SerializationException,
+};
 use OpenFGA\Requests\WriteTuplesRequest;
-use OpenFGA\Responses\WriteTuplesResponse;
+use OpenFGA\Responses\{WriteTuplesResponse, WriteTuplesResponseInterface};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
 use OpenFGA\Schemas\SchemaValidator;
+use OpenFGA\Services\HttpService;
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
 use ReflectionException;
-use RuntimeException;
 use Throwable;
 
 use function count;
+use function usleep;
 
 /**
  * Handles batch processing of write tuple requests.
  *
  * This class encapsulates the logic for processing write tuple requests
  * in both transactional and non-transactional modes. It handles chunking,
- * parallel execution, retries, and error aggregation.
+ * parallel execution, retries, and error aggregation, and follows the same
+ * contract as Client::writeTuples(): a write the server did not confirm is a
+ * Failure, a chunk is sent again only when the server asks for it, and the
+ * request it keeps has its credentials redacted.
  */
 final class BatchRequestProcessor
 {
@@ -37,7 +47,7 @@ final class BatchRequestProcessor
     }
 
     /**
-     * Get the last HTTP request made.
+     * Get the last HTTP request made, with its credential headers redacted.
      */
     public function getLastRequest(): ?HttpRequestInterface
     {
@@ -55,130 +65,101 @@ final class BatchRequestProcessor
     /**
      * Process a write tuples request.
      *
-     * @param WriteTuplesRequest $request The request to process
+     * An empty request is a Success with zero counts and sends nothing. A
+     * transactional write is sent once and is a Failure unless the server
+     * confirms it. A non-transactional write is sent in chunks, and a chunk is
+     * sent again only after a 409, 429, or 5xx answer. It is a Failure with the
+     * first error when no chunk was confirmed, a Failure with the authentication
+     * error when any chunk failed authentication, and otherwise a Success that
+     * counts the chunks and lists the errors of those that failed.
      *
-     * @throws Throwable If request processing fails
-     *
-     * @return SuccessInterface Always returns Success with WriteTuplesResponse
+     * @param  WriteTuplesRequest                $request The request to process
+     * @return FailureInterface|SuccessInterface Success with a WriteTuplesResponse when the server confirmed the
+     *                                           write, or Failure with the error
      */
-    public function process(WriteTuplesRequest $request): SuccessInterface
+    public function process(WriteTuplesRequest $request): FailureInterface | SuccessInterface
     {
-        try {
-            // Handle empty requests
-            if ($request->isEmpty()) {
-                return new Success(new WriteTuplesResponse(
-                    transactional: $request->isTransactional(),
-                    totalOperations: 0,
-                    totalChunks: 0,
-                    successfulChunks: 0,
-                    failedChunks: 0,
-                ));
-            }
-
-            // Transactional mode - single request
-            if ($request->isTransactional()) {
-                return $this->processTransactional($request);
-            }
-
-            // Non-transactional mode - process in chunks
-            return $this->processNonTransactional($request);
-        } catch (Throwable $throwable) {
-            // If any exception occurs during batch processing, return it as a failed batch
-            $totalChunks = $request->isTransactional() ? 1 : count($request->chunk($request->getMaxTuplesPerChunk()));
-
+        if ($request->isEmpty()) {
             return new Success(new WriteTuplesResponse(
                 transactional: $request->isTransactional(),
-                totalOperations: $request->getTotalOperations(),
-                totalChunks: $totalChunks,
+                totalOperations: 0,
+                totalChunks: 0,
                 successfulChunks: 0,
-                failedChunks: $totalChunks,
-                errors: [$throwable],
+                failedChunks: 0,
             ));
+        }
+
+        try {
+            if ($request->isTransactional()) {
+                return new Success($this->send($this->requestManagerFactory->create(), $request));
+            }
+
+            return $this->processNonTransactional($request);
+        } catch (Throwable $throwable) {
+            return new Failure($throwable);
         }
     }
 
     /**
      * Create a task for processing a single chunk.
      *
-     * @param  WriteTuplesRequest                              $chunk
-     * @param  WriteTuplesRequest                              $originalRequest
-     * @return callable(): (FailureInterface|SuccessInterface)
+     * Each attempt is one request through a request manager built for batches.
+     * The chunk is sent again, after a growing wait, only when the server
+     * answered 409, 429, or 5xx and retries remain. Any other failure is
+     * returned at once: a transport error leaves the outcome unknown, since the
+     * server may have applied the chunk, and any other answer would not change
+     * on a second try.
+     *
+     * @param  WriteTuplesRequest                              $chunk           The chunk to send
+     * @param  WriteTuplesRequest                              $originalRequest The original request for retry settings
+     * @return callable(): (FailureInterface|SuccessInterface) A task that sends the chunk and reports its outcome
      */
     private function createChunkTask(WriteTuplesRequest $chunk, WriteTuplesRequest $originalRequest): callable
     {
         return function () use ($chunk, $originalRequest): FailureInterface | SuccessInterface {
-            $attempt = 0;
             $maxRetries = $originalRequest->getMaxRetries();
-            $retryDelaySeconds = $originalRequest->getRetryDelaySeconds();
+            $attempt = 0;
 
-            while ($attempt <= $maxRetries) {
+            while (true) {
                 try {
-                    $requestManager = $this->requestManagerFactory->createForBatch();
-                    $httpRequest = $requestManager->request($chunk);
-                    $httpResponse = $requestManager->send($httpRequest);
-
-                    // Update last request/response for debugging
-                    $this->lastRequest = $httpRequest;
-                    $this->lastResponse = $httpResponse;
-
-                    // Success case: any 2xx status code
-                    $statusCode = $httpResponse->getStatusCode();
-
-                    if (200 <= $statusCode && 300 > $statusCode) {
-                        return new Success(new WriteTuplesResponse);
-                    }
-
-                    // Error case: other status codes should be treated as failures
-                    if ($attempt === $maxRetries) {
-                        try {
-                            RequestManager::handleResponseException($httpResponse, $httpRequest);
-                        } catch (Throwable $exception) {
-                            return new Failure($exception);
-                        }
-                    }
-                } catch (NetworkException $networkException) {
-                    if ($attempt === $maxRetries) {
-                        return new Failure($networkException);
-                    }
+                    return new Success($this->send($this->requestManagerFactory->createForBatch(), $chunk));
                 } catch (Throwable $throwable) {
-                    if ($attempt === $maxRetries) {
+                    if ($attempt >= $maxRetries || ! ChunkRetry::shouldRetry($throwable)) {
                         return new Failure($throwable);
                     }
                 }
 
-                // Wait before retrying (with exponential backoff)
-                if (0 < $retryDelaySeconds && $attempt < $maxRetries) {
-                    $delay = $retryDelaySeconds * (float) (2 ** $attempt);
-                    usleep((int) ($delay * 1_000_000.0));
-                }
+                usleep(ChunkRetry::delayMicroseconds($originalRequest->getRetryDelaySeconds(), $attempt));
 
                 ++$attempt;
             }
-
-            return new Failure(new RuntimeException('Unexpected retry loop exit'));
         };
     }
 
     /**
      * Process a non-transactional write request in chunks.
      *
-     * @param WriteTuplesRequest $request
+     * The write succeeds when the server confirmed at least one chunk; the
+     * response then lists every chunk that failed. When no chunk was confirmed,
+     * the write fails with the first error, and when any chunk failed
+     * authentication it fails with that error, whatever the other chunks did.
      *
-     * @throws InvalidArgumentException If request parameters are invalid
+     * @param WriteTuplesRequest $request The request to process
+     *
+     * @throws InvalidArgumentException If chunk size is invalid
      * @throws Throwable                If task execution fails
+     *
+     * @return FailureInterface|SuccessInterface Success with the per-chunk counts, or Failure with the error
      */
-    private function processNonTransactional(WriteTuplesRequest $request): SuccessInterface
+    private function processNonTransactional(WriteTuplesRequest $request): FailureInterface | SuccessInterface
     {
         $chunks = $request->chunk($request->getMaxTuplesPerChunk());
-
-        // Create tasks for each chunk with built-in retry logic
         $tasks = [];
 
         foreach ($chunks as $chunk) {
             $tasks[] = $this->createChunkTask($chunk, $request);
         }
 
-        // Execute tasks with parallelism
         $executor = new ParallelTaskExecutor($this->requestManagerFactory);
         $results = $executor->execute(
             $tasks,
@@ -186,19 +167,29 @@ final class BatchRequestProcessor
             $request->getStopOnFirstError(),
         );
 
-        // Analyze results
-        $errors = [];
         $successfulChunks = 0;
-        $failedChunks = 0;
+
+        /** @var list<Throwable> $errors */
+        $errors = [];
 
         foreach ($results as $result) {
             if ($result instanceof SuccessInterface) {
                 ++$successfulChunks;
-            } else {
-                $error = $result->err();
-                $errors[] = $error;
-                ++$failedChunks;
+
+                continue;
             }
+
+            $error = $result->err();
+
+            if ($error instanceof AuthenticationException) {
+                return new Failure($error);
+            }
+
+            $errors[] = $error;
+        }
+
+        if (0 === $successfulChunks && [] !== $errors) {
+            return new Failure($errors[0]);
         }
 
         return new Success(new WriteTuplesResponse(
@@ -206,37 +197,50 @@ final class BatchRequestProcessor
             totalOperations: $request->getTotalOperations(),
             totalChunks: count($chunks),
             successfulChunks: $successfulChunks,
-            failedChunks: $failedChunks,
+            failedChunks: count($errors),
             errors: $errors,
         ));
     }
 
     /**
-     * Process a transactional write request.
+     * Send one write and check that the server confirmed it.
      *
-     * @param WriteTuplesRequest $request
+     * The write goes through an HttpService, so the request kept here and the
+     * one any exception carries have their credentials redacted, and the
+     * response body is read only up to the size limit.
      *
-     * @throws ClientThrowable
-     * @throws InvalidArgumentException
-     * @throws JsonException
-     * @throws NetworkException
-     * @throws ReflectionException
-     * @throws SerializationException
-     * @throws Throwable
+     * @param RequestManagerInterface $requestManager The request manager from the factory
+     * @param WriteTuplesRequest      $request        The transactional write, or one chunk of a non-transactional one
+     *
+     * @throws ClientThrowable          If the request cannot be built or the redacted request was not kept
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws JsonException            If request serialization fails
+     * @throws NetworkException         If the request fails, the body is too large, or the server rejects the write
+     * @throws ReflectionException      If exception location capture fails
+     * @throws SerializationException   If the response cannot be parsed
+     * @throws Throwable                If an unexpected error occurs
+     *
+     * @return WriteTuplesResponseInterface The confirmed write
      */
-    private function processTransactional(WriteTuplesRequest $request): SuccessInterface
-    {
-        $requestManager = $this->requestManagerFactory->create();
-        $httpRequest = $requestManager->request($request);
-        $httpResponse = $requestManager->send($httpRequest);
+    private function send(
+        RequestManagerInterface $requestManager,
+        WriteTuplesRequest $request,
+    ): WriteTuplesResponseInterface {
+        $service = new HttpService($requestManager);
 
-        $this->lastRequest = $httpRequest;
-        $this->lastResponse = $httpResponse;
+        try {
+            $response = $service->send($request);
+        } finally {
+            $this->lastRequest = $service->getLastRequest();
+            $this->lastResponse = $service->getLastResponse();
+        }
 
-        return new Success(WriteTuplesResponse::fromResponse(
-            $httpResponse,
-            $httpRequest,
-            new SchemaValidator,
-        ));
+        $sent = $service->getLastRequest();
+
+        if (! $sent instanceof HttpRequestInterface) {
+            throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request']);
+        }
+
+        return WriteTuplesResponse::fromResponse($response, $sent, new SchemaValidator);
     }
 }

@@ -151,6 +151,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
                 'Content-Type' => 'application/x-www-form-urlencoded',
             ],
             useApiUrl: false,
+            resendable: true,
         );
     }
 

@@ -8,13 +8,15 @@ use Closure;
 use Exception;
 use JsonException;
 use OpenFGA\Authentication\{AccessToken, AuthenticationInterface, TokenAuthentication};
-use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException};
+use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ClientThrowable};
 use OpenFGA\Network\{RequestContext, RequestMethod};
 use OpenFGA\Services\{AuthenticationService, AuthenticationServiceInterface, TelemetryServiceInterface};
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
 use RuntimeException;
+use Throwable;
 
+use function get_debug_type;
 use function in_array;
 use function is_float;
 
@@ -73,6 +75,8 @@ describe('AuthenticationService', function (): void {
                 ->method('getAuthorizationHeader')
                 ->willReturn($cachedHeader);
 
+            $this->mockTelemetryService->expects(test()->never())->method('recordAuthenticationEvent');
+
             $result = $this->service->getAuthorizationHeader($this->mockStreamFactory);
 
             expect($result)->toBe($cachedHeader);
@@ -82,6 +86,7 @@ describe('AuthenticationService', function (): void {
             $this->mockAuthentication->method('getAuthorizationHeader')->willReturn(null);
             $this->mockAuthentication->method('requiresAuthentication')->willReturn(false);
             $this->mockAuthentication->expects(test()->never())->method('getAuthenticationRequest');
+            $this->mockTelemetryService->expects(test()->never())->method('recordAuthenticationEvent');
 
             expect($this->service->getAuthorizationHeader($this->mockStreamFactory))->toBeNull();
         });
@@ -199,6 +204,56 @@ describe('AuthenticationService', function (): void {
                 ->and($exception->response())->toBeNull()
                 ->and($exception->getPrevious())->toBeNull();
         });
+
+        it('records one auth_failure for a failure before the token request', function (
+            string $step,
+            string $error,
+        ): void {
+            $thrown = new RuntimeException('the vault rejected SECRET-VALUE');
+
+            if ('header' === $step) {
+                $this->mockAuthentication->method('getAuthorizationHeader')->willThrowException($thrown);
+            } else {
+                $this->mockAuthentication->method('getAuthorizationHeader')->willReturn(null);
+                $this->mockAuthentication->method('requiresAuthentication')->willReturn(true);
+                $this->mockAuthentication->method('getAuthenticationRequest')->willReturnCallback(
+                    static fn (): ?RequestContext => match ($step) {
+                        'request' => throw $thrown,
+                        'missing' => null,
+                        default => new RequestContext(RequestMethod::POST, '/oauth/token'),
+                    },
+                );
+            }
+
+            $this->mockTelemetryService
+                ->expects(test()->once())
+                ->method('recordAuthenticationEvent')
+                ->with(
+                    'auth_failure',
+                    false,
+                    $this->callback(fn ($duration) => is_float($duration) && 0 <= $duration),
+                    ['strategy' => get_debug_type($this->mockAuthentication), 'error' => $error],
+                );
+
+            try {
+                $this->service->getAuthorizationHeader($this->mockStreamFactory);
+                $caught = null;
+            } catch (Throwable $throwable) {
+                $caught = $throwable;
+            }
+
+            if (RuntimeException::class === $error) {
+                expect($caught)->toBe($thrown);
+            } else {
+                expect($caught)->toBeInstanceOf(ClientThrowable::class)
+                    ->and($caught->kind()->value)->toBe($error);
+            }
+        })->with([
+            'getAuthorizationHeader() throws' => ['header', RuntimeException::class],
+            'getAuthenticationRequest() throws' => ['request', RuntimeException::class],
+            'no header and no token request' => ['missing', 'token_invalid'],
+            'no request sender' => ['sender', 'token_request_failed'],
+        ]);
 
         it('throws TokenRequestFailed when the request sender returns no response', function (): void {
             stubPendingTokenRequest($this->mockAuthentication);

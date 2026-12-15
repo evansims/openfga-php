@@ -15,9 +15,13 @@ use OpenFGA\Network\{ErrorText, RequestManager};
 use OpenFGA\Schemas\SchemaValidatorInterface;
 use OpenFGA\Translation\Translator;
 use Override;
-use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
+use Psr\Http\Message\{
+    RequestInterface as HttpRequestInterface,
+    ResponseInterface as HttpResponseInterface,
+    StreamInterface,
+};
 use ReflectionException;
-use RuntimeException;
+use Throwable;
 
 use function array_key_exists;
 use function is_array;
@@ -42,6 +46,11 @@ use function trim;
 final readonly class StreamedListObjectsResponse implements StreamedListObjectsResponseInterface
 {
     /**
+     * The number of empty reads in a row after which a stream that has not ended counts as stalled.
+     */
+    private const int MAX_EMPTY_READS = 100;
+
+    /**
      * The longest line the stream may send, in bytes, not counting its newline.
      */
     private const int MAX_LINE_BYTES = 1_048_576;
@@ -61,10 +70,10 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
      *
      * @throws ClientThrowable          If the response handling fails
      * @throws InvalidArgumentException If message translation parameters are invalid
-     * @throws NetworkException         If the API returns an error response or the stream carries an error frame
+     * @throws NetworkException         If the API returns an error response, or, while iterating, the stream carries
+     *                                  an error frame, stalls, or fails while it is read
      * @throws ReflectionException      If exception location capture fails
-     * @throws RuntimeException         If reading from the response stream fails
-     * @throws SerializationException   If JSON parsing or streaming fails, or a line is longer than 1 MiB
+     * @throws SerializationException   While iterating, if JSON parsing fails or a line is longer than 1 MiB
      */
     #[Override]
     public static function fromResponse(
@@ -79,39 +88,7 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
             );
         }
 
-        $body = $response->getBody();
-        $buffer = '';
-        $searched = 0;
-
-        while (! $body->eof()) {
-            $buffer .= $body->read(1024);
-
-            while (false !== ($pos = strpos($buffer, "\n", $searched))) {
-                if (self::MAX_LINE_BYTES < $pos) {
-                    throw self::lineTooLong($request, $response);
-                }
-
-                $item = self::decodeLine(substr($buffer, 0, $pos), $request, $response);
-                $buffer = substr($buffer, $pos + 1);
-                $searched = 0;
-
-                if ($item instanceof self) {
-                    yield $item;
-                }
-            }
-
-            $searched = strlen($buffer);
-
-            if (self::MAX_LINE_BYTES < $searched) {
-                throw self::lineTooLong($request, $response);
-            }
-        }
-
-        $item = self::decodeLine($buffer, $request, $response);
-
-        if ($item instanceof self) {
-            yield $item;
-        }
+        return self::stream($response, $request);
     }
 
     /**
@@ -202,14 +179,163 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      *
-     * @return SerializationException A Response failure whose context message names the limit
+     * @return SerializationException A Response failure whose context message names the line limit
      */
     private static function lineTooLong(
         HttpRequestInterface $request,
         HttpResponseInterface $response,
     ): SerializationException {
         return SerializationError::Response->exception(request: $request, response: $response, context: [
-            'message' => Translator::trans(Messages::NETWORK_RESPONSE_TOO_LARGE, ['limit' => self::MAX_LINE_BYTES]),
+            'message' => Translator::trans(Messages::NETWORK_STREAM_LINE_TOO_LARGE, ['limit' => self::MAX_LINE_BYTES]),
+        ]);
+    }
+
+    /**
+     * Read the next chunk of the stream, or null once the stream has ended.
+     *
+     * An empty chunk means the stream has not ended but had nothing to give. When the
+     * stream also reports that its read timed out, the stream counts as stalled at once.
+     * Whatever the stream throws becomes a Request failure that carries the thrown class
+     * name and its message cut to 8 KiB, and not the thrown exception itself.
+     *
+     * @param StreamInterface       $body     The body of the streaming response
+     * @param HttpRequestInterface  $request  The request that produced the stream
+     * @param HttpResponseInterface $response The streaming response
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws NetworkException         If the stream throws, or reports a timeout on an empty read
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return ?string The bytes read, possibly none, or null at the end of the stream
+     */
+    private static function nextChunk(
+        StreamInterface $body,
+        HttpRequestInterface $request,
+        HttpResponseInterface $response,
+    ): ?string {
+        try {
+            if ($body->eof()) {
+                return null;
+            }
+
+            $chunk = $body->read(1024);
+            $timedOut = '' === $chunk && true === $body->getMetadata('timed_out');
+        } catch (Throwable $throwable) {
+            throw self::unreadable($request, $response, $throwable::class, $throwable->getMessage());
+        }
+
+        if ($timedOut) {
+            throw self::stalled($request, $response);
+        }
+
+        return $chunk;
+    }
+
+    /**
+     * Build the failure for a stream that stopped sending before it ended.
+     *
+     * @param HttpRequestInterface  $request  The request that produced the stream
+     * @param HttpResponseInterface $response The streaming response
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return NetworkException A Request failure whose message says the stream stopped
+     */
+    private static function stalled(HttpRequestInterface $request, HttpResponseInterface $response): NetworkException
+    {
+        return NetworkError::Request->exception(request: $request, response: $response, context: [
+            'message' => Translator::trans(Messages::NETWORK_STREAM_STALLED),
+        ]);
+    }
+
+    /**
+     * Read the stream line by line and yield each result as it arrives.
+     *
+     * Results already yielded stay delivered when the stream fails later. A stream that
+     * returns nothing 100 times in a row without ending counts as stalled.
+     *
+     * @param HttpResponseInterface $response The streaming response, answered with 200
+     * @param HttpRequestInterface  $request  The request that produced the stream, attached to any exception
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws NetworkException         If the stream carries an error frame, stalls, or fails while it is read
+     * @throws ReflectionException      If exception location capture fails
+     * @throws SerializationException   If JSON parsing fails or a line is longer than 1 MiB
+     *
+     * @return Generator<int, StreamedListObjectsResponseInterface> The streamed objects, in the order received
+     */
+    private static function stream(HttpResponseInterface $response, HttpRequestInterface $request): Generator
+    {
+        $body = $response->getBody();
+        $buffer = '';
+        $searched = 0;
+        $emptyReads = 0;
+
+        while (null !== ($chunk = self::nextChunk($body, $request, $response))) {
+            if ('' === $chunk) {
+                ++$emptyReads;
+
+                if (self::MAX_EMPTY_READS <= $emptyReads) {
+                    throw self::stalled($request, $response);
+                }
+
+                continue;
+            }
+
+            $emptyReads = 0;
+            $buffer .= $chunk;
+
+            while (false !== ($pos = strpos($buffer, "\n", $searched))) {
+                if (self::MAX_LINE_BYTES < $pos) {
+                    throw self::lineTooLong($request, $response);
+                }
+
+                $item = self::decodeLine(substr($buffer, 0, $pos), $request, $response);
+                $buffer = substr($buffer, $pos + 1);
+                $searched = 0;
+
+                if ($item instanceof self) {
+                    yield $item;
+                }
+            }
+
+            $searched = strlen($buffer);
+
+            if (self::MAX_LINE_BYTES < $searched) {
+                throw self::lineTooLong($request, $response);
+            }
+        }
+
+        $item = self::decodeLine($buffer, $request, $response);
+
+        if ($item instanceof self) {
+            yield $item;
+        }
+    }
+
+    /**
+     * Build the failure for a stream that threw while it was read.
+     *
+     * @param HttpRequestInterface  $request  The request that produced the stream
+     * @param HttpResponseInterface $response The streaming response
+     * @param string                $class    The class name of what the stream threw (for example RuntimeException)
+     * @param string                $message  The message of what the stream threw, cut to 8 KiB here
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return NetworkException A Request failure whose context holds `message` and `exception`
+     */
+    private static function unreadable(
+        HttpRequestInterface $request,
+        HttpResponseInterface $response,
+        string $class,
+        string $message,
+    ): NetworkException {
+        return NetworkError::Request->exception(request: $request, response: $response, context: [
+            'message' => ErrorText::cut($message),
+            'exception' => $class,
         ]);
     }
 }

@@ -43,6 +43,9 @@ network:
   error: 'Erro de rede: %message%'
   unexpected_status: 'API respondeu com código de status inesperado: %status_code%'
   response_too_large: 'A resposta é maior que o limite de %limit% bytes'
+  continuation_token_repeated: 'O servidor retornou um token de continuação que já havia retornado, portanto a listagem não pode ser concluída'
+  stream_line_too_large: 'Uma linha da resposta transmitida excede o limite de %limit% bytes'
+  stream_stalled: 'A resposta transmitida parou antes de terminar'
 
 response:
   unexpected_type: 'Tipo de resposta inesperado recebido'
@@ -78,6 +81,8 @@ service:
   tuple_filter_not_available: 'Serviço de filtro de tupla não disponível'
   store_repository_not_available: 'Repositório de store não disponível'
   tuple_repository_not_available: 'Repositório de tupla não disponível'
+  method_not_implemented: '%method% não está implementado e será removido na versão 2.0.'
+  method_not_implemented_use: '%method% não está implementado e será removido na versão 2.0. Use %alternative% em vez disso.'
 
 model:
   invalid_tuple_key: 'tuple_key inválido fornecido para Assertion::fromArray'
@@ -87,6 +92,7 @@ model:
   leaf_missing_content: 'Leaf deve conter pelo menos um de users, computed ou tupleToUserset'
   not_found: 'Modelo de autorização %model_id% não foi encontrado'
   no_models_in_store: 'Nenhum modelo de autorização encontrado no store %store_id%'
+  store_mismatch: 'Este serviço trabalha com o store %expected%, não com %actual%'
   validation_failed: 'Validação do modelo falhou: %message%'
   type_definitions_empty: 'Definições de tipo não podem estar vazias'
   clone_source_not_found: 'Modelo fonte não encontrado para clonagem'
@@ -120,6 +126,7 @@ exception:
     network: 'Erro de comunicação de rede'
     serialization: 'Erro de serialização de dados'
     validation: 'Validação de requisição falhou'
+    not_implemented: 'Este método não está implementado'
   auth:
     token_expired: 'Token de autenticação expirou'
     token_invalid: 'Token de autenticação é inválido'

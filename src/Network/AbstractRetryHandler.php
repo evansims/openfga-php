@@ -6,6 +6,8 @@ namespace OpenFGA\Network;
 
 use const CASE_LOWER;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use OpenFGA\Exceptions\{NetworkError, NetworkException};
 use Override;
 use Psr\Http\Client\NetworkExceptionInterface;
@@ -14,11 +16,10 @@ use Throwable;
 
 use function array_change_key_case;
 use function in_array;
-use function is_numeric;
 use function max;
 use function min;
 use function mt_rand;
-use function strtotime;
+use function preg_match;
 use function time;
 
 /**
@@ -33,7 +34,7 @@ use function time;
  *
  * The retry handler categorizes errors and applies appropriate retry strategies:
  * - Network errors: Fast initial retry with exponential backoff
- * - Rate limits (429): Honor server timing headers exactly
+ * - Rate limits (429): Honor server timing headers, up to 30 seconds
  * - Server errors (5xx): Standard exponential backoff
  * - Maintenance (503): Extended delays for service recovery
  *
@@ -77,6 +78,11 @@ abstract readonly class AbstractRetryHandler implements RetryHandlerInterface
      * Maximum delay between retry attempts in milliseconds.
      */
     private const int MAX_DELAY_MS = 2000;
+
+    /**
+     * Maximum delay taken from a response header in milliseconds.
+     */
+    private const int MAX_HEADER_DELAY_MS = 30_000;
 
     /**
      * HTTP status codes that should trigger retry attempts.
@@ -237,6 +243,21 @@ abstract readonly class AbstractRetryHandler implements RetryHandlerInterface
     }
 
     /**
+     * Bound a delay read from a response header.
+     *
+     * The result is never shorter than the backoff for the attempt and never longer
+     * than 30 seconds, whatever the header said.
+     *
+     * @param  int $delayMs The delay the header asked for, in milliseconds
+     * @param  int $attempt Current attempt number (0-indexed)
+     * @return int Delay in milliseconds
+     */
+    private function boundedDelay(int $delayMs, int $attempt): int
+    {
+        return max($this->calculateExponentialBackoff($attempt), min($delayMs, self::MAX_HEADER_DELAY_MS));
+    }
+
+    /**
      * Calculate exponential backoff delay with jitter.
      *
      * Implements exponential backoff with randomized jitter to prevent
@@ -281,7 +302,11 @@ abstract readonly class AbstractRetryHandler implements RetryHandlerInterface
      * Implements priority-based delay calculation:
      * 1. Retry-After header (highest priority)
      * 2. X-Rate-Limit-Reset header
-     * 3. Exponential backoff with jitter (fallback)
+     * 3. Maintenance delay for 503 responses
+     * 4. Exponential backoff with jitter (fallback)
+     *
+     * A header value that cannot be read is ignored. A delay read from a header is
+     * bounded to between the attempt's backoff and 30 seconds.
      *
      * @param  ResponseInterface $response The HTTP response containing delay headers
      * @param  int               $attempt  Current attempt number (0-indexed)
@@ -292,18 +317,19 @@ abstract readonly class AbstractRetryHandler implements RetryHandlerInterface
         $headers = array_change_key_case($response->getHeaders(), CASE_LOWER);
 
         // Priority 1: Retry-After header (RFC 7231)
-        if (isset($headers['retry-after'][0])) {
-            return $this->parseRetryAfter($headers['retry-after'][0]);
+        $delay = isset($headers['retry-after'][0]) ? $this->parseRetryAfter($headers['retry-after'][0]) : null;
+
+        if (null !== $delay) {
+            return $this->boundedDelay($delay, $attempt);
         }
 
         // Priority 2: X-Rate-Limit-Reset header (common rate limit pattern)
-        if (isset($headers['x-rate-limit-reset'][0])) {
-            $resetTime = (int) $headers['x-rate-limit-reset'][0];
-            $delay = max(0, ($resetTime - time()) * 1000);
+        $delay = isset($headers['x-rate-limit-reset'][0])
+            ? $this->parseRateLimitReset($headers['x-rate-limit-reset'][0])
+            : null;
 
-            if (0 < $delay) {
-                return $delay;
-            }
+        if (null !== $delay && 0 < $delay) {
+            return $this->boundedDelay($delay, $attempt);
         }
 
         // Priority 3: Special handling for maintenance status
@@ -319,30 +345,51 @@ abstract readonly class AbstractRetryHandler implements RetryHandlerInterface
     }
 
     /**
-     * Parse Retry-After header value.
+     * Parse an X-Rate-Limit-Reset header value.
      *
-     * Handles both delay-seconds and HTTP-date formats as specified in RFC 7231.
-     * Converts the value to milliseconds for consistent delay handling.
+     * Accepts 1 to 10 ASCII digits, read as a Unix timestamp in seconds.
      *
-     * @param  string $retryAfter The Retry-After header value
-     * @return int    Delay in milliseconds
+     * @param  string   $resetTime The X-Rate-Limit-Reset header value
+     * @return int|null Milliseconds until the reset time (negative once it has passed), or null if unreadable
      */
-    private function parseRetryAfter(string $retryAfter): int
+    private function parseRateLimitReset(string $resetTime): ?int
     {
-        // Try parsing as seconds (numeric value)
-        if (is_numeric($retryAfter)) {
-            return max(0, (int) $retryAfter * 1000);
+        if (1 !== preg_match('/\A[0-9]{1,10}\z/', $resetTime)) {
+            return null;
         }
 
-        // Try parsing as HTTP date
-        $timestamp = strtotime($retryAfter);
+        return ((int) $resetTime - time()) * 1000;
+    }
 
-        if (false !== $timestamp) {
-            return max(0, ($timestamp - time()) * 1000);
+    /**
+     * Parse a Retry-After header value.
+     *
+     * Accepts delay-seconds as 1 to 9 ASCII digits, or an HTTP date in the IMF-fixdate
+     * format of RFC 9110 (for example `Sun, 06 Nov 1994 08:49:37 GMT`).
+     *
+     * @param  string   $retryAfter The Retry-After header value
+     * @return int|null Delay in milliseconds (negative for a date in the past), or null if unreadable
+     */
+    private function parseRetryAfter(string $retryAfter): ?int
+    {
+        if (1 === preg_match('/\A[0-9]{1,9}\z/', $retryAfter)) {
+            return (int) $retryAfter * 1000;
         }
 
-        // If parsing fails, use default exponential backoff
-        return $this->calculateExponentialBackoff(0);
+        $imfFixdate = '/\A[A-Za-z]{3}, [0-9]{2} [A-Za-z]{3} [0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT\z/';
+
+        if (1 !== preg_match($imfFixdate, $retryAfter)) {
+            return null;
+        }
+
+        $format = 'D, d M Y H:i:s \G\M\T';
+        $date = DateTimeImmutable::createFromFormat('!' . $format, $retryAfter, new DateTimeZone('UTC'));
+
+        if (false === $date || $date->format($format) !== $retryAfter) {
+            return null;
+        }
+
+        return ($date->getTimestamp() - time()) * 1000;
     }
 
     /**

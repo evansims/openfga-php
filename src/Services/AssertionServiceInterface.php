@@ -77,15 +77,17 @@ interface AssertionServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Execute assertions against the authorization model.
+     * Execute assertions against the authorization model. Never implemented.
      *
-     * Runs the specified assertions and returns the results, comparing
-     * expected outcomes with actual authorization check results. This
-     * helps verify that your authorization model works correctly.
+     * This method runs no checks and sends nothing to the server. It always
+     * returns a Failure holding a ClientException with ClientError::NotImplemented.
+     * The SDK has no replacement.
      *
      * @param  string                            $authorizationModelId The authorization model to test
      * @param  AssertionsInterface               $assertions           The assertions to execute
-     * @return FailureInterface|SuccessInterface Success with test results, or Failure with execution errors
+     * @return FailureInterface|SuccessInterface Always a Failure with ClientError::NotImplemented
+     *
+     * @deprecated 1.7.0 Never implemented; removed in 2.0.
      */
     public function executeAssertions(
         string $authorizationModelId,

@@ -66,7 +66,14 @@ final class Client implements ClientInterface
      * @param string                               $url                   The OpenFGA API URL to connect to
      * @param AuthenticationInterface|null         $authentication        The authentication strategy to use for API requests
      * @param Language                             $language              The language for i18n translations; defaults to English
-     * @param positive-int|null                    $httpMaxRetries        Number of times to retry a request before giving up; defaults to 3 (even when null is passed)
+     * @param positive-int|null                    $httpMaxRetries        Number of times to retry a request that is
+     *                                                                    safe to send again, such as a check or a
+     *                                                                    listing, after a transport error before giving
+     *                                                                    up; defaults to 3 (even when null is passed).
+     *                                                                    createStore(), createAuthorizationModel() and
+     *                                                                    writeTuples() are not resent after a transport
+     *                                                                    error or by the retry strategy, because the
+     *                                                                    server may already have applied them.
      * @param HttpClientInterface|null             $httpClient            Optional PSR-18 HTTP client to use for requests; will use autodiscovery and use the first available if not specified
      * @param ResponseFactoryInterface|null        $httpResponseFactory   Optional PSR-17 HTTP response factory to use for requests; will use autodiscovery and use the first available if not specified
      * @param StreamFactoryInterface|null          $httpStreamFactory     Optional PSR-17 HTTP stream factory to use for requests; will use autodiscovery and use the first available if not specified
@@ -130,6 +137,46 @@ final class Client implements ClientInterface
         if (! self::isValidUrl($url)) {
             throw ConfigurationError::InvalidUrl->exception(context: ['url' => self::shownUrl($url)]);
         }
+    }
+
+    /**
+     * Show the client's settings, not the objects it holds, when it is dumped.
+     *
+     * print_r() and var_dump() call this, also when they print an exception trace that holds the client. A dump
+     * shows the URL, the language, httpMaxRetries, httpMaxResponseBytes, and the type of the authentication, HTTP
+     * client, retry strategy, and telemetry provider you supplied, or null for one you did not. An anonymous class
+     * shows as its fully qualified parent class or first interface followed by @anonymous, for example
+     * OpenFGA\Observability\TelemetryInterface@anonymous. Everything else the client holds is left out, including
+     * the PSR-17 factories, the event dispatcher, and any service or repository you passed in, so nothing your HTTP
+     * client keeps, such as the requests it recorded, appears. httpMaxRetries and httpMaxResponseBytes are shown as
+     * given to the constructor, not as clamped for use; a null httpMaxRetries means the default of 3 applies.
+     * var_export(), an (array) cast, and serialize() do not call this and still see every property. The dump() and
+     * dd() functions of symfony/var-dumper read the object's properties directly and add this array on top, so
+     * they still show every property.
+     *
+     * @return array{
+     *     url: string,
+     *     language: string,
+     *     httpMaxRetries: int|null,
+     *     httpMaxResponseBytes: int,
+     *     authentication: string|null,
+     *     httpClient: string|null,
+     *     retryStrategy: string|null,
+     *     telemetry: string|null,
+     * } The settings (for example 'httpMaxRetries' => 3) and collaborator types, or null for one not given
+     */
+    public function __debugInfo(): array
+    {
+        return [
+            'url' => $this->url,
+            'language' => $this->language->value,
+            'httpMaxRetries' => $this->httpMaxRetries,
+            'httpMaxResponseBytes' => $this->httpMaxResponseBytes,
+            'authentication' => null === $this->authentication ? null : get_debug_type($this->authentication),
+            'httpClient' => null === $this->httpClient ? null : get_debug_type($this->httpClient),
+            'retryStrategy' => null === $this->retryStrategy ? null : get_debug_type($this->retryStrategy),
+            'telemetry' => null === $this->telemetry ? null : get_debug_type($this->telemetry),
+        ];
     }
 
     /**

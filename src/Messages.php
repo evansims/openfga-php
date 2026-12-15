@@ -60,6 +60,8 @@ enum Messages: string
 
     case CLIENT_ERROR_NETWORK = 'exception.client.network';
 
+    case CLIENT_ERROR_NOT_IMPLEMENTED = 'exception.client.not_implemented';
+
     case CLIENT_ERROR_SERIALIZATION = 'exception.client.serialization';
 
     case CLIENT_ERROR_VALIDATION = 'exception.client.validation';
@@ -157,11 +159,15 @@ enum Messages: string
 
     case MODEL_SOURCE_INFO_FILE_EMPTY = 'model.source_info_file_empty';
 
+    case MODEL_STORE_MISMATCH = 'model.store_mismatch';
+
     case MODEL_TYPE_DEFINITIONS_EMPTY = 'model.type_definitions_empty';
 
     case MODEL_TYPED_WILDCARD_TYPE_EMPTY = 'model.typed_wildcard_type_empty';
 
     // Network messages
+    case NETWORK_CONTINUATION_TOKEN_REPEATED = 'network.continuation_token_repeated';
+
     case NETWORK_ERROR = 'network.error';
 
     // NetworkError defaults
@@ -184,6 +190,10 @@ enum Messages: string
     case NETWORK_ERROR_UNEXPECTED = 'exception.network.unexpected';
 
     case NETWORK_RESPONSE_TOO_LARGE = 'network.response_too_large';
+
+    case NETWORK_STREAM_LINE_TOO_LARGE = 'network.stream_line_too_large';
+
+    case NETWORK_STREAM_STALLED = 'network.stream_stalled';
 
     case NETWORK_UNEXPECTED_STATUS = 'network.unexpected_status';
 
@@ -244,6 +254,10 @@ enum Messages: string
 
     // Service availability messages
     case SERVICE_HTTP_NOT_AVAILABLE = 'service.http_not_available';
+
+    case SERVICE_METHOD_NOT_IMPLEMENTED = 'service.method_not_implemented';
+
+    case SERVICE_METHOD_NOT_IMPLEMENTED_USE = 'service.method_not_implemented_use';
 
     case SERVICE_SCHEMA_VALIDATOR_NOT_AVAILABLE = 'service.schema_validator_not_available';
 
@@ -321,7 +335,10 @@ enum Messages: string
      *     network: list{
      *         'network.error',
      *         'network.unexpected_status',
-     *         'network.response_too_large'
+     *         'network.response_too_large',
+     *         'network.continuation_token_repeated',
+     *         'network.stream_line_too_large',
+     *         'network.stream_stalled'
      *     },
      *     result: list{
      *         'result.success_no_error',
@@ -339,7 +356,8 @@ enum Messages: string
      *         'model.invalid_identifier_format',
      *         'model.typed_wildcard_type_empty',
      *         'model.source_info_file_empty',
-     *         'model.leaf_missing_content'
+     *         'model.leaf_missing_content',
+     *         'model.store_mismatch'
      *     },
      *     collection: list{
      *         'collection.undefined_item_type',
@@ -373,7 +391,9 @@ enum Messages: string
      *         'service.schema_validator_not_available',
      *         'service.tuple_filter_not_available',
      *         'service.store_repository_not_available',
-     *         'service.tuple_repository_not_available'
+     *         'service.tuple_repository_not_available',
+     *         'service.method_not_implemented',
+     *         'service.method_not_implemented_use'
      *     }
      * }
      */
@@ -413,6 +433,9 @@ enum Messages: string
                 self::NETWORK_ERROR->value,
                 self::NETWORK_UNEXPECTED_STATUS->value,
                 self::NETWORK_RESPONSE_TOO_LARGE->value,
+                self::NETWORK_CONTINUATION_TOKEN_REPEATED->value,
+                self::NETWORK_STREAM_LINE_TOO_LARGE->value,
+                self::NETWORK_STREAM_STALLED->value,
             ],
             'result' => [
                 self::RESULT_SUCCESS_NO_ERROR->value,
@@ -431,6 +454,7 @@ enum Messages: string
                 self::MODEL_TYPED_WILDCARD_TYPE_EMPTY->value,
                 self::MODEL_SOURCE_INFO_FILE_EMPTY->value,
                 self::MODEL_LEAF_MISSING_CONTENT->value,
+                self::MODEL_STORE_MISMATCH->value,
             ],
             'collection' => [
                 self::COLLECTION_UNDEFINED_ITEM_TYPE->value,
@@ -465,6 +489,8 @@ enum Messages: string
                 self::SERVICE_TUPLE_FILTER_NOT_AVAILABLE->value,
                 self::SERVICE_STORE_REPOSITORY_NOT_AVAILABLE->value,
                 self::SERVICE_TUPLE_REPOSITORY_NOT_AVAILABLE->value,
+                self::SERVICE_METHOD_NOT_IMPLEMENTED->value,
+                self::SERVICE_METHOD_NOT_IMPLEMENTED_USE->value,
             ],
         ];
     }

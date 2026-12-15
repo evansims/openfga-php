@@ -121,6 +121,7 @@ final readonly class ReadTuplesRequest implements ReadTuplesRequestInterface
             method: RequestMethod::POST,
             url: '/stores/' . PathSegment::encode($this->store) . '/read',
             body: $stream,
+            resendable: true,
         );
     }
 

@@ -10,6 +10,7 @@ use OpenFGA\Exceptions\{AuthenticationException, ClientError, ClientThrowable};
 use OpenFGA\Messages;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\TupleKeysInterface;
+use OpenFGA\Network\ChunkRetry;
 use OpenFGA\Requests\{ListTupleChangesRequest, ReadTuplesRequest, WriteTuplesRequest};
 use OpenFGA\Responses\{ListTupleChangesResponse, ReadTuplesResponse, WriteTuplesResponse};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
@@ -312,8 +313,11 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
     /**
      * Process a single chunk with retry logic.
      *
-     * An authentication failure is returned at once without retrying, since
-     * repeating the request with the same credentials cannot succeed.
+     * The chunk is sent again, after a growing wait, only when the server
+     * answered 409, 429, or 5xx and retries remain. Any other failure is
+     * returned at once: a transport error leaves the outcome unknown, since
+     * the server may have applied the chunk, and any other answer would not
+     * change on a second try.
      *
      * @param WriteTuplesRequest $chunk           The chunk to process
      * @param WriteTuplesRequest $originalRequest The original request for retry settings
@@ -358,15 +362,11 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
                     $this->validator,
                 ));
             } catch (Throwable $throwable) {
-                if ($throwable instanceof AuthenticationException || $attempt === $maxRetries) {
+                if ($attempt === $maxRetries || ! ChunkRetry::shouldRetry($throwable)) {
                     return new Failure($throwable);
                 }
 
-                // Wait before retrying (with exponential backoff)
-                if (0 < $retryDelaySeconds && $attempt < $maxRetries) {
-                    $delay = $retryDelaySeconds * (float) (2 ** $attempt);
-                    usleep((int) ($delay * 1_000_000.0));
-                }
+                usleep(ChunkRetry::delayMicroseconds($retryDelaySeconds, $attempt));
 
                 ++$attempt;
             }

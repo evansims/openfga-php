@@ -47,6 +47,25 @@ describe('pre-shared key', function (): void {
             ->and($result->err()->kind())->toBe(NetworkError::Unauthenticated);
     });
 
+    test('a wrong key fails the streamed list before it returns', function (): void {
+        $client = new Client(
+            url: getPresharedOpenFgaUrl(),
+            authentication: new TokenAuthentication('not-the-integration-test-key'),
+        );
+
+        $result = $client->streamedListObjects(
+            store: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+            model: '01ARZ3NDEKTSV4RRFFQ69G5FAW',
+            type: 'document',
+            relation: 'viewer',
+            user: 'user:anne',
+        );
+
+        expect($result->failed())->toBeTrue()
+            ->and($result->err())->toBeInstanceOf(NetworkException::class)
+            ->and($result->err()->kind())->toBe(NetworkError::Unauthenticated);
+    });
+
     test('no authentication is refused by the server', function (): void {
         $client = new Client(url: getPresharedOpenFgaUrl());
 

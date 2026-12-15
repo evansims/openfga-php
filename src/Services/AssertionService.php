@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Services;
 
+use InvalidArgumentException;
 use OpenFGA\Exceptions\{ClientError};
 use OpenFGA\{Language, Messages};
 use OpenFGA\Models\Collections\Assertions;
@@ -13,6 +14,7 @@ use OpenFGA\Repositories\AssertionRepositoryInterface;
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
 use OpenFGA\Translation\Translator;
 use Override;
+use ReflectionException;
 use Throwable;
 
 use function is_string;
@@ -59,52 +61,18 @@ final readonly class AssertionService implements AssertionServiceInterface
 
     /**
      * @inheritDoc
+     *
+     * @deprecated 1.7.0 Never implemented; removed in 2.0.
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
     public function executeAssertions(
         string $authorizationModelId,
         AssertionsInterface $assertions,
-    ): Failure | Success | SuccessInterface {
-        try {
-            // Validate that assertions are not empty
-            if (0 === $assertions->count()) {
-                throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::ASSERTIONS_EMPTY_COLLECTION, [], $this->language), ]);
-            }
-
-            // For now, we'll use a simplified execution approach
-            // TODO: Implement actual assertion execution with authorization checks
-            $results = [];
-            $passCount = 0;
-            $failCount = 0;
-            $totalCount = $assertions->count();
-
-            foreach ($assertions as $index => $assertion) {
-                // Mock execution result - in reality, this would perform actual checks
-                $passed = $assertion->getExpectation(); // Use expected result as placeholder
-                $results['assertion_' . $index] = [
-                    'assertion' => $assertion,
-                    'passed' => $passed,
-                    'expected' => $assertion->getExpectation(),
-                    'actual' => $passed, // Would be actual check result
-                ];
-
-                if ($passed) {
-                    ++$passCount;
-                } else {
-                    ++$failCount;
-                }
-            }
-
-            return new Success([
-                'total' => $totalCount,
-                'passed' => $passCount,
-                'failed' => $failCount,
-                'success_rate' => (float) $passCount / (float) $totalCount * 100.0,
-                'results' => $results,
-            ]);
-        } catch (Throwable $throwable) {
-            return new Failure($throwable);
-        }
+    ): FailureInterface | SuccessInterface {
+        return $this->notImplemented('AssertionService::executeAssertions');
     }
 
     /**
@@ -216,5 +184,28 @@ final readonly class AssertionService implements AssertionServiceInterface
         } catch (Throwable $throwable) {
             return new Failure($throwable);
         }
+    }
+
+    /**
+     * Build the failure that every method this service never implemented returns.
+     *
+     * The failure carries a ClientException of kind ClientError::NotImplemented whose message names
+     * the method. Nothing is sent to the server.
+     *
+     * @param string $method The method that was called, for example 'AssertionService::executeAssertions'
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return Failure A Failure holding a ClientError::NotImplemented exception
+     */
+    private function notImplemented(string $method): Failure
+    {
+        $message = Translator::trans(Messages::SERVICE_METHOD_NOT_IMPLEMENTED, ['method' => $method], $this->language);
+
+        return new Failure(ClientError::NotImplemented->exception(context: [
+            'message' => $message,
+            'method' => $method,
+        ]));
     }
 }

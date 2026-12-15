@@ -70,6 +70,7 @@ final readonly class ReadAssertionsRequest implements ReadAssertionsRequestInter
         return new RequestContext(
             method: RequestMethod::GET,
             url: '/stores/' . PathSegment::encode($this->store) . '/assertions/' . PathSegment::encode($this->model),
+            resendable: true,
         );
     }
 

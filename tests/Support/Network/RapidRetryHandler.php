@@ -4,38 +4,33 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Support\Network;
 
-use OpenFGA\Network\AbstractRetryHandler;
+use ArrayObject;
+use OpenFGA\Network\{AbstractRetryHandler, CircuitBreakerInterface};
 
 /**
- * Custom RetryHandler for testing that uses shorter delays.
+ * A retry handler for tests: no jitter, and it records each delay instead of sleeping.
  */
 final readonly class RapidRetryHandler extends AbstractRetryHandler
 {
-    private const int TEST_BASE_DELAY_MS = 10;         // Reduced from 100ms
+    /**
+     * @var ArrayObject<int, int>
+     */
+    public ArrayObject $sleeps;
 
-    private const int TEST_FAST_RETRY_DELAY_MS = 5;     // Reduced from 50ms
-
-    private const int TEST_MAINTENANCE_DELAY_MS = 100; // Reduced from 5000ms
-
-    protected function getBaseDelayMs(): int
+    public function __construct(CircuitBreakerInterface $circuitBreaker, int $maxRetries = 3)
     {
-        return self::TEST_BASE_DELAY_MS;
+        parent::__construct($circuitBreaker, $maxRetries);
+
+        $this->sleeps = new ArrayObject;
     }
 
-    protected function getFastRetryDelayMs(): int
+    protected function getJitterFactor(): float
     {
-        return self::TEST_FAST_RETRY_DELAY_MS;
+        return 0.0;
     }
 
-    protected function getMaintenanceDelayMs(): int
+    protected function sleep(int $delayMs): void
     {
-        return self::TEST_MAINTENANCE_DELAY_MS;
-    }
-
-    protected function sleep(int $milliseconds): void
-    {
-        // Use reduced delays for testing to speed up test execution
-        $factor = 0.02; // 2% of original time
-        usleep((int) ($milliseconds * $factor * 1000));
+        $this->sleeps->append($delayMs);
     }
 }

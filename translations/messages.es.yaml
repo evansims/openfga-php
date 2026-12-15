@@ -43,6 +43,9 @@ network:
   error: "Error de red: %message%"
   unexpected_status: "La API respondió con un código de estado inesperado: %status_code%"
   response_too_large: "La respuesta supera el límite de %limit% bytes"
+  continuation_token_repeated: "El servidor devolvió un token de continuación que ya había devuelto, por lo que el listado no puede terminar"
+  stream_line_too_large: "Una línea de la respuesta transmitida supera el límite de %limit% bytes"
+  stream_stalled: "La respuesta transmitida se detuvo antes de terminar"
 
 result:
   success_no_error: "El resultado exitoso no tiene error"
@@ -75,6 +78,8 @@ service:
   tuple_filter_not_available: "Servicio de filtro de tuplas no disponible"
   store_repository_not_available: "Repositorio de almacén no disponible"
   tuple_repository_not_available: "Repositorio de tuplas no disponible"
+  method_not_implemented: "%method% no está implementado y se eliminará en la versión 2.0."
+  method_not_implemented_use: "%method% no está implementado y se eliminará en la versión 2.0. Use %alternative% en su lugar."
 
 model:
   invalid_tuple_key: "tuple_key inválido proporcionado a Assertion::fromArray"
@@ -84,6 +89,7 @@ model:
   leaf_missing_content: "Leaf debe contener al menos uno de: users, computed o tupleToUserset"
   not_found: "No se encontró el modelo de autorización %model_id%"
   no_models_in_store: "No se encontraron modelos de autorización en el almacén %store_id%"
+  store_mismatch: "Este servicio trabaja con el almacén %expected%, no con %actual%"
   validation_failed: "La validación del modelo falló: %message%"
   type_definitions_empty: "Las definiciones de tipo no pueden estar vacías"
   clone_source_not_found: "No se encontró el modelo fuente para clonación"
@@ -117,6 +123,7 @@ exception:
     network: "Error de comunicación de red"
     serialization: "Error de serialización de datos"
     validation: "La validación de la solicitud falló"
+    not_implemented: "Este método no está implementado"
   auth:
     token_expired: "El token de autenticación ha expirado"
     token_invalid: "El token de autenticación es inválido"

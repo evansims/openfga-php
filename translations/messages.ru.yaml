@@ -43,6 +43,9 @@ network:
   error: 'Сетевая ошибка: %message%'
   unexpected_status: 'API ответил неожиданным кодом состояния: %status_code%'
   response_too_large: 'Ответ превышает лимит в %limit% байт'
+  continuation_token_repeated: 'Сервер вернул токен продолжения, который уже возвращал ранее, поэтому список не может быть завершён'
+  stream_line_too_large: 'Строка потокового ответа превышает лимит в %limit% байт'
+  stream_stalled: 'Потоковый ответ прервался, не дойдя до конца'
 
 response:
   unexpected_type: 'Получен неожиданный тип ответа'
@@ -78,6 +81,8 @@ service:
   tuple_filter_not_available: 'Служба фильтра кортежей недоступна'
   store_repository_not_available: 'Репозиторий хранилища недоступен'
   tuple_repository_not_available: 'Репозиторий кортежей недоступен'
+  method_not_implemented: '%method% не реализован и будет удалён в версии 2.0.'
+  method_not_implemented_use: '%method% не реализован и будет удалён в версии 2.0. Используйте вместо него %alternative%.'
 
 model:
   invalid_tuple_key: 'Недопустимый tuple_key предоставлен для Assertion::fromArray'
@@ -87,6 +92,7 @@ model:
   leaf_missing_content: 'Leaf должен содержать хотя бы одно из users, computed или tupleToUserset'
   not_found: 'Модель авторизации %model_id% не найдена'
   no_models_in_store: 'Модели авторизации не найдены в хранилище %store_id%'
+  store_mismatch: 'Этот сервис работает с хранилищем %expected%, а не с %actual%'
   validation_failed: 'Проверка модели не удалась: %message%'
   type_definitions_empty: 'Определения типов не могут быть пустыми'
   clone_source_not_found: 'Исходная модель для клонирования не найдена'
@@ -120,6 +126,7 @@ exception:
     network: 'Ошибка сетевого соединения'
     serialization: 'Ошибка сериализации данных'
     validation: 'Проверка запроса не удалась'
+    not_implemented: 'Этот метод не реализован'
   auth:
     token_expired: 'Токен аутентификации истек'
     token_invalid: 'Токен аутентификации недействителен'

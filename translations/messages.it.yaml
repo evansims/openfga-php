@@ -43,6 +43,9 @@ network:
   error: 'Errore di rete: %message%'
   unexpected_status: 'L''API ha risposto con un codice di stato inaspettato: %status_code%'
   response_too_large: 'La risposta supera il limite di %limit% byte'
+  continuation_token_repeated: 'Il server ha restituito un token di continuazione che aveva già restituito, quindi l''elenco non può essere completato'
+  stream_line_too_large: 'Una riga della risposta in streaming supera il limite di %limit% byte'
+  stream_stalled: 'La risposta in streaming si è interrotta prima della fine'
 
 response:
   unexpected_type: 'Tipo di risposta inaspettato ricevuto'
@@ -78,6 +81,8 @@ service:
   tuple_filter_not_available: 'Servizio filtro tuple non disponibile'
   store_repository_not_available: 'Repository store non disponibile'
   tuple_repository_not_available: 'Repository tuple non disponibile'
+  method_not_implemented: '%method% non è implementato e verrà rimosso nella versione 2.0.'
+  method_not_implemented_use: '%method% non è implementato e verrà rimosso nella versione 2.0. Usa invece %alternative%.'
 
 model:
   invalid_tuple_key: 'tuple_key non valido fornito ad Assertion::fromArray'
@@ -87,6 +92,7 @@ model:
   leaf_missing_content: 'Leaf deve contenere almeno uno tra users, computed o tupleToUserset'
   not_found: 'Modello di autorizzazione %model_id% non trovato'
   no_models_in_store: 'Nessun modello di autorizzazione trovato nello store %store_id%'
+  store_mismatch: 'Questo servizio funziona con lo store %expected%, non con %actual%'
   validation_failed: 'Validazione del modello fallita: %message%'
   type_definitions_empty: 'Le definizioni di tipo non possono essere vuote'
   clone_source_not_found: 'Modello sorgente non trovato per la clonazione'
@@ -120,6 +126,7 @@ exception:
     network: 'Errore di comunicazione di rete'
     serialization: 'Errore di serializzazione dati'
     validation: 'Validazione della richiesta fallita'
+    not_implemented: 'Questo metodo non è implementato'
   auth:
     token_expired: 'Il token di autenticazione è scaduto'
     token_invalid: 'Il token di autenticazione non è valido'

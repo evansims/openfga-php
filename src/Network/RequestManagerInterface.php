@@ -156,7 +156,9 @@ interface RequestManagerInterface
      *
      * The conversion process ensures that all OpenFGA API requirements are met,
      * including proper content negotiation, authentication, and request formatting
-     * according to the OpenFGA API specification.
+     * according to the OpenFGA API specification. When the request's context says it
+     * is resendable, the returned PSR-7 request is remembered as one that send() may
+     * hand to the retry strategy.
      *
      * @param RequestInterface $request The high-level OpenFGA API request to convert
      *
@@ -182,6 +184,10 @@ interface RequestManagerInterface
      * request/response details, error codes, and suggested remediation steps
      * when requests fail. Successful responses are returned as-is for further
      * processing by the calling code.
+     *
+     * Only a request that request() built from a resendable context, and that is
+     * passed here unchanged, goes to the retry strategy after a transport error.
+     * Any other request, including one built elsewhere, is sent once.
      *
      * @param HttpRequestInterface $request The PSR-7 HTTP request to execute
      *

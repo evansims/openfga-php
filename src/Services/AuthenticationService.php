@@ -11,7 +11,7 @@ use OpenFGA\Authentication\{
     ClientCredentialAuthentication,
     TokenAuthentication,
 };
-use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException};
+use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ClientThrowable};
 use OpenFGA\Network\RequestContext;
 use Override;
 use Psr\Http\Message\{ResponseInterface as HttpResponseInterface, StreamFactoryInterface};
@@ -19,6 +19,7 @@ use ReflectionException;
 use SensitiveParameter;
 use Throwable;
 
+use function get_debug_type;
 use function sprintf;
 
 /**
@@ -64,42 +65,42 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
         }
 
         $authentication = $this->authentication;
-        $header = $authentication->getAuthorizationHeader();
-
-        if (null !== $header) {
-            return $header;
-        }
-
-        if (! $authentication->requiresAuthentication()) {
-            return null;
-        }
-
-        $authRequest = $authentication->getAuthenticationRequest($streamFactory);
-
-        if (! $authRequest instanceof RequestContext) {
-            throw $this->missingCredential($authentication);
-        }
-
-        if (null === $requestSender) {
-            throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => 'no request sender is available'], );
-        }
-
         $startTime = microtime(true);
 
         try {
+            $header = $authentication->getAuthorizationHeader();
+
+            if (null !== $header || ! $authentication->requiresAuthentication()) {
+                return $header;
+            }
+
+            $authRequest = $authentication->getAuthenticationRequest($streamFactory);
+
+            if (! $authRequest instanceof RequestContext) {
+                throw $this->missingCredential($authentication);
+            }
+
+            if (null === $requestSender) {
+                $reason = 'no request sender is available';
+
+                throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => $reason]);
+            }
+
             $header = $this->requestAuthorizationHeader($authentication, $authRequest, $requestSender);
-        } catch (AuthenticationException $authenticationException) {
+        } catch (Throwable $throwable) {
             $this->telemetryService?->recordAuthenticationEvent(
                 'auth_failure',
                 false,
                 microtime(true) - $startTime,
                 [
-                    'strategy' => $authentication::class,
-                    'error' => $authenticationException->kind()->value,
+                    'strategy' => get_debug_type($authentication),
+                    'error' => $throwable instanceof ClientThrowable
+                        ? $throwable->kind()->value
+                        : get_debug_type($throwable),
                 ],
             );
 
-            throw $authenticationException;
+            throw $throwable;
         }
 
         $isClientCredentials = $authentication instanceof ClientCredentialAuthentication;
@@ -108,7 +109,7 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
             $isClientCredentials ? 'token_request' : 'auth_request',
             true,
             microtime(true) - $startTime,
-            ['strategy' => $isClientCredentials ? 'client_credentials' : $authentication::class],
+            ['strategy' => $isClientCredentials ? 'client_credentials' : get_debug_type($authentication)],
         );
 
         return $header;

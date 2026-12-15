@@ -43,6 +43,9 @@ network:
   error: 'ネットワークエラー: %message%'
   unexpected_status: 'APIが予期しないステータスコードで応答しました: %status_code%'
   response_too_large: 'レスポンスが上限の%limit%バイトを超えています'
+  continuation_token_repeated: 'サーバーが既に返した継続トークンを再び返したため、一覧を完了できません'
+  stream_line_too_large: 'ストリーミングレスポンスの行が上限の%limit%バイトを超えています'
+  stream_stalled: 'ストリーミングレスポンスが終了前に停止しました'
 
 response:
   unexpected_type: '予期しないレスポンスタイプを受信しました'
@@ -78,6 +81,8 @@ service:
   tuple_filter_not_available: 'タプルフィルターサービスが利用できません'
   store_repository_not_available: 'ストアリポジトリが利用できません'
   tuple_repository_not_available: 'タプルリポジトリが利用できません'
+  method_not_implemented: '%method% は実装されておらず、2.0 で削除されます。'
+  method_not_implemented_use: '%method% は実装されておらず、2.0 で削除されます。代わりに %alternative% を使用してください。'
 
 model:
   invalid_tuple_key: 'Assertion::fromArrayに無効なtuple_keyが提供されました'
@@ -87,6 +92,7 @@ model:
   leaf_missing_content: 'LeafにはusersまたはcomputedまたはtupleToUsersetのうち少なくとも1つが含まれている必要があります'
   not_found: '認可モデル%model_id%が見つかりませんでした'
   no_models_in_store: 'ストア%store_id%に認可モデルが見つかりません'
+  store_mismatch: 'このサービスはストア%expected%を扱います。%actual%ではありません'
   validation_failed: 'モデルの検証に失敗しました: %message%'
   type_definitions_empty: 'タイプ定義を空にすることはできません'
   clone_source_not_found: 'クローン用のソースモデルが見つかりません'
@@ -120,6 +126,7 @@ exception:
     network: 'ネットワーク通信エラー'
     serialization: 'データシリアライゼーションエラー'
     validation: 'リクエストの検証に失敗しました'
+    not_implemented: 'このメソッドは実装されていません'
   auth:
     token_expired: '認証トークンの有効期限が切れました'
     token_invalid: '認証トークンが無効です'

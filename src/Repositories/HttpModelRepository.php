@@ -133,6 +133,19 @@ final readonly class HttpModelRepository implements ModelRepositoryInterface
     }
 
     /**
+     * Get the ID of the store this repository works with.
+     *
+     * Every request the repository sends goes to this store, so a caller can
+     * check it before acting on a store ID it was given.
+     *
+     * @return string The store ID (for example '01HVMMBCMGZNT3SED4Z17ECXCA')
+     */
+    public function getStoreId(): string
+    {
+        return $this->storeId;
+    }
+
+    /**
      * @inheritDoc
      */
     #[Override]

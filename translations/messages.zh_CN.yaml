@@ -43,6 +43,9 @@ network:
   error: '网络错误：%message%'
   unexpected_status: 'API返回了意外的状态代码：%status_code%'
   response_too_large: '响应大于 %limit% 字节的限制'
+  continuation_token_repeated: '服务器返回了一个之前已返回过的继续令牌，因此无法完成列表'
+  stream_line_too_large: '流式响应中的一行超过了 %limit% 字节的限制'
+  stream_stalled: '流式响应在结束前停止了'
 
 response:
   unexpected_type: '收到意外的响应类型'
@@ -78,6 +81,8 @@ service:
   tuple_filter_not_available: '元组过滤器服务不可用'
   store_repository_not_available: '存储仓库不可用'
   tuple_repository_not_available: '元组仓库不可用'
+  method_not_implemented: '%method% 未实现，将在 2.0 中移除。'
+  method_not_implemented_use: '%method% 未实现，将在 2.0 中移除。请改用 %alternative%。'
 
 model:
   invalid_tuple_key: '提供给Assertion::fromArray的tuple_key无效'
@@ -87,6 +92,7 @@ model:
   leaf_missing_content: 'Leaf必须包含users、computed或tupleToUserset中的至少一个'
   not_found: '未找到授权模型%model_id%'
   no_models_in_store: '在存储%store_id%中未找到授权模型'
+  store_mismatch: '此服务使用存储%expected%，而不是%actual%'
   validation_failed: '模型验证失败：%message%'
   type_definitions_empty: '类型定义不能为空'
   clone_source_not_found: '未找到克隆的源模型'
@@ -120,6 +126,7 @@ exception:
     network: '网络通信错误'
     serialization: '数据序列化错误'
     validation: '请求验证失败'
+    not_implemented: '此方法未实现'
   auth:
     token_expired: '身份验证令牌已过期'
     token_invalid: '身份验证令牌无效'

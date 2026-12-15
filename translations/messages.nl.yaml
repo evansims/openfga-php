@@ -43,6 +43,9 @@ network:
   error: 'Netwerkfout: %message%'
   unexpected_status: 'API reageerde met een onverwachte statuscode: %status_code%'
   response_too_large: 'Het antwoord is groter dan de limiet van %limit% bytes'
+  continuation_token_repeated: 'De server gaf een vervolgtoken terug dat hij al eerder had teruggegeven, waardoor de lijst niet kan worden voltooid'
+  stream_line_too_large: 'Een regel van het gestreamde antwoord is langer dan de limiet van %limit% bytes'
+  stream_stalled: 'Het gestreamde antwoord stopte voordat het was afgelopen'
 
 response:
   unexpected_type: 'Onverwacht responstype ontvangen'
@@ -78,6 +81,8 @@ service:
   tuple_filter_not_available: 'Tuple-filterservice niet beschikbaar'
   store_repository_not_available: 'Store-repository niet beschikbaar'
   tuple_repository_not_available: 'Tuple-repository niet beschikbaar'
+  method_not_implemented: '%method% is niet geïmplementeerd en wordt in 2.0 verwijderd.'
+  method_not_implemented_use: '%method% is niet geïmplementeerd en wordt in 2.0 verwijderd. Gebruik in plaats daarvan %alternative%.'
 
 model:
   invalid_tuple_key: 'Ongeldige tuple_key verstrekt aan Assertion::fromArray'
@@ -87,6 +92,7 @@ model:
   leaf_missing_content: 'Leaf moet ten minste één van users, computed of tupleToUserset bevatten'
   not_found: 'Autorisatiemodel %model_id% niet gevonden'
   no_models_in_store: 'Geen autorisatiemodellen gevonden in store %store_id%'
+  store_mismatch: 'Deze service werkt met store %expected%, niet met %actual%'
   validation_failed: 'Modelvalidatie mislukt: %message%'
   type_definitions_empty: 'Typedefinities kunnen niet leeg zijn'
   clone_source_not_found: 'Bronmodel niet gevonden voor kloning'
@@ -120,6 +126,7 @@ exception:
     network: 'Netwerkcommunicatiefout'
     serialization: 'Data serialisatiefout'
     validation: 'Verzoekvalidatie mislukt'
+    not_implemented: 'Deze methode is niet geïmplementeerd'
   auth:
     token_expired: 'Authenticatietoken is verlopen'
     token_invalid: 'Authenticatietoken is ongeldig'

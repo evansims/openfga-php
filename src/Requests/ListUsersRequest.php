@@ -164,6 +164,7 @@ final readonly class ListUsersRequest implements ListUsersRequestInterface
             method: RequestMethod::POST,
             url: '/stores/' . PathSegment::encode($this->store) . '/list-users',
             body: $stream,
+            resendable: true,
         );
     }
 

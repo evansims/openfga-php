@@ -43,6 +43,9 @@ network:
   error: "Erreur réseau : %message%"
   unexpected_status: "L'API a répondu avec un code de statut inattendu : %status_code%"
   response_too_large: "La réponse dépasse la limite de %limit% octets"
+  continuation_token_repeated: "Le serveur a renvoyé un jeton de continuation qu'il avait déjà renvoyé, la liste ne peut donc pas se terminer"
+  stream_line_too_large: "Une ligne de la réponse en flux dépasse la limite de %limit% octets"
+  stream_stalled: "La réponse en flux s'est arrêtée avant sa fin"
 
 response:
   unexpected_type: "Type de réponse inattendu reçu"
@@ -78,6 +81,8 @@ service:
   tuple_filter_not_available: "Service de filtre de tuple non disponible"
   store_repository_not_available: "Dépôt de magasin non disponible"
   tuple_repository_not_available: "Dépôt de tuple non disponible"
+  method_not_implemented: "%method% n'est pas implémentée et sera supprimée dans la version 2.0."
+  method_not_implemented_use: "%method% n'est pas implémentée et sera supprimée dans la version 2.0. Utilisez %alternative% à la place."
 
 model:
   invalid_tuple_key: "tuple_key invalide fourni à Assertion::fromArray"
@@ -87,6 +92,7 @@ model:
   leaf_missing_content: "Leaf doit contenir au moins un des éléments suivants : users, computed ou tupleToUserset"
   not_found: "Le modèle d'autorisation %model_id% n'a pas été trouvé"
   no_models_in_store: "Aucun modèle d'autorisation trouvé dans le magasin %store_id%"
+  store_mismatch: "Ce service fonctionne avec le magasin %expected%, pas avec %actual%"
   validation_failed: "Échec de la validation du modèle : %message%"
   type_definitions_empty: "Les définitions de type ne peuvent pas être vides"
   clone_source_not_found: "Modèle source non trouvé pour le clonage"
@@ -120,6 +126,7 @@ exception:
     network: "Erreur de communication réseau"
     serialization: "Erreur de sérialisation des données"
     validation: "Échec de la validation de la requête"
+    not_implemented: "Cette méthode n'est pas implémentée"
   auth:
     token_expired: "Le jeton d'authentification a expiré"
     token_invalid: "Le jeton d'authentification est invalide"

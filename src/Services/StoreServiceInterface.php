@@ -96,6 +96,10 @@ interface StoreServiceInterface
      * to return a complete collection. It abstracts away the complexity of dealing
      * with continuation tokens for most use cases.
      *
+     * When the server returns a continuation token it already returned in the same listing,
+     * the listing cannot finish, so this returns a Failure holding a NetworkException
+     * (NetworkError::Unexpected) instead of requesting the same pages again.
+     *
      * @param  int|null                          $maxItems Maximum number of stores to retrieve (null for all)
      * @return FailureInterface|SuccessInterface Success containing Stores collection, or Failure with error details
      *

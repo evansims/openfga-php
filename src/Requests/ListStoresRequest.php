@@ -78,6 +78,7 @@ final readonly class ListStoresRequest implements ListStoresRequestInterface
         return new RequestContext(
             method: RequestMethod::GET,
             url: '/stores' . $query,
+            resendable: true,
         );
     }
 }

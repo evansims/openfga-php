@@ -6,12 +6,16 @@ namespace OpenFGA\Tests\Unit\Services;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
-use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent};
+use OpenFGA\Authentication\AuthenticationInterface;
+use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
+use OpenFGA\Exceptions\NetworkException;
 use OpenFGA\Models\{TupleKey, TupleKeyInterface};
-use OpenFGA\Network\RequestManagerInterface;
+use OpenFGA\Network\{RequestContext, RequestManagerInterface};
 use OpenFGA\Requests\{CheckRequest, GetAuthorizationModelRequest, RequestInterface};
 use OpenFGA\Services\HttpService;
-use Psr\Http\Message\RequestInterface as HttpRequestInterface;
+use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
+use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface, StreamFactoryInterface};
+use RuntimeException;
 
 describe('HttpService', function (): void {
     beforeEach(function (): void {
@@ -155,6 +159,115 @@ describe('HttpService', function (): void {
                 '50% é',
             ],
         ]);
+    });
+
+    describe('after a failed call', function (): void {
+        test('getLastResponse() is null after a call that got no response', function (): void {
+            $events = [];
+            $dispatcher = new EventDispatcher;
+            $dispatcher->addListener(
+                HttpResponseReceivedEvent::class,
+                static function (HttpResponseReceivedEvent $event) use (&$events): void {
+                    $events[] = $event;
+                },
+            );
+            $http = new RecordingHttpClient(
+                static fn (HttpRequestInterface $request, int $n): ResponseInterface => 1 === $n
+                    ? RecordingHttpClient::json(200, '{"stores":[]}')
+                    : throw new TransportException($request, 'connection reset'),
+            );
+            $client = $http->client(options: ['eventDispatcher' => $dispatcher]);
+
+            expect($client->listStores()->succeeded())->toBeTrue();
+            expect($client->getLastResponse())->not->toBeNull();
+
+            $firstRequest = $client->getLastRequest();
+            $error = $client->listStores()->err();
+
+            expect($client->getLastRequest())->not->toBeNull()->not->toBe($firstRequest);
+            expect($client->getLastResponse())->toBeNull();
+            expect($events)->toHaveCount(2);
+            expect($events[1]->getResponse())->toBeNull();
+            expect($events[1]->getException())->toBeInstanceOf(NetworkException::class);
+            expect($events[1]->getException())->toBe($error);
+        });
+
+        test('an authentication failure while building leaves both getters as they were', function (): void {
+            $authentication = new class implements AuthenticationInterface {
+                private int $calls = 0;
+
+                public function getAuthenticationRequest(StreamFactoryInterface $streamFactory): ?RequestContext
+                {
+                    return null;
+                }
+
+                public function getAuthorizationHeader(): ?string
+                {
+                    if (1 < ++$this->calls) {
+                        throw new RuntimeException('the credential store is unavailable');
+                    }
+
+                    return 'Bearer key1';
+                }
+
+                public function handleAuthenticationResponse(ResponseInterface $response): void
+                {
+                }
+
+                public function requiresAuthentication(): bool
+                {
+                    return true;
+                }
+            };
+            $http = new RecordingHttpClient(
+                static fn (): ResponseInterface => RecordingHttpClient::json(200, '{"stores":[]}'),
+            );
+            $client = $http->client($authentication);
+
+            expect($client->listStores()->succeeded())->toBeTrue();
+
+            $request = $client->getLastRequest();
+            $response = $client->getLastResponse();
+
+            expect($request)->not->toBeNull();
+            expect($response)->not->toBeNull();
+            expect($client->listStores()->err())->toBeInstanceOf(RuntimeException::class);
+            expect($http->requests)->toHaveCount(1);
+            expect($client->getLastRequest())->toBe($request);
+            expect($client->getLastResponse())->toBe($response);
+        });
+
+        test('a call with rejected arguments leaves both getters as they were', function (): void {
+            $http = new RecordingHttpClient(
+                static fn (): ResponseInterface => RecordingHttpClient::json(200, '{"stores":[]}'),
+            );
+            $client = $http->client();
+
+            expect($client->listStores()->succeeded())->toBeTrue();
+
+            $request = $client->getLastRequest();
+            $response = $client->getLastResponse();
+
+            expect($request)->not->toBeNull();
+            expect($response)->not->toBeNull();
+            expect($client->getStore('')->failed())->toBeTrue();
+            expect($http->requests)->toHaveCount(1);
+            expect($client->getLastRequest())->toBe($request);
+            expect($client->getLastResponse())->toBe($response);
+        });
+
+        test('an error status is still the last response', function (): void {
+            $http = new RecordingHttpClient(
+                static fn (HttpRequestInterface $request, int $n): ResponseInterface => 1 === $n
+                    ? RecordingHttpClient::json(200, '{"stores":[]}')
+                    : RecordingHttpClient::json(500, '{"code":"internal_error","message":"boom"}'),
+            );
+            $client = $http->client();
+
+            expect($client->listStores()->succeeded())->toBeTrue();
+            expect($client->listStores()->failed())->toBeTrue();
+            expect($client->getLastResponse()?->getStatusCode())->toBe(500);
+        });
     });
 
     describe('getLastRequest()', function (): void {
