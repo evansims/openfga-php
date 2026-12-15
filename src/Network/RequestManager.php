@@ -11,7 +11,7 @@ use InvalidArgumentException;
 use LogicException;
 use OpenFGA\{Client, Messages};
 use OpenFGA\Exceptions\ClientThrowable;
-use OpenFGA\Exceptions\{ConfigurationError, NetworkError, NetworkException};
+use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ConfigurationError, NetworkError, NetworkException};
 use OpenFGA\Observability\TelemetryInterface;
 use OpenFGA\Requests\RequestInterface as ClientRequestInterface;
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
@@ -324,8 +324,10 @@ final class RequestManager implements RequestManagerInterface
     /**
      * @inheritDoc
      *
-     * @throws ReflectionException If exception location capture fails
-     * @throws Throwable           If authentication header retrieval fails
+     * @throws AuthenticationException  If the PSR-7 library rejects the Authorization header value
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     * @throws Throwable                If authentication header retrieval fails
      */
     #[Override]
     public function request(ClientRequestInterface $request): RequestInterface
@@ -356,10 +358,6 @@ final class RequestManager implements RequestManagerInterface
 
         $authHeader ??= $this->authorizationHeader();
 
-        if (null !== $authHeader) {
-            $headers['Authorization'] = $authHeader;
-        }
-
         $built = $this->getHttpRequestFactory()->createRequest(
             method: $method->value,
             uri: $uri,
@@ -367,6 +365,14 @@ final class RequestManager implements RequestManagerInterface
 
         foreach ($headers as $name => $value) {
             $built = $built->withHeader($name, $value);
+        }
+
+        if (null !== $authHeader) {
+            try {
+                $built = $built->withHeader('Authorization', $authHeader);
+            } catch (Throwable $thrown) {
+                throw AuthenticationError::TokenInvalid->exception(context: ['exception' => $thrown::class]);
+            }
         }
 
         if ($body instanceof StreamInterface) {

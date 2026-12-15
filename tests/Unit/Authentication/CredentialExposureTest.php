@@ -16,10 +16,11 @@ use OpenFGA\Authentication\{
 };
 use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
-use OpenFGA\Exceptions\{AuthenticationException, ClientThrowable, ConfigurationException};
+use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ClientThrowable, ConfigurationException};
 use OpenFGA\Network\{
     HttpClientInterface,
     PsrHttpClient,
+    RequestContext,
     RequestManager,
     RequestManagerFactory,
     RequestManagerInterface,
@@ -31,7 +32,7 @@ use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
 use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
 use OpenFGA\Tests\Support\Observability\MockTelemetry;
 use Psr\Http\Client\ClientInterface;
-use Psr\Http\Message\{RequestInterface, ResponseInterface};
+use Psr\Http\Message\{RequestInterface, ResponseInterface, StreamFactoryInterface};
 use ReflectionParameter;
 use SensitiveParameter;
 use SensitiveParameterValue;
@@ -258,6 +259,40 @@ function ownHttpService(): HttpServiceInterface
             );
 
             return RecordingHttpClient::json(200, '{"stores":[]}');
+        }
+    };
+}
+
+/**
+ * Build an authentication strategy of the caller's own that hands out a fixed Authorization header.
+ *
+ * @param  string                  $header The header value to hand out (for example "Bearer SECRET-VALUE\n")
+ * @return AuthenticationInterface A strategy that never requests a token
+ */
+function ownAuthentication(string $header): AuthenticationInterface
+{
+    return new class($header) implements AuthenticationInterface {
+        public function __construct(private readonly string $header)
+        {
+        }
+
+        public function getAuthenticationRequest(StreamFactoryInterface $streamFactory): ?RequestContext
+        {
+            return null;
+        }
+
+        public function getAuthorizationHeader(): ?string
+        {
+            return $this->header;
+        }
+
+        public function handleAuthenticationResponse(ResponseInterface $response): void
+        {
+        }
+
+        public function requiresAuthentication(): bool
+        {
+            return true;
         }
     };
 }
@@ -754,3 +789,45 @@ test('a client credentials strategy that fails to build keeps the issuer out of 
     expect($error ?? null)->toBeInstanceOf(TypeError::class);
     expect(leakingDumpers(dumpsOf(exceptionParts($error), export: false)))->toBe([]);
 });
+
+test('an Authorization value the PSR-7 library rejects fails the call without the value', function (Closure $fail): void {
+    $error = $fail();
+
+    expect($error)->toBeInstanceOf(AuthenticationException::class);
+    expect($error->kind())->toBe(AuthenticationError::TokenInvalid);
+    expect($error->getPrevious())->toBeNull();
+
+    foreach (dumpsOf(exceptionParts($error), export: false) as $dumper => $dump) {
+        expect(str_contains($dump, 'SECRET-VALUE'))->toBeFalse($dumper);
+        expect(str_contains($dump, 'Bearer '))->toBeFalse($dumper);
+    }
+})->with([
+    'a token from the issuer with a line break in it' => fn (): ?Throwable => (new RecordingHttpClient(
+        static fn (RequestInterface $request): ResponseInterface => 'issuer.example.test' === $request->getUri()->getHost()
+            ? RecordingHttpClient::json(200, '{"access_token":"SECRET-VALUE\\nX","expires_in":3600}')
+            : RecordingHttpClient::json(200, '{"stores":[]}'),
+    ))->client(new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'https://issuer.example.test'))->listStores()->err(),
+    'an authentication of your own whose header ends in a line break' => fn (): ?Throwable => (new RecordingHttpClient(
+        static fn (): ResponseInterface => RecordingHttpClient::json(200, '{"stores":[]}'),
+    ))->client(ownAuthentication("Bearer SECRET-VALUE\n"))->listStores()->err(),
+    'a request manager with a static header that ends in a line break' => static function (): ?Throwable {
+        $factory = new Psr17Factory;
+        $manager = new RequestManager(
+            url: 'https://fga.example.test',
+            maxRetries: 0,
+            authorizationHeader: "Bearer SECRET-VALUE\n",
+            httpClient: credentialHttp(),
+            httpResponseFactory: $factory,
+            httpStreamFactory: $factory,
+            httpRequestFactory: $factory,
+        );
+
+        try {
+            $manager->request(new ListStoresRequest);
+        } catch (Throwable $error) {
+            return $error;
+        }
+
+        return null;
+    },
+]);
