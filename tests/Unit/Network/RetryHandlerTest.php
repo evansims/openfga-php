@@ -629,7 +629,7 @@ describe('RetryHandler', function (): void {
                 ->toThrow(NetworkException::class);
         });
 
-        test('calculates exponential backoff with jitter', function (): void {
+        test('doubles the backoff with each attempt', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
             $request = test()->createMock(RequestInterface::class);
             $response = test()->createMock(ResponseInterface::class);
@@ -670,8 +670,35 @@ describe('RetryHandler delays read from response headers', function (): void {
         ['0', 100, 100], ['1', 1000, 1000], ['30', 30000, 30000], ['31', 30000, 30000], ['86400', 30000, 30000],
         ['99999999999999999999', 100, 100], ['-1', 100, 100], ['1.5', 100, 100], ['1e3', 100, 100],
         ['+5', 100, 100], ['soon', 100, 100], ['Sunday, 06-Nov-94 08:49:37 GMT', 100, 100],
-        ['Fri, 30 Feb 2027 10:00:00 GMT', 100, 100],
+        ['Fri, 30 Feb 2027 10:00:00 GMT', 100, 100], ['999999999', 30000, 30000], ['1000000000', 100, 100],
     ]);
+
+    test('a Retry-After with a null byte falls back to the backoff', function (string $header): void {
+        $response = test()->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(429);
+        $response->method('getHeaders')->willReturn(['Retry-After' => [$header]]);
+
+        expect(retryHandlerSleepsAfter($response))->toBe([100]);
+    })->with(["5\0", "a\0b"]);
+
+    test('the backoff for the attempt is the shortest delay a header can give', function (): void {
+        $handler = new RapidRetryHandler(new CircuitBreaker, 2);
+        $responses = [
+            new Response(429, ['Retry-After' => '0']),
+            new Response(429, ['Retry-After' => '0']),
+            new Response(200),
+        ];
+
+        $handler->executeWithRetry(
+            static function () use (&$responses): ResponseInterface {
+                return array_shift($responses);
+            },
+            new Request('GET', 'https://fga.example.test/stores'),
+            'stores',
+        );
+
+        expect($handler->sleeps->getArrayCopy())->toBe([100, 200]);
+    });
 
     test('a Retry-After date gives a bounded delay', function (int $offsetSeconds, int $min, int $max): void {
         $sleeps = retryHandlerSleepsAfter(new Response(429, ['Retry-After' => retryHandlerHttpDate($offsetSeconds)]));
@@ -698,7 +725,7 @@ describe('RetryHandler delays read from response headers', function (): void {
 
     test('an unusable X-Rate-Limit-Reset falls back to the backoff', function (string $header): void {
         expect(retryHandlerSleepsAfter(new Response(429, ['X-Rate-Limit-Reset' => $header])))->toBe([100]);
-    })->with(['abc', '-5', '1.5', '99999999999999999999']);
+    })->with(['abc', '-5', '1.5', '10000000000', '99999999999999999999']);
 
     test('an unusable Retry-After leaves the decision to X-Rate-Limit-Reset', function (): void {
         $sleeps = retryHandlerSleepsAfter(new Response(429, [
@@ -711,5 +738,15 @@ describe('RetryHandler delays read from response headers', function (): void {
 
     test('a 503 with an unusable Retry-After keeps the maintenance delay', function (): void {
         expect(retryHandlerSleepsAfter(new Response(503, ['Retry-After' => 'soon'])))->toBe([5000]);
+    });
+
+    test('a 503 with a Retry-After of 0 waits for the backoff', function (): void {
+        expect(retryHandlerSleepsAfter(new Response(503, ['Retry-After' => '0'])))->toBe([100]);
+    });
+
+    test('a 503 with a past X-Rate-Limit-Reset keeps the maintenance delay', function (): void {
+        $header = (string) (time() - 60);
+
+        expect(retryHandlerSleepsAfter(new Response(503, ['X-Rate-Limit-Reset' => $header])))->toBe([5000]);
     });
 });

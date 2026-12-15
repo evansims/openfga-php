@@ -376,6 +376,12 @@ abstract readonly class AbstractRetryHandler implements RetryHandlerInterface
             return (int) $retryAfter * 1000;
         }
 
+        $imfFixdate = '/\A[A-Za-z]{3}, [0-9]{2} [A-Za-z]{3} [0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT\z/';
+
+        if (1 !== preg_match($imfFixdate, $retryAfter)) {
+            return null;
+        }
+
         $format = 'D, d M Y H:i:s \G\M\T';
         $date = DateTimeImmutable::createFromFormat('!' . $format, $retryAfter, new DateTimeZone('UTC'));
 
