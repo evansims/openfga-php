@@ -78,6 +78,8 @@ service:
   tuple_filter_not_available: '튜플 필터 서비스를 사용할 수 없습니다'
   store_repository_not_available: '스토어 저장소를 사용할 수 없습니다'
   tuple_repository_not_available: '튜플 저장소를 사용할 수 없습니다'
+  method_not_implemented: '%method%은(는) 구현되지 않았으며 2.0에서 제거됩니다.'
+  method_not_implemented_use: '%method%은(는) 구현되지 않았으며 2.0에서 제거됩니다. 대신 %alternative%을(를) 사용하세요.'
 
 model:
   invalid_tuple_key: 'Assertion::fromArray에 잘못된 tuple_key가 제공되었습니다'
@@ -120,6 +122,7 @@ exception:
     network: '네트워크 통신 오류'
     serialization: '데이터 직렬화 오류'
     validation: '요청 검증에 실패했습니다'
+    not_implemented: '이 메서드는 구현되지 않았습니다'
   auth:
     token_expired: '인증 토큰이 만료되었습니다'
     token_invalid: '인증 토큰이 잘못되었습니다'

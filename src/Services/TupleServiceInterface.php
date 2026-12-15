@@ -21,10 +21,13 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  * ## Core Operations
  *
  * The service supports tuple management with enhanced functionality:
- * - Write tuples with validation and duplicate filtering
+ * - Write and delete tuples in batches with duplicate filtering
  * - Read tuples with flexible filtering and pagination
- * - Delete tuples safely with existence checking
  * - Track tuple changes over time for auditing
+ *
+ * `write()`, `delete()`, `deleteBatch()`, `exists()`, and `getStatistics()` were never
+ * implemented. They return a Failure with ClientError::NotImplemented, send nothing, and
+ * will be removed in 2.0.
  *
  * ## Batch Operations
  *
@@ -38,14 +41,6 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  *
  * ```php
  * $tupleService = new TupleService($tupleRepository);
- *
- * // Write a single tuple
- * $result = $tupleService->write(
- *     $store,
- *     'user:anne',
- *     'reader',
- *     'document:budget-2024'
- * );
  *
  * // Read tuples with filters
  * $tuples = $tupleService->read(
@@ -64,17 +59,20 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
 interface TupleServiceInterface
 {
     /**
-     * Delete a single relationship tuple.
+     * Delete a single relationship tuple. Never implemented.
      *
-     * Removes the specified relationship, with optional existence checking
-     * to provide better error messages when the tuple doesn't exist.
+     * This method deletes nothing and sends nothing to the server. It always
+     * returns a Failure holding a ClientException with ClientError::NotImplemented.
+     * Call `Client::writeTuples()` with the tuple in `deletes` instead.
      *
      * @param  StoreInterface|string             $store         The store containing the tuple
      * @param  string                            $user          The user identifier
      * @param  string                            $relation      The relationship type
      * @param  string                            $object        The object identifier
-     * @param  bool                              $confirmExists Whether to check tuple exists before deletion (default: false)
-     * @return FailureInterface|SuccessInterface Success if deleted, or Failure with error details
+     * @param  bool                              $confirmExists Ignored
+     * @return FailureInterface|SuccessInterface Always a Failure with ClientError::NotImplemented
+     *
+     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::writeTuples() instead.
      */
     public function delete(
         StoreInterface | string $store,
@@ -85,16 +83,20 @@ interface TupleServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Delete multiple relationship tuples in a batch operation.
+     * Delete multiple relationship tuples in a batch operation. Never implemented.
      *
-     * Efficiently removes multiple tuples, with automatic chunking and optional
-     * existence checking for better error reporting.
+     * This method deletes nothing and sends nothing to the server, whatever the
+     * tuples. It always returns a Failure holding a ClientException with
+     * ClientError::NotImplemented. Call `Client::writeTuples()` with the tuples
+     * in `deletes` instead.
      *
      * @param  StoreInterface|string             $store         The store containing the tuples
      * @param  TupleKeysInterface                $tupleKeys     The tuples to delete
-     * @param  bool                              $transactional Whether to use transactional deletes (default: true)
-     * @param  bool                              $confirmExists Whether to check tuples exist before deletion (default: false)
-     * @return FailureInterface|SuccessInterface Success if all deleted, or Failure with error details
+     * @param  bool                              $transactional Ignored
+     * @param  bool                              $confirmExists Ignored
+     * @return FailureInterface|SuccessInterface Always a Failure with ClientError::NotImplemented
+     *
+     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::writeTuples() instead.
      */
     public function deleteBatch(
         StoreInterface | string $store,
@@ -104,16 +106,19 @@ interface TupleServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Check if a specific tuple exists in the store.
+     * Check if a specific tuple exists in the store. Never implemented.
      *
-     * Efficiently verifies tuple existence without retrieving all matching tuples.
-     * Useful for validation before operations or conditional logic.
+     * This method checks nothing and sends nothing to the server. It always
+     * returns a Failure holding a ClientException with ClientError::NotImplemented.
+     * Call `Client::readTuples()` with the tuple as the filter instead.
      *
      * @param  StoreInterface|string             $store    The store to check
      * @param  string                            $user     The user identifier
      * @param  string                            $relation The relationship type
      * @param  string                            $object   The object identifier
-     * @return FailureInterface|SuccessInterface Success with true/false, or Failure with error details
+     * @return FailureInterface|SuccessInterface Always a Failure with ClientError::NotImplemented
+     *
+     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::readTuples() instead.
      */
     public function exists(
         StoreInterface | string $store,
@@ -123,13 +128,16 @@ interface TupleServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Get statistics about tuples in the store.
+     * Get statistics about tuples in the store. Never implemented.
      *
-     * Provides insights into the tuple distribution and counts by type and relation,
-     * useful for monitoring and capacity planning.
+     * This method reads nothing and sends nothing to the server. It always
+     * returns a Failure holding a ClientException with ClientError::NotImplemented.
+     * The SDK has no replacement.
      *
      * @param  StoreInterface|string             $store The store to analyze
-     * @return FailureInterface|SuccessInterface Success with statistics array, or Failure with error details
+     * @return FailureInterface|SuccessInterface Always a Failure with ClientError::NotImplemented
+     *
+     * @deprecated 1.7.0 Never implemented; removed in 2.0.
      */
     public function getStatistics(
         StoreInterface | string $store,
@@ -178,16 +186,19 @@ interface TupleServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Write a single relationship tuple.
+     * Write a single relationship tuple. Never implemented.
      *
-     * Creates a relationship between a user and an object with the specified
-     * relation. This is the most common operation for establishing permissions.
+     * This method writes nothing and sends nothing to the server. It always
+     * returns a Failure holding a ClientException with ClientError::NotImplemented.
+     * Call `Client::writeTuples()` with the tuple in `writes` instead.
      *
-     * @param  StoreInterface|string             $store    The store where the tuple will be written
+     * @param  StoreInterface|string             $store    The store where the tuple would be written
      * @param  string                            $user     The user identifier (for example 'user:anne')
      * @param  string                            $relation The relationship type (for example 'reader', 'writer')
      * @param  string                            $object   The object identifier (for example 'document:budget-2024')
-     * @return FailureInterface|SuccessInterface Success if written, or Failure with error details
+     * @return FailureInterface|SuccessInterface Always a Failure with ClientError::NotImplemented
+     *
+     * @deprecated 1.7.0 Never implemented; removed in 2.0. Use Client::writeTuples() instead.
      */
     public function write(
         StoreInterface | string $store,

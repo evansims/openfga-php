@@ -60,6 +60,8 @@ enum Messages: string
 
     case CLIENT_ERROR_NETWORK = 'exception.client.network';
 
+    case CLIENT_ERROR_NOT_IMPLEMENTED = 'exception.client.not_implemented';
+
     case CLIENT_ERROR_SERIALIZATION = 'exception.client.serialization';
 
     case CLIENT_ERROR_VALIDATION = 'exception.client.validation';
@@ -245,6 +247,10 @@ enum Messages: string
     // Service availability messages
     case SERVICE_HTTP_NOT_AVAILABLE = 'service.http_not_available';
 
+    case SERVICE_METHOD_NOT_IMPLEMENTED = 'service.method_not_implemented';
+
+    case SERVICE_METHOD_NOT_IMPLEMENTED_USE = 'service.method_not_implemented_use';
+
     case SERVICE_SCHEMA_VALIDATOR_NOT_AVAILABLE = 'service.schema_validator_not_available';
 
     case SERVICE_STORE_REPOSITORY_NOT_AVAILABLE = 'service.store_repository_not_available';
@@ -373,7 +379,9 @@ enum Messages: string
      *         'service.schema_validator_not_available',
      *         'service.tuple_filter_not_available',
      *         'service.store_repository_not_available',
-     *         'service.tuple_repository_not_available'
+     *         'service.tuple_repository_not_available',
+     *         'service.method_not_implemented',
+     *         'service.method_not_implemented_use'
      *     }
      * }
      */
@@ -465,6 +473,8 @@ enum Messages: string
                 self::SERVICE_TUPLE_FILTER_NOT_AVAILABLE->value,
                 self::SERVICE_STORE_REPOSITORY_NOT_AVAILABLE->value,
                 self::SERVICE_TUPLE_REPOSITORY_NOT_AVAILABLE->value,
+                self::SERVICE_METHOD_NOT_IMPLEMENTED->value,
+                self::SERVICE_METHOD_NOT_IMPLEMENTED_USE->value,
             ],
         ];
     }

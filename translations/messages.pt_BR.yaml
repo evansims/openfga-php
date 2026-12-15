@@ -78,6 +78,8 @@ service:
   tuple_filter_not_available: 'Serviço de filtro de tupla não disponível'
   store_repository_not_available: 'Repositório de store não disponível'
   tuple_repository_not_available: 'Repositório de tupla não disponível'
+  method_not_implemented: '%method% não está implementado e será removido na versão 2.0.'
+  method_not_implemented_use: '%method% não está implementado e será removido na versão 2.0. Use %alternative% em vez disso.'
 
 model:
   invalid_tuple_key: 'tuple_key inválido fornecido para Assertion::fromArray'
@@ -120,6 +122,7 @@ exception:
     network: 'Erro de comunicação de rede'
     serialization: 'Erro de serialização de dados'
     validation: 'Validação de requisição falhou'
+    not_implemented: 'Este método não está implementado'
   auth:
     token_expired: 'Token de autenticação expirou'
     token_invalid: 'Token de autenticação é inválido'

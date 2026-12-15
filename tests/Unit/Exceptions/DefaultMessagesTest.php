@@ -31,6 +31,9 @@ describe('DefaultMessages', function (): void {
 
             expect(DefaultMessages::forClientError(ClientError::Validation))
                 ->toBe(Messages::CLIENT_ERROR_VALIDATION);
+
+            expect(DefaultMessages::forClientError(ClientError::NotImplemented))
+                ->toBe(Messages::CLIENT_ERROR_NOT_IMPLEMENTED);
         });
     });
 

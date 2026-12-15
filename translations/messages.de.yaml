@@ -78,6 +78,8 @@ service:
   tuple_filter_not_available: "Tupel-Filter-Service nicht verfügbar"
   store_repository_not_available: "Store-Repository nicht verfügbar"
   tuple_repository_not_available: "Tupel-Repository nicht verfügbar"
+  method_not_implemented: "%method% ist nicht implementiert und wird in 2.0 entfernt."
+  method_not_implemented_use: "%method% ist nicht implementiert und wird in 2.0 entfernt. Verwenden Sie stattdessen %alternative%."
 
 model:
   invalid_tuple_key: "Ungültiger tuple_key für Assertion::fromArray bereitgestellt"
@@ -120,6 +122,7 @@ exception:
     network: "Netzwerkkommunikationsfehler"
     serialization: "Datenserialisierungsfehler"
     validation: "Anfragvalidierung fehlgeschlagen"
+    not_implemented: "Diese Methode ist nicht implementiert"
   auth:
     token_expired: "Authentifizierungstoken ist abgelaufen"
     token_invalid: "Authentifizierungstoken ist ungültig"

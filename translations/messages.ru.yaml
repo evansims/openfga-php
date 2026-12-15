@@ -78,6 +78,8 @@ service:
   tuple_filter_not_available: 'Служба фильтра кортежей недоступна'
   store_repository_not_available: 'Репозиторий хранилища недоступен'
   tuple_repository_not_available: 'Репозиторий кортежей недоступен'
+  method_not_implemented: '%method% не реализован и будет удалён в версии 2.0.'
+  method_not_implemented_use: '%method% не реализован и будет удалён в версии 2.0. Используйте вместо него %alternative%.'
 
 model:
   invalid_tuple_key: 'Недопустимый tuple_key предоставлен для Assertion::fromArray'
@@ -120,6 +122,7 @@ exception:
     network: 'Ошибка сетевого соединения'
     serialization: 'Ошибка сериализации данных'
     validation: 'Проверка запроса не удалась'
+    not_implemented: 'Этот метод не реализован'
   auth:
     token_expired: 'Токен аутентификации истек'
     token_invalid: 'Токен аутентификации недействителен'

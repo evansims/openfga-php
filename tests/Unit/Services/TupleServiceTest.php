@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Services;
 
+use Closure;
 use DateTimeImmutable;
+use OpenFGA\Exceptions\{ClientError, ClientException};
 use OpenFGA\Language;
 use OpenFGA\Models\{AuthorizationModel, Store, TupleKey};
 use OpenFGA\Models\Collections\{TupleChanges, Tuples};
@@ -45,8 +47,59 @@ describe('TupleService', function (): void {
         expect($this->service)->toBeInstanceOf(TupleServiceInterface::class);
     });
 
+    test('an unimplemented method fails and touches nothing', function (
+        Closure $call,
+        string $method,
+        ?string $use,
+    ): void {
+        $this->mockTupleRepository->expects($this->never())->method($this->anything());
+
+        $error = $call($this->service)->err();
+
+        expect($error)->toBeInstanceOf(ClientException::class);
+        expect($error->kind())->toBe(ClientError::NotImplemented);
+        expect($error->context()['message'])->toContain($method);
+
+        if (null !== $use) {
+            expect($error->context()['message'])->toContain($use);
+        }
+    })->with([
+        'write' => [
+            fn ($s) => $s->write('store-1', 'user:anne', 'viewer', 'document:1'),
+            'TupleService::write',
+            'Client::writeTuples()',
+        ],
+        'delete' => [
+            fn ($s) => $s->delete('store-1', 'user:anne', 'viewer', 'document:1'),
+            'TupleService::delete',
+            'Client::writeTuples()',
+        ],
+        'deleteBatch' => [
+            fn ($s) => $s->deleteBatch('store-1', new TupleKeys),
+            'TupleService::deleteBatch',
+            'Client::writeTuples()',
+        ],
+        'exists' => [
+            fn ($s) => $s->exists('store-1', 'user:anne', 'viewer', 'document:1'),
+            'TupleService::exists',
+            'Client::readTuples()',
+        ],
+        'getStatistics' => [
+            fn ($s) => $s->getStatistics('store-1'),
+            'TupleService::getStatistics',
+            null,
+        ],
+    ]);
+
+    test('blank arguments get the same answer', function (): void {
+        $error = $this->service->write('', '', '', '')->err();
+
+        expect($error)->toBeInstanceOf(ClientException::class);
+        expect($error->kind())->toBe(ClientError::NotImplemented);
+    });
+
     describe('write', function (): void {
-        it('validates user is not empty', function (): void {
+        it('fails as not implemented with a blank user', function (): void {
             $result = $this->service->write(
                 $this->store,
                 '',
@@ -55,9 +108,10 @@ describe('TupleService', function (): void {
             );
 
             expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->kind())->toBe(ClientError::NotImplemented);
         });
 
-        it('validates relation is not empty', function (): void {
+        it('fails as not implemented with a blank relation', function (): void {
             $result = $this->service->write(
                 $this->store,
                 'user:anne',
@@ -66,9 +120,10 @@ describe('TupleService', function (): void {
             );
 
             expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->kind())->toBe(ClientError::NotImplemented);
         });
 
-        it('validates object is not empty', function (): void {
+        it('fails as not implemented with a blank object', function (): void {
             $result = $this->service->write(
                 $this->store,
                 'user:anne',
@@ -77,9 +132,10 @@ describe('TupleService', function (): void {
             );
 
             expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->kind())->toBe(ClientError::NotImplemented);
         });
 
-        it('returns success for valid tuple', function (): void {
+        it('fails as not implemented for a valid tuple', function (): void {
             $result = $this->service->write(
                 $this->store,
                 'user:anne',
@@ -87,7 +143,8 @@ describe('TupleService', function (): void {
                 'document:budget-2024',
             );
 
-            expect($result)->toBeInstanceOf(Success::class);
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->kind())->toBe(ClientError::NotImplemented);
         });
     });
 
@@ -182,7 +239,7 @@ describe('TupleService', function (): void {
     });
 
     describe('delete', function (): void {
-        it('validates user is not empty', function (): void {
+        it('fails as not implemented with a blank user', function (): void {
             $result = $this->service->delete(
                 $this->store,
                 '',
@@ -191,9 +248,10 @@ describe('TupleService', function (): void {
             );
 
             expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->kind())->toBe(ClientError::NotImplemented);
         });
 
-        it('validates relation is not empty', function (): void {
+        it('fails as not implemented with a blank relation', function (): void {
             $result = $this->service->delete(
                 $this->store,
                 'user:anne',
@@ -202,9 +260,10 @@ describe('TupleService', function (): void {
             );
 
             expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->kind())->toBe(ClientError::NotImplemented);
         });
 
-        it('validates object is not empty', function (): void {
+        it('fails as not implemented with a blank object', function (): void {
             $result = $this->service->delete(
                 $this->store,
                 'user:anne',
@@ -213,9 +272,10 @@ describe('TupleService', function (): void {
             );
 
             expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->kind())->toBe(ClientError::NotImplemented);
         });
 
-        it('returns success for valid tuple deletion', function (): void {
+        it('fails as not implemented for a valid tuple deletion', function (): void {
             $result = $this->service->delete(
                 $this->store,
                 'user:anne',
@@ -223,12 +283,13 @@ describe('TupleService', function (): void {
                 'document:budget-2024',
             );
 
-            expect($result)->toBeInstanceOf(Success::class);
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->kind())->toBe(ClientError::NotImplemented);
         });
     });
 
     describe('deleteBatch', function (): void {
-        it('validates batch is not empty', function (): void {
+        it('fails as not implemented for an empty batch', function (): void {
             $emptyTupleKeys = new TupleKeys([]);
 
             $result = $this->service->deleteBatch(
@@ -237,10 +298,10 @@ describe('TupleService', function (): void {
             );
 
             expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->kind())->toBe(ClientError::NotImplemented);
         });
 
-        it('validates transactional limit', function (): void {
-            // Create 101 tuple keys to exceed the limit
+        it('fails as not implemented for a batch over the transactional limit', function (): void {
             $manyTupleKeys = [];
 
             for ($i = 0; 101 > $i; $i++) {
@@ -255,6 +316,7 @@ describe('TupleService', function (): void {
             );
 
             expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->kind())->toBe(ClientError::NotImplemented);
         });
     });
 
@@ -285,20 +347,16 @@ describe('TupleService', function (): void {
             expect($result)->toBeInstanceOf(Success::class);
         });
 
-        it('exists returns success', function (): void {
+        it('exists fails as not implemented', function (): void {
             $result = $this->service->exists($this->store, 'user:anne', 'reader', 'document:test');
-            expect($result)->toBeInstanceOf(Success::class);
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->kind())->toBe(ClientError::NotImplemented);
         });
 
-        it('getStatistics returns success', function (): void {
+        it('getStatistics fails as not implemented', function (): void {
             $result = $this->service->getStatistics($this->store);
-            expect($result)->toBeInstanceOf(Success::class);
-
-            $stats = $result->unwrap();
-            expect($stats)->toHaveKey('total_tuples');
-            expect($stats)->toHaveKey('types');
-            expect($stats)->toHaveKey('relations');
-            expect($stats)->toHaveKey('users');
+            expect($result)->toBeInstanceOf(Failure::class);
+            expect($result->err()->kind())->toBe(ClientError::NotImplemented);
         });
     });
 });

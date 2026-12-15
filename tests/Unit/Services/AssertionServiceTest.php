@@ -6,6 +6,7 @@ namespace OpenFGA\Tests\Unit\Services;
 
 use DateTimeImmutable;
 use Exception;
+use OpenFGA\Exceptions\{ClientError, ClientException};
 use OpenFGA\Language;
 use OpenFGA\Models\{Assertion, AssertionTupleKey, Store};
 use OpenFGA\Models\Collections\Assertions;
@@ -125,25 +126,24 @@ describe('AssertionService', function (): void {
     });
 
     describe('executeAssertions', function (): void {
-        it('validates assertions before execution', function (): void {
-            $emptyAssertions = new Assertions([]);
+        it('fails as not implemented for an empty collection', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
 
-            $result = $this->service->executeAssertions('model-123', $emptyAssertions);
+            $error = $this->service->executeAssertions('model-123', new Assertions([]))->err();
 
-            expect($result)->toBeInstanceOf(Failure::class);
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::NotImplemented);
+            expect($error->context()['message'])->toContain('AssertionService::executeAssertions');
         });
 
-        it('returns execution results for valid assertions', function (): void {
-            $result = $this->service->executeAssertions('model-123', $this->assertions);
+        it('fails as not implemented for filled assertions', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
 
-            expect($result)->toBeInstanceOf(Success::class);
+            $error = $this->service->executeAssertions('model-123', $this->assertions)->err();
 
-            $executionResults = $result->unwrap();
-            expect($executionResults)->toHaveKey('total');
-            expect($executionResults)->toHaveKey('passed');
-            expect($executionResults)->toHaveKey('failed');
-            expect($executionResults)->toHaveKey('success_rate');
-            expect($executionResults)->toHaveKey('results');
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::NotImplemented);
+            expect($error->context()['message'])->toContain('AssertionService::executeAssertions');
         });
     });
 

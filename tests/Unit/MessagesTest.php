@@ -35,6 +35,7 @@ describe('Messages', function (): void {
         expect(Messages::CLIENT_ERROR_AUTHENTICATION->value)->toBe('exception.client.authentication');
         expect(Messages::CLIENT_ERROR_CONFIGURATION->value)->toBe('exception.client.configuration');
         expect(Messages::CLIENT_ERROR_NETWORK->value)->toBe('exception.client.network');
+        expect(Messages::CLIENT_ERROR_NOT_IMPLEMENTED->value)->toBe('exception.client.not_implemented');
         expect(Messages::CLIENT_ERROR_SERIALIZATION->value)->toBe('exception.client.serialization');
         expect(Messages::CLIENT_ERROR_VALIDATION->value)->toBe('exception.client.validation');
         expect(Messages::NO_LAST_REQUEST_FOUND->value)->toBe('client.no_last_request_found');
@@ -116,6 +117,11 @@ describe('Messages', function (): void {
     test('Messages enum has all required schema validation message cases', function (): void {
         expect(Messages::SCHEMA_CLASS_NOT_FOUND->value)->toBe('schema.class_not_found');
         expect(Messages::SCHEMA_ITEM_TYPE_NOT_FOUND->value)->toBe('schema.item_type_not_found');
+    });
+
+    test('Messages enum has all required service message cases', function (): void {
+        expect(Messages::SERVICE_METHOD_NOT_IMPLEMENTED->value)->toBe('service.method_not_implemented');
+        expect(Messages::SERVICE_METHOD_NOT_IMPLEMENTED_USE->value)->toBe('service.method_not_implemented_use');
     });
 
     test('Messages enum has all required serialization error message cases', function (): void {
