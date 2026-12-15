@@ -10,6 +10,7 @@ use InvalidArgumentException;
 use LogicException;
 use OpenFGA\Exceptions\SerializationError;
 use OpenFGA\Messages;
+use OpenFGA\Network\HeldValue;
 use OpenFGA\Translation\Translator;
 use Override;
 use Psr\Http\Message\ResponseInterface;
@@ -106,7 +107,7 @@ final readonly class AccessToken implements AccessTokenInterface
     public function __serialize(): array
     {
         return [
-            'token' => $this->token(),
+            'token' => HeldValue::string($this->token),
             'expires' => $this->expires,
             'scope' => $this->scope,
         ];
@@ -120,7 +121,7 @@ final readonly class AccessToken implements AccessTokenInterface
     #[Override]
     public function __toString(): string
     {
-        return $this->token();
+        return HeldValue::string($this->token);
     }
 
     /**
@@ -244,7 +245,7 @@ final readonly class AccessToken implements AccessTokenInterface
     #[Override]
     public function getToken(): string
     {
-        return $this->token();
+        return HeldValue::string($this->token);
     }
 
     /**
@@ -254,21 +255,5 @@ final readonly class AccessToken implements AccessTokenInterface
     public function isExpired(): bool
     {
         return $this->expires <= time();
-    }
-
-    /**
-     * Read the token value out of its SensitiveParameterValue.
-     *
-     * @throws LogicException If the held value is not a string
-     *
-     * @return string The access token value
-     */
-    private function token(): string
-    {
-        if (is_string($this->token->getValue())) {
-            return $this->token->getValue();
-        }
-
-        throw new LogicException('The access token must be a string.');
     }
 }

@@ -11,8 +11,6 @@ use Psr\Http\Message\{RequestFactoryInterface, ResponseFactoryInterface, StreamF
 use SensitiveParameter;
 use SensitiveParameterValue;
 
-use function is_string;
-
 /**
  * Factory for creating RequestManager instances.
  *
@@ -162,15 +160,7 @@ final readonly class RequestManagerFactory
      */
     private function authorizationHeader(): ?string
     {
-        if (null === $this->authorizationHeader) {
-            return null;
-        }
-
-        if (is_string($this->authorizationHeader->getValue())) {
-            return $this->authorizationHeader->getValue();
-        }
-
-        throw new LogicException('The Authorization header must be a string.');
+        return null === $this->authorizationHeader ? null : HeldValue::string($this->authorizationHeader);
     }
 
     /**
@@ -182,15 +172,7 @@ final readonly class RequestManagerFactory
      */
     private function httpClient(): ?PsrHttpClientInterface
     {
-        if (null === $this->httpClient) {
-            return null;
-        }
-
-        if ($this->httpClient->getValue() instanceof PsrHttpClientInterface) {
-            return $this->httpClient->getValue();
-        }
-
-        throw new LogicException('The HTTP client must be a PSR-18 client.');
+        return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
     }
 
     /**
@@ -202,14 +184,6 @@ final readonly class RequestManagerFactory
      */
     private function httpClientWrapper(): ?HttpClientInterface
     {
-        if (null === $this->httpClientWrapper) {
-            return null;
-        }
-
-        if ($this->httpClientWrapper->getValue() instanceof HttpClientInterface) {
-            return $this->httpClientWrapper->getValue();
-        }
-
-        throw new LogicException('The HTTP client wrapper must be an HttpClientInterface.');
+        return null === $this->httpClientWrapper ? null : HeldValue::httpClient($this->httpClientWrapper);
     }
 }

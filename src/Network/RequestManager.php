@@ -10,8 +10,8 @@ use Exception;
 use InvalidArgumentException;
 use LogicException;
 use OpenFGA\{Client, Messages};
-use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ConfigurationError, NetworkError, NetworkException};
+use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\Observability\TelemetryInterface;
 use OpenFGA\Requests\RequestInterface as ClientRequestInterface;
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
@@ -454,15 +454,7 @@ final class RequestManager implements RequestManagerInterface
      */
     private function authorizationHeader(): ?string
     {
-        if (null === $this->authorizationHeader) {
-            return null;
-        }
-
-        if (is_string($this->authorizationHeader->getValue())) {
-            return $this->authorizationHeader->getValue();
-        }
-
-        throw new LogicException('The Authorization header must be a string.');
+        return null === $this->authorizationHeader ? null : HeldValue::string($this->authorizationHeader);
     }
 
     /**
@@ -489,7 +481,7 @@ final class RequestManager implements RequestManagerInterface
         $span = $this->telemetry?->startHttpRequest($safe);
 
         try {
-            $response = $this->getHttpClientWrapper()->send($this->realRequest($real));
+            $response = $this->getHttpClientWrapper()->send(HeldValue::request($real));
             $this->telemetry?->endHttpRequest($span, $response);
 
             return $response;
@@ -610,15 +602,7 @@ final class RequestManager implements RequestManagerInterface
      */
     private function httpClient(): ?ClientInterface
     {
-        if (null === $this->httpClient) {
-            return null;
-        }
-
-        if ($this->httpClient->getValue() instanceof ClientInterface) {
-            return $this->httpClient->getValue();
-        }
-
-        throw new LogicException('The HTTP client must be a PSR-18 client.');
+        return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
     }
 
     /**
@@ -630,33 +614,7 @@ final class RequestManager implements RequestManagerInterface
      */
     private function httpClientWrapper(): ?HttpClientInterface
     {
-        if (null === $this->httpClientWrapper) {
-            return null;
-        }
-
-        if ($this->httpClientWrapper->getValue() instanceof HttpClientInterface) {
-            return $this->httpClientWrapper->getValue();
-        }
-
-        throw new LogicException('The HTTP client wrapper must be an HttpClientInterface.');
-    }
-
-    /**
-     * Unwrap the request that goes to the PSR-18 client.
-     *
-     * @param SensitiveParameterValue $real The wrapped request as it is sent on the wire
-     *
-     * @throws LogicException If the wrapper holds anything other than a request
-     *
-     * @return RequestInterface The real request, credentials included
-     */
-    private function realRequest(SensitiveParameterValue $real): RequestInterface
-    {
-        if ($real->getValue() instanceof RequestInterface) {
-            return $real->getValue();
-        }
-
-        throw new LogicException('The request to send must be a PSR-7 request.');
+        return null === $this->httpClientWrapper ? null : HeldValue::httpClient($this->httpClientWrapper);
     }
 
     /**

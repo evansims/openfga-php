@@ -49,7 +49,7 @@ final readonly class PsrHttpClient implements HttpClientInterface
     #[Override]
     public function send(#[SensitiveParameter] RequestInterface $request): ResponseInterface
     {
-        return $this->httpClient()->sendRequest($request);
+        return HeldValue::psrClient($this->httpClient)->sendRequest($request);
     }
 
     /**
@@ -71,21 +71,5 @@ final readonly class PsrHttpClient implements HttpClientInterface
         }
 
         return $client;
-    }
-
-    /**
-     * Read the PSR-18 client out of its SensitiveParameterValue.
-     *
-     * @throws LogicException If the held value is not a PSR-18 client
-     *
-     * @return ClientInterface The client given to the constructor or discovered
-     */
-    private function httpClient(): ClientInterface
-    {
-        if ($this->httpClient->getValue() instanceof ClientInterface) {
-            return $this->httpClient->getValue();
-        }
-
-        throw new LogicException('The HTTP client must be a PSR-18 client.');
     }
 }

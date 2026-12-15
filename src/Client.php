@@ -13,7 +13,7 @@ use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, Config
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, DifferenceV1, Metadata, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, StoreInterface, TupleKeyInterface, TupleToUsersetV1, TypeDefinition, Userset};
 use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, Conditions, ConditionsInterface, RelationMetadataCollection, RelationReferences, TupleKeysInterface, TypeDefinitionRelations, TypeDefinitions, TypeDefinitionsInterface, UserTypeFiltersInterface, Usersets};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
-use OpenFGA\Network\{HttpUrl, RequestManager, RequestRedactor, RetryStrategyInterface};
+use OpenFGA\Network\{HeldValue, HttpUrl, RequestManager, RequestRedactor, RetryStrategyInterface};
 use OpenFGA\Observability\{TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
 use OpenFGA\Repositories\{HttpAssertionRepository, HttpModelRepository, HttpStoreRepository, HttpTupleRepository, StoreRepositoryInterface, TupleRepositoryInterface};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
@@ -1317,15 +1317,7 @@ final class Client implements ClientInterface
      */
     private function httpClient(): ?HttpClientInterface
     {
-        if (null === $this->httpClient) {
-            return null;
-        }
-
-        if ($this->httpClient->getValue() instanceof HttpClientInterface) {
-            return $this->httpClient->getValue();
-        }
-
-        throw new LogicException('The HTTP client must be a PSR-18 client.');
+        return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
     }
 
     /**
@@ -1337,15 +1329,7 @@ final class Client implements ClientInterface
      */
     private function requestBeforeCall(): ?HttpRequestInterface
     {
-        if (null === $this->requestBeforeCall) {
-            return null;
-        }
-
-        if ($this->requestBeforeCall->getValue() instanceof HttpRequestInterface) {
-            return $this->requestBeforeCall->getValue();
-        }
-
-        throw new LogicException('The request before the call must be a PSR-7 request.');
+        return null === $this->requestBeforeCall ? null : HeldValue::request($this->requestBeforeCall);
     }
 
     /**

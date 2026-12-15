@@ -10,7 +10,7 @@ use InvalidArgumentException;
 use JsonException;
 use LogicException;
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ClientThrowable};
-use OpenFGA\Network\{HttpUrl, RequestContext, RequestMethod};
+use OpenFGA\Network\{HeldValue, HttpUrl, RequestContext, RequestMethod};
 use Override;
 use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
 use ReflectionException;
@@ -130,7 +130,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
             'clientId' => $this->clientId,
             'clientSecret' => '[redacted]',
             'audience' => $this->audience,
-            'issuer' => HttpUrl::withoutUserInfo(trim($this->issuer(), self::WHITESPACE)),
+            'issuer' => HttpUrl::withoutUserInfo(trim(HeldValue::string($this->issuer), self::WHITESPACE)),
             'token' => $this->token,
         ];
     }
@@ -159,9 +159,9 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     {
         return [
             'clientId' => $this->clientId,
-            'clientSecret' => $this->clientSecret(),
+            'clientSecret' => HeldValue::string($this->clientSecret),
             'audience' => $this->audience,
-            'issuer' => $this->issuer(),
+            'issuer' => HeldValue::string($this->issuer),
             'token' => $this->token,
             'refreshAt' => $this->refreshAt,
         ];
@@ -229,9 +229,9 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
         }
 
         $clientId = $this->requireField($this->clientId, 'the client ID is empty');
-        $clientSecret = $this->requireField($this->clientSecret(), 'the client secret is empty');
+        $clientSecret = $this->requireField(HeldValue::string($this->clientSecret), 'the client secret is empty');
         $audience = $this->requireField($this->audience, 'the audience is empty');
-        $issuer = $this->requireField($this->issuer(), 'the issuer is empty');
+        $issuer = $this->requireField(HeldValue::string($this->issuer), 'the issuer is empty');
 
         return new RequestContext(
             method: RequestMethod::POST,
@@ -347,22 +347,6 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     }
 
     /**
-     * Read the client secret out of its SensitiveParameterValue.
-     *
-     * @throws LogicException If the held value is not a string
-     *
-     * @return string The client secret given to the constructor
-     */
-    private function clientSecret(): string
-    {
-        if (is_string($this->clientSecret->getValue())) {
-            return $this->clientSecret->getValue();
-        }
-
-        throw new LogicException('The client secret must be a string.');
-    }
-
-    /**
      * Check whether a token is held and has not reached its refresh point.
      *
      * @return bool True while the stored token may still be sent
@@ -372,22 +356,6 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
         return $this->token instanceof AccessToken
             && null !== $this->refreshAt
             && time() < $this->refreshAt;
-    }
-
-    /**
-     * Read the issuer out of its SensitiveParameterValue.
-     *
-     * @throws LogicException If the held value is not a string
-     *
-     * @return string The issuer given to the constructor, user info included
-     */
-    private function issuer(): string
-    {
-        if (is_string($this->issuer->getValue())) {
-            return $this->issuer->getValue();
-        }
-
-        throw new LogicException('The issuer must be a string.');
     }
 
     /**
