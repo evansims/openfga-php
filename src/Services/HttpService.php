@@ -86,6 +86,8 @@ final class HttpService implements HttpServiceInterface
     #[Override]
     public function send(RequestInterface $request): HttpResponseInterface
     {
+        $this->lastResponse = null;
+
         // Convert OpenFGA request to HTTP request
         $httpRequest = $this->requestManager->request($request);
         $safeRequest = RequestRedactor::request($httpRequest);

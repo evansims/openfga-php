@@ -302,9 +302,13 @@ interface ClientInterface
     public function getLastRequest(): ?HttpRequestInterface;
 
     /**
-     * Retrieves the last HTTP response received by the client.
+     * Retrieves the HTTP response to the client's last call.
      *
-     * @return ?HttpResponseInterface The last response, or null if no response has been received
+     * A response with an error status, or with a body over the size limit, is still
+     * recorded. After a call that got no response, because it failed before it was sent
+     * or the connection failed, this is null rather than the response to an earlier call.
+     *
+     * @return ?HttpResponseInterface The last call's response, or null if that call received none
      */
     public function getLastResponse(): ?HttpResponseInterface;
 

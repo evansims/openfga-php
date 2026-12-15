@@ -30,12 +30,15 @@ interface HttpServiceInterface
     public function getLastRequest(): ?HttpRequestInterface;
 
     /**
-     * Get the last HTTP response received.
+     * Get the HTTP response to the last call.
      *
-     * Returns the most recent HTTP response received by this service,
-     * useful for debugging and error reporting.
+     * Returns the response to the most recent call sent through this service,
+     * useful for debugging and error reporting. A response with an error status,
+     * or with a body over the size limit, is still recorded. After a call that got
+     * no response, because it failed before it was sent or the connection failed,
+     * this is null rather than the response to an earlier call.
      *
-     * @return HttpResponseInterface|null The last response, or null if no responses received
+     * @return HttpResponseInterface|null The last call's response, or null if that call received none
      */
     public function getLastResponse(): ?HttpResponseInterface;
 

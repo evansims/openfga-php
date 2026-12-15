@@ -30,6 +30,8 @@
 - `ModelRepositoryInterface::list()` is documented as returning a `ListAuthorizationModelsResponseInterface`, which is what the SDK's own repository has always returned. Its docblock used to describe a collection; a repository of your own that returns one now gets a `Failure` from `ModelService::getLatestModel()`.
 - `read()`, `changes()`, and `models()` throw, and `StoreService::listAllStores()` returns a `Failure` (as do `findStoresByName()` and `getOrCreateStore()`, which list through it), when the server returns a continuation token it already returned in the same listing. 1.6.1 stopped quietly on an immediate repeat, returned the repeated page twice, and looped on a longer cycle. `changes()` still stops on an empty page.
 - A streamed line over 1 MiB reports its own message instead of the response size message.
+- After a call that got no response, `getLastResponse()` returns `null` and the response event carries no response. Both used to hold the previous call's response.
+- The `auth_failure` telemetry event is also recorded when authentication fails before a token is requested: a blank credential, an invalid issuer, or an expired token.
 
 ### Deprecated
 
