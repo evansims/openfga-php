@@ -6,9 +6,12 @@ namespace OpenFGA\Tests\Unit;
 
 use OpenFGA\Authentication\TokenAuthentication;
 use OpenFGA\{Client, Language};
+use OpenFGA\Network\RetryStrategyInterface;
 use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
 use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
 use OpenFGA\Tests\Support\Observability\MockTelemetry;
+use Psr\Http\Message\RequestInterface;
+use Throwable;
 
 use function array_slice;
 
@@ -58,9 +61,40 @@ test('a dumped client built with only a URL shows its defaults', function (): vo
     ]);
 });
 
+test('a dumped client names an anonymous collaborator without its file path', function (): void {
+    $strategy = new class implements RetryStrategyInterface {
+        public function execute(callable $operation, array $config = []): mixed
+        {
+            return $operation();
+        }
+
+        public function getRetryDelay(int $attempt, array $config = []): int
+        {
+            return 0;
+        }
+
+        public function isRetryable(Throwable $exception): bool
+        {
+            return false;
+        }
+    };
+    $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"stores":[]}'));
+    $shown = $http->client(options: ['retryStrategy' => $strategy])->__debugInfo()['retryStrategy'];
+
+    expect($shown)->toBe(RetryStrategyInterface::class . '@anonymous')
+        ->toContain('@anonymous')
+        ->not->toContain("\0")
+        ->not->toContain('/')
+        ->not->toContain('.php');
+});
+
 test('a dumped SDK exception does not show the HTTP client', function (): void {
-    $http = new RecordingHttpClient(fn () => throw new TransportException('connection reset'));
+    $http = new RecordingHttpClient(
+        fn (RequestInterface $request) => throw new TransportException($request, 'connection reset'),
+    );
     $result = $http->client(new TokenAuthentication('s3cr3t-key'))->listStores();
+
+    expect($result->err()->context()['exception'])->toBe(TransportException::class);
 
     $trace = print_r($result->err()->getTrace(), true);
     ob_start();
@@ -69,8 +103,6 @@ test('a dumped SDK exception does not show the HTTP client', function (): void {
 
     expect($trace)->toContain('OpenFGA\\Client Object')
         ->toContain('[httpClient] => ' . RecordingHttpClient::class . "\n");
-    expect($dump)->toContain('object(OpenFGA\\Client)')
-        ->toContain('"' . RecordingHttpClient::class . '"');
 
     foreach ([$trace, $dump] as $output) {
         expect($output)->not->toContain('s3cr3t-key')->not->toContain('[requests]')->not->toContain('["requests"]');

@@ -141,21 +141,25 @@ final class Client implements ClientInterface
     /**
      * Show the client's settings, not the objects it holds, when it is dumped.
      *
-     * print_r() and var_dump() call this, also when they print an exception trace that holds the client, so a
-     * dump shows the URL, the settings, and the class name of each collaborator you supplied instead of the
-     * collaborator itself and whatever it keeps, such as the requests your HTTP client has recorded.
-     * var_export(), an (array) cast and serialize() do not call it and still see every property.
+     * print_r() and var_dump() call this, also when they print an exception trace that holds the client. A dump
+     * shows the URL, the language, httpMaxRetries, httpMaxResponseBytes, and the type of the authentication, HTTP
+     * client, retry strategy, and telemetry provider you supplied, or null for one you did not. An anonymous class
+     * shows as, for example, TelemetryInterface@anonymous. Everything else the client holds is left out, including
+     * the PSR-17 factories, the event dispatcher, and any service or repository you passed in, so nothing your HTTP
+     * client keeps, such as the requests it recorded, appears. httpMaxRetries and httpMaxResponseBytes are shown as
+     * given to the constructor, not as clamped for use; a null httpMaxRetries means the default of 3 applies.
+     * var_export(), an (array) cast, and serialize() do not call this and still see every property.
      *
      * @return array{
      *     url: string,
      *     language: string,
      *     httpMaxRetries: int|null,
      *     httpMaxResponseBytes: int,
-     *     authentication: class-string|null,
-     *     httpClient: class-string|null,
-     *     retryStrategy: class-string|null,
-     *     telemetry: class-string|null,
-     * } The settings (for example 'httpMaxRetries' => 3) and class names, or null for a collaborator not given
+     *     authentication: string|null,
+     *     httpClient: string|null,
+     *     retryStrategy: string|null,
+     *     telemetry: string|null,
+     * } The settings (for example 'httpMaxRetries' => 3) and collaborator types, or null for one not given
      */
     public function __debugInfo(): array
     {
@@ -164,10 +168,10 @@ final class Client implements ClientInterface
             'language' => $this->language->value,
             'httpMaxRetries' => $this->httpMaxRetries,
             'httpMaxResponseBytes' => $this->httpMaxResponseBytes,
-            'authentication' => null === $this->authentication ? null : $this->authentication::class,
-            'httpClient' => null === $this->httpClient ? null : $this->httpClient::class,
-            'retryStrategy' => null === $this->retryStrategy ? null : $this->retryStrategy::class,
-            'telemetry' => null === $this->telemetry ? null : $this->telemetry::class,
+            'authentication' => null === $this->authentication ? null : get_debug_type($this->authentication),
+            'httpClient' => null === $this->httpClient ? null : get_debug_type($this->httpClient),
+            'retryStrategy' => null === $this->retryStrategy ? null : get_debug_type($this->retryStrategy),
+            'telemetry' => null === $this->telemetry ? null : get_debug_type($this->telemetry),
         ];
     }
 
