@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Network;
 
 use Exception;
+use FilesystemIterator;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use OpenFGA\Client;
@@ -17,7 +18,11 @@ use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, RequestInterface, ResponseFactoryInterface, ResponseInterface, StreamFactoryInterface, StreamInterface};
 use Psr\Http\Message\UriInterface;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 
+use function dirname;
+use function file_get_contents;
 use function strlen;
 
 describe('RequestManager', function (): void {
@@ -703,5 +708,13 @@ describe('RequestManager', function (): void {
             expect($results[1]->unwrap())->toBe('result2');
             expect($results[2]->unwrap())->toBe('result3');
         });
+    });
+
+    test('the SDK has no test-only override', function (): void {
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 3) . '/src', FilesystemIterator::SKIP_DOTS));
+
+        foreach ($files as $file) {
+            expect(file_get_contents($file->getPathname()))->not->toContain('OPENFGA_TEST_');
+        }
     });
 });

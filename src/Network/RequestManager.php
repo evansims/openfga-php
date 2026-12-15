@@ -26,9 +26,7 @@ use SensitiveParameter;
 use SensitiveParameterValue;
 use Throwable;
 
-use function constant;
 use function count;
-use function defined;
 use function is_string;
 use function sprintf;
 
@@ -214,18 +212,6 @@ final class RequestManager implements RequestManagerInterface
     public function getHttpClient(): ClientInterface
     {
         if (! $this->httpClient instanceof ClientInterface) {
-            // Check for integration test override
-            if (defined('OPENFGA_TEST_HTTP_CLIENT')) {
-                /** @var mixed $testClient */
-                $testClient = constant('OPENFGA_TEST_HTTP_CLIENT');
-
-                if ($testClient instanceof ClientInterface) {
-                    $this->httpClient = $testClient;
-
-                    return $this->httpClient;
-                }
-            }
-
             $httpClient = Discover::httpClient();
 
             if (null === $httpClient) {
@@ -248,18 +234,6 @@ final class RequestManager implements RequestManagerInterface
     public function getHttpRequestFactory(): RequestFactoryInterface
     {
         if (! $this->httpRequestFactory instanceof RequestFactoryInterface) {
-            // Check for integration test override
-            if (defined('OPENFGA_TEST_HTTP_REQUEST_FACTORY')) {
-                /** @var mixed $testFactory */
-                $testFactory = constant('OPENFGA_TEST_HTTP_REQUEST_FACTORY');
-
-                if ($testFactory instanceof RequestFactoryInterface) {
-                    $this->httpRequestFactory = $testFactory;
-
-                    return $this->httpRequestFactory;
-                }
-            }
-
             $httpRequestFactory = Discover::httpRequestFactory();
 
             if (null === $httpRequestFactory) {
@@ -282,18 +256,6 @@ final class RequestManager implements RequestManagerInterface
     public function getHttpResponseFactory(): ResponseFactoryInterface
     {
         if (! $this->httpResponseFactory instanceof ResponseFactoryInterface) {
-            // Check for integration test override
-            if (defined('OPENFGA_TEST_HTTP_RESPONSE_FACTORY')) {
-                /** @var mixed $testFactory */
-                $testFactory = constant('OPENFGA_TEST_HTTP_RESPONSE_FACTORY');
-
-                if ($testFactory instanceof ResponseFactoryInterface) {
-                    $this->httpResponseFactory = $testFactory;
-
-                    return $this->httpResponseFactory;
-                }
-            }
-
             $httpResponseFactory = Discover::httpResponseFactory();
 
             if (null === $httpResponseFactory) {
@@ -316,18 +278,6 @@ final class RequestManager implements RequestManagerInterface
     public function getHttpStreamFactory(): StreamFactoryInterface
     {
         if (! $this->httpStreamFactory instanceof StreamFactoryInterface) {
-            // Check for integration test override
-            if (defined('OPENFGA_TEST_HTTP_STREAM_FACTORY')) {
-                /** @var mixed $testFactory */
-                $testFactory = constant('OPENFGA_TEST_HTTP_STREAM_FACTORY');
-
-                if ($testFactory instanceof StreamFactoryInterface) {
-                    $this->httpStreamFactory = $testFactory;
-
-                    return $this->httpStreamFactory;
-                }
-            }
-
             $httpStreamFactory = Discover::httpStreamFactory();
 
             if (null === $httpStreamFactory) {

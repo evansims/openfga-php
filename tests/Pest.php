@@ -7,6 +7,8 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\{Language, Messages};
 use OpenFGA\Translation\Translator;
 use PHPUnit\Framework\TestCase;
+use PsrDiscovery\Implementations\Psr17\{RequestFactories, ResponseFactories, StreamFactories};
+use PsrDiscovery\Implementations\Psr18\Clients;
 
 define('OPENFGA_TESTS_DIR', __DIR__);
 
@@ -106,19 +108,17 @@ function getTokenIssuerUrl(): string
 }
 
 /**
- * Setup integration test PSR factories globally.
+ * Register the PSR implementations the integration tests use with discovery.
  *
- * This function defines constants that the RequestManager will check for
- * before falling back to auto-discovery. This ensures consistent PSR
- * implementations across all integration tests.
+ * Tells psr-discovery to return a Buzz cURL client and Nyholm factories, so a
+ * Client built without an HTTP client or factories sends real requests instead
+ * of finding the mock client among the development dependencies.
  */
 function setupIntegrationTestFactories(): void
 {
-    if (! defined('OPENFGA_TEST_HTTP_CLIENT')) {
-        $factory = new Psr17Factory;
-        define('OPENFGA_TEST_HTTP_CLIENT', new Curl($factory));
-        define('OPENFGA_TEST_HTTP_REQUEST_FACTORY', $factory);
-        define('OPENFGA_TEST_HTTP_RESPONSE_FACTORY', $factory);
-        define('OPENFGA_TEST_HTTP_STREAM_FACTORY', $factory);
-    }
+    $factory = new Psr17Factory;
+    Clients::use(new Curl($factory));
+    RequestFactories::use($factory);
+    ResponseFactories::use($factory);
+    StreamFactories::use($factory);
 }

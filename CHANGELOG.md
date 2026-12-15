@@ -11,6 +11,7 @@
 - A single line of a streamed list of objects longer than 1 MiB, or a client credentials token response longer than 1 MiB, fails with a `SerializationException` (`SerializationError::Response`) instead of growing without limit. Reading a long stream no longer rescans what it has already read. Server error text kept in an exception's `context()` is cut to 8 KiB.
 - The client, store and model set with `context()` are kept per Fiber, so concurrent Fibers no longer read or overwrite each other's values, and one Fiber can no longer run a helper against another Fiber's store. A Fiber started inside another Fiber's `context()` does not inherit that context: it reads the context set outside any Fiber, and when there is none the helpers throw as they do with no context.
 - DSL longer than 256 KiB, or with parentheses nested more than 100 deep, is rejected instead of exhausting the stack, and long expressions parse in linear time.
+- The SDK no longer reads the `OPENFGA_TEST_HTTP_*` constants. A constant with one of those names, defined anywhere in the process, could replace the HTTP client and the PSR-17 factories of every `Client` built without them.
 
 ### Changed
 

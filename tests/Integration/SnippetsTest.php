@@ -43,13 +43,11 @@ function executeSnippet(string $snippetPath): array
         require %s;
 
         // Setup integration test factories for snippets
-        if (!defined('OPENFGA_TEST_HTTP_CLIENT')) {
-            $factory = new \Nyholm\Psr7\Factory\Psr17Factory();
-            define('OPENFGA_TEST_HTTP_CLIENT', new \Buzz\Client\Curl($factory));
-            define('OPENFGA_TEST_HTTP_REQUEST_FACTORY', $factory);
-            define('OPENFGA_TEST_HTTP_RESPONSE_FACTORY', $factory);
-            define('OPENFGA_TEST_HTTP_STREAM_FACTORY', $factory);
-        }
+        $factory = new \Nyholm\Psr7\Factory\Psr17Factory();
+        \PsrDiscovery\Implementations\Psr18\Clients::use(new \Buzz\Client\Curl($factory));
+        \PsrDiscovery\Implementations\Psr17\RequestFactories::use($factory);
+        \PsrDiscovery\Implementations\Psr17\ResponseFactories::use($factory);
+        \PsrDiscovery\Implementations\Psr17\StreamFactories::use($factory);
 
         require %s;
         PHP;
