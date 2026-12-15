@@ -83,8 +83,10 @@ interface AssertionServiceInterface
      *
      * Use this to test a model before you rely on it: each assertion is checked against the store the
      * service was built for, with the assertion's contextual tuples and context, and its answer is
-     * compared with what the assertion expects. The checks go out as batch checks of at most 50
-     * assertions per request, so a suite of 120 assertions costs three requests.
+     * compared with what the assertion expects. Without `$assertions`, the service reads the assertions
+     * stored for the model, with one request, and runs those, so one call tests a model. The checks go
+     * out as batch checks of at most 50 assertions per request, so a suite of 120 assertions costs three
+     * requests.
      *
      * The Success holds an array with `total`, `passed`, `failed`, `success_rate` (the percentage
      * that passed, rounded to two decimals) and `results`. `results` is keyed `assertion_0`,
@@ -96,14 +98,18 @@ interface AssertionServiceInterface
      * `success_rate` is rounded, a large suite can read `100.0` while `failed` is not 0; test
      * `failed === 0` to know that every assertion passed.
      *
-     * Three failures send nothing: an empty collection and a service without a store ID are
-     * ClientError::Validation failures, and a service without an authorization service is a
-     * ClientError::Configuration failure. A request that fails ends the run, and its Failure is
-     * returned as the result of the whole call.
+     * Three failures send no check, and are found in this order: a service without an authorization
+     * service is a ClientError::Configuration failure and a service without a store ID is a
+     * ClientError::Validation failure, and neither reads the stored assertions; then no assertions to
+     * run, given or stored, is a ClientError::Validation failure. A read of the
+     * stored assertions that fails is returned as it is, and a repository that answers it with anything
+     * but a ReadAssertionsResponseInterface is a ClientError::Serialization failure. A request that
+     * fails ends the run, and its Failure is returned as the result of the whole call.
      *
      * @param  string                            $authorizationModelId The authorization model to test, for example
      *                                                                 '01HVMMBCMGZNT3SED4Z17ECXCA'
-     * @param  AssertionsInterface               $assertions           The assertions to run
+     * @param  AssertionsInterface|null          $assertions           The assertions to run, or null to run
+     *                                                                 the ones stored for the model
      * @return FailureInterface|SuccessInterface Success with the counts and each assertion's result, or Failure
      *                                           with error details
      *
@@ -111,7 +117,7 @@ interface AssertionServiceInterface
      */
     public function executeAssertions(
         string $authorizationModelId,
-        AssertionsInterface $assertions,
+        ?AssertionsInterface $assertions = null,
     ): FailureInterface | SuccessInterface;
 
     /**

@@ -32,6 +32,8 @@ describe('Method Coverage', function (): void {
             'getLastResponse',
             'tupleExists',
             'getTupleStatistics',
+            'executeAssertions',
+            'getAssertionStatistics',
         ];
 
         foreach ($methods as $method) {

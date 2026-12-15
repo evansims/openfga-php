@@ -262,6 +262,59 @@ interface ClientInterface
     public function dsl(string $dsl): FailureInterface | SuccessInterface;
 
     /**
+     * Runs assertions against an authorization model and reports which ones hold.
+     *
+     * Use it to test a model before you rely on it, for example in a deployment pipeline. Without
+     * `$assertions` it reads the assertions stored for the model, with one request, and runs those, so
+     * one call tests a model. Each assertion is checked with its contextual tuples and context, in batch
+     * checks of at most 50 assertions per request, so 120 assertions cost three requests.
+     *
+     * The Success holds an array with `total`, `passed`, `failed`, `success_rate` (the percentage that
+     * passed, rounded to two decimals) and `results`, keyed `assertion_0`, `assertion_1` and so on in the
+     * order of the assertions. Each result holds `assertion`, `expected`, `actual` (the server's answer, or
+     * null when it gave none), `passed` and `error`: the server's message when it could not check that
+     * assertion (its error as JSON when it gave no message), or null. An assertion passes only when it has
+     * no error and `actual` equals `expected`.
+     * Test `failed === 0` to know that every assertion passed: `success_rate` is rounded, so a large suite
+     * can read 100.0 while one failed.
+     *
+     * An empty store ID returns a Failure and sends nothing. No assertions to run, given or stored, returns
+     * a Failure and sends no check. A failed read of the stored assertions, or a failed batch check, is
+     * returned as it is.
+     *
+     * ```php
+     * $report = $client->executeAssertions(store: $storeId, model: $modelId)->unwrap();
+     *
+     * foreach ($report['results'] as $result) {
+     *     if (! $result['passed']) {
+     *         $key = $result['assertion']->getTupleKey();
+     *
+     *         echo "Failed: {$key->getUser()} {$key->getRelation()} {$key->getObject()}\n";
+     *     }
+     * }
+     *
+     * if (0 !== $report['failed']) {
+     *     exit(1);
+     * }
+     * ```
+     *
+     * @param  StoreInterface|string              $store      The store to check against, or its ID
+     * @param  AuthorizationModelInterface|string $model      The model to test, or its ID (for example
+     *                                                        '01HVMMBCMGZNT3SED4Z17ECXCA')
+     * @param  AssertionsInterface|null           $assertions The assertions to run, or null to run the ones
+     *                                                        stored for the model
+     * @return FailureInterface|SuccessInterface  Success with the counts and each assertion's result, or Failure
+     *                                            with error details
+     *
+     * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck Batch check API reference
+     */
+    public function executeAssertions(
+        StoreInterface | string $store,
+        AuthorizationModelInterface | string $model,
+        ?AssertionsInterface $assertions = null,
+    ): FailureInterface | SuccessInterface;
+
+    /**
      * Expands a relationship tuple to show all users that have the relationship.
      *
      * @param  StoreInterface|string                   $store            The store containing the tuple
@@ -277,6 +330,45 @@ interface ClientInterface
         AuthorizationModelInterface | string | null $model = null,
         ?TupleKeysInterface $contextualTuples = null,
         ?Consistency $consistency = null,
+    ): FailureInterface | SuccessInterface;
+
+    /**
+     * Reports which types and relations a model's stored assertions cover.
+     *
+     * Use it to find the parts of an authorization model your assertions never test. It reads the
+     * assertions stored for the model and lists the object types and relations they check, without
+     * running them; use executeAssertions() to see whether they pass.
+     *
+     * The Success holds an array with `total_assertions`, `store_id`, `model_id`, `last_updated` and
+     * `coverage_metrics`. `coverage_metrics` holds `types_covered` (such as `document`) and
+     * `relations_covered` (each `<type>#<relation>`, such as `document#viewer`), both sorted and listed
+     * once, and `coverage_percentage`: the share of the relations the model defines that the assertions
+     * check, rounded to two decimals, or 0.0 for a model that defines none. `coverage_percentage` costs a
+     * second request, to read the model. `last_updated` is always null, because OpenFGA does not report
+     * when assertions were written.
+     *
+     * A model with no stored assertions reports `total_assertions` 0 and empty lists. An empty store ID
+     * returns a Failure and sends nothing. A failed read of the assertions or of the model is returned as
+     * it is.
+     *
+     * ```php
+     * $statistics = $client->getAssertionStatistics(store: $storeId, model: $modelId)->unwrap();
+     * $metrics = $statistics['coverage_metrics'];
+     *
+     * echo "{$statistics['total_assertions']} assertions cover {$metrics['coverage_percentage']}% of the model\n";
+     * ```
+     *
+     * @param  StoreInterface|string              $store The store the model belongs to, or its ID
+     * @param  AuthorizationModelInterface|string $model The model whose assertions to analyze, or its ID (for
+     *                                                   example '01HVMMBCMGZNT3SED4Z17ECXCA')
+     * @return FailureInterface|SuccessInterface  Success with the coverage statistics, or Failure with error
+     *                                            details
+     *
+     * @see https://openfga.dev/docs/api#/Assertions/ReadAssertions Read assertions API reference
+     */
+    public function getAssertionStatistics(
+        StoreInterface | string $store,
+        AuthorizationModelInterface | string $model,
     ): FailureInterface | SuccessInterface;
 
     /**
@@ -339,7 +431,8 @@ interface ClientInterface
      * `relations` by `<object type>#<relation>` and `users` by user type. A type is the text before
      * the first ':', so 'organization:acme#member' counts as 'organization'. `complete` is true when
      * the counts cover the whole store, and false when `$maxItems` stopped the scan first or is below 1.
-     * A page that fails fails the whole call. An empty store ID returns a Failure and sends nothing.
+     * A page that fails fails the whole call. An empty store ID returns a Failure and sends nothing,
+     * unless `$maxItems` is below 1, which returns zero counts without looking at the store.
      *
      * ```php
      * $statistics = $client->getTupleStatistics(store: $storeId, maxItems: 1000)->unwrap();

@@ -496,6 +496,127 @@ describe('AssertionService', function (): void {
             expect($statistics['results']['assertion_0']['error'])->toBe('{}');
             expect($statistics['results']['assertion_0']['passed'])->toBeFalse();
         });
+
+        it('runs the assertions stored for the model when given none', function (): void {
+            $stored = ($this->manyAssertions)(3);
+
+            $this->mockAssertionRepository
+                ->expects($this->once())
+                ->method('read')
+                ->with('model-123')
+                ->willReturn(new Success(new ReadAssertionsResponse($stored, 'model-123')));
+
+            $this->authorizationService
+                ->expects($this->once())
+                ->method('batchCheck')
+                ->willReturnCallback(function (
+                    string $store,
+                    string $model,
+                    BatchCheckItemsInterface $checks,
+                ): Success {
+                    expect(($this->correlationIdsOf)($checks))->toBe(['assertion_0', 'assertion_1', 'assertion_2']);
+
+                    return ($this->allowEverything)($store, $model, $checks);
+                });
+
+            $statistics = $this->executor->executeAssertions('model-123')->unwrap();
+
+            expect($statistics['total'])->toBe(3);
+            expect($statistics['passed'])->toBe(3);
+            expect($statistics['results']['assertion_2']['assertion'])->toBe($stored->get(2));
+        });
+
+        it('returns a failed read of the stored assertions as it is', function (): void {
+            $failure = new Failure(new Exception('Assertion read failed'));
+
+            $this->mockAssertionRepository->method('read')->willReturn($failure);
+            $this->authorizationService->expects($this->never())->method('batchCheck');
+
+            $result = $this->executor->executeAssertions('model-123');
+
+            expect($result)->toBe($failure);
+        });
+
+        it(
+            'fails with a Serialization failure when the stored assertions come back as anything else',
+            function (): void {
+                $this->mockAssertionRepository->method('read')->willReturn(new Success($this->assertions));
+                $this->authorizationService->expects($this->never())->method('batchCheck');
+
+                $error = $this->executor->executeAssertions('model-123')->err();
+
+                expect($error)->toBeInstanceOf(ClientException::class);
+                expect($error->kind())->toBe(ClientError::Serialization);
+                expect($error->getMessage())->toBe(trans(Messages::RESPONSE_UNEXPECTED_TYPE));
+            },
+        );
+
+        it('fails with the empty-collection failure when the model has no stored assertions', function (
+            ?Assertions $stored,
+        ): void {
+            $this->mockAssertionRepository
+                ->expects($this->once())
+                ->method('read')
+                ->willReturn(new Success(new ReadAssertionsResponse($stored, 'model-123')));
+            $this->authorizationService->expects($this->never())->method('batchCheck');
+
+            $error = $this->executor->executeAssertions('model-123')->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Validation);
+            expect($error->getMessage())->toBe(trans(Messages::ASSERTIONS_EMPTY_COLLECTION));
+        })->with([
+            'an empty collection' => [new Assertions([])],
+            'no collection' => [null],
+        ]);
+
+        it('reads nothing when it has no authorization service', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method('read');
+
+            $service = new AssertionService(
+                assertionRepository: $this->mockAssertionRepository,
+                storeId: 'store-123',
+            );
+
+            $error = $service->executeAssertions('model-123')->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Configuration);
+            expect($error->getMessage())->toBe(trans(Messages::SERVICE_AUTHORIZATION_NOT_AVAILABLE));
+        });
+
+        it('reads nothing when it has no store ID', function (?string $storeId): void {
+            $this->mockAssertionRepository->expects($this->never())->method('read');
+            $this->authorizationService->expects($this->never())->method('batchCheck');
+
+            $service = new AssertionService(
+                assertionRepository: $this->mockAssertionRepository,
+                authorizationService: $this->authorizationService,
+                storeId: $storeId,
+            );
+
+            $error = $service->executeAssertions('model-123')->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Validation);
+            expect($error->getMessage())->toBe(trans(Messages::REQUEST_STORE_ID_EMPTY));
+        })->with([
+            'null' => [null],
+            'empty string' => [''],
+        ]);
+
+        it('checks its configuration before the collection', function (): void {
+            $service = new AssertionService(
+                assertionRepository: $this->mockAssertionRepository,
+                storeId: 'store-123',
+            );
+
+            $error = $service->executeAssertions('model-123', new Assertions([]))->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Configuration);
+            expect($error->getMessage())->toBe(trans(Messages::SERVICE_AUTHORIZATION_NOT_AVAILABLE));
+        });
     });
 
     describe('clearAssertions', function (): void {

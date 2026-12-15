@@ -28,6 +28,7 @@
 - `AssertionService::executeAssertions()` checks each assertion against the server, 50 per request, and reports what passed, what failed, and any error the server gave for an assertion. It needs an authorization service and a store ID, which `AssertionService` takes as new optional constructor arguments; a service built without them returns a `Failure` from this method.
 - `CheckError`, the error OpenFGA reports for one check of a batch, with `getMessage()`, `getInputError()`, and `getInternalError()`.
 - `Client::tupleExists()` reports whether a tuple is stored, and `Client::getTupleStatistics()` counts a store's tuples by object type, relation, and user type. They run `TupleService::exists()` and `getStatistics()`, so you no longer build the service yourself.
+- `Client::executeAssertions()` runs assertions against a model and reports what passed, what failed, and any error the server gave. Without an `assertions` argument it runs the ones stored for the model, so one call tests a model. `Client::getAssertionStatistics()` reports which types and relations the stored assertions cover. `AssertionService::executeAssertions()` takes the same optional argument.
 
 ### Changed
 
@@ -47,6 +48,7 @@
 - The SBOM attached to a release is built with a locked version of the CycloneDX plugin and lists only the packages `composer require evansims/openfga-php` installs. 1.6.1's also listed three `psr-mock` packages that are used only by this repository's tests.
 - A class of your own that implements `TupleServiceInterface` must add the new optional parameters: `model` on `write()`, `delete()`, and `deleteBatch()`, and `maxItems` on `getStatistics()`.
 - `BatchCheckSingleResultInterface::getError()` is declared as `?CheckErrorInterface`, where 1.6.1 declared `?object`, and the `BatchCheckSingleResult` constructor takes a `CheckErrorInterface`. A class of your own that implements the interface, or code that builds a `BatchCheckSingleResult` with a plain object, must change. Nothing that reads `getError()` can break, because 1.6.1 never returned an error.
+- A class of your own that implements `ClientInterface` must add `tupleExists()`, `getTupleStatistics()`, `executeAssertions()`, and `getAssertionStatistics()`. One that implements `AssertionServiceInterface` must make the `assertions` parameter of `executeAssertions()` optional.
 
 ### Fixed
 

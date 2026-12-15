@@ -102,15 +102,9 @@ final readonly class AssertionService implements AssertionServiceInterface
     #[Override]
     public function executeAssertions(
         string $authorizationModelId,
-        AssertionsInterface $assertions,
+        ?AssertionsInterface $assertions = null,
     ): FailureInterface | SuccessInterface {
         try {
-            if (0 === $assertions->count()) {
-                $message = Translator::trans(Messages::ASSERTIONS_EMPTY_COLLECTION, [], $this->language);
-
-                throw ClientError::Validation->exception(context: ['message' => $message]);
-            }
-
             $authorizationService = $this->authorizationService;
 
             if (! $authorizationService instanceof AuthorizationServiceInterface) {
@@ -123,6 +117,18 @@ final readonly class AssertionService implements AssertionServiceInterface
 
             if (null === $storeId || '' === $storeId) {
                 $message = Translator::trans(Messages::REQUEST_STORE_ID_EMPTY, [], $this->language);
+
+                throw ClientError::Validation->exception(context: ['message' => $message]);
+            }
+
+            $assertions ??= $this->storedAssertions($authorizationModelId);
+
+            if ($assertions instanceof FailureInterface) {
+                return $assertions;
+            }
+
+            if (0 === $assertions->count()) {
+                $message = Translator::trans(Messages::ASSERTIONS_EMPTY_COLLECTION, [], $this->language);
 
                 throw ClientError::Validation->exception(context: ['message' => $message]);
             }
@@ -206,19 +212,11 @@ final readonly class AssertionService implements AssertionServiceInterface
                 throw ClientError::Validation->exception(context: ['message' => $message]);
             }
 
-            $assertionsResult = $this->assertionRepository->read($authorizationModelId);
+            $assertions = $this->storedAssertions($authorizationModelId);
 
-            if ($assertionsResult instanceof FailureInterface) {
-                return $assertionsResult;
+            if ($assertions instanceof FailureInterface) {
+                return $assertions;
             }
-
-            $assertionsResponse = $assertionsResult->val();
-
-            if (! $assertionsResponse instanceof ReadAssertionsResponseInterface) {
-                throw $this->unexpectedResponse();
-            }
-
-            $assertions = $assertionsResponse->getAssertions() ?? new Assertions([]);
 
             $types = [];
             $relations = [];
@@ -481,6 +479,37 @@ final readonly class AssertionService implements AssertionServiceInterface
         sort($distinct, SORT_STRING);
 
         return $distinct;
+    }
+
+    /**
+     * Read the assertions stored for an authorization model.
+     *
+     * A read whose response holds no collection counts as a model with no assertions.
+     *
+     * @param string $authorizationModelId The authorization model whose assertions to read, for example
+     *                                     '01HVMMBCMGZNT3SED4Z17ECXCA'
+     *
+     * @throws ClientThrowable          If the repository answers with anything but a ReadAssertionsResponseInterface
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return AssertionsInterface|FailureInterface The stored assertions, or the failed read as it is
+     */
+    private function storedAssertions(string $authorizationModelId): AssertionsInterface | FailureInterface
+    {
+        $result = $this->assertionRepository->read($authorizationModelId);
+
+        if ($result instanceof FailureInterface) {
+            return $result;
+        }
+
+        $response = $result->val();
+
+        if (! $response instanceof ReadAssertionsResponseInterface) {
+            throw $this->unexpectedResponse();
+        }
+
+        return $response->getAssertions() ?? new Assertions([]);
     }
 
     /**

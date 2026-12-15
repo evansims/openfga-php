@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Integration;
 
-use OpenFGA\Client;
+use OpenFGA\{Client, Messages};
+use OpenFGA\Models\{Assertion, AssertionTupleKey};
+use OpenFGA\Models\Collections\Assertions;
 
 use function OpenFGA\{tuple, tuples};
 
@@ -64,5 +66,72 @@ describe('Client service methods', function (): void {
         expect($statistics['total_tuples'])->toBe(1);
         expect($statistics['types'])->toBe(['document' => 1]);
         expect($statistics['complete'])->toBeTrue();
+    });
+
+    test('executeAssertions runs the assertions stored for the model', function (): void {
+        $this->client->writeAssertions(
+            store: $this->storeId,
+            model: $this->modelId,
+            assertions: new Assertions([
+                new Assertion(new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'), true),
+                new Assertion(new AssertionTupleKey('user:bob', 'viewer', 'document:roadmap'), false),
+                new Assertion(new AssertionTupleKey('user:bob', 'owner', 'document:roadmap'), true),
+            ]),
+        )->rethrow()->unwrap();
+
+        $report = $this->client->executeAssertions(store: $this->storeId, model: $this->modelId)
+            ->rethrow()
+            ->unwrap();
+
+        expect($report['total'])->toBe(3);
+        expect($report['passed'])->toBe(2);
+        expect($report['failed'])->toBe(1);
+        expect($report['results']['assertion_2']['actual'])->toBeFalse();
+        expect($report['results']['assertion_2']['passed'])->toBeFalse();
+        expect($report['results']['assertion_2']['error'])->toBeNull();
+    });
+
+    test('executeAssertions runs the assertions it is given', function (): void {
+        $report = $this->client->executeAssertions(
+            store: $this->storeId,
+            model: $this->modelId,
+            assertions: new Assertions([
+                new Assertion(new AssertionTupleKey('user:anne', 'editor', 'document:roadmap'), true),
+                new Assertion(new AssertionTupleKey('user:bob', 'editor', 'document:roadmap'), false),
+            ]),
+        )->rethrow()->unwrap();
+
+        expect($report['total'])->toBe(2);
+        expect($report['passed'])->toBe(2);
+        expect($report['failed'])->toBe(0);
+    });
+
+    test('executeAssertions fails for a model with no stored assertions', function (): void {
+        $result = $this->client->executeAssertions(store: $this->storeId, model: $this->modelId);
+
+        expect($result->failed())->toBeTrue();
+        expect($result->err()->getMessage())->toBe(trans(Messages::ASSERTIONS_EMPTY_COLLECTION));
+    });
+
+    test("getAssertionStatistics reports the share of the model's relations the assertions cover", function (): void {
+        $this->client->writeAssertions(
+            store: $this->storeId,
+            model: $this->modelId,
+            assertions: new Assertions([
+                new Assertion(new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'), true),
+                new Assertion(new AssertionTupleKey('user:bob', 'viewer', 'document:roadmap'), false),
+            ]),
+        )->rethrow()->unwrap();
+
+        $statistics = $this->client->getAssertionStatistics(store: $this->storeId, model: $this->modelId)
+            ->rethrow()
+            ->unwrap();
+
+        expect($statistics['total_assertions'])->toBe(2);
+        expect($statistics['coverage_metrics'])->toBe([
+            'types_covered' => ['document'],
+            'relations_covered' => ['document#viewer'],
+            'coverage_percentage' => 33.33,
+        ]);
     });
 });
