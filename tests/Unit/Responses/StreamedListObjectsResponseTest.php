@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Responses;
 
+use Error;
 use Generator;
 use Nyholm\Psr7\{Request, Response};
 use OpenFGA\Exceptions\{NetworkError, NetworkException, SerializationError, SerializationException};
@@ -13,7 +14,7 @@ use OpenFGA\Schemas\SchemaValidator;
 use OpenFGA\Tests\Support\Http\ScriptedStream;
 use OpenFGA\Tests\Support\Responses\SimpleStream;
 use OpenFGA\Translation\Translator;
-use Psr\Http\Message\{RequestInterface, ResponseInterface};
+use Psr\Http\Message\{RequestInterface, ResponseInterface, StreamInterface};
 use RuntimeException;
 
 use function strlen;
@@ -336,6 +337,101 @@ describe('StreamedListObjectsResponse', function (): void {
             eofFails: new RuntimeException('connection reset marker-5c1e'),
         ),
     ]);
+
+    test('what a body throws while streaming stays out of the trace of the SDK error', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $thrown = new class('connection reset') extends RuntimeException {
+            public string $held = 'Authorization: Bearer held-marker-7a3f';
+        };
+        $body = new ScriptedStream(['{"result":{"object":"document:1"}}' . "\n", $thrown]);
+        $seen = [];
+
+        expect(function () use ($body, $request, &$seen): void {
+            readStreamedObjects(new Response(200, [], $body), $request, $seen);
+        })->toThrow(function (NetworkException $exception): void {
+            expect($exception->kind())->toBe(NetworkError::Request);
+            expect(print_r($exception->getTrace(), true))->not->toContain('held-marker-7a3f');
+        });
+
+        expect($seen)->toBe(['document:1']);
+    });
+
+    test('a body whose metadata throws while streaming fails with an SDK error', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $reads = ['{"result":{"object":"document:1"}}' . "\n"];
+        $body = test()->createMock(StreamInterface::class);
+        $body->method('eof')->willReturn(false);
+        $body->method('read')->willReturnCallback(static function () use (&$reads): string {
+            return array_shift($reads) ?? '';
+        });
+        $body->method('getMetadata')->willThrowException(new RuntimeException('metadata lost marker-9d2b'));
+        $response = new Response(200, [], $body);
+        $seen = [];
+
+        expect(function () use ($response, $request, &$seen): void {
+            readStreamedObjects($response, $request, $seen);
+        })->toThrow(function (NetworkException $exception) use ($request, $response): void {
+            expect($exception->kind())->toBe(NetworkError::Request);
+            expect($exception->context()['exception'])->toBe(RuntimeException::class);
+            expect($exception->context()['message'])->toBe('metadata lost marker-9d2b');
+            expect($exception->getPrevious())->toBeNull();
+            expect($exception->request())->toBe($request);
+            expect($exception->response())->toBe($response);
+        });
+
+        expect($seen)->toBe(['document:1']);
+    });
+
+    test('a body that throws an Error while streaming fails with an SDK error', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $body = new ScriptedStream([
+            '{"result":{"object":"document:1"}}' . "\n",
+            new Error('stream handle closed marker-3e8a'),
+        ]);
+        $seen = [];
+
+        expect(function () use ($body, $request, &$seen): void {
+            readStreamedObjects(new Response(200, [], $body), $request, $seen);
+        })->toThrow(function (NetworkException $exception): void {
+            expect($exception->kind())->toBe(NetworkError::Request);
+            expect($exception->context()['exception'])->toBe(Error::class);
+            expect($exception->context()['message'])->toBe('stream handle closed marker-3e8a');
+            expect($exception->getPrevious())->toBeNull();
+        });
+
+        expect($seen)->toBe(['document:1']);
+    });
+
+    test('a timed_out of 1 is not a timeout and the stream stalls after 100 empty reads', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $reads = ['{"result":{"object":"document:1"}}' . "\n"];
+        $emptyReads = 0;
+        $body = test()->createMock(StreamInterface::class);
+        $body->method('eof')->willReturn(false);
+        $body->method('read')->willReturnCallback(static function () use (&$reads, &$emptyReads): string {
+            $chunk = array_shift($reads) ?? '';
+
+            if ('' === $chunk) {
+                ++$emptyReads;
+            }
+
+            return $chunk;
+        });
+        $body->method('getMetadata')->willReturnCallback(
+            static fn (?string $key = null): ?int => 'timed_out' === $key ? 1 : null,
+        );
+        $seen = [];
+
+        expect(function () use ($body, $request, &$seen): void {
+            readStreamedObjects(new Response(200, [], $body), $request, $seen);
+        })->toThrow(function (NetworkException $exception): void {
+            expect($exception->kind())->toBe(NetworkError::Request);
+            expect($exception->getMessage())->toBe('The streamed response stopped before it ended');
+        });
+
+        expect($seen)->toBe(['document:1']);
+        expect($emptyReads)->toBe(100);
+    });
 
     test('a line over the limit names the line limit', function (): void {
         $request = test()->createMock(RequestInterface::class);

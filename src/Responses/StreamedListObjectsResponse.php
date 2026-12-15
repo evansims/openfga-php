@@ -221,7 +221,7 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
             $chunk = $body->read(1024);
             $timedOut = '' === $chunk && true === $body->getMetadata('timed_out');
         } catch (Throwable $throwable) {
-            throw self::unreadable($request, $response, $throwable);
+            throw self::unreadable($request, $response, $throwable::class, $throwable->getMessage());
         }
 
         if ($timedOut) {
@@ -317,9 +317,10 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
     /**
      * Build the failure for a stream that threw while it was read.
      *
-     * @param HttpRequestInterface  $request   The request that produced the stream
-     * @param HttpResponseInterface $response  The streaming response
-     * @param Throwable             $throwable What the stream threw (for example a RuntimeException)
+     * @param HttpRequestInterface  $request  The request that produced the stream
+     * @param HttpResponseInterface $response The streaming response
+     * @param string                $class    The class name of what the stream threw (for example RuntimeException)
+     * @param string                $message  The message of what the stream threw, cut to 8 KiB here
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
@@ -329,11 +330,12 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
     private static function unreadable(
         HttpRequestInterface $request,
         HttpResponseInterface $response,
-        Throwable $throwable,
+        string $class,
+        string $message,
     ): NetworkException {
         return NetworkError::Request->exception(request: $request, response: $response, context: [
-            'message' => ErrorText::cut($throwable->getMessage()),
-            'exception' => $throwable::class,
+            'message' => ErrorText::cut($message),
+            'exception' => $class,
         ]);
     }
 }
