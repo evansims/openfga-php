@@ -95,7 +95,7 @@ describe('TransformerParseExpression', function (): void {
         foreach ($viewerDirectTypes as $type) {
             $types[] = [
                 'type' => $type->getType(),
-                'wildcard' => $type->getWildcard()?->jsonSerialize(),
+                'wildcard' => $type->getWildcard(),
                 'relation' => $type->getRelation(),
             ];
         }
@@ -112,6 +112,8 @@ describe('TransformerParseExpression', function (): void {
             }
         }
         expect($hasUserType)->toBeTrue();
+        expect(array_column($types, 'type'))->toBe(['user', 'user']);
+        expect(array_filter($types, static fn (array $type): bool => null !== $type['wildcard']))->toHaveCount(1);
     });
 
     test('parses simple userset references correctly', function (): void {
