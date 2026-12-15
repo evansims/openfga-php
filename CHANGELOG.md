@@ -32,7 +32,7 @@
 - `read()`, `changes()`, and `models()` throw, and `StoreService::listAllStores()` returns a `Failure` (as do `findStoresByName()` and `getOrCreateStore()`, which list through it), when the server returns a continuation token it already returned in the same listing. 1.6.1 stopped quietly on an immediate repeat, returned the repeated page twice, and looped on a longer cycle. `changes()` still stops on an empty page.
 - A streamed line over 1 MiB reports its own message instead of the response size message.
 - After a request that got no response, `getLastResponse()` returns `null` and the response event carries no response. Both used to hold the previous call's response. A call that fails before its request is sent, such as one with rejected arguments, leaves `getLastRequest()` and `getLastResponse()` as they were.
-- The `auth_failure` telemetry event is also recorded when authentication fails before a token is requested: a blank credential, an invalid issuer, or an expired token.
+- The `auth_failure` telemetry event is also recorded when authentication fails before a token is requested: a blank credential, an invalid issuer, or an expired token. Authentication telemetry names an anonymous strategy by its debug type, such as `OpenFGA\Authentication\AuthenticationInterface@anonymous`, instead of a name that held a file path.
 
 ### Deprecated
 

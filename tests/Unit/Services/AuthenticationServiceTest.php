@@ -16,6 +16,7 @@ use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
 use RuntimeException;
 use Throwable;
 
+use function get_debug_type;
 use function in_array;
 use function is_float;
 
@@ -231,7 +232,7 @@ describe('AuthenticationService', function (): void {
                     'auth_failure',
                     false,
                     $this->callback(fn ($duration) => is_float($duration) && 0 <= $duration),
-                    ['strategy' => $this->mockAuthentication::class, 'error' => $error],
+                    ['strategy' => get_debug_type($this->mockAuthentication), 'error' => $error],
                 );
 
             try {

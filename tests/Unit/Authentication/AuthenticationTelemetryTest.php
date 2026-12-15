@@ -32,6 +32,7 @@ function authenticationTelemetryIssuer(int $status): RecordingHttpClient
 
 test('a failure before the token request records auth_failure once', function (
     AuthenticationInterface $authentication,
+    string $strategy,
     string $error,
 ): void {
     $telemetry = new MockTelemetry;
@@ -45,20 +46,24 @@ test('a failure before the token request records auth_failure once', function (
     expect($telemetry->authenticationEvents[0]['event'])->toBe('auth_failure');
     expect($telemetry->authenticationEvents[0]['success'])->toBeFalse();
     expect($telemetry->authenticationEvents[0]['attributes'])->toBe([
-        'strategy' => $authentication::class,
+        'strategy' => $strategy,
         'error' => $error,
     ]);
+    expect(implode('', $telemetry->authenticationEvents[0]['attributes']))->not->toContain("\0");
 })->with([
     'client credentials with a blank secret' => [
         fn (): AuthenticationInterface => new ClientCredentialAuthentication('id', '  ', 'aud', 'issuer.example.test'),
+        ClientCredentialAuthentication::class,
         'token_request_failed',
     ],
     'client credentials with an issuer that is not a URL' => [
         fn (): AuthenticationInterface => new ClientCredentialAuthentication('id', 'secret', 'aud', 'not a url'),
+        ClientCredentialAuthentication::class,
         'token_request_failed',
     ],
     'a TokenAuthentication holding an expired AccessToken' => [
         fn (): AuthenticationInterface => new TokenAuthentication(new AccessToken('abc', time() - 1)),
+        TokenAuthentication::class,
         'token_expired',
     ],
     'a custom strategy whose getAuthorizationHeader() throws' => [
@@ -82,7 +87,33 @@ test('a failure before the token request records auth_failure once', function (
                 return true;
             }
         },
+        AuthenticationInterface::class . '@anonymous',
         RuntimeException::class,
+    ],
+    'a custom strategy whose getAuthorizationHeader() throws an anonymous exception' => [
+        fn (): AuthenticationInterface => new class implements AuthenticationInterface {
+            public function getAuthenticationRequest(StreamFactoryInterface $streamFactory): ?RequestContext
+            {
+                return null;
+            }
+
+            public function getAuthorizationHeader(): ?string
+            {
+                throw new class('vault unreachable') extends RuntimeException {
+                };
+            }
+
+            public function handleAuthenticationResponse(ResponseInterface $response): void
+            {
+            }
+
+            public function requiresAuthentication(): bool
+            {
+                return true;
+            }
+        },
+        AuthenticationInterface::class . '@anonymous',
+        RuntimeException::class . '@anonymous',
     ],
 ]);
 

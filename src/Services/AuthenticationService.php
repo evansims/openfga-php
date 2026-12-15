@@ -19,6 +19,7 @@ use ReflectionException;
 use SensitiveParameter;
 use Throwable;
 
+use function get_debug_type;
 use function sprintf;
 
 /**
@@ -92,8 +93,10 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
                 false,
                 microtime(true) - $startTime,
                 [
-                    'strategy' => $authentication::class,
-                    'error' => $throwable instanceof ClientThrowable ? $throwable->kind()->value : $throwable::class,
+                    'strategy' => get_debug_type($authentication),
+                    'error' => $throwable instanceof ClientThrowable
+                        ? $throwable->kind()->value
+                        : get_debug_type($throwable),
                 ],
             );
 
@@ -106,7 +109,7 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
             $isClientCredentials ? 'token_request' : 'auth_request',
             true,
             microtime(true) - $startTime,
-            ['strategy' => $isClientCredentials ? 'client_credentials' : $authentication::class],
+            ['strategy' => $isClientCredentials ? 'client_credentials' : get_debug_type($authentication)],
         );
 
         return $header;
