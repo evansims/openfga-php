@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace OpenFGA\Authentication;
 
-use OpenFGA\Network\RequestContext;
+use LogicException;
+use OpenFGA\Network\{RequestContext, RequestRedactor};
 use Override;
 use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
 use SensitiveParameter;
+use SensitiveParameterValue;
+use UnexpectedValueException;
 
 use function is_string;
 use function preg_match;
+use function sprintf;
 use function strlen;
 use function strncasecmp;
 use function strspn;
@@ -37,9 +41,20 @@ use function trim;
 final readonly class TokenAuthentication implements AuthenticationInterface
 {
     /**
+     * The message for a serialized field that is missing or has the wrong type, given the field's name.
+     */
+    private const string UNSERIALIZE_ERROR = 'Cannot unserialize TokenAuthentication: '
+        . '%s is missing or has the wrong type.';
+
+    /**
      * The characters stripped from both ends of a token and accepted after the scheme.
      */
     private const string WHITESPACE = " \t\n\r\0\x0B\x0C";
+
+    /**
+     * The string token or token object, held so that only getToken() reveals it.
+     */
+    private SensitiveParameterValue $token;
 
     /**
      * Create a new token authentication strategy.
@@ -52,25 +67,71 @@ final readonly class TokenAuthentication implements AuthenticationInterface
      */
     public function __construct(
         #[SensitiveParameter]
-        private AccessTokenInterface | string $token,
+        AccessTokenInterface | string $token,
     ) {
+        $this->token = new SensitiveParameterValue($token);
     }
 
     /**
      * Describe the strategy for var_dump() and print_r() without revealing its token.
      *
-     * A string token is replaced with a placeholder. A token object is shown as it
-     * presents itself: the SDK's AccessToken hides its value from var_dump() and
-     * print_r(), but your own AccessTokenInterface implementation is shown as is.
-     * var_export(), array casts and serialisation still expose a string token.
+     * A string token is replaced with a placeholder. The SDK's own AccessToken is
+     * returned as the object, since it hides its value itself. Any other token object
+     * is named by its class only and never returned: dump() from symfony/var-dumper
+     * reads the properties of every object __debugInfo() returns, so your own
+     * AccessTokenInterface implementation could otherwise show its value there.
+     * dump(), var_export() and array casts read this strategy's properties directly and
+     * see only a SensitiveParameterValue in place of either kind of token. serialize()
+     * and getToken() still expose the token.
      *
-     * @return array{token: AccessTokenInterface|string} The token object, or the placeholder for a string token
+     * @throws LogicException If the held token is neither a string nor an access token
+     *
+     * @return array{token: AccessToken|string} The SDK's token object, or the placeholder or class name in its place
      */
     public function __debugInfo(): array
     {
+        $token = $this->token();
+
         return [
-            'token' => is_string($this->token) ? '[redacted]' : $this->token,
+            'token' => match (true) {
+                is_string($token) => '[redacted]',
+                $token instanceof AccessToken => $token,
+                default => $token::class,
+            },
         ];
+    }
+
+    /**
+     * Serialize the strategy, its token included.
+     *
+     * A string token is written out in full, and a token object is serialized as it
+     * serializes itself. Store the result as you would store the token.
+     *
+     * @throws LogicException If the held token is neither a string nor an access token
+     *
+     * @return array{token: AccessTokenInterface|string} The string token or token object
+     */
+    public function __serialize(): array
+    {
+        return ['token' => $this->token()];
+    }
+
+    /**
+     * Restore a strategy from what __serialize() wrote, or from what 1.6.1 serialized.
+     *
+     * @param array<mixed> $data The serialized fields, keyed by property name
+     *
+     * @throws UnexpectedValueException If the token is missing or is neither a string nor an access token
+     */
+    public function __unserialize(#[SensitiveParameter] array $data): void
+    {
+        $token = RequestRedactor::unmangledProperties($data)['token'] ?? null;
+
+        if (! is_string($token) && ! $token instanceof AccessTokenInterface) {
+            throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'token'));
+        }
+
+        $this->token = new SensitiveParameterValue($token);
     }
 
     /**
@@ -88,19 +149,23 @@ final readonly class TokenAuthentication implements AuthenticationInterface
      * A token object that has expired produces no header. Otherwise the string token,
      * or the token object's value, is turned into a Bearer header by one rule, so a
      * value that already carries the scheme is never prefixed twice.
+     *
+     * @throws LogicException If the held token is neither a string nor an access token
      */
     #[Override]
     public function getAuthorizationHeader(): ?string
     {
-        if (is_string($this->token)) {
-            return self::bearerHeader($this->token);
+        $token = $this->token();
+
+        if (is_string($token)) {
+            return self::bearerHeader($token);
         }
 
-        if ($this->token->isExpired()) {
+        if ($token->isExpired()) {
             return null;
         }
 
-        return self::bearerHeader($this->token->getToken());
+        return self::bearerHeader($token->getToken());
     }
 
     /**
@@ -110,11 +175,13 @@ final readonly class TokenAuthentication implements AuthenticationInterface
      * either a string token or an AccessTokenInterface instance depending
      * on what was originally provided to the constructor.
      *
+     * @throws LogicException If the held token is neither a string nor an access token
+     *
      * @return AccessTokenInterface|string The authentication token used by this strategy
      */
     public function getToken(): AccessTokenInterface | string
     {
-        return $this->token;
+        return $this->token();
     }
 
     /**
@@ -162,5 +229,21 @@ final readonly class TokenAuthentication implements AuthenticationInterface
         }
 
         return 'Bearer ' . $credential;
+    }
+
+    /**
+     * Read the token out of its SensitiveParameterValue.
+     *
+     * @throws LogicException If the held value is neither a string nor an access token
+     *
+     * @return AccessTokenInterface|string The string token or token object given to the constructor
+     */
+    private function token(): AccessTokenInterface | string
+    {
+        if (is_string($this->token->getValue()) || $this->token->getValue() instanceof AccessTokenInterface) {
+            return $this->token->getValue();
+        }
+
+        throw new LogicException('The token must be a string or an access token.');
     }
 }

@@ -8,18 +8,24 @@ use const PHP_QUERY_RFC1738;
 
 use InvalidArgumentException;
 use JsonException;
+use LogicException;
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ClientThrowable};
-use OpenFGA\Network\{HttpUrl, RequestContext, RequestMethod};
+use OpenFGA\Network\{HttpUrl, RequestContext, RequestMethod, RequestRedactor};
 use Override;
 use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
 use ReflectionException;
 use RuntimeException;
 use SensitiveParameter;
+use SensitiveParameterValue;
+use UnexpectedValueException;
 
 use function http_build_query;
 use function intdiv;
+use function is_int;
+use function is_string;
 use function min;
 use function rtrim;
+use function sprintf;
 use function strcspn;
 use function strlen;
 use function substr;
@@ -50,9 +56,25 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     private const int EXPIRY_BUFFER_SECONDS = 10;
 
     /**
+     * The message for a serialized field that is missing or has the wrong type, given the field's name.
+     */
+    private const string UNSERIALIZE_ERROR = 'Cannot unserialize ClientCredentialAuthentication: '
+        . '%s is missing or has the wrong type.';
+
+    /**
      * The characters trimmed from both ends of a configured value.
      */
     private const string WHITESPACE = " \t\n\r\0\x0B\x0C";
+
+    /**
+     * The OAuth client secret, held so that only the token request reveals it.
+     */
+    private readonly SensitiveParameterValue $clientSecret;
+
+    /**
+     * The issuer as configured, held so that user info written into it stays hidden.
+     */
+    private readonly SensitiveParameterValue $issuer;
 
     /**
      * Unix timestamp from which the current token is no longer reused, if any.
@@ -79,10 +101,12 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     public function __construct(
         private readonly string $clientId,
         #[SensitiveParameter]
-        private readonly string $clientSecret,
+        string $clientSecret,
         private readonly string $audience,
-        private readonly string $issuer,
+        string $issuer,
     ) {
+        $this->clientSecret = new SensitiveParameterValue($clientSecret);
+        $this->issuer = new SensitiveParameterValue($issuer);
     }
 
     /**
@@ -90,7 +114,12 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
      *
      * The client secret is replaced with a placeholder, and anything in the issuer
      * before its last @ is shown as [redacted]. The current access token, if any, is
-     * shown as an object that redacts its own value when dumped.
+     * shown as an object that redacts its own value when dumped. dump(), var_export()
+     * and array casts read the properties directly and see a SensitiveParameterValue in
+     * place of the client secret and the issuer, and the token hides its own value from
+     * them too. serialize() still writes out the secret, the issuer and the token.
+     *
+     * @throws LogicException If the held issuer is not a string
      *
      * @return array{clientId: string, clientSecret: string, audience: string, issuer: string, token: AccessTokenInterface|null} The configuration and current token, with the client secret redacted
      */
@@ -100,9 +129,72 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
             'clientId' => $this->clientId,
             'clientSecret' => '[redacted]',
             'audience' => $this->audience,
-            'issuer' => HttpUrl::withoutUserInfo(trim($this->issuer, self::WHITESPACE)),
+            'issuer' => HttpUrl::withoutUserInfo(trim($this->issuer(), self::WHITESPACE)),
             'token' => $this->token,
         ];
+    }
+
+    /**
+     * Serialize the strategy, its client secret and current token included.
+     *
+     * The secret, the issuer as configured and the token are written out in full, so a
+     * strategy restored with unserialize() can reuse the token and fetch the next one.
+     * Store the result as you would store the client secret itself.
+     *
+     * @throws LogicException If the held client secret or issuer is not a string
+     *
+     * @return array{
+     *     clientId: string,
+     *     clientSecret: string,
+     *     audience: string,
+     *     issuer: string,
+     *     token: AccessTokenInterface|null,
+     *     refreshAt: int|null,
+     * } The configuration, the current token and its refresh point
+     */
+    public function __serialize(): array
+    {
+        return [
+            'clientId' => $this->clientId,
+            'clientSecret' => $this->clientSecret(),
+            'audience' => $this->audience,
+            'issuer' => $this->issuer(),
+            'token' => $this->token,
+            'refreshAt' => $this->refreshAt,
+        ];
+    }
+
+    /**
+     * Restore a strategy from what __serialize() wrote, or from what 1.6.1 serialized.
+     *
+     * A missing token or refresh point is read as null, so the strategy asks for a new
+     * token before its next call. A token must be the SDK's own AccessToken, the only
+     * kind this strategy ever fetches, so __debugInfo() never hands out another object.
+     *
+     * @param array<mixed> $data The serialized fields, keyed by property name
+     *
+     * @throws UnexpectedValueException If a credential field is missing, or a field has the wrong type
+     */
+    public function __unserialize(#[SensitiveParameter] array $data): void
+    {
+        $fields = RequestRedactor::unmangledProperties($data);
+        $token = $fields['token'] ?? null;
+        $refreshAt = $fields['refreshAt'] ?? null;
+
+        if (null !== $token && ! $token instanceof AccessToken) {
+            throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'token'));
+        }
+
+        if (null !== $refreshAt && ! is_int($refreshAt)) {
+            throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'refreshAt'));
+        }
+
+        $this->clientId = self::serializedString($fields, 'clientId');
+        $this->clientSecret = new SensitiveParameterValue(self::serializedString($fields, 'clientSecret'));
+        $this->audience = self::serializedString($fields, 'audience');
+        $this->issuer = new SensitiveParameterValue(self::serializedString($fields, 'issuer'));
+        $this->token = $token;
+        $this->refreshAt = $refreshAt;
     }
 
     /**
@@ -123,6 +215,7 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
      *
      * @throws AuthenticationException  If a credential is blank or the issuer is not a valid http or https URL
      * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws LogicException           If the held client secret or issuer is not a string
      * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
@@ -133,9 +226,9 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
         }
 
         $clientId = $this->requireField($this->clientId, 'the client ID is empty');
-        $clientSecret = $this->requireField($this->clientSecret, 'the client secret is empty');
+        $clientSecret = $this->requireField($this->clientSecret(), 'the client secret is empty');
         $audience = $this->requireField($this->audience, 'the audience is empty');
-        $issuer = $this->requireField($this->issuer, 'the issuer is empty');
+        $issuer = $this->requireField($this->issuer(), 'the issuer is empty');
 
         return new RequestContext(
             method: RequestMethod::POST,
@@ -230,6 +323,41 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     }
 
     /**
+     * Read a required string field from a serialized strategy.
+     *
+     * @param array<string, mixed> $fields The serialized fields, keyed by property name
+     * @param string               $name   The field to read (for example 'clientSecret')
+     *
+     * @throws UnexpectedValueException If the field is missing or is not a string
+     *
+     * @return string The field's value
+     */
+    private static function serializedString(#[SensitiveParameter] array $fields, string $name): string
+    {
+        if (isset($fields[$name]) && is_string($fields[$name])) {
+            return $fields[$name];
+        }
+
+        throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, $name));
+    }
+
+    /**
+     * Read the client secret out of its SensitiveParameterValue.
+     *
+     * @throws LogicException If the held value is not a string
+     *
+     * @return string The client secret given to the constructor
+     */
+    private function clientSecret(): string
+    {
+        if (is_string($this->clientSecret->getValue())) {
+            return $this->clientSecret->getValue();
+        }
+
+        throw new LogicException('The client secret must be a string.');
+    }
+
+    /**
      * Check whether a token is held and has not reached its refresh point.
      *
      * @return bool True while the stored token may still be sent
@@ -239,6 +367,22 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
         return $this->token instanceof AccessTokenInterface
             && null !== $this->refreshAt
             && time() < $this->refreshAt;
+    }
+
+    /**
+     * Read the issuer out of its SensitiveParameterValue.
+     *
+     * @throws LogicException If the held value is not a string
+     *
+     * @return string The issuer given to the constructor, user info included
+     */
+    private function issuer(): string
+    {
+        if (is_string($this->issuer->getValue())) {
+            return $this->issuer->getValue();
+        }
+
+        throw new LogicException('The issuer must be a string.');
     }
 
     /**

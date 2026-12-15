@@ -10,6 +10,8 @@ use OpenFGA\Translation\Translator;
 use PHPUnit\Framework\TestCase;
 use PsrDiscovery\Implementations\Psr17\{RequestFactories, ResponseFactories, StreamFactories};
 use PsrDiscovery\Implementations\Psr18\Clients;
+use Symfony\Component\VarDumper\Cloner\VarCloner;
+use Symfony\Component\VarDumper\Dumper\CliDumper;
 
 define('OPENFGA_TESTS_DIR', __DIR__);
 
@@ -157,4 +159,71 @@ function setupIntegrationTestFactories(): void
     RequestFactories::use($factory);
     ResponseFactories::use($factory);
     StreamFactories::use($factory);
+}
+
+/**
+ * Helper function to get what each way of dumping a value prints for it.
+ *
+ * var_dump() and print_r() go through __debugInfo(). dump() from symfony/var-dumper,
+ * var_export() and an (array) cast read an object's properties directly, so a test that
+ * checks all of them sees a value that only __debugInfo() hides. The dump() output is
+ * plain text with no limit on depth, items or string length. The array cast is a walk
+ * through every object and array the value reaches: each object is cast to an array once,
+ * and a SensitiveParameterValue or a Closure is recorded by its class name only.
+ *
+ * @param  mixed                 $value  The value to dump (for example a Client after a call)
+ * @param  bool                  $export Whether to include var_export(), which warns on a circular reference
+ * @return array<string, string> What each dumper prints for the value, keyed by the dumper's name
+ */
+function dumpsOf(mixed $value, bool $export = true): array
+{
+    ob_start();
+    var_dump($value);
+    $dumps = ['var_dump' => (string) ob_get_clean(), 'print_r' => print_r($value, true)];
+
+    $cloner = new VarCloner;
+    $cloner->setMaxItems(-1);
+    $cloner->setMaxString(-1);
+    $dumper = new CliDumper;
+    $dumper->setColors(false);
+    $dumps['dump'] = (string) $dumper->dump($cloner->cloneVar($value), true);
+
+    $visited = new WeakMap;
+    $texts = [];
+    $walk = static function (mixed $item) use (&$walk, &$texts, $visited): void {
+        if ($item instanceof SensitiveParameterValue || $item instanceof Closure) {
+            $texts[] = $item::class;
+
+            return;
+        }
+
+        if (is_object($item)) {
+            if (isset($visited[$item])) {
+                return;
+            }
+
+            $visited[$item] = true;
+            $texts[] = $item::class;
+            $item = (array) $item;
+        }
+
+        if (is_string($item)) {
+            $texts[] = $item;
+        }
+
+        if (is_array($item)) {
+            foreach ($item as $key => $child) {
+                $texts[] = (string) $key;
+                $walk($child);
+            }
+        }
+    };
+    $walk($value);
+    $dumps['array cast'] = implode("\n", $texts);
+
+    if ($export) {
+        $dumps['var_export'] = var_export($value, true);
+    }
+
+    return $dumps;
 }

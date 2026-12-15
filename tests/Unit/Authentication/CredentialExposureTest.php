@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Authentication;
 
+use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
-use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAuthentication};
+use OpenFGA\Authentication\{AccessToken, AccessTokenInterface, ClientCredentialAuthentication, TokenAuthentication};
 use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
 use OpenFGA\Exceptions\AuthenticationException;
@@ -18,8 +19,80 @@ use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use ReflectionParameter;
 use SensitiveParameter;
+use SensitiveParameterValue;
 
+use function array_filter;
+use function array_keys;
 use function count;
+use function str_contains;
+
+/**
+ * Name the dumpers whose output shows the test secret.
+ *
+ * @param  array<string, string> $dumps What each dumper printed, keyed by the dumper's name
+ * @return list<string>          The names of the dumpers that printed 'SECRET-VALUE', in the order given
+ */
+function leakingDumpers(array $dumps): array
+{
+    return array_keys(array_filter($dumps, static fn (string $dump): bool => str_contains($dump, 'SECRET-VALUE')));
+}
+
+/**
+ * Build an access token of the caller's own that keeps its value in a plain property.
+ *
+ * Like the SDK's own token, it hides the value from var_dump() and print_r() through
+ * __debugInfo(), so only a dumper that reads properties directly could show it.
+ *
+ * @return AccessTokenInterface A token whose value is 'SECRET-VALUE' and that expires in a minute
+ */
+function ownAccessToken(): AccessTokenInterface
+{
+    return new class(time() + 60) implements AccessTokenInterface {
+        private string $token = 'SECRET-VALUE';
+
+        public function __construct(private readonly int $expires)
+        {
+        }
+
+        public function __debugInfo(): array
+        {
+            return ['expires' => $this->expires];
+        }
+
+        public function __toString(): string
+        {
+            return $this->token;
+        }
+
+        public static function fromResponse(
+            ResponseInterface $response,
+            ?string $expectedIssuer = null,
+            ?string $expectedAudience = null,
+        ): AccessTokenInterface {
+            throw new LogicException('Not used by these tests.');
+        }
+
+        public function getExpires(): int
+        {
+            return $this->expires;
+        }
+
+        public function getScope(): ?string
+        {
+            return null;
+        }
+
+        public function getToken(): string
+        {
+            return $this->token;
+        }
+
+        public function isExpired(): bool
+        {
+            return $this->expires <= time();
+        }
+    };
+}
 
 test('the request-sent payload redacts credential headers', function (string $name): void {
     $request = (new Psr17Factory)->createRequest('POST', 'https://fga.example.test/stores/s/check')->withHeader($name, 'SECRET-VALUE')->withHeader('Content-Type', 'application/json');
@@ -141,16 +214,42 @@ test('a token request reaches the retry strategy and telemetry without its body'
     }
 });
 
+test('every dumper but var_dump and print_r shows a plain private property', function (): void {
+    $dumps = dumpsOf(new class {
+        private string $token = 'SECRET-VALUE';
+
+        public function __debugInfo(): array
+        {
+            return ['token' => '[redacted]'];
+        }
+    });
+
+    expect(leakingDumpers($dumps))->toBe(['dump', 'array cast', 'var_export']);
+});
+
+test('no dumper shows a value held in a SensitiveParameterValue', function (): void {
+    $dumps = dumpsOf(new class {
+        private SensitiveParameterValue $token;
+
+        public function __construct()
+        {
+            $this->token = new SensitiveParameterValue('SECRET-VALUE');
+        }
+    });
+
+    expect($dumps)->toHaveKeys(['var_dump', 'print_r', 'dump', 'array cast', 'var_export']);
+    expect(leakingDumpers($dumps))->toBe([]);
+});
+
 test('dumping an authentication object does not print its secret', function (object $subject): void {
-    expect(print_r($subject, true))->not->toContain('SECRET-VALUE');
-    ob_start();
-    var_dump($subject);
-    expect(ob_get_clean())->not->toContain('SECRET-VALUE');
+    expect(leakingDumpers(dumpsOf($subject)))->toBe([]);
 })->with([
     fn () => new TokenAuthentication('SECRET-VALUE'),
     fn () => new TokenAuthentication(new AccessToken('SECRET-VALUE', time() + 60)),
+    fn () => new TokenAuthentication(ownAccessToken()),
     fn () => new AccessToken('SECRET-VALUE', time() + 60),
     fn () => new ClientCredentialAuthentication('id', 'SECRET-VALUE', 'aud', 'iss'),
+    fn () => new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'https://user:SECRET-VALUE@auth.example'),
     function (): ClientCredentialAuthentication {
         $authentication = new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'iss');
         $authentication->handleAuthenticationResponse(RecordingHttpClient::json(200, '{"access_token":"SECRET-VALUE","expires_in":3600}'));
@@ -159,6 +258,59 @@ test('dumping an authentication object does not print its secret', function (obj
     },
     fn () => (new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}')))->client(new TokenAuthentication('SECRET-VALUE')),
 ]);
+
+test('var_dump() and print_r() name a token object of your own by its class only', function (): void {
+    $own = ownAccessToken();
+    $strategy = new TokenAuthentication($own);
+    $dumps = dumpsOf($strategy);
+
+    foreach (['var_dump', 'print_r'] as $dumper) {
+        expect($dumps[$dumper])->toContain($own::class);
+        expect($dumps[$dumper])->not->toContain('SECRET-VALUE');
+        expect($dumps[$dumper])->not->toContain('expires');
+    }
+
+    expect($strategy->getAuthorizationHeader())->toBe('Bearer SECRET-VALUE');
+    expect($strategy->getToken())->toBe($own);
+});
+
+test('an authentication object still works after being dumped', function (): void {
+    $accessToken = new AccessToken('SECRET-VALUE', time() + 60);
+    $stringStrategy = new TokenAuthentication('SECRET-VALUE');
+    $objectStrategy = new TokenAuthentication($accessToken);
+    $fetching = new ClientCredentialAuthentication('id', 'SECRET-VALUE', 'aud', 'https://auth.example');
+    $fetched = new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'https://auth.example');
+    $fetched->handleAuthenticationResponse(
+        RecordingHttpClient::json(200, '{"access_token":"SECRET-VALUE","expires_in":3600}'),
+    );
+
+    foreach ([$accessToken, $stringStrategy, $objectStrategy, $fetching, $fetched] as $subject) {
+        dumpsOf($subject);
+    }
+
+    $request = $fetching->getAuthenticationRequest(new Psr17Factory);
+
+    expect($accessToken->getToken())->toBe('SECRET-VALUE');
+    expect($stringStrategy->getToken())->toBe('SECRET-VALUE');
+    expect($stringStrategy->getAuthorizationHeader())->toBe('Bearer SECRET-VALUE');
+    expect($objectStrategy->getToken())->toBe($accessToken);
+    expect($objectStrategy->getAuthorizationHeader())->toBe('Bearer SECRET-VALUE');
+    expect($request?->getUrl())->toBe('https://auth.example/oauth/token');
+    expect((string) $request?->getBody())->toContain('client_secret=SECRET-VALUE');
+    expect($fetched->getToken()?->getToken())->toBe('SECRET-VALUE');
+    expect($fetched->getAuthorizationHeader())->toBe('Bearer SECRET-VALUE');
+});
+
+test('getToken() and __toString() still return the token', function (): void {
+    $accessToken = new AccessToken('SECRET-VALUE', time() + 60, 'read');
+    $own = ownAccessToken();
+
+    expect($accessToken->getToken())->toBe('SECRET-VALUE');
+    expect((string) $accessToken)->toBe('SECRET-VALUE');
+    expect((new TokenAuthentication('SECRET-VALUE'))->getToken())->toBe('SECRET-VALUE');
+    expect((new TokenAuthentication($accessToken))->getToken())->toBe($accessToken);
+    expect((new TokenAuthentication($own))->getToken())->toBe($own);
+});
 
 test('secret parameters are marked sensitive', function (string $class, string $method, string $parameter): void {
     expect((new ReflectionParameter([$class, $method], $parameter))->getAttributes(SensitiveParameter::class))->not->toBeEmpty();
