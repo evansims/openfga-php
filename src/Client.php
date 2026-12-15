@@ -42,6 +42,7 @@ use Psr\Http\Client\ClientInterface as HttpClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, RequestInterface as HttpRequestInterface, ResponseFactoryInterface, ResponseInterface as HttpResponseInterface, StreamFactoryInterface};
 use ReflectionException;
 use SensitiveParameter;
+use SensitiveParameterValue;
 use Throwable;
 
 use function ord;
@@ -69,9 +70,17 @@ final class Client implements ClientInterface
     public const string VERSION = '1.6.1';
 
     /**
-     * The request the HTTP service held as its last when the most recent call began, or null.
+     * The PSR-18 client given to the constructor, held so that only the HTTP service receives it, or null.
      */
-    private ?HttpRequestInterface $requestBeforeCall = null;
+    private readonly ?SensitiveParameterValue $httpClient;
+
+    /**
+     * The request the HTTP service held as its last when the most recent call began, or null.
+     *
+     * An HTTP service of your own may report the request with its real headers, so it is
+     * held where dumps cannot read it.
+     */
+    private ?SensitiveParameterValue $requestBeforeCall = null;
 
     /**
      * The tuple service, created on first use and shared by every store.
@@ -133,7 +142,7 @@ final class Client implements ClientInterface
         private readonly ?AuthenticationInterface $authentication = null,
         private readonly Language $language = Language::English,
         private readonly ?int $httpMaxRetries = 3,
-        private readonly ?HttpClientInterface $httpClient = null,
+        ?HttpClientInterface $httpClient = null,
         private readonly ?ResponseFactoryInterface $httpResponseFactory = null,
         private readonly ?StreamFactoryInterface $httpStreamFactory = null,
         private readonly ?RequestFactoryInterface $httpRequestFactory = null,
@@ -159,6 +168,8 @@ final class Client implements ClientInterface
         if (! self::isValidUrl($url)) {
             throw ConfigurationError::InvalidUrl->exception(context: ['url' => self::shownUrl($url)]);
         }
+
+        $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
     }
 
     /**
@@ -172,9 +183,15 @@ final class Client implements ClientInterface
      * the PSR-17 factories, the event dispatcher, and any service or repository you passed in, so nothing your HTTP
      * client keeps, such as the requests it recorded, appears. httpMaxRetries and httpMaxResponseBytes are shown as
      * given to the constructor, not as clamped for use; a null httpMaxRetries means the default of 3 applies.
-     * var_export(), an (array) cast, and serialize() do not call this and still see every property. The dump() and
-     * dd() functions of symfony/var-dumper read the object's properties directly and add this array on top, so
-     * they still show every property.
+     * var_export(), an (array) cast, and the dump() and dd() functions of symfony/var-dumper read the object's
+     * properties directly, and dump() adds this array on top. They see the settings, the services and
+     * collaborators the client holds, and a SensitiveParameterValue in place of the HTTP client you supplied, so
+     * neither that client nor the requests it kept appear. The SDK's request manager hides the HTTP client the same
+     * way, and the SDK's authentication strategies hide their credentials; an authentication object of your own is
+     * shown as it presents itself. serialize() of a client that was given an HTTP client throws, because a
+     * SensitiveParameterValue cannot be serialized.
+     *
+     * @throws LogicException If the held HTTP client is not a PSR-18 client
      *
      * @return array{
      *     url: string,
@@ -195,7 +212,7 @@ final class Client implements ClientInterface
             'httpMaxRetries' => $this->httpMaxRetries,
             'httpMaxResponseBytes' => $this->httpMaxResponseBytes,
             'authentication' => null === $this->authentication ? null : get_debug_type($this->authentication),
-            'httpClient' => null === $this->httpClient ? null : get_debug_type($this->httpClient),
+            'httpClient' => null === $this->httpClient ? null : get_debug_type($this->httpClient()),
             'retryStrategy' => null === $this->retryStrategy ? null : get_debug_type($this->retryStrategy),
             'telemetry' => null === $this->telemetry ? null : get_debug_type($this->telemetry),
         ];
@@ -463,7 +480,7 @@ final class Client implements ClientInterface
     {
         $request = $this->getHttpService()->getLastRequest();
 
-        return $request === $this->requestBeforeCall ? null : $request;
+        return $request === $this->requestBeforeCall() ? null : $request;
     }
 
     /**
@@ -978,7 +995,7 @@ final class Client implements ClientInterface
             url: $this->url,
             maxRetries: max(0, min($this->httpMaxRetries ?? 3, 15)),
             authorizationHeader: null, // Authorization header will be resolved dynamically via authenticationService
-            httpClient: $this->httpClient,
+            httpClient: $this->httpClient(),
             httpResponseFactory: $this->httpResponseFactory,
             httpStreamFactory: $this->httpStreamFactory,
             httpRequestFactory: $this->httpRequestFactory,
@@ -1291,6 +1308,46 @@ final class Client implements ClientInterface
     }
 
     /**
+     * Read the PSR-18 client given to the constructor out of its SensitiveParameterValue.
+     *
+     * @throws LogicException If the held value is not a PSR-18 client
+     *
+     * @return HttpClientInterface|null The HTTP client you supplied, or null when the client discovers one
+     */
+    private function httpClient(): ?HttpClientInterface
+    {
+        if (null === $this->httpClient) {
+            return null;
+        }
+
+        if ($this->httpClient->getValue() instanceof HttpClientInterface) {
+            return $this->httpClient->getValue();
+        }
+
+        throw new LogicException('The HTTP client must be a PSR-18 client.');
+    }
+
+    /**
+     * Read the request the HTTP service held as its last when the most recent call began.
+     *
+     * @throws LogicException If the held value is not a PSR-7 request
+     *
+     * @return HttpRequestInterface|null The request, or null when no call has begun or none had been sent before it
+     */
+    private function requestBeforeCall(): ?HttpRequestInterface
+    {
+        if (null === $this->requestBeforeCall) {
+            return null;
+        }
+
+        if ($this->requestBeforeCall->getValue() instanceof HttpRequestInterface) {
+            return $this->requestBeforeCall->getValue();
+        }
+
+        throw new LogicException('The request before the call must be a PSR-7 request.');
+    }
+
+    /**
      * Run one API call of the client: mark where it begins, and run it in the client's language.
      *
      * Every API method of the client runs through here, so this is where a call begins. It
@@ -1310,7 +1367,8 @@ final class Client implements ClientInterface
      */
     private function runCall(callable $callback)
     {
-        $this->requestBeforeCall = $this->httpService?->getLastRequest();
+        $requestBeforeCall = $this->httpService?->getLastRequest();
+        $this->requestBeforeCall = null === $requestBeforeCall ? null : new SensitiveParameterValue($requestBeforeCall);
         $originalLocale = Translator::getDefaultLocale();
 
         try {

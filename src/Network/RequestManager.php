@@ -58,16 +58,21 @@ use function sprintf;
 final class RequestManager implements RequestManagerInterface
 {
     /**
+     * The static Authorization header value, held so that only the request it is sent with reveals it, or null.
+     */
+    private readonly ?SensitiveParameterValue $authorizationHeader;
+
+    /**
      * Concurrent executor for parallel task execution.
      */
     private readonly ConcurrentExecutorInterface $concurrentExecutor;
 
     /**
-     * The PSR-7 requests built by request() that may be sent again after a transport error.
+     * A WeakMap of the PSR-7 requests built by request() that may be sent again after a transport error.
      *
-     * @var WeakMap<RequestInterface, true>
+     * Each request carries its real headers, Authorization included, so the map is held where dumps cannot read it.
      */
-    private readonly WeakMap $resendable;
+    private readonly SensitiveParameterValue $resendable;
 
     /**
      * Retry strategy for handling failures.
@@ -75,9 +80,14 @@ final class RequestManager implements RequestManagerInterface
     private readonly RetryStrategyInterface $retryStrategy;
 
     /**
-     * HTTP client wrapper for making requests.
+     * The PSR-18 client, given or discovered on first use, held so that only the wrapper receives it, or null.
      */
-    private ?HttpClientInterface $httpClientWrapper = null;
+    private ?SensitiveParameterValue $httpClient;
+
+    /**
+     * HTTP client wrapper for making requests, given or built on first use, held like the PSR-18 client, or null.
+     */
+    private ?SensitiveParameterValue $httpClientWrapper;
 
     /**
      * Create a new RequestManager for OpenFGA API communication.
@@ -103,8 +113,8 @@ final class RequestManager implements RequestManagerInterface
         private readonly string $url,
         private readonly int $maxRetries,
         #[SensitiveParameter]
-        private readonly ?string $authorizationHeader = null,
-        private ?ClientInterface $httpClient = null,
+        ?string $authorizationHeader = null,
+        ?ClientInterface $httpClient = null,
         private ?ResponseFactoryInterface $httpResponseFactory = null,
         private ?StreamFactoryInterface $httpStreamFactory = null,
         private ?RequestFactoryInterface $httpRequestFactory = null,
@@ -114,13 +124,14 @@ final class RequestManager implements RequestManagerInterface
         ?ConcurrentExecutorInterface $concurrentExecutor = null,
         private readonly ?AuthenticationServiceInterface $authenticationService = null,
     ) {
-        // Initialize new interface implementations
-        if ($httpClientWrapper instanceof HttpClientInterface) {
-            $this->httpClientWrapper = $httpClientWrapper;
-        }
+        $this->authorizationHeader = null === $authorizationHeader
+            ? null
+            : new SensitiveParameterValue($authorizationHeader);
+        $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
+        $this->httpClientWrapper = null === $httpClientWrapper ? null : new SensitiveParameterValue($httpClientWrapper);
         $this->retryStrategy = $retryStrategy ?? new ExponentialBackoffRetryStrategy($this->maxRetries);
         $this->concurrentExecutor = $concurrentExecutor ?? new FiberConcurrentExecutor;
-        $this->resendable = new WeakMap;
+        $this->resendable = new SensitiveParameterValue(new WeakMap);
     }
 
     /**
@@ -128,7 +139,11 @@ final class RequestManager implements RequestManagerInterface
      *
      * Only the base URL, the retry limit and whether a static Authorization header is
      * configured are shown. The header value, the HTTP client and the authentication
-     * service are left out.
+     * service are left out. dump(), var_export() and an (array) cast read the properties
+     * directly: they see a SensitiveParameterValue in place of the header value, the
+     * PSR-18 client, its wrapper and the requests kept for resending, and the other
+     * collaborators as they are. serialize() of a request manager throws, because a
+     * SensitiveParameterValue cannot be serialized.
      *
      * @return array{url: string, maxRetries: int, authorizationHeader: string|null} The base URL, the retry limit,
      *                                                                               and '[redacted]' or null for the
@@ -217,22 +232,25 @@ final class RequestManager implements RequestManagerInterface
      * @inheritDoc
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws LogicException           If the held HTTP client is not a PSR-18 client
      * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
     public function getHttpClient(): ClientInterface
     {
-        if (! $this->httpClient instanceof ClientInterface) {
+        $httpClient = $this->httpClient();
+
+        if (! $httpClient instanceof ClientInterface) {
             $httpClient = Discover::httpClient();
 
             if (null === $httpClient) {
                 throw ConfigurationError::HttpClientMissing->exception();
             }
 
-            $this->httpClient = $httpClient;
+            $this->httpClient = new SensitiveParameterValue($httpClient);
         }
 
-        return $this->httpClient;
+        return $httpClient;
     }
 
     /**
@@ -334,10 +352,10 @@ final class RequestManager implements RequestManagerInterface
             );
         }
 
+        $authHeader ??= $this->authorizationHeader();
+
         if (null !== $authHeader) {
             $headers['Authorization'] = $authHeader;
-        } elseif (null !== $this->authorizationHeader) {
-            $headers['Authorization'] = $this->authorizationHeader;
         }
 
         $built = $this->getHttpRequestFactory()->createRequest(
@@ -354,7 +372,8 @@ final class RequestManager implements RequestManagerInterface
         }
 
         if ($context->isResendable()) {
-            $this->resendable[$built] = true;
+            $resendable = $this->resendable();
+            $resendable[$built] = true;
         }
 
         return $built;
@@ -373,7 +392,7 @@ final class RequestManager implements RequestManagerInterface
         return $this->sendPrepared(
             RequestRedactor::request($request),
             new SensitiveParameterValue($request),
-            isset($this->resendable[$request]),
+            $this->resendable()->offsetExists($request),
         );
     }
 
@@ -416,6 +435,26 @@ final class RequestManager implements RequestManagerInterface
         }
 
         return 'Unknown error';
+    }
+
+    /**
+     * Read the static Authorization header value out of its SensitiveParameterValue.
+     *
+     * @throws LogicException If the held value is not a string
+     *
+     * @return string|null The header value given to the constructor (for example 'Bearer abc'), or null for none
+     */
+    private function authorizationHeader(): ?string
+    {
+        if (null === $this->authorizationHeader) {
+            return null;
+        }
+
+        if (is_string($this->authorizationHeader->getValue())) {
+            return $this->authorizationHeader->getValue();
+        }
+
+        throw new LogicException('The Authorization header must be a string.');
     }
 
     /**
@@ -537,17 +576,61 @@ final class RequestManager implements RequestManagerInterface
      *
      * @throws ClientThrowable
      * @throws InvalidArgumentException
+     * @throws LogicException
      * @throws ReflectionException
      *
      * @return HttpClientInterface The HTTP client wrapper
      */
     private function getHttpClientWrapper(): HttpClientInterface
     {
-        if (! $this->httpClientWrapper instanceof HttpClientInterface) {
-            $this->httpClientWrapper = new PsrHttpClient($this->getHttpClient());
+        $wrapper = $this->httpClientWrapper();
+
+        if (! $wrapper instanceof HttpClientInterface) {
+            $wrapper = new PsrHttpClient($this->getHttpClient());
+            $this->httpClientWrapper = new SensitiveParameterValue($wrapper);
         }
 
-        return $this->httpClientWrapper;
+        return $wrapper;
+    }
+
+    /**
+     * Read the PSR-18 client out of its SensitiveParameterValue.
+     *
+     * @throws LogicException If the held value is not a PSR-18 client
+     *
+     * @return ClientInterface|null The client given to the constructor or discovered, or null before discovery
+     */
+    private function httpClient(): ?ClientInterface
+    {
+        if (null === $this->httpClient) {
+            return null;
+        }
+
+        if ($this->httpClient->getValue() instanceof ClientInterface) {
+            return $this->httpClient->getValue();
+        }
+
+        throw new LogicException('The HTTP client must be a PSR-18 client.');
+    }
+
+    /**
+     * Read the HTTP client wrapper out of its SensitiveParameterValue.
+     *
+     * @throws LogicException If the held value is not an HttpClientInterface
+     *
+     * @return HttpClientInterface|null The wrapper given to the constructor or built, or null before it is built
+     */
+    private function httpClientWrapper(): ?HttpClientInterface
+    {
+        if (null === $this->httpClientWrapper) {
+            return null;
+        }
+
+        if ($this->httpClientWrapper->getValue() instanceof HttpClientInterface) {
+            return $this->httpClientWrapper->getValue();
+        }
+
+        throw new LogicException('The HTTP client wrapper must be an HttpClientInterface.');
     }
 
     /**
@@ -592,6 +675,22 @@ final class RequestManager implements RequestManagerInterface
             'message' => Translator::trans(Messages::NETWORK_ERROR, ['message' => ErrorText::cut($message)]),
             'exception' => $class,
         ]);
+    }
+
+    /**
+     * Read the map of resendable requests out of its SensitiveParameterValue.
+     *
+     * @throws LogicException If the held value is not a WeakMap
+     *
+     * @return WeakMap<object, mixed> The requests built by request() that may be sent again, each mapped to true
+     */
+    private function resendable(): WeakMap
+    {
+        if ($this->resendable->getValue() instanceof WeakMap) {
+            return $this->resendable->getValue();
+        }
+
+        throw new LogicException('The resendable requests must be held in a WeakMap.');
     }
 
     /**

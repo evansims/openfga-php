@@ -4,15 +4,29 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Authentication;
 
+use Closure;
 use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
-use OpenFGA\Authentication\{AccessToken, AccessTokenInterface, ClientCredentialAuthentication, TokenAuthentication};
+use OpenFGA\Authentication\{
+    AccessToken,
+    AccessTokenInterface,
+    AuthenticationInterface,
+    ClientCredentialAuthentication,
+    TokenAuthentication,
+};
 use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
 use OpenFGA\Exceptions\AuthenticationException;
-use OpenFGA\Network\{RequestManager, RequestManagerFactory, RequestRedactor};
-use OpenFGA\Services\AuthenticationService;
-use OpenFGA\Tests\Support\Http\RecordingHttpClient;
+use OpenFGA\Network\{
+    HttpClientInterface,
+    RequestManager,
+    RequestManagerFactory,
+    RequestManagerInterface,
+    RequestRedactor,
+};
+use OpenFGA\Requests\ListStoresRequest;
+use OpenFGA\Services\{AuthenticationService, HttpService, HttpServiceInterface};
+use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
 use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
 use OpenFGA\Tests\Support\Observability\MockTelemetry;
 use Psr\Http\Client\ClientInterface;
@@ -21,7 +35,124 @@ use ReflectionParameter;
 use SensitiveParameter;
 use SensitiveParameterValue;
 
+use function array_filter;
+use function array_key_last;
+use function array_values;
 use function count;
+use function preg_match;
+use function spl_object_id;
+use function str_contains;
+use function substr_count;
+
+/**
+ * Build an HTTP client that answers every call, and the test issuer's token request, with success.
+ *
+ * @return RecordingHttpClient A recorder whose issuer at issuer.example.test hands out 'FETCHED-TOKEN'
+ */
+function credentialHttp(): RecordingHttpClient
+{
+    return new RecordingHttpClient(static function (RequestInterface $request): ResponseInterface {
+        if ('issuer.example.test' === $request->getUri()->getHost()) {
+            return RecordingHttpClient::json(200, '{"access_token":"FETCHED-TOKEN","expires_in":3600}');
+        }
+
+        return RecordingHttpClient::json(200, '{"stores":[]}');
+    });
+}
+
+/**
+ * Build a client on a recording HTTP client and make one successful call with it.
+ *
+ * @param  AuthenticationInterface $authentication The strategy the client authenticates with
+ * @param  RecordingHttpClient     $http           The HTTP client that answers the call
+ * @return Client                  The client, after listStores() succeeded
+ */
+function calledClient(AuthenticationInterface $authentication, RecordingHttpClient $http): Client
+{
+    $client = $http->client($authentication);
+
+    expect($client->listStores()->succeeded())->toBeTrue();
+
+    return $client;
+}
+
+/**
+ * Name the credentials a dump shows.
+ *
+ * @param  string       $dump What a dumper printed
+ * @return list<string> Each of the test secret and the fetched token, alone or after 'Bearer ', that the dump shows
+ */
+function shownCredentials(string $dump): array
+{
+    return array_values(array_filter(
+        ['SECRET-VALUE', 'FETCHED-TOKEN', 'Bearer SECRET-VALUE', 'Bearer FETCHED-TOKEN'],
+        static fn (string $credential): bool => str_contains($dump, $credential),
+    ));
+}
+
+/**
+ * Count the places a dump shows the recording HTTP client as an object rather than by name.
+ *
+ * Client::__debugInfo() names the HTTP client as a string, which var_dump() and dump() print in
+ * quotes and print_r() prints after "=>". Any other appearance of the class name is the object.
+ *
+ * @param  string $dumper The dumper's name, as dumpsOf() keys it (for example 'print_r')
+ * @param  string $dump   What the dumper printed
+ * @return int    How many times the class name appears other than as that string
+ */
+function httpClientObjectsShown(string $dumper, string $dump): int
+{
+    $named = 'print_r' === $dumper ? '=> ' . RecordingHttpClient::class . "\n" : '"' . RecordingHttpClient::class . '"';
+
+    return substr_count($dump, RecordingHttpClient::class) - substr_count($dump, $named);
+}
+
+/**
+ * Reach the request manager a client built, through its private HTTP service.
+ *
+ * @param  Client         $client The client, after a call
+ * @return RequestManager The request manager its HTTP service sends through
+ */
+function requestManagerOf(Client $client): RequestManager
+{
+    $httpService = Closure::bind(fn (): HttpServiceInterface => $this->getHttpService(), $client, Client::class)();
+    $manager = Closure::bind(
+        fn (): RequestManagerInterface => $this->requestManager,
+        $httpService,
+        HttpService::class,
+    )();
+
+    expect($manager)->toBeInstanceOf(RequestManager::class);
+
+    return $manager;
+}
+
+/**
+ * Reach the HTTP client wrapper a request manager sends through.
+ *
+ * @param  RequestManager      $manager The request manager
+ * @return HttpClientInterface The wrapper around its PSR-18 client, built on first use
+ */
+function httpClientWrapperOf(RequestManager $manager): HttpClientInterface
+{
+    return Closure::bind(
+        fn (): HttpClientInterface => $this->getHttpClientWrapper(),
+        $manager,
+        RequestManager::class,
+    )();
+}
+
+dataset('strategies holding a credential', [
+    'a string token' => [fn () => new TokenAuthentication('SECRET-VALUE'), 'Bearer SECRET-VALUE'],
+    'a token object' => [
+        fn () => new TokenAuthentication(new AccessToken('SECRET-VALUE', time() + 3600)),
+        'Bearer SECRET-VALUE',
+    ],
+    'client credentials that have fetched a token' => [
+        fn () => new ClientCredentialAuthentication('id', 'SECRET-VALUE', 'aud', 'https://issuer.example.test'),
+        'Bearer FETCHED-TOKEN',
+    ],
+]);
 
 /**
  * Build an access token of the caller's own that keeps its value in a plain property.
@@ -143,6 +274,140 @@ test('a client dumped after a call does not print its credential', function (): 
     var_dump($client);
     expect(ob_get_clean())->not->toContain('SECRET-VALUE');
 });
+
+test('a client dumped after a call shows no credential in any dumper', function (
+    AuthenticationInterface $authentication,
+): void {
+    $client = calledClient($authentication, credentialHttp());
+
+    foreach (dumpsOf($client, export: false) as $dumper => $dump) {
+        expect(shownCredentials($dump))->toBe([], $dumper);
+    }
+})->with('strategies holding a credential');
+
+test('a client dumped after a call does not show its HTTP client', function (): void {
+    $http = credentialHttp();
+    $client = calledClient(new TokenAuthentication('SECRET-VALUE'), $http);
+    $dumps = dumpsOf($client, export: false);
+
+    expect($http->requests)->toHaveCount(1);
+    expect($http->requests[0]->getHeaderLine('Authorization'))->toBe('Bearer SECRET-VALUE');
+
+    foreach ($dumps as $dumper => $dump) {
+        expect(httpClientObjectsShown($dumper, $dump))->toBe(0, $dumper);
+        expect(str_contains($dump, 'Bearer '))->toBeFalse($dumper);
+
+        foreach ($http->requests as $request) {
+            $id = spl_object_id($request);
+
+            expect(preg_match('/\)#' . $id . ' \(|\{#' . $id . '\b/', $dump))->toBe(0, $dumper);
+        }
+    }
+
+    foreach (['var_dump', 'print_r', 'dump'] as $dumper) {
+        expect(substr_count($dumps[$dumper], RecordingHttpClient::class))->toBeGreaterThan(0, $dumper);
+    }
+
+    expect(substr_count($dumps['array cast'], RecordingHttpClient::class))->toBe(0);
+});
+
+test('the objects the client builds show no credential either', function (object $subject): void {
+    foreach (dumpsOf($subject, export: false) as $dumper => $dump) {
+        expect(shownCredentials($dump))->toBe([], $dumper);
+        expect(substr_count($dump, RecordingHttpClient::class))->toBe(0, $dumper);
+    }
+})->with([
+    'the request manager reached from the client' => fn () => requestManagerOf(
+        calledClient(new TokenAuthentication('SECRET-VALUE'), credentialHttp()),
+    ),
+    'the PsrHttpClient reached from the client' => fn () => httpClientWrapperOf(requestManagerOf(
+        calledClient(new TokenAuthentication('SECRET-VALUE'), credentialHttp()),
+    )),
+    'a request manager factory given the client\'s HTTP client and wrapper' => function (): RequestManagerFactory {
+        $http = credentialHttp();
+        $factory = new Psr17Factory;
+        $wrapper = httpClientWrapperOf(requestManagerOf(calledClient(new TokenAuthentication('SECRET-VALUE'), $http)));
+
+        return new RequestManagerFactory(
+            url: 'https://fga.example.test',
+            authorizationHeader: null,
+            httpClient: $http,
+            httpStreamFactory: $factory,
+            httpRequestFactory: $factory,
+            httpResponseFactory: $factory,
+            telemetry: null,
+            httpClientWrapper: $wrapper,
+        );
+    },
+    'a request manager built with a static header, after a call' => function (): RequestManager {
+        $factory = new Psr17Factory;
+        $manager = new RequestManager(
+            url: 'https://fga.example.test',
+            maxRetries: 0,
+            authorizationHeader: 'Bearer SECRET-VALUE',
+            httpClient: credentialHttp(),
+            httpResponseFactory: $factory,
+            httpStreamFactory: $factory,
+            httpRequestFactory: $factory,
+        );
+
+        expect($manager->send($manager->request(new ListStoresRequest))->getStatusCode())->toBe(200);
+
+        return $manager;
+    },
+    'a request manager factory built with a static header' => function (): RequestManagerFactory {
+        $factory = new Psr17Factory;
+
+        return new RequestManagerFactory(
+            url: 'https://fga.example.test',
+            authorizationHeader: 'Bearer SECRET-VALUE',
+            httpClient: credentialHttp(),
+            httpStreamFactory: $factory,
+            httpRequestFactory: $factory,
+            httpResponseFactory: $factory,
+            telemetry: null,
+        );
+    },
+]);
+
+test('an exception from a failed call shows no credential and no HTTP client', function (string $failure): void {
+    $http = new RecordingHttpClient(static function (RequestInterface $request) use ($failure): ResponseInterface {
+        if ('transport' === $failure) {
+            throw new TransportException($request, 'connection reset');
+        }
+
+        return RecordingHttpClient::json(500, '{"code":"internal_error","message":"boom"}');
+    });
+    $error = $http->client(new TokenAuthentication('SECRET-VALUE'))->listStores()->err();
+
+    expect($http->requests)->toHaveCount(1);
+    expect($http->requests[0]->getHeaderLine('Authorization'))->toBe('Bearer SECRET-VALUE');
+
+    foreach (dumpsOf($error, export: false) as $dumper => $dump) {
+        expect(shownCredentials($dump))->toBe([], $dumper);
+        expect(httpClientObjectsShown($dumper, $dump))->toBe(0, $dumper);
+    }
+})->with([
+    'after a 500' => 'status',
+    'after a transport error' => 'transport',
+]);
+
+test('a client still sends its credential after being dumped', function (
+    AuthenticationInterface $authentication,
+    string $header,
+): void {
+    $http = credentialHttp();
+    $client = calledClient($authentication, $http);
+
+    dumpsOf($client, export: false);
+
+    expect($client->listStores()->succeeded())->toBeTrue();
+
+    $sent = $http->requests[array_key_last($http->requests)];
+
+    expect($sent->getUri()->getHost())->toBe('fga.example.test');
+    expect($sent->getHeaderLine('Authorization'))->toBe($header);
+})->with('strategies holding a credential');
 
 test('the retry strategy and telemetry receive a redacted request', function (): void {
     $strategy = new RecordingRetryStrategy;
