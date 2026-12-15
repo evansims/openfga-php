@@ -45,8 +45,9 @@ final class CheckError implements CheckErrorInterface
      * Each of `message`, `input_error` and `internal_error` is kept when it is a string and read as
      * null otherwise. Any other field is ignored.
      *
-     * @param array<array-key, mixed> $data The decoded error, for example
-     *                                      ['input_error' => 'validation_error', 'message' => '...']
+     * @param  array<array-key, mixed> $data The decoded error, for example
+     *                                       ['input_error' => 'validation_error', 'message' => '...']
+     * @return static                  The created CheckError
      */
     public static function fromArray(array $data): static
     {

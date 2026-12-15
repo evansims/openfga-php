@@ -98,14 +98,14 @@ interface AssertionServiceInterface
      * `success_rate` is rounded, a large suite can read `100.0` while `failed` is not 0; test
      * `failed === 0` to know that every assertion passed.
      *
-     * Three failures send no check, and are found in this order: a service without an authorization
-     * service is a ClientError::Configuration failure and a service without a store ID is a
-     * ClientError::Validation failure, and neither reads the stored assertions; then an empty
-     * `$assertions` collection and a model with no stored assertions are each a ClientError::Validation
-     * failure, each with its own message. A read of the
-     * stored assertions that fails is returned as it is, and a repository that answers it with anything
-     * but a ReadAssertionsResponseInterface is a ClientError::Serialization failure. A request that
-     * fails ends the run, and its Failure is returned as the result of the whole call.
+     * These failures send no check, and are found in this order: a service without an authorization
+     * service is a ClientError::Configuration failure; a service without a store ID is a
+     * ClientError::Validation failure, and neither of these reads the stored assertions; without
+     * `$assertions`, a read of the stored assertions that fails is returned as it is, and a repository
+     * that answers it with anything but a ReadAssertionsResponseInterface is a
+     * ClientError::Serialization failure; then an empty `$assertions` collection and a model with no
+     * stored assertions are each a ClientError::Validation failure, each with its own message. A
+     * request that fails ends the run, and its Failure is returned as the result of the whole call.
      *
      * @param  string                            $authorizationModelId The authorization model to test, for example
      *                                                                 '01HVMMBCMGZNT3SED4Z17ECXCA'

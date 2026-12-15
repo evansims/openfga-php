@@ -270,20 +270,28 @@ interface ClientInterface
      * checks of at most 50 assertions per request, so 120 assertions cost three requests.
      *
      * The Success holds an array with `total`, `passed`, `failed`, `success_rate` (the percentage that
-     * passed, rounded to two decimals) and `results`, keyed `assertion_0`, `assertion_1` and so on in the
-     * order of the assertions. Each result holds `assertion`, `expected`, `actual` (the server's answer, or
-     * null when it gave none), `passed` and `error`: the server's message when it could not check that
-     * assertion (its error as JSON when it gave no message), or null. An assertion passes only when it has
-     * no error and `actual` equals `expected`.
-     * Test `failed === 0` to know that every assertion passed: `success_rate` is rounded, so a large suite
-     * can read 100.0 while one failed.
+     * passed, rounded to two decimals) and `results`, keyed `assertion_0`, `assertion_1` and so on in
+     * the order of the assertions. Each result holds `assertion`, `expected`, `actual` (the server's
+     * answer, or null when it gave none), `passed` and `error`: the server's message when it could not
+     * check that assertion (its error as JSON when it gave no message), a note that the server returned
+     * no result for that assertion, or null. An assertion passes only when it has no error and `actual`
+     * equals `expected`. Test `failed === 0` to know that every assertion passed: `success_rate` is
+     * rounded, so a large suite can read 100.0 while one failed.
      *
      * An empty store ID returns a Failure and sends nothing. An empty `$assertions` collection, and a model
      * with no stored assertions when `$assertions` is null, are each a ClientError::Validation Failure with
      * its own message, and send no check. A failed read of the stored assertions, or a failed batch check,
      * is returned as it is.
      *
-     * ```php
+     * @param  StoreInterface|string              $store      The store to check against, or its ID
+     * @param  AuthorizationModelInterface|string $model      The model to test, or its ID (for example
+     *                                                        '01HVMMBCMGZNT3SED4Z17ECXCA')
+     * @param  AssertionsInterface|null           $assertions The assertions to run, or null to run the ones
+     *                                                        stored for the model
+     * @return FailureInterface|SuccessInterface  Success with the counts and each assertion's result, or Failure
+     *                                            with error details
+     *
+     * @example Fail a deployment pipeline when a stored assertion fails
      * $report = $client->executeAssertions(store: $storeId, model: $modelId)->unwrap();
      *
      * foreach ($report['results'] as $result) {
@@ -297,15 +305,6 @@ interface ClientInterface
      * if (0 !== $report['failed']) {
      *     exit(1);
      * }
-     * ```
-     *
-     * @param  StoreInterface|string              $store      The store to check against, or its ID
-     * @param  AuthorizationModelInterface|string $model      The model to test, or its ID (for example
-     *                                                        '01HVMMBCMGZNT3SED4Z17ECXCA')
-     * @param  AssertionsInterface|null           $assertions The assertions to run, or null to run the ones
-     *                                                        stored for the model
-     * @return FailureInterface|SuccessInterface  Success with the counts and each assertion's result, or Failure
-     *                                            with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck Batch check API reference
      */
@@ -352,18 +351,17 @@ interface ClientInterface
      * returns a Failure and sends nothing. A failed read of the assertions or of the model is returned as
      * it is.
      *
-     * ```php
-     * $statistics = $client->getAssertionStatistics(store: $storeId, model: $modelId)->unwrap();
-     * $metrics = $statistics['coverage_metrics'];
-     *
-     * echo "{$statistics['total_assertions']} assertions cover {$metrics['coverage_percentage']}% of the model\n";
-     * ```
-     *
      * @param  StoreInterface|string              $store The store the model belongs to, or its ID
      * @param  AuthorizationModelInterface|string $model The model whose assertions to analyze, or its ID (for
      *                                                   example '01HVMMBCMGZNT3SED4Z17ECXCA')
      * @return FailureInterface|SuccessInterface  Success with the coverage statistics, or Failure with error
      *                                            details
+     *
+     * @example Report how much of a model its assertions cover
+     * $statistics = $client->getAssertionStatistics(store: $storeId, model: $modelId)->unwrap();
+     * $metrics = $statistics['coverage_metrics'];
+     *
+     * echo "{$statistics['total_assertions']} assertions cover {$metrics['coverage_percentage']}% of the model\n";
      *
      * @see https://openfga.dev/docs/api#/Assertions/ReadAssertions Read assertions API reference
      */
@@ -394,6 +392,11 @@ interface ClientInterface
      * credential headers, so it is for inspection and not for sending again. A token request
      * to an identity provider is never recorded here.
      *
+     * With an HTTP service of your own, passed to the constructor as `httpService`, this and
+     * getLastResponse() rely on that service returning the same request instance from its
+     * getLastRequest() until it sends another request. Before the client's first call, both
+     * return what that service already holds.
+     *
      * @return ?HttpRequestInterface The last request the most recent call sent, or null if it sent none
      */
     public function getLastRequest(): ?HttpRequestInterface;
@@ -408,7 +411,7 @@ interface ClientInterface
      * nothing, such as one with rejected arguments, one whose authentication failed, or
      * dsl(), both getLastRequest() and getLastResponse() are null; they never describe an
      * earlier call. A token request to an identity provider, and its response, are never
-     * recorded here.
+     * recorded here. With an HTTP service of your own, see getLastRequest() for what this relies on.
      *
      * @return ?HttpResponseInterface The response to the last request the most recent call sent, or null if
      *                                there is none
@@ -440,7 +443,11 @@ interface ClientInterface
      * A page that fails fails the whole call. An empty store ID returns a Failure and sends nothing,
      * unless `$maxItems` is below 1, which returns zero counts without looking at the store.
      *
-     * ```php
+     * @param  StoreInterface|string             $store    The store to count, or its ID
+     * @param  int|null                          $maxItems The most tuples to read (for example 1000), or null for all
+     * @return FailureInterface|SuccessInterface Success with the statistics array, or Failure with error details
+     *
+     * @example Count a store's tuples, stopping after 1000
      * $statistics = $client->getTupleStatistics(store: $storeId, maxItems: 1000)->unwrap();
      *
      * $documents = $statistics['types']['document'] ?? 0;
@@ -450,11 +457,6 @@ interface ClientInterface
      * if (! $statistics['complete']) {
      *     echo "Stopped after 1000 tuples\n";
      * }
-     * ```
-     *
-     * @param  StoreInterface|string             $store    The store to count, or its ID
-     * @param  int|null                          $maxItems The most tuples to read (for example 1000), or null for all
-     * @return FailureInterface|SuccessInterface Success with the statistics array, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Read Read tuples API reference
      */
@@ -709,7 +711,12 @@ interface ClientInterface
      * only a tuple written with that same user. A condition on the key is neither sent nor compared.
      * An empty user, relation or object, or an empty store ID, returns a Failure and sends nothing.
      *
-     * ```php
+     * @param  StoreInterface|string             $store The store to look in, or its ID
+     * @param  TupleKeyInterface                 $tuple The tuple (for example user:anne reader document:roadmap)
+     * @return FailureInterface|SuccessInterface Success with true when the tuple is stored and false when it is not,
+     *                                           or Failure with error details
+     *
+     * @example Check whether a reader tuple was written
      * $isReader = $client
      *     ->tupleExists(store: $storeId, tuple: tuple('user:anne', 'reader', 'document:roadmap'))
      *     ->unwrap();
@@ -717,12 +724,6 @@ interface ClientInterface
      * if (! $isReader) {
      *     echo "No reader tuple was written for anne\n";
      * }
-     * ```
-     *
-     * @param  StoreInterface|string             $store The store to look in, or its ID
-     * @param  TupleKeyInterface                 $tuple The tuple (for example user:anne reader document:roadmap)
-     * @return FailureInterface|SuccessInterface Success with true when the tuple is stored and false when it is not,
-     *                                           or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Read Read tuples API reference
      */
