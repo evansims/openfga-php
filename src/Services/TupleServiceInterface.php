@@ -71,7 +71,7 @@ interface TupleServiceInterface
      * The check is not atomic with the delete: another writer can still remove the tuple between
      * the two requests, and the delete then fails as it would without the check.
      *
-     * A call without a model, or with a blank user, relation or object, fails with
+     * A call without a model, or with an empty user, relation or object, fails with
      * ClientError::Validation and sends nothing.
      *
      * ```php
@@ -126,7 +126,7 @@ interface TupleServiceInterface
      * that fails returns the repository's failure unchanged. The checks are not atomic with the
      * delete, so another writer can still remove a tuple between the checks and the delete.
      *
-     * A blank user, relation or object is checked only with `$confirmExists`, where it fails with
+     * An empty user, relation or object is checked only with `$confirmExists`, where it fails with
      * ClientError::Validation before anything is deleted; without it, the tuple goes to the server
      * as it is.
      *
@@ -160,7 +160,7 @@ interface TupleServiceInterface
      * exact: a userset such as 'organization:acme#member' or a wildcard such as 'user:*' matches
      * only a tuple written with that same user. The answer is true only when the server returns a tuple whose
      * user, relation and object equal the ones you pass, so an object without an ID such as 'document:' is false.
-     * A blank user, relation or object fails with ClientError::Validation and sends nothing.
+     * An empty user, relation or object fails with ClientError::Validation and sends nothing.
      *
      * ```php
      * $isReader = $tupleService
@@ -204,6 +204,7 @@ interface TupleServiceInterface
      * store. It is false when `$maxItems` stopped the scan first, even if no tuples were left,
      * and when `$maxItems` is below 1, which reads nothing and returns zero counts.
      *
+     * An empty store ID fails with ClientError::Validation and sends nothing, whatever `$maxItems` is.
      * A page that fails fails the whole call, and the counts so far are discarded. A capped scan
      * counts the first `$maxItems` tuples in the order the server returns them. The scan is not a
      * snapshot: tuples written or deleted while it runs may or may not be counted.
@@ -282,7 +283,7 @@ interface TupleServiceInterface
      * in one transactional request against the model you pass, and the server validates it
      * against that model. The server fails the call when the tuple already exists.
      *
-     * A call without a model, or with a blank user, relation or object, fails with
+     * A call without a model, or with an empty user, relation or object, fails with
      * ClientError::Validation and sends nothing.
      *
      * ```php

@@ -440,10 +440,10 @@ interface ClientInterface
      * `relations` by `<object type>#<relation>` and `users` by user type. A type is the text before
      * the first ':', so 'organization:acme#member' counts as 'organization'. `complete` is true when
      * the counts cover the whole store, and false when `$maxItems` stopped the scan first or is below 1.
-     * A page that fails fails the whole call. An empty store ID returns a Failure and sends nothing,
-     * unless `$maxItems` is below 1, which returns zero counts without looking at the store.
+     * A page that fails fails the whole call. An empty store ID returns a Failure and sends nothing.
      *
-     * @param  StoreInterface|string             $store    The store to count, or its ID
+     * @param  StoreInterface|string             $store    The store to count, or its ID (for example
+     *                                                     '01HVMMBCMGZNT3SED4Z17ECXCA')
      * @param  int|null                          $maxItems The most tuples to read (for example 1000), or null for all
      * @return FailureInterface|SuccessInterface Success with the statistics array, or Failure with error details
      *
@@ -711,7 +711,8 @@ interface ClientInterface
      * only a tuple written with that same user. A condition on the key is neither sent nor compared.
      * An empty user, relation or object, or an empty store ID, returns a Failure and sends nothing.
      *
-     * @param  StoreInterface|string             $store The store to look in, or its ID
+     * @param  StoreInterface|string             $store The store to look in, or its ID (for example
+     *                                                  '01HVMMBCMGZNT3SED4Z17ECXCA')
      * @param  TupleKeyInterface                 $tuple The tuple (for example user:anne reader document:roadmap)
      * @return FailureInterface|SuccessInterface Success with true when the tuple is stored and false when it is not,
      *                                           or Failure with error details

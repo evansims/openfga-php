@@ -40,6 +40,13 @@ interface CheckErrorInterface extends ModelInterface
      *
      * @return string|null The input error code, such as "validation_error", or null when the server sent none
      *
+     * @example Report a check of a batch that the server refused
+     * $code = $result->getError()?->getInputError();
+     *
+     * if (null !== $code) {
+     *     echo "Check {$correlationId} was refused ({$code}); correct the check or the model\n";
+     * }
+     *
      * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck
      */
     public function getInputError(): ?string;
@@ -54,6 +61,11 @@ interface CheckErrorInterface extends ModelInterface
      * @return string|null The internal error code, such as "internal_error" or "deadline_exceeded",
      *                     or null when the server sent none
      *
+     * @example Collect the checks of a batch that the server failed to answer, to send again
+     * if (null !== $result->getError()?->getInternalError()) {
+     *     $retry[] = $correlationId;
+     * }
+     *
      * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck
      */
     public function getInternalError(): ?string;
@@ -66,6 +78,11 @@ interface CheckErrorInterface extends ModelInterface
      *
      * @return string|null The message, such as "relation 'document#approver' not found",
      *                     or null when the server sent none
+     *
+     * @example Log why a check of a batch failed
+     * $message = $result->getError()?->getMessage() ?? 'no message from the server';
+     *
+     * $logger->warning("Check {$correlationId} failed: {$message}");
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck
      */

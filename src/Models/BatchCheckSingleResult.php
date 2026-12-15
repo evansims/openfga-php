@@ -8,9 +8,12 @@ use InvalidArgumentException;
 use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
 use Override;
 use ReflectionException;
+use stdClass;
 
+use function get_object_vars;
 use function is_array;
 use function is_bool;
+use function is_object;
 
 /**
  * Represents the result of a single check within a batch check response.
@@ -63,6 +66,8 @@ final class BatchCheckSingleResult implements BatchCheckSingleResultInterface
             $error = CheckError::fromArray($data['error']);
         } elseif (isset($data['error']) && $data['error'] instanceof CheckErrorInterface) {
             $error = $data['error'];
+        } elseif (isset($data['error']) && is_object($data['error'])) {
+            $error = CheckError::fromArray(get_object_vars($data['error']));
         }
 
         return new self(
@@ -121,7 +126,8 @@ final class BatchCheckSingleResult implements BatchCheckSingleResultInterface
         }
 
         if ($this->error instanceof CheckErrorInterface) {
-            $data['error'] = $this->error->jsonSerialize();
+            $error = $this->error->jsonSerialize();
+            $data['error'] = [] === $error ? new stdClass : $error;
         }
 
         return $data;

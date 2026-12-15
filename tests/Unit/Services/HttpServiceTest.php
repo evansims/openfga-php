@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Services;
 
+use Closure;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use OpenFGA\Authentication\AuthenticationInterface;
@@ -373,6 +374,29 @@ describe('HttpService', function (): void {
             expect($client->getLastRequest())->toBe($this->mockHttpRequest);
             expect($client->getLastResponse())->toBe($this->mockHttpResponse);
         });
+
+        test('a client whose first call sends nothing returns null from both getters', function (
+            Closure $call,
+        ): void {
+            $this->mockRequestManager->method('request')->willReturn($this->mockHttpRequest);
+            $this->mockRequestManager->method('send')->willReturn($this->mockHttpResponse);
+            $this->service->send(new GetAuthorizationModelRequest(store: 'store-123', model: 'model-456'));
+            $this->mockRequestManager->expects($this->never())->method('send');
+
+            $client = new Client(url: 'https://fga.example.test', httpService: $this->service);
+
+            expect($call($client))->toBeTrue();
+            expect($client->getLastRequest())->toBeNull();
+            expect($client->getLastResponse())->toBeNull();
+        })->with([
+            'writeTuples() with no writes and no deletes' => [
+                static fn (Client $client): bool => $client->writeTuples(store: 'store-id', model: 'model-id')
+                    ->succeeded(),
+            ],
+            'a call with a rejected argument' => [
+                static fn (Client $client): bool => $client->getStore('')->failed(),
+            ],
+        ]);
     });
 
     describe('getLastResponse()', function (): void {

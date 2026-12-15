@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Responses;
 
+use Closure;
 use Error;
 use Generator;
 use Nyholm\Psr7\{Request, Response};
@@ -15,8 +16,13 @@ use OpenFGA\Tests\Support\Http\ScriptedStream;
 use OpenFGA\Tests\Support\Responses\SimpleStream;
 use OpenFGA\Translation\Translator;
 use Psr\Http\Message\{RequestInterface, ResponseInterface, StreamInterface};
+use ReflectionFunction;
 use RuntimeException;
+use SplObjectStorage;
 
+use function is_array;
+use function is_object;
+use function is_string;
 use function strlen;
 
 function streamedResultLine(int $bytes): string
@@ -25,6 +31,55 @@ function streamedResultLine(int $bytes): string
     $suffix = '"}}';
 
     return $prefix . str_repeat('a', $bytes - strlen($prefix) - strlen($suffix)) . $suffix;
+}
+
+/**
+ * Report whether any string reachable from a value contains a needle, without building a string of the value.
+ *
+ * Reaches what print_r() prints: array keys and values, every property of an object whatever its visibility,
+ * what __debugInfo() returns, and the bound object and static variables of a closure. Each object is walked once.
+ *
+ * @param mixed  $value  The value to search, for example an exception's trace
+ * @param string $needle The text to find, for example 'held-marker-7a3f'
+ */
+function streamedValueHolds(mixed $value, string $needle): bool
+{
+    $pending = [$value];
+    $seen = new SplObjectStorage;
+
+    while ([] !== $pending) {
+        $current = array_pop($pending);
+
+        if (is_string($current) && str_contains($current, $needle)) {
+            return true;
+        }
+
+        if (is_array($current)) {
+            foreach ($current as $key => $item) {
+                $pending[] = $key;
+                $pending[] = $item;
+            }
+        }
+
+        if (! is_object($current) || isset($seen[$current])) {
+            continue;
+        }
+
+        $seen[$current] = true;
+        $pending[] = (array) $current;
+
+        if (method_exists($current, '__debugInfo')) {
+            $pending[] = $current->__debugInfo();
+        }
+
+        if ($current instanceof Closure) {
+            $function = new ReflectionFunction($current);
+            $pending[] = $function->getClosureThis();
+            $pending[] = $function->getStaticVariables();
+        }
+    }
+
+    return false;
 }
 
 /**
@@ -350,10 +405,24 @@ describe('StreamedListObjectsResponse', function (): void {
             readStreamedObjects(new Response(200, [], $body), $request, $seen);
         })->toThrow(function (NetworkException $exception): void {
             expect($exception->kind())->toBe(NetworkError::Request);
-            expect(print_r($exception->getTrace(), true))->not->toContain('held-marker-7a3f');
+            expect(streamedValueHolds($exception->getTrace(), 'held-marker-7a3f'))->toBeFalse();
         });
 
         expect($seen)->toBe(['document:1']);
+    });
+
+    test('the trace search finds a marker three levels down inside a private property', function (): void {
+        $inner = new class {
+            private array $headers = ['Authorization' => 'Bearer held-marker-7a3f'];
+        };
+        $outer = new class($inner) {
+            public function __construct(private object $inner)
+            {
+            }
+        };
+
+        expect(streamedValueHolds([['args' => [$outer]]], 'held-marker-7a3f'))->toBeTrue();
+        expect(streamedValueHolds([['args' => [$outer]]], 'absent-marker-0000'))->toBeFalse();
     });
 
     test('a body whose metadata throws while streaming fails with an SDK error', function (): void {
