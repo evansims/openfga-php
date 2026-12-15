@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Assertions collection cannot be empty'
   invalid_tuple_key: 'Assertion contains invalid tuple key: user, relation, and object are required'
+  none_stored: 'Authorization model %model_id% has no stored assertions; write some with writeAssertions() or pass the assertions to run'
   result_missing: 'The server returned no result for this assertion'
 
 auth:

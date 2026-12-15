@@ -30,6 +30,10 @@ describe('Method Coverage', function (): void {
             'writeTuples',
             'getLastRequest',
             'getLastResponse',
+            'tupleExists',
+            'getTupleStatistics',
+            'executeAssertions',
+            'getAssertionStatistics',
         ];
 
         foreach ($methods as $method) {

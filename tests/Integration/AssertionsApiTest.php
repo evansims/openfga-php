@@ -205,6 +205,7 @@ describe('Assertions API', function (): void {
                 'expectation' => $assertion->getExpectation(),
                 'has_contextual_tuples' => null !== $contextualTuples && 0 < $contextualTuples->count(),
                 'has_context' => null !== $assertion->getContext(),
+                'context' => $assertion->getContext(),
             ];
         }
 
@@ -219,6 +220,7 @@ describe('Assertions API', function (): void {
         expect($foundAssertions)->toHaveKey('user:charlie');
         expect($foundAssertions['user:charlie']['expectation'])->toBeTrue();
         expect($foundAssertions['user:charlie']['has_context'])->toBeTrue();
+        expect($foundAssertions['user:charlie']['context'])->toBe(['environment' => 'production']);
 
         foreach ($readResult->getAssertions() as $assertion) {
             if ('user:alice' === $assertion->getTupleKey()->getUser()) {
@@ -232,6 +234,57 @@ describe('Assertions API', function (): void {
                 expect($contextualTuple->getObject())->toBe('document:contextual');
             }
         }
+    });
+
+    test('writing back the assertions it read keeps every context', function (): void {
+        $contexts = [
+            'user:alice' => ['region' => 'us', 'view_count' => 100],
+            'user:bob' => ['owner' => ['team' => 'finance'], 'tags' => ['a', 'b']],
+        ];
+
+        $this->client->writeAssertions(
+            store: $this->storeId,
+            model: $this->modelId,
+            assertions: new Assertions([
+                new Assertion(
+                    tupleKey: new AssertionTupleKey('user:alice', 'viewer', 'document:roadmap'),
+                    expectation: false,
+                    context: $contexts['user:alice'],
+                ),
+                new Assertion(
+                    tupleKey: new AssertionTupleKey('user:bob', 'viewer', 'document:roadmap'),
+                    expectation: false,
+                    context: $contexts['user:bob'],
+                ),
+            ]),
+        )->rethrow()->unwrap();
+
+        $read = fn () => $this->client->readAssertions(store: $this->storeId, model: $this->modelId)
+            ->rethrow()
+            ->unwrap()
+            ->getAssertions();
+
+        $this->client->writeAssertions(
+            store: $this->storeId,
+            model: $this->modelId,
+            assertions: $read(),
+        )->rethrow()->unwrap();
+
+        $written = json_decode((string) $this->client->getLastRequest()?->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        $sentContexts = [];
+
+        foreach ($written['assertions'] as $assertion) {
+            $sentContexts[$assertion['tuple_key']['user']] = $assertion['context'] ?? null;
+        }
+
+        $readContexts = [];
+
+        foreach ($read() as $assertion) {
+            $readContexts[$assertion->getTupleKey()->getUser()] = $assertion->getContext();
+        }
+
+        expect($sentContexts)->toBe($contexts);
+        expect($readContexts)->toBe($contexts);
     });
 
     test('empty assertions list', function (): void {

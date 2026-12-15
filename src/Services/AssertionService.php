@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Services;
 
+use const JSON_FORCE_OBJECT;
 use const JSON_THROW_ON_ERROR;
 use const SORT_STRING;
 
@@ -16,6 +17,7 @@ use OpenFGA\Models\{
     AuthorizationModelInterface,
     BatchCheckItem,
     BatchCheckSingleResultInterface,
+    CheckErrorInterface,
     StoreInterface,
     TupleKey,
 };
@@ -38,7 +40,6 @@ use function array_keys;
 use function array_unique;
 use function count;
 use function explode;
-use function get_object_vars;
 use function is_string;
 use function json_encode;
 use function round;
@@ -101,15 +102,9 @@ final readonly class AssertionService implements AssertionServiceInterface
     #[Override]
     public function executeAssertions(
         string $authorizationModelId,
-        AssertionsInterface $assertions,
+        ?AssertionsInterface $assertions = null,
     ): FailureInterface | SuccessInterface {
         try {
-            if (0 === $assertions->count()) {
-                $message = Translator::trans(Messages::ASSERTIONS_EMPTY_COLLECTION, [], $this->language);
-
-                throw ClientError::Validation->exception(context: ['message' => $message]);
-            }
-
             $authorizationService = $this->authorizationService;
 
             if (! $authorizationService instanceof AuthorizationServiceInterface) {
@@ -122,6 +117,25 @@ final readonly class AssertionService implements AssertionServiceInterface
 
             if (null === $storeId || '' === $storeId) {
                 $message = Translator::trans(Messages::REQUEST_STORE_ID_EMPTY, [], $this->language);
+
+                throw ClientError::Validation->exception(context: ['message' => $message]);
+            }
+
+            $given = null !== $assertions;
+            $assertions ??= $this->storedAssertions($authorizationModelId);
+
+            if ($assertions instanceof FailureInterface) {
+                return $assertions;
+            }
+
+            if (0 === $assertions->count()) {
+                $message = $given
+                    ? Translator::trans(Messages::ASSERTIONS_EMPTY_COLLECTION, [], $this->language)
+                    : Translator::trans(
+                        Messages::ASSERTIONS_NONE_STORED,
+                        ['model_id' => $authorizationModelId],
+                        $this->language,
+                    );
 
                 throw ClientError::Validation->exception(context: ['message' => $message]);
             }
@@ -205,19 +219,11 @@ final readonly class AssertionService implements AssertionServiceInterface
                 throw ClientError::Validation->exception(context: ['message' => $message]);
             }
 
-            $assertionsResult = $this->assertionRepository->read($authorizationModelId);
+            $assertions = $this->storedAssertions($authorizationModelId);
 
-            if ($assertionsResult instanceof FailureInterface) {
-                return $assertionsResult;
+            if ($assertions instanceof FailureInterface) {
+                return $assertions;
             }
-
-            $assertionsResponse = $assertionsResult->val();
-
-            if (! $assertionsResponse instanceof ReadAssertionsResponseInterface) {
-                throw $this->unexpectedResponse();
-            }
-
-            $assertions = $assertionsResponse->getAssertions() ?? new Assertions([]);
 
             $types = [];
             $relations = [];
@@ -379,21 +385,22 @@ final readonly class AssertionService implements AssertionServiceInterface
     /**
      * Describe an error the server reported for one assertion.
      *
-     * @param object $error The error the server returned, for example {"input_error": "validation_error"}
+     * @param CheckErrorInterface $error The error the server returned, for example
+     *                                   new CheckError(inputError: 'validation_error')
      *
      * @throws JsonException If the error cannot be encoded as JSON
      *
-     * @return string The error's message when it is a non-empty string, otherwise the whole error as JSON
+     * @return string The error's message when it is a non-empty string, otherwise the error as a JSON object
      */
-    private function describeError(object $error): string
+    private function describeError(CheckErrorInterface $error): string
     {
-        $properties = get_object_vars($error);
+        $message = $error->getMessage();
 
-        if (isset($properties['message']) && is_string($properties['message']) && '' !== $properties['message']) {
-            return $properties['message'];
+        if (null !== $message && '' !== $message) {
+            return $message;
         }
 
-        return json_encode($error, JSON_THROW_ON_ERROR);
+        return json_encode($error, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT);
     }
 
     /**
@@ -479,6 +486,37 @@ final readonly class AssertionService implements AssertionServiceInterface
         sort($distinct, SORT_STRING);
 
         return $distinct;
+    }
+
+    /**
+     * Read the assertions stored for an authorization model.
+     *
+     * A read whose response holds no collection counts as a model with no assertions.
+     *
+     * @param string $authorizationModelId The authorization model whose assertions to read, for example
+     *                                     '01HVMMBCMGZNT3SED4Z17ECXCA'
+     *
+     * @throws ClientThrowable          If the repository answers with anything but a ReadAssertionsResponseInterface
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return AssertionsInterface|FailureInterface The stored assertions, or the failed read as it is
+     */
+    private function storedAssertions(string $authorizationModelId): AssertionsInterface | FailureInterface
+    {
+        $result = $this->assertionRepository->read($authorizationModelId);
+
+        if ($result instanceof FailureInterface) {
+            return $result;
+        }
+
+        $response = $result->val();
+
+        if (! $response instanceof ReadAssertionsResponseInterface) {
+            throw $this->unexpectedResponse();
+        }
+
+        return $response->getAssertions() ?? new Assertions([]);
     }
 
     /**

@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Påståendesamling kan inte vara tom'
   invalid_tuple_key: 'Påstående innehåller ogiltig tupel-nyckel: användare, relation och objekt krävs'
+  none_stored: 'Auktorisationsmodell %model_id% har inga lagrade påståenden; skriv några med writeAssertions() eller skicka med påståendena som ska köras'
   result_missing: 'Servern returnerade inget resultat för detta påstående'
 
 auth:

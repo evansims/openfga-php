@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Onaylama koleksiyonu boş olamaz'
   invalid_tuple_key: 'Onaylama geçersiz tuple anahtarı içeriyor: kullanıcı, ilişki ve nesne gerekli'
+  none_stored: 'Yetkilendirme modeli %model_id% için kayıtlı onaylama yok; writeAssertions() ile onaylama yazın veya çalıştırılacak onaylamaları iletin'
   result_missing: 'Sunucu bu onaylama için sonuç döndürmedi'
 
 auth:

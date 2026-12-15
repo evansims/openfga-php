@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Models;
 
-use OpenFGA\Models\BatchCheckSingleResult;
+use OpenFGA\Models\{BatchCheckSingleResult, CheckError, CheckErrorInterface};
 use OpenFGA\Schemas\SchemaInterface;
 
 it('creates a single result with allowed true', function (): void {
@@ -29,7 +29,7 @@ it('creates a single result with allowed null', function (): void {
 });
 
 it('creates a single result with error', function (): void {
-    $error = (object) ['code' => 'INTERNAL_ERROR', 'message' => 'Something went wrong'];
+    $error = new CheckError(message: 'Something went wrong', internalError: 'internal_error');
     $result = new BatchCheckSingleResult(allowed: null, error: $error);
 
     expect($result->getAllowed())->toBeNull();
@@ -37,7 +37,7 @@ it('creates a single result with error', function (): void {
 });
 
 it('creates a single result with both allowed and error', function (): void {
-    $error = (object) ['code' => 'TIMEOUT', 'message' => 'Request timed out'];
+    $error = new CheckError(message: 'Request timed out', internalError: 'deadline_exceeded');
     $result = new BatchCheckSingleResult(allowed: false, error: $error);
 
     expect($result->getAllowed())->toBeFalse();
@@ -72,25 +72,25 @@ it('serializes to JSON correctly with allowed false', function (): void {
 });
 
 it('serializes to JSON correctly with error', function (): void {
-    $error = (object) ['code' => 'INTERNAL_ERROR', 'message' => 'Something went wrong'];
+    $error = new CheckError(message: 'Something went wrong', internalError: 'internal_error');
     $result = new BatchCheckSingleResult(allowed: null, error: $error);
     $json = $result->jsonSerialize();
 
     expect($json)->toBeArray();
     expect($json)->toHaveKey('error');
-    expect($json['error'])->toBe($error);
+    expect($json['error'])->toBe($error->jsonSerialize());
     expect($json)->not->toHaveKey('allowed');
 });
 
 it('serializes to JSON correctly with both allowed and error', function (): void {
-    $error = (object) ['code' => 'TIMEOUT', 'message' => 'Request timed out'];
+    $error = new CheckError(message: 'Request timed out', internalError: 'deadline_exceeded');
     $result = new BatchCheckSingleResult(allowed: false, error: $error);
     $json = $result->jsonSerialize();
 
     expect($json)->toBeArray();
     expect($json)->toHaveKeys(['allowed', 'error']);
     expect($json['allowed'])->toBeFalse();
-    expect($json['error'])->toBe($error);
+    expect($json['error'])->toBe($error->jsonSerialize());
 });
 
 it('serializes to JSON correctly with null values (empty result)', function (): void {
@@ -111,7 +111,7 @@ it('converts to array correctly with allowed true', function (): void {
 });
 
 it('converts to array correctly with error', function (): void {
-    $error = (object) ['code' => 'INTERNAL_ERROR', 'message' => 'Something went wrong'];
+    $error = new CheckError(message: 'Something went wrong', internalError: 'internal_error');
     $result = new BatchCheckSingleResult(error: $error);
     $array = $result->toArray();
 
@@ -145,7 +145,7 @@ it('creates from array with allowed false', function (): void {
 });
 
 it('creates from array with error', function (): void {
-    $error = (object) ['code' => 'INTERNAL_ERROR', 'message' => 'Something went wrong'];
+    $error = new CheckError(message: 'Something went wrong', internalError: 'internal_error');
     $data = ['error' => $error];
     $result = BatchCheckSingleResult::fromArray($data);
 
@@ -153,18 +153,57 @@ it('creates from array with error', function (): void {
     expect($result->getError())->toBe($error);
 });
 
-it('creates from array with an error the server sent as an array, as an object', function (): void {
+it('creates from array with the error the server sent', function (): void {
     $data = ['error' => ['input_error' => 'validation_error', 'message' => "relation 'document#approver' not found"]];
     $result = BatchCheckSingleResult::fromArray($data);
 
     expect($result->getAllowed())->toBeNull();
-    expect($result->getError())->toBeObject();
-    expect($result->getError()->message)->toBe("relation 'document#approver' not found");
-    expect($result->getError()->input_error)->toBe('validation_error');
+    expect($result->getError())->toBeInstanceOf(CheckErrorInterface::class);
+    expect($result->getError()->getMessage())->toBe("relation 'document#approver' not found");
+    expect($result->getError()->getInputError())->toBe('validation_error');
+    expect($result->getError()->getInternalError())->toBeNull();
+});
+
+it('creates from array keeping a CheckError it is given', function (): void {
+    $error = new CheckError(message: "relation 'document#approver' not found", inputError: 'validation_error');
+    $result = BatchCheckSingleResult::fromArray(['error' => $error]);
+
+    expect($result->getError())->toBe($error);
+});
+
+it('creates from array without an error that is neither an array nor a CheckError', function (mixed $error): void {
+    $result = BatchCheckSingleResult::fromArray(['allowed' => false, 'error' => $error]);
+
+    expect($result->getAllowed())->toBeFalse();
+    expect($result->getError())->toBeNull();
+})->with([
+    'a stdClass' => [(object) ['input_error' => 'validation_error', 'message' => 'relation not found']],
+    'a string' => ['relation not found'],
+]);
+
+it('serializes the error as its fields', function (): void {
+    $result = new BatchCheckSingleResult(
+        error: new CheckError(message: "relation 'document#approver' not found", inputError: 'validation_error'),
+    );
+
+    expect($result->jsonSerialize())->toBe([
+        'error' => [
+            'input_error' => 'validation_error',
+            'message' => "relation 'document#approver' not found",
+        ],
+    ]);
+});
+
+it('names CheckError as the class of its error property', function (): void {
+    $property = BatchCheckSingleResult::schema()->getProperty('error');
+
+    expect($property)->not->toBeNull();
+    expect($property->type)->toBe('object');
+    expect($property->className)->toBe(CheckError::class);
 });
 
 it('creates from array with both allowed and error', function (): void {
-    $error = (object) ['code' => 'TIMEOUT', 'message' => 'Request timed out'];
+    $error = new CheckError(message: 'Request timed out', internalError: 'deadline_exceeded');
     $data = ['allowed' => false, 'error' => $error];
     $result = BatchCheckSingleResult::fromArray($data);
 
@@ -216,7 +255,7 @@ it('round-trip serialization works correctly with allowed', function (): void {
 });
 
 it('round-trip serialization works correctly with error', function (): void {
-    $error = (object) ['code' => 'INTERNAL_ERROR', 'message' => 'Something went wrong'];
+    $error = new CheckError(message: 'Something went wrong', internalError: 'internal_error');
     $original = new BatchCheckSingleResult(error: $error);
 
     // Serialize to array and back
@@ -228,7 +267,7 @@ it('round-trip serialization works correctly with error', function (): void {
 });
 
 it('round-trip serialization works correctly with both values', function (): void {
-    $error = (object) ['code' => 'TIMEOUT', 'message' => 'Request timed out'];
+    $error = new CheckError(message: 'Request timed out', internalError: 'deadline_exceeded');
     $original = new BatchCheckSingleResult(allowed: false, error: $error);
 
     // Serialize to array and back

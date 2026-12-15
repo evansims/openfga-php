@@ -84,7 +84,7 @@ if ($result->succeeded()) {
         $error = $checkResult->getError();
 
         if (null !== $error) {
-            echo "Check {$correlationId} failed: {$error->message}\n";
+            echo "Check {$correlationId} failed: {$error->getMessage()}\n";
         } else {
             $allowed = $checkResult->getAllowed();
             echo "Check {$correlationId}: " . ($allowed ? 'allowed' : 'denied') . "\n";

@@ -19,6 +19,7 @@ dsl:
 assertions:
   empty_collection: 'Assertieverzameling kan niet leeg zijn'
   invalid_tuple_key: 'Assertie bevat ongeldige tuple-sleutel: gebruiker, relatie en object zijn vereist'
+  none_stored: 'Autorisatiemodel %model_id% heeft geen opgeslagen asserties; schrijf er enkele met writeAssertions() of geef de uit te voeren asserties mee'
   result_missing: 'De server heeft geen resultaat voor deze assertie geretourneerd'
 
 auth:

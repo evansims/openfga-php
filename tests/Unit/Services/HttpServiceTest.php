@@ -7,6 +7,7 @@ namespace OpenFGA\Tests\Unit\Services;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use OpenFGA\Authentication\AuthenticationInterface;
+use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
 use OpenFGA\Exceptions\NetworkException;
 use OpenFGA\Models\{TupleKey, TupleKeyInterface};
@@ -16,6 +17,8 @@ use OpenFGA\Services\HttpService;
 use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface, StreamFactoryInterface};
 use RuntimeException;
+
+use function OpenFGA\{tuple, tuples};
 
 describe('HttpService', function (): void {
     beforeEach(function (): void {
@@ -192,7 +195,7 @@ describe('HttpService', function (): void {
             expect($events[1]->getException())->toBe($error);
         });
 
-        test('an authentication failure while building leaves both getters as they were', function (): void {
+        test('both getters are null after a call whose authentication failed', function (): void {
             $authentication = new class implements AuthenticationInterface {
                 private int $calls = 0;
 
@@ -233,11 +236,11 @@ describe('HttpService', function (): void {
             expect($response)->not->toBeNull();
             expect($client->listStores()->err())->toBeInstanceOf(RuntimeException::class);
             expect($http->requests)->toHaveCount(1);
-            expect($client->getLastRequest())->toBe($request);
-            expect($client->getLastResponse())->toBe($response);
+            expect($client->getLastRequest())->toBeNull();
+            expect($client->getLastResponse())->toBeNull();
         });
 
-        test('a call with rejected arguments leaves both getters as they were', function (): void {
+        test('both getters are null after a call with rejected arguments', function (): void {
             $http = new RecordingHttpClient(
                 static fn (): ResponseInterface => RecordingHttpClient::json(200, '{"stores":[]}'),
             );
@@ -252,8 +255,82 @@ describe('HttpService', function (): void {
             expect($response)->not->toBeNull();
             expect($client->getStore('')->failed())->toBeTrue();
             expect($http->requests)->toHaveCount(1);
-            expect($client->getLastRequest())->toBe($request);
-            expect($client->getLastResponse())->toBe($response);
+            expect($client->getLastRequest())->toBeNull();
+            expect($client->getLastResponse())->toBeNull();
+        });
+
+        test('both getters are null after dsl()', function (): void {
+            $http = new RecordingHttpClient(
+                static fn (): ResponseInterface => RecordingHttpClient::json(200, '{"stores":[]}'),
+            );
+            $client = $http->client();
+
+            expect($client->listStores()->succeeded())->toBeTrue();
+            expect($client->getLastRequest())->not->toBeNull();
+
+            $model = <<<'DSL'
+                model
+                  schema 1.1
+
+                type user
+
+                type document
+                  relations
+                    define viewer: [user]
+                DSL;
+
+            expect($client->dsl($model)->succeeded())->toBeTrue();
+            expect($http->requests)->toHaveCount(1);
+            expect($client->getLastRequest())->toBeNull();
+            expect($client->getLastResponse())->toBeNull();
+        });
+
+        test('both getters describe the next call that sends a request', function (): void {
+            $http = new RecordingHttpClient(
+                static fn (HttpRequestInterface $request, int $n): ResponseInterface => RecordingHttpClient::json(
+                    200,
+                    '{"stores":[]}',
+                )->withHeader('X-Call', (string) $n),
+            );
+            $client = $http->client();
+
+            expect($client->listStores()->succeeded())->toBeTrue();
+
+            $firstRequest = $client->getLastRequest();
+
+            expect($client->getLastResponse()?->getHeaderLine('X-Call'))->toBe('1');
+            expect($client->getStore('')->failed())->toBeTrue();
+            expect($client->listStores()->succeeded())->toBeTrue();
+            expect($http->requests)->toHaveCount(2);
+            expect($client->getLastRequest())->not->toBeNull()->not->toBe($firstRequest);
+            expect($client->getLastResponse()?->getStatusCode())->toBe(200);
+            expect($client->getLastResponse()?->getHeaderLine('X-Call'))->toBe('2');
+        });
+
+        test('a call that sends several requests leaves the last of them', function (): void {
+            $http = new RecordingHttpClient(
+                static fn (HttpRequestInterface $request, int $n): ResponseInterface => RecordingHttpClient::json(
+                    200,
+                    '{}',
+                )->withHeader('X-Chunk', (string) $n),
+            );
+            $client = $http->client();
+
+            $result = $client->writeTuples(
+                store: 'store-id',
+                model: 'model-id',
+                writes: tuples(tuple('user:anne', 'viewer', 'document:1'), tuple('user:bob', 'viewer', 'document:2')),
+                transactional: false,
+                maxTuplesPerChunk: 1,
+            );
+
+            expect($result->succeeded())->toBeTrue();
+            expect($http->requests)->toHaveCount(2);
+
+            $body = (string) $client->getLastRequest()?->getBody();
+
+            expect($body)->toContain('user:bob')->not->toContain('user:anne');
+            expect($client->getLastResponse()?->getHeaderLine('X-Chunk'))->toBe('2');
         });
 
         test('an error status is still the last response', function (): void {
@@ -273,6 +350,28 @@ describe('HttpService', function (): void {
     describe('getLastRequest()', function (): void {
         test('returns null when no requests have been sent', function (): void {
             expect($this->service->getLastRequest())->toBeNull();
+        });
+
+        test('asking twice returns the same request', function (): void {
+            $http = new RecordingHttpClient(
+                static fn (): ResponseInterface => RecordingHttpClient::json(200, '{"stores":[]}'),
+            );
+            $client = $http->client();
+
+            expect($client->listStores()->succeeded())->toBeTrue();
+            expect($client->getLastRequest())->not->toBeNull()->toBe($client->getLastRequest());
+            expect($client->getLastResponse())->not->toBeNull()->toBe($client->getLastResponse());
+        });
+
+        test('a client that has made no call returns what its HTTP service holds', function (): void {
+            $this->mockRequestManager->method('request')->willReturn($this->mockHttpRequest);
+            $this->mockRequestManager->method('send')->willReturn($this->mockHttpResponse);
+            $this->service->send(new GetAuthorizationModelRequest(store: 'store-123', model: 'model-456'));
+
+            $client = new Client(url: 'https://fga.example.test', httpService: $this->service);
+
+            expect($client->getLastRequest())->toBe($this->mockHttpRequest);
+            expect($client->getLastResponse())->toBe($this->mockHttpResponse);
         });
     });
 

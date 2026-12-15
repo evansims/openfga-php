@@ -262,6 +262,59 @@ interface ClientInterface
     public function dsl(string $dsl): FailureInterface | SuccessInterface;
 
     /**
+     * Runs assertions against an authorization model and reports which ones hold.
+     *
+     * Use it to test a model before you rely on it, for example in a deployment pipeline. Without
+     * `$assertions` it reads the assertions stored for the model, with one request, and runs those, so
+     * one call tests a model. Each assertion is checked with its contextual tuples and context, in batch
+     * checks of at most 50 assertions per request, so 120 assertions cost three requests.
+     *
+     * The Success holds an array with `total`, `passed`, `failed`, `success_rate` (the percentage that
+     * passed, rounded to two decimals) and `results`, keyed `assertion_0`, `assertion_1` and so on in
+     * the order of the assertions. Each result holds `assertion`, `expected`, `actual` (the server's
+     * answer, or null when it gave none), `passed` and `error`: the server's message when it could not
+     * check that assertion (its error as JSON when it gave no message), a note that the server returned
+     * no result for that assertion, or null. An assertion passes only when it has no error and `actual`
+     * equals `expected`. Test `failed === 0` to know that every assertion passed: `success_rate` is
+     * rounded, so a large suite can read 100.0 while one failed.
+     *
+     * An empty store ID returns a Failure and sends nothing. An empty `$assertions` collection, and a model
+     * with no stored assertions when `$assertions` is null, are each a ClientError::Validation Failure with
+     * its own message, and send no check. A failed read of the stored assertions, or a failed batch check,
+     * is returned as it is.
+     *
+     * @param  StoreInterface|string              $store      The store to check against, or its ID
+     * @param  AuthorizationModelInterface|string $model      The model to test, or its ID (for example
+     *                                                        '01HVMMBCMGZNT3SED4Z17ECXCA')
+     * @param  AssertionsInterface|null           $assertions The assertions to run, or null to run the ones
+     *                                                        stored for the model
+     * @return FailureInterface|SuccessInterface  Success with the counts and each assertion's result, or Failure
+     *                                            with error details
+     *
+     * @example Fail a deployment pipeline when a stored assertion fails
+     * $report = $client->executeAssertions(store: $storeId, model: $modelId)->unwrap();
+     *
+     * foreach ($report['results'] as $result) {
+     *     if (! $result['passed']) {
+     *         $key = $result['assertion']->getTupleKey();
+     *
+     *         echo "Failed: {$key->getUser()} {$key->getRelation()} {$key->getObject()}\n";
+     *     }
+     * }
+     *
+     * if (0 !== $report['failed']) {
+     *     exit(1);
+     * }
+     *
+     * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck Batch check API reference
+     */
+    public function executeAssertions(
+        StoreInterface | string $store,
+        AuthorizationModelInterface | string $model,
+        ?AssertionsInterface $assertions = null,
+    ): FailureInterface | SuccessInterface;
+
+    /**
      * Expands a relationship tuple to show all users that have the relationship.
      *
      * @param  StoreInterface|string                   $store            The store containing the tuple
@@ -280,6 +333,44 @@ interface ClientInterface
     ): FailureInterface | SuccessInterface;
 
     /**
+     * Reports which types and relations a model's stored assertions cover.
+     *
+     * Use it to find the parts of an authorization model your assertions never test. It reads the
+     * assertions stored for the model and lists the object types and relations they check, without
+     * running them; use executeAssertions() to see whether they pass.
+     *
+     * The Success holds an array with `total_assertions`, `store_id`, `model_id`, `last_updated` and
+     * `coverage_metrics`. `coverage_metrics` holds `types_covered` (such as `document`) and
+     * `relations_covered` (each `<type>#<relation>`, such as `document#viewer`), both sorted and listed
+     * once, and `coverage_percentage`: the share of the relations the model defines that the assertions
+     * check, rounded to two decimals, or 0.0 for a model that defines none. `coverage_percentage` costs a
+     * second request, to read the model. `last_updated` is always null, because OpenFGA does not report
+     * when assertions were written.
+     *
+     * A model with no stored assertions reports `total_assertions` 0 and empty lists. An empty store ID
+     * returns a Failure and sends nothing. A failed read of the assertions or of the model is returned as
+     * it is.
+     *
+     * @param  StoreInterface|string              $store The store the model belongs to, or its ID
+     * @param  AuthorizationModelInterface|string $model The model whose assertions to analyze, or its ID (for
+     *                                                   example '01HVMMBCMGZNT3SED4Z17ECXCA')
+     * @return FailureInterface|SuccessInterface  Success with the coverage statistics, or Failure with error
+     *                                            details
+     *
+     * @example Report how much of a model its assertions cover
+     * $statistics = $client->getAssertionStatistics(store: $storeId, model: $modelId)->unwrap();
+     * $metrics = $statistics['coverage_metrics'];
+     *
+     * echo "{$statistics['total_assertions']} assertions cover {$metrics['coverage_percentage']}% of the model\n";
+     *
+     * @see https://openfga.dev/docs/api#/Assertions/ReadAssertions Read assertions API reference
+     */
+    public function getAssertionStatistics(
+        StoreInterface | string $store,
+        AuthorizationModelInterface | string $model,
+    ): FailureInterface | SuccessInterface;
+
+    /**
      * Retrieves an authorization model by ID.
      *
      * @param  StoreInterface|string              $store The store containing the model
@@ -292,28 +383,38 @@ interface ClientInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Retrieves the last HTTP request the client sent.
+     * Retrieves the HTTP request the most recent call on the client sent.
      *
-     * A call that fails before its request is sent, such as one with rejected arguments or
-     * one whose authentication fails, leaves it as it was. The returned request shows
-     * `[redacted]` in place of credential headers, so it is for inspection and not for
-     * sending again. A token request to an identity provider is never recorded here.
+     * After a call that sent several requests, such as a non-transactional writeTuples() in
+     * chunks, this is the last of them. After a call that sent nothing, such as one with
+     * rejected arguments, one whose authentication failed, or dsl(), this is null; it never
+     * describes an earlier call. The returned request shows `[redacted]` in place of
+     * credential headers, so it is for inspection and not for sending again. A token request
+     * to an identity provider is never recorded here.
      *
-     * @return ?HttpRequestInterface The last request sent, or null if no request has been sent
+     * With an HTTP service of your own, passed to the constructor as `httpService`, this and
+     * getLastResponse() rely on that service returning the same request instance from its
+     * getLastRequest() until it sends another request. Before the client's first call, both
+     * return what that service already holds.
+     *
+     * @return ?HttpRequestInterface The last request the most recent call sent, or null if it sent none
      */
     public function getLastRequest(): ?HttpRequestInterface;
 
     /**
-     * Retrieves the HTTP response to the last request the client sent.
+     * Retrieves the HTTP response to the last request the most recent call on the client sent.
      *
-     * This is the response to the request that getLastRequest() returns. A response with an
-     * error status, or with a body over the size limit, is still recorded. When that request
-     * got no response, for example because the connection failed, this is null. A call that
-     * fails before its request is sent, such as one with rejected arguments or one whose
-     * authentication fails, leaves getLastRequest() and getLastResponse() as they were.
-     * A token request to an identity provider, and its response, are never recorded here.
+     * This is the response to the request that getLastRequest() returns, so after a call that
+     * sent several requests it answers the last of them. A response with an error status, or
+     * with a body over the size limit, is still recorded. When that request got no response,
+     * for example because the connection failed, this is null. After a call that sent
+     * nothing, such as one with rejected arguments, one whose authentication failed, or
+     * dsl(), both getLastRequest() and getLastResponse() are null; they never describe an
+     * earlier call. A token request to an identity provider, and its response, are never
+     * recorded here. With an HTTP service of your own, see getLastRequest() for what this relies on.
      *
-     * @return ?HttpResponseInterface The response to the last request sent, or null if it got none
+     * @return ?HttpResponseInterface The response to the last request the most recent call sent, or null if
+     *                                there is none
      */
     public function getLastResponse(): ?HttpResponseInterface;
 
@@ -325,6 +426,43 @@ interface ClientInterface
      */
     public function getStore(
         StoreInterface | string $store,
+    ): FailureInterface | SuccessInterface;
+
+    /**
+     * Counts a store's tuples by object type, relation and user type.
+     *
+     * Use it to see what a store holds at a glance, such as how many documents have readers or how
+     * many grants go to organization members rather than to individual users. It reads every tuple
+     * in the store, 100 a page, so a large store costs one request per 100 tuples; pass `$maxItems`
+     * to stop after that many tuples.
+     *
+     * The array holds `total_tuples`, and three maps of counts sorted by key: `types` by object type,
+     * `relations` by `<object type>#<relation>` and `users` by user type. A type is the text before
+     * the first ':', so 'organization:acme#member' counts as 'organization'. `complete` is true when
+     * the counts cover the whole store, and false when `$maxItems` stopped the scan first or is below 1.
+     * A page that fails fails the whole call. An empty store ID returns a Failure and sends nothing,
+     * unless `$maxItems` is below 1, which returns zero counts without looking at the store.
+     *
+     * @param  StoreInterface|string             $store    The store to count, or its ID
+     * @param  int|null                          $maxItems The most tuples to read (for example 1000), or null for all
+     * @return FailureInterface|SuccessInterface Success with the statistics array, or Failure with error details
+     *
+     * @example Count a store's tuples, stopping after 1000
+     * $statistics = $client->getTupleStatistics(store: $storeId, maxItems: 1000)->unwrap();
+     *
+     * $documents = $statistics['types']['document'] ?? 0;
+     *
+     * echo "{$statistics['total_tuples']} tuples, {$documents} on documents\n";
+     *
+     * if (! $statistics['complete']) {
+     *     echo "Stopped after 1000 tuples\n";
+     * }
+     *
+     * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Read Read tuples API reference
+     */
+    public function getTupleStatistics(
+        StoreInterface | string $store,
+        ?int $maxItems = null,
     ): FailureInterface | SuccessInterface;
 
     /**
@@ -559,6 +697,39 @@ interface ClientInterface
         ?object $context = null,
         ?TupleKeysInterface $contextualTuples = null,
         ?Consistency $consistency = null,
+    ): FailureInterface | SuccessInterface;
+
+    /**
+     * Checks whether a specific tuple is stored.
+     *
+     * Use it to find out whether a relationship was written directly, such as whether anne was made
+     * a reader of a document. It reads stored tuples only and does not evaluate the model, so a
+     * relationship that only follows from other tuples is not found; use check() for that.
+     *
+     * The answer costs one read, with the tuple's user, relation and object as the filter. The match
+     * is exact: a userset such as 'organization:acme#member' or a wildcard such as 'user:*' matches
+     * only a tuple written with that same user. A condition on the key is neither sent nor compared.
+     * An empty user, relation or object, or an empty store ID, returns a Failure and sends nothing.
+     *
+     * @param  StoreInterface|string             $store The store to look in, or its ID
+     * @param  TupleKeyInterface                 $tuple The tuple (for example user:anne reader document:roadmap)
+     * @return FailureInterface|SuccessInterface Success with true when the tuple is stored and false when it is not,
+     *                                           or Failure with error details
+     *
+     * @example Check whether a reader tuple was written
+     * $isReader = $client
+     *     ->tupleExists(store: $storeId, tuple: tuple('user:anne', 'reader', 'document:roadmap'))
+     *     ->unwrap();
+     *
+     * if (! $isReader) {
+     *     echo "No reader tuple was written for anne\n";
+     * }
+     *
+     * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Read Read tuples API reference
+     */
+    public function tupleExists(
+        StoreInterface | string $store,
+        TupleKeyInterface $tuple,
     ): FailureInterface | SuccessInterface;
 
     /**

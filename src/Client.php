@@ -52,6 +52,11 @@ final class Client implements ClientInterface
     public const string VERSION = '1.6.1';
 
     /**
+     * The request the HTTP service held as its last when the most recent call began, or null.
+     */
+    private ?HttpRequestInterface $requestBeforeCall = null;
+
+    /**
      * The tuple service, created on first use and shared by every store.
      */
     private ?TupleService $tupleService = null;
@@ -319,6 +324,27 @@ final class Client implements ClientInterface
      * @throws Throwable
      */
     #[Override]
+    public function executeAssertions(
+        StoreInterface | string $store,
+        AuthorizationModelInterface | string $model,
+        ?AssertionsInterface $assertions = null,
+    ): FailureInterface | SuccessInterface {
+        return $this->withAssertionService(
+            $store,
+            static fn (AssertionService $assertionService): FailureInterface | SuccessInterface => $assertionService
+                ->executeAssertions(
+                    authorizationModelId: self::getModelId($model),
+                    assertions: $assertions,
+                ),
+        );
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @throws Throwable
+     */
+    #[Override]
     public function expand(
         StoreInterface | string $store,
         TupleKeyInterface $tuple,
@@ -337,6 +363,26 @@ final class Client implements ClientInterface
                 consistency: $consistency,
             );
         });
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @throws Throwable
+     */
+    #[Override]
+    public function getAssertionStatistics(
+        StoreInterface | string $store,
+        AuthorizationModelInterface | string $model,
+    ): FailureInterface | SuccessInterface {
+        return $this->withAssertionService(
+            $store,
+            static fn (AssertionService $assertionService): FailureInterface | SuccessInterface => $assertionService
+                ->getAssertionStatistics(
+                    store: $store,
+                    authorizationModelId: self::getModelId($model),
+                ),
+        );
     }
 
     /**
@@ -390,9 +436,9 @@ final class Client implements ClientInterface
     #[Override]
     public function getLastRequest(): ?HttpRequestInterface
     {
-        $httpService = $this->getHttpService();
+        $request = $this->getHttpService()->getLastRequest();
 
-        return $httpService->getLastRequest();
+        return $request === $this->requestBeforeCall ? null : $request;
     }
 
     /**
@@ -403,9 +449,11 @@ final class Client implements ClientInterface
     #[Override]
     public function getLastResponse(): ?HttpResponseInterface
     {
-        $httpService = $this->getHttpService();
+        if (null === $this->getLastRequest()) {
+            return null;
+        }
 
-        return $httpService->getLastResponse();
+        return $this->getHttpService()->getLastResponse();
     }
 
     /**
@@ -423,6 +471,26 @@ final class Client implements ClientInterface
 
             return $storeService->findStore(
                 storeId: $storeId,
+            );
+        });
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @throws Throwable
+     */
+    #[Override]
+    public function getTupleStatistics(
+        StoreInterface | string $store,
+        ?int $maxItems = null,
+    ): FailureInterface | SuccessInterface {
+        return $this->withLanguageContext(function () use ($store, $maxItems) {
+            $tupleService = $this->getTupleService();
+
+            return $tupleService->getStatistics(
+                store: $store,
+                maxItems: $maxItems,
             );
         });
     }
@@ -573,19 +641,13 @@ final class Client implements ClientInterface
         StoreInterface | string $store,
         AuthorizationModelInterface | string $model,
     ): FailureInterface | SuccessInterface {
-        return $this->withLanguageContext(function () use ($store, $model) {
-            try {
-                $assertionService = $this->getAssertionServiceForStore($store);
-            } catch (ClientThrowable $clientThrowable) {
-                return new Failure($clientThrowable);
-            }
-
-            $modelId = self::getModelId($model);
-
-            return $assertionService->readAssertions(
-                authorizationModelId: $modelId,
-            );
-        });
+        return $this->withAssertionService(
+            $store,
+            static fn (AssertionService $assertionService): FailureInterface | SuccessInterface => $assertionService
+                ->readAssertions(
+                    authorizationModelId: self::getModelId($model),
+                ),
+        );
     }
 
     /**
@@ -652,25 +714,41 @@ final class Client implements ClientInterface
      * @throws Throwable
      */
     #[Override]
+    public function tupleExists(
+        StoreInterface | string $store,
+        TupleKeyInterface $tuple,
+    ): FailureInterface | SuccessInterface {
+        return $this->withLanguageContext(function () use ($store, $tuple) {
+            $tupleService = $this->getTupleService();
+
+            return $tupleService->exists(
+                store: $store,
+                user: $tuple->getUser(),
+                relation: $tuple->getRelation(),
+                object: $tuple->getObject(),
+            );
+        });
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @throws Throwable
+     */
+    #[Override]
     public function writeAssertions(
         StoreInterface | string $store,
         AuthorizationModelInterface | string $model,
         AssertionsInterface $assertions,
     ): FailureInterface | SuccessInterface {
-        return $this->withLanguageContext(function () use ($store, $model, $assertions) {
-            try {
-                $assertionService = $this->getAssertionServiceForStore($store);
-            } catch (ClientThrowable $clientThrowable) {
-                return new Failure($clientThrowable);
-            }
-
-            $modelId = self::getModelId($model);
-
-            return $assertionService->writeAssertions(
-                authorizationModelId: $modelId,
-                assertions: $assertions,
-            );
-        });
+        return $this->withAssertionService(
+            $store,
+            static fn (AssertionService $assertionService): FailureInterface | SuccessInterface => $assertionService
+                ->writeAssertions(
+                    authorizationModelId: self::getModelId($model),
+                    assertions: $assertions,
+                ),
+        );
     }
 
     /**
@@ -1150,12 +1228,45 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Execute a callback with the client's language set as the default locale.
+     * Run an operation on the assertion service for a store, in the client's language.
      *
-     * This method temporarily sets the Translator's default locale to the client's
-     * configured language, executes the callback, and then restores the original
-     * default locale. This ensures that any translations performed during the
-     * callback will use the client's language preference.
+     * The service is built for the store inside the language context. When it cannot be built, for
+     * example because the store ID is empty, the operation does not run and nothing is sent.
+     *
+     * @param StoreInterface|string                                           $store     The store the operation works
+     *                                                                                   in, or its ID
+     * @param callable(AssertionService): (FailureInterface|SuccessInterface) $operation The call to make on the
+     *                                                                                   service
+     *
+     * @throws Throwable Anything the operation throws, after the language context is restored
+     *
+     * @return FailureInterface|SuccessInterface The operation's result, or a Failure with the ClientThrowable that
+     *                                           kept the service from being built
+     */
+    private function withAssertionService(
+        StoreInterface | string $store,
+        callable $operation,
+    ): FailureInterface | SuccessInterface {
+        return $this->withLanguageContext(function () use ($store, $operation): FailureInterface | SuccessInterface {
+            try {
+                $assertionService = $this->getAssertionServiceForStore($store);
+            } catch (ClientThrowable $clientThrowable) {
+                return new Failure($clientThrowable);
+            }
+
+            return $operation($assertionService);
+        });
+    }
+
+    /**
+     * Run one API call with the client's language set as the default locale.
+     *
+     * Every API method of the client runs through here, so this is where a call begins. It
+     * records the request the HTTP service holds as its last, without building the service,
+     * so getLastRequest() and getLastResponse() report null until the call sends a request.
+     * It then sets the Translator's default locale to the client's configured language, runs
+     * the callback, and restores the original default locale, so any translation made during
+     * the call uses the client's language.
      *
      * @template T
      *
@@ -1167,6 +1278,7 @@ final class Client implements ClientInterface
      */
     private function withLanguageContext(callable $callback)
     {
+        $this->requestBeforeCall = $this->httpService?->getLastRequest();
         $originalLocale = Translator::getDefaultLocale();
 
         try {
