@@ -25,7 +25,8 @@
     ensureArrayStringOffsetsExist="true"
     ensureArrayIntOffsetsExist="true"
     checkForThrowsDocblock="true"
-    checkForThrowsInGlobalScope="true">
+    checkForThrowsInGlobalScope="true"
+    runTaintAnalysis="true">
 
     <projectFiles>
         <directory name="src" />
