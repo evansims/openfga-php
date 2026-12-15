@@ -24,6 +24,7 @@
 - `new Client()` throws `ConfigurationException` (`ConfigurationError::InvalidUrl`) for a URL that is not `http` or `https`, has no host, or carries user info, a query, a fragment, whitespace, or a control character. A trailing newline read from an environment variable is rejected too. Plain `http://` is still accepted. The message says which URLs are accepted and shows the URL up to its first `?` or `#`, with whitespace and control characters percent-encoded and any user info as `[redacted]`. When an `@` follows the first `?` or `#`, it shows only the scheme and `[redacted]`.
 - `Client` no longer keeps a service object for every store ID it has seen, so a long-running process that touches many stores does not grow.
 - A PSR-7 request passed straight to `RequestManager::send()` is sent once. `RequestContext` takes a `resendable` argument (default `false`) for request classes of your own.
+- `ModelRepositoryInterface::list()` is documented as returning a `ListAuthorizationModelsResponseInterface`, which is what the SDK's own repository has always returned. Its docblock used to describe a collection; a repository of your own that returns one now gets a `Failure` from `ModelService::getLatestModel()`.
 
 ### Deprecated
 
