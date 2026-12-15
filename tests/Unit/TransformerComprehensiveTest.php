@@ -6,8 +6,10 @@ namespace OpenFGA\Tests\Unit;
 
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, Condition, ConditionMetadata, ConditionParameter, DifferenceV1, Metadata, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, TupleToUsersetV1, TypeDefinition, UserTypeFilter, Userset};
 use OpenFGA\Models\Collections\{ConditionParameters, Conditions, RelationMetadataCollection, RelationReferences, TypeDefinitionRelations, TypeDefinitions, UserTypeFilters, Usersets};
+use OpenFGA\Models\Enums\SchemaVersion;
 use OpenFGA\Schemas\SchemaValidator;
 use OpenFGA\Transformer;
+use stdClass;
 
 /*
  * Comprehensive Transformer test suite based on official OpenFGA DSL test patterns.
@@ -275,6 +277,18 @@ describe('TransformerComprehensive', function (): void {
 
             expect($typePatterns)->toContain('user');
             expect($typePatterns)->toContain('user:*');
+
+            $wildcards = 0;
+
+            foreach ($directTypes as $type) {
+                expect($type->getType())->toBe('user');
+
+                if (null !== $type->getWildcard()) {
+                    ++$wildcards;
+                }
+            }
+
+            expect($wildcards)->toBe(1);
 
             $resultDsl = Transformer::toDsl($model);
             expect($resultDsl)->toContain('[user, user:*]');
@@ -676,5 +690,134 @@ describe('TransformerComprehensive', function (): void {
 
             expect(trim($resultDsl))->toBe(trim($finalDsl));
         });
+    });
+
+    describe('public access', function (): void {
+        beforeEach(function (): void {
+            $this->dsl = static fn (string $directTypes): string => <<<DSL
+                model
+                  schema 1.1
+
+                type user
+
+                type organization
+                  relations
+                    define member: [user]
+
+                type document
+                  relations
+                    define viewer: {$directTypes}
+                DSL;
+
+            $this->viewerTypes = static function (AuthorizationModelInterface $model): array {
+                $types = [];
+
+                foreach ($model->getTypeDefinitions() as $typeDefinition) {
+                    if ('document' !== $typeDefinition->getType()) {
+                        continue;
+                    }
+
+                    $viewer = $typeDefinition->getMetadata()->getRelations()->get('viewer');
+
+                    foreach ($viewer->getDirectlyRelatedUserTypes() as $type) {
+                        $types[] = $type;
+                    }
+                }
+
+                return $types;
+            };
+        });
+
+        test('reads type:* as a wildcard reference', function (): void {
+            $model = Transformer::fromDsl(($this->dsl)('[user, user:*]'), $this->validator);
+            $types = ($this->viewerTypes)($model);
+
+            expect($types)->toHaveCount(2);
+            expect($types[0]->getType())->toBe('user');
+            expect($types[0]->getWildcard())->toBeNull();
+            expect($types[1]->getType())->toBe('user');
+            expect($types[1]->getWildcard())->toBeObject();
+
+            foreach ($types as $type) {
+                expect($type->getType())->not->toContain(':');
+            }
+        });
+
+        test('sends a wildcard as an empty JSON object', function (): void {
+            $model = Transformer::fromDsl(($this->dsl)('[user, user:*]'), $this->validator);
+            $json = json_encode($model, JSON_THROW_ON_ERROR);
+
+            expect($json)->toContain('{"type":"user","wildcard":{}}');
+            expect($json)->not->toContain('user:*');
+        });
+
+        test('keeps the other entries of the list', function (): void {
+            $model = Transformer::fromDsl(($this->dsl)('[user, user:*, organization#member]'), $this->validator);
+            $types = ($this->viewerTypes)($model);
+
+            expect($types)->toHaveCount(3);
+            expect($types[0]->getType())->toBe('user');
+            expect($types[0]->getRelation())->toBeNull();
+            expect($types[0]->getWildcard())->toBeNull();
+            expect($types[1]->getType())->toBe('user');
+            expect($types[1]->getRelation())->toBeNull();
+            expect($types[1]->getWildcard())->toBeObject();
+            expect($types[2]->getType())->toBe('organization');
+            expect($types[2]->getRelation())->toBe('member');
+            expect($types[2]->getWildcard())->toBeNull();
+        });
+
+        test('writes a wildcard reference as type:*', function (): void {
+            $model = Transformer::fromDsl(($this->dsl)('[user, user:*, organization#member]'), $this->validator);
+
+            expect(Transformer::toDsl($model))->toContain('[user, user:*, organization#member]');
+        });
+
+        test('writes a wildcard reference from a model it did not parse', function (): void {
+            $model = new AuthorizationModel(
+                id: '01JFTE5ZQ4Y7X0V8G2K3M9N6PB',
+                schemaVersion: SchemaVersion::V1_1,
+                typeDefinitions: new TypeDefinitions([
+                    new TypeDefinition(type: 'user'),
+                    new TypeDefinition(
+                        type: 'document',
+                        relations: new TypeDefinitionRelations(['viewer' => new Userset(direct: new stdClass)]),
+                        metadata: new Metadata(relations: new RelationMetadataCollection([
+                            'viewer' => new RelationMetadata(directlyRelatedUserTypes: new RelationReferences([
+                                new RelationReference(type: 'user'),
+                                new RelationReference(type: 'user', wildcard: new stdClass),
+                            ])),
+                        ])),
+                    ),
+                ]),
+            );
+
+            $dsl = Transformer::toDsl($model);
+
+            expect($dsl)->toContain('user:*');
+            expect($dsl)->toContain('define viewer: [user, user:*]');
+        });
+
+        test('reads its own output back', function (): void {
+            $dsl = ($this->dsl)('[user, user:*]');
+            $first = Transformer::fromDsl($dsl, $this->validator);
+            $second = Transformer::fromDsl(Transformer::toDsl($first), $this->validator);
+
+            expect($second->getSchemaVersion())->toBe($first->getSchemaVersion());
+            expect(json_encode($second->getTypeDefinitions(), JSON_THROW_ON_ERROR))
+                ->toBe(json_encode($first->getTypeDefinitions(), JSON_THROW_ON_ERROR));
+        });
+
+        test('does not read anything else as public access', function (string $entry): void {
+            $model = Transformer::fromDsl(($this->dsl)("[user, {$entry}]"), $this->validator);
+            $types = ($this->viewerTypes)($model);
+
+            expect($types)->toHaveCount(2);
+            expect($types[1]->getType())->toBe($entry);
+
+            foreach ($types as $type) {
+                expect($type->getWildcard())->toBeNull();
+            }
+        })->with(['organization#member:*', 'user:', ':*', 'user:**']);
     });
 });
