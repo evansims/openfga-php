@@ -73,7 +73,7 @@ function pipelineWorkflows(): array
 /**
  * Splits a workflow file into its list items, each with the job it belongs to.
  *
- * An item runs from a line starting with '- ' to the next line that is not indented deeper.
+ * An item runs from a line starting with '-' and a space or the line end to the next line that is not indented deeper.
  *
  * @param  string                                 $path The workflow path relative to the repository root
  * @return list<array{job: string, step: string}> The items, such as ['job' => 'tests', 'step' => '- name: Checkout']
@@ -89,7 +89,7 @@ function pipelineSteps(string $path): array
             $job = $match[1];
         }
 
-        if (1 !== preg_match('/^(\s*)- /', $line, $match)) {
+        if (1 !== preg_match('/^(\s*)-(?:\s|$)/', $line, $match)) {
             continue;
         }
 
@@ -176,12 +176,18 @@ describe('Pipeline', function (): void {
     it('keeps no credential after checkout', function (): void {
         $keeping = [];
         $badgePushes = 0;
+        $seen = [];
+        $present = [];
 
         foreach (pipelineWorkflows() as $workflow) {
+            $examined = 0;
+
             foreach (pipelineSteps($workflow) as ['job' => $job, 'step' => $step]) {
-                if (! str_contains($step, 'uses: actions/checkout@')) {
+                if (1 !== preg_match('/\buses\b[\'"]?\s*:\s*[\'"]?actions\/checkout@/i', $step)) {
                     continue;
                 }
+
+                ++$examined;
 
                 if (str_contains($step, 'persist-credentials: false')) {
                     continue;
@@ -195,8 +201,12 @@ describe('Pipeline', function (): void {
 
                 $keeping[] = $workflow;
             }
+
+            $seen[$workflow] = $examined;
+            $present[$workflow] = preg_match_all('/actions\/checkout@/i', pipelineFile($workflow));
         }
 
+        expect($seen)->toBe($present);
         expect($keeping)->toBe([]);
         expect($badgePushes)->toBe(1);
     });
