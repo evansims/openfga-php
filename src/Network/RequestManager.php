@@ -100,6 +100,14 @@ final class RequestManager implements RequestManagerInterface
     private readonly RetryStrategyInterface $retryStrategy;
 
     /**
+     * A WeakMap of the PSR-7 requests built by request() with the authentication service's Authorization header.
+     *
+     * Only these are given a fresh header when sent again, so the SDK's token never goes on a request
+     * it did not build. It is held like the resendable requests, for the same reason.
+     */
+    private readonly SensitiveParameterValue $serviceAuthorized;
+
+    /**
      * The PSR-18 client, given or discovered on first use, held so that only the wrapper receives it, or null.
      */
     private ?SensitiveParameterValue $httpClient;
@@ -155,6 +163,7 @@ final class RequestManager implements RequestManagerInterface
         $this->concurrentExecutor = $concurrentExecutor ?? new FiberConcurrentExecutor;
         $this->resendable = new SensitiveParameterValue(new WeakMap);
         $this->responsesNotRetried = new SensitiveParameterValue(new WeakMap);
+        $this->serviceAuthorized = new SensitiveParameterValue(new WeakMap);
     }
 
     /**
@@ -378,6 +387,7 @@ final class RequestManager implements RequestManagerInterface
             );
         }
 
+        $fromService = null !== $authHeader;
         $authHeader ??= $this->authorizationHeader();
 
         $built = $this->getHttpRequestFactory()->createRequest(
@@ -413,6 +423,11 @@ final class RequestManager implements RequestManagerInterface
             $responsesNotRetried[$built] = true;
         }
 
+        if ($fromService) {
+            $serviceAuthorized = $this->serviceAuthorized();
+            $serviceAuthorized[$built] = true;
+        }
+
         return $built;
     }
 
@@ -431,7 +446,7 @@ final class RequestManager implements RequestManagerInterface
             new SensitiveParameterValue($request),
             $this->resendable()->offsetExists($request),
             ! $this->responsesNotRetried()->offsetExists($request),
-            true,
+            $this->serviceAuthorized()->offsetExists($request),
         );
     }
 
@@ -614,8 +629,9 @@ final class RequestManager implements RequestManagerInterface
      * far, never more than 30 seconds. Transport retries and response retries share
      * one budget, so the request is sent at most maxRetries + 1 times in all. The
      * last response is returned as it arrived. Since the waits can outlast a token,
-     * an API request sent again after a refused response carries the Authorization
-     * header the authentication service gives at that moment, when one is configured.
+     * a request that request() built with the authentication service's Authorization
+     * header carries the header the service gives at that moment when it is sent
+     * again after a refused response. Any other request is sent again as it is.
      *
      * A NetworkException, including one a retry strategy throws, and an
      * AuthenticationException from fetching that header, are rethrown as they are;
@@ -630,8 +646,8 @@ final class RequestManager implements RequestManagerInterface
      * @param bool                    $retryResponses       Whether the request may be sent again after a refused
      *                                                      response
      * @param bool                    $refreshAuthorization Whether a retry after a refused response carries a fresh
-     *                                                      Authorization header (true for an API request, false for
-     *                                                      a token request)
+     *                                                      Authorization header (true only for a request request()
+     *                                                      built with the authentication service's header)
      *
      * @throws ClientThrowable
      * @throws InvalidArgumentException
@@ -839,8 +855,8 @@ final class RequestManager implements RequestManagerInterface
      * @param bool                    $retryResponses       Whether the request may be sent again after a refused
      *                                                      response
      * @param bool                    $refreshAuthorization Whether a retry after a refused response carries a fresh
-     *                                                      Authorization header (true for an API request, false for
-     *                                                      a token request)
+     *                                                      Authorization header (true only for a request request()
+     *                                                      built with the authentication service's header)
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
@@ -893,6 +909,23 @@ final class RequestManager implements RequestManagerInterface
 
         /** @var ResponseInterface */
         return $result->unwrap();
+    }
+
+    /**
+     * Read the map of requests that carry the authentication service's header out of its SensitiveParameterValue.
+     *
+     * @throws LogicException If the held value is not a WeakMap
+     *
+     * @return WeakMap<object, mixed> The requests built by request() with the authentication service's
+     *                                Authorization header, each mapped to true
+     */
+    private function serviceAuthorized(): WeakMap
+    {
+        if ($this->serviceAuthorized->getValue() instanceof WeakMap) {
+            return $this->serviceAuthorized->getValue();
+        }
+
+        throw new LogicException('The requests that carry the service header must be held in a WeakMap.');
     }
 
     /**

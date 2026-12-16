@@ -398,6 +398,39 @@ describe('refused responses', function (): void {
         $this->write = new RequestContext(RequestMethod::POST, '/stores');
         $this->refused = static fn (int $status): ResponseInterface => RecordingHttpClient::json($status, '{}')
             ->withHeader('Retry-After', '0');
+        $this->tokens = new class implements AuthenticationServiceInterface {
+            public int $calls = 0;
+
+            public function getAuthorizationHeader(
+                StreamFactoryInterface $streamFactory,
+                ?callable $requestSender = null,
+            ): ?string {
+                ++$this->calls;
+
+                return 'Bearer token-' . $this->calls;
+            }
+
+            public function sendAuthenticationRequest(
+                RequestContext $context,
+                callable $requestSender,
+            ): ResponseInterface {
+                throw new LogicException('No token request is expected.');
+            }
+        };
+        $this->tokenManager = function (RecordingHttpClient $http): RequestManager {
+            $factory = new Psr17Factory;
+
+            return new RequestManager(
+                url: 'https://fga.example.test',
+                maxRetries: 3,
+                httpClient: $http,
+                httpResponseFactory: $factory,
+                httpStreamFactory: $factory,
+                httpRequestFactory: $factory,
+                retryStrategy: $this->strategy,
+                authenticationService: $this->tokens,
+            );
+        };
     });
 
     test('a read refused with 429 is sent again and its success returned', function (): void {
@@ -556,37 +589,8 @@ describe('refused responses', function (): void {
     });
 
     test('a request sent again after a refusal carries the current header', function (): void {
-        $factory = new Psr17Factory;
         $http = ($this->replies)(($this->refused)(429), RecordingHttpClient::json(200, '{}'));
-        $service = new class implements AuthenticationServiceInterface {
-            public int $calls = 0;
-
-            public function getAuthorizationHeader(
-                StreamFactoryInterface $streamFactory,
-                ?callable $requestSender = null,
-            ): ?string {
-                ++$this->calls;
-
-                return 'Bearer token-' . $this->calls;
-            }
-
-            public function sendAuthenticationRequest(
-                RequestContext $context,
-                callable $requestSender,
-            ): ResponseInterface {
-                throw new LogicException('No token request is expected.');
-            }
-        };
-        $manager = new RequestManager(
-            url: 'https://fga.example.test',
-            maxRetries: 3,
-            httpClient: $http,
-            httpResponseFactory: $factory,
-            httpStreamFactory: $factory,
-            httpRequestFactory: $factory,
-            retryStrategy: $this->strategy,
-            authenticationService: $service,
-        );
+        $manager = ($this->tokenManager)($http);
 
         $response = $manager->send($manager->request(resendableListing()));
 
@@ -594,6 +598,33 @@ describe('refused responses', function (): void {
         expect($http->requests)->toHaveCount(2);
         expect($http->requests[0]->getHeaderLine('Authorization'))->toBe('Bearer token-1');
         expect($http->requests[1]->getHeaderLine('Authorization'))->toBe('Bearer token-2');
+    });
+
+    test('a request handed straight to send() is sent again without the SDK token', function (): void {
+        $http = ($this->replies)(($this->refused)(429), RecordingHttpClient::json(200, '{}'));
+        $manager = ($this->tokenManager)($http);
+        $request = (new Psr17Factory)->createRequest('GET', 'https://elsewhere.example.test/report');
+
+        $manager->send($request);
+
+        expect($http->requests)->toHaveCount(2);
+        expect($http->requests[1])->toBe($request);
+        expect($http->requests[1]->hasHeader('Authorization'))->toBeFalse();
+        expect($this->tokens->calls)->toBe(0);
+    });
+
+    test('a request handed straight to send() keeps its own Authorization header', function (): void {
+        $http = ($this->replies)(($this->refused)(429), RecordingHttpClient::json(200, '{}'));
+        $manager = ($this->tokenManager)($http);
+        $request = (new Psr17Factory)->createRequest('GET', 'https://fga.example.test/stores')
+            ->withHeader('Authorization', 'Bearer mine');
+
+        $manager->send($request);
+
+        expect($http->requests)->toHaveCount(2);
+        expect($http->requests[0]->getHeaderLine('Authorization'))->toBe('Bearer mine');
+        expect($http->requests[1]->getHeaderLine('Authorization'))->toBe('Bearer mine');
+        expect($this->tokens->calls)->toBe(0);
     });
 
     test('without an authentication service a request sent again keeps its static header', function (): void {
