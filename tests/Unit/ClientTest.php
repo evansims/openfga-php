@@ -1032,6 +1032,7 @@ type document
 
         expect($result)->toBeInstanceOf(ResultInterface::class);
     });
+
     test('dsl() reads a conditional model with a schema validator of your own', function (): void {
         $client = new Client(url: 'https://api.example.com', schemaValidator: new SchemaValidator);
         $dsl = <<<'DSL'

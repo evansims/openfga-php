@@ -11,30 +11,23 @@ use OpenFGA\Models\{
     AuthorizationModelInterface,
     Condition,
     ConditionInterface,
-    ConditionMetadata,
     ConditionParameter,
-    DifferenceV1,
     Metadata,
-    ObjectRelation,
     RelationMetadata,
     RelationReference,
-    SourceInfo,
-    TupleToUsersetV1,
     TypeDefinition,
     Userset,
 };
 use OpenFGA\Models\Collections\{
-    ConditionGenericTypes,
     ConditionParameters,
     Conditions,
     RelationMetadataCollection,
     RelationReferences,
     TypeDefinitionRelations,
     TypeDefinitions,
-    Usersets,
 };
 use OpenFGA\Models\Enums\{SchemaVersion, TypeName};
-use OpenFGA\Schemas\{SchemaValidator, SchemaValidatorInterface};
+use OpenFGA\Schemas\{AuthorizationModelSchemas, SchemaValidator, SchemaValidatorInterface};
 use OpenFGA\Translation\Translator;
 use RuntimeException;
 use stdClass;
@@ -43,35 +36,7 @@ use function dirname;
 
 function conditionsDslValidator(): SchemaValidatorInterface
 {
-    $validator = new SchemaValidator;
-
-    foreach ([
-        AuthorizationModel::schema(),
-        TypeDefinitions::schema(),
-        TypeDefinition::schema(),
-        TypeDefinitionRelations::schema(),
-        Userset::schema(),
-        Usersets::schema(),
-        ObjectRelation::schema(),
-        TupleToUsersetV1::schema(),
-        DifferenceV1::schema(),
-        Metadata::schema(),
-        RelationMetadata::schema(),
-        RelationReferences::schema(),
-        RelationReference::schema(),
-        SourceInfo::schema(),
-        Conditions::schema(),
-        Condition::schema(),
-        ConditionMetadata::schema(),
-        ConditionParameters::schema(),
-        ConditionParameter::schema(),
-        ConditionGenericTypes::schema(),
-        RelationMetadataCollection::schema(),
-    ] as $schema) {
-        $validator->registerSchema($schema);
-    }
-
-    return $validator;
+    return AuthorizationModelSchemas::register(new SchemaValidator);
 }
 
 function conditionsDslCanonical(): string

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Models\Collections;
 
 use Override;
+use stdClass;
 
 /**
  * Collection interface for OpenFGA type definition objects.
@@ -23,7 +24,7 @@ interface TypeDefinitionsInterface extends IndexedCollectionInterface
     /**
      * @return array<int, array{
      *     type: string,
-     *     relations?: array<string, mixed>,
+     *     relations: array<string, mixed>|stdClass,
      *     metadata?: array<string, mixed>,
      * }>
      */

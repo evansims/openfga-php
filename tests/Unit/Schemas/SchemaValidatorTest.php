@@ -1178,6 +1178,43 @@ describe('SchemaValidator', function (): void {
             );
         });
 
+        test('an object in a JSON object sent where a list is expected names its key and the class', function (): void {
+            $this->validator->registerSchema(new Schema(NestedChild::class, [
+                new SchemaProperty(name: 'name', type: 'string', required: true),
+            ]));
+            $this->validator->registerSchema(new Schema(FlexibleTestObject::class, [
+                new SchemaProperty(
+                    name: 'data',
+                    type: 'array',
+                    items: ['type' => 'object', 'className' => NestedChild::class],
+                ),
+            ]));
+
+            $message = ($this->messageOf)(fn () => $this->validator->validateAndTransform(
+                json_decode('{"data": {"first": {"name": "first"}, "second": "text"}}', true),
+                FlexibleTestObject::class,
+            ));
+
+            expect($message)->toBe(
+                'Invalid item type for data[second] in ' . FlexibleTestObject::class . ': expected array, got string',
+            );
+        });
+
+        test('an item of the wrong type in a JSON object sent as a list names its key', function (): void {
+            $this->validator->registerSchema(new Schema(FlexibleTestObject::class, [
+                new SchemaProperty(name: 'data', type: 'array', items: ['type' => 'string']),
+            ]));
+
+            $message = ($this->messageOf)(fn () => $this->validator->validateAndTransform(
+                json_decode('{"data": {"first": "a", "second": 2}}', true),
+                FlexibleTestObject::class,
+            ));
+
+            expect($message)->toBe(
+                'Invalid item type for data[second] in ' . FlexibleTestObject::class . ': expected string, got int',
+            );
+        });
+
         test('a missing required property names the property and the class', function (): void {
             $this->validator->registerSchema(new Schema(TestObject::class, [
                 new SchemaProperty(name: 'name', type: 'string', required: true),

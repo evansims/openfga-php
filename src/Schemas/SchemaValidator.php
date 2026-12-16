@@ -198,12 +198,12 @@ final class SchemaValidator implements SchemaValidatorInterface
                 /** @var array<int, mixed> $transformedArray */
                 $transformedArray = [];
 
-                /** @var array<int, mixed> $value */
+                /** @var array<array-key, mixed> $value */
                 /** @var mixed $item */
                 foreach ($value as $index => $item) {
                     if ('object' === $itemType && null !== $itemClassName) {
                         if (! is_array($item)) {
-                            $context = self::mismatch(sprintf('%s[%d]', $name, $index), $className, 'array', $item);
+                            $context = self::mismatch(sprintf('%s[%s]', $name, $index), $className, 'array', $item);
 
                             throw SerializationError::InvalidItemType->exception(context: $context);
                         }
@@ -214,7 +214,7 @@ final class SchemaValidator implements SchemaValidatorInterface
                         $validationItemType = $itemType ?? 'mixed';
 
                         if (! $this->validateType($item, $validationItemType, null, null)) {
-                            $property = sprintf('%s[%d]', $name, $index);
+                            $property = sprintf('%s[%s]', $name, $index);
                             $context = self::mismatch($property, $className, $validationItemType, $item);
 
                             throw SerializationError::InvalidItemType->exception(context: $context);

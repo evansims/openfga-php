@@ -13,7 +13,6 @@ use OpenFGA\Models\{
     ConditionParameter,
     DifferenceV1,
     Metadata,
-    Node,
     ObjectRelation,
     RelationMetadata,
     RelationReference,
@@ -27,7 +26,6 @@ use OpenFGA\Models\Collections\{
     ConditionGenericTypes,
     ConditionParameters,
     Conditions,
-    Nodes,
     RelationMetadataCollection,
     RelationReferences,
     TypeDefinitionRelations,
@@ -37,13 +35,13 @@ use OpenFGA\Models\Collections\{
 use ReflectionException;
 
 /**
- * The one list of schemas a validator needs to read an authorization model.
+ * The one list of schemas a validator needs to read an authorization model or a list of models.
  *
- * The client, the model responses and the DSL transformer each read authorization models, with
- * type definitions, relations, metadata and conditions. Registering this list keeps every one of
- * them able to read every part of a model, so a validator you build yourself reads the same models
- * as the one the client builds. Registering it again is harmless: a schema replaces the one
- * registered for its class.
+ * The client, the responses that read one model or a page of models, and the DSL transformer each
+ * read authorization models, with type definitions, relations, metadata and conditions. Registering
+ * this list keeps every one of them able to read every part of a model, so a validator you build
+ * yourself reads the same models as the one the client builds. Registering it again is harmless: a
+ * schema replaces the one registered for its class.
  *
  * @internal
  *
@@ -52,7 +50,7 @@ use ReflectionException;
 final class AuthorizationModelSchemas
 {
     /**
-     * Register every schema an authorization model needs on a validator.
+     * Register every schema an authorization model or a list of models needs on a validator.
      *
      * Call it before you read a model with a validator of your own, such as
      * `AuthorizationModelSchemas::register(new SchemaValidator)`.
@@ -89,8 +87,6 @@ final class AuthorizationModelSchemas
             ->registerSchema(ConditionGenericTypes::schema())
             ->registerSchema(ConditionParameters::schema())
             ->registerSchema(Condition::schema())
-            ->registerSchema(Conditions::schema())
-            ->registerSchema(Node::schema())
-            ->registerSchema(Nodes::schema());
+            ->registerSchema(Conditions::schema());
     }
 }

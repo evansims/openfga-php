@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit;
 
 use OpenFGA\Exceptions\SerializationException;
-use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, Condition, ConditionMetadata, ConditionParameter, DifferenceV1, Metadata, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, TupleToUsersetV1, TypeDefinition, UserTypeFilter, Userset};
-use OpenFGA\Models\Collections\{ConditionParameters, Conditions, RelationMetadataCollection, RelationReferences, TypeDefinitionRelations, TypeDefinitions, UserTypeFilters, Usersets};
+use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, Metadata, RelationMetadata, RelationReference, TypeDefinition, Userset};
+use OpenFGA\Models\Collections\{RelationMetadataCollection, RelationReferences, TypeDefinitionRelations, TypeDefinitions};
 use OpenFGA\Models\Enums\SchemaVersion;
-use OpenFGA\Schemas\SchemaValidator;
+use OpenFGA\Schemas\{AuthorizationModelSchemas, SchemaValidator};
 use OpenFGA\Transformer;
 use stdClass;
 
@@ -23,30 +23,7 @@ use stdClass;
  */
 describe('TransformerComprehensive', function (): void {
     beforeEach(function (): void {
-        $this->validator = new SchemaValidator;
-        $this->validator
-            ->registerSchema(AuthorizationModel::schema())
-            ->registerSchema(TypeDefinitions::schema())
-            ->registerSchema(TypeDefinition::schema())
-            ->registerSchema(TypeDefinitionRelations::schema())
-            ->registerSchema(Userset::schema())
-            ->registerSchema(Usersets::schema())
-            ->registerSchema(ObjectRelation::schema())
-            ->registerSchema(Conditions::schema())
-            ->registerSchema(Condition::schema())
-            ->registerSchema(Metadata::schema())
-            ->registerSchema(RelationMetadataCollection::schema())
-            ->registerSchema(RelationMetadata::schema())
-            ->registerSchema(RelationReferences::schema())
-            ->registerSchema(RelationReference::schema())
-            ->registerSchema(SourceInfo::schema())
-            ->registerSchema(ConditionParameters::schema())
-            ->registerSchema(ConditionParameter::schema())
-            ->registerSchema(ConditionMetadata::schema())
-            ->registerSchema(TupleToUsersetV1::schema())
-            ->registerSchema(DifferenceV1::schema())
-            ->registerSchema(UserTypeFilter::schema())
-            ->registerSchema(UserTypeFilters::schema());
+        $this->validator = AuthorizationModelSchemas::register(new SchemaValidator);
     });
 
     describe('Basic Schema Transformations', function (): void {

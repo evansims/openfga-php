@@ -99,14 +99,12 @@ final class ValidationService implements ValidationServiceInterface
                 continue;
             }
 
-            // Validate the property value
             /** @var mixed $validatedValue */
             $validatedValue = $this->validateProperty(
                 $data[$name],
                 $schemaProperty,
                 sprintf('%s.%s', $className, $name),
             );
-            // Schema validation produces mixed types by design
             $validatedData = array_merge($validatedData, [$name => $validatedValue]);
         }
 
@@ -154,10 +152,10 @@ final class ValidationService implements ValidationServiceInterface
             $itemType = $items['type'];
             $itemClassName = $items['className'] ?? null;
 
-            /** @var array<int, mixed> $value */
+            /** @var array<array-key, mixed> $value */
             /** @var mixed $item */
             foreach ($value as $index => $item) {
-                $itemPath = sprintf('%s[%d]', $path, $index);
+                $itemPath = sprintf('%s[%s]', $path, $index);
 
                 if ('object' === $itemType && null !== $itemClassName) {
                     if (! is_array($item)) {

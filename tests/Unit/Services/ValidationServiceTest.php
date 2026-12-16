@@ -414,6 +414,23 @@ describe('ValidationService', function (): void {
             expect($message)->toBe('Invalid item type for tags[1] in TestClass: expected string, got int');
         });
 
+        test('an object in a JSON object sent where a list is expected names its key and the class', function (): void {
+            $data = json_decode('{"name": "anne", "items": {"first": {"id": 1}, "second": "text"}}', true);
+
+            $message = ($this->messageOf)(fn () => $this->service->validate($data, 'TestClass'));
+
+            expect($message)
+                ->toBe('Invalid item type for items[second] in TestClass: expected array (for object), got string');
+        });
+
+        test('an item of the wrong type in a JSON object sent as a list names its key', function (): void {
+            $data = json_decode('{"name": "anne", "tags": {"first": "a", "second": 2}}', true);
+
+            $message = ($this->messageOf)(fn () => $this->service->validate($data, 'TestClass'));
+
+            expect($message)->toBe('Invalid item type for tags[second] in TestClass: expected string, got int');
+        });
+
         test('a property validated on its own names its path', function (): void {
             $property = new SchemaProperty(name: 'region', type: 'string');
 
