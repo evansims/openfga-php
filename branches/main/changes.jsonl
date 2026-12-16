@@ -1,1 +1,2 @@
 {"sha":"47f619851a81dd98518e4abc1a22f4f1133487a9","at":"2026-12-16T17:34:39Z","pr":{"number":156,"title":"ci: publish coverage with coverlint v1.6.0"},"score":[null,97.0149092258129],"files":[]}
+{"sha":"26651af8b1fc3505f3e2913ca969125ac5b45d3f","at":"2026-12-16T18:13:13Z","pr":{"number":157,"title":"chore(deps): refresh the lock files, and hold the docs tool to PHP 8.3"},"score":[97.0149092258129,97.0149092258129],"files":[]}
