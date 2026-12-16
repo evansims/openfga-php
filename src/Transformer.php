@@ -6,10 +6,8 @@ namespace OpenFGA;
 
 use InvalidArgumentException;
 use OpenFGA\Exceptions\{ClientThrowable, SerializationError};
-use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, DifferenceV1Interface, ObjectRelationInterface, RelationMetadataInterface, TupleToUsersetV1Interface, UsersetInterface};
-use OpenFGA\Models\Collections\{ConditionsInterface, RelationReferencesInterface, UsersetsInterface};
-use OpenFGA\Models\Collections\{RelationMetadataCollection, TypeDefinitionRelationsInterface};
-use OpenFGA\Models\{ConditionInterface, ConditionParameterInterface};
+use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, ConditionInterface, ConditionParameterInterface, DifferenceV1Interface, ObjectRelationInterface, RelationMetadataInterface, TupleToUsersetV1Interface, UsersetInterface};
+use OpenFGA\Models\Collections\{ConditionsInterface, RelationMetadataCollection, RelationReferencesInterface, TypeDefinitionRelationsInterface, UsersetsInterface};
 use OpenFGA\Models\Enums\SchemaVersion;
 use OpenFGA\Schemas\SchemaValidatorInterface;
 use OpenFGA\Translation\Translator;
@@ -17,7 +15,6 @@ use Override;
 use ReflectionException;
 use stdClass;
 
-use function array_slice;
 use function count;
 use function is_array;
 use function strlen;
@@ -57,6 +54,11 @@ final class Transformer implements TransformerInterface
         . self::WHITESPACE_RUN . 'not' . self::WHITESPACE_RUN . '/iA';
 
     /**
+     * A line, trimmed, that starts a condition block: the keyword, then a space, a tab, a "(" or the end of the line.
+     */
+    private const string CONDITION_KEYWORD_PATTERN = '/^condition(?:[ \t(]|$)/D';
+
+    /**
      * A condition parameter: its name, which group 1 captures, then its type, a list or map of a type or a type.
      */
     private const string CONDITION_PARAMETER_PATTERN = '/^(' . self::IDENTIFIER . ')[' . self::WHITESPACE . ']*:['
@@ -69,10 +71,9 @@ final class Transformer implements TransformerInterface
     private const string CONDITION_PARAMETER_TYPES = 'bool|string|int|uint|double|duration|timestamp|ipaddress';
 
     /**
-     * The start of the first line of a condition block, trimmed: the keyword, the condition's name and a "(".
+     * The header a condition block's first line, trimmed, must start with: the keyword, the condition's name and "(".
      */
-    private const string CONDITION_START_PATTERN = '/^condition[' . self::WHITESPACE . ']+(' . self::IDENTIFIER . ')['
-        . self::WHITESPACE . ']*\(/';
+    private const string CONDITION_START_PATTERN = '/^condition[ \t]+(' . self::IDENTIFIER . ')[ \t]*\(/';
 
     /**
      * A name in the DSL grammar, written with ASCII ranges so it matches the same bytes in every locale.
@@ -93,6 +94,32 @@ final class Transformer implements TransformerInterface
      * The anchored union operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
      */
     private const string OR_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'or' . self::WHITESPACE_RUN . '/iA';
+
+    /**
+     * The condition at the end of a type restriction: spaces or tabs, `with`, spaces or tabs and a condition name.
+     */
+    private const string RESTRICTION_CONDITION_PATTERN = '/[ \t]with[ \t]+(' . self::IDENTIFIER . ')$/D';
+
+    /**
+     * A type or relation name in a type restriction: bytes other than space, tab, ":", "#" and "@", as the server's.
+     */
+    private const string RESTRICTION_NAME = '[^ \t:#@]+';
+
+    /**
+     * A type restriction naming a type's relation (group#member), which groups 1 and 2 capture.
+     */
+    private const string RESTRICTION_RELATION_PATTERN = '/^(' . self::RESTRICTION_NAME . ')#('
+        . self::RESTRICTION_NAME . ')$/D';
+
+    /**
+     * A type restriction naming a type alone (user).
+     */
+    private const string RESTRICTION_TYPE_PATTERN = '/^' . self::RESTRICTION_NAME . '$/D';
+
+    /**
+     * A type restriction naming a type's wildcard (user:*), which group 1 captures.
+     */
+    private const string RESTRICTION_WILDCARD_PATTERN = '/^(' . self::RESTRICTION_NAME . '):\*$/D';
 
     /**
      * The prefix of every TypeName value, which the DSL leaves out (TYPE_NAME_STRING is written string).
@@ -317,6 +344,43 @@ final class Transformer implements TransformerInterface
     }
 
     /**
+     * Find the closing brace of a condition block, given the block's text without comment or trailing blank lines.
+     *
+     * The closing brace is on the last line: its first character, or else its last, or else the first "}" that a
+     * "#" comment follows (`} # note`). Only whitespace or a comment may follow it on that line.
+     *
+     * @param  string   $text The block's text (for example "condition c(x: int) {\n  x > 1\n} # note")
+     * @return int|null The byte offset of the closing brace in the text, or null if the block has none
+     */
+    private static function findClosingBrace(string $text): ?int
+    {
+        $newline = strrpos($text, "\n");
+        $start = false === $newline ? 0 : $newline + 1;
+        $line = substr($text, $start);
+        $content = trim($line, self::WHITESPACE);
+
+        if (str_starts_with($content, '}')) {
+            $position = strpos($line, '}');
+        } elseif (str_ends_with($content, '}')) {
+            $position = strrpos($line, '}');
+        } else {
+            $position = strpos($line, '}');
+
+            while (false !== $position && '#' !== ($line[$position + 1 + strspn($line, " \t", $position + 1)] ?? '')) {
+                $position = strpos($line, '}', $position + 1);
+            }
+        }
+
+        if (false === $position) {
+            return null;
+        }
+
+        $rest = trim(substr($line, $position + 1), self::WHITESPACE);
+
+        return '' === $rest || str_starts_with($rest, '#') ? $start + $position : null;
+    }
+
+    /**
      * Determine if parentheses are needed around an expression in a given context.
      *
      * @param  UsersetInterface $userset The userset expression to check
@@ -341,9 +405,10 @@ final class Transformer implements TransformerInterface
     /**
      * Parse one condition block into the condition the API takes, `{name, expression, parameters}`.
      *
-     * The parameter list is the text between the block's first "(" and the next ")"; the expression is the text
-     * between the first "{" after that and the last "}", trimmed and otherwise kept as written, so a "}" inside a
-     * string literal stays part of it. Blank and "#" comment lines after the last "}" are skipped.
+     * The first line must start with `condition`, the condition's name and "(". Lines that, trimmed, start with "#"
+     * are comments and are dropped. The parameter list is the text between the first "(" and the next ")"; the
+     * expression is the text between the first "{" after that and the closing brace, trimmed and otherwise kept as
+     * written, so a "}" inside a string literal stays part of it.
      *
      * @param non-empty-list<string> $lines The block's lines, from its `condition` line (for example
      *                                      `['condition in_region(region: string) {', '  region == "us"', '}']`)
@@ -357,22 +422,27 @@ final class Transformer implements TransformerInterface
     private static function parseConditionBlock(array $lines): array
     {
         $first = trim($lines[0]);
-        $last = count($lines) - 1;
+        $kept = [];
 
-        while (0 < $last && ('' === trim($lines[$last]) || str_starts_with(trim($lines[$last]), '#'))) {
-            --$last;
+        foreach ($lines as $line) {
+            if (! str_starts_with(trim($line), '#')) {
+                $kept[] = $line;
+            }
         }
 
-        $text = implode("\n", array_slice($lines, 0, $last + 1));
+        while (1 < count($kept) && '' === trim($kept[count($kept) - 1])) {
+            array_pop($kept);
+        }
+
+        $text = implode("\n", $kept);
         $open = strpos($text, '(');
         $close = false === $open ? false : strpos($text, ')', $open);
         $brace = false === $close ? false : strpos($text, '{', $close);
-        $end = strrpos($text, '}');
+        $end = self::findClosingBrace($text);
 
         if (1 !== preg_match(self::CONDITION_START_PATTERN, $first, $m)
-            || false === $open || false === $close || false === $brace || false === $end || $end < $brace
-            || '' !== trim(substr($text, $close + 1, $brace - $close - 1), self::WHITESPACE)
-            || '' !== trim(substr($text, $end + 1), self::WHITESPACE)) {
+            || false === $open || false === $close || false === $brace || null === $end || $end < $brace
+            || '' !== trim(substr($text, $close + 1, $brace - $close - 1), self::WHITESPACE)) {
             $message = Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => $first]);
 
             throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
@@ -670,12 +740,13 @@ final class Transformer implements TransformerInterface
     /**
      * Parse one type restriction from a relation's [...] list into a directly related user type.
      *
-     * A restriction is a type, a type's wildcard or a type's relation, and may end in `with` and the name of a
-     * condition: `user`, `user:* with non_expired_grant`, `group#member with in_region`.
+     * A restriction is exactly a type, a type's wildcard or a type's relation, optionally followed by `with` and the
+     * name of a condition: `user`, `user:* with non_expired_grant`, `group#member with in_region`. A type or
+     * relation name is any bytes but space, tab, ":", "#" and "@", the same in every locale.
      *
      * @param string $restriction The restriction, trimmed (for example 'user with in_region')
      *
-     * @throws ClientThrowable          If anything but one condition name follows `with`
+     * @throws ClientThrowable          If the restriction has any other form
      * @throws InvalidArgumentException If translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      *
@@ -683,30 +754,29 @@ final class Transformer implements TransformerInterface
      */
     private static function parseTypeRestriction(string $restriction): array
     {
-        $words = preg_split('/[' . self::WHITESPACE . ']+/', $restriction);
+        $base = $restriction;
         $condition = '';
 
-        if (is_array($words) && 'with' === ($words[1] ?? null)) {
-            $condition = $words[2] ?? '';
-
-            if (3 !== count($words) || 1 !== preg_match('/^' . self::IDENTIFIER . '$/D', $condition)) {
-                $message = Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $restriction]);
-
-                throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
-            }
-
-            $restriction = $words[0];
+        if (1 === preg_match(self::RESTRICTION_CONDITION_PATTERN, $restriction, $c)) {
+            $base = rtrim(substr($restriction, 0, strlen($restriction) - strlen($c[0])), " \t");
+            $condition = $c[1];
         }
 
-        if (1 === preg_match('/^(\w+)#(\w+)$/', $restriction, $m)) {
+        if (1 === preg_match(self::RESTRICTION_RELATION_PATTERN, $base, $m)) {
             return ['type' => $m[1], 'relation' => $m[2], 'condition' => $condition];
         }
 
-        if (1 === preg_match('/^(\w+):\*$/', $restriction, $m)) {
+        if (1 === preg_match(self::RESTRICTION_WILDCARD_PATTERN, $base, $m)) {
             return ['type' => $m[1], 'wildcard' => new stdClass, 'condition' => $condition];
         }
 
-        return ['type' => $restriction, 'condition' => $condition];
+        if (1 === preg_match(self::RESTRICTION_TYPE_PATTERN, $base)) {
+            return ['type' => $base, 'condition' => $condition];
+        }
+
+        $message = Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $restriction]);
+
+        throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
     }
 
     /**
@@ -966,8 +1036,9 @@ final class Transformer implements TransformerInterface
     /**
      * Separate the lines of the type definitions from the lines of each condition block.
      *
-     * A block starts at a line that, trimmed, begins `condition`, a name and "(", and runs to the line before the
-     * next such line or to the end of the input, so no line of a block reaches the type and relation parser.
+     * A block starts at a line that, trimmed, begins `condition` followed by a space, a tab, "(" or the end of the
+     * line, and runs to the line before the next such line or to the end of the input, so no line of a block reaches
+     * the type and relation parser. parseConditionBlock() refuses a block whose first line is not a full header.
      *
      * @param  list<string>                                            $lines The lines of the DSL input
      * @return array{0: list<string>, 1: list<non-empty-list<string>>} The lines before any block, and each block
@@ -979,7 +1050,7 @@ final class Transformer implements TransformerInterface
         $block = null;
 
         foreach ($lines as $line) {
-            if (1 === preg_match(self::CONDITION_START_PATTERN, trim($line))) {
+            if (1 === preg_match(self::CONDITION_KEYWORD_PATTERN, trim($line))) {
                 if (null !== $block) {
                     $blocks[] = $block;
                 }

@@ -167,6 +167,26 @@ function conditionsDslTypes(AuthorizationModelInterface $model): array
     return $serialized['type_definitions'];
 }
 
+function conditionsDslInLocales(array $documents): array
+{
+    $command = implode(' ', array_map(escapeshellarg(...), [
+        PHP_BINARY,
+        dirname(__DIR__) . '/Support/Dsl/parse-in-locales.php',
+        json_encode(array_map(base64_encode(...), $documents), JSON_THROW_ON_ERROR),
+    ]));
+    exec($command, $output, $exitCode);
+
+    expect($exitCode)->toBe(0);
+
+    return json_decode(implode("\n", $output), true, 512, JSON_THROW_ON_ERROR);
+}
+
+function conditionsDslRestriction(AuthorizationModelInterface $model): RelationReference
+{
+    return $model->getTypeDefinitions()->get(1)->getMetadata()->getRelations()->get('viewer')
+        ->getDirectlyRelatedUserTypes()->get(0);
+}
+
 test('reads a condition on each kind of type restriction', function (): void {
     $model = conditionsDslRead(conditionsDslCanonical());
     $document = $model->getTypeDefinitions()->get(2);
@@ -347,6 +367,158 @@ test('refuses an inline expression on a type restriction', function (): void {
         ->toBe(Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => 'user with $expression']));
 });
 
+test('refuses a type restriction of any other form', function (string $restriction, string $term): void {
+    $dsl = str_replace('[user with c]', '[' . $restriction . ']', conditionsDslHeader());
+
+    expect(conditionsDslError($dsl))->toBe(Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $term]));
+})->with([
+    'user With c' => ['user With c', 'user With c'],
+    'user WITH c' => ['user WITH c', 'user WITH c'],
+    'user: * with c' => ['user: * with c', 'user: * with c'],
+    'user :* with c' => ['user :* with c', 'user :* with c'],
+    'group #member with c' => ['group #member with c', 'group #member with c'],
+    'user withc' => ['user withc', 'user withc'],
+    'user c' => ['user c', 'user c'],
+    'user if c' => ['user if c', 'user if c'],
+    'with c' => ['with c', 'with c'],
+    'user<NBSP>with c' => ["user\xA0with c", "user\xA0with c"],
+    'user,with c' => ['user,with c', 'with c'],
+]);
+
+test('reads type and relation names with any bytes the server allows', function (): void {
+    $read = static fn (string $restriction): RelationReference => conditionsDslRestriction(conditionsDslRead(
+        str_replace('[user with c]', '[' . $restriction . ']', conditionsDslHeader()),
+    ));
+
+    $relation = $read('my-group#member');
+
+    expect([$relation->getType(), $relation->getRelation(), $relation->getCondition()])
+        ->toBe(['my-group', 'member', '']);
+
+    $conditional = $read('my-group#member with c');
+
+    expect([$conditional->getType(), $conditional->getRelation(), $conditional->getCondition()])
+        ->toBe(['my-group', 'member', 'c']);
+
+    $wildcard = $read('my-group:* with c');
+
+    expect([$wildcard->getType(), $wildcard->getCondition()])->toBe(['my-group', 'c']);
+    expect($wildcard->getWildcard())->not->toBeNull();
+
+    $with = $read('with with with');
+
+    expect([$with->getType(), $with->getRelation(), $with->getCondition()])->toBe(['with', null, 'with']);
+});
+
+test('a type restriction with a byte above 0x7F reads the same in every locale', function (): void {
+    $documents = [
+        str_replace('[user with c]', "[us\xE9r#member with c]", conditionsDslHeader()),
+        str_replace('[user with c]', "[us\xE9r with c, user:* with c]", conditionsDslHeader()),
+    ];
+    $outcome = conditionsDslInLocales($documents);
+
+    expect($outcome['c'][0]['type_definitions'][1]['metadata']['relations']['viewer']['directly_related_user_types'])
+        ->toHaveCount(1);
+    expect($outcome['c'][1])->toBeArray();
+
+    if (! $outcome['available']) {
+        $this->markTestSkipped('The en_US.UTF-8 locale is not installed');
+    }
+
+    expect($outcome['utf8'])->toEqual($outcome['c']);
+});
+
+test('refuses a condition line that is not a block header', function (string $block, string $first): void {
+    expect(conditionsDslError(conditionsDslHeader() . $block))
+        ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => $first]));
+})->with([
+    ['condition c { true }', 'condition c { true }'],
+    ["condition c\n(x: string) {\n  x == \"a\"\n}", 'condition c'],
+    ['condition 1c(x: string) { x == "a" }', 'condition 1c(x: string) { x == "a" }'],
+    ['condition my.cond(x: string) { x == "a" }', 'condition my.cond(x: string) { x == "a" }'],
+    ['condition (x: string) { x == "a" }', 'condition (x: string) { x == "a" }'],
+    ["condition in_region {\ntype in allowed\n}", 'condition in_region {'],
+]);
+
+test('refuses a second block whose header is not valid instead of adding it to the first', function (): void {
+    $dsl = conditionsDslHeader() . implode("\n", [
+        'condition c(x: string) {',
+        '  x == "a"',
+        '}',
+        '',
+        'condition unused.name(x: string) {',
+        '  x == "b"',
+        '}',
+    ]);
+
+    expect(conditionsDslError($dsl))->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION, [
+        'condition' => 'condition unused.name(x: string) {',
+    ]));
+});
+
+test('lines that start with Condition or conditions are not condition blocks', function (): void {
+    $plain = conditionsDslRead(conditionsDslHeader());
+    $model = conditionsDslRead(conditionsDslHeader() . "Condition c(x: int) { x > 1 }\nconditions\n");
+
+    expect(conditionsDslTypes($model))->toEqual(conditionsDslTypes($plain));
+    expect($model->getConditions())->toHaveCount(0);
+});
+
+test('a comment line inside a block is not part of the expression', function (): void {
+    $commented = conditionsDslRead(conditionsDslHeader() . "condition c(x: int) {\n  x > 1 &&\n  # why\n  x < 5\n}");
+    $plain = conditionsDslRead(conditionsDslHeader() . "condition c(x: int) {\n  x > 1 &&\n  x < 5\n}");
+
+    expect(conditionsDslFind($commented, 'c')->getExpression())->toBe("x > 1 &&\n  x < 5");
+    expect(conditionsDslFind($commented, 'c')->getExpression())->toBe(conditionsDslFind($plain, 'c')->getExpression());
+});
+
+test('a comment may follow the closing brace', function (): void {
+    $model = conditionsDslRead(conditionsDslHeader() . "condition c(x: int) {\n  x > 1\n} # note }");
+
+    expect(conditionsDslFind($model, 'c')->getExpression())->toBe('x > 1');
+});
+
+test('a map parameter is read and written', function (): void {
+    $dsl = conditionsDslHeader() . "\ncondition c(labels: map<string>) {\n  labels[\"tier\"] == \"gold\"\n}";
+    $model = conditionsDslRead($dsl);
+
+    expect(conditionsDslDescribe(conditionsDslFind($model, 'c'))['parameters'])
+        ->toBe(['labels' => [TypeName::MAP, [TypeName::STRING]]]);
+    expect(Transformer::toDsl($model))->toBe($dsl);
+});
+
+test('a closing brace in single quotes or after an escaped quote does not end the expression', function (): void {
+    $block = "condition c(name: string) {\n  name == '}' || name == \"\\\"}\"\n}";
+    $model = conditionsDslRead(conditionsDslHeader() . $block);
+
+    expect(conditionsDslFind($model, 'c')->getExpression())->toBe("name == '}' || name == \"\\\"}\"");
+});
+
+test('refuses text after the closing brace', function (): void {
+    expect(conditionsDslError(conditionsDslHeader() . "condition c(x: int) {\n  x > 1\n} x > 2"))
+        ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => 'condition c(x: int) {']));
+});
+
+test('refuses a condition block before the type definitions', function (): void {
+    $dsl = implode("\n", [
+        'model',
+        '  schema 1.1',
+        '',
+        'condition c(x: int) {',
+        '  x > 1',
+        '}',
+        '',
+        'type user',
+        '',
+        'type document',
+        '  relations',
+        '    define viewer: [user with c]',
+    ]);
+
+    expect(conditionsDslError($dsl))
+        ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => 'condition c(x: int) {']));
+});
+
 test('a parameter type the DSL cannot express is written by name and refused when read back', function (): void {
     $model = new AuthorizationModel(
         id: 'model',
@@ -398,24 +570,14 @@ test('an expression line never reaches the relation parser', function (): void {
 });
 
 test('conditions are read the same in every locale', function (): void {
-    $documents = array_map(base64_encode(...), [
+    $outcome = conditionsDslInLocales([
         conditionsDslCanonical(),
         str_replace(' with ', "\xA0with ", conditionsDslCanonical()),
         str_replace('region: string', "region:\xA0string", conditionsDslCanonical()),
     ]);
 
-    $command = implode(' ', array_map(escapeshellarg(...), [
-        PHP_BINARY,
-        dirname(__DIR__) . '/Support/Dsl/parse-in-locales.php',
-        json_encode($documents, JSON_THROW_ON_ERROR),
-    ]));
-    exec($command, $output, $exitCode);
-
-    expect($exitCode)->toBe(0);
-
-    $outcome = json_decode(implode("\n", $output), true, 512, JSON_THROW_ON_ERROR);
-
     expect($outcome['c'][0]['conditions'])->toHaveKeys(['in_region', 'non_expired_grant']);
+    expect($outcome['c'][1])->toBeString();
     expect($outcome['c'][2])->toBeString();
 
     if (! $outcome['available']) {
