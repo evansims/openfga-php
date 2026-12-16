@@ -29,7 +29,7 @@ Most code needs no change. Check these first; each is detailed below.
 #### Requests
 
 - Store and model IDs are percent-encoded in request paths, so `/`, `?`, or `#` in an ID cannot change the endpoint. `.` and `..` are refused like an empty ID (`ClientError::Validation`).
-- `createStore()`, `createAuthorizationModel()`, and `writeTuples()` are not resent after a transport error, because the server may have applied the first request; 1.6.1 could create a second store or model. `httpMaxRetries` and `retryStrategy` apply only to requests that are safe to repeat.
+- `createStore()`, `createAuthorizationModel()`, and `writeTuples()` are not resent after a transport error, because the server may have applied the first request; 1.6.1 could create a second store or model. After a transport error, `httpMaxRetries` and `retryStrategy` resend only requests that are safe to repeat; for refused responses, see Changed, Requests.
 - A chunk of a non-transactional write is retried only after a 409, 429, or 5xx answer, not after another status or a transport error. `maxRetries` is capped at 10 and each wait at 30 seconds; with 1.6.1's defaults one chunk could be sent 16 times. A chunk retry waits as long as the server's `Retry-After` asks, up to 30 seconds.
 
 #### Limits
@@ -93,7 +93,7 @@ Most code needs no change. Check these first; each is detailed below.
 
 #### Requests
 
-- A 429 is sent again for every request, and a 408, 422, 502, 503, or 504 for one that is safe to repeat, up to `httpMaxRetries` times. Each retry waits as long as `Retry-After` asks, or else as the retry strategy's `getRetryDelay()` says, never more than 30 seconds, and the refused response's body is closed unread. Writes are never resent after other failures, and a chunk of a non-transactional write is retried only by `writeTuples(maxRetries:)`.
+- A 429 is sent again for every request, and a 408, 422, 502, 503, or 504 for one that is safe to repeat. Transport and response retries share one budget, `httpMaxRetries` retries in all. Each retry waits as long as `Retry-After` asks, or else as the retry strategy's `getRetryDelay()` says, never more than 30 seconds, and the refused response's body is closed unread. Writes are never resent after other failures, and a chunk of a non-transactional write is retried only by `writeTuples(maxRetries:)`.
 
 #### Extending the SDK
 
@@ -112,7 +112,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `ModelRepositoryInterface::list()` and `get()` and `AssertionRepositoryInterface::read()` are documented as returning the response objects the SDK's repositories have always returned. A repository of your own that returns a collection or a model gets a `Failure` from `ModelService` and `AssertionService`.
 - `TupleFilterService::filterDuplicates()` throws a `ClientException` (`ClientError::Validation`) for the conflicting writes that `writeTuples()` refuses.
 - `RequestContext` takes `resendable` (`false` by default). A PSR-7 request passed to `RequestManager::send()`, and a token request built by your own `AuthenticationInterface`, are sent once unless they set it.
-- `RequestContext` takes `retryResponses` (`true` by default). Pass `false` for a request your own code retries after a 429, so `RequestManager` returns the first refused response.
+- `RequestContext` takes `retryResponses` (`true` by default). Pass `false` for a request your own code retries after a 429, so `RequestManager` returns the first refused response. This applies to requests built with `RequestManager::request()`; a PSR-7 request handed straight to `send()` gets the 429 retry.
 - `AccessToken`, `TokenAuthentication`, and `ClientCredentialAuthentication` define `__serialize()` and `__unserialize()`, read what 1.6.1 serialized, and reject malformed payloads with an `UnexpectedValueException`. A `RequestManager`, a `PsrHttpClient`, and a `Client`, `RequestManagerFactory`, `BatchRequestProcessor`, or `ParallelTaskExecutor` holding an HTTP client or a static header can no longer be serialized.
 - Docblocks now match what is returned: `AssertionInterface::getContext()` is `array<array-key, mixed>|null`, and each type definition's `relations` in `AuthorizationModelInterface::jsonSerialize()` and `AuthorizationModelsInterface::jsonSerialize()` is required and `array<string, mixed>|stdClass`.
 

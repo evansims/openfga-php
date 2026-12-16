@@ -584,11 +584,13 @@ final class RequestManager implements RequestManagerInterface
      * applied it. This method provides a unified execution path for both
      * single and concurrent requests.
      *
-     * A response the server refused is sent again up to maxRetries times: a 429
-     * for any request that retries responses, and a 408, 422, 502, 503 or 504 for
-     * one that is also resendable. Before each retry the refused response's body is
-     * closed without being read, and the wait is what its `Retry-After` header asks,
-     * or else the retry strategy's getRetryDelay(), never more than 30 seconds. The
+     * A response the server refused is answered by sending the request again: a
+     * 429 for any request that retries responses, and a 408, 422, 502, 503 or 504
+     * for one that is also resendable. Before each retry the refused response's body
+     * is closed without being read, and the wait is what its `Retry-After` header
+     * asks, or else the retry strategy's getRetryDelay() for the number of sends so
+     * far, never more than 30 seconds. Transport retries and response retries share
+     * one budget, so the request is sent at most maxRetries + 1 times in all. The
      * last response is returned as it arrived.
      *
      * A NetworkException, including one a retry strategy throws, is rethrown as it
@@ -615,16 +617,18 @@ final class RequestManager implements RequestManagerInterface
         bool $resendable,
         bool $retryResponses,
     ): ResponseInterface {
-        try {
-            for ($attempt = 1;; ++$attempt) {
-                $response = $this->transmit($safe, $real, $resendable);
+        $sends = 0;
 
-                if ($attempt > $this->maxRetries || ! $retryResponses || ! self::isRefused($response, $resendable)) {
+        try {
+            while (true) {
+                $response = $this->transmit($safe, $real, $resendable, $sends);
+
+                if ($sends > $this->maxRetries || ! $retryResponses || ! self::isRefused($response, $resendable)) {
                     return $response;
                 }
 
                 $wait = RetryAfter::milliseconds($response)
-                    ?? RetryAfter::cap($this->retryStrategy->getRetryDelay($attempt));
+                    ?? RetryAfter::cap($this->retryStrategy->getRetryDelay($sends));
 
                 $response->getBody()->close();
                 usleep($wait * 1000);
@@ -842,10 +846,16 @@ final class RequestManager implements RequestManagerInterface
     /**
      * Send a request once, or through the retry strategy when it may be resent after a transport error.
      *
+     * The retry strategy is given only the retries left of the request's budget, as
+     * `max_retries` in its config, and every send it makes is counted against that
+     * budget.
+     *
      * @param RequestInterface        $safe       The request with its credentials redacted, given to telemetry
      *                                            and the retry strategy
      * @param SensitiveParameterValue $real       The request as it is sent on the wire
      * @param bool                    $resendable Whether the retry strategy may send the request again
+     * @param int                     $sends      The number of times the request has been sent so far, raised by
+     *                                            one for each send made here
      *
      * @throws Throwable If the request fails and the retry strategy does not recover it
      *
@@ -855,14 +865,23 @@ final class RequestManager implements RequestManagerInterface
         RequestInterface $safe,
         SensitiveParameterValue $real,
         bool $resendable,
+        int &$sends,
     ): ResponseInterface {
-        if (0 === $this->maxRetries || ! $resendable) {
+        $retriesLeft = $this->maxRetries - $sends;
+
+        if (0 >= $retriesLeft || ! $resendable) {
+            ++$sends;
+
             return $this->executeRequest($safe, $real);
         }
 
         return $this->retryStrategy->execute(
-            fn (): ResponseInterface => $this->executeRequest($safe, $real),
-            ['request' => $safe],
+            function () use ($safe, $real, &$sends): ResponseInterface {
+                ++$sends;
+
+                return $this->executeRequest($safe, $real);
+            },
+            ['request' => $safe, 'max_retries' => $retriesLeft],
         );
     }
 }

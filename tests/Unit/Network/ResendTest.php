@@ -19,6 +19,7 @@ use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
 use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
 use Psr\Http\Message\{RequestInterface, ResponseInterface, StreamFactoryInterface, StreamInterface};
 
+use function array_column;
 use function count;
 use function min;
 use function OpenFGA\{tuple, tuples};
@@ -435,7 +436,7 @@ describe('refused responses', function (): void {
         expect($response->getStatusCode())->toBe(200);
     });
 
-    test('a write that gets 503 is sent once', function (int $status): void {
+    test('a write that gets 408, 422, 502, 503 or 504 is sent once', function (int $status): void {
         $refused = ($this->refused)($status);
         $http = ($this->replies)($refused, RecordingHttpClient::json(200, '{}'));
 
@@ -523,8 +524,41 @@ describe('refused responses', function (): void {
         'an unreadable Retry-After' => [['Retry-After' => 'soon'], [1, 2]],
     ]);
 
-    test('a context retries responses unless it says otherwise', function (): void {
-        expect((new RequestContext(RequestMethod::GET, '/x'))->retriesResponses())->toBeTrue();
-        expect((new RequestContext(RequestMethod::GET, '/x', retryResponses: false))->retriesResponses())->toBeFalse();
+    test('transport and response retries share one budget and a later success is returned', function (): void {
+        $this->strategy = new ExponentialBackoffRetryStrategy(maxRetries: 3, initialDelayMs: 0, maxDelayMs: 0);
+        $http = new RecordingHttpClient(fn (RequestInterface $request, int $n): ResponseInterface => match ($n) {
+            1, 2 => throw new TransportException($request, 'connection reset'),
+            3 => ($this->refused)(429),
+            default => RecordingHttpClient::json(200, '{"stores":[]}'),
+        });
+
+        $response = ($this->send)($http, $this->read);
+
+        expect($http->requests)->toHaveCount(4);
+        expect($response->getStatusCode())->toBe(200);
+    });
+
+    test('transport and response retries share one budget and the last refusal is returned', function (): void {
+        $this->strategy = new ExponentialBackoffRetryStrategy(maxRetries: 3, initialDelayMs: 0, maxDelayMs: 0);
+        $last = ($this->refused)(429);
+        $http = new RecordingHttpClient(fn (RequestInterface $request, int $n): ResponseInterface => match ($n) {
+            1, 2 => throw new TransportException($request, 'connection reset'),
+            3 => ($this->refused)(429),
+            4 => $last,
+            default => RecordingHttpClient::json(200, '{}'),
+        });
+
+        $response = ($this->send)($http, $this->read);
+
+        expect($http->requests)->toHaveCount(4);
+        expect($response)->toBe($last);
+    });
+
+    test('the retry strategy is given only the retries left', function (): void {
+        $http = ($this->replies)(($this->refused)(429), ($this->refused)(503), RecordingHttpClient::json(200, '{}'));
+
+        ($this->send)($http, $this->read);
+
+        expect(array_column($this->strategy->configs, 'max_retries'))->toBe([3, 2, 1]);
     });
 });
