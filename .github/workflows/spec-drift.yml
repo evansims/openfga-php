@@ -1,12 +1,17 @@
 name: "Test: API Spec Drift"
 
 on:
+  pull_request:
+    paths:
+      - docker-compose.integration.yml
+      - tests/Support/openfga.openapi.swagger.json
+      - tests/Support/openfga.openapi.source.json
   schedule:
     - cron: "0 7 * * 1"
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:

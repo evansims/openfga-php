@@ -27,6 +27,7 @@ use function scandir;
 use function sort;
 use function str_ends_with;
 use function strlen;
+use function strstr;
 use function substr;
 use function substr_count;
 use function trim;
@@ -265,7 +266,7 @@ describe('Pipeline', function (): void {
         expect(pipelineFile('.github/workflows/test-contract.yml'))->not->toContain('vars.');
     });
 
-    test('the recorded API spec source matches the pinned OpenFGA server', function (): void {
+    it('records the API spec source of the pinned OpenFGA server', function (): void {
         $source = json_decode(
             pipelineFile('tests/Support/openfga.openapi.source.json'),
             true,
@@ -283,7 +284,7 @@ describe('Pipeline', function (): void {
         expect($source['commit'])->toBeString()->toMatch('/^[0-9a-f]{40}$/');
     });
 
-    test('spec drift runs weekly and on demand with read-only permissions', function (): void {
+    it('checks spec drift weekly, on demand and on pull requests that change the spec or server', function (): void {
         $workflow = pipelineFile('.github/workflows/spec-drift.yml');
         $steps = array_values(array_filter(
             pipelineSteps('.github/workflows/spec-drift.yml'),
@@ -297,7 +298,13 @@ describe('Pipeline', function (): void {
         preg_match_all('/^\s+- cron: /m', $workflow, $crons);
 
         expect($workflow)
-            ->toContain("\n  schedule:\n    - cron: ")
+            ->toContain(
+                "on:\n  pull_request:\n    paths:\n      - docker-compose.integration.yml\n"
+                . "      - tests/Support/openfga.openapi.swagger.json\n"
+                . "      - tests/Support/openfga.openapi.source.json\n  schedule:\n    - cron: ",
+            )
+            ->toContain('group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}' . "\n")
+            ->not->toContain('pull_request_target')
             ->toContain("\n  workflow_dispatch:\n")
             ->toContain("\npermissions:\n  contents: read\n\njobs:\n  drift:\n")
             ->toContain("    timeout-minutes: 10\n")
@@ -306,5 +313,9 @@ describe('Pipeline', function (): void {
         expect($pin)->toHaveCount(1);
         expect($steps)->not->toBeEmpty();
         expect($steps[0]['step'])->toContain($pin[0] . ' # ');
+
+        foreach ($steps as ['step' => $step]) {
+            expect((string) strstr($step, 'run:'))->not->toContain('${{');
+        }
     });
 });
