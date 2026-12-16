@@ -83,7 +83,8 @@ interface ReadTuplesRequestInterface extends RequestInterface
      * Specifies the relationship pattern to match when reading tuples. This
      * can include specific values for object, user, and relation, or use
      * partial patterns with wildcards to match multiple tuples. Empty or
-     * null values in the tuple key act as wildcards.
+     * null values in the tuple key act as wildcards. A condition on the
+     * tuple key is not sent, because the API does not filter by condition.
      *
      * @return TupleKeyInterface The relationship tuple pattern for filtering results
      */

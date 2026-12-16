@@ -288,6 +288,38 @@ describe('WriteTuplesRequest', function (): void {
         ]);
     });
 
+    test('deletes are sent without their condition and writes with it', function (): void {
+        $request = new WriteTuplesRequest(
+            store: 'store-id',
+            model: 'model-id',
+            writes: new TupleKeys([
+                new TupleKey('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', [
+                    'allowed' => ['us'],
+                ])),
+            ]),
+            deletes: new TupleKeys([
+                new TupleKey('user:bob', 'viewer', 'document:1', new RelationshipCondition('in_region')),
+            ]),
+        );
+
+        $capturedBody = null;
+        $this->streamFactory->expects($this->once())
+            ->method('createStream')
+            ->with($this->callback(function ($body) use (&$capturedBody) {
+                $capturedBody = json_decode($body, true);
+
+                return true;
+            }));
+
+        $request->getRequest($this->streamFactory);
+
+        expect($capturedBody['writes']['tuple_keys'][0]['condition'])
+            ->toBe(['name' => 'in_region', 'context' => ['allowed' => ['us']]]);
+        expect($capturedBody['deletes']['tuple_keys'])->toBe([
+            ['user' => 'user:bob', 'relation' => 'viewer', 'object' => 'document:1'],
+        ]);
+    });
+
     test('handles UUID format IDs', function (): void {
         $storeId = '550e8400-e29b-41d4-a716-446655440000';
         $modelId = '660e8400-e29b-41d4-a716-446655440001';

@@ -7,8 +7,8 @@ namespace OpenFGA\Tests\Unit\Requests;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Messages;
-use OpenFGA\Models\{RelationshipCondition, TupleKey};
 use OpenFGA\Models\Enums\Consistency;
+use OpenFGA\Models\{RelationshipCondition, TupleKey};
 use OpenFGA\Network\RequestMethod;
 use OpenFGA\Requests\{ReadTuplesRequest, ReadTuplesRequestInterface};
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
@@ -156,7 +156,7 @@ describe('ReadTuplesRequest', function (): void {
         );
     })->throws(ClientException::class, trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY));
 
-    test('handles tuple key with condition', function (): void {
+    test('a tuple key filter is sent without its condition', function (): void {
         $condition = new RelationshipCondition('in_department');
 
         $tupleKey = new TupleKey(
@@ -186,7 +186,6 @@ describe('ReadTuplesRequest', function (): void {
             'user' => 'user:diana',
             'relation' => 'can_approve',
             'object' => 'purchase_order:12345',
-            'condition' => ['name' => 'in_department'],
         ]);
     });
 

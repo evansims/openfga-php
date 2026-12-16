@@ -60,10 +60,15 @@ final class Assertion implements AssertionInterface
      * or a JSON string that decodes to an array. A string that does not is kept under a `raw` key, and any
      * other value under a `value` key.
      *
+     * A contextual tuple is a tuple key object or an array with string `user`, `relation` and `object` keys
+     * and an optional `condition`: a condition object, or the array `jsonSerialize()` writes for one, such as
+     * `['name' => 'in_region', 'context' => ['allowed' => ['us']]]`. A contextual tuple whose user, relation,
+     * object or condition cannot be read, such as a condition without a name, is skipped.
+     *
      * @param array{
      *     tuple_key: array{user?: string, relation?: string, object?: string}|AssertionTupleKeyInterface,
      *     expectation: bool,
-     *     contextual_tuples?: array<array{user: string, relation: string, object: string, condition?: array<string, mixed>|null}|TupleKeyInterface>|null,
+     *     contextual_tuples?: array<array<string, mixed>|TupleKeyInterface>|null,
      *     context?: mixed
      * } $data
      *
@@ -87,15 +92,13 @@ final class Assertion implements AssertionInterface
                 $tuplesArray = $tuplesArray['tuple_keys'];
             }
 
+            /** @var mixed $tupleArray */
             foreach ($tuplesArray as $tupleArray) {
                 // Handle both cases: already-transformed TupleKey objects or raw arrays
                 if ($tupleArray instanceof TupleKeyInterface) {
                     $tupleKeys[] = $tupleArray;
                 } elseif (is_array($tupleArray) && isset($tupleArray['user'], $tupleArray['relation'], $tupleArray['object'])) {
-                    // Skip tuples with conditions since we don't have the Condition::fromArray method
-                    if (isset($tupleArray['condition']) && is_array($tupleArray['condition'])) {
-                        continue;
-                    }
+                    $condition = self::conditionFrom($tupleArray['condition'] ?? null);
 
                     /** @var mixed $user */
                     $user = $tupleArray['user'];
@@ -106,12 +109,12 @@ final class Assertion implements AssertionInterface
                     /** @var mixed $object */
                     $object = $tupleArray['object'];
 
-                    if (is_string($user) && is_string($relation) && is_string($object)) {
+                    if (false !== $condition && is_string($user) && is_string($relation) && is_string($object)) {
                         $tupleKeys[] = new TupleKey(
                             user: $user,
                             relation: $relation,
                             object: $object,
-                            condition: null,
+                            condition: $condition,
                         );
                     }
                 }
@@ -255,6 +258,41 @@ final class Assertion implements AssertionInterface
     private static function assignMixed(array &$array, string $key, mixed $value): void
     {
         $array[$key] = $value;
+    }
+
+    /**
+     * Read a tuple's condition from what `fromArray()` was given.
+     *
+     * A condition object is kept as it is. An array with a string `name`, the shape `jsonSerialize()` writes, becomes a
+     * `RelationshipCondition`, its `context` read from an array or from the `stdClass` written for an empty or list
+     * context.
+     *
+     * @param  mixed                                     $value The tuple's condition, such as `['name' => 'in_region']`
+     * @return false|RelationshipConditionInterface|null The condition, null if there is none, or false if the value
+     *                                                   cannot be read as a condition
+     */
+    private static function conditionFrom(mixed $value): RelationshipConditionInterface | false | null
+    {
+        if (null === $value || $value instanceof RelationshipConditionInterface) {
+            return $value;
+        }
+
+        if (! is_array($value) || ! is_string($value['name'] ?? null)) {
+            return false;
+        }
+
+        /** @var mixed $context */
+        $context = $value['context'] ?? null;
+
+        if ($context instanceof stdClass) {
+            $context = (array) $context;
+        }
+
+        if (null !== $context && ! is_array($context)) {
+            return false;
+        }
+
+        return new RelationshipCondition($value['name'], $context);
     }
 
     /**

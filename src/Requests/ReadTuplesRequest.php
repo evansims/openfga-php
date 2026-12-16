@@ -103,7 +103,7 @@ final readonly class ReadTuplesRequest implements ReadTuplesRequestInterface
     public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     {
         // Only include tuple_key if it has meaningful values
-        $tupleKeyData = $this->tupleKey->jsonSerialize();
+        $tupleKeyData = array_diff_key($this->tupleKey->jsonSerialize(), ['condition' => null]);
         $hasMeaningfulTupleKey = (isset($tupleKeyData['user']) && '' !== $tupleKeyData['user'])
             || (isset($tupleKeyData['relation']) && '' !== $tupleKeyData['relation'])
             || (isset($tupleKeyData['object']) && '' !== $tupleKeyData['object']);

@@ -224,7 +224,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
         $body = array_filter([
             'authorization_model_id' => $this->model,
             'writes' => $this->writes?->jsonSerialize(),
-            'deletes' => $this->deletes?->jsonSerialize(),
+            'deletes' => null === $this->deletes ? null : self::withoutConditions($this->deletes),
         ], static fn ($value): bool => null !== $value);
 
         $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
@@ -302,5 +302,26 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
     public function isTransactional(): bool
     {
         return $this->transactional;
+    }
+
+    /**
+     * Serialize tuples to delete the way the API takes them, without their conditions.
+     *
+     * The API identifies a tuple to delete by its user, relation and object alone, so a tuple read from the server
+     * can be deleted as it is, condition and all.
+     *
+     * @param  TupleKeysInterface                            $tuples The tuples to delete, such as tuples read with
+     *                                                               `readTuples()`
+     * @return array{tuple_keys: list<array<string, mixed>>} The `deletes` body
+     */
+    private static function withoutConditions(TupleKeysInterface $tuples): array
+    {
+        $keys = [];
+
+        foreach ($tuples as $tuple) {
+            $keys[] = array_diff_key($tuple->jsonSerialize(), ['condition' => null]);
+        }
+
+        return ['tuple_keys' => $keys];
     }
 }

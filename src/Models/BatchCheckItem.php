@@ -12,6 +12,7 @@ use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
 use OpenFGA\Translation\Translator;
 use Override;
 use ReflectionException;
+use stdClass;
 
 use function is_array;
 use function is_object;
@@ -76,16 +77,13 @@ final class BatchCheckItem implements BatchCheckItemInterface
 
         $tupleKeyData = $data['tuple_key'];
 
+        $condition = self::conditionFrom($tupleKeyData['condition'] ?? null);
+
         if (! is_string($tupleKeyData['user'] ?? null)
             || ! is_string($tupleKeyData['relation'] ?? null)
-            || ! is_string($tupleKeyData['object'] ?? null)) {
+            || ! is_string($tupleKeyData['object'] ?? null)
+            || false === $condition) {
             throw new InvalidArgumentException('Invalid tuple key data structure');
-        }
-
-        $condition = null;
-
-        if (($tupleKeyData['condition'] ?? null) instanceof RelationshipConditionInterface) {
-            $condition = $tupleKeyData['condition'];
         }
 
         $user = $tupleKeyData['user'] ?? throw new InvalidArgumentException('Missing user in tuple key data');
@@ -121,30 +119,21 @@ final class BatchCheckItem implements BatchCheckItemInterface
 
             /** @var mixed $tupleArray */
             foreach ($tuplesArray as $tupleArray) {
-                if (is_array($tupleArray)
-                    && is_string($tupleArray['user'] ?? null)
+                if (! is_array($tupleArray)) {
+                    continue;
+                }
+
+                /** @var array<string, mixed> $tupleArray */
+                $tupleCondition = self::conditionFrom($tupleArray['condition'] ?? null);
+
+                if (is_string($tupleArray['user'] ?? null)
                     && is_string($tupleArray['relation'] ?? null)
-                    && is_string($tupleArray['object'] ?? null)) {
-                    /** @var array<string, mixed> $tupleArray */
-                    $tupleCondition = null;
-
-                    if (($tupleArray['condition'] ?? null) instanceof RelationshipConditionInterface) {
-                        $tupleCondition = $tupleArray['condition'];
-                    }
-
-                    /** @var string $tupleUser */
-                    $tupleUser = $tupleArray['user'] ?? '';
-
-                    /** @var string $tupleRelation */
-                    $tupleRelation = $tupleArray['relation'] ?? '';
-
-                    /** @var string $tupleObject */
-                    $tupleObject = $tupleArray['object'] ?? '';
-
+                    && is_string($tupleArray['object'] ?? null)
+                    && false !== $tupleCondition) {
                     $tuples->add(new TupleKey(
-                        user: $tupleUser,
-                        relation: $tupleRelation,
-                        object: $tupleObject,
+                        user: $tupleArray['user'],
+                        relation: $tupleArray['relation'],
+                        object: $tupleArray['object'],
                         condition: $tupleCondition,
                     ));
                 }
@@ -258,5 +247,40 @@ final class BatchCheckItem implements BatchCheckItemInterface
         }
 
         return $data;
+    }
+
+    /**
+     * Read a tuple's condition from what `fromArray()` was given.
+     *
+     * A condition object is kept as it is. An array with a string `name`, the shape `jsonSerialize()` writes, becomes a
+     * `RelationshipCondition`, its `context` read from an array or from the `stdClass` written for an empty or list
+     * context.
+     *
+     * @param  mixed                                     $value The tuple's condition, such as `['name' => 'in_region']`
+     * @return false|RelationshipConditionInterface|null The condition, null if there is none, or false if the value
+     *                                                   cannot be read as a condition
+     */
+    private static function conditionFrom(mixed $value): RelationshipConditionInterface | false | null
+    {
+        if (null === $value || $value instanceof RelationshipConditionInterface) {
+            return $value;
+        }
+
+        if (! is_array($value) || ! is_string($value['name'] ?? null)) {
+            return false;
+        }
+
+        /** @var mixed $context */
+        $context = $value['context'] ?? null;
+
+        if ($context instanceof stdClass) {
+            $context = (array) $context;
+        }
+
+        if (null !== $context && ! is_array($context)) {
+            return false;
+        }
+
+        return new RelationshipCondition($value['name'], $context);
     }
 }
