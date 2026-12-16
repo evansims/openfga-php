@@ -1,0 +1,34 @@
+name: "Coverage: Publish"
+
+on:
+  workflow_run:
+    workflows: ["Test: Unit"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  publish:
+    name: "Publish coverage"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+
+    concurrency:
+      group: coverlint-publish
+      queue: max
+
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Publish coverage history, badges, report and pull request comment
+        uses: evansims/coverlint/publish@5c879b695aa3d4f212b4ea887678436596c90e89 # v1.6.0
+        with:
+          report: true

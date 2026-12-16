@@ -4,7 +4,7 @@
   <h1>OpenFGA PHP SDK</h1>
 
   <p>
-    <a href="https://github.com/evansims/openfga-php/actions/workflows/test-unit.yml" target="_blank"><img src="https://raw.githubusercontent.com/evansims/openfga-php/coverlint/coverage.svg" alt="Coverage" /></a>
+    <a href="https://github.com/evansims/openfga-php/blob/coverlint/README.md" target="_blank"><img src="https://raw.githubusercontent.com/evansims/openfga-php/coverlint/coverage.svg" alt="Coverage" /></a>
     <a href="https://www.bestpractices.dev/projects/10666"><img src="https://www.bestpractices.dev/projects/10666/badge"></a>
   </p>
 

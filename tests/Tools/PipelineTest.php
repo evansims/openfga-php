@@ -189,7 +189,6 @@ describe('Pipeline', function (): void {
     it('keeps no credential after checkout', function (): void {
         $optOut = '/^(\s+)with:\s*\n(?:\1\s+\S.*\n)*?\1\s+persist-credentials: false\s*$/m';
         $keeping = [];
-        $badgePushes = 0;
         $seen = [];
         $present = [];
 
@@ -207,12 +206,6 @@ describe('Pipeline', function (): void {
                     continue;
                 }
 
-                if ('.github/workflows/test-unit.yml' === $workflow && 'update-badge' === $job) {
-                    ++$badgePushes;
-
-                    continue;
-                }
-
                 $keeping[] = $workflow;
             }
 
@@ -222,7 +215,19 @@ describe('Pipeline', function (): void {
 
         expect($seen)->toBe($present);
         expect($keeping)->toBe([]);
-        expect($badgePushes)->toBe(1);
+    });
+
+    it('publishes coverage from a workflow that runs no code from the tested commit', function (): void {
+        $publish = pipelineFile('.github/workflows/coverage-publish.yml');
+
+        expect($publish)
+            ->toContain("on:\n  workflow_run:\n    workflows: [\"Test: Unit\"]\n")
+            ->toContain("\npermissions: {}\n")
+            ->not->toContain('actions/checkout@')
+            ->not->toMatch('/^\s+(?:- )?run:/m');
+        expect(pipelineFile('.github/workflows/test-unit.yml'))
+            ->toContain("min-line: 90\n          record: true\n")
+            ->not->toContain('contents: write');
     });
 
     it('pins every integration image by digest', function (): void {
