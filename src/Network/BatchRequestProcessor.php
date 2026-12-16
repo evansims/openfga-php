@@ -66,8 +66,8 @@ final class BatchRequestProcessor
      * Process a write tuples request.
      *
      * An empty request is a Success with zero counts and sends nothing. A
-     * transactional write is sent once and is a Failure unless the server
-     * confirms it. A non-transactional write is sent in chunks, and a chunk is
+     * transactional write is sent again only when the server refuses it with
+     * 429, and is a Failure unless the server confirms it. A non-transactional write is sent in chunks, and a chunk is
      * sent again only after a 409, 429, or 5xx answer. It is a Failure with the
      * first error when no chunk was confirmed, a Failure with the authentication
      * error when any chunk failed authentication, and otherwise a Success that

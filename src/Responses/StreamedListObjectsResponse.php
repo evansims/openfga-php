@@ -76,7 +76,8 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
      * @throws ClientThrowable          If the response handling fails
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws NetworkException         If the API returns an error response, or, while iterating, the stream carries
-     *                                  an error frame, stalls, or fails while it is read
+     *                                  an error frame, stalls, sends 100 lines in a row without a result, or fails
+     *                                  while it is read
      * @throws ReflectionException      If exception location capture fails
      * @throws SerializationException   While iterating, if JSON parsing fails or a line is longer than 1 MiB
      */
@@ -265,7 +266,8 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
      * @param HttpRequestInterface  $request  The request that produced the stream, attached to any exception
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
-     * @throws NetworkException         If the stream carries an error frame, stalls, or fails while it is read
+     * @throws NetworkException         If the stream carries an error frame, stalls, sends 100 lines in a row
+     *                                  without a result, or fails while it is read
      * @throws ReflectionException      If exception location capture fails
      * @throws SerializationException   If JSON parsing fails or a line is longer than 1 MiB
      *

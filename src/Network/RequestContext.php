@@ -101,10 +101,12 @@ final readonly class RequestContext implements RequestContextInterface
      * Tell whether the request may be sent again after a transport error.
      *
      * A request that is safe to repeat, such as a check or a listing, may be handed
-     * to the retry strategy. Anything else is sent once, because the server may have
-     * applied the first attempt even though its answer never arrived.
+     * to the retry strategy, and is also sent again after a 408, 422, 502, 503 or 504.
+     * Anything else is not sent again after a transport error or those statuses,
+     * because the server may have applied the first attempt even though its answer
+     * never arrived; it is sent again only after a 429, as retriesResponses() allows.
      *
-     * @return bool True when the retry strategy may send the request again, false when it is sent once
+     * @return bool True when the request may be sent again after a transport error, false when it may not
      */
     public function isResendable(): bool
     {

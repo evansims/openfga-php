@@ -110,7 +110,7 @@ if ($result->hasErrors()) {
 
 ### Retry strategies
 
-A chunk is a write, so the SDK sends it again only when the server answered and asked for another try: `409`, `429`, or a `5xx` status. Any other answer, such as a `400` for a tuple that already exists, fails the chunk at once. A connection failure is never retried either, because the server may have applied the chunk before the connection dropped. `maxRetries` is limited to 10, and no wait is longer than 30 seconds:
+A chunk is a write, so the SDK sends it again only when the server answered and asked for another try: `409`, `429`, or a `5xx` status. Any other answer, such as a `400` for a tuple that already exists, fails the chunk at once. A connection failure is never retried either, because the server may have applied the chunk before the connection dropped. `maxRetries` is limited to 10, and no wait is longer than 30 seconds. When the server's answer carries a readable `Retry-After` header, the chunk waits as long as it asks instead of the doubling delay:
 
 ```php
 use function OpenFGA\{tuple, tuples, writes};
@@ -125,10 +125,11 @@ $result = writes(
     maxParallelRequests: 5
 );
 
-// The SDK uses exponential backoff, capped at 30 seconds per wait:
+// Without Retry-After, the SDK uses exponential backoff, capped at 30 seconds per wait:
 // - First retry: 1 second delay
 // - Second retry: 2 second delay
 // - Third retry: 4 second delay
+// With Retry-After, each wait is what the server asks, capped at 30 seconds.
 ```
 
 ## Integration with async frameworks

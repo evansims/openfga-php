@@ -27,7 +27,7 @@ final class ChunkRetry
     /**
      * The longest wait before one retry of a chunk, in seconds.
      */
-    public const float MAX_DELAY_SECONDS = 30.0;
+    public const float MAX_DELAY_SECONDS = RetryAfter::MAX_DELAY_MS / 1000;
 
     /**
      * The most times one chunk is sent again after its first attempt.

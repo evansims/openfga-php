@@ -173,9 +173,10 @@ function check(
  *
  * A chunk is sent again only when the server answers 409, 429, or 5xx, up to
  * `maxRetries` times (at most 10). The first retry waits `retryDelaySeconds`
- * and each later one twice as long, never more than 30 seconds. A chunk is never
- * sent again after a connection failure, because the server may already have
- * applied it.
+ * and each later one twice as long, unless the answer carries a readable
+ * `Retry-After`, whose wait replaces it. No wait is longer than 30 seconds. A
+ * chunk is never sent again after a connection failure, because the server may
+ * already have applied it.
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.

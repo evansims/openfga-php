@@ -77,9 +77,14 @@ $client = new OpenFGA\Client(url: $_ENV['FGA_API_URL'], httpClient: $httpClient,
 
 ### Retries
 
-A dropped connection shouldn't fail a permission check, so the SDK sends a request again when the PSR-18 client reports a transport failure, up to `httpMaxRetries` times (3 by default). That covers requests that are safe to repeat: checks, listings, reads, store lookups and deletes, and assertions.
+A dropped connection or a busy server shouldn't fail a permission check, so the SDK sends a request again, up to `httpMaxRetries` times in all (3 by default, at most 15):
 
-`createStore()`, `createAuthorizationModel()`, and `writeTuples()` are never resent after a transport failure. When their answer is lost, the server may already have applied the first attempt, and a second one could create a duplicate store or model. They make one attempt and return the transport error, so you can check what was applied before you try again. A custom `retryStrategy` is not consulted for them either. A non-transactional `writeTuples()` with `maxRetries` above 0 is the one exception to one attempt: it sends a chunk again when the server answers `409`, `429`, or a `5xx` status, as [Concurrency](../Features/Concurrency.md#retry-strategies) explains.
+- **Transport failures:** when the PSR-18 client reports one, a request that is safe to repeat is sent again through your `retryStrategy`. That covers checks, listings, reads, store lookups and deletes, and assertions.
+- **Refused responses:** a request refused with `429` is sent again, whatever it is. A request that is safe to repeat is also sent again after `408`, `422`, `502`, `503`, or `504`. Each wait is what the server's `Retry-After` header asks, or else your strategy's `getRetryDelay()`, and never more than 30 seconds. A resent request carries a fresh token, so a long wait cannot send an expired one.
+
+Both kinds of retry share one budget, so a request is sent at most `httpMaxRetries` + 1 times. A throttled call can therefore wait up to `httpMaxRetries` × 30 seconds (90 seconds by default) before it fails. Set `httpMaxRetries: 0` to fail at once; that also turns off transport retries.
+
+`createStore()`, `createAuthorizationModel()`, and `writeTuples()` are never resent after a transport failure or any refusal other than `429`. When their answer is lost, the server may already have applied the first attempt, and a second one could create a duplicate store or model. They return the error instead, so you can check what was applied before you try again. A `429` means the server applied nothing, so a transactional write is sent again after one. A non-transactional `writeTuples()` retries each chunk itself when `maxRetries` is above 0: it sends a chunk again when the server answers `409`, `429`, or a `5xx` status, as [Concurrency](../Features/Concurrency.md#retry-strategies) explains.
 
 ```php
 $client = new OpenFGA\Client(url: $_ENV['FGA_API_URL'], httpMaxRetries: 5);

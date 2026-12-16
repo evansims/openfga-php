@@ -20,9 +20,10 @@ use function preg_match;
  * Read how long a server asks a client to wait before it tries again.
  *
  * The `Retry-After` header of a 429 or 503 response says when the server will accept
- * another request: a number of seconds, or an HTTP date. Every retry in the SDK reads
- * it here, so they all honor it the same way and none waits longer than 30 seconds,
- * whatever the header says.
+ * another request: a number of seconds, or an HTTP date. Every retry of a refused
+ * response and every chunk retry reads it here, so they all honor it the same way and
+ * none of those waits is longer than 30 seconds, whatever the header says. Waits a
+ * retry strategy makes after a transport error are its own and are not limited here.
  *
  * @internal
  *

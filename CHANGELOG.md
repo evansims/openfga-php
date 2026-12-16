@@ -14,6 +14,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **Your own implementations** of `ClientInterface`, `TupleServiceInterface`, `AuthorizationServiceInterface`, `StoreServiceInterface`, `AssertionServiceInterface`, `BatchCheckSingleResultInterface`, the condition collections, the request interfaces (`BatchCheckRequestInterface`, `CheckRequestInterface`, `ListStoresRequestInterface`, `ListUsersRequestInterface`, `WriteTuplesRequestInterface`), or the repository interfaces need the changes under Changed, Extending the SDK.
 - **No model:** helpers called without a model, and with none set by `context()`, act on the store's latest model, where 1.6.1's `allowed()` returned `false` and the others failed. So do `TupleService::write()`, `delete()`, and `deleteBatch()` called without `model`; 1.6.1's did nothing.
 - **Serialization:** a `Client` given an HTTP client, a `RequestManager`, and a `PsrHttpClient` can no longer be serialized.
+- **Throttling:** a call refused with 429, or a read refused with 408, 422, 502, 503, or 504, failed at once in 1.6.1. It now waits and tries again, and can take up to `httpMaxRetries` × 30 seconds (90 seconds by default) before it fails. Set `httpMaxRetries: 0` to fail at once; that also turns off transport retries.
 
 ### Security
 
@@ -93,7 +94,8 @@ Most code needs no change. Check these first; each is detailed below.
 
 #### Requests
 
-- A 429 is sent again for every request, and a 408, 422, 502, 503, or 504 for one that is safe to repeat. Transport and response retries share one budget, `httpMaxRetries` retries in all. Each retry waits as long as `Retry-After` asks, or else as the retry strategy's `getRetryDelay()` says, never more than 30 seconds, and the refused response's body is closed unread. Writes are never resent after other failures, and a chunk of a non-transactional write is retried only by `writeTuples(maxRetries:)`. A request sent again after a refused response carries the token current at that moment, so a long wait cannot send an expired one.
+- A request refused with 429 is sent again, whatever it is, and one that is safe to repeat also after 408, 422, 502, 503, or 504. Transport and response retries share one budget, `httpMaxRetries` retries in all. Before a response retry, the SDK closes the refused response's body unread and waits as long as `Retry-After` asks, or else as the retry strategy's `getRetryDelay()` says, never more than 30 seconds; transport retries wait as the strategy's `execute()` decides. A request the SDK built is sent again after a refused response with the token current at that moment, so a long wait cannot send an expired one; a PSR-7 request handed straight to `RequestManager::send()` is sent again as it was given. Writes are never resent after other failures, and a chunk of a non-transactional write is retried only by `writeTuples(maxRetries:)`.
+- A retry strategy of your own is given the retries left as `max_retries`, so its retry count no longer goes beyond `httpMaxRetries`: `new ExponentialBackoffRetryStrategy(maxRetries: 8)` now retries at most `httpMaxRetries` times.
 
 #### Extending the SDK
 
@@ -113,6 +115,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `TupleFilterService::filterDuplicates()` throws a `ClientException` (`ClientError::Validation`) for the conflicting writes that `writeTuples()` refuses.
 - `RequestContext` takes `resendable` (`false` by default). A PSR-7 request passed to `RequestManager::send()`, and a token request built by your own `AuthenticationInterface`, are sent once unless they set it.
 - `RequestContext` takes `retryResponses` (`true` by default). Pass `false` for a request your own code retries after a 429, so `RequestManager` returns the first refused response. This applies to requests built with `RequestManager::request()`; a PSR-7 request handed straight to `send()` gets the 429 retry.
+- `RetryStrategyInterface::execute()` documents what the SDK passes in `config`: `request`, the redacted PSR-7 request, and `max_retries`, the retries left of `httpMaxRetries`. A strategy must call the operation at most `max_retries` + 1 times.
 - `AccessToken`, `TokenAuthentication`, and `ClientCredentialAuthentication` define `__serialize()` and `__unserialize()`, read what 1.6.1 serialized, and reject malformed payloads with an `UnexpectedValueException`. A `RequestManager`, a `PsrHttpClient`, and a `Client`, `RequestManagerFactory`, `BatchRequestProcessor`, or `ParallelTaskExecutor` holding an HTTP client or a static header can no longer be serialized.
 - Docblocks now match what is returned: `AssertionInterface::getContext()` is `array<array-key, mixed>|null`, and each type definition's `relations` in `AuthorizationModelInterface::jsonSerialize()` and `AuthorizationModelsInterface::jsonSerialize()` is required and `array<string, mixed>|stdClass`.
 
