@@ -27,7 +27,7 @@ When managing thousands or millions of authorization tuples, sequential processi
 
 ### How chunks are sent
 
-A non-transactional write splits your tuples into chunks of `maxTuplesPerChunk`. The SDK doesn't use Fibers or threads to run those chunks in parallel. It sends up to `maxParallelRequests` chunks at once only when your PSR-18 client also implements HTTPlug's `HttpAsyncClient` and can send asynchronously. With any other client, the chunks go out one after another and `maxParallelRequests` changes nothing.
+A non-transactional write splits your tuples into chunks of `maxTuplesPerChunk`. The SDK doesn't use Fibers or threads to run those chunks in parallel. It sends up to `maxParallelRequests` chunks at once only when your PSR-18 client also implements HTTPlug's `HttpAsyncClient` and can send asynchronously. With a client that can't send asynchronously, the chunks go out one after another; for Symfony's `HttplugClient` without `guzzlehttp/promises`, see [Sending chunks concurrently](#sending-chunks-concurrently).
 
 ## Bulk write operations
 
@@ -45,7 +45,7 @@ Fine-tune bulk write behavior for your specific needs:
 
 ## Sending chunks concurrently
 
-When your HTTP client can send asynchronously, a write of 1,000 tuples in chunks of 50 takes roughly the time of 4 round trips with `maxParallelRequests: 5`, instead of 20. Two clients work out of the box:
+When your HTTP client can send asynchronously, a write of 1,000 tuples in chunks of 50 takes roughly the time of 4 round trips with `maxParallelRequests: 5`, instead of 20. Each request in a group is its own connection, so `maxParallelRequests` is how many connections open to the server at once, and the SDK sets no upper bound on it. Two clients work out of the box:
 
 - Guzzle 7 through `php-http/guzzle7-adapter` (`Http\Adapter\Guzzle7\Client`)
 - Symfony's `HttplugClient`, which needs `php-http/httplug` and `guzzlehttp/promises` to send asynchronously. Without `guzzlehttp/promises` it still works, but sends each group's requests one at a time: chunks still go in groups of `maxParallelRequests`, and `stopOnFirstError` is checked between groups
@@ -102,7 +102,7 @@ Transactional writes always send a single request, so `maxParallelRequests` does
 
 ## Parallel processing patterns
 
-The examples in the rest of this guide assume `$client` was built with an async HTTP client, as in [Sending chunks concurrently](#sending-chunks-concurrently); with any other client, `maxParallelRequests` changes nothing.
+The examples in the rest of this guide assume `$client` was built with an async HTTP client, as in [Sending chunks concurrently](#sending-chunks-concurrently). With a client that can't send asynchronously, the chunks go out one after another; that section also covers Symfony's `HttplugClient` without `guzzlehttp/promises`.
 
 ### Optimal parallelism levels
 

@@ -352,7 +352,12 @@ interface TupleServiceInterface
      * @param  TupleKeysInterface|null                 $deletes             The tuples to delete (optional)
      * @param  bool                                    $transactional       Whether to use transactional writes
      *                                                                      (default: true)
-     * @param  int                                     $maxParallelRequests Maximum parallel requests (default: 1)
+     * @param  int                                     $maxParallelRequests Chunks sent at once when the HTTP client
+     *                                                                      also implements HTTPlug's HttpAsyncClient
+     *                                                                      (Guzzle 7 with php-http/guzzle7-adapter,
+     *                                                                      or Symfony's HttplugClient with
+     *                                                                      guzzlehttp/promises); otherwise chunks
+     *                                                                      are sent one after another (default: 1)
      * @param  int                                     $maxTuplesPerChunk   Maximum tuples per chunk (default: 100)
      * @param  int                                     $maxRetries          Maximum retries (default: 0)
      * @param  float                                   $retryDelaySeconds   Retry delay in seconds (default: 1.0)
