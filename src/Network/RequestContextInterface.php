@@ -95,19 +95,6 @@ interface RequestContextInterface
     public function getUrl(): string;
 
     /**
-     * Tell whether a refused or unavailable response may be answered by sending the request again.
-     *
-     * When the server answers 429, the request manager waits as long as the
-     * `Retry-After` header asks, up to 30 seconds, and sends the request again, up to
-     * `httpMaxRetries` times. A request that is safe to repeat is also sent again
-     * after a 408, 422, 502, 503 or 504. Return false when something else retries
-     * the request itself, as a non-transactional write does for each of its chunks.
-     *
-     * @return bool True when the request manager may retry a refused response, false when it returns the first one
-     */
-    public function retriesResponses(): bool;
-
-    /**
      * Determine if the API URL should be used as a prefix.
      *
      * Controls whether the base API URL should be prepended to the request URL.

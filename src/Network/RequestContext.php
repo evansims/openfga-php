@@ -112,9 +112,16 @@ final readonly class RequestContext implements RequestContextInterface
     }
 
     /**
-     * @inheritDoc
+     * Tell whether a refused or unavailable response may be answered by sending the request again.
+     *
+     * When the server answers 429, the request manager waits as long as the
+     * `Retry-After` header asks, up to 30 seconds, and sends the request again, up to
+     * `httpMaxRetries` times. A request that is safe to repeat is also sent again
+     * after a 408, 422, 502, 503 or 504. A chunk of a non-transactional write says
+     * no, because the write retries each chunk itself.
+     *
+     * @return bool True when the request manager may retry a refused response, false when it returns the first one
      */
-    #[Override]
     public function retriesResponses(): bool
     {
         return $this->retryResponses;
