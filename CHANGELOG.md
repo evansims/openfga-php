@@ -114,6 +114,7 @@ Most code needs no change. Check these first; each is detailed below.
 
 - `Client` no longer keeps a service object for every store ID it has seen, so a long-running process that touches many stores does not grow.
 - The SBOM attached to a release lists only the packages `composer require evansims/openfga-php` installs, built with a locked CycloneDX plugin.
+- The contract tests use the API spec OpenFGA v1.23.1 is built from, and a weekly workflow reports when the committed spec no longer matches the one the pinned server is built from.
 
 ### Fixed
 

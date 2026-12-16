@@ -1,0 +1,59 @@
+name: "Test: API Spec Drift"
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: "OpenAPI Specification Drift"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the committed spec with the pinned OpenFGA server
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          record=tests/Support/openfga.openapi.source.json
+          spec=tests/Support/openfga.openapi.swagger.json
+          repository=$(jq -er .repository "$record")
+          commit=$(jq -er .commit "$record")
+          path=$(jq -er .path "$record")
+          tag=$(jq -er .openfga "$record")
+          version=$(gh api "repos/openfga/openfga/contents/go.mod?ref=$tag" -H 'Accept: application/vnd.github.raw' \
+            | awk '{ for (i = 1; i < NF; i++) if ($i == "github.com/openfga/api/proto") { print $(i + 1); exit } }')
+          suffix=${version##*-}
+          if [ ${#suffix} -ne 12 ]; then
+            echo "::error::OpenFGA $tag requires github.com/openfga/api/proto '$version', which is not a pseudo-version ending in a 12-character commit."
+            exit 1
+          fi
+          if [[ "$commit" != "$suffix"* ]]; then
+            echo "::error::OpenFGA $tag is built from $repository commit $suffix, but $record records $commit."
+            exit 1
+          fi
+          gh api "repos/$repository/contents/$path?ref=$commit" -H 'Accept: application/vnd.github.raw' > "$RUNNER_TEMP/spec.json"
+          if ! cmp -s "$RUNNER_TEMP/spec.json" "$spec"; then
+            echo "::error::$spec differs from $path at $repository commit $commit."
+            exit 1
+          fi
+          echo "$spec matches $path at $repository commit $commit, the API OpenFGA $tag is built from."
