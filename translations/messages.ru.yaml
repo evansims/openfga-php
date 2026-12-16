@@ -15,7 +15,7 @@ dsl:
   invalid_computed_userset_relation: 'Отношение вычисленного набора пользователей не может быть пустым.'
   input_too_large: 'Ввод DSL превышает ограничение в %limit% байт'
   nesting_too_deep: 'Выражение DSL вкладывает скобки глубже ограничения в %limit% уровней'
-  invalid_condition: 'Не удаётся прочитать блок условия. Запишите его в виде "condition name(parameter: type) { expression }" после всех определений типов, без чего-либо, кроме комментария, после закрывающей фигурной скобки и без строк внутри блока, начинающихся со слова "condition": %condition%'
+  invalid_condition: 'Не удаётся прочитать блок условия. Запишите его в виде "condition name(parameter: type) { expression }" после всех определений типов, закрыв в нём все строки и фигурные скобки, и без чего-либо, кроме комментария или другого условия, после закрывающей фигурной скобки: %condition%'
   invalid_condition_parameter: 'Условие %condition% содержит недопустимый параметр "%parameter%". Записывайте каждый параметр как "name: type", где type — bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> или list<type>.'
   duplicate_condition: 'Условие %condition% определено более одного раза.'
   duplicate_condition_parameter: 'Условие %condition% определяет параметр %parameter% более одного раза.'

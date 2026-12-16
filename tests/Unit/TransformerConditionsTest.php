@@ -327,23 +327,24 @@ test('refuses a parameter list with a leading or trailing comma', function (stri
         ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION_PARAMETER, ['condition' => 'c', 'parameter' => '']));
 })->with(['a: int,', ',', ', a: int']);
 
-test('refuses a block with a line inside it that begins with the word condition', function (): void {
-    expect(conditionsDslError(conditionsDslHeader() . "condition c(condition: int) {\n  condition > 1\n}"))
-        ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => 'condition c(condition: int) {']));
+test('a line inside a block that begins with the word condition stays part of the expression', function (): void {
+    $model = conditionsDslRead(conditionsDslHeader() . "condition c(condition: int) {\n  condition > 1\n}");
+
+    expect($model->getConditions())->toHaveCount(1);
+    expect(conditionsDslFind($model, 'c')->getExpression())->toBe('condition > 1');
 });
 
 test('the condition block error names every rule a block can break', function (): void {
     expect(Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => 'condition c {'], Language::English))
         ->toBe('Condition block cannot be read. Write it as "condition name(parameter: type) { expression }", '
-            . 'after every type definition, with nothing but a comment after its closing brace, and with no line '
-            . 'inside it that begins with the word "condition": condition c {');
+            . 'after every type definition, with every string and brace in it closed, and with nothing but a '
+            . 'comment or another condition after its closing brace: condition c {');
 });
 
 test('the condition block error reads back whole in every language', function (Language $language): void {
     $message = Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => 'condition c {'], $language);
 
     expect($message)->toContain('"condition name(parameter: type) { expression }"');
-    expect($message)->toContain('"condition"');
     expect($message)->toEndWith('condition c {');
     expect($message)->not->toContain('%');
     expect($message)->not->toContain("''");
@@ -516,7 +517,7 @@ test('a closing brace in single quotes or after an escaped quote does not end th
 
 test('refuses text after the closing brace', function (): void {
     expect(conditionsDslError(conditionsDslHeader() . "condition c(x: int) {\n  x > 1\n} x > 2"))
-        ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => 'condition c(x: int) {']));
+        ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => '} x > 2']));
 });
 
 test('refuses a condition block before the type definitions', function (): void {
@@ -536,7 +537,7 @@ test('refuses a condition block before the type definitions', function (): void 
     ]);
 
     expect(conditionsDslError($dsl))
-        ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => 'condition c(x: int) {']));
+        ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => 'type user']));
 });
 
 test('a parameter type the DSL cannot express is written by name and refused when read back', function (): void {

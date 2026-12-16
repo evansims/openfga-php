@@ -15,7 +15,7 @@ dsl:
   invalid_computed_userset_relation: "計算済みユーザーセットの関係を空にすることはできません。"
   input_too_large: 'DSL入力が上限の%limit%バイトを超えています'
   nesting_too_deep: 'DSL式の括弧のネストが上限の%limit%レベルを超えています'
-  invalid_condition: '条件ブロックを読み取れません。"condition name(parameter: type) { expression }" の形式で、すべての型定義の後に書き、閉じ波かっこの後にはコメント以外を置かず、ブロック内に "condition" という語で始まる行を含めないでください: %condition%'
+  invalid_condition: '条件ブロックを読み取れません。"condition name(parameter: type) { expression }" の形式で、すべての型定義の後に書き、ブロック内の文字列と波かっこをすべて閉じ、閉じ波かっこの後にはコメントか別の条件以外を置かないでください: %condition%'
   invalid_condition_parameter: '条件 %condition% のパラメーター "%parameter%" が無効です。各パラメーターを "name: type" の形式で書いてください。type は bool、string、int、uint、double、duration、timestamp、ipaddress、map<type>、list<type> のいずれかです。'
   duplicate_condition: '条件 %condition% が複数回定義されています。'
   duplicate_condition_parameter: '条件 %condition% でパラメーター %parameter% が複数回定義されています。'

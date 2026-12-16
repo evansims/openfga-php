@@ -34,16 +34,18 @@ interface TransformerInterface
      * way to define authorization relationships and permissions using familiar syntax.
      *
      * A type restriction is `type`, `type:*` or `type#relation` and may name a condition (`[user with in_region]`).
-     * `condition` blocks define the conditions, such as `condition in_region(region: string) { region == "us" }`,
-     * and come after every type definition: a type definition after a block is refused. A parameter's type is bool,
-     * string, int, uint, double, duration, timestamp, ipaddress, or a list or map of one of them (`list<string>`),
-     * and a condition may have no parameters (`condition c() { true }`). Only a comment may follow a block's
-     * closing brace. Inside a block, a line that starts with "#" is a comment and is dropped, even inside a
-     * multi-line string literal, and a line that begins with the word `condition` followed by a space, a tab, "("
-     * or the end of the line starts a new block. A trailing comment inside the parameter list is refused; one
-     * after the opening brace or on an expression line is sent to the server as part of the expression. A
-     * restriction or a `condition` line of any other form is refused. The condition expressions are not checked
-     * here; the server checks them when you create the model.
+     * `condition` blocks define the conditions, such as `condition in_region(region: string) { region == "us" }`.
+     * They start at the first line that begins with the word `condition` and come after every type definition:
+     * between and after them only whitespace and "#" comments may appear, so a type definition after a block is
+     * refused. A block may span lines, and the next may start on the line where one ends. A parameter's type is
+     * bool, string, int, uint, double, duration, timestamp, ipaddress, or a list or map of one of them
+     * (`list<string>`), and a condition may have no parameters (`condition c() { true }`). A comment line inside
+     * the parameter list, or between it and "{", is dropped; a trailing comment inside the parameter list is
+     * refused. The expression runs to the "}" that closes its "{", counting braces outside CEL string literals and
+     * `//` comments, so a brace, a "#" or the word `condition` inside a string stays part of it. Outside a string,
+     * "#" starts a comment to the end of the line, which is dropped; `//` comments are sent to the server. An
+     * unterminated string or brace, and a restriction or a `condition` header of any other form, are refused. The
+     * condition expressions are not checked here; the server checks them when you create the model.
      *
      * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
      *
@@ -68,13 +70,12 @@ interface TransformerInterface
      * DSL format, making it easy to review, edit, or share authorization model definitions.
      * The output can be saved to files, version controlled, or used for documentation purposes.
      *
-     * The model's conditions follow the type definitions, ordered by name, each with its parameters ordered by
-     * name. Some models are written by the same rules as any other but have no DSL that fromDsl() reads back as
-     * the same model. fromDsl() refuses the text for a parameter type the DSL cannot express, such as TypeName::ANY
-     * or a list without a generic type (`any`, `list`); a parameter name, or a condition name in a block or after
-     * `with`, that is not an identifier (a letter or "_", then letters, digits, "_" or "-"); and an expression with
-     * a line that begins with the word `condition` followed by a space, a tab, "(" or the end of the line. It
-     * drops a line of an expression that begins with "#" as a comment.
+     * The model's conditions follow the type definitions as `condition` blocks, ordered by name, each with its
+     * parameters ordered by name. Some models are written by the same rules as any other but have no DSL that
+     * fromDsl() reads back as the same model. fromDsl() refuses the text for a parameter type the DSL cannot
+     * express, such as TypeName::ANY or a list without a generic type (`any`, `list`), and for a parameter name,
+     * or a condition name in a block or after `with`, that is not an identifier (a letter or "_", then letters,
+     * digits, "_" or "-").
      *
      * @param AuthorizationModelInterface $model The authorization model to convert to DSL format
      *

@@ -15,7 +15,7 @@ dsl:
   invalid_computed_userset_relation: 'Beräknad användaruppsättnings relation kan inte vara tom.'
   input_too_large: 'DSL-inmatningen är större än gränsen på %limit% byte'
   nesting_too_deep: 'DSL-uttrycket nästlar parenteser djupare än gränsen på %limit% nivåer'
-  invalid_condition: 'Villkorsblocket kan inte läsas. Skriv det som "condition name(parameter: type) { expression }", efter alla typdefinitioner, med inget annat än en kommentar efter dess avslutande klammerparentes och utan någon rad i det som börjar med ordet "condition": %condition%'
+  invalid_condition: 'Villkorsblocket kan inte läsas. Skriv det som "condition name(parameter: type) { expression }", efter alla typdefinitioner, med alla strängar och klammerparenteser i det stängda och med inget annat än en kommentar eller ett annat villkor efter dess avslutande klammerparentes: %condition%'
   invalid_condition_parameter: 'Villkoret %condition% har en ogiltig parameter "%parameter%". Skriv var och en som "name: type", där type är bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> eller list<type>.'
   duplicate_condition: 'Villkoret %condition% är definierat mer än en gång.'
   duplicate_condition_parameter: 'Villkoret %condition% definierar parametern %parameter% mer än en gång.'

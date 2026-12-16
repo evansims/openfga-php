@@ -15,7 +15,7 @@ dsl:
   invalid_computed_userset_relation: 'Hesaplanmış kullanıcı kümesi ilişkisi boş olamaz.'
   input_too_large: 'DSL girişi %limit% bayt sınırından büyük'
   nesting_too_deep: 'DSL ifadesi parantezleri %limit% düzey sınırından daha derine iç içe yerleştiriyor'
-  invalid_condition: 'Koşul bloğu okunamıyor. Bunu "condition name(parameter: type) { expression }" biçiminde, tüm tür tanımlarından sonra, kapanış süslü parantezinden sonra yalnızca bir yorum olacak şekilde ve içinde "condition" sözcüğüyle başlayan bir satır olmadan yazın: %condition%'
+  invalid_condition: 'Koşul bloğu okunamıyor. Bunu "condition name(parameter: type) { expression }" biçiminde, tüm tür tanımlarından sonra, içindeki tüm dizeleri ve süslü parantezleri kapatarak ve kapanış süslü parantezinden sonra yalnızca bir yorum ya da başka bir koşul olacak şekilde yazın: %condition%'
   invalid_condition_parameter: '%condition% koşulunda geçersiz bir "%parameter%" parametresi var. Her birini "name: type" biçiminde yazın; type bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> veya list<type> olmalıdır.'
   duplicate_condition: '%condition% koşulu birden fazla kez tanımlanmış.'
   duplicate_condition_parameter: '%condition% koşulu %parameter% parametresini birden fazla kez tanımlıyor.'

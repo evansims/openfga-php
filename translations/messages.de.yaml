@@ -15,7 +15,7 @@ dsl:
   invalid_computed_userset_relation: "Berechnete Benutzerset-Relation darf nicht leer sein."
   input_too_large: "Die DSL-Eingabe ist größer als das Limit von %limit% Bytes"
   nesting_too_deep: "Der DSL-Ausdruck verschachtelt Klammern tiefer als das Limit von %limit% Ebenen"
-  invalid_condition: 'Der Bedingungsblock kann nicht gelesen werden. Schreiben Sie ihn als "condition name(parameter: type) { expression }", nach jeder Typdefinition, mit nichts außer einem Kommentar nach seiner schließenden geschweiften Klammer und ohne eine Zeile darin, die mit dem Wort "condition" beginnt: %condition%'
+  invalid_condition: 'Der Bedingungsblock kann nicht gelesen werden. Schreiben Sie ihn als "condition name(parameter: type) { expression }", nach jeder Typdefinition, mit allen Zeichenketten und geschweiften Klammern darin geschlossen und mit nichts außer einem Kommentar oder einer weiteren Bedingung nach seiner schließenden geschweiften Klammer: %condition%'
   invalid_condition_parameter: 'Die Bedingung %condition% hat einen ungültigen Parameter "%parameter%". Schreiben Sie jeden als "name: type", wobei type bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> oder list<type> ist.'
   duplicate_condition: "Die Bedingung %condition% ist mehr als einmal definiert."
   duplicate_condition_parameter: "Die Bedingung %condition% definiert den Parameter %parameter% mehr als einmal."
