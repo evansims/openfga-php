@@ -692,7 +692,7 @@ final class Transformer implements TransformerInterface
      * Throw the error for DSL input the transformer cannot read, with its message filled in.
      *
      * Each parameter is quoted through ConditionSyntax::printable(), so a control byte in a line or a term the message
-     * quotes is shown escaped, never hidden.
+     * quotes is shown as its Unicode control picture, never hidden.
      *
      * @param Messages                  $message    The message to throw (for example Messages::DSL_UNRECOGNIZED_TERM)
      * @param array<string, int|string> $parameters The message's parameters (for example ['term' => 'user:**'])
