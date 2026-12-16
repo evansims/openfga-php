@@ -12,6 +12,7 @@ use OpenFGA\Models\{ConditionInterface, ConditionParameterInterface};
 use OpenFGA\Translation\Translator;
 use ReflectionException;
 
+use function chr;
 use function strlen;
 
 /**
@@ -74,6 +75,11 @@ final class ConditionSyntax
     private const string KEYWORD_PATTERN = '/^condition(?:[' . self::BLANK . '(]|$)/D';
 
     /**
+     * A line break that starts at the offset a match begins from: LINE_BREAK_PATTERN, anchored there.
+     */
+    private const string LINE_BREAK_AT = self::LINE_BREAK_PATTERN . 'A';
+
+    /**
      * A condition parameter: its name, which group 1 captures and which is not a parameter type word, then its type,
      * a list or map of a type or a type.
      */
@@ -109,16 +115,18 @@ final class ConditionSyntax
     /**
      * Show the control bytes of DSL input that a refusal quotes, so that no message hides one.
      *
-     * Each byte below 0x20, and 0x7F, is written as a C escape: a tab as `\t`, a line feed as `\n`, a NUL as `\000`.
-     * Every refusal of the transformer and of this reader that quotes a line or a term of its input quotes it through
-     * this method; every other byte is shown as it is.
+     * Each byte below 0x20 is written as its Unicode control picture, U+2400 to U+241F, so a NUL is shown as "␀", a
+     * tab as "␉" and a line feed as "␊", and 0x7F is shown as "␡", U+2421. Every other byte is shown as it is, a
+     * backslash included, so a CEL escape such as `"\t"` or a pattern such as `"^\\d+$"` reads as it was written and
+     * cannot be mistaken for a control byte. Every refusal of the transformer and of this reader that quotes a line or
+     * a term of its input quotes it through this method.
      *
      * @param  string $input The line or term to quote (for example "type a\0")
-     * @return string The input with its control bytes escaped (for example 'type a\000')
+     * @return string The input with its control bytes shown (for example "type a␀")
      */
     public static function printable(string $input): string
     {
-        return addcslashes($input, "\0..\37\177");
+        return strtr($input, self::controlPictures());
     }
 
     /**
@@ -226,45 +234,20 @@ final class ConditionSyntax
     }
 
     /**
-     * Find the ")" that ends a block's parameter list, skipping its "#" comments: each line whose text starts with "#",
-     * and each trailing comment, a blank then "#" and the rest of the line.
+     * The Unicode control picture of each control byte, keyed by the byte: U+2400 to U+241F for the bytes below 0x20,
+     * and U+2421 for 0x7F.
      *
-     * @param string $section The condition section
-     * @param int    $block   The byte offset of the block's `condition` keyword, for error messages
-     * @param int    $open    The byte offset after the parameter list's "("
-     *
-     * @throws ClientThrowable          If the parameter list is not closed
-     * @throws InvalidArgumentException If translation parameters are invalid
-     * @throws ReflectionException      If exception location capture fails
-     *
-     * @return int The byte offset of the ")"
+     * @return array<string, string>
      */
-    private static function findParametersEnd(string $section, int $block, int $open): int
+    private static function controlPictures(): array
     {
-        $length = strlen($section);
-        $offset = $open;
+        $pictures = ["\x7F" => "\u{2421}"];
 
-        while ($offset < $length) {
-            $text = $offset + strspn($section, self::BLANK, $offset);
-
-            if ('#' === ($section[$text] ?? '')) {
-                $offset = $text + strcspn($section, self::LINE_BREAKS, $text);
-
-                continue;
-            }
-
-            $lineEnd = $offset + strcspn($section, self::LINE_BREAKS, $offset);
-            $line = self::withoutTrailingComment(substr($section, $offset, $lineEnd - $offset));
-            $close = strpos($line, ')');
-
-            if (false !== $close) {
-                return $offset + $close;
-            }
-
-            $offset = $lineEnd + 1;
+        for ($byte = 0; 0x20 > $byte; ++$byte) {
+            $pictures[chr($byte)] = "\xE2\x90" . chr(0x80 + $byte);
         }
 
-        self::refuse($section, $block);
+        return $pictures;
     }
 
     /**
@@ -291,6 +274,19 @@ final class ConditionSyntax
         }
 
         return 0 > $before || 1 !== strspn($section[$before], self::WORD_BYTES);
+    }
+
+    /**
+     * Measure the line break that starts at a byte.
+     *
+     * @param  string $section The condition section
+     * @param  int    $offset  The byte offset to measure from
+     * @return int    2 for a carriage return then a line feed, 1 for either alone, and 0 for any other byte or the end
+     *                of the section
+     */
+    private static function lineBreakLength(string $section, int $offset): int
+    {
+        return 1 === preg_match(self::LINE_BREAK_AT, $section, $match, 0, $offset) ? strlen($match[0]) : 0;
     }
 
     /**
@@ -379,7 +375,7 @@ final class ConditionSyntax
 
         $name = $m[1];
         $open = $start + strlen($m[0]);
-        $close = self::findParametersEnd($section, $start, $open);
+        [$close, $list] = self::readParameterList($section, $start, $open);
         $brace = self::skipComments($section, $close + 1);
 
         if ('{' !== ($section[$brace] ?? '')) {
@@ -387,17 +383,7 @@ final class ConditionSyntax
         }
 
         [$expression, $end] = self::readExpression($section, $start, $brace + 1);
-        $lines = [];
-
-        $list = str_replace(["\r\n", "\r"], "\n", substr($section, $open, $close - $open));
-
-        foreach (explode("\n", $list) as $line) {
-            if (! str_starts_with(trim($line, self::WHITESPACE), '#')) {
-                $lines[] = self::withoutTrailingComment($line);
-            }
-        }
-
-        $parameters = self::parseParameters($name, implode("\n", $lines));
+        $parameters = self::parseParameters($name, $list);
 
         return [['name' => $name, 'expression' => $expression, 'parameters' => $parameters], $end];
     }
@@ -464,13 +450,59 @@ final class ConditionSyntax
 
                     $expression .= substr($section, $kept, $end - $kept);
                     $kept = str_contains(self::LINE_BREAKS, $section[$end - 1])
-                        ? $lineEnd + ("\r\n" === substr($section, $lineEnd, 2) ? 2 : 1)
+                        ? $lineEnd + self::lineBreakLength($section, $lineEnd)
                         : $lineEnd;
                 }
 
                 $offset = $lineEnd;
             }
         }
+    }
+
+    /**
+     * Read a block's parameter list up to the ")" that ends it, without its "#" comments.
+     *
+     * A line whose text starts with "#" is dropped with the line break that ends it, so a ")" in it does not end the
+     * list, and a trailing comment, a blank then "#" and the rest of the line, is removed from the others. Lines are
+     * split at every line break LINE_BREAK_PATTERN reads, and the text keeps each line break as it was written.
+     *
+     * @param string $section The condition section
+     * @param int    $block   The byte offset of the block's `condition` keyword, for error messages
+     * @param int    $open    The byte offset after the parameter list's "("
+     *
+     * @throws ClientThrowable          If the parameter list is not closed
+     * @throws InvalidArgumentException If translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return array{0: int, 1: string} The byte offset of the ")", and the text before it without its comments (for
+     *                                  example "\n  region: string\n" for "(\n  # where\n  region: string\n)")
+     */
+    private static function readParameterList(string $section, int $block, int $open): array
+    {
+        $length = strlen($section);
+        $offset = $open;
+        $text = '';
+
+        while ($offset < $length) {
+            $lineEnd = $offset + strcspn($section, self::LINE_BREAKS, $offset);
+            $next = $lineEnd + self::lineBreakLength($section, $lineEnd);
+            $line = substr($section, $offset, $lineEnd - $offset);
+
+            if (! str_starts_with(ltrim($line, self::BLANK), '#')) {
+                $line = self::withoutTrailingComment($line);
+                $close = strpos($line, ')');
+
+                if (false !== $close) {
+                    return [$offset + $close, $text . substr($line, 0, $close)];
+                }
+
+                $text .= $line . substr($section, $lineEnd, $next - $lineEnd);
+            }
+
+            $offset = $next;
+        }
+
+        self::refuse($section, $block);
     }
 
     /**
@@ -542,18 +574,19 @@ final class ConditionSyntax
         $stops = $mark . ($raw ? '' : '\\') . ($triple ? '' : self::LINE_BREAKS);
         $offset = $quote + ($triple ? 3 : 1);
 
+        $length = strlen($section);
+
         while (true) {
             $offset += strcspn($section, $stops, $offset);
-            $byte = $section[$offset] ?? "\n";
 
-            if ("\n" === $byte || "\r" === $byte) {
+            if ($offset >= $length || str_contains(self::LINE_BREAKS, $section[$offset])) {
                 self::refuse($section, $block);
             }
 
-            if ('\\' === $byte) {
-                $escaped = $section[$offset + 1] ?? "\n";
+            $byte = $section[$offset];
 
-                if (! $triple && ("\n" === $escaped || "\r" === $escaped)) {
+            if ('\\' === $byte) {
+                if (! $triple && ($offset + 1 >= $length || str_contains(self::LINE_BREAKS, $section[$offset + 1]))) {
                     self::refuse($section, $block);
                 }
 

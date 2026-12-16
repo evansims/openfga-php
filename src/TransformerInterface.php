@@ -77,8 +77,9 @@ interface TransformerInterface
      * as `[user, ]`.
      *
      * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected. An error for a line, a
-     * term or an expression the transformer cannot read quotes it, with each byte below 0x20, and 0x7F, written as a
-     * C escape (`\t`, `\v`, `\000`), so a control byte in the input is never hidden.
+     * term or an expression the transformer cannot read quotes it, with each byte below 0x20, and 0x7F, written as its
+     * Unicode control picture ("␉" for a tab, "␋" for a vertical tab, "␀" for a NUL), so a control byte in the input
+     * is never hidden, and with every other byte, a backslash included, as it was written.
      *
      * The validator reads the parsed model. This method first registers on it every schema a model needs, so a
      * validator of your own, even a bare `new SchemaValidator`, reads conditions and every kind of relation.

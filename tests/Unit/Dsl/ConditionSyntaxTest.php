@@ -302,6 +302,10 @@ test('a trailing comment in the parameter list is dropped', function (string $bl
         "condition c(\r  x: int, # c\r  y: int\r) { x > y }",
         ['x' => ['type_name' => 'TYPE_NAME_INT'], 'y' => ['type_name' => 'TYPE_NAME_INT']],
     ],
+    'after a carriage return and line feed line' => [
+        "condition c(\r\n  # why\r\n  x: int, # c\r\n  y: int\r\n) { x > y }",
+        ['x' => ['type_name' => 'TYPE_NAME_INT'], 'y' => ['type_name' => 'TYPE_NAME_INT']],
+    ],
 ]);
 
 test('refuses a "#" with no blank before it in the parameter list', function (): void {
@@ -343,6 +347,52 @@ test('a comment line inside the parameter list is dropped', function (): void {
             'parameters' => ['region' => ['type_name' => 'TYPE_NAME_STRING']],
         ]);
 });
+
+test('a comment line in an expression is dropped with the line break that ends it', function (
+    string $block,
+    string $expression,
+): void {
+    expect(conditionSyntaxExpression($block))->toBe($expression);
+})->with([
+    'a line feed' => ["condition c(x: int) {\n  x > 1 &&\n  # why\n  x < 5\n}", "x > 1 &&\n  x < 5"],
+    'a carriage return' => ["condition c(x: int) {\r  x > 1 &&\r  # why\r  x < 5\r}", "x > 1 &&\r  x < 5"],
+    'both' => ["condition c(x: int) {\r\n  x > 1 &&\r\n  # why\r\n  x < 5\r\n}", "x > 1 &&\r\n  x < 5"],
+]);
+
+test('a refused parameter shows the line breaks in it as they were written', function (
+    string $block,
+    string $parameter,
+): void {
+    expect(conditionSyntaxRefusal($block))->toBe(Translator::trans(
+        Messages::DSL_INVALID_CONDITION_PARAMETER,
+        ['condition' => 'c', 'parameter' => $parameter],
+    ));
+})->with([
+    'a line feed' => ["condition c(x:\n  in t) { x > 1 }", "x:\u{240A}  in t"],
+    'a carriage return' => ["condition c(x:\r  in t) { x > 1 }", "x:\u{240D}  in t"],
+    'both' => ["condition c(x:\r\n  in t) { x > 1 }", "x:\u{240D}\u{240A}  in t"],
+    'after a comment line' => ["condition c(x:\r\n  # why\r\n  in t) { x > 1 }", "x:\u{240D}\u{240A}  in t"],
+]);
+
+test('printable() shows each control byte as its Unicode control picture and every other byte as it is', function (
+    string $input,
+    string $shown,
+): void {
+    expect(ConditionSyntax::printable($input))->toBe($shown);
+})->with([
+    'a NUL' => ["type a\0", "type a\u{2400}"],
+    'a tab' => ["a\tb", "a\u{2409}b"],
+    'a line feed' => ["a\nb", "a\u{240A}b"],
+    'a carriage return' => ["a\rb", "a\u{240D}b"],
+    'an escape' => ["a\eb", "a\u{241B}b"],
+    'a unit separator' => ["a\x1Fb", "a\u{241F}b"],
+    'a delete' => ["a\x7Fb", "a\u{2421}b"],
+    'a CEL escape typed as text' => ['x == "a\tb"', 'x == "a\tb"'],
+    'a regular expression' => ['x.matches("^\\d+$")', 'x.matches("^\\d+$")'],
+    'a typed backslash and digits' => ['a\000', 'a\000'],
+    'a space and printable bytes' => ['define viewer: [user] or editor', 'define viewer: [user] or editor'],
+    'bytes above 0x7F' => ["caf\xC3\xA9 \xFF", "caf\xC3\xA9 \xFF"],
+]);
 
 test('refuses a condition named twice', function (): void {
     expect(conditionSyntaxRefusal('condition c() { true } condition c() { false }'))
