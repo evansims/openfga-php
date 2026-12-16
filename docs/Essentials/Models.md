@@ -176,7 +176,7 @@ Condition blocks follow every type definition. Between and after them, only blan
 
 ### Comments
 
-A line that starts with `#` is a comment anywhere in the model, and so is a blank followed by `#` at the end of a line. In `group#member`, with no blank before it, `#` joins the type and the relation. Inside an expression, a `#` outside a string or a `//` comment starts a comment that runs to the end of the line, and `dsl` drops it. CEL's own `//` comments stay in the expression and reach the server. A `#`, a brace, or the word `condition` inside a string literal is part of the string:
+A line that starts with `#` is a comment, unless it falls inside a triple-quoted string, the one kind of string that can span lines. So is a blank followed by `#` at the end of a line, outside a string or a `//` comment. In `group#member`, with no blank before it, `#` joins the type and the relation. Inside an expression, a `#` outside a string or a `//` comment starts a comment that runs to the end of the line, and `dsl` drops it. CEL's own `//` comments stay in the expression and reach the server. A `#`, a brace, or the word `condition` inside a string literal is part of the string:
 
 ```yaml
 type document
@@ -197,7 +197,9 @@ Rather than guess, `dsl` throws a `SerializationException` whose message quotes 
 - A line that isn't part of a model, such as `typ user`, `module billing`, or a `define` before the first `type`
 - A block that isn't written `condition name(parameter: type) { expression }`, leaves a string or brace open, or has anything but a comment or another block after its closing brace
 - A parameter type outside the list above, such as `any` or `list<list<string>>`
-- A condition defined twice, or a parameter defined twice in one condition
+- A type declared twice, a relation defined twice in one type, a condition defined twice, or a parameter defined twice in one condition
+- An operator that isn't written in lower case, such as `OR` or `But Not`, since the OpenFGA CLI reads only `or`, `and`, and `but not`
+- A type restriction list with an empty item, such as `[user, ]`
 - A keyword of the DSL, such as `and`, `with`, or `in`, as a type or relation name, or as the condition named after `with`
 
 `dsl` doesn't check the CEL itself. The server does that when you create the model, so a mistake in an expression comes back as an error from `model`.
