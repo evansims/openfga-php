@@ -273,6 +273,62 @@ describe('HttpTupleRepository concurrent chunk writes', function (): void {
         expect($result->err())->toBe($expired);
     });
 
+    test('a group that cannot be built fails its chunks and the write goes on', function (bool $stopOnFirstError, array $sent, int $successful): void {
+        $calls = 0;
+        $unavailable = new RuntimeException('the credential store is unavailable');
+        $authentication = test()->createMock(AuthenticationServiceInterface::class);
+        $authentication->method('getAuthorizationHeader')->willReturnCallback(
+            static function () use (&$calls, $unavailable): string {
+                if (3 === ++$calls) {
+                    throw $unavailable;
+                }
+
+                return 'Bearer SECRET-VALUE';
+            },
+        );
+        $async = new AsyncHttpClient(static fn (): ResponseInterface => new Response(200, [], '{}'));
+
+        $result = ($this->write)(
+            ($this->service)($async, $authentication),
+            6,
+            ['maxParallelRequests' => 2, 'maxRetries' => 2, 'stopOnFirstError' => $stopOnFirstError],
+        );
+        $response = $result->unwrap();
+
+        expect(array_map($this->chunk, $async->requests))->toBe($sent);
+        expect($response->getTotalChunks())->toBe(6);
+        expect($response->getSuccessfulChunks())->toBe($successful);
+        expect($response->getFailedChunks())->toBe(2);
+        expect($response->getErrors())->toBe([$unavailable, $unavailable]);
+    })->with([
+        'without stopOnFirstError' => [false, [1, 2, 5, 6], 4],
+        'with stopOnFirstError' => [true, [1, 2], 2],
+    ]);
+
+    test('stopOnFirstError reports a sent chunk still waiting to retry as failed', function (): void {
+        $async = new AsyncHttpClient(
+            fn (RequestInterface $request): ResponseInterface => match (($this->chunk)($request)) {
+                1 => new Response(400, [], '{"code":"validation_error","message":"bad tuple"}'),
+                2 => new Response(429, ['Retry-After' => '0'], '{"code":"rate_limited","message":"slow down"}'),
+                default => new Response(200, [], '{}'),
+            },
+        );
+
+        $result = ($this->write)(
+            ($this->service)($async),
+            3,
+            ['maxParallelRequests' => 3, 'maxRetries' => 1, 'stopOnFirstError' => true],
+        );
+        $response = $result->unwrap();
+
+        expect(array_map($this->chunk, $async->requests))->toBe([1, 2, 3]);
+        expect($response->getSuccessfulChunks())->toBe(1);
+        expect($response->getFailedChunks())->toBe(2);
+        expect(array_map(fn (NetworkException $error): int => ($this->chunk)($error->request()), $response->getErrors()))
+            ->toBe([1, 2]);
+        expect($response->getErrors()[1]->response()->getStatusCode())->toBe(429);
+    });
+
     test('a write with no successful chunk fails with the first error in chunk order', function (): void {
         $async = new AsyncHttpClient(
             fn (RequestInterface $request): ResponseInterface => new Response(

@@ -24,6 +24,7 @@ use ReflectionException;
 use RuntimeException;
 use Throwable;
 
+use function array_fill;
 use function array_keys;
 use function array_map;
 use function array_splice;
@@ -456,10 +457,11 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
      * the longest wait any refused chunk of the group asks for, so it is sent again in
      * a later group; chunks that succeeded are never resent. Any other failure is final
      * for its chunk. With stopOnFirstError, no new group starts once a chunk has failed
-     * for good. When a group's requests cannot be built, for example because
-     * authentication fails, nothing in that group is sent and the write fails with
-     * that error. Results are counted and errors listed in chunk order, as the
-     * sequential path reports them.
+     * for good, and every chunk already sent that was waiting for a retry is reported
+     * as failed with its last error. When a group's requests cannot be built, nothing in
+     * that group is sent and every chunk in it fails with that error; an authentication
+     * failure fails the write. Results are counted and errors listed in chunk order, as
+     * the sequential path reports them.
      *
      * @param  HttpService                       $httpService The service that sends each group
      * @param  WriteTuplesRequest                $request     The non-transactional write
@@ -482,22 +484,17 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
         while ([] !== $queue) {
             $group = array_splice($queue, 0, $request->getMaxParallelRequests());
 
-            try {
-                $results = $httpService->sendAll(array_map(
-                    static fn (array $item): WriteTuplesRequest => $chunks[$item[0]],
-                    $group,
-                ));
-            } catch (Throwable $throwable) {
-                return new Failure($throwable);
-            }
-
+            $groupErrors = $this->sendGroup($httpService, array_map(
+                static fn (array $item): WriteTuplesRequest => $chunks[$item[0]],
+                $group,
+            ));
             $retry = [];
+            $waiting = [];
             $delay = 0;
             $failed = false;
 
-            foreach ($results as $position => [$sentRequest, $outcome]) {
-                [$index, $attempt] = $group[$position];
-                $error = $this->chunkError($sentRequest, $outcome);
+            foreach ($group as $position => [$index, $attempt]) {
+                $error = $groupErrors[$position];
 
                 if (! $error instanceof Throwable) {
                     ++$successfulChunks;
@@ -511,6 +508,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
 
                 if ($attempt < $maxRetries && ChunkRetry::shouldRetry($error)) {
                     $retry[] = [$index, $attempt + 1];
+                    $waiting[$index] = $error;
                     $delay = max($delay, ChunkRetry::delayMicroseconds(
                         $request->getRetryDelaySeconds(),
                         $attempt,
@@ -525,6 +523,8 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
             }
 
             if ($failed && $request->getStopOnFirstError()) {
+                $errors += $waiting;
+
                 break;
             }
 
@@ -671,5 +671,29 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
 
         // Non-transactional mode - process in chunks
         return $this->processNonTransactional($request);
+    }
+
+    /**
+     * Send one concurrent group of chunks and judge what came back for each.
+     *
+     * When the group's requests cannot be built, nothing in it is sent and every
+     * chunk fails with what building threw.
+     *
+     * @param  HttpService              $httpService The service that sends the group
+     * @param  list<WriteTuplesRequest> $chunks      The chunks of the group, in chunk order
+     * @return list<Throwable|null>     For each chunk, null when the server confirmed it, or else what it failed with
+     */
+    private function sendGroup(HttpService $httpService, array $chunks): array
+    {
+        try {
+            $results = $httpService->sendAll($chunks);
+        } catch (Throwable $throwable) {
+            return array_fill(0, count($chunks), $throwable);
+        }
+
+        return array_map(
+            fn (array $result): ?Throwable => $this->chunkError($result[0], $result[1]),
+            $results,
+        );
     }
 }
