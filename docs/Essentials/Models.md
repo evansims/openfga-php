@@ -176,7 +176,7 @@ Condition blocks follow every type definition. Between and after them, only blan
 
 ### Comments
 
-A line that starts with `#` is a comment anywhere in the model, and so is a blank followed by `#` at the end of a line. In `group#member`, with no blank before it, `#` joins the type and the relation. Inside an expression, a `#` outside a string starts a comment that runs to the end of the line, and `dsl` drops it. CEL's own `//` comments stay in the expression and reach the server. A `#`, a brace, or the word `condition` inside a string literal is part of the string:
+A line that starts with `#` is a comment anywhere in the model, and so is a blank followed by `#` at the end of a line. In `group#member`, with no blank before it, `#` joins the type and the relation. Inside an expression, a `#` outside a string or a `//` comment starts a comment that runs to the end of the line, and `dsl` drops it. CEL's own `//` comments stay in the expression and reach the server. A `#`, a brace, or the word `condition` inside a string literal is part of the string:
 
 ```yaml
 type document

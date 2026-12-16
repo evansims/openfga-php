@@ -101,13 +101,15 @@ final class ConditionSyntax
      * A line ends at a carriage return, a line feed or both. Between blocks only whitespace and "#" comments, which run
      * to the end of the line, may appear. Each block is `condition`, spaces, tabs or form feeds, a name (a letter or
      * "_", then letters, digits, "_" or "-", other than a parameter type word such as `int` or `map`), "(", the
-     * parameter list up to the first ")" outside a line that starts with "#", whose parameter names are not parameter
-     * type words either, then "{", the expression and the "}" that closes it; whitespace and "#" comments may come
-     * between ")" and "{", and another block may follow on the same line. A line of the parameter list that starts with
-     * "#" is dropped. The expression's braces are counted outside CEL string literals and `//` comments. Outside a
-     * string or a `//` comment, "#" starts a comment to the end of the line, which is dropped with the spaces before
-     * it, and a line of only a comment is dropped whole; `//` comments, which run to the end of the line, are kept for
-     * the server. The expression is the rest, trimmed. The scan takes time in proportion to the length of the section.
+     * parameter list up to the first ")" outside a "#" comment, whose parameter names are not parameter type words
+     * either, then "{", the expression and the "}" that closes it; whitespace and "#" comments may come between ")"
+     * and "{", and another block may follow on the same line. In the parameter list, a line that starts with "#" is
+     * dropped, and so is a trailing comment, a blank then "#" and the rest of the line; a "#" with no blank before it
+     * is part of the parameter, which is then refused. The expression's braces are counted outside CEL string
+     * literals and `//` comments. Outside a string or a `//` comment, "#" starts a comment to the end of the line,
+     * which is dropped with the spaces before it, and a line of only a comment is dropped whole; `//` comments, which
+     * run to the end of the line, are kept for the server. The expression is the rest, trimmed. The scan takes time in
+     * proportion to the length of the section.
      *
      * @param string $section The DSL from the first line that starts the section (for example
      *                        `condition in_region(region: string) {\n  region == "us"\n}`)
@@ -198,7 +200,8 @@ final class ConditionSyntax
     }
 
     /**
-     * Find the ")" that ends a block's parameter list, skipping each line of it whose text starts with "#".
+     * Find the ")" that ends a block's parameter list, skipping its "#" comments: each line whose text starts with "#",
+     * and each trailing comment, a blank then "#" and the rest of the line.
      *
      * @param string $section The condition section
      * @param int    $block   The byte offset of the block's `condition` keyword, for error messages
@@ -224,13 +227,15 @@ final class ConditionSyntax
                 continue;
             }
 
-            $end = $offset + strcspn($section, ')' . self::LINE_BREAKS, $offset);
+            $lineEnd = $offset + strcspn($section, self::LINE_BREAKS, $offset);
+            $line = self::withoutTrailingComment(substr($section, $offset, $lineEnd - $offset));
+            $close = strpos($line, ')');
 
-            if (')' === ($section[$end] ?? '')) {
-                return $end;
+            if (false !== $close) {
+                return $offset + $close;
             }
 
-            $offset = $end + 1;
+            $offset = $lineEnd + 1;
         }
 
         self::refuse($section, $block);
@@ -362,7 +367,7 @@ final class ConditionSyntax
 
         foreach (explode("\n", $list) as $line) {
             if (! str_starts_with(trim($line, self::WHITESPACE), '#')) {
-                $lines[] = $line;
+                $lines[] = self::withoutTrailingComment($line);
             }
         }
 
@@ -534,6 +539,29 @@ final class ConditionSyntax
                 ++$offset;
             }
         }
+    }
+
+    /**
+     * Remove a trailing comment from a line of a parameter list: a blank, then "#" and the rest of the line.
+     *
+     * A "#" with no blank before it, as in `x: int#c`, does not start a comment, so the parameter is refused.
+     *
+     * @param  string $line One line of a parameter list, without its line break (for example '  x: int # why')
+     * @return string The line up to the blank before its comment (for example '  x: int')
+     */
+    private static function withoutTrailingComment(string $line): string
+    {
+        $hash = strpos($line, '#');
+
+        while (false !== $hash) {
+            if (0 < $hash && str_contains(self::BLANK, $line[$hash - 1])) {
+                return substr($line, 0, $hash - 1);
+            }
+
+            $hash = strpos($line, '#', $hash + 1);
+        }
+
+        return $line;
     }
 
     /**

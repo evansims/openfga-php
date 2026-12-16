@@ -673,7 +673,6 @@ describe('TransformerComprehensive', function (): void {
             ($this->roundTrips)($model);
 
             // DSL output should not contain comments
-
             $resultDsl = Transformer::toDsl($model);
             expect($resultDsl)->not->toContain('#');
             expect($resultDsl)->toContain('define viewer: [user]');

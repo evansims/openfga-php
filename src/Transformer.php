@@ -107,12 +107,17 @@ final class Transformer implements TransformerInterface
      * RESERVED_WORDS, which the lexer reads as keywords that the identifier rule does not admit.
      */
     private const string NAME = '(?!(?:' . self::RESERVED_WORDS . ')(?![A-Za-z0-9_.\/-]))'
-        . '[A-Za-z_](?:[A-Za-z0-9_-]*+|[A-Za-z0-9_]*+(?:[.\/-][A-Za-z0-9_]++)*+)';
+        . self::NAME_START . '(?:[A-Za-z0-9_-]*+|[A-Za-z0-9_]*+(?:[.\/-][A-Za-z0-9_]++)*+)';
 
     /**
      * A rewrite term or a type restriction that is one name (viewer, user), which group 1 captures.
      */
     private const string NAME_PATTERN = '/^(' . self::NAME . ')$/D';
+
+    /**
+     * The first byte of a name, a letter or "_", in ASCII ranges.
+     */
+    private const string NAME_START = '[A-Za-z_]';
 
     /**
      * A rewrite term or a type restriction naming a type's relation (group#member), which groups 1 and 2 capture.

@@ -277,11 +277,38 @@ test('a keyword or a longer word may name a parameter', function (): void {
     expect(array_keys($conditions['c']['parameters']))->toBe(['and', 'integer', 'map_x', 'list-y']);
 });
 
-test('refuses a trailing comment inside the parameter list', function (): void {
-    expect(conditionSyntaxRefusal("condition c(\n  x: int # why\n) {\n  x > 1\n}"))
+test('a trailing comment in the parameter list is dropped', function (string $block, array $parameters): void {
+    expect(ConditionSyntax::read($block)['c']['parameters'])->toBe($parameters);
+})->with([
+    'after a parameter' => [
+        "condition c(\n  x: int # c\n) {\n  x > 1\n}",
+        ['x' => ['type_name' => 'TYPE_NAME_INT']],
+    ],
+    'after the last parameter, before the closing parenthesis' => [
+        "condition c(\n  x: int,\n  y: string # last\n) { x > 1 }",
+        ['x' => ['type_name' => 'TYPE_NAME_INT'], 'y' => ['type_name' => 'TYPE_NAME_STRING']],
+    ],
+    'after the closing parenthesis' => [
+        "condition c(x: int, y: string) # after the list\n{ x > 1 }",
+        ['x' => ['type_name' => 'TYPE_NAME_INT'], 'y' => ['type_name' => 'TYPE_NAME_STRING']],
+    ],
+    'holding a closing parenthesis' => [
+        "condition c(\n  x: int # see (a)\n) { x > 1 }",
+        ['x' => ['type_name' => 'TYPE_NAME_INT']],
+    ],
+    'after a tab' => ["condition c(\n  x: int\t# c\n) { x > 1 }", ['x' => ['type_name' => 'TYPE_NAME_INT']]],
+    'after a form feed' => ["condition c(\n  x: int\f# c\n) { x > 1 }", ['x' => ['type_name' => 'TYPE_NAME_INT']]],
+    'after a carriage return line' => [
+        "condition c(\r  x: int, # c\r  y: int\r) { x > y }",
+        ['x' => ['type_name' => 'TYPE_NAME_INT'], 'y' => ['type_name' => 'TYPE_NAME_INT']],
+    ],
+]);
+
+test('refuses a "#" with no blank before it in the parameter list', function (): void {
+    expect(conditionSyntaxRefusal("condition c(\n  x: int#c\n) {\n  x > 1\n}"))
         ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION_PARAMETER, [
             'condition' => 'c',
-            'parameter' => 'x: int # why',
+            'parameter' => 'x: int#c',
         ]));
 });
 

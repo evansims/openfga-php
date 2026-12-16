@@ -59,9 +59,9 @@ interface TransformerInterface
      * bytes of the input as they are, so a carriage return inside a triple-quoted string stays in the expression. A
      * block may span lines, and the next may start on the line where one ends. A parameter's type is bool, string, int,
      * uint, double, duration, timestamp, ipaddress, or a list or map of one of them (`list<string>`), and a condition
-     * may have no parameters (`condition c() { true }`). A comment line inside the parameter list, or between it and
-     * "{", is dropped; a trailing comment inside the parameter list is refused. The expression runs to the "}" that
-     * closes its "{", counting braces outside CEL string literals and `//` comments, so a brace, a "#" or the word
+     * may have no parameters (`condition c() { true }`). A comment line inside the parameter list or between it and
+     * "{", and a trailing comment in the parameter list, a blank then "#", are dropped. The expression runs to the "}"
+     * that closes its "{", counting braces outside CEL string literals and `//` comments, so a brace, a "#" or the word
      * `condition` inside a string stays part of it. Outside a string or a `//` comment, "#" starts a comment to the end
      * of the line, which is dropped; `//` comments are sent to the server. An unterminated string or brace, and a
      * restriction or a `condition` header of any other form, are refused. The condition expressions are not checked
