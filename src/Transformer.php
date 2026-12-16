@@ -748,7 +748,7 @@ final class Transformer implements TransformerInterface
      *
      * A restriction is exactly a type, a type's wildcard or a type's relation, optionally followed by `with` and the
      * name of a condition: `user`, `user:* with non_expired_grant`, `group#member with in_region`. A type or
-     * relation name is any bytes but space, tab, ":", "#" and "@", the same in every locale.
+     * relation name is any bytes but space, ":", "#", "@", "*" and the ASCII control bytes, the same in every locale.
      *
      * @param string $restriction The restriction, trimmed (for example 'user with in_region')
      *
