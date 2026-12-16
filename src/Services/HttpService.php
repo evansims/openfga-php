@@ -6,6 +6,7 @@ namespace OpenFGA\Services;
 
 use InvalidArgumentException;
 use JsonException;
+use LogicException;
 use OpenFGA\Events\{EventDispatcherInterface, HttpRequestSentEvent, HttpResponseReceivedEvent};
 use OpenFGA\Exceptions\{ClientThrowable, NetworkError, NetworkException};
 use OpenFGA\Messages;
@@ -18,6 +19,7 @@ use ReflectionException;
 use RuntimeException;
 use Throwable;
 
+use function array_map;
 use function min;
 use function preg_match;
 use function strcmp;
@@ -86,69 +88,151 @@ final class HttpService implements HttpServiceInterface
     #[Override]
     public function send(RequestInterface $request): HttpResponseInterface
     {
-        // Convert OpenFGA request to HTTP request
         $httpRequest = $this->requestManager->request($request);
         $safeRequest = RequestRedactor::request($httpRequest);
-        $this->lastRequest = $safeRequest;
-        $this->lastResponse = null;
+        $this->requestSent($safeRequest);
 
-        // Extract operation context from HTTP request
-        $operation = $this->extractOperation($safeRequest);
-        $storeId = $this->extractStoreId($safeRequest);
-        $modelId = $this->extractModelId($safeRequest);
+        try {
+            $outcome = $this->requestManager->send($httpRequest);
+        } catch (Throwable $throwable) {
+            $outcome = $throwable;
+        }
 
-        // Emit request sent event
-        if ($this->eventDispatcher instanceof EventDispatcherInterface) {
-            $this->eventDispatcher->dispatch(new HttpRequestSentEvent(
-                request: $safeRequest,
-                operation: $operation,
-                storeId: $storeId,
-                modelId: $modelId,
-            ));
+        $outcome = $this->responseReceived($request, $safeRequest, $outcome);
+
+        if ($outcome instanceof Throwable) {
+            throw $outcome;
+        }
+
+        return $outcome;
+    }
+
+    /**
+     * Send a group of requests at once, such as the chunks of a non-transactional write.
+     *
+     * Every request is built first, in order, so its Authorization header is fetched or
+     * refreshed before anything in the group goes out; a throw while building propagates
+     * and sends nothing. A request sent event fires for each, then all are sent through
+     * the request manager concurrently, each exactly once and never retried. Each result is
+     * then handled as send() handles one: its body is held to the response size limit and
+     * a response received event fires, with the failure for a request that failed. A
+     * failure belongs to its own request only and is returned, not thrown. Afterwards
+     * getLastRequest() and getLastResponse() describe the last request in the list.
+     * Check sendsConcurrently() first.
+     *
+     * @internal Only the tuple repository calls this, to send the chunks of a write concurrently
+     *
+     * @param list<RequestInterface> $requests The requests to send, in chunk order
+     *
+     * @throws ClientThrowable          If a request cannot be built, for example when authentication fails
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws JsonException            If a request body cannot be serialized
+     * @throws LogicException           If the request manager cannot send concurrently; check sendsConcurrently()
+     * @throws ReflectionException      If exception location capture fails
+     * @throws Throwable                If authentication fails unexpectedly while a request is built
+     *
+     * @return list<array{HttpRequestInterface, HttpResponseInterface|Throwable}> Each request with its credentials
+     *                                                                            redacted, paired with its response
+     *                                                                            or its failure, in request order
+     */
+    public function sendAll(array $requests): array
+    {
+        $manager = $this->requestManager;
+
+        if (! $manager instanceof RequestManager || ! $this->sendsConcurrently()) {
+            throw new LogicException('sendAll() needs a request manager that sends concurrently.');
+        }
+
+        $httpRequests = [];
+
+        foreach ($requests as $request) {
+            $httpRequests[] = $manager->request($request);
+        }
+
+        $safeRequests = array_map(RequestRedactor::request(...), $httpRequests);
+
+        foreach ($safeRequests as $safeRequest) {
+            $this->requestSent($safeRequest);
+        }
+
+        $results = [];
+
+        foreach ($manager->sendAll($httpRequests) as $index => $outcome) {
+            $results[] = [
+                $safeRequests[$index],
+                $this->responseReceived($requests[$index], $safeRequests[$index], $outcome),
+            ];
+        }
+
+        return $results;
+    }
+
+    /**
+     * Tell whether sendAll() can send requests concurrently.
+     *
+     * True when the request manager is the SDK's own and its HTTP client implements
+     * HTTPlug's HttpAsyncClient. A request manager you supply never sends concurrently,
+     * and neither does one whose HTTP client cannot be discovered.
+     *
+     * @internal Only the tuple repository calls this, to choose between send() and sendAll()
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws LogicException           If the request manager holds an HTTP client or wrapper of the wrong type
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return bool True when sendAll() may be called
+     */
+    public function sendsConcurrently(): bool
+    {
+        if (! $this->requestManager instanceof RequestManager) {
+            return false;
         }
 
         try {
-            // Send the request and get response
-            $httpResponse = $this->requestManager->send($httpRequest);
-            $this->lastResponse = $httpResponse;
-
-            if (! $request instanceof StreamedListObjectsRequestInterface || 200 !== $httpResponse->getStatusCode()) {
-                $httpResponse = $this->limitedResponse($httpResponse, $safeRequest);
-                $this->lastResponse = $httpResponse;
-            }
-
-            // Emit successful response event
-            if ($this->eventDispatcher instanceof EventDispatcherInterface) {
-                $this->eventDispatcher->dispatch(new HttpResponseReceivedEvent(
-                    request: $safeRequest,
-                    response: $httpResponse,
-                    operation: $operation,
-                    storeId: $storeId,
-                    modelId: $modelId,
-                ));
-            }
-
-            return $httpResponse;
-        } catch (Throwable $throwable) {
-            // Capture the response from NetworkException if available
-            if ($throwable instanceof NetworkException && $throwable->response() instanceof HttpResponseInterface) {
-                $this->lastResponse = $throwable->response();
-            }
-
-            // Emit failed response event
-            if ($this->eventDispatcher instanceof EventDispatcherInterface) {
-                $this->eventDispatcher->dispatch(new HttpResponseReceivedEvent(
-                    request: $safeRequest,
-                    response: $this->lastResponse,
-                    exception: $throwable,
-                    operation: $operation,
-                    storeId: $storeId,
-                    modelId: $modelId,
-                ));
-            }
-
-            throw $throwable;
+            return $this->requestManager->sendsConcurrently();
+        } catch (ClientThrowable) {
+            return false;
         }
+    }
+
+    /**
+     * Accept a response: hold its body to the limit, record it and fire the response received event.
+     *
+     * A streamed list of objects answered with 200 is exempt from the limit.
+     *
+     * @param RequestInterface      $request     The SDK request the response answers
+     * @param HttpRequestInterface  $safeRequest The request with its credentials redacted
+     * @param HttpResponseInterface $response    The response as the request manager returned it
+     *
+     * @throws ClientThrowable          If no PSR-17 stream factory is available for a body that cannot be rewound
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws NetworkException         If the body is larger than the limit, or fails while it is rewound or read
+     * @throws ReflectionException      If exception location capture fails
+     * @throws Throwable                If an event listener throws
+     *
+     * @return HttpResponseInterface The response, whose body reads from its first byte
+     */
+    private function accepted(
+        RequestInterface $request,
+        HttpRequestInterface $safeRequest,
+        HttpResponseInterface $response,
+    ): HttpResponseInterface {
+        $this->lastResponse = $response;
+
+        if (! $request instanceof StreamedListObjectsRequestInterface || 200 !== $response->getStatusCode()) {
+            $response = $this->limitedResponse($response, $safeRequest);
+            $this->lastResponse = $response;
+        }
+
+        $this->eventDispatcher?->dispatch(new HttpResponseReceivedEvent(
+            request: $safeRequest,
+            response: $response,
+            operation: $this->extractOperation($safeRequest),
+            storeId: $this->extractStoreId($safeRequest),
+            modelId: $this->extractModelId($safeRequest),
+        ));
+
+        return $response;
     }
 
     /**
@@ -351,6 +435,75 @@ final class HttpService implements HttpServiceInterface
         }
 
         return [$content, false];
+    }
+
+    /**
+     * Record a request as the last one sent and fire its request sent event.
+     *
+     * @param HttpRequestInterface $safeRequest The request with its credentials redacted
+     *
+     * @throws Throwable If an event listener throws
+     */
+    private function requestSent(HttpRequestInterface $safeRequest): void
+    {
+        $this->lastRequest = $safeRequest;
+        $this->lastResponse = null;
+
+        $this->eventDispatcher?->dispatch(new HttpRequestSentEvent(
+            request: $safeRequest,
+            operation: $this->extractOperation($safeRequest),
+            storeId: $this->extractStoreId($safeRequest),
+            modelId: $this->extractModelId($safeRequest),
+        ));
+    }
+
+    /**
+     * Handle what came back for a request as send() does, returning a failure instead of throwing it.
+     *
+     * The request becomes the last one. A response is accepted: its body is held to the limit
+     * and the response received event fires. A failure, including one raised while the response
+     * was accepted, fires the response received event with that failure; the last response is
+     * then the one a NetworkException carries, if any.
+     *
+     * @param  RequestInterface                $request     The SDK request that was sent
+     * @param  HttpRequestInterface            $safeRequest The request with its credentials redacted
+     * @param  HttpResponseInterface|Throwable $outcome     The response, or what sending the request threw
+     * @return HttpResponseInterface|Throwable The response to pass on, or the failure to report
+     */
+    private function responseReceived(
+        RequestInterface $request,
+        HttpRequestInterface $safeRequest,
+        HttpResponseInterface | Throwable $outcome,
+    ): HttpResponseInterface | Throwable {
+        $this->lastRequest = $safeRequest;
+        $this->lastResponse = null;
+
+        if ($outcome instanceof HttpResponseInterface) {
+            try {
+                return $this->accepted($request, $safeRequest, $outcome);
+            } catch (Throwable $throwable) {
+                $outcome = $throwable;
+            }
+        }
+
+        if ($outcome instanceof NetworkException && $outcome->response() instanceof HttpResponseInterface) {
+            $this->lastResponse = $outcome->response();
+        }
+
+        try {
+            $this->eventDispatcher?->dispatch(new HttpResponseReceivedEvent(
+                request: $safeRequest,
+                response: $this->lastResponse,
+                exception: $outcome,
+                operation: $this->extractOperation($safeRequest),
+                storeId: $this->extractStoreId($safeRequest),
+                modelId: $this->extractModelId($safeRequest),
+            ));
+        } catch (Throwable $throwable) {
+            return $throwable;
+        }
+
+        return $outcome;
     }
 
     /**

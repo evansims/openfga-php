@@ -1,4 +1,4 @@
-Learn how to leverage the OpenFGA PHP SDK's powerful concurrency features to dramatically improve performance when working with large-scale authorization operations. This guide covers async patterns, fiber-based parallelism, and bulk write operations that can speed up your authorization workflows by orders of magnitude.
+Writing thousands of relationship tuples one request at a time is slow. This guide shows you how the OpenFGA PHP SDK splits large writes into chunks, how to send those chunks concurrently, and how to keep a bulk write reliable when some chunks fail.
 
 ## Prerequisites
 
@@ -10,7 +10,7 @@ With this setup established, the examples below focus on the concurrency feature
 
 ## Quickstart
 
-Transform slow sequential operations into blazing-fast parallel executions with just a few configuration changes:
+Split a large write into chunks and send several at once. Chunks only go out together when your HTTP client can send asynchronously, so this example gives the SDK Symfony's `HttplugClient`; see [Sending chunks concurrently](#sending-chunks-concurrently) for what it needs and the other clients that work:
 
 [Snippet](../../examples/snippets/concurrency-parallel.php#parallelism)
 
@@ -25,9 +25,9 @@ When managing thousands or millions of authorization tuples, sequential processi
 - **Handle failures gracefully** without losing successful operations
 - **Scale efficiently** while respecting API rate limits
 
-### PHP Fibers: Modern async without the complexity
+### How chunks are sent
 
-The SDK uses PHP 8.1+ Fibers to provide true concurrency without the complexity of promises or callbacks. Fibers allow cooperative multitasking where operations yield control when waiting for I/O, enabling other operations to proceed.
+A non-transactional write splits your tuples into chunks of `maxTuplesPerChunk`. The SDK doesn't use Fibers or threads to run those chunks in parallel. It sends up to `maxParallelRequests` chunks at once only when your PSR-18 client also implements HTTPlug's `HttpAsyncClient` and can send asynchronously. With a client that can't send asynchronously, the chunks go out one after another; for Symfony's `HttplugClient` without `guzzlehttp/promises`, see [Sending chunks concurrently](#sending-chunks-concurrently).
 
 ## Bulk write operations
 
@@ -43,7 +43,66 @@ Fine-tune bulk write behavior for your specific needs:
 
 [Snippet](../../examples/snippets/concurrency-bulk-config.php#config)
 
+## Sending chunks concurrently
+
+When your HTTP client can send asynchronously, a write of 1,000 tuples in chunks of 50 takes roughly the time of 4 round trips with `maxParallelRequests: 5`, instead of 20. Every request in a group is in flight at the same time (over HTTP/1.1, each on its own connection), so `maxParallelRequests` is how many requests the server sees from you at once, and the SDK sets no upper bound on it. Two clients work out of the box:
+
+- Guzzle 7 through `php-http/guzzle7-adapter` (`Http\Adapter\Guzzle7\Client`)
+- Symfony's `HttplugClient`, which needs `php-http/httplug` and `guzzlehttp/promises` to send asynchronously. Without `guzzlehttp/promises` it still works, but sends each group's requests one at a time: chunks still go in groups of `maxParallelRequests`, and `stopOnFirstError` is checked between groups
+
+Give the client to `Client`, then write as usual:
+
+```php
+use OpenFGA\Client;
+use Symfony\Component\HttpClient\HttplugClient;
+
+use function OpenFGA\{tuple, tuples, writes};
+
+// composer require symfony/http-client php-http/httplug guzzlehttp/promises
+$client = new Client(
+    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    httpClient: new HttplugClient(),
+);
+
+$teamRoster = [
+    'anne' => 'platform',
+    'bob' => 'payments',
+    'charlie' => 'platform',
+    // ... thousands more from your HR system
+];
+
+$memberships = [];
+
+foreach ($teamRoster as $employeeId => $teamId) {
+    $memberships[] = tuple("user:{$employeeId}", 'member', "team:{$teamId}");
+}
+
+$result = writes(
+    client: $client,
+    store: $storeId,
+    model: $modelId,
+    writes: tuples(...$memberships),
+    maxTuplesPerChunk: 50,
+    maxParallelRequests: 5,
+    maxRetries: 3,
+);
+
+echo "Wrote {$result->getSuccessfulChunks()} of {$result->getTotalChunks()} chunks\n";
+```
+
+A few things behave differently from a write sent one chunk at a time:
+
+- **Groups:** the SDK sends up to `maxParallelRequests` chunks, waits for all of them, then sends the next group.
+- **Retries:** a chunk refused with 409, 429, or 5xx goes out again in a later group, after the longest wait any refused chunk in its group asked for. Chunks that succeeded are never resent.
+- **`stopOnFirstError`:** chunks already in flight finish and are reported, but no new group starts.
+- **Results:** errors and counts are reported in chunk order, whatever order the responses arrive in, and `getLastRequest()` and `getLastResponse()` hold the last chunk's.
+- **Telemetry:** every chunk gets its own span, but a group's spans close when the whole group settles, so each span's duration is the group's.
+
+Transactional writes always send a single request, so `maxParallelRequests` doesn't apply to them.
+
 ## Parallel processing patterns
+
+The examples in the rest of this guide assume `$client` was built with an async HTTP client, as in [Sending chunks concurrently](#sending-chunks-concurrently). With a client that can't send asynchronously, the chunks go out one after another; that section also covers Symfony's `HttplugClient` without `guzzlehttp/promises`.
 
 ### Optimal parallelism levels
 
@@ -136,7 +195,7 @@ $result = writes(
 
 ### Using with ReactPHP
 
-While the SDK uses native PHP Fibers, you can integrate it with async frameworks:
+SDK calls return once their requests finish, so they block the event loop while they run. You can still call them from async frameworks:
 
 ```php
 use function OpenFGA\{tuple, tuples, writes};

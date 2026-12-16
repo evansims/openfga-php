@@ -545,14 +545,12 @@ describe('Code Snippets', function (): void {
         expect($result['output'])->toContain('operations');
     });
 
-    test('concurrency parallel demonstrates parallel execution', function (): void {
+    test('concurrency parallel writes every chunk through an async client', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/concurrency-parallel.php';
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('Sequential time:');
-        expect($result['output'])->toContain('Parallel time:');
-        expect($result['output'])->toContain('faster!');
+        expect($result['output'])->toContain('Wrote 10 of 10 chunks, up to 5 at a time');
     });
 
     // Test tuple auditing

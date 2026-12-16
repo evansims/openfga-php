@@ -779,6 +779,12 @@ interface ClientInterface
      * No wait is longer than 30 seconds. A chunk is never sent again after a
      * connection failure, because the server may already have applied it.
      *
+     * `maxParallelRequests` sends up to that many chunks at once only when the
+     * PSR-18 client also implements HTTPlug's `HttpAsyncClient`, such as Guzzle 7
+     * with `php-http/guzzle7-adapter`, or Symfony's `HttplugClient` with
+     * `guzzlehttp/promises`. With any other client, chunks are sent one after
+     * another. Results are reported in chunk order either way.
+     *
      * Without a model, the server uses the store's latest model. An empty model
      * ID fails with ClientError::Validation and sends nothing.
      *
@@ -796,7 +802,8 @@ interface ClientInterface
      * @param  TupleKeysInterface|null                 $deletes             Tuples to delete, identified by user, relation
      *                                                                      and object; a condition on them is not sent
      * @param  bool                                    $transactional       Whether to use transactional mode (default: true)
-     * @param  int                                     $maxParallelRequests Maximum concurrent requests (non-transactional only, default: 1)
+     * @param  int                                     $maxParallelRequests Chunks sent at once when the HTTP client can send
+     *                                                                      asynchronously (non-transactional only, default: 1)
      * @param  int                                     $maxTuplesPerChunk   Maximum tuples per chunk (non-transactional only, default: 100)
      * @param  int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
      * @param  float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)

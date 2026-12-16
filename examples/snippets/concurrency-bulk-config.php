@@ -37,7 +37,7 @@ $result = writes(
     model: $modelId,
     writes: $writeTuples,
     deletes: $deleteTuples,
-    maxParallelRequests: 10, // Concurrent requests (default: 1)
+    maxParallelRequests: 10, // Chunks sent at once with an async HTTP client (default: 1)
     maxTuplesPerChunk: 50, // Tuples per request (max: 100)
     maxRetries: 3, // Retry attempts per chunk
     retryDelaySeconds: 1.0, // Initial retry delay

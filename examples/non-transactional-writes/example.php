@@ -9,14 +9,16 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Client;
 use OpenFGA\Models\Collections\TupleKeys;
 use OpenFGA\Models\TupleKey;
+use Symfony\Component\HttpClient\HttplugClient;
 
 use function OpenFGA\{dsl, model, store};
 
 /*
  * Non-Transactional Writes and Parallel Processing Example
  *
- * This example demonstrates Fiber-based parallel batch processing for
- * high-performance operations when dealing with large numbers of tuples.
+ * This example writes a batch of tuples in chunks, first one chunk at a time
+ * and then several at once through an HTTP client that can send asynchronously
+ * (Symfony's HttplugClient with guzzlehttp/promises installed).
  */
 
 $storeId = null;
@@ -36,9 +38,9 @@ try {
 
     // Create workspace
     echo "Setting up workspace...\n";
-    $storeId = store($client, 'batch-processing-demo');
+    $storeId = store(name: 'batch-processing-demo', client: $client);
 
-    $authModel = dsl($client, '
+    $authModel = dsl(client: $client, dsl: '
         model
           schema 1.1
         type user
@@ -46,7 +48,7 @@ try {
           relations
             define viewer: [user]
     ');
-    $modelId = model($client, $storeId, $authModel);
+    $modelId = model(model: $authModel, client: $client, store: $storeId);
 
     echo "✅ Workspace ready\n\n";
 
@@ -91,16 +93,23 @@ try {
         deletes: $writes,
     );
 
-    // Example 2: Parallel Processing with Fibers
-    echo "⚡ Example 2: Parallel Processing (Fibers)\n";
+    // Example 2: Concurrent chunks through an async HTTP client
+    echo "⚡ Example 2: Concurrent Chunks (async HTTP client)\n";
+    $asyncClient = new Client(
+        url: 'http://localhost:8080',
+        httpClient: new HttplugClient,
+        httpResponseFactory: new Psr17Factory,
+        httpStreamFactory: new Psr17Factory,
+        httpRequestFactory: new Psr17Factory,
+    );
     $startTime = microtime(true);
 
-    $parallelResult = $client->writeTuples(
+    $parallelResult = $asyncClient->writeTuples(
         store: $storeId,
         model: $modelId,
         writes: $writes,
         transactional: false,
-        maxParallelRequests: 3,        // 3 concurrent requests via Fibers
+        maxParallelRequests: 3,        // Up to 3 chunks in flight at once
         maxTuplesPerChunk: 10,         // 10 tuples per request
         maxRetries: 2,
         retryDelaySeconds: 0.1,
@@ -154,14 +163,14 @@ try {
     echo "✨ Non-transactional writes demonstration complete!\n\n";
 
     echo "🎯 Key Benefits:\n";
-    echo "   • True concurrency with PHP Fibers\n";
+    echo "   • Concurrent chunks through an async HTTP client (HTTPlug HttpAsyncClient)\n";
     echo "   • Configurable parallelism (1-N concurrent requests)\n";
     echo "   • Automatic retry with exponential backoff\n";
     echo "   • Partial success handling for robust operations\n";
     echo "   • Efficient resource utilization\n\n";
 
     echo "⚙️  Configuration Options:\n";
-    echo "   • maxParallelRequests: Control concurrency level\n";
+    echo "   • maxParallelRequests: Chunks sent at once with an async HTTP client\n";
     echo "   • maxTuplesPerChunk: Optimize request sizes\n";
     echo "   • stopOnFirstError: Choose fail-fast vs partial success\n";
     echo "   • maxRetries: Handle transient failures\n";

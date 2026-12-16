@@ -45,17 +45,20 @@
   "require-dev": {
     "ergebnis/composer-normalize": "^2",
     "friendsofphp/php-cs-fixer": "^3",
+    "guzzlehttp/promises": "^2",
     "kriswallsmith/buzz": "^1.3",
     "nyholm/psr7": "^1.8",
     "open-telemetry/api": "^1.1",
     "open-telemetry/sdk": "^1.1",
     "pestphp/pest": "^4",
+    "php-http/httplug": "^2.4",
     "phpstan/phpstan": "^2",
     "phpstan/phpstan-strict-rules": "^2",
     "psr-mock/http-client-implementation": "^1",
     "psr-mock/http-factory-implementation": "^1",
     "psr-mock/http-message-implementation": "^1",
     "rector/rector": "^2",
+    "symfony/http-client": "^7.3",
     "symfony/var-dumper": "^7",
     "vimeo/psalm": "^7",
     "wikimedia/composer-merge-plugin": "^2"
@@ -63,6 +66,7 @@
   "suggest": {
     "open-telemetry/api": "For observability support with metrics, tracing and logging",
     "open-telemetry/sdk": "For OpenTelemetry SDK implementation",
+    "php-http/httplug": "Lets maxParallelRequests send chunks concurrently through an async client such as Guzzle 7 with php-http/guzzle7-adapter, or Symfony's HttplugClient with guzzlehttp/promises",
     "tbachert/spi": "For automatic service provider registration in SPI-compatible frameworks"
   },
   "minimum-stability": "stable",

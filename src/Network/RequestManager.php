@@ -451,6 +451,87 @@ final class RequestManager implements RequestManagerInterface
     }
 
     /**
+     * Send requests built by request() at once, each exactly once.
+     *
+     * Use it to send a group of independent requests, such as the chunks of a
+     * non-transactional write, concurrently through an HTTPlug async client. Check
+     * sendsConcurrently() first. A telemetry span is opened for every request, with
+     * its redacted copy, before any is sent, and each is closed with its result once
+     * all of them have settled. Nothing is retried, neither after a transport failure
+     * nor after a refused response such as a 429: each response comes back as it
+     * arrived, whatever its status, for the caller to judge. Whatever the HTTP client
+     * throws for a request becomes the same Request failure send() builds, carrying
+     * the redacted request, the class name and cut message of what was thrown, and
+     * never the throwable itself. A telemetry provider that throws fails only that
+     * request in the same way; if it throws while opening a span, that request is
+     * not sent.
+     *
+     * @internal Only HttpService calls this, to send the chunks of a write concurrently
+     *
+     * @param list<RequestInterface> $requests The requests to send, each as request() built it
+     *
+     * @throws ClientThrowable          If the HTTP client is not available and cannot be discovered
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws LogicException           If the HTTP client cannot send asynchronously; check sendsConcurrently() first
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return list<NetworkException|ResponseInterface> Each request's response, or its Request failure, in request order
+     */
+    public function sendAll(#[SensitiveParameter] array $requests): array
+    {
+        $wrapper = $this->asyncWrapper();
+
+        if (! $wrapper instanceof PsrHttpClient) {
+            throw new LogicException("sendAll() needs an HTTP client that implements HTTPlug's HttpAsyncClient; check sendsConcurrently() first.");
+        }
+
+        $results = [];
+        $opened = [];
+        $sending = [];
+
+        foreach ($requests as $index => $request) {
+            $safe = RequestRedactor::request($request);
+
+            try {
+                $opened[] = [$index, $safe, $this->telemetry?->startHttpRequest($safe)];
+                $sending[] = $request;
+            } catch (Throwable $throwable) {
+                $results[$index] = $this->requestFailure($safe, $throwable::class, $throwable->getMessage());
+            }
+        }
+
+        foreach ($wrapper->sendAll($sending) as $position => $outcome) {
+            [$index, $safe, $span] = $opened[$position];
+            $results[$index] = $this->closeSpan($safe, $span, $outcome);
+        }
+
+        ksort($results);
+
+        return array_values($results);
+    }
+
+    /**
+     * Tell whether sendAll() can send requests concurrently.
+     *
+     * True when the HTTP client wrapper is the SDK's own PsrHttpClient and the PSR-18
+     * client it holds also implements HTTPlug's HttpAsyncClient. A custom wrapper never
+     * sends concurrently.
+     *
+     * @internal Only HttpService calls this, to choose between send() and sendAll()
+     *
+     * @throws ClientThrowable          If the HTTP client is not available and cannot be discovered
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws LogicException           If a held HTTP client or wrapper has the wrong type
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return bool True when sendAll() may be called
+     */
+    public function sendsConcurrently(): bool
+    {
+        return $this->asyncWrapper() instanceof PsrHttpClient;
+    }
+
+    /**
      * Tell whether a response refuses a request that may be sent again.
      *
      * @param  ResponseInterface $response   The response to the request (for example a 429)
@@ -531,6 +612,23 @@ final class RequestManager implements RequestManagerInterface
     }
 
     /**
+     * Read the HTTP client wrapper when it can send concurrently.
+     *
+     * @throws ClientThrowable          If the HTTP client is not available and cannot be discovered
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws LogicException           If a held HTTP client or wrapper has the wrong type
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return PsrHttpClient|null The wrapper when it is a PsrHttpClient that sends concurrently, or null
+     */
+    private function asyncWrapper(): ?PsrHttpClient
+    {
+        $wrapper = $this->getHttpClientWrapper();
+
+        return $wrapper instanceof PsrHttpClient && $wrapper->sendsConcurrently() ? $wrapper : null;
+    }
+
+    /**
      * Read the static Authorization header value out of its SensitiveParameterValue.
      *
      * @throws LogicException If the held value is not a string
@@ -540,6 +638,42 @@ final class RequestManager implements RequestManagerInterface
     private function authorizationHeader(): ?string
     {
         return null === $this->authorizationHeader ? null : HeldValue::string($this->authorizationHeader);
+    }
+
+    /**
+     * Close a request's telemetry span with what came back for it, and turn a throw into a Request failure.
+     *
+     * @param RequestInterface            $safe    The request with its credentials redacted
+     * @param object|null                 $span    The span startHttpRequest() opened for the request
+     * @param ResponseInterface|Throwable $outcome The response, or what the HTTP client threw for the request, which
+     *                                             may hold the real request
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return NetworkException|ResponseInterface The response, or the Request failure the span was closed with
+     */
+    private function closeSpan(
+        RequestInterface $safe,
+        ?object $span,
+        #[SensitiveParameter]
+        ResponseInterface | Throwable $outcome,
+    ): NetworkException | ResponseInterface {
+        if ($outcome instanceof Throwable) {
+            $outcome = $this->requestFailure($safe, $outcome::class, $outcome->getMessage());
+        }
+
+        try {
+            $this->telemetry?->endHttpRequest(
+                $span,
+                $outcome instanceof ResponseInterface ? $outcome : null,
+                $outcome instanceof NetworkException ? $outcome : null,
+            );
+        } catch (Throwable $throwable) {
+            return $this->requestFailure($safe, $throwable::class, $throwable->getMessage());
+        }
+
+        return $outcome;
     }
 
     /**
