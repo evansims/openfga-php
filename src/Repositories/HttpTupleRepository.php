@@ -260,8 +260,9 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
      * @param  TupleKeysInterface|null           $deletes           Tuples to delete (optional)
      * @param  bool                              $transactional     Whether to use transactional mode
      * @param  array<string, mixed>              $options           Additional options for non-transactional mode
-     * @param  OnDuplicateWrites|null            $onDuplicateWrites How the server treats a write of a tuple that
-     *                                                              already exists; null or Error fails, Ignore skips it
+     * @param  OnDuplicateWrites|null            $onDuplicateWrites How the server treats a write of a tuple already
+     *                                                              stored; null or Error fails, Ignore skips it only
+     *                                                              when its condition matches
      * @param  OnMissingDeletes|null             $onMissingDeletes  How the server treats a delete of a tuple that
      *                                                              does not exist; null or Error fails, Ignore skips it
      * @return FailureInterface|SuccessInterface Result of the operation

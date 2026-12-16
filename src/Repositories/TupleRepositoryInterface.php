@@ -119,8 +119,9 @@ interface TupleRepositoryInterface
      *                                                              - maxRetries: int (default: 0)
      *                                                              - retryDelaySeconds: float (default: 1.0)
      *                                                              - stopOnFirstError: bool (default: false)
-     * @param  OnDuplicateWrites|null            $onDuplicateWrites How the server treats a tuple that already exists;
-     *                                                              null or Error fails the write, Ignore skips it
+     * @param  OnDuplicateWrites|null            $onDuplicateWrites How the server treats a tuple already stored; null
+     *                                                              or Error fails the write, Ignore skips it only
+     *                                                              when its condition matches
      * @return FailureInterface|SuccessInterface Success with WriteTuplesResponse containing operation results, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write Writing tuples to the store
@@ -149,8 +150,9 @@ interface TupleRepositoryInterface
      * @param  TupleKeysInterface|null           $deletes           Tuples to delete (optional)
      * @param  bool                              $transactional     Whether to use transactional mode (default: true)
      * @param  array<string, mixed>              $options           Additional options (same as write/delete methods)
-     * @param  OnDuplicateWrites|null            $onDuplicateWrites How the server treats a write of a tuple that
-     *                                                              already exists; null or Error fails, Ignore skips it
+     * @param  OnDuplicateWrites|null            $onDuplicateWrites How the server treats a write of a tuple already
+     *                                                              stored; null or Error fails, Ignore skips it only
+     *                                                              when its condition matches
      * @param  OnMissingDeletes|null             $onMissingDeletes  How the server treats a delete of a tuple that
      *                                                              does not exist; null or Error fails, Ignore skips it
      * @return FailureInterface|SuccessInterface Success with WriteTuplesResponse containing operation results, or Failure with error details

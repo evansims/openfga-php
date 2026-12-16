@@ -80,10 +80,11 @@ interface WriteTuplesRequestInterface extends RequestInterface
     public function getModel(): ?string;
 
     /**
-     * Get how the server treats a write of a tuple that already exists.
+     * Get how the server treats a write of a tuple that is already stored.
      *
      * With OnDuplicateWrites::Ignore, the request sends `on_duplicate: ignore` with its writes, so
-     * a tuple already in the store is skipped instead of failing the request. Error and null send
+     * a tuple already stored with the same condition is skipped instead of failing the request; one
+     * stored with a different condition still fails. Error and null send
      * nothing, and the server keeps its default of failing. Every chunk of a non-transactional
      * request carries the same setting.
      *

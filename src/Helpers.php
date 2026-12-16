@@ -194,9 +194,9 @@ function check(
  * @param int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
  * @param float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
  * @param bool                                    $stopOnFirstError    Stop processing remaining chunks on first error (default: false)
- * @param OnDuplicateWrites|null                  $onDuplicateWrites   How the server treats a write of a tuple that
- *                                                                     already exists; null or Error fails, Ignore
- *                                                                     skips it
+ * @param OnDuplicateWrites|null                  $onDuplicateWrites   How the server treats a write of a tuple
+ *                                                                     already stored; null or Error fails, Ignore
+ *                                                                     skips it only when its condition matches
  * @param OnMissingDeletes|null                   $onMissingDeletes    How the server treats a delete of a tuple that
  *                                                                     does not exist; null or Error fails, Ignore
  *                                                                     skips it
@@ -469,8 +469,9 @@ function err(Throwable $error): FailureInterface
  * @param AuthorizationModelInterface|string|null $model             The authorization model to use (optional; null
  *                                                                   for the store's latest model)
  * @param bool                                    $transactional     Whether to use transactional mode (default: true)
- * @param OnDuplicateWrites|null                  $onDuplicateWrites How the server treats a tuple that already exists;
- *                                                                   null or Error fails, Ignore skips it
+ * @param OnDuplicateWrites|null                  $onDuplicateWrites How the server treats a tuple already stored;
+ *                                                                   null or Error fails, Ignore skips it only when
+ *                                                                   its condition matches
  *
  * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the write operation fails, including any failed chunk of a non-transactional write
@@ -488,7 +489,7 @@ function err(Throwable $error): FailureInterface
  * }, client: $client, store: $store, model: $model);
  * @example Simple non-transactional write for resilience
  * write($tuples, $client, $store, $model, transactional: false);
- * @example Granting access again without failing when it already exists
+ * @example Granting access again without failing when it is already stored with the same condition
  * write(tuple('user:anne', 'reader', 'document:budget'), onDuplicateWrites: OnDuplicateWrites::Ignore);
  *
  * @see https://openfga.dev/docs/getting-started/update-tuples Working with relationship tuples
@@ -543,8 +544,9 @@ function write(
  * @param AuthorizationModelInterface|string|null $model             The authorization model to use (optional; null
  *                                                                   for the store's latest model)
  * @param bool                                    $transactional     Whether to use transactional mode (default: true)
- * @param OnDuplicateWrites|null                  $onDuplicateWrites How the server treats a permission that already
- *                                                                   exists; null or Error fails, Ignore skips it
+ * @param OnDuplicateWrites|null                  $onDuplicateWrites How the server treats a permission already
+ *                                                                   stored; null or Error fails, Ignore skips it
+ *                                                                   only when its condition matches
  *
  * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the grant operation fails

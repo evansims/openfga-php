@@ -300,8 +300,9 @@ interface TupleServiceInterface
      * Grant one relationship, such as making anne a reader of a document. The tuple is written
      * in one transactional request against the model you pass, and the server validates it
      * against that model, or against the store's latest model when you pass none. The server
-     * fails the call when the tuple already exists, unless you pass `$onDuplicateWrites` as
-     * OnDuplicateWrites::Ignore, which makes the write safe to repeat.
+     * fails the call when the tuple already exists. With `$onDuplicateWrites` as
+     * OnDuplicateWrites::Ignore, it skips a tuple already stored with the same condition; one
+     * stored with a different condition still fails.
      *
      * An empty model ID, or an empty user, relation or object, fails with ClientError::Validation
      * and sends nothing.
@@ -313,14 +314,16 @@ interface TupleServiceInterface
      * ```
      *
      * @param  StoreInterface|string                   $store             The store to write to, or its ID
-     * @param  string                                  $user              The user identifier (for example 'user:anne')
-     * @param  string                                  $relation          The relation (for example 'reader', 'writer')
-     * @param  string                                  $object            The object (for example 'document:budget-2024')
-     * @param  AuthorizationModelInterface|string|null $model             The authorization model, or its ID; null for the
-     *                                                                    store's latest model
-     * @param  OnDuplicateWrites|null                  $onDuplicateWrites How the server treats the tuple when it
-     *                                                                    already exists; null or Error fails, Ignore
-     *                                                                    skips it
+     * @param  string                                  $user              The user identifier (for example
+     *                                                                    'user:anne')
+     * @param  string                                  $relation          The relation (for example 'reader')
+     * @param  string                                  $object            The object (for example
+     *                                                                    'document:budget-2024')
+     * @param  AuthorizationModelInterface|string|null $model             The authorization model, or its ID; null for
+     *                                                                    the store's latest model
+     * @param  OnDuplicateWrites|null                  $onDuplicateWrites How the server treats the tuple when it is
+     *                                                                    already stored; null or Error fails, Ignore
+     *                                                                    skips it only when its condition matches
      * @return FailureInterface|SuccessInterface       Success with the WriteTuplesResponse, or Failure
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write
@@ -353,10 +356,11 @@ interface TupleServiceInterface
      * @param  int                                     $maxTuplesPerChunk   Maximum tuples per chunk (default: 100)
      * @param  int                                     $maxRetries          Maximum retries (default: 0)
      * @param  float                                   $retryDelaySeconds   Retry delay in seconds (default: 1.0)
-     * @param  bool                                    $stopOnFirstError    Whether to stop on first error (default: false)
+     * @param  bool                                    $stopOnFirstError    Whether to stop on first error
+     *                                                                      (default: false)
      * @param  OnDuplicateWrites|null                  $onDuplicateWrites   How the server treats a write of a tuple
-     *                                                                      that already exists; null or Error fails,
-     *                                                                      Ignore skips it
+     *                                                                      already stored; null or Error fails, Ignore
+     *                                                                      skips it only when its condition matches
      * @param  OnMissingDeletes|null                   $onMissingDeletes    How the server treats a delete of a tuple
      *                                                                      that does not exist; null or Error fails,
      *                                                                      Ignore skips it

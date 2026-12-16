@@ -56,8 +56,9 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
      * @param int                     $maxRetries          Maximum retries for failed chunks, 0 to 10 (default: 0)
      * @param float                   $retryDelaySeconds   Retry delay, 0 to 30 seconds; NAN is 0 (default: 1.0)
      * @param bool                    $stopOnFirstError    Stop processing on first error (default: false)
-     * @param OnDuplicateWrites|null  $onDuplicateWrites   How the server treats a write of a tuple that already
-     *                                                     exists; null leaves the server's default, which fails
+     * @param OnDuplicateWrites|null  $onDuplicateWrites   How the server treats a write of a tuple already stored;
+     *                                                     Ignore skips it only when its condition matches, and
+     *                                                     null leaves the server's default, which fails
      * @param OnMissingDeletes|null   $onMissingDeletes    How the server treats a delete of a tuple that does not
      *                                                     exist; null leaves the server's default, which fails
      *
@@ -373,7 +374,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
     }
 
     /**
-     * Build the `writes` body: the tuples, and `on_duplicate` when existing tuples are ignored.
+     * Build the `writes` body: the tuples, and `on_duplicate` when identical stored tuples are ignored.
      *
      * The server's default fails a write of a tuple that already exists, so `on_duplicate` is sent
      * only for OnDuplicateWrites::Ignore.
