@@ -1043,6 +1043,30 @@ describe('TupleService', function (): void {
             'null' => [null],
         ]);
 
+        it('passes onMissingDeletes from deleteBatch() to the repository', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('delete')
+                ->with(
+                    $this->callback($this->isStore),
+                    $this->callback($this->isModel),
+                    $this->identicalTo($this->tupleKeys),
+                    true,
+                    $this->anything(),
+                    OnMissingDeletes::Ignore,
+                )
+                ->willReturn($this->written);
+
+            $result = $this->service->deleteBatch(
+                'store-123',
+                $this->tupleKeys,
+                model: 'model-123',
+                onMissingDeletes: OnMissingDeletes::Ignore,
+            );
+
+            expect($result)->toBe($this->written);
+        });
+
         it('passes both options from writeBatch() to the repository', function (): void {
             $this->mockTupleRepository
                 ->expects($this->once())

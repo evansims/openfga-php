@@ -139,15 +139,21 @@ interface TupleServiceInterface
      * ClientError::Validation before anything is deleted; without it, the tuple goes to the server
      * as it is.
      *
+     * With `$onMissingDeletes` set to OnMissingDeletes::Ignore, the server skips tuples that do not
+     * exist instead of failing, so the batch is safe to repeat. `$confirmExists` still reads first
+     * and fails at the first missing tuple, so leave it off when you ignore missing tuples.
+     *
      * Without a model, the server uses the store's latest model. An empty model ID fails with
      * ClientError::Validation and sends nothing.
      *
-     * @param  StoreInterface|string                   $store         The store, or its ID
-     * @param  TupleKeysInterface                      $tupleKeys     The tuples to delete
-     * @param  bool                                    $transactional Delete all or none (default: true)
-     * @param  bool                                    $confirmExists Read each tuple first; fail if one is missing
-     * @param  AuthorizationModelInterface|string|null $model         The authorization model, or its ID; null for
-     *                                                                the store's latest model
+     * @param  StoreInterface|string                   $store            The store, or its ID
+     * @param  TupleKeysInterface                      $tupleKeys        The tuples to delete
+     * @param  bool                                    $transactional    Delete all or none (default: true)
+     * @param  bool                                    $confirmExists    Read each tuple first; fail if one is missing
+     * @param  AuthorizationModelInterface|string|null $model            The authorization model, or its ID; null for
+     *                                                                   the store's latest model
+     * @param  OnMissingDeletes|null                   $onMissingDeletes How the server treats a tuple that does not
+     *                                                                   exist; null or Error fails, Ignore skips it
      * @return FailureInterface|SuccessInterface       Success with the WriteTuplesResponse, or Failure
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write
@@ -158,6 +164,7 @@ interface TupleServiceInterface
         bool $transactional = true,
         bool $confirmExists = false,
         AuthorizationModelInterface | string | null $model = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface;
 
     /**
