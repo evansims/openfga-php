@@ -57,7 +57,8 @@ final class Assertion implements AssertionInterface
      * Create an Assertion from array data.
      *
      * The context may be an array, the `stdClass` that `jsonSerialize()` writes for an empty or list context,
-     * or a JSON string; any other value is kept under a `value` key.
+     * or a JSON string that decodes to an array. A string that does not is kept under a `raw` key, and any
+     * other value under a `value` key.
      *
      * @param array{
      *     tuple_key: array{user?: string, relation?: string, object?: string}|AssertionTupleKeyInterface,

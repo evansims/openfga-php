@@ -5,7 +5,16 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Integration;
 
 use OpenFGA\Client;
-use OpenFGA\Models\{Assertion, AssertionTupleKey};
+use OpenFGA\Models\{
+    Assertion,
+    AssertionTupleKey,
+    Condition,
+    Metadata,
+    RelationMetadata,
+    RelationReference,
+    TypeDefinition,
+    Userset,
+};
 use OpenFGA\Models\Collections\{
     Assertions,
     ConditionParameters,
@@ -15,7 +24,6 @@ use OpenFGA\Models\Collections\{
     TypeDefinitionRelations,
     TypeDefinitions,
 };
-use OpenFGA\Models\{Condition, Metadata, RelationMetadata, RelationReference, TypeDefinition, Userset};
 use stdClass;
 
 use function OpenFGA\tuple;
@@ -137,6 +145,7 @@ describe('Contexts and request bodies keep their JSON shape', function (): void 
         $read = $this->client->readAssertions(store: $this->storeId, model: $this->modelId);
 
         expect($read->succeeded())->toBeTrue();
+        expect($read->unwrap()->getAssertions()->first()->getContext())->toBe([]);
 
         $rewritten = $this->client->writeAssertions(
             store: $this->storeId,

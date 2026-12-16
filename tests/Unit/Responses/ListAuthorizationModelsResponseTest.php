@@ -249,4 +249,35 @@ describe('ListAuthorizationModelsResponse', function (): void {
         expect(array_keys($document->getRelations()->toArray()))->toBe(['relations', 'viewer']);
         expect(array_keys($document->getMetadata()->getRelations()->toArray()))->toBe(['relations', 'viewer']);
     });
+
+    test('a model with a conditional restriction is read by a validator of your own', function (): void {
+        $model = '{"id":"01JRESTRICTIONS00000000000","schema_version":"1.1","type_definitions":['
+            . '{"type":"user"},{"type":"folder","relations":{"viewer":{"this":{}}},'
+            . '"metadata":{"relations":{"viewer":{"directly_related_user_types":[{"type":"user"}]}}}},'
+            . '{"type":"document","relations":{"parent":{"this":{}},"blocked":{"this":{}},"viewer":{"this":{}},'
+            . '"inherited":{"tupleToUserset":{"tupleset":{"object":"","relation":"parent"},'
+            . '"computedUserset":{"object":"","relation":"viewer"}}},'
+            . '"can_view":{"difference":{"base":{"computedUserset":{"object":"","relation":"viewer"}},'
+            . '"subtract":{"computedUserset":{"object":"","relation":"blocked"}}}}},'
+            . '"metadata":{"relations":{"parent":{"directly_related_user_types":[{"type":"folder"}]},'
+            . '"blocked":{"directly_related_user_types":[{"type":"user"}]},'
+            . '"viewer":{"directly_related_user_types":[{"type":"user","condition":"in_region"}]}}}}],'
+            . '"conditions":{"in_region":{"name":"in_region","expression":"region == \\"us\\"",'
+            . '"parameters":{"region":{"type_name":"TYPE_NAME_STRING","generic_types":[]}}}}}';
+        $response = new SimpleResponse(200, '{"authorization_models":[' . $model . ']}');
+        $request = test()->createMock(RequestInterface::class);
+
+        $read = ListAuthorizationModelsResponse::fromResponse($response, $request, new SchemaValidator)
+            ->getModels()
+            ->first();
+        $document = $read->getTypeDefinitions()->get(2);
+        $restriction = $document->getMetadata()->getRelations()->get('viewer')->getDirectlyRelatedUserTypes()->first();
+
+        expect($restriction->getType())->toBe('user');
+        expect($restriction->getCondition())->toBe('in_region');
+        expect($document->getRelations()->get('inherited')->getTupleToUserset()->getTupleset()->getRelation())
+            ->toBe('parent');
+        expect($document->getRelations()->get('can_view')->getDifference()->getSubtract()->getComputedUserset()
+            ->getRelation())->toBe('blocked');
+    });
 });

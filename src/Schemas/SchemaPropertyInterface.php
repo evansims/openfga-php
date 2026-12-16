@@ -45,7 +45,11 @@ interface SchemaPropertyInterface
     /**
      * Get the additional format constraint for this property.
      *
-     * @return string|null Format constraint (for example 'date', 'datetime') or null if none
+     * `date` on a `string` property requires a date such as `2024-01-31`, and `datetime` a date and time such
+     * as `2024-01-31T10:00:00Z`. `map` on an `object` property also accepts an array whose keys are all integers,
+     * because a decoded JSON object with numeric keys, such as `{"1": "a"}`, cannot be told from a list.
+     *
+     * @return string|null The format constraint ('date', 'datetime' or 'map'), or null if none
      */
     public function getFormat(): ?string;
 

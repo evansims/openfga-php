@@ -269,6 +269,38 @@ describe('ConditionParameters Collection', function (): void {
         expect($collection->isEmpty())->toBeTrue();
     })->with(['1', '0']);
 
+    test('setting a parameter under an integer offset is refused', function (): void {
+        $collection = new ConditionParameters([]);
+        $thrown = null;
+
+        try {
+            $collection[1] = new ConditionParameter(TypeName::STRING);
+        } catch (ClientException $exception) {
+            $thrown = $exception;
+        }
+
+        expect($thrown)->toBeInstanceOf(ClientException::class);
+        expect($thrown->kind())->toBe(ClientError::Validation);
+        expect($thrown->context()['message'])->toBe(trans(Messages::MODEL_CONDITION_PARAMETER_NAME_REQUIRED));
+        expect($collection->isEmpty())->toBeTrue();
+    });
+
+    test('appending a parameter without a name is refused', function (): void {
+        $collection = new ConditionParameters([]);
+        $thrown = null;
+
+        try {
+            $collection[] = new ConditionParameter(TypeName::STRING);
+        } catch (ClientException $exception) {
+            $thrown = $exception;
+        }
+
+        expect($thrown)->toBeInstanceOf(ClientException::class);
+        expect($thrown->kind())->toBe(ClientError::Validation);
+        expect($thrown->context()['message'])->toBe(trans(Messages::MODEL_CONDITION_PARAMETER_NAME_REQUIRED));
+        expect($collection->isEmpty())->toBeTrue();
+    });
+
     test('a parameter name that only looks numeric is kept', function (): void {
         $parameter = new ConditionParameter(TypeName::STRING);
         $collection = new ConditionParameters([]);

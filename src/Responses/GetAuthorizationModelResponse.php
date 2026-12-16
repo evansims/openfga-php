@@ -12,10 +12,14 @@ use OpenFGA\Models\{
     Condition,
     ConditionMetadata,
     ConditionParameter,
+    DifferenceV1,
     Metadata,
     Node,
+    ObjectRelation,
     RelationMetadata,
+    RelationReference,
     SourceInfo,
+    TupleToUsersetV1,
     TypeDefinition,
     Userset,
 };
@@ -25,6 +29,7 @@ use OpenFGA\Models\Collections\{
     Conditions,
     Nodes,
     RelationMetadataCollection,
+    RelationReferences,
     TypeDefinitionRelations,
     TypeDefinitions,
     Usersets,
@@ -82,6 +87,11 @@ final class GetAuthorizationModelResponse extends Response implements GetAuthori
             $validator->registerSchema(Nodes::schema());
             $validator->registerSchema(Userset::schema());
             $validator->registerSchema(Usersets::schema());
+            $validator->registerSchema(ObjectRelation::schema());
+            $validator->registerSchema(TupleToUsersetV1::schema());
+            $validator->registerSchema(DifferenceV1::schema());
+            $validator->registerSchema(RelationReference::schema());
+            $validator->registerSchema(RelationReferences::schema());
             $validator->registerSchema(RelationMetadata::schema());
             $validator->registerSchema(RelationMetadataCollection::schema());
             $validator->registerSchema(Metadata::schema());
