@@ -400,9 +400,9 @@ test('refuses a type restriction of any other form', function (string $restricti
     'user<NBSP>with c' => ["user\xA0with c", "user\xA0with c"],
     'user,with c' => ['user,with c', 'with c'],
     'us*er' => ['us*er', 'us*er'],
-    'us<NUL>er' => ["us\x00er", 'us\000er'],
-    'us<US>er' => ["us\x1Fer", 'us\037er'],
-    'us<DEL>er with c' => ["us\x7Fer with c", 'us\177er with c'],
+    'us<NUL>er' => ["us\x00er", "us\u{2400}er"],
+    'us<US>er' => ["us\x1Fer", "us\u{241F}er"],
+    'us<DEL>er with c' => ["us\x7Fer with c", "us\u{2421}er with c"],
 ]);
 
 test('reads a hyphenated type name, a wildcard and form feeds around with in a type restriction', function (): void {

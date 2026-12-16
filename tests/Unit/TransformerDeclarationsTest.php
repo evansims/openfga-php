@@ -339,12 +339,12 @@ test('refuses a control byte other than a tab or a form feed in a name', functio
 
     expect(declarationsDslError($dsl))->toBe(Translator::trans($message, [$parameter => $quoted]));
 })->with([
-    'a NUL after a type name' => ["type a\0", Messages::DSL_UNRECOGNIZED_LINE, 'type a\000'],
-    'a vertical tab after a type name' => ["type a\x0B", Messages::DSL_UNRECOGNIZED_LINE, 'type a\v'],
-    'a vertical tab before a type line' => ["\x0Btype a", Messages::DSL_UNRECOGNIZED_LINE, '\vtype a'],
-    'a NUL in a type restriction' => ["    define v: [a\0]", Messages::DSL_UNRECOGNIZED_TERM, 'a\000'],
-    'a NUL after a rewrite term' => ["    define v: r\0", Messages::DSL_UNRECOGNIZED_TERM, 'r\000'],
-    'a vertical tab before a rewrite term' => ["    define v: (\x0Br)", Messages::DSL_UNRECOGNIZED_TERM, '\vr'],
+    'a NUL after a type name' => ["type a\0", Messages::DSL_UNRECOGNIZED_LINE, "type a\u{2400}"],
+    'a vertical tab after a type name' => ["type a\x0B", Messages::DSL_UNRECOGNIZED_LINE, "type a\u{240B}"],
+    'a vertical tab before a type line' => ["\x0Btype a", Messages::DSL_UNRECOGNIZED_LINE, "\u{240B}type a"],
+    'a NUL in a type restriction' => ["    define v: [a\0]", Messages::DSL_UNRECOGNIZED_TERM, "a\u{2400}"],
+    'a NUL after a rewrite term' => ["    define v: r\0", Messages::DSL_UNRECOGNIZED_TERM, "r\u{2400}"],
+    'a vertical tab before a rewrite term' => ["    define v: (\x0Br)", Messages::DSL_UNRECOGNIZED_TERM, "\u{240B}r"],
 ]);
 
 test('refuses a model or schema line after the first type', function (string $line): void {
@@ -387,9 +387,9 @@ test('a vertical tab is not whitespace', function (): void {
     $header = "model\n  schema 1.1\n\ntype user\n\ntype document\n  relations\n    define a: [user]\n";
 
     expect(declarationsDslError($header . "    define v: a\x0Bor\x0Ba"))
-        ->toBe(Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => 'a\vor\va']));
+        ->toBe(Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => "a\u{240B}or\u{240B}a"]));
     expect(declarationsDslError($header . "\x0Bcondition c(x: int) { x > 1 }"))
-        ->toBe(declarationsDslLine('\vcondition c(x: int) { x > 1 }'));
+        ->toBe(declarationsDslLine("\u{240B}condition c(x: int) { x > 1 }"));
 });
 
 test('the unrecognised line error names every form a line can take', function (): void {
@@ -492,38 +492,38 @@ test('the unbalanced parenthesis errors quote the expression in English', functi
     ))->toBe('Unbalanced parentheses: too many closing parentheses at position 6 in "a or b)"');
 });
 
-test('a refusal shows the control bytes of the input it quotes as escapes', function (
+test('a refusal shows the control bytes of the input it quotes as Unicode control pictures', function (
     string $dsl,
     Messages $message,
     array $parameters,
 ): void {
     expect(declarationsDslError($dsl))->toBe(Translator::trans($message, $parameters));
 })->with([
-    'a NUL in a line' => ["typ\0e user", Messages::DSL_UNRECOGNIZED_LINE, ['line' => 'typ\000e user']],
-    'a tab inside a line' => ["typ\tuser", Messages::DSL_UNRECOGNIZED_LINE, ['line' => 'typ\tuser']],
+    'a NUL in a line' => ["typ\0e user", Messages::DSL_UNRECOGNIZED_LINE, ['line' => "typ\u{2400}e user"]],
+    'a tab inside a line' => ["typ\tuser", Messages::DSL_UNRECOGNIZED_LINE, ['line' => "typ\u{2409}user"]],
     'a delete byte in a type restriction' => [
         "type user\n\ntype document\n  relations\n    define v: [us\x7Fer]",
         Messages::DSL_UNRECOGNIZED_TERM,
-        ['term' => 'us\177er'],
+        ['term' => "us\u{2421}er"],
     ],
     'a control byte in an unbalanced expression' => [
         "type user\n\ntype document\n  relations\n    define a: [user]\n    define v: (a\x02 or a",
         Messages::DSL_UNBALANCED_PARENTHESES_OPENING,
-        ['count' => 1, 'parentheses' => 'parenthesis', 'term' => '(a\002 or a'],
+        ['count' => 1, 'parentheses' => 'parenthesis', 'term' => "(a\u{2402} or a"],
     ],
     'a control byte in a condition block' => [
         "type user\n\ncondition c\x03(x: int) { x > 1 }",
         Messages::DSL_INVALID_CONDITION,
-        ['condition' => 'condition c\003(x: int) { x > 1 }'],
+        ['condition' => "condition c\u{2403}(x: int) { x > 1 }"],
     ],
     'a control byte in a condition parameter' => [
         "type user\n\ncondition c(x: in\x04t) { x > 1 }",
         Messages::DSL_INVALID_CONDITION_PARAMETER,
-        ['condition' => 'c', 'parameter' => 'x: in\004t'],
+        ['condition' => 'c', 'parameter' => "x: in\u{2404}t"],
     ],
     'a line break in a condition parameter' => [
         "type user\n\ncondition c(x:\n  in t) { x > 1 }",
         Messages::DSL_INVALID_CONDITION_PARAMETER,
-        ['condition' => 'c', 'parameter' => 'x:\n  in t'],
+        ['condition' => 'c', 'parameter' => "x:\u{240A}  in t"],
     ],
 ]);
