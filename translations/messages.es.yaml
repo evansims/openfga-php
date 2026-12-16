@@ -15,6 +15,10 @@ dsl:
   invalid_computed_userset_relation: "La relación del userset computado no puede estar vacía."
   input_too_large: "La entrada DSL supera el límite de %limit% bytes"
   nesting_too_deep: "La expresión DSL anida paréntesis por encima del límite de %limit% niveles"
+  invalid_condition: 'La condición no está escrita como "condition name(parameter: type) { expression }": %condition%'
+  invalid_condition_parameter: 'La condición %condition% tiene un parámetro no válido "%parameter%". Escriba cada uno como "name: type", donde type es bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> o list<type>.'
+  duplicate_condition: 'La condición %condition% está definida más de una vez.'
+  duplicate_condition_parameter: 'La condición %condition% define el parámetro %parameter% más de una vez.'
 
 assertions:
   empty_collection: "La colección de aserciones no puede estar vacía"

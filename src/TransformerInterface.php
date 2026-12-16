@@ -33,6 +33,12 @@ interface TransformerInterface
      * authorization model object that can be used with the OpenFGA API. The DSL provides an intuitive
      * way to define authorization relationships and permissions using familiar syntax.
      *
+     * A type restriction may name a condition (`[user with in_region]`), and `condition` blocks after the type
+     * definitions define the conditions, such as `condition in_region(region: string) { region == "us" }`. A
+     * parameter's type is bool, string, int, uint, double, duration, timestamp, ipaddress, or a list or map of one
+     * of them (`list<string>`). The condition expressions are not checked here; the server checks them when you
+     * create the model.
+     *
      * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
      *
      * @param string                   $dsl       The DSL string containing the authorization model definition
@@ -51,6 +57,10 @@ interface TransformerInterface
      * This method transforms a structured authorization model object back into its human-readable
      * DSL format, making it easy to review, edit, or share authorization model definitions.
      * The output can be saved to files, version controlled, or used for documentation purposes.
+     *
+     * The model's conditions follow the type definitions, ordered by name, each with its parameters ordered by
+     * name. A parameter type the DSL cannot express, such as TypeName::ANY or a list without a generic type, is
+     * written by the same rule as the others (`any`, `list`), and fromDsl() refuses that text.
      *
      * @param AuthorizationModelInterface $model The authorization model to convert to DSL format
      *

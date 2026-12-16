@@ -15,6 +15,10 @@ dsl:
   invalid_computed_userset_relation: 'Отношение вычисленного набора пользователей не может быть пустым.'
   input_too_large: 'Ввод DSL превышает ограничение в %limit% байт'
   nesting_too_deep: 'Выражение DSL вкладывает скобки глубже ограничения в %limit% уровней'
+  invalid_condition: 'Условие записано не в виде "condition name(parameter: type) { expression }": %condition%'
+  invalid_condition_parameter: 'Условие %condition% содержит недопустимый параметр "%parameter%". Записывайте каждый параметр как "name: type", где type — bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> или list<type>.'
+  duplicate_condition: 'Условие %condition% определено более одного раза.'
+  duplicate_condition_parameter: 'Условие %condition% определяет параметр %parameter% более одного раза.'
 
 assertions:
   empty_collection: 'Коллекция утверждений не может быть пустой'

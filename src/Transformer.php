@@ -7,8 +7,9 @@ namespace OpenFGA;
 use InvalidArgumentException;
 use OpenFGA\Exceptions\{ClientThrowable, SerializationError};
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, DifferenceV1Interface, ObjectRelationInterface, RelationMetadataInterface, TupleToUsersetV1Interface, UsersetInterface};
+use OpenFGA\Models\Collections\{ConditionsInterface, RelationReferencesInterface, UsersetsInterface};
 use OpenFGA\Models\Collections\{RelationMetadataCollection, TypeDefinitionRelationsInterface};
-use OpenFGA\Models\Collections\{RelationReferencesInterface, UsersetsInterface};
+use OpenFGA\Models\{ConditionInterface, ConditionParameterInterface};
 use OpenFGA\Models\Enums\SchemaVersion;
 use OpenFGA\Schemas\SchemaValidatorInterface;
 use OpenFGA\Translation\Translator;
@@ -16,6 +17,7 @@ use Override;
 use ReflectionException;
 use stdClass;
 
+use function array_slice;
 use function count;
 use function is_array;
 use function strlen;
@@ -35,6 +37,8 @@ use function strlen;
  * - Tuple-to-userset relations (owner from parent)
  * - Boolean operations (and, or, but not)
  * - Parenthetical grouping for precedence
+ * - Conditions on type restrictions [user with in_region]
+ * - Condition blocks: condition in_region(region: string) { region == "us" }
  *
  * @see TransformerInterface For the interface specification
  * @see https://openfga.dev/docs/authorization-concepts OpenFGA authorization concepts
@@ -53,6 +57,29 @@ final class Transformer implements TransformerInterface
         . self::WHITESPACE_RUN . 'not' . self::WHITESPACE_RUN . '/iA';
 
     /**
+     * A condition parameter: its name, which group 1 captures, then its type, a list or map of a type or a type.
+     */
+    private const string CONDITION_PARAMETER_PATTERN = '/^(' . self::IDENTIFIER . ')[' . self::WHITESPACE . ']*:['
+        . self::WHITESPACE . ']*((?:list|map)<(?:' . self::CONDITION_PARAMETER_TYPES . ')>|(?:'
+        . self::CONDITION_PARAMETER_TYPES . '))$/D';
+
+    /**
+     * The types a condition parameter, or the elements of its list or map, can have in the DSL.
+     */
+    private const string CONDITION_PARAMETER_TYPES = 'bool|string|int|uint|double|duration|timestamp|ipaddress';
+
+    /**
+     * The start of the first line of a condition block, trimmed: the keyword, the condition's name and a "(".
+     */
+    private const string CONDITION_START_PATTERN = '/^condition[' . self::WHITESPACE . ']+(' . self::IDENTIFIER . ')['
+        . self::WHITESPACE . ']*\(/';
+
+    /**
+     * A name in the DSL grammar, written with ASCII ranges so it matches the same bytes in every locale.
+     */
+    private const string IDENTIFIER = '[A-Za-z_][A-Za-z0-9_-]*';
+
+    /**
      * The largest DSL input, in bytes, that fromDsl() parses.
      */
     private const int MAX_DSL_BYTES = 262_144;
@@ -66,6 +93,11 @@ final class Transformer implements TransformerInterface
      * The anchored union operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
      */
     private const string OR_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'or' . self::WHITESPACE_RUN . '/iA';
+
+    /**
+     * The prefix of every TypeName value, which the DSL leaves out (TYPE_NAME_STRING is written string).
+     */
+    private const string TYPE_NAME_PREFIX = 'TYPE_NAME_';
 
     /**
      * The whitespace bytes, the same in every locale, that surround an operator and start each operator match.
@@ -99,6 +131,8 @@ final class Transformer implements TransformerInterface
         if (! is_array($lines)) {
             throw SerializationError::InvalidItemType->exception(context: ['message' => Translator::trans(Messages::DSL_PARSE_FAILED)]);
         }
+
+        [$lines, $conditionBlocks] = self::splitConditionBlocks($lines);
 
         foreach ($lines as $line) {
             $line = trim($line);
@@ -157,7 +191,7 @@ final class Transformer implements TransformerInterface
             'id' => uniqid('model_', true),
             'schema_version' => $schemaVersion->value,
             'type_definitions' => $typeDefinitions,
-            'conditions' => [],
+            'conditions' => self::parseConditionBlocks($conditionBlocks),
         ];
 
         return $validator->validateAndTransform($data, AuthorizationModel::class);
@@ -203,6 +237,8 @@ final class Transformer implements TransformerInterface
 
             $lines[] = ''; // Blank line after each type definition
         }
+
+        $lines = [...$lines, ...self::renderConditions($model->getConditions())];
 
         // Remove the trailing blank line
         if ('' === end($lines)) {
@@ -300,6 +336,140 @@ final class Transformer implements TransformerInterface
         }
 
         return false;
+    }
+
+    /**
+     * Parse one condition block into the condition the API takes, `{name, expression, parameters}`.
+     *
+     * The parameter list is the text between the block's first "(" and the next ")"; the expression is the text
+     * between the first "{" after that and the last "}", trimmed and otherwise kept as written, so a "}" inside a
+     * string literal stays part of it. Blank and "#" comment lines after the last "}" are skipped.
+     *
+     * @param non-empty-list<string> $lines The block's lines, from its `condition` line (for example
+     *                                      `['condition in_region(region: string) {', '  region == "us"', '}']`)
+     *
+     * @throws ClientThrowable          If the block is not written as a condition, or a parameter is invalid
+     * @throws InvalidArgumentException If translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return array{name: string, expression: string, parameters: array<string, array<string, mixed>>}
+     */
+    private static function parseConditionBlock(array $lines): array
+    {
+        $first = trim($lines[0]);
+        $last = count($lines) - 1;
+
+        while (0 < $last && ('' === trim($lines[$last]) || str_starts_with(trim($lines[$last]), '#'))) {
+            --$last;
+        }
+
+        $text = implode("\n", array_slice($lines, 0, $last + 1));
+        $open = strpos($text, '(');
+        $close = false === $open ? false : strpos($text, ')', $open);
+        $brace = false === $close ? false : strpos($text, '{', $close);
+        $end = strrpos($text, '}');
+
+        if (1 !== preg_match(self::CONDITION_START_PATTERN, $first, $m)
+            || false === $open || false === $close || false === $brace || false === $end || $end < $brace
+            || '' !== trim(substr($text, $close + 1, $brace - $close - 1), self::WHITESPACE)
+            || '' !== trim(substr($text, $end + 1), self::WHITESPACE)) {
+            $message = Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => $first]);
+
+            throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
+        }
+
+        return [
+            'name' => $m[1],
+            'expression' => trim(substr($text, $brace + 1, $end - $brace - 1), self::WHITESPACE),
+            'parameters' => self::parseConditionParameters($m[1], substr($text, $open + 1, $close - $open - 1)),
+        ];
+    }
+
+    /**
+     * Parse every condition block into the map of conditions the API takes, keyed by condition name.
+     *
+     * @param list<non-empty-list<string>> $blocks The lines of each block, as splitConditionBlocks() returns them
+     *
+     * @throws ClientThrowable          If a block is invalid or a condition name is used twice
+     * @throws InvalidArgumentException If translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return array<string, array{name: string, expression: string, parameters: array<string, array<string, mixed>>}>
+     */
+    private static function parseConditionBlocks(array $blocks): array
+    {
+        $conditions = [];
+
+        foreach ($blocks as $block) {
+            $condition = self::parseConditionBlock($block);
+
+            if (isset($conditions[$condition['name']])) {
+                $message = Translator::trans(Messages::DSL_DUPLICATE_CONDITION, ['condition' => $condition['name']]);
+
+                throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
+            }
+
+            $conditions[$condition['name']] = $condition;
+        }
+
+        return $conditions;
+    }
+
+    /**
+     * Parse a condition's parameter list into the map of parameter types the API takes, keyed by parameter name.
+     *
+     * Parameters are separated by commas, each written `name: type`, where the type is one of bool, string, int,
+     * uint, double, duration, timestamp and ipaddress, or a list or map of one of them (for example list<string>).
+     *
+     * @param string $condition The condition's name, for error messages (for example 'in_region')
+     * @param string $text      The text between the parentheses (for example 'allowed: list<string>, region: string')
+     *
+     * @throws ClientThrowable          If a parameter is not written as a name and a type, or a name is used twice
+     * @throws InvalidArgumentException If translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private static function parseConditionParameters(string $condition, string $text): array
+    {
+        $parameters = [];
+
+        foreach (explode(',', $text) as $declaration) {
+            $declaration = trim($declaration, self::WHITESPACE);
+
+            if (1 !== preg_match(self::CONDITION_PARAMETER_PATTERN, $declaration, $m)) {
+                $message = Translator::trans(
+                    Messages::DSL_INVALID_CONDITION_PARAMETER,
+                    ['condition' => $condition, 'parameter' => $declaration],
+                );
+
+                throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
+            }
+
+            [, $name, $type] = $m;
+
+            if (isset($parameters[$name])) {
+                $message = Translator::trans(
+                    Messages::DSL_DUPLICATE_CONDITION_PARAMETER,
+                    ['condition' => $condition, 'parameter' => $name],
+                );
+
+                throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
+            }
+
+            $generic = strpos($type, '<');
+
+            $parameters[$name] = false === $generic
+                ? ['type_name' => self::TYPE_NAME_PREFIX . strtoupper($type)]
+                : [
+                    'type_name' => self::TYPE_NAME_PREFIX . strtoupper(substr($type, 0, $generic)),
+                    'generic_types' => [
+                        ['type_name' => self::TYPE_NAME_PREFIX . strtoupper(substr($type, $generic + 1, -1))],
+                    ],
+                ];
+        }
+
+        return $parameters;
     }
 
     /**
@@ -458,24 +628,7 @@ final class Transformer implements TransformerInterface
             $types = array_map('trim', explode(',', $m[1]));
 
             foreach ($types as $type) {
-                if (1 === preg_match('/^(\w+)#(\w+)$/', $type, $tm)) {
-                    $directlyRelatedUserTypes[] = [
-                        'type' => $tm[1],
-                        'relation' => $tm[2],
-                        'condition' => '',
-                    ];
-                } elseif (1 === preg_match('/^(\w+):\*$/', $type, $tm)) {
-                    $directlyRelatedUserTypes[] = [
-                        'type' => $tm[1],
-                        'wildcard' => new stdClass,
-                        'condition' => '',
-                    ];
-                } else {
-                    $directlyRelatedUserTypes[] = [
-                        'type' => $type,
-                        'condition' => '',
-                    ];
-                }
+                $directlyRelatedUserTypes[] = self::parseTypeRestriction($type);
             }
 
             return [
@@ -515,6 +668,48 @@ final class Transformer implements TransformerInterface
     }
 
     /**
+     * Parse one type restriction from a relation's [...] list into a directly related user type.
+     *
+     * A restriction is a type, a type's wildcard or a type's relation, and may end in `with` and the name of a
+     * condition: `user`, `user:* with non_expired_grant`, `group#member with in_region`.
+     *
+     * @param string $restriction The restriction, trimmed (for example 'user with in_region')
+     *
+     * @throws ClientThrowable          If anything but one condition name follows `with`
+     * @throws InvalidArgumentException If translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return array<string, mixed>
+     */
+    private static function parseTypeRestriction(string $restriction): array
+    {
+        $words = preg_split('/[' . self::WHITESPACE . ']+/', $restriction);
+        $condition = '';
+
+        if (is_array($words) && 'with' === ($words[1] ?? null)) {
+            $condition = $words[2] ?? '';
+
+            if (3 !== count($words) || 1 !== preg_match('/^' . self::IDENTIFIER . '$/D', $condition)) {
+                $message = Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $restriction]);
+
+                throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
+            }
+
+            $restriction = $words[0];
+        }
+
+        if (1 === preg_match('/^(\w+)#(\w+)$/', $restriction, $m)) {
+            return ['type' => $m[1], 'relation' => $m[2], 'condition' => $condition];
+        }
+
+        if (1 === preg_match('/^(\w+):\*$/', $restriction, $m)) {
+            return ['type' => $m[1], 'wildcard' => new stdClass, 'condition' => $condition];
+        }
+
+        return ['type' => $restriction, 'condition' => $condition];
+    }
+
+    /**
      * Parse union expressions (lowest precedence).
      *
      * @param string $expr
@@ -549,10 +744,77 @@ final class Transformer implements TransformerInterface
     }
 
     /**
+     * Render the type of a condition parameter as the DSL writes it, such as `string` or `list<string>`.
+     *
+     * The type is its TypeName value without TYPE_NAME_, in lower case; a list or a map is followed by its first
+     * generic type in angle brackets. A type the DSL cannot express is written by the same rule, so
+     * TypeName::ANY is written `any` and a list without a generic type `list`, which fromDsl() refuses.
+     *
+     * @param ConditionParameterInterface $parameter The parameter's type (for example a TypeName::LIST of STRING)
+     */
+    private static function renderConditionParameterType(ConditionParameterInterface $parameter): string
+    {
+        $prefix = strlen(self::TYPE_NAME_PREFIX);
+        $typeName = $parameter->getTypeName();
+        $type = strtolower(substr($typeName->value, $prefix));
+        $genericType = $parameter->getGenericTypes()?->first();
+
+        if (! $typeName->isCollection() || ! $genericType instanceof ConditionParameterInterface) {
+            return $type;
+        }
+
+        return $type . '<' . strtolower(substr($genericType->getTypeName()->value, $prefix)) . '>';
+    }
+
+    /**
+     * Render a model's conditions as DSL condition blocks, ordered by name, each followed by a blank line.
+     *
+     * Each block is `condition name(parameter: type, ...) {`, the expression after two spaces, then `}`, with
+     * the parameters ordered by name.
+     *
+     * @param ConditionsInterface|null $conditions The model's conditions, if it has any
+     *
+     * @throws ClientThrowable If reading a condition's parameters fails
+     *
+     * @return list<string> The lines of the blocks
+     */
+    private static function renderConditions(?ConditionsInterface $conditions): array
+    {
+        if (! $conditions instanceof ConditionsInterface) {
+            return [];
+        }
+
+        $sorted = array_values($conditions->toArray());
+        usort(
+            $sorted,
+            static fn (ConditionInterface $a, ConditionInterface $b): int => strcmp($a->getName(), $b->getName()),
+        );
+
+        $lines = [];
+
+        foreach ($sorted as $condition) {
+            $parameters = [];
+
+            foreach ($condition->getParameters() ?? [] as $name => $parameter) {
+                $parameters[$name] = $name . ': ' . self::renderConditionParameterType($parameter);
+            }
+
+            ksort($parameters, SORT_STRING);
+
+            $lines[] = 'condition ' . $condition->getName() . '(' . implode(', ', $parameters) . ') {';
+            $lines[] = '  ' . $condition->getExpression();
+            $lines[] = '}';
+            $lines[] = '';
+        }
+
+        return $lines;
+    }
+
+    /**
      * Render direct relationships using metadata.
      *
      * Each directly related user type is written as `type`, `type#relation` for a userset, or `type:*` for a
-     * wildcard reference (public access).
+     * wildcard reference (public access), followed by `with` and the name of its condition if it has one.
      *
      * @param ?RelationMetadataInterface $metadata
      *
@@ -578,11 +840,14 @@ final class Transformer implements TransformerInterface
             $type = $directType->getType();
             $relation = $directType->getRelation();
 
-            $types[] = match (true) {
+            $restriction = match (true) {
                 null !== $directType->getWildcard() => $type . ':*',
                 null !== $relation && '' !== $relation => $type . '#' . $relation,
                 default => $type,
             };
+            $condition = $directType->getCondition();
+
+            $types[] = null === $condition || '' === $condition ? $restriction : $restriction . ' with ' . $condition;
         }
 
         if ([] === $types) {
@@ -696,6 +961,42 @@ final class Transformer implements TransformerInterface
         }
 
         return 'self';
+    }
+
+    /**
+     * Separate the lines of the type definitions from the lines of each condition block.
+     *
+     * A block starts at a line that, trimmed, begins `condition`, a name and "(", and runs to the line before the
+     * next such line or to the end of the input, so no line of a block reaches the type and relation parser.
+     *
+     * @param  list<string>                                            $lines The lines of the DSL input
+     * @return array{0: list<string>, 1: list<non-empty-list<string>>} The lines before any block, and each block
+     */
+    private static function splitConditionBlocks(array $lines): array
+    {
+        $model = [];
+        $blocks = [];
+        $block = null;
+
+        foreach ($lines as $line) {
+            if (1 === preg_match(self::CONDITION_START_PATTERN, trim($line))) {
+                if (null !== $block) {
+                    $blocks[] = $block;
+                }
+
+                $block = [$line];
+            } elseif (null === $block) {
+                $model[] = $line;
+            } else {
+                $block[] = $line;
+            }
+        }
+
+        if (null !== $block) {
+            $blocks[] = $block;
+        }
+
+        return [$model, $blocks];
     }
 
     /**

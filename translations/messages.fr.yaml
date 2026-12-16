@@ -15,6 +15,10 @@ dsl:
   invalid_computed_userset_relation: "La relation de l'ensemble d'utilisateurs calculé ne peut pas être vide."
   input_too_large: "L'entrée DSL dépasse la limite de %limit% octets"
   nesting_too_deep: "L'expression DSL imbrique des parenthèses au-delà de la limite de %limit% niveaux"
+  invalid_condition: 'La condition n’est pas écrite sous la forme "condition name(parameter: type) { expression }" : %condition%'
+  invalid_condition_parameter: 'La condition %condition% a un paramètre non valide "%parameter%". Écrivez chacun sous la forme "name: type", où type est bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> ou list<type>.'
+  duplicate_condition: 'La condition %condition% est définie plus d’une fois.'
+  duplicate_condition_parameter: 'La condition %condition% définit le paramètre %parameter% plus d’une fois.'
 
 assertions:
   empty_collection: "La collection d'assertions ne peut pas être vide"

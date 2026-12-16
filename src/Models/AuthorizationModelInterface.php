@@ -49,9 +49,12 @@ interface AuthorizationModelInterface extends ModelInterface
      *
      * The DSL representation includes:
      * - Type definitions with their relations and inheritance rules
-     * - Condition expressions and parameters
      * - Human-readable relation definitions and computed permissions
-     * - Comments and formatting that enhance comprehension
+     * - The condition each type restriction names, such as `[user with in_region]`
+     * - The conditions, ordered by name, with their parameters and expressions
+     *
+     * A parameter type the DSL cannot express, such as TypeName::ANY or a list without a generic type, is
+     * written by the same rule as the others (`any`, `list`), and parsing that DSL again refuses it.
      *
      * This format is particularly valuable for:
      * - Documentation and code reviews
