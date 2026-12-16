@@ -1,0 +1,220 @@
+[evansims/openfga-php](../../../README.md) / [src](../README.md) / [Repositories](README.md) / `HttpStoreRepository.php`
+
+# `src/Repositories/HttpStoreRepository.php`
+
+**100.0%** of lines covered: 66 of 66.
+
+[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Repositories/HttpStoreRepository.php) at `47f6198`
+
+## Uncovered lines
+
+None.
+
+## Source
+
+Lines starting with + (green) ran during the tests, lines starting with - (red) never ran, and unmarked lines are not executable. The column after the line number is how many times the line ran.
+
+```diff
+      1         <?php
+      2
+      3         declare(strict_types=1);
+      4
+      5         namespace OpenFGA\Repositories;
+      6
+      7         use OpenFGA\Exceptions\ClientError;
+      8         use OpenFGA\Messages;
+      9         use OpenFGA\Models\Collections\{Stores};
+     10         use OpenFGA\Models\{Store};
+     11         use OpenFGA\Requests\{CreateStoreRequest, DeleteStoreRequest, GetStoreRequest, ListStoresRequest};
+     12         use OpenFGA\Responses\{CreateStoreResponse, DeleteStoreResponse, GetStoreResponse, ListStoresResponse};
+     13         use OpenFGA\Results\{Failure, ResultInterface, Success};
+     14         use OpenFGA\Schemas\SchemaValidatorInterface;
+     15         use OpenFGA\Services\HttpServiceInterface;
+     16         use OpenFGA\Translation\Translator;
+     17         use Override;
+     18         use Psr\Http\Message\RequestInterface;
+     19         use Throwable;
+     20
+     21         use function max;
+     22         use function min;
+     23         use function trim;
+     24
+     25         /**
+     26          * HTTP implementation of the store repository.
+     27          *
+     28          * This repository provides a domain-focused abstraction for store operations,
+     29          * handling all HTTP communication through the injected HttpService. It converts
+     30          * domain objects to API requests, sends them via HTTP, and transforms responses
+     31          * back to domain objects while maintaining proper error handling.
+     32          *
+     33          * The repository encapsulates all HTTP-specific concerns including request/response
+     34          * transformation, pagination handling, and API error mapping. It follows the SDK's
+     35          * Result pattern to provide safe error handling without exceptions for control flow.
+     36          *
+     37          * ## Implementation Details
+     38          *
+     39          * - Uses HttpService for all HTTP operations
+     40          * - Validates responses using SchemaValidator
+     41          * - Transforms API responses to domain objects
+     42          * - Handles pagination for list operations
+     43          * - Provides consistent error handling via Result pattern
+     44          *
+     45          * @see StoreRepositoryInterface For the domain contract
+     46          * @see https://openfga.dev/docs/api#/Stores Store management documentation
+     47          */
+     48         final readonly class HttpStoreRepository implements StoreRepositoryInterface
+     49         {
+     50             private const int MAX_PAGE_SIZE = 100;
+     51
+     52             /**
+     53              * @param HttpServiceInterface     $httpService Service for making HTTP requests
+     54              * @param SchemaValidatorInterface $validator   Validator for API responses
+     55              */
+     56             public function __construct(
+     57                 private HttpServiceInterface $httpService,
+     58                 private SchemaValidatorInterface $validator,
+     59             ) {
++    60   203x      }
+     61
+     62             /**
+     63              * @inheritDoc
+     64              */
+     65             #[Override]
+     66             public function create(string $name): ResultInterface
+     67             {
+     68                 try {
++    69    13x              $name = trim($name);
+     70
++    71    13x              if ('' === $name) {
++    72     2x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_NAME_EMPTY)]);
+     73                     }
+     74
++    75    11x              $request = new CreateStoreRequest(name: $name);
+     76
++    77    11x              $response = $this->httpService->send($request);
+     78
++    79     5x              $lastRequest = $this->httpService->getLastRequest();
+     80
++    81     5x              if (! $lastRequest instanceof RequestInterface) {
++    82     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request']);
+     83                     }
+     84
++    85     4x              $createResponse = CreateStoreResponse::fromResponse(
++    86     4x                  $response,
++    87     4x                  $lastRequest,
++    88     4x                  $this->validator,
++    89     4x              );
+     90
+     91                     // Convert response to domain Store object
++    92     3x              $store = new Store(
++    93     3x                  id: $createResponse->getId(),
++    94     3x                  name: $createResponse->getName(),
++    95     3x                  createdAt: $createResponse->getCreatedAt(),
++    96     3x                  updatedAt: $createResponse->getUpdatedAt(),
++    97     3x              );
+     98
++    99     3x              return new Success($store);
++   100    10x          } catch (Throwable $throwable) {
++   101    10x              return new Failure($throwable);
+    102                 }
+    103             }
+    104
+    105             /**
+    106              * @inheritDoc
+    107              */
+    108             #[Override]
+    109             public function delete(string $storeId): ResultInterface
+    110             {
+    111                 try {
++   112     6x              $request = new DeleteStoreRequest(store: $storeId);
+    113
++   114     6x              $response = $this->httpService->send($request);
+    115
++   116     4x              $lastRequest = $this->httpService->getLastRequest();
+    117
++   118     4x              if (! $lastRequest instanceof RequestInterface) {
++   119     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request']);
+    120                     }
+    121
++   122     3x              DeleteStoreResponse::fromResponse(
++   123     3x                  $response,
++   124     3x                  $lastRequest,
++   125     3x                  $this->validator,
++   126     3x              );
+    127
+    128                     // Return success with no data for delete operations
++   129     1x              return new Success(null);
++   130     5x          } catch (Throwable $throwable) {
++   131     5x              return new Failure($throwable);
+    132                 }
+    133             }
+    134
+    135             /**
+    136              * @inheritDoc
+    137              */
+    138             #[Override]
+    139             public function get(string $storeId): ResultInterface
+    140             {
+    141                 try {
++   142    13x              $request = new GetStoreRequest(store: $storeId);
+    143
++   144    10x              $response = $this->httpService->send($request);
+    145
++   146     3x              $lastRequest = $this->httpService->getLastRequest();
+    147
++   148     3x              if (! $lastRequest instanceof RequestInterface) {
++   149     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request']);
+    150                     }
+    151
++   152     2x              $getResponse = GetStoreResponse::fromResponse(
++   153     2x                  $response,
++   154     2x                  $lastRequest,
++   155     2x                  $this->validator,
++   156     2x              );
+    157
+    158                     // Return the full response object which contains the store data
++   159     1x              return new Success($getResponse);
++   160    12x          } catch (Throwable $throwable) {
++   161    12x              return new Failure($throwable);
+    162                 }
+    163             }
+    164
+    165             /**
+    166              * @inheritDoc
+    167              */
+    168             #[Override]
+    169             public function list(?string $continuationToken = null, ?int $pageSize = null): ResultInterface
+    170             {
+    171                 try {
+    172                     // Normalize page size within allowed bounds
++   173   175x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
+    174
++   175   175x              $request = new ListStoresRequest(
++   176   175x                  continuationToken: $continuationToken,
++   177   175x                  pageSize: $pageSize,
++   178   175x              );
+    179
++   180   175x              $response = $this->httpService->send($request);
+    181
++   182    69x              $lastRequest = $this->httpService->getLastRequest();
+    183
++   184    69x              if (! $lastRequest instanceof RequestInterface) {
++   185     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request']);
+    186                     }
+    187
++   188    68x              $listResponse = ListStoresResponse::fromResponse(
++   189    68x                  $response,
++   190    68x                  $lastRequest,
++   191    68x                  $this->validator,
++   192    68x              );
+    193
+    194                     // Return the full response object which includes the stores collection and continuation token
++   195    65x              return new Success($listResponse);
++   196   115x          } catch (Throwable $throwable) {
++   197   115x              return new Failure($throwable);
+    198                 }
+    199             }
+    200         }
+```
+
+<sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

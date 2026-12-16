@@ -1,0 +1,134 @@
+[evansims/openfga-php](../../../README.md) / [src](../README.md) / [Events](README.md) / `OperationCompletedEvent.php`
+
+# `src/Events/OperationCompletedEvent.php`
+
+**100.0%** of lines covered: 16 of 16.
+
+[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Events/OperationCompletedEvent.php) at `47f6198`
+
+## Uncovered lines
+
+None.
+
+## Source
+
+Lines starting with + (green) ran during the tests, lines starting with - (red) never ran, and unmarked lines are not executable. The column after the line number is how many times the line ran.
+
+```diff
+      1         <?php
+      2
+      3         declare(strict_types=1);
+      4
+      5         namespace OpenFGA\Events;
+      6
+      7         use Throwable;
+      8
+      9         use function is_object;
+     10
+     11         /**
+     12          * Event fired when a high-level operation completes.
+     13          *
+     14          * This event tracks the completion of business operations with success/failure information.
+     15          */
+     16         final class OperationCompletedEvent extends AbstractEvent
+     17         {
+     18             /**
+     19              * @param array<string, mixed> $context
+     20              * @param string               $operation
+     21              * @param bool                 $success
+     22              * @param ?Throwable           $exception
+     23              * @param ?string              $storeId
+     24              * @param ?string              $modelId
+     25              * @param mixed|null           $result
+     26              */
+     27             public function __construct(
+     28                 private readonly string $operation,
+     29                 private readonly bool $success,
+     30                 private readonly ?Throwable $exception = null,
+     31                 private readonly ?string $storeId = null,
+     32                 private readonly ?string $modelId = null,
+     33                 private readonly array $context = [],
+     34                 private readonly mixed $result = null,
+     35             ) {
++    36     7x          parent::__construct([
++    37     7x              'operation' => $this->operation,
++    38     7x              'success' => $this->success,
++    39     7x              'store_id' => $this->storeId,
++    40     7x              'model_id' => $this->modelId,
++    41     7x              'context' => $this->context,
++    42     7x              'error_message' => $this->exception?->getMessage(),
++    43     7x              'result_type' => is_object($this->result) ? $this->result::class : null,
++    44     7x          ]);
+     45             }
+     46
+     47             /**
+     48              * @return array<string, mixed>
+     49              */
+     50             public function getContext(): array
+     51             {
++    52     1x          return $this->context;
+     53             }
+     54
+     55             /**
+     56              * Get the exception if the operation failed.
+     57              *
+     58              * @return Throwable|null The exception or null if the operation succeeded
+     59              */
+     60             public function getException(): ?Throwable
+     61             {
++    62     3x          return $this->exception;
+     63             }
+     64
+     65             /**
+     66              * Get the model ID for the operation.
+     67              *
+     68              * @return string|null The model ID or null if not applicable
+     69              */
+     70             public function getModelId(): ?string
+     71             {
++    72     3x          return $this->modelId;
+     73             }
+     74
+     75             /**
+     76              * Get the OpenFGA operation name.
+     77              *
+     78              * @return string The operation name (for example, 'check', 'write', 'read')
+     79              */
+     80             public function getOperation(): string
+     81             {
++    82     3x          return $this->operation;
+     83             }
+     84
+     85             /**
+     86              * Get the result of the operation.
+     87              *
+     88              * @return mixed The operation result (typically a Response object) or null if failed
+     89              */
+     90             public function getResult(): mixed
+     91             {
++    92     4x          return $this->result;
+     93             }
+     94
+     95             /**
+     96              * Get the store ID for the operation.
+     97              *
+     98              * @return string|null The store ID or null if not applicable
+     99              */
+    100             public function getStoreId(): ?string
+    101             {
++   102     3x          return $this->storeId;
+    103             }
+    104
+    105             /**
+    106              * Check if the operation completed successfully.
+    107              *
+    108              * @return bool True if the operation succeeded, false otherwise
+    109              */
+    110             public function isSuccessful(): bool
+    111             {
++   112     3x          return $this->success;
+    113             }
+    114         }
+```
+
+<sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

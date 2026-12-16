@@ -1,0 +1,110 @@
+[evansims/openfga-php](../../../README.md) / [src](../README.md) / [Requests](README.md) / `BatchCheckRequest.php`
+
+# `src/Requests/BatchCheckRequest.php`
+
+**100.0%** of lines covered: 19 of 19.
+
+[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Requests/BatchCheckRequest.php) at `47f6198`
+
+## Uncovered lines
+
+None.
+
+## Source
+
+Lines starting with + (green) ran during the tests, lines starting with - (red) never ran, and unmarked lines are not executable. The column after the line number is how many times the line ran.
+
+```diff
+      1         <?php
+      2
+      3         declare(strict_types=1);
+      4
+      5         namespace OpenFGA\Requests;
+      6
+      7         use const JSON_THROW_ON_ERROR;
+      8
+      9         use InvalidArgumentException;
+     10         use OpenFGA\Exceptions\{ClientError, ClientThrowable};
+     11         use OpenFGA\Messages;
+     12         use OpenFGA\Models\Collections\BatchCheckItemsInterface;
+     13         use OpenFGA\Network\{RequestContext, RequestMethod};
+     14         use OpenFGA\Translation\Translator;
+     15         use Override;
+     16         use Psr\Http\Message\StreamFactoryInterface;
+     17         use ReflectionException;
+     18
+     19         /**
+     20          * Request for performing multiple authorization checks in a single batch.
+     21          *
+     22          * This request allows checking multiple user-object relationships simultaneously
+     23          * for better performance when multiple authorization decisions are needed.
+     24          * Each check in the batch has a correlation ID to map results back to the
+     25          * original requests.
+     26          *
+     27          * @see BatchCheckRequestInterface For the complete API specification
+     28          * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck
+     29          */
+     30         final readonly class BatchCheckRequest implements BatchCheckRequestInterface
+     31         {
+     32             /**
+     33              * @param string                   $store  The store ID
+     34              * @param string                   $model  The authorization model ID
+     35              * @param BatchCheckItemsInterface $checks The batch check items
+     36              *
+     37              * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is empty
+     38              * @throws InvalidArgumentException If message translation parameters are invalid
+     39              * @throws ReflectionException      If exception location capture fails
+     40              */
+     41             public function __construct(
+     42                 private string $store,
+     43                 private string $model,
+     44                 private BatchCheckItemsInterface $checks,
+     45             ) {
++    46    20x          if ('' === $this->store) {
++    47     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY), ]);
+     48                 }
+     49
++    50    19x          PathSegment::assertStore($this->store);
+     51
++    52    18x          if ('' === $this->model) {
++    53     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY), ]);
+     54                 }
+     55
++    56    17x          if (0 === $this->checks->count()) {
++    57     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::INVALID_BATCH_CHECK_EMPTY), ]);
+     58                 }
+     59             }
+     60
+     61             /**
+     62              * @inheritDoc
+     63              */
+     64             #[Override]
+     65             public function getChecks(): BatchCheckItemsInterface
+     66             {
++    67     1x          return $this->checks;
+     68             }
+     69
+     70             /**
+     71              * @inheritDoc
+     72              */
+     73             #[Override]
+     74             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
+     75             {
++    76    14x          $body = [
++    77    14x              'authorization_model_id' => $this->model,
++    78    14x              'checks' => $this->checks->jsonSerialize(),
++    79    14x          ];
+     80
++    81    14x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
+     82
++    83    14x          return new RequestContext(
++    84    14x              method: RequestMethod::POST,
++    85    14x              url: '/stores/' . PathSegment::encode($this->store) . '/batch-check',
++    86    14x              body: $stream,
++    87    14x              resendable: true,
++    88    14x          );
+     89             }
+     90         }
+```
+
+<sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>
