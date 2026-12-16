@@ -50,6 +50,7 @@
     "open-telemetry/api": "^1.1",
     "open-telemetry/sdk": "^1.1",
     "pestphp/pest": "^4",
+    "php-http/httplug": "^2.4",
     "phpstan/phpstan": "^2",
     "phpstan/phpstan-strict-rules": "^2",
     "psr-mock/http-client-implementation": "^1",
@@ -63,6 +64,7 @@
   "suggest": {
     "open-telemetry/api": "For observability support with metrics, tracing and logging",
     "open-telemetry/sdk": "For OpenTelemetry SDK implementation",
+    "php-http/httplug": "Lets maxParallelRequests send chunks concurrently",
     "tbachert/spi": "For automatic service provider registration in SPI-compatible frameworks"
   },
   "minimum-stability": "stable",

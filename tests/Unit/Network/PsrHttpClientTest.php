@@ -5,10 +5,18 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Network;
 
 use Exception;
+use Http\Client\Exception\NetworkException as HttplugNetworkException;
+use Http\Client\HttpAsyncClient;
+use Http\Promise\FulfilledPromise;
+use LogicException;
+use Nyholm\Psr7\{Request, Response};
 use OpenFGA\Network\PsrHttpClient;
+use OpenFGA\Tests\Support\Http\{AsyncHttpClient, TransportException};
 use Psr\Http\Client\{ClientExceptionInterface, ClientInterface};
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
+use PsrMock\Psr18\Client as MockClient;
 use RuntimeException;
+use UnexpectedValueException;
 
 describe('PsrHttpClient', function (): void {
     beforeEach(function (): void {
@@ -82,5 +90,133 @@ describe('PsrHttpClient', function (): void {
             expect($response1)->toBe($this->mockResponse);
             expect($response2)->toBe($mockResponse2);
         });
+    });
+
+    describe('sendAll()', function (): void {
+        beforeEach(function (): void {
+            $this->requests = [
+                new Request('POST', 'https://fga.example.test/write/1'),
+                new Request('POST', 'https://fga.example.test/write/2'),
+                new Request('POST', 'https://fga.example.test/write/3'),
+            ];
+        });
+
+        test('a PSR-18 client without HTTPlug async does not send concurrently', function (): void {
+            expect((new PsrHttpClient(new MockClient))->sendsConcurrently())->toBeFalse();
+        });
+
+        test('a PSR-18 client with HTTPlug async sends concurrently', function (): void {
+            $async = new AsyncHttpClient(fn (RequestInterface $request, int $number): ResponseInterface => new Response(200));
+
+            expect((new PsrHttpClient($async))->sendsConcurrently())->toBeTrue();
+        });
+
+        test('an async client sends every request before waiting for any', function (): void {
+            $async = new AsyncHttpClient(fn (RequestInterface $request, int $number): ResponseInterface => new Response(200));
+
+            (new PsrHttpClient($async))->sendAll($this->requests);
+
+            expect($async->requests)->toBe($this->requests);
+            expect($async->log->getArrayCopy())->toBe([
+                'send 1', 'send 2', 'send 3',
+                'wait 1', 'settle 1',
+                'wait 2', 'settle 2',
+                'wait 3', 'settle 3',
+            ]);
+        });
+
+        test('results come back in request order', function (): void {
+            $async = new AsyncHttpClient(
+                fn (RequestInterface $request, int $number): ResponseInterface => new Response(200 + $number),
+                settleFirst: [3, 2],
+            );
+
+            $results = (new PsrHttpClient($async))->sendAll($this->requests);
+
+            expect($async->log->getArrayCopy())->toBe([
+                'send 1', 'send 2', 'send 3',
+                'wait 1', 'settle 3', 'settle 2', 'settle 1',
+                'wait 2',
+                'wait 3',
+            ]);
+            expect(array_map(static fn (ResponseInterface $response): int => $response->getStatusCode(), $results))
+                ->toBe([201, 202, 203]);
+        });
+
+        test('a rejected promise is that request\'s result and the others still succeed', function (string $class): void {
+            $thrown = null;
+            $async = new AsyncHttpClient(function (RequestInterface $request, int $number) use ($class, &$thrown): ResponseInterface {
+                if (2 !== $number) {
+                    return new Response(200);
+                }
+
+                throw $thrown = TransportException::class === $class ? new TransportException($request, 'connection refused') : new HttplugNetworkException('connection refused', $request);
+            });
+
+            $results = (new PsrHttpClient($async))->sendAll($this->requests);
+
+            expect($results)->toHaveCount(3);
+            expect($results[0])->toBeInstanceOf(ResponseInterface::class);
+            expect($results[1])->toBe($thrown);
+            expect($results[2])->toBeInstanceOf(ResponseInterface::class);
+        })->with([
+            'a PSR-18 network exception' => [TransportException::class],
+            'an HTTPlug network exception' => [HttplugNetworkException::class],
+        ]);
+
+        test('a throw from sendAsyncRequest is that request\'s result and the others are still sent', function (): void {
+            $thrown = null;
+            $async = new AsyncHttpClient(
+                function (RequestInterface $request, int $number) use (&$thrown): ResponseInterface {
+                    if (2 === $number) {
+                        throw $thrown = new RuntimeException('client misconfigured');
+                    }
+
+                    return new Response(200);
+                },
+                throwOnSend: [2],
+            );
+
+            $results = (new PsrHttpClient($async))->sendAll($this->requests);
+
+            expect($results[0])->toBeInstanceOf(ResponseInterface::class);
+            expect($results[1])->toBe($thrown);
+            expect($results[2])->toBeInstanceOf(ResponseInterface::class);
+            expect($async->log->getArrayCopy())->toBe([
+                'send 1', 'send 2', 'send 3',
+                'wait 1', 'settle 1',
+                'wait 3', 'settle 3',
+            ]);
+        });
+
+        test('a promise that resolves to something other than a response fails that request', function (): void {
+            $async = new class implements ClientInterface, HttpAsyncClient {
+                public function sendAsyncRequest(RequestInterface $request): FulfilledPromise
+                {
+                    return new FulfilledPromise('not a response');
+                }
+
+                public function sendRequest(RequestInterface $request): ResponseInterface
+                {
+                    return new Response(200);
+                }
+            };
+
+            $results = (new PsrHttpClient($async))->sendAll([$this->requests[0]]);
+
+            expect($results)->toHaveCount(1);
+            expect($results[0])->toBeInstanceOf(UnexpectedValueException::class);
+        });
+
+        test('an empty list sends nothing', function (): void {
+            $async = new AsyncHttpClient(fn (RequestInterface $request, int $number): ResponseInterface => new Response(200));
+
+            expect((new PsrHttpClient($async))->sendAll([]))->toBe([]);
+            expect($async->log->getArrayCopy())->toBe([]);
+        });
+
+        test('sendAll on a client that cannot send concurrently is a logic error', function (): void {
+            (new PsrHttpClient(new MockClient))->sendAll($this->requests);
+        })->throws(LogicException::class);
     });
 });
