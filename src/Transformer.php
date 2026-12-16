@@ -389,25 +389,20 @@ final class Transformer implements TransformerInterface
     }
 
     /**
-     * Determine if parentheses are needed around an expression in a given context.
+     * Determine whether an operand of a union, intersection or difference is written in parentheses.
      *
-     * @param  UsersetInterface $userset The userset expression to check
-     * @param  string           $context The context ('union', 'intersection', etc.)
-     * @return bool             True if parentheses are needed
+     * Every operand that is itself a union, intersection or difference is, whatever its parent's operator. Each
+     * parenthesis level then holds one kind of operator and a `but not` at most once, as the OpenFGA CLI reads, and a
+     * union in a union or an intersection in an intersection reads back as the same nesting.
+     *
+     * @param  UsersetInterface $operand The operand, such as the union in `(owner or editor) but not blocked`
+     * @return bool             True if the operand is a union, intersection or difference
      */
-    private static function needsParentheses(UsersetInterface $userset, string $context): bool
+    private static function needsParentheses(UsersetInterface $operand): bool
     {
-        // For union context, wrap intersections in parentheses
-        if ('union' === $context) {
-            return $userset->getIntersection() instanceof UsersetsInterface;
-        }
-
-        // For intersection context, wrap unions in parentheses
-        if ('intersection' === $context) {
-            return $userset->getUnion() instanceof UsersetsInterface;
-        }
-
-        return false;
+        return $operand->getUnion() instanceof UsersetsInterface
+            || $operand->getIntersection() instanceof UsersetsInterface
+            || $operand->getDifference() instanceof DifferenceV1Interface;
     }
 
     /**
@@ -432,13 +427,7 @@ final class Transformer implements TransformerInterface
             $counter = count($butNotParts);
 
             for ($i = 1; $i < $counter; ++$i) {
-                // Handle the subtract part - strip parentheses if present
-                $subtractExpr = trim($butNotParts[$i], self::BLANK);
-
-                if (str_starts_with($subtractExpr, '(') && str_ends_with($subtractExpr, ')')) {
-                    $subtractExpr = substr($subtractExpr, 1, -1);
-                }
-                $excludeResult = self::parseUnionExpression($subtractExpr);
+                $excludeResult = self::parseUnionExpression($butNotParts[$i]);
 
                 $result = [
                     'userset' => [
@@ -537,9 +526,10 @@ final class Transformer implements TransformerInterface
         $term = trim($term, self::BLANK);
         $directlyRelatedUserTypes = [];
 
-        // Handle parentheses - parse as a grouped expression
-        if (str_starts_with($term, '(') && str_ends_with($term, ')')) {
-            return self::parseUnionExpression(substr($term, 1, -1));
+        $grouped = self::withoutEnclosingParentheses($term);
+
+        if ($grouped !== $term) {
+            return self::parseUnionExpression($grouped);
         }
 
         // Handle tuple-to-userset pattern: "relation from another_relation"
@@ -755,62 +745,23 @@ final class Transformer implements TransformerInterface
      */
     private static function renderExpression(UsersetInterface $userset, ?RelationMetadataInterface $metadata = null): string
     {
-        // Handle union (or) operations
         $union = $userset->getUnion();
 
         if ($union instanceof UsersetsInterface) {
-            $parts = [];
-
-            foreach ($union as $child) {
-                $childRendered = self::renderExpression($child, $metadata);
-                // Use helper to determine if parentheses are needed
-                $parts[] = self::needsParentheses($child, 'union') ? '(' . $childRendered . ')' : $childRendered;
-            }
-
-            return implode(' or ', $parts);
+            return self::renderOperands($union, ' or ', $metadata);
         }
 
-        // Handle intersection (and) operations
         $intersection = $userset->getIntersection();
 
         if ($intersection instanceof UsersetsInterface) {
-            $parts = [];
-
-            foreach ($intersection as $child) {
-                $childRendered = self::renderExpression($child, $metadata);
-
-                // If child is a union, wrap in parentheses
-                if ($child->getUnion() instanceof UsersetsInterface) {
-                    $parts[] = '(' . $childRendered . ')';
-                } else {
-                    $parts[] = $childRendered;
-                }
-            }
-
-            return implode(' and ', $parts);
+            return self::renderOperands($intersection, ' and ', $metadata);
         }
 
-        // Handle exclusion (but not) operations
         $difference = $userset->getDifference();
 
         if ($difference instanceof DifferenceV1Interface) {
-            $baseUserset = $difference->getBase();
-            $base = self::renderExpression($baseUserset, $metadata);
-
-            // Wrap base in parentheses if it's a union or intersection
-            if ($baseUserset->getUnion() instanceof UsersetsInterface || $baseUserset->getIntersection() instanceof UsersetsInterface) {
-                $base = '(' . $base . ')';
-            }
-
-            $subtractUserset = $difference->getSubtract();
-            $subtract = self::renderExpression($subtractUserset, $metadata);
-
-            // Wrap subtract in parentheses if it's a union or intersection
-            if ($subtractUserset->getUnion() instanceof UsersetsInterface || $subtractUserset->getIntersection() instanceof UsersetsInterface) {
-                $subtract = '(' . $subtract . ')';
-            }
-
-            return $base . ' but not ' . $subtract;
+            return self::renderOperand($difference->getBase(), $metadata) . ' but not '
+                . self::renderOperand($difference->getSubtract(), $metadata);
         }
 
         // Handle tuple-to-userset (from) operations
@@ -849,6 +800,48 @@ final class Transformer implements TransformerInterface
         }
 
         return 'self';
+    }
+
+    /**
+     * Render one operand of a union, intersection or difference, in parentheses when it is itself one of them.
+     *
+     * @param UsersetInterface           $operand  The operand, such as the difference in `a but not (b but not c)`
+     * @param ?RelationMetadataInterface $metadata The relation's metadata, which holds its directly related types
+     *
+     * @throws ClientThrowable          If rendering fails
+     * @throws InvalidArgumentException If computed userset is invalid or translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     */
+    private static function renderOperand(UsersetInterface $operand, ?RelationMetadataInterface $metadata): string
+    {
+        $rendered = self::renderExpression($operand, $metadata);
+
+        return self::needsParentheses($operand) ? '(' . $rendered . ')' : $rendered;
+    }
+
+    /**
+     * Render the operands of a union or an intersection, joined by its operator.
+     *
+     * @param UsersetsInterface          $operands The operands, such as the children of `viewer or editor`
+     * @param string                     $operator The operator with its spaces, ' or ' or ' and '
+     * @param ?RelationMetadataInterface $metadata The relation's metadata, which holds its directly related types
+     *
+     * @throws ClientThrowable          If rendering fails
+     * @throws InvalidArgumentException If computed userset is invalid or translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     */
+    private static function renderOperands(
+        UsersetsInterface $operands,
+        string $operator,
+        ?RelationMetadataInterface $metadata,
+    ): string {
+        $parts = [];
+
+        foreach ($operands as $operand) {
+            $parts[] = self::renderOperand($operand, $metadata);
+        }
+
+        return implode($operator, $parts);
     }
 
     /**
@@ -949,6 +942,36 @@ final class Transformer implements TransformerInterface
     private static function trimEach(array $parts): array
     {
         return array_values(array_map(static fn (string $part): string => trim($part, self::BLANK), $parts));
+    }
+
+    /**
+     * Remove one pair of parentheses that encloses a whole term, and nothing else.
+     *
+     * The "(" at the start is removed only when the ")" at the end is the one that closes it, counting depth, so
+     * `(a or b)` gives `a or b` while `(a) (b)` is returned unchanged.
+     *
+     * @param  string $term The term, trimmed (for example '(viewer or editor)')
+     * @return string The term inside its enclosing parentheses, or the term itself if none enclose it whole
+     */
+    private static function withoutEnclosingParentheses(string $term): string
+    {
+        $last = strlen($term) - 1;
+
+        if (1 > $last || '(' !== $term[0] || ')' !== $term[$last]) {
+            return $term;
+        }
+
+        $depth = 0;
+
+        for ($i = 0; $i < $last; ++$i) {
+            if ('(' === $term[$i]) {
+                ++$depth;
+            } elseif (')' === $term[$i] && 0 === --$depth) {
+                return $term;
+            }
+        }
+
+        return substr($term, 1, -1);
     }
 
     /**

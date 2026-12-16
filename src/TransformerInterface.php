@@ -67,6 +67,10 @@ interface TransformerInterface
      * restriction or a `condition` header of any other form, are refused. The condition expressions are not checked
      * here; the server checks them when you create the model.
      *
+     * In an expression `but not` binds tighter than `and`, and `and` tighter than `or`, and a run of `but not` is
+     * read from the left, so `a but not b but not c` is `(a but not b) but not c`. Parentheses group a term only when
+     * the "(" at its start is closed by the ")" at its end: `(a) or (b)` is two terms, and `(a) (b)` is refused.
+     *
      * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
      *
      * The validator reads the parsed model. This method first registers on it every schema a model needs, so a
@@ -90,9 +94,13 @@ interface TransformerInterface
      * DSL format, making it easy to review, edit, or share authorization model definitions.
      * The output can be saved to files, version controlled, or used for documentation purposes.
      *
-     * The model's conditions follow the type definitions as `condition` blocks, ordered by name, each with its
-     * parameters ordered by name. Some models are written by the same rules as any other but have no DSL that fromDsl()
-     * reads back as the same model. fromDsl() refuses the text for a type or relation name that is not a name as the
+     * An operand that is itself a union, intersection or difference is written in parentheses, so each parenthesis
+     * level holds one kind of operator and a `but not` at most once, as the OpenFGA CLI reads:
+     * `a but not (b but not c)`, `(a or b) and c`, `a or (b or c)`. The model's conditions follow the type
+     * definitions as `condition` blocks, ordered by name, each with its parameters ordered by name.
+     *
+     * Some models are written by the same rules as any other but have no DSL that fromDsl() reads back as the same
+     * model. fromDsl() refuses the text for a type or relation name that is not a name as the
      * OpenFGA CLI reads one, such as `-x` or `a..b`, or that is a keyword, such as `and` or `in`, all of which the
      * server accepts; for a parameter type the DSL cannot express, such as TypeName::ANY or a list without a generic
      * type (`any`, `list`); for a parameter name, or a condition name in a block or after `with`, that is not an

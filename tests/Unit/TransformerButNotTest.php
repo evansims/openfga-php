@@ -379,4 +379,71 @@ describe('TransformerButNot', function (): void {
         expect($unionChildren[1]->getDifference()->getBase()->getComputedUserset()->getRelation())->toBe('editor');
         expect($unionChildren[1]->getDifference()->getSubtract()->getComputedUserset()->getRelation())->toBe('blocked');
     });
+
+    test('a but not (b but not c) is written with its parentheses and reads back as the same model', function (): void {
+        $dsl = <<<'DSL'
+            model
+              schema 1.1
+
+            type user
+
+            type document
+              relations
+                define a: [user]
+                define b: [user]
+                define c: [user]
+                define viewer: a but not (b but not c)
+            DSL;
+
+        $model = Transformer::fromDsl($dsl, $this->validator);
+        $written = Transformer::toDsl($model);
+        $read = Transformer::fromDsl($written, $this->validator);
+
+        $subtract = $model->getTypeDefinitions()->get(1)->getRelations()->get('viewer')->getDifference()->getSubtract();
+
+        expect($subtract->getDifference()->getBase()->getComputedUserset()->getRelation())->toBe('b');
+        expect($subtract->getDifference()->getSubtract()->getComputedUserset()->getRelation())->toBe('c');
+        expect($written)->toBe($dsl);
+        expect(json_encode($read->getTypeDefinitions(), JSON_THROW_ON_ERROR))
+            ->toBe(json_encode($model->getTypeDefinitions(), JSON_THROW_ON_ERROR));
+    });
+
+    test('a but not b but not c is read from the left and written as (a but not b) but not c', function (): void {
+        $dsl = <<<'DSL'
+            model
+              schema 1.1
+
+            type user
+
+            type document
+              relations
+                define a: [user]
+                define b: [user]
+                define c: [user]
+                define viewer: a but not b but not c
+            DSL;
+
+        $model = Transformer::fromDsl($dsl, $this->validator);
+        $written = Transformer::toDsl($model);
+
+        expect($written)->toContain('define viewer: (a but not b) but not c');
+        expect(json_encode(Transformer::fromDsl($written, $this->validator)->getTypeDefinitions(), JSON_THROW_ON_ERROR))
+            ->toBe(json_encode($model->getTypeDefinitions(), JSON_THROW_ON_ERROR));
+    });
+
+    test('a but not with a composite on either side is written with parentheses around it', function (
+        string $expression,
+    ): void {
+        $dsl = "model\n  schema 1.1\n\ntype user\n\ntype document\n  relations\n    define a: [user]\n"
+            . "    define b: [user]\n    define c: [user]\n    define viewer: {$expression}";
+
+        expect(Transformer::toDsl(Transformer::fromDsl($dsl, $this->validator)))->toBe($dsl);
+    })->with([
+        '(a or b) but not c',
+        '(a and b) but not c',
+        '(a but not b) but not c',
+        'a but not (b or c)',
+        'a but not (b and c)',
+        'a but not (b but not c)',
+    ]);
 });

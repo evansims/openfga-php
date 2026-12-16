@@ -50,7 +50,8 @@ interface AuthorizationModelInterface extends ModelInterface
      *
      * The DSL representation includes:
      * - Type definitions with their relations and inheritance rules
-     * - Human-readable relation definitions and computed permissions
+     * - Human-readable relation definitions and computed permissions, with each nested union, intersection or
+     *   difference in parentheses, so each parenthesis level holds one kind of operator as the OpenFGA CLI reads
      * - The condition each type restriction names, such as `[user with in_region]`
      * - The conditions, ordered by name, with their parameters and expressions, as `condition` blocks after the
      *   type definitions

@@ -287,7 +287,11 @@ test('a model without conditions is read and written as before', function (): vo
     $model = conditionsDslRead($dsl);
 
     expect($model->getConditions())->toHaveCount(0);
-    expect(Transformer::toDsl($model))->toBe($dsl);
+    expect(Transformer::toDsl($model))->toBe(str_replace(
+        '[user] or writer but not admin',
+        '[user] or (writer but not admin)',
+        $dsl,
+    ));
 });
 
 test('refuses a parameter of a type the DSL does not know', function (): void {
