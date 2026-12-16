@@ -7,11 +7,11 @@ client:
 dsl:
   parse_failed: 'Verwerken van DSL-invoer is mislukt'
   unrecognized_term: 'Onbekende DSL-term: %term%'
-  unrecognized_line: 'Deze regel is geen geldige DSL: %line%. Elke regel moet leeg zijn, of een opmerking, "model", "schema 1.1", "type name", "relations", "define name: expression" of een deel van een voorwaardeblok na de typen.'
+  unrecognized_line: 'Deze regel is geen geldige DSL: %line%. Elke regel moet leeg zijn, of een opmerking, "model", "schema 1.1" of "schema 1.0", "type name", "relations", "define name: expression" of een deel van een voorwaardeblok na de typen.'
   input_empty: 'Invoerstring kan niet leeg zijn'
   pattern_empty: 'Patroon kan niet leeg zijn'
-  unbalanced_parentheses_closing: 'Ongelijke haakjes: te veel sluithaakjes op positie %position%'
-  unbalanced_parentheses_opening: 'Ongelijke haakjes: %count% ongesloten %parentheses%'
+  unbalanced_parentheses_closing: 'Ongelijke haakjes: te veel sluithaakjes op positie %position% in "%term%"'
+  unbalanced_parentheses_opening: 'Ongelijke haakjes: %count% ongesloten %parentheses% in "%term%"'
   invalid_computed_userset: 'Ongeldige berekende gebruikersset'
   invalid_computed_userset_relation: 'Berekende gebruikersset relatie kan niet leeg zijn.'
   input_too_large: 'DSL-invoer is groter dan de limiet van %limit% bytes'
@@ -20,6 +20,8 @@ dsl:
   invalid_condition_parameter: 'Voorwaarde %condition% heeft een ongeldige parameter "%parameter%". Schrijf elke parameter als "name: type", waarbij type bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> of list<type> is.'
   duplicate_condition: 'Voorwaarde %condition% is meer dan eens gedefinieerd.'
   duplicate_condition_parameter: 'Voorwaarde %condition% definieert de parameter %parameter% meer dan eens.'
+  duplicate_relation: 'Relatie %relation% is meer dan eens gedefinieerd in type %type%.'
+  duplicate_type: 'Type %type% is meer dan eens gedefinieerd.'
 
 assertions:
   empty_collection: 'Assertieverzameling kan niet leeg zijn'

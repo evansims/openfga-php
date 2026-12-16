@@ -7,11 +7,11 @@ client:
 dsl:
   parse_failed: 'Impossibile analizzare l''input DSL'
   unrecognized_term: 'Termine DSL non riconosciuto: %term%'
-  unrecognized_line: 'Questa riga non è DSL valido: %line%. Ogni riga deve essere vuota, un commento, "model", "schema 1.1", "type name", "relations", "define name: expression" o parte di un blocco di condizione dopo i tipi.'
+  unrecognized_line: 'Questa riga non è DSL valido: %line%. Ogni riga deve essere vuota, un commento, "model", "schema 1.1" o "schema 1.0", "type name", "relations", "define name: expression" o parte di un blocco di condizione dopo i tipi.'
   input_empty: 'La stringa di input non può essere vuota'
   pattern_empty: 'Il pattern non può essere vuoto'
-  unbalanced_parentheses_closing: 'Parentesi non bilanciate: troppe parentesi di chiusura alla posizione %position%'
-  unbalanced_parentheses_opening: 'Parentesi non bilanciate: %count% %parentheses% di apertura non chiuse'
+  unbalanced_parentheses_closing: 'Parentesi non bilanciate: troppe parentesi di chiusura alla posizione %position% di "%term%"'
+  unbalanced_parentheses_opening: 'Parentesi non bilanciate: %count% %parentheses% di apertura non chiuse in "%term%"'
   invalid_computed_userset: 'Set di utenti calcolato non valido'
   invalid_computed_userset_relation: "La relazione del set di utenti calcolato non può essere vuota."
   input_too_large: "L'input DSL supera il limite di %limit% byte"
@@ -20,6 +20,8 @@ dsl:
   invalid_condition_parameter: 'La condizione %condition% ha un parametro non valido "%parameter%". Scrivi ciascuno come "name: type", dove type è bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> o list<type>.'
   duplicate_condition: 'La condizione %condition% è definita più di una volta.'
   duplicate_condition_parameter: 'La condizione %condition% definisce il parametro %parameter% più di una volta.'
+  duplicate_relation: 'La relazione %relation% è definita più di una volta nel tipo %type%.'
+  duplicate_type: 'Il tipo %type% è definito più di una volta.'
 
 assertions:
   empty_collection: 'La collezione di asserzioni non può essere vuota'

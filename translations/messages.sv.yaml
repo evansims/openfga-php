@@ -7,11 +7,11 @@ client:
 dsl:
   parse_failed: 'Misslyckades med att tolka DSL-inmatning'
   unrecognized_term: 'Okänd DSL-term: %term%'
-  unrecognized_line: 'Den här raden är inte giltig DSL: %line%. Varje rad måste vara tom, en kommentar, "model", "schema 1.1", "type name", "relations", "define name: expression" eller en del av ett villkorsblock efter typerna.'
+  unrecognized_line: 'Den här raden är inte giltig DSL: %line%. Varje rad måste vara tom, en kommentar, "model", "schema 1.1" eller "schema 1.0", "type name", "relations", "define name: expression" eller en del av ett villkorsblock efter typerna.'
   input_empty: 'Inmatningssträngen kan inte vara tom'
   pattern_empty: 'Mönstret kan inte vara tomt'
-  unbalanced_parentheses_closing: 'Obalanserade parenteser: för många avslutande parenteser vid position %position%'
-  unbalanced_parentheses_opening: 'Obalanserade parenteser: %count% ostängda öppnande %parentheses%'
+  unbalanced_parentheses_closing: 'Obalanserade parenteser: för många avslutande parenteser vid position %position% i "%term%"'
+  unbalanced_parentheses_opening: 'Obalanserade parenteser: %count% ostängda öppnande %parentheses% i "%term%"'
   invalid_computed_userset: 'Ogiltig beräknad användaruppsättning'
   invalid_computed_userset_relation: 'Beräknad användaruppsättnings relation kan inte vara tom.'
   input_too_large: 'DSL-inmatningen är större än gränsen på %limit% byte'
@@ -20,6 +20,8 @@ dsl:
   invalid_condition_parameter: 'Villkoret %condition% har en ogiltig parameter "%parameter%". Skriv var och en som "name: type", där type är bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> eller list<type>.'
   duplicate_condition: 'Villkoret %condition% är definierat mer än en gång.'
   duplicate_condition_parameter: 'Villkoret %condition% definierar parametern %parameter% mer än en gång.'
+  duplicate_relation: 'Relationen %relation% är definierad mer än en gång i typen %type%.'
+  duplicate_type: 'Typen %type% är definierad mer än en gång.'
 
 assertions:
   empty_collection: 'Påståendesamling kan inte vara tom'

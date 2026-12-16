@@ -7,11 +7,11 @@ client:
 dsl:
   parse_failed: 'Falha ao analisar entrada DSL'
   unrecognized_term: 'Termo DSL não reconhecido: %term%'
-  unrecognized_line: 'Esta linha não é DSL válida: %line%. Cada linha deve estar em branco ou ser um comentário, "model", "schema 1.1", "type name", "relations", "define name: expression" ou parte de um bloco de condição depois dos tipos.'
+  unrecognized_line: 'Esta linha não é DSL válida: %line%. Cada linha deve estar em branco ou ser um comentário, "model", "schema 1.1" ou "schema 1.0", "type name", "relations", "define name: expression" ou parte de um bloco de condição depois dos tipos.'
   input_empty: 'String de entrada não pode estar vazia'
   pattern_empty: 'Padrão não pode estar vazio'
-  unbalanced_parentheses_closing: 'Parênteses desequilibrados: muitos parênteses de fechamento na posição %position%'
-  unbalanced_parentheses_opening: 'Parênteses desequilibrados: %count% %parentheses% de abertura não fechados'
+  unbalanced_parentheses_closing: 'Parênteses desequilibrados: muitos parênteses de fechamento na posição %position% de "%term%"'
+  unbalanced_parentheses_opening: 'Parênteses desequilibrados: %count% %parentheses% de abertura não fechados em "%term%"'
   invalid_computed_userset: 'Conjunto de usuários computado inválido'
   invalid_computed_userset_relation: "Relação do conjunto de usuários computado não pode estar vazia."
   input_too_large: 'A entrada DSL é maior que o limite de %limit% bytes'
@@ -20,6 +20,8 @@ dsl:
   invalid_condition_parameter: 'A condição %condition% tem um parâmetro inválido "%parameter%". Escreva cada um como "name: type", em que type é bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> ou list<type>.'
   duplicate_condition: 'A condição %condition% está definida mais de uma vez.'
   duplicate_condition_parameter: 'A condição %condition% define o parâmetro %parameter% mais de uma vez.'
+  duplicate_relation: 'A relação %relation% está definida mais de uma vez no tipo %type%.'
+  duplicate_type: 'O tipo %type% está definido mais de uma vez.'
 
 assertions:
   empty_collection: 'Coleção de assertions não pode estar vazia'

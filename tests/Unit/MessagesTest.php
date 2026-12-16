@@ -50,6 +50,8 @@ describe('Messages', function (): void {
     test('Messages enum has all required DSL message cases', function (): void {
         expect(Messages::DSL_DUPLICATE_CONDITION->value)->toBe('dsl.duplicate_condition');
         expect(Messages::DSL_DUPLICATE_CONDITION_PARAMETER->value)->toBe('dsl.duplicate_condition_parameter');
+        expect(Messages::DSL_DUPLICATE_RELATION->value)->toBe('dsl.duplicate_relation');
+        expect(Messages::DSL_DUPLICATE_TYPE->value)->toBe('dsl.duplicate_type');
         expect(Messages::DSL_INPUT_EMPTY->value)->toBe('dsl.input_empty');
         expect(Messages::DSL_INPUT_TOO_LARGE->value)->toBe('dsl.input_too_large');
         expect(Messages::DSL_INVALID_COMPUTED_USERSET->value)->toBe('dsl.invalid_computed_userset');
@@ -207,6 +209,8 @@ describe('Messages', function (): void {
             'dsl.invalid_condition_parameter',
             'dsl.duplicate_condition',
             'dsl.duplicate_condition_parameter',
+            'dsl.duplicate_relation',
+            'dsl.duplicate_type',
         ]);
     });
 

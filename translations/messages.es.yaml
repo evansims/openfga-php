@@ -7,11 +7,11 @@ client:
 dsl:
   parse_failed: "No se pudo analizar la entrada DSL"
   unrecognized_term: "Término DSL no reconocido: %term%"
-  unrecognized_line: 'Esta línea no es DSL válido: %line%. Cada línea debe estar en blanco o ser un comentario, "model", "schema 1.1", "type name", "relations", "define name: expression" o parte de un bloque de condición después de los tipos.'
+  unrecognized_line: 'Esta línea no es DSL válido: %line%. Cada línea debe estar en blanco o ser un comentario, "model", "schema 1.1" o "schema 1.0", "type name", "relations", "define name: expression" o parte de un bloque de condición después de los tipos.'
   input_empty: "La cadena de entrada no puede estar vacía"
   pattern_empty: "El patrón no puede estar vacío"
-  unbalanced_parentheses_closing: "Paréntesis desequilibrados: demasiados paréntesis de cierre en la posición %position%"
-  unbalanced_parentheses_opening: "Paréntesis desequilibrados: %count% %parentheses% de apertura sin cerrar"
+  unbalanced_parentheses_closing: 'Paréntesis desequilibrados: demasiados paréntesis de cierre en la posición %position% de "%term%"'
+  unbalanced_parentheses_opening: 'Paréntesis desequilibrados: %count% %parentheses% de apertura sin cerrar en "%term%"'
   invalid_computed_userset: "Conjunto de usuarios calculado inválido"
   invalid_computed_userset_relation: "La relación del userset computado no puede estar vacía."
   input_too_large: "La entrada DSL supera el límite de %limit% bytes"
@@ -20,6 +20,8 @@ dsl:
   invalid_condition_parameter: 'La condición %condition% tiene un parámetro no válido "%parameter%". Escriba cada uno como "name: type", donde type es bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> o list<type>.'
   duplicate_condition: "La condición %condition% está definida más de una vez."
   duplicate_condition_parameter: "La condición %condition% define el parámetro %parameter% más de una vez."
+  duplicate_relation: 'La relación %relation% está definida más de una vez en el tipo %type%.'
+  duplicate_type: 'El tipo %type% está definido más de una vez.'
 
 assertions:
   empty_collection: "La colección de aserciones no puede estar vacía"

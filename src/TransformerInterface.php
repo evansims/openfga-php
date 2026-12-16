@@ -50,7 +50,8 @@ interface TransformerInterface
      * in, null, or, relations, true, with); model, relation, schema, type, module and extend are names. A type
      * restriction is `type`, `type:*` or `type#relation` and may name a condition: `[user with in_region]`. The
      * condition name after `with` is none of those words, and not model, relation, schema, type, module or extend
-     * either.
+     * either. A type is declared once and a relation defined once in its type: a second `type` line for one name, or
+     * a second `define` of one relation in one type, is refused.
      *
      * `condition` blocks define the conditions, such as `condition in_region(region: string) { region == "us" }`. They
      * start at the first line that begins with the word `condition` and come after every type definition: between and
@@ -71,9 +72,13 @@ interface TransformerInterface
      * read from the left, so `a but not b but not c` is `(a but not b) but not c`. Parentheses group a term only when
      * the "(" at its start is closed by the ")" at its end: `(a) or (b)` is two terms, and `(a) (b)` and `()` are
      * refused. A direct assignment is read wherever it stands, as in `viewer or [user]`, though the OpenFGA CLI reads
-     * one only as the first term of a relation.
+     * one only as the first term of a relation. The operators are read in lower case only, as the OpenFGA CLI reads
+     * them, so `a OR b` and `a But Not b` are refused, and so is a type restriction list with an empty item, such
+     * as `[user, ]`.
      *
-     * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
+     * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected. An error for a line, a
+     * term or an expression the transformer cannot read quotes it, with each byte below 0x20, and 0x7F, written as a
+     * C escape (`\t`, `\v`, `\000`), so a control byte in the input is never hidden.
      *
      * The validator reads the parsed model. This method first registers on it every schema a model needs, so a
      * validator of your own, even a bare `new SchemaValidator`, reads conditions and every kind of relation.

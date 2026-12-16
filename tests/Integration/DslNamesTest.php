@@ -9,7 +9,7 @@ use OpenFGA\Models\AuthorizationModelInterface;
 
 use function OpenFGA\{tuple, tuples};
 
-describe('Names with hyphens and dots written in the DSL', function (): void {
+describe('Names with hyphens, dots and slashes written in the DSL', function (): void {
     beforeEach(function (): void {
         $this->client = new Client(url: getOpenFgaUrl());
 
@@ -32,10 +32,14 @@ describe('Names with hyphens and dots written in the DSL', function (): void {
               relations
                 define member: [user, my-group#member]
 
+            type org/team
+              relations
+                define member: [user, org.team#member]
+
             type document
               relations
                 define can-view: [my-group#member] or member from team-owner
-                define team-owner: [org.team]
+                define team-owner: [org.team, org/team]
             DSL;
 
         $this->create = fn (string $dsl): string => $this->client->createAuthorizationModel(
@@ -84,6 +88,8 @@ describe('Names with hyphens and dots written in the DSL', function (): void {
                 tuple('my-group:eng#member', 'can-view', 'document:roadmap'),
                 tuple('user:bob', 'member', 'org.team:platform'),
                 tuple('org.team:platform', 'team-owner', 'document:spec'),
+                tuple('user:carol', 'member', 'org/team:infra'),
+                tuple('org/team:infra', 'team-owner', 'document:plan'),
             ),
         )->rethrow();
 
@@ -91,5 +97,7 @@ describe('Names with hyphens and dots written in the DSL', function (): void {
         expect(($this->allowed)($modelId, 'user:bob', 'document:spec'))->toBeTrue();
         expect(($this->allowed)($modelId, 'user:bob', 'document:roadmap'))->toBeFalse();
         expect(($this->allowed)($modelId, 'user:anne', 'document:spec'))->toBeFalse();
+        expect(($this->allowed)($modelId, 'user:carol', 'document:plan'))->toBeTrue();
+        expect(($this->allowed)($modelId, 'user:carol', 'document:spec'))->toBeFalse();
     });
 });

@@ -109,6 +109,10 @@ enum Messages: string
 
     case DSL_DUPLICATE_CONDITION_PARAMETER = 'dsl.duplicate_condition_parameter';
 
+    case DSL_DUPLICATE_RELATION = 'dsl.duplicate_relation';
+
+    case DSL_DUPLICATE_TYPE = 'dsl.duplicate_type';
+
     case DSL_INPUT_EMPTY = 'dsl.input_empty';
 
     case DSL_INPUT_TOO_LARGE = 'dsl.input_too_large';
@@ -341,7 +345,9 @@ enum Messages: string
      *         'dsl.invalid_condition',
      *         'dsl.invalid_condition_parameter',
      *         'dsl.duplicate_condition',
-     *         'dsl.duplicate_condition_parameter'
+     *         'dsl.duplicate_condition_parameter',
+     *         'dsl.duplicate_relation',
+     *         'dsl.duplicate_type'
      *     },
      *     auth: list{
      *         'auth.invalid_response_format',
@@ -456,6 +462,8 @@ enum Messages: string
                 self::DSL_INVALID_CONDITION_PARAMETER->value,
                 self::DSL_DUPLICATE_CONDITION->value,
                 self::DSL_DUPLICATE_CONDITION_PARAMETER->value,
+                self::DSL_DUPLICATE_RELATION->value,
+                self::DSL_DUPLICATE_TYPE->value,
             ],
             'auth' => [
                 self::AUTH_INVALID_RESPONSE_FORMAT->value,

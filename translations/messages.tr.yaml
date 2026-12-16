@@ -7,11 +7,11 @@ client:
 dsl:
   parse_failed: 'DSL girişi ayrıştırılamadı'
   unrecognized_term: 'Tanınmayan DSL terimi: %term%'
-  unrecognized_line: 'Bu satır geçerli bir DSL değil: %line%. Her satır boş, bir yorum, "model", "schema 1.1", "type name", "relations", "define name: expression" ya da türlerden sonra gelen bir koşul bloğunun parçası olmalıdır.'
+  unrecognized_line: 'Bu satır geçerli bir DSL değil: %line%. Her satır boş, bir yorum, "model", "schema 1.1" veya "schema 1.0", "type name", "relations", "define name: expression" ya da türlerden sonra gelen bir koşul bloğunun parçası olmalıdır.'
   input_empty: 'Giriş dizesi boş olamaz'
   pattern_empty: 'Desen boş olamaz'
-  unbalanced_parentheses_closing: 'Dengesiz parantezler: %position% konumunda çok fazla kapanış parantezi'
-  unbalanced_parentheses_opening: 'Dengesiz parantezler: %count% kapatılmamış açılış %parentheses%'
+  unbalanced_parentheses_closing: 'Dengesiz parantezler: "%term%" içinde %position% konumunda çok fazla kapanış parantezi'
+  unbalanced_parentheses_opening: 'Dengesiz parantezler: "%term%" içinde %count% kapatılmamış açılış %parentheses%'
   invalid_computed_userset: 'Geçersiz hesaplanmış kullanıcı kümesi'
   invalid_computed_userset_relation: 'Hesaplanmış kullanıcı kümesi ilişkisi boş olamaz.'
   input_too_large: 'DSL girişi %limit% bayt sınırından büyük'
@@ -20,6 +20,8 @@ dsl:
   invalid_condition_parameter: '%condition% koşulunda geçersiz bir "%parameter%" parametresi var. Her birini "name: type" biçiminde yazın; type bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> veya list<type> olmalıdır.'
   duplicate_condition: '%condition% koşulu birden fazla kez tanımlanmış.'
   duplicate_condition_parameter: '%condition% koşulu %parameter% parametresini birden fazla kez tanımlıyor.'
+  duplicate_relation: '%relation% ilişkisi %type% türünde birden fazla kez tanımlanmış.'
+  duplicate_type: '%type% türü birden fazla kez tanımlanmış.'
 
 assertions:
   empty_collection: 'Onaylama koleksiyonu boş olamaz'

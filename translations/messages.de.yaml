@@ -7,11 +7,11 @@ client:
 dsl:
   parse_failed: "DSL-Eingabe konnte nicht geparst werden"
   unrecognized_term: "Unerkannter DSL-Begriff: %term%"
-  unrecognized_line: 'Diese Zeile ist kein gültiges DSL: %line%. Jede Zeile muss leer, ein Kommentar, "model", "schema 1.1", "type name", "relations", "define name: expression" oder Teil eines Bedingungsblocks nach den Typen sein.'
+  unrecognized_line: 'Diese Zeile ist kein gültiges DSL: %line%. Jede Zeile muss leer, ein Kommentar, "model", "schema 1.1" oder "schema 1.0", "type name", "relations", "define name: expression" oder Teil eines Bedingungsblocks nach den Typen sein.'
   input_empty: "Eingabezeichenkette darf nicht leer sein"
   pattern_empty: "Muster darf nicht leer sein"
-  unbalanced_parentheses_closing: "Unausgeglichene Klammern: zu viele schließende Klammern an Position %position%"
-  unbalanced_parentheses_opening: "Unausgeglichene Klammern: %count% ungeschlossene öffnende %parentheses%"
+  unbalanced_parentheses_closing: 'Unausgeglichene Klammern: zu viele schließende Klammern an Position %position% in "%term%"'
+  unbalanced_parentheses_opening: 'Unausgeglichene Klammern: %count% ungeschlossene öffnende %parentheses% in "%term%"'
   invalid_computed_userset: "Ungültiges berechnetes Benutzerset"
   invalid_computed_userset_relation: "Berechnete Benutzerset-Relation darf nicht leer sein."
   input_too_large: "Die DSL-Eingabe ist größer als das Limit von %limit% Bytes"
@@ -20,6 +20,8 @@ dsl:
   invalid_condition_parameter: 'Die Bedingung %condition% hat einen ungültigen Parameter "%parameter%". Schreiben Sie jeden als "name: type", wobei type bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> oder list<type> ist.'
   duplicate_condition: "Die Bedingung %condition% ist mehr als einmal definiert."
   duplicate_condition_parameter: "Die Bedingung %condition% definiert den Parameter %parameter% mehr als einmal."
+  duplicate_relation: 'Die Relation %relation% ist im Typ %type% mehr als einmal definiert.'
+  duplicate_type: 'Der Typ %type% ist mehr als einmal definiert.'
 
 assertions:
   empty_collection: "Assertion-Sammlung darf nicht leer sein"

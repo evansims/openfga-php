@@ -7,11 +7,11 @@ client:
 dsl:
   parse_failed: "Échec de l'analyse de l'entrée DSL"
   unrecognized_term: "Terme DSL non reconnu : %term%"
-  unrecognized_line: 'Cette ligne n’est pas du DSL valide : %line%. Chaque ligne doit être vide, un commentaire, "model", "schema 1.1", "type name", "relations", "define name: expression" ou faire partie d’un bloc de condition après les types.'
+  unrecognized_line: 'Cette ligne n’est pas du DSL valide : %line%. Chaque ligne doit être vide, un commentaire, "model", "schema 1.1" ou "schema 1.0", "type name", "relations", "define name: expression" ou faire partie d’un bloc de condition après les types.'
   input_empty: "La chaîne d'entrée ne peut pas être vide"
   pattern_empty: "Le modèle ne peut pas être vide"
-  unbalanced_parentheses_closing: "Parenthèses déséquilibrées : trop de parenthèses fermantes à la position %position%"
-  unbalanced_parentheses_opening: "Parenthèses déséquilibrées : %count% %parentheses% ouvrantes non fermées"
+  unbalanced_parentheses_closing: 'Parenthèses déséquilibrées : trop de parenthèses fermantes à la position %position% de "%term%"'
+  unbalanced_parentheses_opening: 'Parenthèses déséquilibrées : %count% %parentheses% ouvrantes non fermées dans "%term%"'
   invalid_computed_userset: "Ensemble d'utilisateurs calculé invalide"
   invalid_computed_userset_relation: "La relation de l'ensemble d'utilisateurs calculé ne peut pas être vide."
   input_too_large: "L'entrée DSL dépasse la limite de %limit% octets"
@@ -20,6 +20,8 @@ dsl:
   invalid_condition_parameter: 'La condition %condition% a un paramètre non valide "%parameter%". Écrivez chacun sous la forme "name: type", où type est bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> ou list<type>.'
   duplicate_condition: "La condition %condition% est définie plus d'une fois."
   duplicate_condition_parameter: "La condition %condition% définit le paramètre %parameter% plus d'une fois."
+  duplicate_relation: 'La relation %relation% est définie plus d’une fois dans le type %type%.'
+  duplicate_type: 'Le type %type% est défini plus d’une fois.'
 
 assertions:
   empty_collection: "La collection d'assertions ne peut pas être vide"

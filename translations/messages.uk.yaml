@@ -7,11 +7,11 @@ client:
 dsl:
   parse_failed: 'Не вдалося розібрати введення DSL'
   unrecognized_term: 'Нерозпізнаний термін DSL: %term%'
-  unrecognized_line: 'Цей рядок не є допустимим DSL: %line%. Кожен рядок має бути порожнім, коментарем, "model", "schema 1.1", "type name", "relations", "define name: expression" або частиною блоку умови після типів.'
+  unrecognized_line: 'Цей рядок не є допустимим DSL: %line%. Кожен рядок має бути порожнім, коментарем, "model", "schema 1.1" або "schema 1.0", "type name", "relations", "define name: expression" або частиною блоку умови після типів.'
   input_empty: 'Рядок введення не може бути порожнім'
   pattern_empty: 'Шаблон не може бути порожнім'
-  unbalanced_parentheses_closing: 'Незбалансовані дужки: забагато закриваючих дужок у позиції %position%'
-  unbalanced_parentheses_opening: 'Незбалансовані дужки: %count% незакритих відкриваючих %parentheses%'
+  unbalanced_parentheses_closing: 'Незбалансовані дужки: забагато закриваючих дужок у позиції %position% у "%term%"'
+  unbalanced_parentheses_opening: 'Незбалансовані дужки: %count% незакритих відкриваючих %parentheses% у "%term%"'
   invalid_computed_userset: 'Недійсний обчислений набір користувачів'
   invalid_computed_userset_relation: 'Відношення обчисленого набору користувачів не може бути порожнім.'
   input_too_large: 'Введення DSL перевищує обмеження в %limit% байт'
@@ -20,6 +20,8 @@ dsl:
   invalid_condition_parameter: 'Умова %condition% має недійсний параметр "%parameter%". Записуйте кожен параметр як "name: type", де type — bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> або list<type>.'
   duplicate_condition: 'Умову %condition% визначено більше одного разу.'
   duplicate_condition_parameter: 'Умова %condition% визначає параметр %parameter% більше одного разу.'
+  duplicate_relation: 'Відношення %relation% визначено в типі %type% більше одного разу.'
+  duplicate_type: 'Тип %type% визначено більше одного разу.'
 
 assertions:
   empty_collection: 'Колекція тверджень не може бути порожньою'

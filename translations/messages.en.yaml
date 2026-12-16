@@ -7,11 +7,11 @@ client:
 dsl:
   parse_failed: 'Failed to parse DSL input'
   unrecognized_term: 'Unrecognized DSL term: %term%'
-  unrecognized_line: 'This line is not valid DSL: %line%. Each line must be blank, a comment, "model", "schema 1.1", "type name", "relations", "define name: expression", or part of a condition block after the types.'
+  unrecognized_line: 'This line is not valid DSL: %line%. Each line must be blank, a comment, "model", "schema 1.1" or "schema 1.0", "type name", "relations", "define name: expression", or part of a condition block after the types.'
   input_empty: 'Input string cannot be empty'
   pattern_empty: 'Pattern cannot be empty'
-  unbalanced_parentheses_closing: 'Unbalanced parentheses: too many closing parentheses at position %position%'
-  unbalanced_parentheses_opening: 'Unbalanced parentheses: %count% unclosed opening %parentheses%'
+  unbalanced_parentheses_closing: 'Unbalanced parentheses: too many closing parentheses at position %position% in "%term%"'
+  unbalanced_parentheses_opening: 'Unbalanced parentheses: %count% unclosed opening %parentheses% in "%term%"'
   invalid_computed_userset: 'Invalid computed userset'
   invalid_computed_userset_relation: "Computed userset relation cannot be empty."
   input_too_large: 'DSL input is larger than the limit of %limit% bytes'
@@ -20,6 +20,8 @@ dsl:
   invalid_condition_parameter: 'Condition %condition% has an invalid parameter "%parameter%". Write each as "name: type", where type is bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> or list<type>.'
   duplicate_condition: 'Condition %condition% is defined more than once.'
   duplicate_condition_parameter: 'Condition %condition% defines the parameter %parameter% more than once.'
+  duplicate_relation: 'Relation %relation% is defined more than once in type %type%.'
+  duplicate_type: 'Type %type% is defined more than once.'
 
 assertions:
   empty_collection: 'Assertions collection cannot be empty'

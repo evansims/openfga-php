@@ -36,14 +36,30 @@ final class ConditionSyntax
     /**
      * A condition or parameter name: a letter or "_", then letters, digits, "_" or "-", in ASCII ranges.
      */
-    public const string IDENTIFIER = '[A-Za-z_][A-Za-z0-9_-]*';
+    public const string IDENTIFIER = '[A-Za-z_]' . self::IDENTIFIER_BYTE . '*';
+
+    /**
+     * A byte that continues an identifier, a letter, a digit, "_" or "-", as the grammar's IDENTIFIER reads one; a
+     * keyword followed by one of these is part of a longer name.
+     */
+    public const string IDENTIFIER_BYTE = '[A-Za-z0-9_-]';
+
+    /**
+     * A line break, as the grammar's NEWLINE reads one: a carriage return then a line feed, or either of them alone.
+     */
+    public const string LINE_BREAK_PATTERN = '/' . self::LINE_BREAKS . '|[' . self::LINE_BREAKS . ']/';
+
+    /**
+     * The bytes that end a line, as the grammar's NEWLINE does: a carriage return, a line feed, or both.
+     */
+    public const string LINE_BREAKS = "\r\n";
 
     /**
      * A condition or parameter name as the grammar's CONDITION_DEF lexer mode reads one: an IDENTIFIER that is not a
      * parameter type word, such as `int` or `map`, which that mode reads as a type.
      */
-    private const string DEFINITION_NAME = '(?!(?:list|map|' . self::PARAMETER_TYPES . ')(?![A-Za-z0-9_-]))'
-        . self::IDENTIFIER;
+    private const string DEFINITION_NAME = '(?!(?:list|map|' . self::PARAMETER_TYPES . ')(?!' . self::IDENTIFIER_BYTE
+        . '))' . self::IDENTIFIER;
 
     /**
      * A block's header from its first byte: the keyword, blanks, the name, which group 1 captures, and "(".
@@ -56,11 +72,6 @@ final class ConditionSyntax
      * end.
      */
     private const string KEYWORD_PATTERN = '/^condition(?:[' . self::BLANK . '(]|$)/D';
-
-    /**
-     * The bytes that end a line, as the grammar's NEWLINE does: a carriage return, a line feed, or both.
-     */
-    private const string LINE_BREAKS = "\r\n";
 
     /**
      * A condition parameter: its name, which group 1 captures and which is not a parameter type word, then its type,
@@ -94,6 +105,21 @@ final class ConditionSyntax
      * The bytes a CEL identifier may hold; a string prefix after one of them is part of that identifier.
      */
     private const string WORD_BYTES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_';
+
+    /**
+     * Show the control bytes of DSL input that a refusal quotes, so that no message hides one.
+     *
+     * Each byte below 0x20, and 0x7F, is written as a C escape: a tab as `\t`, a line feed as `\n`, a NUL as `\000`.
+     * Every refusal of the transformer and of this reader that quotes a line or a term of its input quotes it through
+     * this method; every other byte is shown as it is.
+     *
+     * @param  string $input The line or term to quote (for example "type a\0")
+     * @return string The input with its control bytes escaped (for example 'type a\000')
+     */
+    public static function printable(string $input): string
+    {
+        return addcslashes($input, "\0..\37\177");
+    }
 
     /**
      * Read the condition section of a DSL document into the conditions the API takes, keyed by name.
@@ -298,7 +324,7 @@ final class ConditionSyntax
             if (1 !== preg_match(self::PARAMETER_PATTERN, $declaration, $m)) {
                 $message = Translator::trans(
                     Messages::DSL_INVALID_CONDITION_PARAMETER,
-                    ['condition' => $condition, 'parameter' => $declaration],
+                    ['condition' => $condition, 'parameter' => self::printable($declaration)],
                 );
 
                 throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
@@ -462,7 +488,8 @@ final class ConditionSyntax
         $start = $offset - strcspn(strrev(substr($section, 0, $offset)), self::LINE_BREAKS);
         $end = $offset + strcspn($section, self::LINE_BREAKS, $offset);
         $line = substr($section, $start, $end - $start);
-        $message = Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => trim($line, self::WHITESPACE)]);
+        $condition = self::printable(trim($line, self::WHITESPACE));
+        $message = Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => $condition]);
 
         throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
     }
@@ -512,7 +539,7 @@ final class ConditionSyntax
         $raw = self::isRaw($section, $quote);
         $delimiter = str_repeat($mark, 3);
         $triple = $delimiter === substr($section, $quote, 3);
-        $stops = $mark . ($raw ? '' : '\\') . ($triple ? '' : "\n\r");
+        $stops = $mark . ($raw ? '' : '\\') . ($triple ? '' : self::LINE_BREAKS);
         $offset = $quote + ($triple ? 3 : 1);
 
         while (true) {

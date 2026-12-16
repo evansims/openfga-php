@@ -7,11 +7,11 @@ client:
 dsl:
   parse_failed: 'DSL 입력 구문분석에 실패했습니다'
   unrecognized_term: '인식되지 않은 DSL 용어: %term%'
-  unrecognized_line: '이 줄은 올바른 DSL이 아닙니다: %line%. 각 줄은 빈 줄, 주석, "model", "schema 1.1", "type name", "relations", "define name: expression" 중 하나이거나 타입 뒤에 오는 조건 블록의 일부여야 합니다.'
+  unrecognized_line: '이 줄은 올바른 DSL이 아닙니다: %line%. 각 줄은 빈 줄, 주석, "model", "schema 1.1" 또는 "schema 1.0", "type name", "relations", "define name: expression" 중 하나이거나 타입 뒤에 오는 조건 블록의 일부여야 합니다.'
   input_empty: '입력 문자열은 비어있을 수 없습니다'
   pattern_empty: '패턴은 비어있을 수 없습니다'
-  unbalanced_parentheses_closing: '불균형한 괄호: 위치 %position%에 닫는 괄호가 너무 많습니다'
-  unbalanced_parentheses_opening: '불균형한 괄호: %count%개의 열린 %parentheses%가 닫히지 않았습니다'
+  unbalanced_parentheses_closing: '불균형한 괄호: "%term%"의 위치 %position%에 닫는 괄호가 너무 많습니다'
+  unbalanced_parentheses_opening: '불균형한 괄호: "%term%"에서 %count%개의 열린 %parentheses%가 닫히지 않았습니다'
   invalid_computed_userset: '잘못된 계산된 사용자 집합'
   invalid_computed_userset_relation: '계산된 사용자 집합 관계는 비어있을 수 없습니다.'
   input_too_large: 'DSL 입력이 제한인 %limit%바이트보다 큽니다'
@@ -20,6 +20,8 @@ dsl:
   invalid_condition_parameter: '조건 %condition%에 잘못된 매개변수 "%parameter%"가 있습니다. 각 매개변수를 "name: type" 형식으로 작성하세요. type은 bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> 또는 list<type>입니다.'
   duplicate_condition: '조건 %condition%이(가) 두 번 이상 정의되었습니다.'
   duplicate_condition_parameter: '조건 %condition%에서 매개변수 %parameter%을(를) 두 번 이상 정의했습니다.'
+  duplicate_relation: '관계 %relation%이(가) 타입 %type%에서 두 번 이상 정의되었습니다.'
+  duplicate_type: '타입 %type%이(가) 두 번 이상 정의되었습니다.'
 
 assertions:
   empty_collection: '어설션 컬렉션은 비어있을 수 없습니다'

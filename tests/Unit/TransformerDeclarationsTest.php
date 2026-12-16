@@ -339,12 +339,12 @@ test('refuses a control byte other than a tab or a form feed in a name', functio
 
     expect(declarationsDslError($dsl))->toBe(Translator::trans($message, [$parameter => $quoted]));
 })->with([
-    'a NUL after a type name' => ["type a\0", Messages::DSL_UNRECOGNIZED_LINE, "type a\0"],
-    'a vertical tab after a type name' => ["type a\x0B", Messages::DSL_UNRECOGNIZED_LINE, "type a\x0B"],
-    'a vertical tab before a type line' => ["\x0Btype a", Messages::DSL_UNRECOGNIZED_LINE, "\x0Btype a"],
-    'a NUL in a type restriction' => ["    define v: [a\0]", Messages::DSL_UNRECOGNIZED_TERM, "a\0"],
-    'a NUL after a rewrite term' => ["    define v: r\0", Messages::DSL_UNRECOGNIZED_TERM, "r\0"],
-    'a vertical tab before a rewrite term' => ["    define v: (\x0Br)", Messages::DSL_UNRECOGNIZED_TERM, "\x0Br"],
+    'a NUL after a type name' => ["type a\0", Messages::DSL_UNRECOGNIZED_LINE, 'type a\000'],
+    'a vertical tab after a type name' => ["type a\x0B", Messages::DSL_UNRECOGNIZED_LINE, 'type a\v'],
+    'a vertical tab before a type line' => ["\x0Btype a", Messages::DSL_UNRECOGNIZED_LINE, '\vtype a'],
+    'a NUL in a type restriction' => ["    define v: [a\0]", Messages::DSL_UNRECOGNIZED_TERM, 'a\000'],
+    'a NUL after a rewrite term' => ["    define v: r\0", Messages::DSL_UNRECOGNIZED_TERM, 'r\000'],
+    'a vertical tab before a rewrite term' => ["    define v: (\x0Br)", Messages::DSL_UNRECOGNIZED_TERM, '\vr'],
 ]);
 
 test('refuses a model or schema line after the first type', function (string $line): void {
@@ -387,15 +387,16 @@ test('a vertical tab is not whitespace', function (): void {
     $header = "model\n  schema 1.1\n\ntype user\n\ntype document\n  relations\n    define a: [user]\n";
 
     expect(declarationsDslError($header . "    define v: a\x0Bor\x0Ba"))
-        ->toBe(Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => "a\x0Bor\x0Ba"]));
+        ->toBe(Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => 'a\vor\va']));
     expect(declarationsDslError($header . "\x0Bcondition c(x: int) { x > 1 }"))
-        ->toBe(declarationsDslLine("\x0Bcondition c(x: int) { x > 1 }"));
+        ->toBe(declarationsDslLine('\vcondition c(x: int) { x > 1 }'));
 });
 
 test('the unrecognised line error names every form a line can take', function (): void {
     expect(Translator::trans(Messages::DSL_UNRECOGNIZED_LINE, ['line' => 'typ user'], Language::English))
-        ->toBe('This line is not valid DSL: typ user. Each line must be blank, a comment, "model", "schema 1.1", '
-            . '"type name", "relations", "define name: expression", or part of a condition block after the types.');
+        ->toBe('This line is not valid DSL: typ user. Each line must be blank, a comment, "model", "schema 1.1" or '
+            . '"schema 1.0", "type name", "relations", "define name: expression", or part of a condition block after '
+            . 'the types.');
 });
 
 test('the unrecognised line error reads back whole in every language', function (Language $language): void {
@@ -403,6 +404,126 @@ test('the unrecognised line error reads back whole in every language', function 
 
     expect($message)->toContain('typ user');
     expect($message)->toContain('"define name: expression"');
+    expect($message)->toContain('"schema 1.0"');
     expect($message)->not->toContain('%');
     expect($message)->not->toContain("''");
 })->with(Language::cases());
+
+test('refuses a relation defined twice in one type, naming the relation and the type', function (string $dsl): void {
+    expect(declarationsDslError($dsl))
+        ->toBe(Translator::trans(Messages::DSL_DUPLICATE_RELATION, ['relation' => 'viewer', 'type' => 'document']));
+})->with([
+    'with different expressions' => ["type user\n\ntype doc\n\ntype document\n  relations\n    define viewer: [user]\n"
+        . '    define viewer: [doc]'],
+    'with the same expression' => ["type user\n\ntype document\n  relations\n    define viewer: [user]\n"
+        . '    define viewer: [user]'],
+    'apart, with another relation between' => ["type user\n\ntype document\n  relations\n    define viewer: [user]\n"
+        . "    define editor: [user]\n    define viewer: editor"],
+]);
+
+test('the duplicate relation error names the relation and the type in English', function (): void {
+    expect(Translator::trans(
+        Messages::DSL_DUPLICATE_RELATION,
+        ['relation' => 'viewer', 'type' => 'document'],
+        Language::English,
+    ))->toBe('Relation viewer is defined more than once in type document.');
+});
+
+test('reads one relation name in two types', function (): void {
+    $model = declarationsDslRead("type user\n  relations\n    define viewer: [user]\n\ntype document\n  relations\n"
+        . '    define viewer: [user]');
+
+    expect($model->getTypeDefinitions()->count())->toBe(2);
+});
+
+test('refuses a type declared twice, naming it', function (string $dsl): void {
+    expect(declarationsDslError($dsl))->toBe(Translator::trans(Messages::DSL_DUPLICATE_TYPE, ['type' => 'user']));
+})->with([
+    'one after the other' => ["type user\ntype user"],
+    'after another type' => ["type user\n\ntype document\n  relations\n    define viewer: [user]\n\ntype user"],
+    'with relations the second time' => ["type user\n\ntype user\n  relations\n    define manager: [user]"],
+]);
+
+test('the duplicate type error names the type in English', function (): void {
+    expect(Translator::trans(Messages::DSL_DUPLICATE_TYPE, ['type' => 'user'], Language::English))
+        ->toBe('Type user is defined more than once.');
+});
+
+test('refuses a restriction list with an empty item, quoting the whole list', function (
+    string $expression,
+    string $term,
+): void {
+    $dsl = "type user\n\ntype group\n\ntype document\n  relations\n    define a: [user]\n    define v: " . $expression;
+
+    expect(declarationsDslError($dsl))->toBe(Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $term]));
+})->with([
+    'a trailing comma' => ['[user, ]', '[user, ]'],
+    'a leading comma' => ['[, user]', '[, user]'],
+    'two commas' => ['[user,,group]', '[user,,group]'],
+    'only a blank' => ['[ ]', '[ ]'],
+    'in an expression' => ['a or [user, ]', '[user, ]'],
+]);
+
+test('an unbalanced parenthesis error quotes the expression', function (string $expression, string $message): void {
+    $dsl = "type user\n\ntype document\n  relations\n    define a: [user]\n    define v: " . $expression;
+
+    expect(declarationsDslError($dsl))->toBe($message);
+})->with([
+    'an unclosed parenthesis' => ['(a or a', Translator::trans(
+        Messages::DSL_UNBALANCED_PARENTHESES_OPENING,
+        ['count' => 1, 'parentheses' => 'parenthesis', 'term' => '(a or a'],
+    )],
+    'a closing parenthesis too many' => ['a or a)', Translator::trans(
+        Messages::DSL_UNBALANCED_PARENTHESES_CLOSING,
+        ['position' => 6, 'term' => 'a or a)'],
+    )],
+]);
+
+test('the unbalanced parenthesis errors quote the expression in English', function (): void {
+    expect(Translator::trans(
+        Messages::DSL_UNBALANCED_PARENTHESES_OPENING,
+        ['count' => 2, 'parentheses' => 'parentheses', 'term' => '((a or b'],
+        Language::English,
+    ))->toBe('Unbalanced parentheses: 2 unclosed opening parentheses in "((a or b"');
+    expect(Translator::trans(
+        Messages::DSL_UNBALANCED_PARENTHESES_CLOSING,
+        ['position' => 6, 'term' => 'a or b)'],
+        Language::English,
+    ))->toBe('Unbalanced parentheses: too many closing parentheses at position 6 in "a or b)"');
+});
+
+test('a refusal shows the control bytes of the input it quotes as escapes', function (
+    string $dsl,
+    Messages $message,
+    array $parameters,
+): void {
+    expect(declarationsDslError($dsl))->toBe(Translator::trans($message, $parameters));
+})->with([
+    'a NUL in a line' => ["typ\0e user", Messages::DSL_UNRECOGNIZED_LINE, ['line' => 'typ\000e user']],
+    'a tab inside a line' => ["typ\tuser", Messages::DSL_UNRECOGNIZED_LINE, ['line' => 'typ\tuser']],
+    'a delete byte in a type restriction' => [
+        "type user\n\ntype document\n  relations\n    define v: [us\x7Fer]",
+        Messages::DSL_UNRECOGNIZED_TERM,
+        ['term' => 'us\177er'],
+    ],
+    'a control byte in an unbalanced expression' => [
+        "type user\n\ntype document\n  relations\n    define a: [user]\n    define v: (a\x02 or a",
+        Messages::DSL_UNBALANCED_PARENTHESES_OPENING,
+        ['count' => 1, 'parentheses' => 'parenthesis', 'term' => '(a\002 or a'],
+    ],
+    'a control byte in a condition block' => [
+        "type user\n\ncondition c\x03(x: int) { x > 1 }",
+        Messages::DSL_INVALID_CONDITION,
+        ['condition' => 'condition c\003(x: int) { x > 1 }'],
+    ],
+    'a control byte in a condition parameter' => [
+        "type user\n\ncondition c(x: in\x04t) { x > 1 }",
+        Messages::DSL_INVALID_CONDITION_PARAMETER,
+        ['condition' => 'c', 'parameter' => 'x: in\004t'],
+    ],
+    'a line break in a condition parameter' => [
+        "type user\n\ncondition c(x:\n  in t) { x > 1 }",
+        Messages::DSL_INVALID_CONDITION_PARAMETER,
+        ['condition' => 'c', 'parameter' => 'x:\n  in t'],
+    ],
+]);

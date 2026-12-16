@@ -7,11 +7,11 @@ client:
 dsl:
   parse_failed: 'Не удалось разобрать ввод DSL'
   unrecognized_term: 'Нераспознанный термин DSL: %term%'
-  unrecognized_line: 'Эта строка не является допустимым DSL: %line%. Каждая строка должна быть пустой, комментарием, "model", "schema 1.1", "type name", "relations", "define name: expression" или частью блока условия после типов.'
+  unrecognized_line: 'Эта строка не является допустимым DSL: %line%. Каждая строка должна быть пустой, комментарием, "model", "schema 1.1" или "schema 1.0", "type name", "relations", "define name: expression" или частью блока условия после типов.'
   input_empty: 'Строка ввода не может быть пустой'
   pattern_empty: 'Шаблон не может быть пустым'
-  unbalanced_parentheses_closing: 'Несбалансированные скобки: слишком много закрывающих скобок в позиции %position%'
-  unbalanced_parentheses_opening: 'Несбалансированные скобки: %count% незакрытых открывающих %parentheses%'
+  unbalanced_parentheses_closing: 'Несбалансированные скобки: слишком много закрывающих скобок в позиции %position% в "%term%"'
+  unbalanced_parentheses_opening: 'Несбалансированные скобки: %count% незакрытых открывающих %parentheses% в "%term%"'
   invalid_computed_userset: 'Недопустимый вычисленный набор пользователей'
   invalid_computed_userset_relation: 'Отношение вычисленного набора пользователей не может быть пустым.'
   input_too_large: 'Ввод DSL превышает ограничение в %limit% байт'
@@ -20,6 +20,8 @@ dsl:
   invalid_condition_parameter: 'Условие %condition% содержит недопустимый параметр "%parameter%". Записывайте каждый параметр как "name: type", где type — bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> или list<type>.'
   duplicate_condition: 'Условие %condition% определено более одного раза.'
   duplicate_condition_parameter: 'Условие %condition% определяет параметр %parameter% более одного раза.'
+  duplicate_relation: 'Отношение %relation% определено в типе %type% более одного раза.'
+  duplicate_type: 'Тип %type% определён более одного раза.'
 
 assertions:
   empty_collection: 'Коллекция утверждений не может быть пустой'

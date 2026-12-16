@@ -7,11 +7,11 @@ client:
 dsl:
   parse_failed: 'DSL入力の解析に失敗しました'
   unrecognized_term: '認識されないDSL用語です: %term%'
-  unrecognized_line: 'この行は有効な DSL ではありません: %line%。各行は空行、コメント、"model"、"schema 1.1"、"type name"、"relations"、"define name: expression"、または型の後にある条件ブロックの一部でなければなりません。'
+  unrecognized_line: 'この行は有効な DSL ではありません: %line%。各行は空行、コメント、"model"、"schema 1.1" または "schema 1.0"、"type name"、"relations"、"define name: expression"、または型の後にある条件ブロックの一部でなければなりません。'
   input_empty: '入力文字列を空にすることはできません'
   pattern_empty: 'パターンを空にすることはできません'
-  unbalanced_parentheses_closing: '括弧の対応が取れていません: 位置%position%に閉じ括弧が多すぎます'
-  unbalanced_parentheses_opening: '括弧の対応が取れていません: %count%個の開き%parentheses%が閉じられていません'
+  unbalanced_parentheses_closing: '括弧の対応が取れていません: "%term%" の位置%position%に閉じ括弧が多すぎます'
+  unbalanced_parentheses_opening: '括弧の対応が取れていません: "%term%" で%count%個の開き%parentheses%が閉じられていません'
   invalid_computed_userset: '無効な計算済みユーザーセットです'
   invalid_computed_userset_relation: "計算済みユーザーセットの関係を空にすることはできません。"
   input_too_large: 'DSL入力が上限の%limit%バイトを超えています'
@@ -20,6 +20,8 @@ dsl:
   invalid_condition_parameter: '条件 %condition% のパラメーター "%parameter%" が無効です。各パラメーターを "name: type" の形式で書いてください。type は bool、string、int、uint、double、duration、timestamp、ipaddress、map<type>、list<type> のいずれかです。'
   duplicate_condition: '条件 %condition% が複数回定義されています。'
   duplicate_condition_parameter: '条件 %condition% でパラメーター %parameter% が複数回定義されています。'
+  duplicate_relation: 'リレーション %relation% が型 %type% で複数回定義されています。'
+  duplicate_type: '型 %type% が複数回定義されています。'
 
 assertions:
   empty_collection: 'アサーションコレクションを空にすることはできません'

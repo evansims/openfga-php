@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit;
 
+use OpenFGA\Exceptions\SerializationException;
 use OpenFGA\Schemas\{AuthorizationModelSchemas, SchemaValidator};
 use OpenFGA\Transformer;
 
@@ -80,7 +81,7 @@ describe('TransformerButNot', function (): void {
         expect($viewerRelation->getDifference()->getSubtract()->getComputedUserset()->getRelation())->toBe('blocked');
     });
 
-    test('handles uppercase "BUT NOT" correctly', function (): void {
+    test('refuses an upper-case "BUT NOT", as the OpenFGA CLI does', function (): void {
         $dsl = <<<'DSL'
             model
               schema 1.1
@@ -94,27 +95,10 @@ describe('TransformerButNot', function (): void {
                 define viewer: editor BUT NOT blocked
             DSL;
 
-        $model = Transformer::fromDsl($dsl, $this->validator);
+        Transformer::fromDsl($dsl, $this->validator);
+    })->throws(SerializationException::class, 'Unrecognized DSL term: editor BUT NOT blocked');
 
-        $documentType = null;
-
-        foreach ($model->getTypeDefinitions() as $td) {
-            if ('document' === $td->getType()) {
-                $documentType = $td;
-
-                break;
-            }
-        }
-
-        $relations = $documentType->getRelations();
-        $viewerRelation = $relations->get('viewer');
-
-        expect($viewerRelation->getDifference())->not->toBeNull();
-        expect($viewerRelation->getDifference()->getBase()->getComputedUserset()->getRelation())->toBe('editor');
-        expect($viewerRelation->getDifference()->getSubtract()->getComputedUserset()->getRelation())->toBe('blocked');
-    });
-
-    test('handles mixed case "But Not" correctly', function (): void {
+    test('refuses a mixed-case "But Not", as the OpenFGA CLI does', function (): void {
         $dsl = <<<'DSL'
             model
               schema 1.1
@@ -128,25 +112,8 @@ describe('TransformerButNot', function (): void {
                 define viewer: editor But Not blocked
             DSL;
 
-        $model = Transformer::fromDsl($dsl, $this->validator);
-
-        $documentType = null;
-
-        foreach ($model->getTypeDefinitions() as $td) {
-            if ('document' === $td->getType()) {
-                $documentType = $td;
-
-                break;
-            }
-        }
-
-        $relations = $documentType->getRelations();
-        $viewerRelation = $relations->get('viewer');
-
-        expect($viewerRelation->getDifference())->not->toBeNull();
-        expect($viewerRelation->getDifference()->getBase()->getComputedUserset()->getRelation())->toBe('editor');
-        expect($viewerRelation->getDifference()->getSubtract()->getComputedUserset()->getRelation())->toBe('blocked');
-    });
+        Transformer::fromDsl($dsl, $this->validator);
+    })->throws(SerializationException::class, 'Unrecognized DSL term: editor But Not blocked');
 
     test('handles tabs around "but not" correctly', function (): void {
         $dsl = <<<'DSL'
@@ -238,7 +205,7 @@ describe('TransformerButNot', function (): void {
                 define editor: [user]
                 define suspended: [user]
                 define blocked: [user]
-                define viewer: (owner or editor) BUT NOT (suspended or blocked)
+                define viewer: (owner or editor) but not (suspended or blocked)
             DSL;
 
         $model = Transformer::fromDsl($dsl, $this->validator);
@@ -282,7 +249,7 @@ describe('TransformerButNot', function (): void {
                 define owner: [user]
                 define admin: [admin]
                 define banned: [user]
-                define viewer: (owner   OR   admin)   BuT   nOt   banned
+                define viewer: (owner   or   admin)   but   not   banned
             DSL;
 
         $model = Transformer::fromDsl($dsl, $this->validator);
@@ -302,7 +269,7 @@ describe('TransformerButNot', function (): void {
 
         expect($viewerRelation->getDifference())->not->toBeNull();
 
-        // Base should be a union (owner OR admin)
+        // Base should be a union (owner or admin)
         $base = $viewerRelation->getDifference()->getBase();
         expect($base->getUnion())->not->toBeNull();
         expect($base->getUnion()->count())->toBe(2);
@@ -324,7 +291,7 @@ describe('TransformerButNot', function (): void {
               relations
                 define editor: [user]
                 define blocked: [user]
-                define viewer: editor   BUT   NOT   blocked
+                define viewer: editor   but   not   blocked
             DSL;
 
         $model = Transformer::fromDsl($dsl, $this->validator);

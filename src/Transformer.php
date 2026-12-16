@@ -18,7 +18,9 @@ use stdClass;
 
 use function array_slice;
 use function count;
+use function in_array;
 use function is_array;
+use function is_string;
 use function strlen;
 
 /**
@@ -45,9 +47,10 @@ use function strlen;
 final class Transformer implements TransformerInterface
 {
     /**
-     * The anchored intersection operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
+     * The anchored intersection operator, in lower case only as the OpenFGA CLI's lexer reads it; (*NO_START_OPT)
+     * keeps each attempt from scanning the rest of the input.
      */
-    private const string AND_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'and' . self::WHITESPACE_RUN . '/iA';
+    private const string AND_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'and' . self::WHITESPACE_RUN . '/A';
 
     /**
      * The bytes that separate words on a line, as the grammar's WHITESPACE does: space, tab and form feed.
@@ -55,10 +58,11 @@ final class Transformer implements TransformerInterface
     private const string BLANK = ConditionSyntax::BLANK;
 
     /**
-     * The anchored exclusion operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
+     * The anchored exclusion operator, in lower case only as the OpenFGA CLI's lexer reads it; (*NO_START_OPT) keeps
+     * each attempt from scanning the rest of the input.
      */
     private const string BUT_NOT_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'but'
-        . self::WHITESPACE_RUN . 'not' . self::WHITESPACE_RUN . '/iA';
+        . self::WHITESPACE_RUN . 'not' . self::WHITESPACE_RUN . '/A';
 
     /**
      * The UTF-8 byte order mark, which fromDsl() ignores at the start of its input.
@@ -69,7 +73,7 @@ final class Transformer implements TransformerInterface
      * A condition name after `with`, the grammar's IDENTIFIER: a condition name that is no keyword of the lexer.
      */
     private const string CONDITION_NAME = '(?!(?:' . self::RESERVED_WORDS . '|' . self::IDENTIFIER_KEYWORDS
-        . ')(?![A-Za-z0-9_-]))' . ConditionSyntax::IDENTIFIER;
+        . ')(?!' . ConditionSyntax::IDENTIFIER_BYTE . '))' . ConditionSyntax::IDENTIFIER;
 
     /**
      * A line that defines a relation: `define`, blanks, the name, which group 1 captures, ":" with optional blanks
@@ -83,11 +87,6 @@ final class Transformer implements TransformerInterface
      * conditionName rule (IDENTIFIER alone) does not admit as a condition name.
      */
     private const string IDENTIFIER_KEYWORDS = 'extend|model|module|relation|schema|type';
-
-    /**
-     * The line breaks of the grammar's NEWLINE: a carriage return and line feed, a carriage return or a line feed.
-     */
-    private const string LINE_BREAK_PATTERN = '/\r\n|\r|\n/';
 
     /**
      * The largest DSL input, in bytes, that fromDsl() parses.
@@ -107,7 +106,7 @@ final class Transformer implements TransformerInterface
      * RESERVED_WORDS, which the lexer reads as keywords that the identifier rule does not admit.
      */
     private const string NAME = '(?!(?:' . self::RESERVED_WORDS . ')(?![A-Za-z0-9_.\/-]))'
-        . self::NAME_START . '(?:[A-Za-z0-9_-]*+|[A-Za-z0-9_]*+(?:[.\/-][A-Za-z0-9_]++)*+)';
+        . self::NAME_START . '(?:' . ConditionSyntax::IDENTIFIER_BYTE . '*+|[A-Za-z0-9_]*+(?:[.\/-][A-Za-z0-9_]++)*+)';
 
     /**
      * A rewrite term or a type restriction that is one name (viewer, user), which group 1 captures.
@@ -125,9 +124,10 @@ final class Transformer implements TransformerInterface
     private const string OBJECT_RELATION_PATTERN = '/^(' . self::NAME . ')#(' . self::NAME . ')$/D';
 
     /**
-     * The anchored union operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
+     * The anchored union operator, in lower case only as the OpenFGA CLI's lexer reads it; (*NO_START_OPT) keeps each
+     * attempt from scanning the rest of the input.
      */
-    private const string OR_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'or' . self::WHITESPACE_RUN . '/iA';
+    private const string OR_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'or' . self::WHITESPACE_RUN . '/A';
 
     /**
      * The words the lexer reads as keywords, in its default mode, that the grammar's identifier rule does not admit.
@@ -186,7 +186,7 @@ final class Transformer implements TransformerInterface
             $dsl = substr($dsl, strlen(self::BYTE_ORDER_MARK));
         }
 
-        $lines = preg_split(self::LINE_BREAK_PATTERN, $dsl, -1, PREG_SPLIT_OFFSET_CAPTURE);
+        $lines = preg_split(ConditionSyntax::LINE_BREAK_PATTERN, $dsl, -1, PREG_SPLIT_OFFSET_CAPTURE);
         $model = false;
         $schemaVersion = null;
         $typeDefinitions = [];
@@ -194,6 +194,7 @@ final class Transformer implements TransformerInterface
         $currentType = null;
         $relations = [];
         $relationMetadata = [];
+        $declaredTypes = [];
 
         if (! is_array($lines)) {
             throw SerializationError::InvalidItemType->exception(context: ['message' => Translator::trans(Messages::DSL_PARSE_FAILED)]);
@@ -233,6 +234,12 @@ final class Transformer implements TransformerInterface
             }
 
             if (1 === preg_match(self::TYPE_PATTERN, $declaration, $m)) {
+                if (isset($declaredTypes[$m[1]])) {
+                    self::refuse(Messages::DSL_DUPLICATE_TYPE, ['type' => $m[1]]);
+                }
+
+                $declaredTypes[$m[1]] = true;
+
                 if (null !== $currentType) {
                     $typeDefinitions[] = self::buildTypeDefinition($currentType, $relations, $relationMetadata);
                     $relations = [];
@@ -249,6 +256,10 @@ final class Transformer implements TransformerInterface
 
             if (null === $currentType || 1 !== preg_match(self::DEFINE_PATTERN, $declaration, $m)) {
                 self::refuseLine($line);
+            }
+
+            if (isset($relations[$m[1]])) {
+                self::refuse(Messages::DSL_DUPLICATE_RELATION, ['relation' => $m[1], 'type' => $currentType]);
             }
 
             $parseResult = self::parseExpressionWithMetadata($m[2]);
@@ -352,7 +363,7 @@ final class Transformer implements TransformerInterface
         for ($i = 0; $i < $length; ++$i) {
             $char = $dsl[$i];
 
-            if ("\n" === $char || "\r" === $char) {
+            if (str_contains(ConditionSyntax::LINE_BREAKS, $char)) {
                 $depth = 0;
             } elseif (')' === $char) {
                 $depth = max(0, $depth - 1);
@@ -423,7 +434,6 @@ final class Transformer implements TransformerInterface
      */
     private static function parseExclusionExpression(string $expr): array
     {
-        // Check for "but not" pattern using regular expression for flexible spacing and case-insensitive matching
         $butNotParts = self::trimEach(self::splitRespectingParenthesesWithRegex($expr, self::BUT_NOT_PATTERN));
 
         if (1 < count($butNotParts)) {
@@ -560,6 +570,10 @@ final class Transformer implements TransformerInterface
         if (1 === preg_match('/^\[(.+)\]$/', $term, $m)) {
             $types = self::trimEach(explode(',', $m[1]));
 
+            if (in_array('', $types, true)) {
+                self::refuse(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $term]);
+            }
+
             foreach ($types as $type) {
                 $directlyRelatedUserTypes[] = self::parseTypeRestriction($type);
             }
@@ -596,8 +610,7 @@ final class Transformer implements TransformerInterface
             ];
         }
 
-        // Fallback for unrecognized patterns
-        throw SerializationError::InvalidItemType->exception(context: ['message' => Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $term])]);
+        self::refuse(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $term]);
     }
 
     /**
@@ -638,9 +651,7 @@ final class Transformer implements TransformerInterface
             return ['type' => $base, 'condition' => $condition];
         }
 
-        $message = Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $restriction]);
-
-        throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
+        self::refuse(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $restriction]);
     }
 
     /**
@@ -678,6 +689,33 @@ final class Transformer implements TransformerInterface
     }
 
     /**
+     * Throw the error for DSL input the transformer cannot read, with its message filled in.
+     *
+     * Each parameter is quoted through ConditionSyntax::printable(), so a control byte in a line or a term the message
+     * quotes is shown escaped, never hidden.
+     *
+     * @param Messages                  $message    The message to throw (for example Messages::DSL_UNRECOGNIZED_TERM)
+     * @param array<string, int|string> $parameters The message's parameters (for example ['term' => 'user:**'])
+     *
+     * @throws ClientThrowable          Always
+     * @throws InvalidArgumentException If translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     */
+    private static function refuse(Messages $message, array $parameters): never
+    {
+        $quoted = array_map(
+            static fn (int | string $value): int | string => is_string($value)
+                ? ConditionSyntax::printable($value)
+                : $value,
+            $parameters,
+        );
+
+        $text = Translator::trans($message, $quoted);
+
+        throw SerializationError::InvalidItemType->exception(context: ['message' => $text]);
+    }
+
+    /**
      * Throw the error for a line before the condition section that is none of the forms a line can take.
      *
      * @param string $line The line, trimmed (for example 'typ user')
@@ -688,9 +726,7 @@ final class Transformer implements TransformerInterface
      */
     private static function refuseLine(string $line): never
     {
-        $message = Translator::trans(Messages::DSL_UNRECOGNIZED_LINE, ['line' => $line]);
-
-        throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
+        self::refuse(Messages::DSL_UNRECOGNIZED_LINE, ['line' => $line]);
     }
 
     /**
@@ -892,7 +928,7 @@ final class Transformer implements TransformerInterface
                 --$depth;
 
                 if (0 > $depth) {
-                    throw SerializationError::InvalidItemType->exception(context: ['message' => Translator::trans(Messages::DSL_UNBALANCED_PARENTHESES_CLOSING, ['position' => $i])]);
+                    self::refuse(Messages::DSL_UNBALANCED_PARENTHESES_CLOSING, ['position' => $i, 'term' => $str]);
                 }
 
                 continue;
@@ -910,7 +946,11 @@ final class Transformer implements TransformerInterface
         }
 
         if (0 !== $depth) {
-            throw SerializationError::InvalidItemType->exception(context: ['message' => Translator::trans(Messages::DSL_UNBALANCED_PARENTHESES_OPENING, ['count' => $depth, 'parentheses' => 1 === $depth ? 'parenthesis' : 'parentheses'])]);
+            self::refuse(Messages::DSL_UNBALANCED_PARENTHESES_OPENING, [
+                'count' => $depth,
+                'parentheses' => 1 === $depth ? 'parenthesis' : 'parentheses',
+                'term' => $str,
+            ]);
         }
 
         $rest = substr($str, $start);
