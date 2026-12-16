@@ -14,9 +14,11 @@ use OpenFGA\Models\{Assertion, AssertionTupleKey, BatchCheckItem, Store, TupleKe
 use OpenFGA\Models\AuthorizationModel;
 use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, Conditions, TupleKeys, TypeDefinitions, UserTypeFilters};
 use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
-use OpenFGA\Results\{Failure, ResultInterface};
+use OpenFGA\Results\{Failure, FailureInterface, ResultInterface, SuccessInterface};
 use OpenFGA\Schemas\SchemaValidator;
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
+use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
+use Psr\Http\Message\ResponseInterface;
 use ReflectionObject;
 use RuntimeException;
 
@@ -849,6 +851,33 @@ type document
             expect($result->err()->request()->getHeaderLine('Authorization'))->not->toContain('streamed-secret-key');
         },
     )->with([[401, NetworkError::Unauthenticated], [403, NetworkError::Forbidden], [500, NetworkError::Server]]);
+
+    test('the returned failure after retries is the same as without retries', function (): void {
+        $refused = fn (): ResponseInterface => RecordingHttpClient::json(
+            429,
+            '{"code":"rate_limited","message":"slow down"}',
+        )->withHeader('Retry-After', '0');
+        $once = new RecordingHttpClient($refused);
+        $retried = new RecordingHttpClient($refused);
+        $check = fn (Client $client): FailureInterface | SuccessInterface => $client->check(
+            store: 'store-id',
+            model: 'model-id',
+            tuple: new TupleKey('user:anne', 'viewer', 'document:1'),
+        );
+
+        $single = $check($once->client());
+        $last = $check($retried->client(options: [
+            'httpMaxRetries' => 3,
+            'retryStrategy' => new RecordingRetryStrategy,
+        ]));
+
+        expect($once->requests)->toHaveCount(1);
+        expect($retried->requests)->toHaveCount(4);
+        expect($last->failed())->toBeTrue();
+        expect($last->err()::class)->toBe($single->err()::class);
+        expect($last->err()->kind())->toBe($single->err()->kind());
+        expect($last->err()->getMessage())->toBe($single->err()->getMessage());
+    });
 
     test('Client createAuthorizationModel with all parameters', function (): void {
         $client = new Client('https://api.example.com');

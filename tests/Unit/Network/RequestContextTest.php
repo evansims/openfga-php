@@ -19,6 +19,17 @@ describe('RequestContext', function (): void {
         expect($context->getBody())->toBeNull();
         expect($context->getHeaders())->toBe([]);
         expect($context->useApiUrl())->toBeTrue();
+        expect($context->retriesResponses())->toBeTrue();
+    });
+
+    test('does not retry refused responses when told not to', function (): void {
+        $context = new RequestContext(
+            method: RequestMethod::POST,
+            url: '/stores/store-id/write',
+            retryResponses: false,
+        );
+
+        expect($context->retriesResponses())->toBeFalse();
     });
 
     test('constructs with all parameters', function (): void {

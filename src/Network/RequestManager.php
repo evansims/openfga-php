@@ -34,6 +34,7 @@ use Throwable;
 use WeakMap;
 
 use function count;
+use function in_array;
 use function is_string;
 use function sprintf;
 use function strcasecmp;
@@ -65,6 +66,11 @@ use function strcasecmp;
 final class RequestManager implements RequestManagerInterface
 {
     /**
+     * The statuses that send a resendable request again, beside the 429 that sends any request again.
+     */
+    private const array RESENDABLE_RETRY_STATUSES = [408, 422, 502, 503, 504];
+
+    /**
      * The static Authorization header value, held so that only the request it is sent with reveals it, or null.
      */
     private readonly ?SensitiveParameterValue $authorizationHeader;
@@ -80,6 +86,13 @@ final class RequestManager implements RequestManagerInterface
      * Each request carries its real headers, Authorization included, so the map is held where dumps cannot read it.
      */
     private readonly SensitiveParameterValue $resendable;
+
+    /**
+     * A WeakMap of the PSR-7 requests built by request() whose refused responses are returned without a retry.
+     *
+     * It is held like the resendable requests, for the same reason.
+     */
+    private readonly SensitiveParameterValue $responsesNotRetried;
 
     /**
      * Retry strategy for handling failures.
@@ -141,6 +154,7 @@ final class RequestManager implements RequestManagerInterface
         $this->retryStrategy = $retryStrategy ?? new ExponentialBackoffRetryStrategy($this->maxRetries);
         $this->concurrentExecutor = $concurrentExecutor ?? new FiberConcurrentExecutor;
         $this->resendable = new SensitiveParameterValue(new WeakMap);
+        $this->responsesNotRetried = new SensitiveParameterValue(new WeakMap);
     }
 
     /**
@@ -398,6 +412,11 @@ final class RequestManager implements RequestManagerInterface
             $resendable[$built] = true;
         }
 
+        if (! $context->retriesResponses()) {
+            $responsesNotRetried = $this->responsesNotRetried();
+            $responsesNotRetried[$built] = true;
+        }
+
         return $built;
     }
 
@@ -415,7 +434,22 @@ final class RequestManager implements RequestManagerInterface
             RequestRedactor::request($request),
             new SensitiveParameterValue($request),
             $this->resendable()->offsetExists($request),
+            ! $this->responsesNotRetried()->offsetExists($request),
         );
+    }
+
+    /**
+     * Tell whether a response refuses a request that may be sent again.
+     *
+     * @param  ResponseInterface $response   The response to the request (for example a 429)
+     * @param  bool              $resendable Whether the request is safe to repeat
+     * @return bool              True for a 429, or for a 408, 422, 502, 503 or 504 to a resendable request
+     */
+    private static function isRefused(ResponseInterface $response, bool $resendable): bool
+    {
+        $status = $response->getStatusCode();
+
+        return 429 === $status || ($resendable && in_array($status, self::RESENDABLE_RETRY_STATUSES, true));
     }
 
     /**
@@ -545,17 +579,28 @@ final class RequestManager implements RequestManagerInterface
      *
      * Handles the execution of a single HTTP request, applying retry logic
      * based on the configured maxRetries setting. A request that is not
-     * resendable is attempted once and never reaches the retry strategy,
-     * because the server may already have applied it. This method provides a
-     * unified execution path for both single and concurrent requests. A
-     * NetworkException, including one a retry strategy throws, is rethrown as it
+     * resendable is attempted once after a transport error and never reaches
+     * the retry strategy's execute(), because the server may already have
+     * applied it. This method provides a unified execution path for both
+     * single and concurrent requests.
+     *
+     * A response the server refused is sent again up to maxRetries times: a 429
+     * for any request that retries responses, and a 408, 422, 502, 503 or 504 for
+     * one that is also resendable. Before each retry the refused response's body is
+     * closed without being read, and the wait is what its `Retry-After` header asks,
+     * or else the retry strategy's getRetryDelay(), never more than 30 seconds. The
+     * last response is returned as it arrived.
+     *
+     * A NetworkException, including one a retry strategy throws, is rethrown as it
      * is; anything else the retry strategy or telemetry throws becomes a Request
      * failure that names its class and cut message but does not chain it.
      *
-     * @param RequestInterface        $safe       The request with its credentials redacted, given to telemetry,
-     *                                            the retry strategy and exceptions
-     * @param SensitiveParameterValue $real       The request as it is sent on the wire
-     * @param bool                    $resendable Whether the retry strategy may send the request again
+     * @param RequestInterface        $safe           The request with its credentials redacted, given to telemetry,
+     *                                                the retry strategy and exceptions
+     * @param SensitiveParameterValue $real           The request as it is sent on the wire
+     * @param bool                    $resendable     Whether the request may be sent again after a transport error
+     *                                                or a 408, 422, 502, 503 or 504
+     * @param bool                    $retryResponses Whether the request may be sent again after a refused response
      *
      * @throws ClientThrowable
      * @throws InvalidArgumentException
@@ -568,16 +613,22 @@ final class RequestManager implements RequestManagerInterface
         RequestInterface $safe,
         SensitiveParameterValue $real,
         bool $resendable,
+        bool $retryResponses,
     ): ResponseInterface {
         try {
-            if (0 === $this->maxRetries || ! $resendable) {
-                return $this->executeRequest($safe, $real);
-            }
+            for ($attempt = 1;; ++$attempt) {
+                $response = $this->transmit($safe, $real, $resendable);
 
-            return $this->retryStrategy->execute(
-                fn (): ResponseInterface => $this->executeRequest($safe, $real),
-                ['request' => $safe],
-            );
+                if ($attempt > $this->maxRetries || ! $retryResponses || ! self::isRefused($response, $resendable)) {
+                    return $response;
+                }
+
+                $wait = RetryAfter::milliseconds($response)
+                    ?? RetryAfter::cap($this->retryStrategy->getRetryDelay($attempt));
+
+                $response->getBody()->close();
+                usleep($wait * 1000);
+            }
         } catch (NetworkException $networkException) {
             throw $networkException;
         } catch (Throwable $throwable) {
@@ -674,6 +725,23 @@ final class RequestManager implements RequestManagerInterface
     }
 
     /**
+     * Read the map of requests whose refused responses are not retried out of its SensitiveParameterValue.
+     *
+     * @throws LogicException If the held value is not a WeakMap
+     *
+     * @return WeakMap<object, mixed> The requests built by request() from a context that does not retry responses,
+     *                                each mapped to true
+     */
+    private function responsesNotRetried(): WeakMap
+    {
+        if ($this->responsesNotRetried->getValue() instanceof WeakMap) {
+            return $this->responsesNotRetried->getValue();
+        }
+
+        throw new LogicException('The requests whose responses are not retried must be held in a WeakMap.');
+    }
+
+    /**
      * Send a token request built by an authentication strategy.
      *
      * The request is built from the context exactly as given (method, URL, headers
@@ -713,6 +781,7 @@ final class RequestManager implements RequestManagerInterface
             RequestRedactor::withoutBody($request, $this->getHttpStreamFactory()),
             new SensitiveParameterValue($request),
             $context->isResendable(),
+            $context->retriesResponses(),
         );
     }
 
@@ -724,9 +793,11 @@ final class RequestManager implements RequestManagerInterface
      * wrapped in a SensitiveParameterValue, which is unwrapped solely for the
      * PSR-18 client.
      *
-     * @param RequestInterface        $safe       The request with its credentials redacted
-     * @param SensitiveParameterValue $real       The request as it is sent on the wire
-     * @param bool                    $resendable Whether the retry strategy may send the request again
+     * @param RequestInterface        $safe           The request with its credentials redacted
+     * @param SensitiveParameterValue $real           The request as it is sent on the wire
+     * @param bool                    $resendable     Whether the request may be sent again after a transport error
+     *                                                or a 408, 422, 502, 503 or 504
+     * @param bool                    $retryResponses Whether the request may be sent again after a refused response
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
@@ -738,10 +809,11 @@ final class RequestManager implements RequestManagerInterface
         RequestInterface $safe,
         SensitiveParameterValue $real,
         bool $resendable,
+        bool $retryResponses,
     ): ResponseInterface {
-        $task = function () use ($safe, $real, $resendable): FailureInterface | SuccessInterface {
+        $task = function () use ($safe, $real, $resendable, $retryResponses): FailureInterface | SuccessInterface {
             try {
-                $response = $this->executeSingleRequest($safe, $real, $resendable);
+                $response = $this->executeSingleRequest($safe, $real, $resendable, $retryResponses);
 
                 return new Success($response);
             } catch (Throwable $throwable) {
@@ -765,5 +837,32 @@ final class RequestManager implements RequestManagerInterface
 
         /** @var ResponseInterface */
         return $result->unwrap();
+    }
+
+    /**
+     * Send a request once, or through the retry strategy when it may be resent after a transport error.
+     *
+     * @param RequestInterface        $safe       The request with its credentials redacted, given to telemetry
+     *                                            and the retry strategy
+     * @param SensitiveParameterValue $real       The request as it is sent on the wire
+     * @param bool                    $resendable Whether the retry strategy may send the request again
+     *
+     * @throws Throwable If the request fails and the retry strategy does not recover it
+     *
+     * @return ResponseInterface The HTTP response, whatever its status
+     */
+    private function transmit(
+        RequestInterface $safe,
+        SensitiveParameterValue $real,
+        bool $resendable,
+    ): ResponseInterface {
+        if (0 === $this->maxRetries || ! $resendable) {
+            return $this->executeRequest($safe, $real);
+        }
+
+        return $this->retryStrategy->execute(
+            fn (): ResponseInterface => $this->executeRequest($safe, $real),
+            ['request' => $safe],
+        );
     }
 }

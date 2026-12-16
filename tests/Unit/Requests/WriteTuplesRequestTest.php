@@ -480,6 +480,38 @@ describe('WriteTuplesRequest', function (): void {
         }
     });
 
+    test('a transactional write retries refused responses and its chunks do not', function (): void {
+        $request = new WriteTuplesRequest(
+            store: 'store-id',
+            model: 'model-id',
+            writes: new TupleKeys([
+                new TupleKey('user:anne', 'reader', 'document:budget-2024'),
+                new TupleKey('user:bob', 'reader', 'document:budget-2024'),
+            ]),
+        );
+
+        expect($request->getRequest(new Psr17Factory)->retriesResponses())->toBeTrue();
+
+        $chunks = $request->chunk(1);
+
+        expect($chunks)->toHaveCount(2);
+
+        foreach ($chunks as $chunk) {
+            expect($chunk->getRequest(new Psr17Factory)->retriesResponses())->toBeFalse();
+        }
+    });
+
+    test('a non-transactional write does not retry refused responses', function (): void {
+        $request = new WriteTuplesRequest(
+            store: 'store-id',
+            model: 'model-id',
+            writes: new TupleKeys([new TupleKey('user:anne', 'reader', 'document:budget-2024')]),
+            transactional: false,
+        );
+
+        expect($request->getRequest(new Psr17Factory)->retriesResponses())->toBeFalse();
+    });
+
     test('a conflict option with nothing to apply to adds no object', function (): void {
         $request = new WriteTuplesRequest(
             store: 'store-id',

@@ -32,19 +32,23 @@ final readonly class RequestContext implements RequestContextInterface
      * encapsulates the request method, target URL, optional body content,
      * custom headers, and routing configuration.
      *
-     * @param RequestMethod         $method     The HTTP method for this request (GET, POST, PUT, DELETE)
-     * @param string                $url        The target URL path for the API operation, typically relative to the
-     *                                          base API URL
-     * @param StreamInterface|null  $body       Optional request body stream containing JSON data for POST/PUT
-     *                                          operations
-     * @param array<string, string> $headers    Custom HTTP headers to include with the request, merged with default
-     *                                          headers
-     * @param bool                  $useApiUrl  Whether to prepend the base API URL to the request URL (true for most
-     *                                          operations)
-     * @param bool                  $resendable Whether the request may be sent again after a transport error, because
-     *                                          repeating it has no further effect (true for a check, a read, or an
-     *                                          assertion write that replaces; false for anything that creates
-     *                                          something or writes tuples)
+     * @param RequestMethod         $method         The HTTP method for this request (GET, POST, PUT, DELETE)
+     * @param string                $url            The target URL path for the API operation, typically relative
+     *                                              to the base API URL
+     * @param StreamInterface|null  $body           Optional request body stream containing JSON data for POST/PUT
+     *                                              operations
+     * @param array<string, string> $headers        Custom HTTP headers to include with the request, merged with
+     *                                              default headers
+     * @param bool                  $useApiUrl      Whether to prepend the base API URL to the request URL (true for
+     *                                              most operations)
+     * @param bool                  $resendable     Whether the request may be sent again after a transport error,
+     *                                              because repeating it has no further effect (true for a check, a
+     *                                              read, or an assertion write that replaces; false for anything
+     *                                              that creates something or writes tuples)
+     * @param bool                  $retryResponses Whether the request manager may send the request again after a
+     *                                              429, or after a 408, 422, 502, 503 or 504 when it is resendable
+     *                                              (false for a chunk of a non-transactional write, which is retried
+     *                                              by the write itself)
      */
     public function __construct(
         private RequestMethod $method,
@@ -53,6 +57,7 @@ final readonly class RequestContext implements RequestContextInterface
         private array $headers = [],
         private bool $useApiUrl = true,
         private bool $resendable = false,
+        private bool $retryResponses = true,
     ) {
     }
 
@@ -104,6 +109,15 @@ final readonly class RequestContext implements RequestContextInterface
     public function isResendable(): bool
     {
         return $this->resendable;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function retriesResponses(): bool
+    {
+        return $this->retryResponses;
     }
 
     /**

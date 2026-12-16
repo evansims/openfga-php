@@ -11,7 +11,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **`dsl()`** follows the OpenFGA CLI grammar. It refuses lines, names, upper-case operators, and repeated types or relations that 1.6.1 read or skipped.
 - **Writes:** `writeTuples()` refuses a request that writes and deletes one tuple with different conditions, or writes one tuple twice with different conditions. Requests that create something are no longer resent after a transport error.
 - **Exceptions:** what the HTTP client throws arrives as a `NetworkException` without `getPrevious()`, validation stops at the first missing property, and some `context()` keys changed.
-- **Your own implementations** of `ClientInterface`, `TupleServiceInterface`, `AuthorizationServiceInterface`, `StoreServiceInterface`, `AssertionServiceInterface`, `BatchCheckSingleResultInterface`, the condition collections, the request interfaces (`BatchCheckRequestInterface`, `CheckRequestInterface`, `ListStoresRequestInterface`, `ListUsersRequestInterface`, `WriteTuplesRequestInterface`), or the repository interfaces need the changes under Changed, Extending the SDK.
+- **Your own implementations** of `ClientInterface`, `TupleServiceInterface`, `AuthorizationServiceInterface`, `StoreServiceInterface`, `AssertionServiceInterface`, `BatchCheckSingleResultInterface`, the condition collections, `RequestContextInterface`, the request interfaces (`BatchCheckRequestInterface`, `CheckRequestInterface`, `ListStoresRequestInterface`, `ListUsersRequestInterface`, `WriteTuplesRequestInterface`), or the repository interfaces need the changes under Changed, Extending the SDK.
 - **No model:** helpers called without a model, and with none set by `context()`, act on the store's latest model, where 1.6.1's `allowed()` returned `false` and the others failed. So do `TupleService::write()`, `delete()`, and `deleteBatch()` called without `model`; 1.6.1's did nothing.
 - **Serialization:** a `Client` given an HTTP client, a `RequestManager`, and a `PsrHttpClient` can no longer be serialized.
 
@@ -91,6 +91,10 @@ Most code needs no change. Check these first; each is detailed below.
 - `getLastRequest()` and `getLastResponse()` describe the most recent call, and return `null` when it sent nothing or got no response. 1.6.1 went on showing an earlier call.
 - The `auth_failure` telemetry event is also recorded when authentication fails before a token request, and an anonymous strategy is named by its debug type instead of a file path.
 
+#### Requests
+
+- A 429 is sent again for every request, and a 408, 422, 502, 503, or 504 for one that is safe to repeat, up to `httpMaxRetries` times. Each retry waits as long as `Retry-After` asks, or else as the retry strategy's `getRetryDelay()` says, never more than 30 seconds, and the refused response's body is closed unread. Writes are never resent after other failures, and a chunk of a non-transactional write is retried only by `writeTuples(maxRetries:)`.
+
 #### Extending the SDK
 
 - Interfaces you may implement:
@@ -102,12 +106,14 @@ Most code needs no change. Check these first; each is detailed below.
   - `ClientInterface::batchCheck()` and `AuthorizationServiceInterface::batchCheck()` add an optional `consistency`, and `BatchCheckRequestInterface` adds `getConsistency()`.
   - `ClientInterface::listStores()`, `StoreServiceInterface::listStores()`, and `StoreRepositoryInterface::list()` add an optional `name`, and `ListStoresRequestInterface` adds `getName()`.
   - `TupleRepositoryInterface::read()` adds an optional `consistency`.
+  - `RequestContextInterface` adds `retriesResponses()`.
   - `ClientInterface` and `AuthorizationServiceInterface` take a nullable `model` on `check()`, `batchCheck()`, `listObjects()`, `streamedListObjects()`, and `listUsers()`. `CheckRequestInterface::getAuthorizationModel()` and `ListUsersRequestInterface::getModel()` return `?string`, and `BatchCheckRequestInterface` adds `getModel(): ?string`.
   - `ClientInterface::writeTuples()` and `TupleServiceInterface::writeBatch()` default `model` to `null`. `TupleRepositoryInterface::write()`, `delete()`, and `writeAndDelete()` take `?AuthorizationModelInterface`, and `WriteTuplesRequestInterface::getModel()` returns `?string`.
   - `ClientInterface::writeTuples()`, `TupleServiceInterface::writeBatch()`, and `TupleRepositoryInterface::writeAndDelete()` add optional `onDuplicateWrites` and `onMissingDeletes`; `TupleServiceInterface::write()` and `TupleRepositoryInterface::write()` add `onDuplicateWrites`; `TupleServiceInterface::delete()`, `TupleServiceInterface::deleteBatch()`, and `TupleRepositoryInterface::delete()` add `onMissingDeletes`. `WriteTuplesRequestInterface` adds `getOnDuplicateWrites()` and `getOnMissingDeletes()`.
 - `ModelRepositoryInterface::list()` and `get()` and `AssertionRepositoryInterface::read()` are documented as returning the response objects the SDK's repositories have always returned. A repository of your own that returns a collection or a model gets a `Failure` from `ModelService` and `AssertionService`.
 - `TupleFilterService::filterDuplicates()` throws a `ClientException` (`ClientError::Validation`) for the conflicting writes that `writeTuples()` refuses.
 - `RequestContext` takes `resendable` (`false` by default). A PSR-7 request passed to `RequestManager::send()`, and a token request built by your own `AuthenticationInterface`, are sent once unless they set it.
+- `RequestContext` takes `retryResponses` (`true` by default). Pass `false` for a request your own code retries after a 429, so `RequestManager` returns the first refused response.
 - `AccessToken`, `TokenAuthentication`, and `ClientCredentialAuthentication` define `__serialize()` and `__unserialize()`, read what 1.6.1 serialized, and reject malformed payloads with an `UnexpectedValueException`. A `RequestManager`, a `PsrHttpClient`, and a `Client`, `RequestManagerFactory`, `BatchRequestProcessor`, or `ParallelTaskExecutor` holding an HTTP client or a static header can no longer be serialized.
 - Docblocks now match what is returned: `AssertionInterface::getContext()` is `array<array-key, mixed>|null`, and each type definition's `relations` in `AuthorizationModelInterface::jsonSerialize()` and `AuthorizationModelsInterface::jsonSerialize()` is required and `array<string, mixed>|stdClass`.
 

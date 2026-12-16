@@ -261,6 +261,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
             method: RequestMethod::POST,
             url: '/stores/' . PathSegment::encode($this->store) . '/write',
             body: $stream,
+            retryResponses: $this->isTransactional(),
         );
     }
 
