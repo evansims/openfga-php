@@ -14,8 +14,9 @@ use function is_array;
 /**
  * Default implementation of TupleFilterServiceInterface.
  *
- * Provides efficient duplicate filtering for tuple operations using
- * hash-based lookups to ensure O(n) complexity.
+ * Deduplicates writes on the whole tuple key, condition included, and deletes on user, relation and
+ * object, the fields a delete sends. A write is cancelled only by a delete with the same whole key.
+ * Each pass uses hash-based lookups, so filtering is O(n).
  */
 final class TupleFilterService implements TupleFilterServiceInterface
 {
@@ -25,81 +26,82 @@ final class TupleFilterService implements TupleFilterServiceInterface
     #[Override]
     public function filterDuplicates(?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array
     {
-        // If both are null or empty, return nulls
-        if ((! $writes instanceof TupleKeysInterface || 0 === $writes->count())
-            && (! $deletes instanceof TupleKeysInterface || 0 === $deletes->count())) {
-            return [null, null];
+        $uniqueDeletes = [];
+        $deletedTuples = [];
+        $deleteKeys = [];
+
+        if ($deletes instanceof TupleKeysInterface) {
+            foreach ($deletes as $delete) {
+                $deleteKeys[$this->getTupleKey($delete)] = true;
+                $tuple = $this->getTupleIdentity($delete);
+
+                if (! isset($deletedTuples[$tuple])) {
+                    $deletedTuples[$tuple] = true;
+                    $uniqueDeletes[] = $delete;
+                }
+            }
         }
 
-        // Filter writes to remove duplicates
         $uniqueWrites = [];
         $writeKeys = [];
 
-        if ($writes instanceof TupleKeysInterface && 0 < $writes->count()) {
+        if ($writes instanceof TupleKeysInterface) {
             foreach ($writes as $write) {
                 $key = $this->getTupleKey($write);
 
-                if (! isset($writeKeys[$key])) {
+                if (! isset($writeKeys[$key]) && ! isset($deleteKeys[$key])) {
                     $writeKeys[$key] = true;
                     $uniqueWrites[] = $write;
                 }
             }
         }
 
-        // Filter deletes to remove duplicates
-        $uniqueDeletes = [];
-        $deleteKeys = [];
-
-        if ($deletes instanceof TupleKeysInterface && 0 < $deletes->count()) {
-            foreach ($deletes as $delete) {
-                $key = $this->getTupleKey($delete);
-
-                if (! isset($deleteKeys[$key])) {
-                    $deleteKeys[$key] = true;
-                    $uniqueDeletes[] = $delete;
-                }
-            }
-        }
-
-        // Remove from writes any tuples that also appear in deletes
-        // (delete takes precedence)
-        if ([] !== $uniqueWrites && [] !== $deleteKeys) {
-            $finalWrites = [];
-
-            foreach ($uniqueWrites as $uniqueWrite) {
-                $key = $this->getTupleKey($uniqueWrite);
-
-                if (! isset($deleteKeys[$key])) {
-                    $finalWrites[] = $uniqueWrite;
-                }
-            }
-            $uniqueWrites = $finalWrites;
-        }
-
-        // Return filtered collections (null if empty)
-        $resultWrites = [] !== $uniqueWrites ? new TupleKeys($uniqueWrites) : null;
-        $resultDeletes = [] !== $uniqueDeletes ? new TupleKeys($uniqueDeletes) : null;
-
-        // Return null if the collections are empty
-        if ($resultWrites instanceof TupleKeys && 0 === $resultWrites->count()) {
-            $resultWrites = null;
-        }
-
-        if ($resultDeletes instanceof TupleKeys && 0 === $resultDeletes->count()) {
-            $resultDeletes = null;
-        }
-
-        return [$resultWrites, $resultDeletes];
+        return [
+            [] !== $uniqueWrites ? new TupleKeys($uniqueWrites) : null,
+            [] !== $uniqueDeletes ? new TupleKeys($uniqueDeletes) : null,
+        ];
     }
 
     /**
-     * Generate a unique key for a tuple based on its properties.
+     * Encode the fields that identify a tuple as one string.
      *
-     * Creates a hash key that uniquely identifies a tuple based on:
-     * - User identifier
-     * - Relation
-     * - Object identifier
-     * - Condition (if present)
+     * @param  array<string, mixed> $keyData The fields to encode, for example ['u' => 'user:anne']
+     * @return string               The JSON encoding, or a PHP serialization when the fields are not valid UTF-8
+     */
+    private function encode(array $keyData): string
+    {
+        try {
+            return json_encode($keyData, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        } catch (JsonException) {
+            return serialize($keyData);
+        }
+    }
+
+    /**
+     * Generate the key a delete is deduplicated on: the tuple's user, relation and object.
+     *
+     * OpenFGA identifies a stored tuple by these three fields and a delete sends no condition, so
+     * two deletes of one tuple given with different conditions, or one with and one without, are
+     * the same delete.
+     *
+     * @param  TupleKeyInterface $tuple The tuple to identify, for example user:anne reader document:budget
+     * @return string            A key that is equal for two tuples with the same user, relation and object
+     */
+    private function getTupleIdentity(TupleKeyInterface $tuple): string
+    {
+        return $this->encode([
+            'u' => $tuple->getUser(),
+            'r' => $tuple->getRelation(),
+            'o' => $tuple->getObject(),
+        ]);
+    }
+
+    /**
+     * Generate the whole key of a tuple: user, relation, object and condition.
+     *
+     * Writes are deduplicated on this key, and a write is cancelled by a delete with the same key.
+     * The condition contributes its name and, when it is not empty, its context with every level
+     * of keys sorted, so two contexts that differ only in key order give the same key.
      *
      * @param  TupleKeyInterface $tuple The tuple to generate a key for
      * @return string            A unique key for the tuple
@@ -123,11 +125,7 @@ final class TupleFilterService implements TupleFilterServiceInterface
             }
         }
 
-        try {
-            return json_encode($keyData, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-        } catch (JsonException) {
-            return serialize($keyData);
-        }
+        return $this->encode($keyData);
     }
 
     /**

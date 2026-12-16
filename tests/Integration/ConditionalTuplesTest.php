@@ -110,6 +110,19 @@ describe('Tuples written with a condition', function (): void {
         expect(($this->readKeys)()['user:anne']->getCondition()->getContext())->toBe(['allowed' => ['us', 'ca']]);
     });
 
+    test('a conditional tuple and the same tuple without a condition are deleted as one', function (): void {
+        $anne = ($this->readKeys)()['user:anne'];
+
+        $deleted = $this->client->writeTuples(
+            store: $this->storeId,
+            model: $this->modelId,
+            deletes: new TupleKeys([$anne, tuple('user:anne', 'viewer', 'document:1')]),
+        );
+
+        expect($deleted->succeeded())->toBeTrue();
+        expect($this->client->tupleExists(store: $this->storeId, tuple: $anne)->rethrow()->unwrap())->toBeFalse();
+    });
+
     test('check() follows the condition', function (): void {
         $allowed = fn (string $region): bool => $this->client->check(
             store: $this->storeId,

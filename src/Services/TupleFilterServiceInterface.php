@@ -9,26 +9,30 @@ use OpenFGA\Models\Collections\TupleKeysInterface;
 /**
  * Service for filtering and deduplicating tuple operations.
  *
- * This service encapsulates the business logic for handling duplicate tuples
- * in write and delete operations, ensuring that:
- * - No duplicate tuples exist within writes or deletes
- * - Delete operations take precedence over writes when conflicts occur
+ * Use it before sending a write request so that the request holds no tuple twice and no write
+ * that one of its deletes undoes. Writes and deletes are compared on what the API sends for each:
+ * - Writes are deduplicated on user, relation, object and condition (name and context)
+ * - Deletes are deduplicated on user, relation and object, since a delete sends no condition
+ * - A write is dropped when a delete has the same user, relation, object and condition
  * - Order is preserved based on first occurrence
+ *
+ * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write
  */
 interface TupleFilterServiceInterface
 {
     /**
      * Filter duplicate tuples from writes and deletes collections.
      *
-     * This method ensures that:
-     * 1. No duplicate tuples exist within the writes collection
-     * 2. No duplicate tuples exist within the deletes collection
-     * 3. If a tuple appears in both writes and deletes, it's removed from writes
-     *    (delete takes precedence to ensure the final state is deletion)
+     * Two writes with the same user, relation, object and condition become one, while two writes
+     * of one tuple with different conditions both stay and reach the server. Two deletes with the
+     * same user, relation and object become one, the first kept, whatever their conditions. A
+     * write is removed when a delete has the same user, relation, object and condition, so the
+     * final state is deletion; a write and a delete of one tuple with different conditions both
+     * stay. Empty results are returned as null.
      *
-     * @param  TupleKeysInterface|null                                       $writes  The writes to filter
-     * @param  TupleKeysInterface|null                                       $deletes The deletes to filter
-     * @return array{0: TupleKeysInterface|null, 1: TupleKeysInterface|null} Filtered writes and deletes
+     * @param  TupleKeysInterface|null                                       $writes  The writes, such as user:anne
+     * @param  TupleKeysInterface|null                                       $deletes The deletes, such as user:bob
+     * @return array{0: TupleKeysInterface|null, 1: TupleKeysInterface|null} Filtered writes and deletes, null if empty
      */
     public function filterDuplicates(?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array;
 }

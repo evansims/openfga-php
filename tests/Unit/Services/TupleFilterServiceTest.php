@@ -197,6 +197,67 @@ describe('TupleFilterService', function (): void {
             expect($filteredWrites->count())->toBe(1);
         });
 
+        test('sends two deletes of one tuple that differ only in their condition once', function (
+            Closure $condition,
+        ): void {
+            $first = new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'us']));
+            $deletes = new TupleKeys([
+                $first,
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('non_expired_grant')),
+            ]);
+
+            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates(null, $deletes);
+
+            expect($filteredWrites)->toBeNull();
+            expect($filteredDeletes->count())->toBe(1);
+            expect($filteredDeletes->first())->toBe($first);
+        })->with('tuple conditions');
+
+        test('sends a delete with a condition and one without of one tuple once', function (Closure $condition): void {
+            $first = new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region'));
+            $deletes = new TupleKeys([$first, new TupleKey('user:anne', 'reader', 'document:1')]);
+
+            [, $filteredDeletes] = $this->service->filterDuplicates(null, $deletes);
+
+            expect($filteredDeletes->count())->toBe(1);
+            expect($filteredDeletes->first())->toBe($first);
+        })->with('tuple conditions');
+
+        test('keeps two writes of one tuple that differ only in their condition', function (Closure $condition): void {
+            $writes = new TupleKeys([
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region')),
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('non_expired_grant')),
+            ]);
+            $deletes = new TupleKeys([new TupleKey('user:bob', 'reader', 'document:1')]);
+
+            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates($writes, $deletes);
+
+            expect($filteredWrites->count())->toBe(2);
+            expect($filteredDeletes->count())->toBe(1);
+        })->with('tuple conditions');
+
+        test('removes a write that a delete with the same condition cancels', function (Closure $condition): void {
+            $writes = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region'))]);
+            $deletes = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region'))]);
+
+            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates($writes, $deletes);
+
+            expect($filteredWrites)->toBeNull();
+            expect($filteredDeletes->count())->toBe(1);
+        })->with('tuple conditions');
+
+        test('keeps a write and a delete of one tuple with different conditions', function (Closure $condition): void {
+            $writes = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region'))]);
+            $deletes = new TupleKeys([
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('non_expired_grant')),
+            ]);
+
+            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates($writes, $deletes);
+
+            expect($filteredWrites->count())->toBe(1);
+            expect($filteredDeletes->count())->toBe(1);
+        })->with('tuple conditions');
+
         test('handles null values in tuple properties', function (): void {
             // TupleKey constructor requires non-null values, but the service should handle edge cases gracefully
             $tuple1 = new TupleKey('user:anne', 'reader', 'document:1');
