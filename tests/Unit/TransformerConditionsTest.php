@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit;
 
 use OpenFGA\Exceptions\ClientThrowable;
-use OpenFGA\{Messages, Transformer};
+use OpenFGA\{Language, Messages, Transformer};
 use OpenFGA\Models\{
     AuthorizationModel,
     AuthorizationModelInterface,
@@ -334,10 +334,48 @@ test('refuses a container of a container', function (): void {
         ]));
 });
 
-test('refuses a condition without parameters', function (): void {
-    expect(conditionsDslError(conditionsDslHeader() . 'condition c() { true }'))
+test('reads a condition without parameters', function (string $block): void {
+    $canonical = conditionsDslHeader() . "\ncondition c() {\n  true\n}";
+    $model = conditionsDslRead(conditionsDslHeader() . $block);
+    $condition = conditionsDslFind($model, 'c');
+
+    expect($condition->getParameters())->toHaveCount(0);
+    expect($condition->getExpression())->toBe('true');
+    expect(json_encode($model->jsonSerialize()['conditions']['c'], JSON_THROW_ON_ERROR))
+        ->toBe('{"name":"c","expression":"true","parameters":{}}');
+    expect(Transformer::toDsl($model))->toBe($canonical);
+})->with([
+    'on several lines' => ["condition c() {\n  true\n}"],
+    'with a space between the parentheses' => ['condition c( ) { true }'],
+    'with an empty list across lines' => ["condition c(\n) {\n  true\n}"],
+]);
+
+test('refuses a parameter list with a leading or trailing comma', function (string $parameters): void {
+    expect(conditionsDslError(conditionsDslHeader() . 'condition c(' . $parameters . ') { true }'))
         ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION_PARAMETER, ['condition' => 'c', 'parameter' => '']));
+})->with(['a: int,', ',', ', a: int']);
+
+test('refuses a block with a line inside it that begins with the word condition', function (): void {
+    expect(conditionsDslError(conditionsDslHeader() . "condition c(condition: int) {\n  condition > 1\n}"))
+        ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => 'condition c(condition: int) {']));
 });
+
+test('the condition block error names every rule a block can break', function (): void {
+    expect(Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => 'condition c {'], Language::English))
+        ->toBe('Condition block cannot be read. Write it as "condition name(parameter: type) { expression }", '
+            . 'after every type definition, with nothing but a comment after its closing brace, and with no line '
+            . 'inside it that begins with the word "condition": condition c {');
+});
+
+test('the condition block error reads back whole in every language', function (Language $language): void {
+    $message = Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => 'condition c {'], $language);
+
+    expect($message)->toContain('"condition name(parameter: type) { expression }"');
+    expect($message)->toContain('"condition"');
+    expect($message)->toEndWith('condition c {');
+    expect($message)->not->toContain('%');
+    expect($message)->not->toContain("''");
+})->with(Language::cases());
 
 test('refuses a block without a closing brace', function (): void {
     expect(conditionsDslError(conditionsDslHeader() . "condition c(name: string) {\n  name == \"anne\"\n"))
@@ -383,9 +421,14 @@ test('refuses a type restriction of any other form', function (string $restricti
     'with c' => ['with c', 'with c'],
     'user<NBSP>with c' => ["user\xA0with c", "user\xA0with c"],
     'user,with c' => ['user,with c', 'with c'],
+    'user<FF>with<FF>c' => ["user\fwith\fc", "user\fwith\fc"],
+    'us*er' => ['us*er', 'us*er'],
+    'us<NUL>er' => ["us\x00er", "us\x00er"],
+    'us<US>er' => ["us\x1Fer", "us\x1Fer"],
+    'us<DEL>er with c' => ["us\x7Fer with c", "us\x7Fer with c"],
 ]);
 
-test('reads type and relation names with any bytes the server allows', function (): void {
+test('reads a hyphenated type name, the word with as a name, and a wildcard in a type restriction', function (): void {
     $read = static fn (string $restriction): RelationReference => conditionsDslRestriction(conditionsDslRead(
         str_replace('[user with c]', '[' . $restriction . ']', conditionsDslHeader()),
     ));
@@ -408,6 +451,11 @@ test('reads type and relation names with any bytes the server allows', function 
     $with = $read('with with with');
 
     expect([$with->getType(), $with->getRelation(), $with->getCondition()])->toBe(['with', null, 'with']);
+
+    $public = $read('user:*');
+
+    expect([$public->getType(), $public->getCondition()])->toBe(['user', '']);
+    expect($public->getWildcard())->not->toBeNull();
 });
 
 test('a type restriction with a byte above 0x7F reads the same in every locale', function (): void {

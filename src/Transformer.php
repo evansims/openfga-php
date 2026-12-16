@@ -101,9 +101,9 @@ final class Transformer implements TransformerInterface
     private const string RESTRICTION_CONDITION_PATTERN = '/[ \t]with[ \t]+(' . self::IDENTIFIER . ')$/D';
 
     /**
-     * A type or relation name in a type restriction: bytes other than space, tab, ":", "#" and "@", as the server's.
+     * A type or relation name in a type restriction: bytes other than space, ":", "#", "@", "*" and ASCII controls.
      */
-    private const string RESTRICTION_NAME = '[^ \t:#@]+';
+    private const string RESTRICTION_NAME = '[^ :#@*\x00-\x1F\x7F]+';
 
     /**
      * A type restriction naming a type's relation (group#member), which groups 1 and 2 capture.
@@ -490,6 +490,8 @@ final class Transformer implements TransformerInterface
      *
      * Parameters are separated by commas, each written `name: type`, where the type is one of bool, string, int,
      * uint, double, duration, timestamp and ipaddress, or a list or map of one of them (for example list<string>).
+     * Text of only whitespace is a condition without parameters; an empty declaration, such as the one a leading or
+     * trailing comma leaves, is refused.
      *
      * @param string $condition The condition's name, for error messages (for example 'in_region')
      * @param string $text      The text between the parentheses (for example 'allowed: list<string>, region: string')
@@ -503,6 +505,10 @@ final class Transformer implements TransformerInterface
     private static function parseConditionParameters(string $condition, string $text): array
     {
         $parameters = [];
+
+        if ('' === trim($text, self::WHITESPACE)) {
+            return $parameters;
+        }
 
         foreach (explode(',', $text) as $declaration) {
             $declaration = trim($declaration, self::WHITESPACE);

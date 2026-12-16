@@ -74,6 +74,32 @@ describe('Conditions written in the DSL', function (): void {
         expect($stored->dsl())->toBe($this->canonical);
     });
 
+    test('the server accepts a condition without parameters written in the DSL', function (): void {
+        $dsl = <<<'DSL'
+            model
+              schema 1.1
+
+            type user
+
+            type document
+              relations
+                define viewer: [user with always]
+
+            condition always() {
+              true
+            }
+            DSL;
+
+        $model = $this->client->dsl($dsl)->rethrow()->unwrap();
+
+        expect(json_encode($model, JSON_THROW_ON_ERROR))->toContain('"parameters":{}');
+
+        $stored = ($this->read)(($this->create)($model));
+
+        expect($stored->getConditions())->toHaveCount(1);
+        expect($stored->dsl())->toBe($dsl);
+    });
+
     test('a grant read back through the DSL is still conditional', function (): void {
         $first = ($this->create)($this->client->dsl($this->canonical)->rethrow()->unwrap());
 

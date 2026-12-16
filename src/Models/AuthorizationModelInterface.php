@@ -53,10 +53,11 @@ interface AuthorizationModelInterface extends ModelInterface
      * - The condition each type restriction names, such as `[user with in_region]`
      * - The conditions, ordered by name, with their parameters and expressions
      *
-     * Some models are written by the same rules as any other but have no DSL that parsing reads back, so parsing
-     * the text again refuses it: a parameter type the DSL cannot express, such as TypeName::ANY or a list without
-     * a generic type (`any`, `list`); a condition without parameters (`condition c() {`); and a condition name,
-     * in a block or after `with`, that is not an identifier (a letter or "_", then letters, digits, "_" or "-").
+     * Some models are written by the same rules as any other but have no DSL that parsing reads back as the same
+     * model. Parsing refuses the text for a parameter type the DSL cannot express, such as TypeName::ANY or a list
+     * without a generic type (`any`, `list`); a parameter name, or a condition name in a block or after `with`,
+     * that is not an identifier (a letter or "_", then letters, digits, "_" or "-"); and an expression with a line
+     * that begins with the word `condition`. It drops a line of an expression that begins with "#" as a comment.
      *
      * This format is particularly valuable for:
      * - Documentation and code reviews

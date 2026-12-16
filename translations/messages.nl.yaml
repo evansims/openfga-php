@@ -15,7 +15,7 @@ dsl:
   invalid_computed_userset_relation: 'Berekende gebruikersset relatie kan niet leeg zijn.'
   input_too_large: 'DSL-invoer is groter dan de limiet van %limit% bytes'
   nesting_too_deep: 'DSL-expressie nest haakjes dieper dan de limiet van %limit% niveaus'
-  invalid_condition: 'Voorwaarde is niet geschreven als "condition name(parameter: type) { expression }": %condition%'
+  invalid_condition: 'Voorwaardeblok kan niet worden gelezen. Schrijf het als "condition name(parameter: type) { expression }", na elke typedefinitie, met niets dan een opmerking na de sluitende accolade, en zonder een regel erin die begint met het woord "condition": %condition%'
   invalid_condition_parameter: 'Voorwaarde %condition% heeft een ongeldige parameter "%parameter%". Schrijf elke parameter als "name: type", waarbij type bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> of list<type> is.'
   duplicate_condition: 'Voorwaarde %condition% is meer dan eens gedefinieerd.'
   duplicate_condition_parameter: 'Voorwaarde %condition% definieert de parameter %parameter% meer dan eens.'

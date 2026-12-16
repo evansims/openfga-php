@@ -15,7 +15,7 @@ dsl:
   invalid_computed_userset_relation: '计算用户集关系不能为空。'
   input_too_large: 'DSL输入超过了%limit%字节的限制'
   nesting_too_deep: 'DSL表达式的括号嵌套深度超过了%limit%层的限制'
-  invalid_condition: '条件未按 "condition name(parameter: type) { expression }" 的形式书写：%condition%'
+  invalid_condition: '无法读取条件块。请按 "condition name(parameter: type) { expression }" 的形式书写，放在所有类型定义之后，右花括号之后只能有注释，且块内不能有以单词 "condition" 开头的行：%condition%'
   invalid_condition_parameter: '条件 %condition% 的参数 "%parameter%" 无效。请将每个参数写成 "name: type"，其中 type 为 bool、string、int、uint、double、duration、timestamp、ipaddress、map<type> 或 list<type>。'
   duplicate_condition: '条件 %condition% 被定义了多次。'
   duplicate_condition_parameter: '条件 %condition% 多次定义了参数 %parameter%。'

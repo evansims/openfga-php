@@ -15,7 +15,7 @@ dsl:
   invalid_computed_userset_relation: 'Відношення обчисленого набору користувачів не може бути порожнім.'
   input_too_large: 'Введення DSL перевищує обмеження в %limit% байт'
   nesting_too_deep: 'Вираз DSL вкладає дужки глибше за обмеження в %limit% рівнів'
-  invalid_condition: 'Умову записано не у вигляді "condition name(parameter: type) { expression }": %condition%'
+  invalid_condition: 'Не вдається прочитати блок умови. Запишіть його у вигляді "condition name(parameter: type) { expression }" після всіх визначень типів, без нічого, крім коментаря, після закривної фігурної дужки та без рядків усередині блоку, що починаються зі слова "condition": %condition%'
   invalid_condition_parameter: 'Умова %condition% має недійсний параметр "%parameter%". Записуйте кожен параметр як "name: type", де type — bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> або list<type>.'
   duplicate_condition: 'Умову %condition% визначено більше одного разу.'
   duplicate_condition_parameter: 'Умова %condition% визначає параметр %parameter% більше одного разу.'

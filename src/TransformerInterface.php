@@ -33,12 +33,16 @@ interface TransformerInterface
      * authorization model object that can be used with the OpenFGA API. The DSL provides an intuitive
      * way to define authorization relationships and permissions using familiar syntax.
      *
-     * A type restriction is `type`, `type:*` or `type#relation` and may name a condition (`[user with in_region]`);
-     * `condition` blocks after the type definitions define the conditions, such as
-     * `condition in_region(region: string) { region == "us" }`, and "#" lines inside a block are comments. A
-     * parameter's type is bool, string, int, uint, double, duration, timestamp, ipaddress, or a list or map of one
-     * of them (`list<string>`). A restriction or a `condition` line of any other form is refused. The condition
-     * expressions are not checked here; the server checks them when you create the model.
+     * A type restriction is `type`, `type:*` or `type#relation` and may name a condition (`[user with in_region]`).
+     * `condition` blocks define the conditions, such as `condition in_region(region: string) { region == "us" }`,
+     * and come after every type definition: a type definition after a block is refused. A parameter's type is bool,
+     * string, int, uint, double, duration, timestamp, ipaddress, or a list or map of one of them (`list<string>`),
+     * and a condition may have no parameters (`condition c() { true }`). Only a comment may follow a block's
+     * closing brace. Inside a block, a line that starts with "#" is a comment and is dropped, even inside a
+     * multi-line string literal, and a line that begins with the word `condition` starts a new block. A trailing
+     * comment on a parameter line is refused; one on an expression line is sent to the server as part of the
+     * expression. A restriction or a `condition` line of any other form is refused. The condition expressions are
+     * not checked here; the server checks them when you create the model.
      *
      * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
      *
@@ -60,10 +64,12 @@ interface TransformerInterface
      * The output can be saved to files, version controlled, or used for documentation purposes.
      *
      * The model's conditions follow the type definitions, ordered by name, each with its parameters ordered by
-     * name. Some models are written by the same rules as any other but have no DSL that fromDsl() reads back, so
-     * fromDsl() refuses the text: a parameter type the DSL cannot express, such as TypeName::ANY or a list without
-     * a generic type (`any`, `list`); a condition without parameters (`condition c() {`); and a condition name,
-     * in a block or after `with`, that is not an identifier (a letter or "_", then letters, digits, "_" or "-").
+     * name. Some models are written by the same rules as any other but have no DSL that fromDsl() reads back as
+     * the same model. fromDsl() refuses the text for a parameter type the DSL cannot express, such as TypeName::ANY
+     * or a list without a generic type (`any`, `list`); a parameter name, or a condition name in a block or after
+     * `with`, that is not an identifier (a letter or "_", then letters, digits, "_" or "-"); and an expression with
+     * a line that begins with the word `condition`. It drops a line of an expression that begins with "#" as a
+     * comment.
      *
      * @param AuthorizationModelInterface $model The authorization model to convert to DSL format
      *
