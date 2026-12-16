@@ -7,8 +7,9 @@ namespace OpenFGA\Tests\Integration;
 use OpenFGA\Client;
 use OpenFGA\Models\{Assertion, AssertionTupleKey, RelationshipCondition, TupleKeyInterface};
 use OpenFGA\Models\Collections\{Assertions, TupleKeys};
+use OpenFGA\Models\Enums\TupleOperation;
 
-use function OpenFGA\tuple;
+use function OpenFGA\{check, checks, tuple};
 
 describe('Tuples written with a condition', function (): void {
     beforeEach(function (): void {
@@ -58,7 +59,7 @@ describe('Tuples written with a condition', function (): void {
         expect($keys['user:anne']->getCondition()->getName())->toBe('in_region');
         expect($keys['user:anne']->getCondition()->getContext())->toBe(['allowed' => ['us', 'ca']]);
         expect($keys['user:bob']->getCondition()->getName())->toBe('in_region');
-        expect($keys['user:bob']->getCondition()->getContext())->toBeIn([null, []]);
+        expect($keys['user:bob']->getCondition()->getContext())->toBe([]);
         expect($keys['user:carol']->getCondition())->toBeNull();
     });
 
@@ -108,6 +109,44 @@ describe('Tuples written with a condition', function (): void {
 
         expect($written->succeeded())->toBeTrue();
         expect(($this->readKeys)()['user:anne']->getCondition()->getContext())->toBe(['allowed' => ['us', 'ca']]);
+
+        $bob = ($this->readKeys)()['user:bob'];
+
+        $this->client->writeTuples(store: $this->storeId, model: $this->modelId, deletes: new TupleKeys([$bob]))
+            ->rethrow()
+            ->unwrap();
+
+        expect(($this->readKeys)())->not->toHaveKey('user:bob');
+
+        $this->client->writeTuples(store: $this->storeId, model: $this->modelId, writes: new TupleKeys([$bob]))
+            ->rethrow()
+            ->unwrap();
+
+        $condition = ($this->readKeys)()['user:bob']->getCondition();
+
+        expect($condition->getName())->toBe('in_region');
+        expect($condition->getContext())->toBe([]);
+    });
+
+    test('listTupleChanges() reads the delete of a conditional tuple', function (): void {
+        $anne = ($this->readKeys)()['user:anne'];
+
+        $this->client->writeTuples(store: $this->storeId, model: $this->modelId, deletes: new TupleKeys([$anne]))
+            ->rethrow()
+            ->unwrap();
+
+        $deleted = [];
+
+        foreach ($this->client->listTupleChanges(store: $this->storeId)->rethrow()->unwrap()->getChanges() as $change) {
+            if (TupleOperation::TUPLE_OPERATION_DELETE === $change->getOperation()) {
+                $deleted[] = $change->getTupleKey();
+            }
+        }
+
+        expect($deleted)->toHaveCount(1);
+        expect([$deleted[0]->getUser(), $deleted[0]->getRelation(), $deleted[0]->getObject()])
+            ->toBe(['user:anne', 'viewer', 'document:1']);
+        expect($deleted[0]->getCondition())->toBeNull();
     });
 
     test('a conditional tuple and the same tuple without a condition are deleted as one', function (): void {
@@ -133,6 +172,43 @@ describe('Tuples written with a condition', function (): void {
 
         expect($allowed('us'))->toBeTrue();
         expect($allowed('fr'))->toBeFalse();
+    });
+
+    test('batchCheck() follows the condition with the context of each check', function (): void {
+        $results = checks(
+            $this->client,
+            $this->storeId,
+            $this->modelId,
+            check(correlation: 'us', tuple: tuple('user:anne', 'viewer', 'document:1'), context: (object) [
+                'region' => 'us',
+            ]),
+            check(correlation: 'fr', tuple: tuple('user:anne', 'viewer', 'document:1'), context: (object) [
+                'region' => 'fr',
+            ]),
+        );
+
+        ksort($results);
+
+        expect($results)->toBe(['fr' => false, 'us' => true]);
+    });
+
+    test('listObjects() follows a conditional contextual tuple with the context', function (): void {
+        $objects = fn (string $region): array => $this->client->listObjects(
+            store: $this->storeId,
+            model: $this->modelId,
+            type: 'document',
+            relation: 'viewer',
+            user: 'user:erin',
+            context: (object) ['region' => $region],
+            contextualTuples: new TupleKeys([
+                tuple('user:erin', 'viewer', 'document:2', new RelationshipCondition('in_region', [
+                    'allowed' => ['us'],
+                ])),
+            ]),
+        )->rethrow()->unwrap()->getObjects();
+
+        expect($objects('us'))->toBe(['document:2']);
+        expect($objects('fr'))->toBe([]);
     });
 
     test('an assertion with a conditional contextual tuple is written and read', function (): void {

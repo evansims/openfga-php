@@ -100,6 +100,19 @@ describe('Conditions written in the DSL', function (): void {
         expect($stored->dsl())->toBe($dsl);
     });
 
+    test('listAuthorizationModels() returns the model created from the DSL with the same DSL', function (): void {
+        ($this->create)($this->client->dsl($this->canonical)->rethrow()->unwrap());
+
+        $first = $this->client->listAuthorizationModels(store: $this->storeId)
+            ->rethrow()
+            ->unwrap()
+            ->getModels()
+            ->first();
+
+        expect($first)->toBeInstanceOf(AuthorizationModelInterface::class);
+        expect($first->dsl())->toBe($this->canonical);
+    });
+
     test('a grant read back through the DSL is still conditional', function (): void {
         $first = ($this->create)($this->client->dsl($this->canonical)->rethrow()->unwrap());
 
