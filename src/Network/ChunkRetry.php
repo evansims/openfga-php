@@ -42,15 +42,26 @@ final class ChunkRetry
     }
 
     /**
-     * The wait before the retry that follows an attempt, doubling each time and capped at 30 seconds.
+     * The wait before the retry that follows an attempt, capped at 30 seconds.
      *
-     * @param  float $baseSeconds The wait before the first retry in seconds (for example 1.0);
-     *                            below 0, or NAN, counts as 0
-     * @param  int   $attempt     The 0-based number of the attempt that just failed (for example 0 for the first)
-     * @return int   The wait in microseconds, from 0 to 30,000,000
+     * When the failed attempt's response carries a readable `Retry-After` header, the
+     * wait is what the server asked for. Otherwise it doubles with each attempt.
+     *
+     * @param  float                  $baseSeconds The wait before the first retry in seconds (for example 1.0);
+     *                                             below 0, or NAN, counts as 0
+     * @param  int                    $attempt     The 0-based number of the attempt that just failed
+     *                                             (for example 0 for the first)
+     * @param  ResponseInterface|null $response    The response the attempt failed with, if the server answered
+     * @return int                    The wait in microseconds, from 0 to 30,000,000
      */
-    public static function delayMicroseconds(float $baseSeconds, int $attempt): int
+    public static function delayMicroseconds(float $baseSeconds, int $attempt, ?ResponseInterface $response = null): int
     {
+        $retryAfter = $response instanceof ResponseInterface ? RetryAfter::milliseconds($response) : null;
+
+        if (null !== $retryAfter) {
+            return $retryAfter * 1000;
+        }
+
         $base = is_nan($baseSeconds) ? 0.0 : max(0.0, $baseSeconds);
         $seconds = min(self::MAX_DELAY_SECONDS, $base * 2.0 ** $attempt);
 

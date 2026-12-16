@@ -6,8 +6,6 @@ namespace OpenFGA\Network;
 
 use const CASE_LOWER;
 
-use DateTimeImmutable;
-use DateTimeZone;
 use OpenFGA\Exceptions\{NetworkError, NetworkException};
 use Override;
 use Psr\Http\Client\NetworkExceptionInterface;
@@ -78,11 +76,6 @@ abstract readonly class AbstractRetryHandler implements RetryHandlerInterface
      * Maximum delay between retry attempts in milliseconds.
      */
     private const int MAX_DELAY_MS = 2000;
-
-    /**
-     * Maximum delay taken from a response header in milliseconds.
-     */
-    private const int MAX_HEADER_DELAY_MS = 30_000;
 
     /**
      * HTTP status codes that should trigger retry attempts.
@@ -246,18 +239,15 @@ abstract readonly class AbstractRetryHandler implements RetryHandlerInterface
      * Bound a delay read from a response header.
      *
      * The result is never shorter than the backoff for the attempt and never longer
-     * than 30 seconds, whatever the header said. It is safe to sleep on because that
-     * limit is applied here.
+     * than 30 seconds, whatever the header said.
      *
      * @param  int $delayMs The delay the header asked for, in milliseconds
      * @param  int $attempt Current attempt number (0-indexed)
      * @return int Delay in milliseconds
-     *
-     * @psalm-taint-escape sleep
      */
     private function boundedDelay(int $delayMs, int $attempt): int
     {
-        return max($this->calculateExponentialBackoff($attempt), min($delayMs, self::MAX_HEADER_DELAY_MS));
+        return max($this->calculateExponentialBackoff($attempt), RetryAfter::cap($delayMs));
     }
 
     /**
@@ -320,7 +310,7 @@ abstract readonly class AbstractRetryHandler implements RetryHandlerInterface
         $headers = array_change_key_case($response->getHeaders(), CASE_LOWER);
 
         // Priority 1: Retry-After header (RFC 7231)
-        $delay = isset($headers['retry-after'][0]) ? $this->parseRetryAfter($headers['retry-after'][0]) : null;
+        $delay = RetryAfter::milliseconds($response);
 
         if (null !== $delay) {
             return $this->boundedDelay($delay, $attempt);
@@ -362,37 +352,6 @@ abstract readonly class AbstractRetryHandler implements RetryHandlerInterface
         }
 
         return ((int) $resetTime - time()) * 1000;
-    }
-
-    /**
-     * Parse a Retry-After header value.
-     *
-     * Accepts delay-seconds as 1 to 9 ASCII digits, or an HTTP date in the IMF-fixdate
-     * format of RFC 9110 (for example `Sun, 06 Nov 1994 08:49:37 GMT`).
-     *
-     * @param  string   $retryAfter The Retry-After header value
-     * @return int|null Delay in milliseconds (negative for a date in the past), or null if unreadable
-     */
-    private function parseRetryAfter(string $retryAfter): ?int
-    {
-        if (1 === preg_match('/\A[0-9]{1,9}\z/', $retryAfter)) {
-            return (int) $retryAfter * 1000;
-        }
-
-        $imfFixdate = '/\A[A-Za-z]{3}, [0-9]{2} [A-Za-z]{3} [0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT\z/';
-
-        if (1 !== preg_match($imfFixdate, $retryAfter)) {
-            return null;
-        }
-
-        $format = 'D, d M Y H:i:s \G\M\T';
-        $date = DateTimeImmutable::createFromFormat('!' . $format, $retryAfter, new DateTimeZone('UTC'));
-
-        if (false === $date || $date->format($format) !== $retryAfter) {
-            return null;
-        }
-
-        return ($date->getTimestamp() - time()) * 1000;
     }
 
     /**

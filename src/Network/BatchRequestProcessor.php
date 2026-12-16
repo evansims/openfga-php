@@ -127,9 +127,13 @@ final class BatchRequestProcessor
                     if ($attempt >= $maxRetries || ! ChunkRetry::shouldRetry($throwable)) {
                         return new Failure($throwable);
                     }
-                }
 
-                usleep(ChunkRetry::delayMicroseconds($originalRequest->getRetryDelaySeconds(), $attempt));
+                    usleep(ChunkRetry::delayMicroseconds(
+                        $originalRequest->getRetryDelaySeconds(),
+                        $attempt,
+                        $throwable instanceof NetworkException ? $throwable->response() : null,
+                    ));
+                }
 
                 ++$attempt;
             }

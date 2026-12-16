@@ -30,7 +30,7 @@ Most code needs no change. Check these first; each is detailed below.
 
 - Store and model IDs are percent-encoded in request paths, so `/`, `?`, or `#` in an ID cannot change the endpoint. `.` and `..` are refused like an empty ID (`ClientError::Validation`).
 - `createStore()`, `createAuthorizationModel()`, and `writeTuples()` are not resent after a transport error, because the server may have applied the first request; 1.6.1 could create a second store or model. `httpMaxRetries` and `retryStrategy` apply only to requests that are safe to repeat.
-- A chunk of a non-transactional write is retried only after a 409, 429, or 5xx answer, not after another status or a transport error. `maxRetries` is capped at 10 and each wait at 30 seconds; with 1.6.1's defaults one chunk could be sent 16 times.
+- A chunk of a non-transactional write is retried only after a 409, 429, or 5xx answer, not after another status or a transport error. `maxRetries` is capped at 10 and each wait at 30 seconds; with 1.6.1's defaults one chunk could be sent 16 times. A chunk retry waits as long as the server's `Retry-After` asks, up to 30 seconds.
 
 #### Limits
 
