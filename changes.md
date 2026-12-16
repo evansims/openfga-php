@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-16 19:40 | [#158 docs: condense the unreleased changelog](https://github.com/evansims/openfga-php/pull/158) | 97.0% | no change |  |
 | 2026-12-16 18:13 | [#157 chore\(deps\): refresh the lock files, and hold the docs tool to PHP 8.3](https://github.com/evansims/openfga-php/pull/157) | 97.0% | no change |  |
 | 2026-12-16 17:34 | [#156 ci: publish coverage with coverlint v1.6.0](https://github.com/evansims/openfga-php/pull/156) | 97.0% | first record |  |
 
