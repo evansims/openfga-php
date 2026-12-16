@@ -43,7 +43,7 @@ interface StreamedListObjectsRequestInterface extends RequestInterface
     /**
      * Get the authorization model ID for this request.
      *
-     * @return string|null The authorization model ID, or null if not specified
+     * @return string|null The authorization model ID, or null for the store's latest model
      */
     public function getModel(): ?string;
 

@@ -6,11 +6,12 @@ namespace OpenFGA\Tests\Unit;
 
 use OpenFGA\{ClientInterface};
 use OpenFGA\Models\Collections\TupleKeys;
+use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes};
 use OpenFGA\Responses\WriteTuplesResponse;
 use OpenFGA\Results\{Failure, Success};
 use RuntimeException;
 
-use function OpenFGA\{delete, grant, revoke, tuple, tuples, write};
+use function OpenFGA\{context, delete, grant, revoke, tuple, tuples, write, writes};
 
 describe('Helpers write and delete functions', function (): void {
     beforeEach(function (): void {
@@ -287,4 +288,73 @@ describe('Helpers write and delete functions', function (): void {
 
         expect(fn () => ('OpenFGA\\' . $helper)(tuple('user:anne', 'reader', 'document:1'), $this->mockClient, 'store-id', 'model-id'))->toThrow(RuntimeException::class, 'rejected');
     })->with(['grant', 'revoke']);
+
+    test('write inside a context without a model writes against the latest model', function (string $helper): void {
+        $tuple = tuple('user:anne', 'reader', 'document:1');
+        $isTheTuple = static fn (mixed $tuples): bool => $tuples instanceof TupleKeys
+            && 1 === $tuples->count()
+            && 'user:anne' === $tuples[0]->getUser();
+        $isWrite = 'write' === $helper || 'grant' === $helper || 'writes' === $helper;
+
+        $this->mockClient
+            ->expects(test()->once())
+            ->method('writeTuples')
+            ->with(
+                $this->equalTo('store-latest'),
+                $this->isNull(),
+                $isWrite ? $this->callback($isTheTuple) : $this->isNull(),
+                $isWrite ? $this->isNull() : $this->callback($isTheTuple),
+            )
+            ->willReturn(new Success($this->mockResponse));
+
+        $call = match ($helper) {
+            'write' => static fn () => write($tuple),
+            'delete' => static fn () => delete($tuple),
+            'grant' => static fn () => grant($tuple),
+            'revoke' => static fn () => revoke($tuple),
+            'writes' => static fn () => writes(writes: tuples($tuple)),
+        };
+
+        context($call, client: $this->mockClient, store: 'store-latest');
+    })->with(['write', 'delete', 'grant', 'revoke', 'writes']);
+
+    test('write helpers pass the conflict options to writeTuples()', function (string $helper): void {
+        $tuple = tuple('user:anne', 'reader', 'document:1');
+        $duplicates = 'delete' === $helper || 'revoke' === $helper ? null : OnDuplicateWrites::IGNORE;
+        $missing = 'write' === $helper || 'grant' === $helper ? null : OnMissingDeletes::IGNORE;
+
+        $this->mockClient
+            ->expects(test()->once())
+            ->method('writeTuples')
+            ->with(
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->identicalTo($duplicates),
+                $this->identicalTo($missing),
+            )
+            ->willReturn(new Success($this->mockResponse));
+
+        match ($helper) {
+            'write' => write($tuple, $this->mockClient, 'store-id', onDuplicateWrites: OnDuplicateWrites::IGNORE),
+            'grant' => grant($tuple, $this->mockClient, 'store-id', onDuplicateWrites: OnDuplicateWrites::IGNORE),
+            'delete' => delete($tuple, $this->mockClient, 'store-id', onMissingDeletes: OnMissingDeletes::IGNORE),
+            'revoke' => revoke($tuple, $this->mockClient, 'store-id', onMissingDeletes: OnMissingDeletes::IGNORE),
+            'writes' => writes(
+                $this->mockClient,
+                'store-id',
+                writes: tuples($tuple),
+                deletes: tuples(tuple('user:bob', 'reader', 'document:1')),
+                onDuplicateWrites: OnDuplicateWrites::IGNORE,
+                onMissingDeletes: OnMissingDeletes::IGNORE,
+            ),
+        };
+    })->with(['write', 'grant', 'delete', 'revoke', 'writes']);
 });

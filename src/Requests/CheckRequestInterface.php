@@ -23,11 +23,12 @@ interface CheckRequestInterface extends RequestInterface
      * Get the authorization model ID to use for the check.
      *
      * This specifies which version of the authorization model should be used when evaluating
-     * the permission check. Using a specific model ID ensures consistent results.
+     * the permission check. Using a specific model ID ensures consistent results; null lets the
+     * server use the store's latest model.
      *
-     * @return string The authorization model ID for permission evaluation
+     * @return string|null The authorization model ID for permission evaluation, or null for the store's latest model
      */
-    public function getAuthorizationModel(): string;
+    public function getAuthorizationModel(): ?string;
 
     /**
      * Get the consistency level for the check operation.

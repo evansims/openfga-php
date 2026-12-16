@@ -35,7 +35,7 @@ final readonly class ListUsersRequest implements ListUsersRequestInterface
 {
     /**
      * @param string                   $store            The store ID
-     * @param string                   $model            Authorization model ID
+     * @param ?string                  $model            Authorization model ID, or null for the store's latest model
      * @param string                   $object           The object
      * @param string                   $relation         The relation
      * @param UserTypeFiltersInterface $userFilters      User type filters
@@ -43,14 +43,14 @@ final readonly class ListUsersRequest implements ListUsersRequestInterface
      * @param ?TupleKeysInterface      $contextualTuples Contextual tuples (optional)
      * @param ?Consistency             $consistency      Consistency requirement (optional)
      *
-     * @throws ClientThrowable          If the store ID, model ID, object, relation is empty or user filters are empty,
+     * @throws ClientThrowable          If the store ID, model ID (when provided), object, or relation is empty,
      *                                  or the store ID is "." or ".."
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
     public function __construct(
         private string $store,
-        private string $model,
+        private ?string $model,
         private string $object,
         private string $relation,
         private UserTypeFiltersInterface $userFilters,
@@ -108,7 +108,7 @@ final readonly class ListUsersRequest implements ListUsersRequestInterface
      * @inheritDoc
      */
     #[Override]
-    public function getModel(): string
+    public function getModel(): ?string
     {
         return $this->model;
     }

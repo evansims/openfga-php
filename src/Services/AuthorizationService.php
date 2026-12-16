@@ -58,14 +58,16 @@ final readonly class AuthorizationService implements AuthorizationServiceInterfa
     #[Override]
     public function batchCheck(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         BatchCheckItemsInterface $checks,
+        ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
         try {
             $request = new BatchCheckRequest(
                 store: $this->getStoreId($store),
                 model: $this->getModelId($model),
                 checks: $checks,
+                consistency: $consistency,
             );
 
             $response = $this->httpService->send($request);
@@ -89,7 +91,7 @@ final readonly class AuthorizationService implements AuthorizationServiceInterfa
     #[Override]
     public function check(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         TupleKeyInterface $tupleKey,
         ?bool $trace = null,
         ?object $context = null,
@@ -138,7 +140,7 @@ final readonly class AuthorizationService implements AuthorizationServiceInterfa
                 tupleKey: $tupleKey,
                 contextualTuples: $contextualTuples,
                 store: $this->getStoreId($store),
-                model: (null !== $model) ? $this->getModelId($model) : null,
+                model: $this->getModelId($model),
                 consistency: $consistency,
             );
 
@@ -163,7 +165,7 @@ final readonly class AuthorizationService implements AuthorizationServiceInterfa
     #[Override]
     public function listObjects(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $type,
         string $relation,
         string $user,
@@ -204,7 +206,7 @@ final readonly class AuthorizationService implements AuthorizationServiceInterfa
     #[Override]
     public function listUsers(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $object,
         string $relation,
         UserTypeFiltersInterface $userFilters,
@@ -245,7 +247,7 @@ final readonly class AuthorizationService implements AuthorizationServiceInterfa
     #[Override]
     public function streamedListObjects(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $type,
         string $relation,
         string $user,
@@ -283,12 +285,13 @@ final readonly class AuthorizationService implements AuthorizationServiceInterfa
      *
      * If an instance of AuthorizationModelInterface is provided, the ID will be
      * retrieved from the object using the getId() method. Otherwise, the value
-     * will be used as the authorization model ID.
+     * will be used as the authorization model ID. Null stays null, so the request
+     * omits the model and the server uses the store's latest one.
      *
-     * @param  AuthorizationModelInterface|string $model The authorization model to get the ID from
-     * @return string                             The authorization model ID
+     * @param  AuthorizationModelInterface|string|null $model The authorization model to get the ID from
+     * @return string|null                             The authorization model ID, or null for the store's latest model
      */
-    private function getModelId(AuthorizationModelInterface | string $model): string
+    private function getModelId(AuthorizationModelInterface | string | null $model): ?string
     {
         if ($model instanceof AuthorizationModelInterface) {
             return $model->getId();

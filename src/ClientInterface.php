@@ -10,7 +10,7 @@ use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\{AssertionsInterface, ConditionsInterface, TupleKeysInterface, TypeDefinitionsInterface, UserTypeFiltersInterface};
 use OpenFGA\Models\Collections\BatchCheckItemsInterface;
-use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Results\{FailureInterface, SuccessInterface};
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
 
@@ -42,10 +42,14 @@ interface ClientInterface
      * The batch check operation supports the same features as individual checks:
      * contextual tuples, custom contexts, and detailed error information for each check.
      *
-     * @param StoreInterface|string              $store  The store to check against
-     * @param AuthorizationModelInterface|string $model  The authorization model to use
-     * @param BatchCheckItemsInterface           $checks The batch check items; each item's tuple is sent without its
-     *                                                   condition, so put the values a condition needs in its context
+     * @param StoreInterface|string                   $store       The store to check against
+     * @param AuthorizationModelInterface|string|null $model       The authorization model to use, or null for the
+     *                                                             store's latest model
+     * @param BatchCheckItemsInterface                $checks      The batch check items; each item's tuple is sent without
+     *                                                             its condition, so put the values a condition needs in its
+     *                                                             context
+     * @param Consistency|null                        $consistency Override the default consistency level for every check in
+     *                                                             the batch, for example Consistency::HIGHER_CONSISTENCY
      *
      * @throws InvalidArgumentException If request validation fails
      * @throws ClientThrowable          If the request cannot be built or sent
@@ -86,8 +90,9 @@ interface ClientInterface
      */
     public function batchCheck(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         BatchCheckItemsInterface $checks,
+        ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface;
 
     /**
@@ -97,15 +102,16 @@ interface ClientInterface
      * relationship with an object based on the configured authorization model.
      * This is the core operation for making authorization decisions in OpenFGA.
      *
-     * @param  StoreInterface|string              $store            The store to check against
-     * @param  AuthorizationModelInterface|string $model            The authorization model to use
-     * @param  TupleKeyInterface                  $tuple            The relationship to check; a condition on it is
-     *                                                              not sent, so put its values in `$context`
-     * @param  bool|null                          $trace            Whether to include a trace in the response
-     * @param  object|null                        $context          Additional context for the check
-     * @param  TupleKeysInterface|null            $contextualTuples Additional tuples for contextual evaluation
-     * @param  Consistency|null                   $consistency      Override the default consistency level
-     * @return FailureInterface|SuccessInterface  Success contains CheckResponseInterface, Failure contains Throwable
+     * @param  StoreInterface|string                   $store            The store to check against
+     * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
+     *                                                                   store's latest model
+     * @param  TupleKeyInterface                       $tuple            The relationship to check; a condition on it is
+     *                                                                   not sent, so put its values in `$context`
+     * @param  bool|null                               $trace            Whether to include a trace in the response
+     * @param  object|null                             $context          Additional context for the check
+     * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
+     * @param  Consistency|null                        $consistency      Override the default consistency level
+     * @return FailureInterface|SuccessInterface       Success contains CheckResponseInterface, Failure contains Throwable
      *
      * @example Basic permission check
      * $result = $client->check(
@@ -136,7 +142,7 @@ interface ClientInterface
      */
     public function check(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         TupleKeyInterface $tuple,
         ?bool $trace = null,
         ?object $context = null,
@@ -488,15 +494,16 @@ interface ClientInterface
     /**
      * Lists objects that have a specific relationship with a user.
      *
-     * @param  StoreInterface|string              $store            The store to query
-     * @param  AuthorizationModelInterface|string $model            The authorization model to use
-     * @param  string                             $type             The type of objects to list
-     * @param  string                             $relation         The relationship to check
-     * @param  string                             $user             The user to check relationships for
-     * @param  object|null                        $context          Additional context for evaluation
-     * @param  TupleKeysInterface|null            $contextualTuples Additional tuples for contextual evaluation
-     * @param  Consistency|null                   $consistency      Override the default consistency level
-     * @return FailureInterface|SuccessInterface  Success contains ListObjectsResponseInterface, Failure contains Throwable
+     * @param  StoreInterface|string                   $store            The store to query
+     * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
+     *                                                                   store's latest model
+     * @param  string                                  $type             The type of objects to list
+     * @param  string                                  $relation         The relationship to check
+     * @param  string                                  $user             The user to check relationships for
+     * @param  object|null                             $context          Additional context for evaluation
+     * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
+     * @param  Consistency|null                        $consistency      Override the default consistency level
+     * @return FailureInterface|SuccessInterface       Success contains ListObjectsResponseInterface, Failure contains Throwable
      *
      * @example List all documents a user can view
      * $result = $client->listObjects(
@@ -531,7 +538,7 @@ interface ClientInterface
      */
     public function listObjects(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $type,
         string $relation,
         string $user,
@@ -543,8 +550,11 @@ interface ClientInterface
     /**
      * Lists all stores with pagination.
      *
+     * Pass a name to find the stores with exactly that name instead of paging through every store.
+     *
      * @param string|null       $continuationToken Token for pagination
      * @param positive-int|null $pageSize          Maximum number of stores to return
+     * @param string|null       $name              Return only the stores with exactly this name, for example 'acme'
      *
      * @throws InvalidArgumentException If pageSize is not a positive integer
      *
@@ -553,6 +563,7 @@ interface ClientInterface
     public function listStores(
         ?string $continuationToken = null,
         ?int $pageSize = null,
+        ?string $name = null,
     ): FailureInterface | SuccessInterface;
 
     /**
@@ -579,15 +590,16 @@ interface ClientInterface
     /**
      * Lists users that have a specific relationship with an object.
      *
-     * @param  StoreInterface|string              $store            The store to query
-     * @param  AuthorizationModelInterface|string $model            The authorization model to use
-     * @param  string                             $object           The object to check relationships for
-     * @param  string                             $relation         The relationship to check
-     * @param  UserTypeFiltersInterface           $userFilters      Filters for user types to include
-     * @param  object|null                        $context          Additional context for evaluation
-     * @param  TupleKeysInterface|null            $contextualTuples Additional tuples for contextual evaluation
-     * @param  Consistency|null                   $consistency      Override the default consistency level
-     * @return FailureInterface|SuccessInterface  Success contains ListUsersResponseInterface, Failure contains Throwable
+     * @param  StoreInterface|string                   $store            The store to query
+     * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
+     *                                                                   store's latest model
+     * @param  string                                  $object           The object to check relationships for
+     * @param  string                                  $relation         The relationship to check
+     * @param  UserTypeFiltersInterface                $userFilters      Filters for user types to include
+     * @param  object|null                             $context          Additional context for evaluation
+     * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
+     * @param  Consistency|null                        $consistency      Override the default consistency level
+     * @return FailureInterface|SuccessInterface       Success contains ListUsersResponseInterface, Failure contains Throwable
      *
      * @example List all users who can view a document
      * $userFilters = new UserTypeFilters([
@@ -625,7 +637,7 @@ interface ClientInterface
      */
     public function listUsers(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $object,
         string $relation,
         UserTypeFiltersInterface $userFilters,
@@ -682,19 +694,20 @@ interface ClientInterface
      * after 100 empty reads in a row. Objects delivered before the exception stay valid.
      * A line longer than 1 MiB throws a SerializationException.
      *
-     * @param  StoreInterface|string              $store            The store to query
-     * @param  AuthorizationModelInterface|string $model            The authorization model to use
-     * @param  string                             $type             The object type to find
-     * @param  string                             $relation         The relationship to check
-     * @param  string                             $user             The user to check relationships for
-     * @param  object|null                        $context          Additional context for evaluation
-     * @param  TupleKeysInterface|null            $contextualTuples Additional tuples for contextual evaluation
-     * @param  Consistency|null                   $consistency      Override the default consistency level
-     * @return FailureInterface|SuccessInterface  Success contains Generator<StreamedListObjectsResponseInterface>, Failure contains Throwable
+     * @param  StoreInterface|string                   $store            The store to query
+     * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
+     *                                                                   store's latest model
+     * @param  string                                  $type             The object type to find
+     * @param  string                                  $relation         The relationship to check
+     * @param  string                                  $user             The user to check relationships for
+     * @param  object|null                             $context          Additional context for evaluation
+     * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
+     * @param  Consistency|null                        $consistency      Override the default consistency level
+     * @return FailureInterface|SuccessInterface       Success contains Generator<StreamedListObjectsResponseInterface>, Failure contains Throwable
      */
     public function streamedListObjects(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $type,
         string $relation,
         string $user,
@@ -765,18 +778,35 @@ interface ClientInterface
      * never more than 30 seconds. A chunk is never sent again after a connection
      * failure, because the server may already have applied it.
      *
-     * @param  StoreInterface|string              $store               The store to modify
-     * @param  AuthorizationModelInterface|string $model               The authorization model to use
-     * @param  TupleKeysInterface|null            $writes              Tuples to write (create or update)
-     * @param  TupleKeysInterface|null            $deletes             Tuples to delete, identified by user, relation
-     *                                                                 and object; a condition on them is not sent
-     * @param  bool                               $transactional       Whether to use transactional mode (default: true)
-     * @param  int                                $maxParallelRequests Maximum concurrent requests (non-transactional only, default: 1)
-     * @param  int                                $maxTuplesPerChunk   Maximum tuples per chunk (non-transactional only, default: 100)
-     * @param  int                                $maxRetries          Chunk retries, 0 to 10 (default: 0)
-     * @param  float                              $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
-     * @param  bool                               $stopOnFirstError    Stop on first error (non-transactional only, default: false)
-     * @return FailureInterface|SuccessInterface  Success contains WriteTuplesResponseInterface, Failure contains Throwable
+     * Without a model, the server uses the store's latest model. An empty model
+     * ID fails with ClientError::Validation and sends nothing.
+     *
+     * The server fails a write of a tuple that already exists and a delete of a
+     * tuple that does not. `onDuplicateWrites: OnDuplicateWrites::IGNORE` skips a
+     * tuple already stored with the same condition; one stored with a different
+     * condition still fails. `onMissingDeletes: OnMissingDeletes::IGNORE` skips a
+     * tuple that does not exist. Every chunk of a non-transactional write carries
+     * the same settings.
+     *
+     * @param  StoreInterface|string                   $store               The store to modify
+     * @param  AuthorizationModelInterface|string|null $model               The authorization model to use; null for
+     *                                                                      the store's latest model
+     * @param  TupleKeysInterface|null                 $writes              Tuples to write (create or update)
+     * @param  TupleKeysInterface|null                 $deletes             Tuples to delete, identified by user, relation
+     *                                                                      and object; a condition on them is not sent
+     * @param  bool                                    $transactional       Whether to use transactional mode (default: true)
+     * @param  int                                     $maxParallelRequests Maximum concurrent requests (non-transactional only, default: 1)
+     * @param  int                                     $maxTuplesPerChunk   Maximum tuples per chunk (non-transactional only, default: 100)
+     * @param  int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
+     * @param  float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
+     * @param  bool                                    $stopOnFirstError    Stop on first error (non-transactional only, default: false)
+     * @param  OnDuplicateWrites|null                  $onDuplicateWrites   How the server treats a write of a tuple
+     *                                                                      already stored; null or Error fails, Ignore
+     *                                                                      skips it only when its condition matches
+     * @param  OnMissingDeletes|null                   $onMissingDeletes    How the server treats a delete of a tuple that
+     *                                                                      does not exist; null or Error fails, Ignore
+     *                                                                      skips it
+     * @return FailureInterface|SuccessInterface       Success contains WriteTuplesResponseInterface, Failure contains Throwable
      *
      * @example Transactional write (all-or-nothing)
      * // Create relationships - all succeed or all fail together
@@ -836,10 +866,18 @@ interface ClientInterface
      *     writes: $writes,
      *     deletes: $deletes
      * );
+     * @example Replaying a sync that may have partly reached the server
+     * $client->writeTuples(
+     *     store: 'store-id',
+     *     writes: $writes,
+     *     deletes: $deletes,
+     *     onDuplicateWrites: OnDuplicateWrites::IGNORE,
+     *     onMissingDeletes: OnMissingDeletes::IGNORE,
+     * );
      */
     public function writeTuples(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model = null,
         ?TupleKeysInterface $writes = null,
         ?TupleKeysInterface $deletes = null,
         bool $transactional = true,
@@ -848,5 +886,7 @@ interface ClientInterface
         int $maxRetries = 0,
         float $retryDelaySeconds = 1.0,
         bool $stopOnFirstError = false,
+        ?OnDuplicateWrites $onDuplicateWrites = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface;
 }

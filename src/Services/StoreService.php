@@ -310,9 +310,12 @@ final readonly class StoreService implements StoreServiceInterface
      * @inheritDoc
      */
     #[Override]
-    public function listStores(?string $continuationToken = null, ?int $pageSize = null): FailureInterface | SuccessInterface
-    {
-        $result = $this->storeRepository->list($continuationToken, $pageSize);
+    public function listStores(
+        ?string $continuationToken = null,
+        ?int $pageSize = null,
+        ?string $name = null,
+    ): FailureInterface | SuccessInterface {
+        $result = $this->storeRepository->list($continuationToken, $pageSize, $name);
 
         return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
     }

@@ -24,7 +24,7 @@ use OpenFGA\Models\{
     UserTypeFilterInterface,
 };
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, UserTypeFilters, UserTypeFiltersInterface};
-use OpenFGA\Models\Enums\Consistency;
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes};
 use OpenFGA\Network\ContinuationTokens;
 use OpenFGA\Responses\{WriteTuplesResponse, WriteTuplesResponseInterface};
 use OpenFGA\Results\{Failure, FailureInterface, ResultInterface, Success, SuccessInterface};
@@ -179,10 +179,12 @@ function check(
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
+ * Without a model here or in the context, the server uses the store's latest model.
  *
  * @param ?ClientInterface                        $client              The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null              $store               The store to operate on (optional if in context)
- * @param AuthorizationModelInterface|string|null $model               The authorization model to use (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model               The authorization model to use (optional; null
+ *                                                                     for the store's latest model)
  * @param TupleKeysInterface|null                 $writes              Collection of tuples to write
  * @param TupleKeysInterface|null                 $deletes             Collection of tuples to delete, identified by
  *                                                                     user, relation and object; a condition on them
@@ -192,8 +194,14 @@ function check(
  * @param int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
  * @param float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
  * @param bool                                    $stopOnFirstError    Stop processing remaining chunks on first error (default: false)
+ * @param OnDuplicateWrites|null                  $onDuplicateWrites   How the server treats a write of a tuple
+ *                                                                     already stored; null or Error fails, Ignore
+ *                                                                     skips it only when its condition matches
+ * @param OnMissingDeletes|null                   $onMissingDeletes    How the server treats a delete of a tuple that
+ *                                                                     does not exist; null or Error fails, Ignore
+ *                                                                     skips it
  *
- * @throws ClientException If required parameters are missing and not available in context
+ * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the batch operation fails completely
  *
  * @return WriteTuplesResponseInterface The result of the batch operation
@@ -229,11 +237,13 @@ function writes(
     int $maxRetries = 0,
     float $retryDelaySeconds = 1.0,
     bool $stopOnFirstError = false,
+    ?OnDuplicateWrites $onDuplicateWrites = null,
+    ?OnMissingDeletes $onMissingDeletes = null,
 ): WriteTuplesResponseInterface {
     // Fall back to context if parameters not provided
     $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-    $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+    $model ??= Context::getModel();
 
     /** @var WriteTuplesResponse */
     return $client->writeTuples(
@@ -247,6 +257,8 @@ function writes(
         maxRetries: $maxRetries,
         retryDelaySeconds: $retryDelaySeconds,
         stopOnFirstError: $stopOnFirstError,
+        onDuplicateWrites: $onDuplicateWrites,
+        onMissingDeletes: $onMissingDeletes,
     )->unwrap();
 }
 
@@ -449,14 +461,19 @@ function err(Throwable $error): FailureInterface
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
+ * Without a model here or in the context, the server uses the store's latest model.
  *
- * @param TupleKeyInterface|TupleKeysInterface    $tuples        The tuple(s) to write
- * @param ?ClientInterface                        $client        The OpenFGA client (optional if in context)
- * @param StoreInterface|string|null              $store         The store to write to (optional if in context)
- * @param AuthorizationModelInterface|string|null $model         The authorization model to use (optional if in context)
- * @param bool                                    $transactional Whether to use transactional mode (default: true)
+ * @param TupleKeyInterface|TupleKeysInterface    $tuples            The tuple(s) to write
+ * @param ?ClientInterface                        $client            The OpenFGA client (optional if in context)
+ * @param StoreInterface|string|null              $store             The store to write to (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model             The authorization model to use (optional; null
+ *                                                                   for the store's latest model)
+ * @param bool                                    $transactional     Whether to use transactional mode (default: true)
+ * @param OnDuplicateWrites|null                  $onDuplicateWrites How the server treats a tuple already stored;
+ *                                                                   null or Error fails, Ignore skips it only when
+ *                                                                   its condition matches
  *
- * @throws ClientException If required parameters are missing and not available in context
+ * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the write operation fails, including any failed chunk of a non-transactional write
  *
  * @example Writing a single tuple with explicit parameters
@@ -472,6 +489,8 @@ function err(Throwable $error): FailureInterface
  * }, client: $client, store: $store, model: $model);
  * @example Simple non-transactional write for resilience
  * write($tuples, $client, $store, $model, transactional: false);
+ * @example Granting access again without failing when it is already stored with the same condition
+ * write(tuple('user:anne', 'reader', 'document:budget'), onDuplicateWrites: OnDuplicateWrites::IGNORE);
  *
  * @see https://openfga.dev/docs/getting-started/update-tuples Working with relationship tuples
  */
@@ -481,11 +500,12 @@ function write(
     StoreInterface | string | null $store = null,
     AuthorizationModelInterface | string | null $model = null,
     bool $transactional = true,
+    ?OnDuplicateWrites $onDuplicateWrites = null,
 ): void {
     // Fall back to context if parameters not provided
     $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-    $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+    $model ??= Context::getModel();
 
     if ($tuples instanceof TupleKeyInterface) {
         $tuples = new TupleKeys([$tuples]);
@@ -496,6 +516,7 @@ function write(
         model: $model,
         writes: $tuples,
         transactional: $transactional,
+        onDuplicateWrites: $onDuplicateWrites,
     )->success(static function (mixed $response): void {
         if ($response instanceof WriteTuplesResponseInterface) {
             $response->throwOnFailure();
@@ -515,14 +536,19 @@ function write(
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
+ * Without a model here or in the context, the server uses the store's latest model.
  *
- * @param TupleKeyInterface|TupleKeysInterface    $tuples        The permission(s) to grant
- * @param ?ClientInterface                        $client        The OpenFGA client (optional if in context)
- * @param StoreInterface|string|null              $store         The store to grant permissions in (optional if in context)
- * @param AuthorizationModelInterface|string|null $model         The authorization model to use (optional if in context)
- * @param bool                                    $transactional Whether to use transactional mode (default: true)
+ * @param TupleKeyInterface|TupleKeysInterface    $tuples            The permission(s) to grant
+ * @param ?ClientInterface                        $client            The OpenFGA client (optional if in context)
+ * @param StoreInterface|string|null              $store             The store to grant permissions in (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model             The authorization model to use (optional; null
+ *                                                                   for the store's latest model)
+ * @param bool                                    $transactional     Whether to use transactional mode (default: true)
+ * @param OnDuplicateWrites|null                  $onDuplicateWrites How the server treats a permission already
+ *                                                                   stored; null or Error fails, Ignore skips it
+ *                                                                   only when its condition matches
  *
- * @throws ClientException If required parameters are missing and not available in context
+ * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the grant operation fails
  *
  * @example Granting a single permission with explicit parameters
@@ -551,6 +577,7 @@ function grant(
     StoreInterface | string | null $store = null,
     AuthorizationModelInterface | string | null $model = null,
     bool $transactional = true,
+    ?OnDuplicateWrites $onDuplicateWrites = null,
 ): void {
     write(
         tuples: $tuples,
@@ -558,6 +585,7 @@ function grant(
         store: $store,
         model: $model,
         transactional: $transactional,
+        onDuplicateWrites: $onDuplicateWrites,
     );
 }
 
@@ -570,15 +598,19 @@ function grant(
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
+ * Without a model here or in the context, the server uses the store's latest model.
  *
- * @param TupleKeyInterface|TupleKeysInterface    $tuples        The tuple(s) to delete, identified by user, relation
- *                                                               and object; a condition on them is not sent
- * @param ?ClientInterface                        $client        The OpenFGA client (optional if in context)
- * @param StoreInterface|string|null              $store         The store to delete from (optional if in context)
- * @param AuthorizationModelInterface|string|null $model         The authorization model to use (optional if in context)
- * @param bool                                    $transactional Whether to use transactional mode (default: true)
+ * @param TupleKeyInterface|TupleKeysInterface    $tuples           The tuple(s) to delete, identified by user, relation
+ *                                                                  and object; a condition on them is not sent
+ * @param ?ClientInterface                        $client           The OpenFGA client (optional if in context)
+ * @param StoreInterface|string|null              $store            The store to delete from (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model            The authorization model to use (optional; null
+ *                                                                  for the store's latest model)
+ * @param bool                                    $transactional    Whether to use transactional mode (default: true)
+ * @param OnMissingDeletes|null                   $onMissingDeletes How the server treats a tuple that does not exist;
+ *                                                                  null or Error fails, Ignore skips it
  *
- * @throws ClientException If required parameters are missing and not available in context
+ * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the delete operation fails, including any failed chunk of a non-transactional delete
  *
  * @example Deleting a single tuple with explicit parameters
@@ -594,6 +626,8 @@ function grant(
  * }, client: $client, store: $store, model: $model);
  * @example Simple non-transactional delete for resilience
  * delete($tuples, $client, $store, $model, transactional: false);
+ * @example Removing access that may already be gone
+ * delete(tuple('user:anne', 'reader', 'document:budget'), onMissingDeletes: OnMissingDeletes::IGNORE);
  *
  * @see https://openfga.dev/docs/getting-started/update-tuples Working with relationship tuples
  */
@@ -603,11 +637,12 @@ function delete(
     StoreInterface | string | null $store = null,
     AuthorizationModelInterface | string | null $model = null,
     bool $transactional = true,
+    ?OnMissingDeletes $onMissingDeletes = null,
 ): void {
     // Fall back to context if parameters not provided
     $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-    $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+    $model ??= Context::getModel();
 
     if ($tuples instanceof TupleKeyInterface) {
         $tuples = new TupleKeys([$tuples]);
@@ -618,6 +653,7 @@ function delete(
         model: $model,
         deletes: $tuples,
         transactional: $transactional,
+        onMissingDeletes: $onMissingDeletes,
     )->success(static function (mixed $response): void {
         if ($response instanceof WriteTuplesResponseInterface) {
             $response->throwOnFailure();
@@ -637,15 +673,19 @@ function delete(
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
+ * Without a model here or in the context, the server uses the store's latest model.
  *
- * @param TupleKeyInterface|TupleKeysInterface    $tuples        The permission(s) to revoke, identified by user,
- *                                                               relation and object; a condition on them is not sent
- * @param ?ClientInterface                        $client        The OpenFGA client (optional if in context)
- * @param StoreInterface|string|null              $store         The store to revoke permissions from (optional if in context)
- * @param AuthorizationModelInterface|string|null $model         The authorization model to use (optional if in context)
- * @param bool                                    $transactional Whether to use transactional mode (default: true)
+ * @param TupleKeyInterface|TupleKeysInterface    $tuples           The permission(s) to revoke, identified by user,
+ *                                                                  relation and object; a condition on them is not sent
+ * @param ?ClientInterface                        $client           The OpenFGA client (optional if in context)
+ * @param StoreInterface|string|null              $store            The store to revoke permissions from (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model            The authorization model to use (optional; null
+ *                                                                  for the store's latest model)
+ * @param bool                                    $transactional    Whether to use transactional mode (default: true)
+ * @param OnMissingDeletes|null                   $onMissingDeletes How the server treats a permission that does not
+ *                                                                  exist; null or Error fails, Ignore skips it
  *
- * @throws ClientException If required parameters are missing and not available in context
+ * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the revoke operation fails
  *
  * @example Revoking a single permission with explicit parameters
@@ -674,6 +714,7 @@ function revoke(
     StoreInterface | string | null $store = null,
     AuthorizationModelInterface | string | null $model = null,
     bool $transactional = true,
+    ?OnMissingDeletes $onMissingDeletes = null,
 ): void {
     delete(
         tuples: $tuples,
@@ -681,6 +722,7 @@ function revoke(
         store: $store,
         model: $model,
         transactional: $transactional,
+        onMissingDeletes: $onMissingDeletes,
     );
 }
 
@@ -873,6 +915,7 @@ function changes(
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
+ * Without a model here or in the context, the server uses the store's latest model.
  *
  * You can pass either a TupleKey object or individual user, relation, and object parameters:
  *
@@ -885,7 +928,8 @@ function changes(
  *                                                                   needs in `$context`
  * @param  ?ClientInterface                        $client           The OpenFGA client (optional if in context)
  * @param  StoreInterface|string|null              $store            The store to use (optional if in context)
- * @param  AuthorizationModelInterface|string|null $model            The authorization model to use (optional if in context)
+ * @param  AuthorizationModelInterface|string|null $model            The authorization model to use (optional; null
+ *                                                                   for the store's latest model)
  * @param  ?bool                                   $trace            Whether to trace the check
  * @param  ?object                                 $context          Context to use for the check
  * @param  ?TupleKeysInterface                     $contextualTuples Contextual tuples to use for the check
@@ -923,7 +967,7 @@ function allowed(
         // Fall back to context if parameters not provided
         $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
         $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-        $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+        $model ??= Context::getModel();
 
         // Determine the tuple to use
         if ($tuple instanceof TupleKeyInterface) {
@@ -1008,18 +1052,20 @@ function model(AuthorizationModelInterface $model, ?ClientInterface $client = nu
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
+ * Without a model here or in the context, the server uses the store's latest model.
  *
  * @param string                                  $type             The object type to search for (for example, 'document', 'folder')
  * @param string                                  $relation         The relation to check (for example, 'viewer', 'owner')
  * @param string                                  $user             The user to check for (for example, 'user:anne')
  * @param ?ClientInterface                        $client           The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null              $store            The store to query (optional if in context)
- * @param AuthorizationModelInterface|string|null $model            The authorization model to use (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model            The authorization model to use (optional; null
+ *                                                                  for the store's latest model)
  * @param ?object                                 $context          Optional context for condition evaluation
  * @param ?TupleKeysInterface                     $contextualTuples Optional contextual tuples for the query
  * @param ?Consistency                            $consistency      Optional consistency level for the query
  *
- * @throws ClientException If the client, store or model is missing and not available in context
+ * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the request fails or the stream reports an error part-way through
  *
  * @return array<string> Array of object IDs the user has the specified relation to
@@ -1053,7 +1099,7 @@ function objects(
 ): array {
     $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-    $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+    $model ??= Context::getModel();
 
     /** @var Generator<int, Responses\StreamedListObjectsResponseInterface> $generator */
     $generator = $client->streamedListObjects(
@@ -1158,15 +1204,20 @@ function models(
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
+ * Without a model here or in the context, the server uses the store's latest model.
+ *
+ * To choose a consistency level for the batch, call `$client->batchCheck(consistency: Consistency::HIGHER_CONSISTENCY)`
+ * directly; this helper uses the server's default.
  *
  * @param ?ClientInterface                        $client    The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null              $store     The store to check against (optional if in context)
- * @param AuthorizationModelInterface|string|null $model     The authorization model to use (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model     The authorization model to use (optional; null
+ *                                                           for the store's latest model)
  * @param BatchCheckItemInterface                 ...$checks Variable number of BatchCheckItem instances; each item's
  *                                                           tuple is sent without its condition, so put the values a
  *                                                           condition needs in its context
  *
- * @throws ClientException          If required parameters are missing and not available in context
+ * @throws ClientException          If the client or store is missing and not available in context
  * @throws ClientThrowable          If batch item validation fails
  * @throws InvalidArgumentException If check specification is invalid
  * @throws ReflectionException      If schema reflection fails
@@ -1201,7 +1252,7 @@ function checks(
     // Fall back to context if parameters not provided
     $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-    $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+    $model ??= Context::getModel();
 
     $batchCheckItems = new Models\Collections\BatchCheckItems($checks);
 
@@ -1232,18 +1283,20 @@ function checks(
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
+ * Without a model here or in the context, the server uses the store's latest model.
  *
  * @param string                                           $object           The object to check relationships for (for example, 'document:budget')
  * @param string                                           $relation         The relationship to check (for example, 'viewer', 'editor', 'owner')
  * @param UserTypeFilterInterface|UserTypeFiltersInterface $filters          Filters for user types to include
  * @param ?ClientInterface                                 $client           The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null                       $store            The store to query (optional if in context)
- * @param AuthorizationModelInterface|string|null          $model            The authorization model to use (optional if in context)
+ * @param AuthorizationModelInterface|string|null          $model            The authorization model to use (optional;
+ *                                                                           null for the store's latest model)
  * @param ?object                                          $context          Optional additional context for evaluation
  * @param ?TupleKeysInterface                              $contextualTuples Optional contextual tuples for the query
  * @param ?Consistency                                     $consistency      Optional consistency level for the query
  *
- * @throws ClientException If the client, store or model is missing and not available in context
+ * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the request fails
  *
  * @return array<string> Array of user identifiers who have the specified relationship
@@ -1284,7 +1337,7 @@ function users(
 ): array {
     $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-    $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+    $model ??= Context::getModel();
 
     if ($filters instanceof UserTypeFilterInterface) {
         $filters = new UserTypeFilters([$filters]);
@@ -1466,6 +1519,9 @@ function trans(Messages $message, array $parameters = [], ?Language $language = 
  * that can be used implicitly by other helper functions within the callable.
  * Contexts support inheritance - child contexts automatically inherit values
  * from their parent context unless explicitly overridden.
+ *
+ * Inside a context that sets a model, passing `null` as a helper's model does not select the
+ * store's latest model; pass the model ID explicitly.
  *
  * @param callable                                $fn     The callable to execute within the context
  * @param ?ClientInterface                        $client Optional client for the context

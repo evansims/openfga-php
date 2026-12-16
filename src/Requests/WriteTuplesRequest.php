@@ -11,6 +11,7 @@ use JsonException;
 use OpenFGA\Exceptions\{ClientError, ClientThrowable};
 use OpenFGA\Messages;
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface};
+use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes};
 use OpenFGA\Models\TupleKeyInterface;
 use OpenFGA\Network\{ChunkRetry, RequestContext, RequestMethod};
 use OpenFGA\Translation\Translator;
@@ -46,7 +47,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
 
     /**
      * @param string                  $store               The store ID
-     * @param string                  $model               Authorization model ID
+     * @param string|null             $model               Authorization model ID, or null for the store's latest model
      * @param TupleKeysInterface|null $writes              Tuples to write (optional)
      * @param TupleKeysInterface|null $deletes             Tuples to delete (optional)
      * @param bool                    $transactional       Whether to use transactional mode (default: true)
@@ -55,14 +56,19 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
      * @param int                     $maxRetries          Maximum retries for failed chunks, 0 to 10 (default: 0)
      * @param float                   $retryDelaySeconds   Retry delay, 0 to 30 seconds; NAN is 0 (default: 1.0)
      * @param bool                    $stopOnFirstError    Stop processing on first error (default: false)
+     * @param OnDuplicateWrites|null  $onDuplicateWrites   How the server treats a write of a tuple already stored;
+     *                                                     Ignore skips it only when its condition matches, and
+     *                                                     null leaves the server's default, which fails
+     * @param OnMissingDeletes|null   $onMissingDeletes    How the server treats a delete of a tuple that does not
+     *                                                     exist; null leaves the server's default, which fails
      *
-     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is empty
+     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is an empty string
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
     public function __construct(
         private string $store,
-        private string $model,
+        private ?string $model,
         private ?TupleKeysInterface $writes = null,
         private ?TupleKeysInterface $deletes = null,
         private bool $transactional = true,
@@ -71,6 +77,8 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
         int $maxRetries = 0,
         float $retryDelaySeconds = 1.0,
         private bool $stopOnFirstError = false,
+        private ?OnDuplicateWrites $onDuplicateWrites = null,
+        private ?OnMissingDeletes $onMissingDeletes = null,
     ) {
         if ('' === $this->store) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
@@ -162,6 +170,8 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
                 maxRetries: $this->maxRetries,
                 retryDelaySeconds: $this->retryDelaySeconds,
                 stopOnFirstError: $this->stopOnFirstError,
+                onDuplicateWrites: $this->onDuplicateWrites,
+                onMissingDeletes: $this->onMissingDeletes,
             );
         }
 
@@ -208,9 +218,27 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
      * @inheritDoc
      */
     #[Override]
-    public function getModel(): string
+    public function getModel(): ?string
     {
         return $this->model;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function getOnDuplicateWrites(): ?OnDuplicateWrites
+    {
+        return $this->onDuplicateWrites;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function getOnMissingDeletes(): ?OnMissingDeletes
+    {
+        return $this->onMissingDeletes;
     }
 
     /**
@@ -223,8 +251,8 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
     {
         $body = array_filter([
             'authorization_model_id' => $this->model,
-            'writes' => $this->writes?->jsonSerialize(),
-            'deletes' => null === $this->deletes ? null : self::withoutConditions($this->deletes),
+            'writes' => null === $this->writes ? null : $this->writesBody($this->writes),
+            'deletes' => null === $this->deletes ? null : $this->deletesBody($this->deletes),
         ], static fn ($value): bool => null !== $value);
 
         $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
@@ -323,5 +351,45 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
         }
 
         return ['tuple_keys' => $keys];
+    }
+
+    /**
+     * Build the `deletes` body: the tuples without their conditions, and `on_missing` when missing tuples are ignored.
+     *
+     * The server's default fails a delete of a missing tuple, so `on_missing` is sent only for
+     * OnMissingDeletes::IGNORE.
+     *
+     * @param  TupleKeysInterface   $tuples The tuples to delete
+     * @return array<string, mixed> The `deletes` body
+     */
+    private function deletesBody(TupleKeysInterface $tuples): array
+    {
+        $body = self::withoutConditions($tuples);
+
+        if (OnMissingDeletes::IGNORE === $this->onMissingDeletes) {
+            $body['on_missing'] = OnMissingDeletes::IGNORE->value;
+        }
+
+        return $body;
+    }
+
+    /**
+     * Build the `writes` body: the tuples, and `on_duplicate` when identical stored tuples are ignored.
+     *
+     * The server's default fails a write of a tuple that already exists, so `on_duplicate` is sent
+     * only for OnDuplicateWrites::IGNORE.
+     *
+     * @param  TupleKeysInterface       $tuples The tuples to write
+     * @return array<int|string, mixed> The `writes` body
+     */
+    private function writesBody(TupleKeysInterface $tuples): array
+    {
+        $body = $tuples->jsonSerialize();
+
+        if (OnDuplicateWrites::IGNORE === $this->onDuplicateWrites) {
+            $body['on_duplicate'] = OnDuplicateWrites::IGNORE->value;
+        }
+
+        return $body;
     }
 }

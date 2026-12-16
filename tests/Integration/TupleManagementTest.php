@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Integration;
 
 use OpenFGA\Client;
-use OpenFGA\Models\Enums\Consistency;
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes};
 
 use function OpenFGA\{tuple, tuples};
 use function sprintf;
@@ -107,6 +107,56 @@ describe('Tuple Management', function (): void {
         }
 
         expect($tupleStrings2)->toContain('document:spec#writer@user:charlie');
+    });
+
+    test('writes without a model against the store\'s latest model', function (): void {
+        $this->client->writeTuples(
+            store: $this->storeId,
+            model: null,
+            writes: tuples(tuple('user:anne', 'reader', 'document:roadmap')),
+        )->rethrow()->unwrap();
+
+        $read = $this->client->readTuples(
+            store: $this->storeId,
+            tuple: tuple('', '', 'document:roadmap'),
+            consistency: Consistency::HIGHER_CONSISTENCY,
+        )->rethrow()->unwrap();
+
+        expect($read->getTuples()->count())->toBe(1);
+        expect($read->getTuples()->first()->getKey()->getUser())->toBe('user:anne');
+        expect($read->getTuples()->first()->getKey()->getRelation())->toBe('reader');
+    });
+
+    test('writes an existing tuple again only when duplicates are ignored', function (): void {
+        $tuple = tuples(tuple('user:anne', 'reader', 'document:roadmap'));
+
+        $this->client->writeTuples(store: $this->storeId, model: $this->modelId, writes: $tuple)->rethrow();
+
+        $rejected = $this->client->writeTuples(store: $this->storeId, model: $this->modelId, writes: $tuple);
+        $ignored = $this->client->writeTuples(
+            store: $this->storeId,
+            model: $this->modelId,
+            writes: $tuple,
+            onDuplicateWrites: OnDuplicateWrites::IGNORE,
+        );
+
+        expect($rejected->failed())->toBeTrue();
+        expect($ignored->succeeded())->toBeTrue();
+    });
+
+    test('deletes a missing tuple only when missing deletes are ignored', function (): void {
+        $tuple = tuples(tuple('user:anne', 'reader', 'document:roadmap'));
+
+        $rejected = $this->client->writeTuples(store: $this->storeId, model: $this->modelId, deletes: $tuple);
+        $ignored = $this->client->writeTuples(
+            store: $this->storeId,
+            model: $this->modelId,
+            deletes: $tuple,
+            onMissingDeletes: OnMissingDeletes::IGNORE,
+        );
+
+        expect($rejected->failed())->toBeTrue();
+        expect($ignored->succeeded())->toBeTrue();
     });
 
     test('deletes relationship tuples', function (): void {

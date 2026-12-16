@@ -41,6 +41,17 @@ interface ListStoresRequestInterface extends RequestInterface
     public function getContinuationToken(): ?string;
 
     /**
+     * Get the store name to filter by.
+     *
+     * When set, the server returns only the stores with exactly this name, which
+     * saves paging through every store to find one. An empty string is sent as
+     * an empty filter rather than dropped.
+     *
+     * @return string|null The store name to match, for example 'acme-production', or null to list every store
+     */
+    public function getName(): ?string;
+
+    /**
      * Get the maximum number of stores to return per page.
      *
      * Specifies the page size for paginated results. This controls how many

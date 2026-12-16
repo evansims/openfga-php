@@ -14,7 +14,7 @@ use OpenFGA\Models\{AuthorizationModel, Store, TupleKey, TupleKeyInterface};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
 use OpenFGA\Models\Collections\{Conditions, TypeDefinitions};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, Tuples};
-use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Network\ContinuationTokens;
 use OpenFGA\Repositories\TupleRepositoryInterface;
 use OpenFGA\Responses\{ReadTuplesResponseInterface, WriteTuplesResponse};
@@ -69,6 +69,7 @@ final readonly class TupleService implements TupleServiceInterface
         string $object,
         bool $confirmExists = false,
         AuthorizationModelInterface | string | null $model = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface {
         try {
             $this->assertTupleParts($user, $relation, $object);
@@ -79,6 +80,7 @@ final readonly class TupleService implements TupleServiceInterface
                 transactional: true,
                 confirmExists: $confirmExists,
                 model: $model,
+                onMissingDeletes: $onMissingDeletes,
             );
         } catch (Throwable $throwable) {
             return new Failure($throwable);
@@ -99,6 +101,7 @@ final readonly class TupleService implements TupleServiceInterface
         bool $transactional = true,
         bool $confirmExists = false,
         AuthorizationModelInterface | string | null $model = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface {
         try {
             if ($transactional && 100 < $tupleKeys->count()) {
@@ -142,6 +145,7 @@ final readonly class TupleService implements TupleServiceInterface
                 model: $modelObj,
                 tuples: $tupleKeys,
                 transactional: $transactional,
+                onMissingDeletes: $onMissingDeletes,
             );
         } catch (Throwable $throwable) {
             return new Failure($throwable);
@@ -338,6 +342,7 @@ final readonly class TupleService implements TupleServiceInterface
                 filter: $tupleKey,
                 continuationToken: $continuationToken,
                 pageSize: $pageSize,
+                consistency: $consistency,
             );
         } catch (Throwable $throwable) {
             return new Failure($throwable);
@@ -358,6 +363,7 @@ final readonly class TupleService implements TupleServiceInterface
         string $relation,
         string $object,
         AuthorizationModelInterface | string | null $model = null,
+        ?OnDuplicateWrites $onDuplicateWrites = null,
     ): FailureInterface | SuccessInterface {
         try {
             $this->assertTupleParts($user, $relation, $object);
@@ -367,6 +373,7 @@ final readonly class TupleService implements TupleServiceInterface
                 model: $this->resolveModel($model),
                 tuples: new TupleKeys([new TupleKey($user, $relation, $object)]),
                 transactional: true,
+                onDuplicateWrites: $onDuplicateWrites,
             );
         } catch (Throwable $throwable) {
             return new Failure($throwable);
@@ -383,7 +390,7 @@ final readonly class TupleService implements TupleServiceInterface
     #[Override]
     public function writeBatch(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model = null,
         ?TupleKeysInterface $writes = null,
         ?TupleKeysInterface $deletes = null,
         bool $transactional = true,
@@ -392,6 +399,8 @@ final readonly class TupleService implements TupleServiceInterface
         int $maxRetries = 0,
         float $retryDelaySeconds = 1.0,
         bool $stopOnFirstError = false,
+        ?OnDuplicateWrites $onDuplicateWrites = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface {
         try {
             // Handle empty operations - check if there are any operations to perform
@@ -408,33 +417,10 @@ final readonly class TupleService implements TupleServiceInterface
                 ));
             }
 
-            // Check transactional limits (OpenFGA has a 100 tuple limit for transactional writes)
-            if ($transactional) {
-                $totalTuples = 0;
-
-                if ($writes instanceof TupleKeysInterface) {
-                    $totalTuples += $writes->count();
-                }
-
-                if ($deletes instanceof TupleKeysInterface) {
-                    $totalTuples += $deletes->count();
-                }
-
-                if (100 < $totalTuples) {
-                    throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED, ['count' => $totalTuples], $this->language), ]);
-                }
-            }
-
-            // The repository will handle duplicate filtering automatically
-
-            $modelObj = is_string($model)
-                ? new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]))
-                : $model;
-
             // Use the repository to write the tuples
             return $this->tupleRepository->writeAndDelete(
                 store: $this->resolveStore($store),
-                model: $modelObj,
+                model: $this->resolveModel($model),
                 writes: $writes,
                 deletes: $deletes,
                 transactional: $transactional,
@@ -445,6 +431,8 @@ final readonly class TupleService implements TupleServiceInterface
                     'retryDelaySeconds' => $retryDelaySeconds,
                     'stopOnFirstError' => $stopOnFirstError,
                 ],
+                onDuplicateWrites: $onDuplicateWrites,
+                onMissingDeletes: $onMissingDeletes,
             );
         } catch (Throwable $throwable) {
             return new Failure($throwable);
@@ -482,30 +470,35 @@ final readonly class TupleService implements TupleServiceInterface
      * Turn the model a caller passed into the model object the repository expects.
      *
      * An AuthorizationModelInterface is returned as it is. A model ID becomes an AuthorizationModel
-     * carrying only that ID, which is all the repository sends. A missing model is rejected, so a
-     * call without one fails before anything is sent.
+     * carrying only that ID, which is all the repository sends. Null stays null, so the request leaves
+     * the model out and the server uses the store's latest model. An empty ID, as a string or on a
+     * model object, is rejected, so the call fails before anything is sent.
      *
-     * @param AuthorizationModelInterface|string|null $model The model or its ID, for example '01HV...'
+     * @param AuthorizationModelInterface|string|null $model The model or its ID, for example '01HV...', or null
      *
-     * @throws ClientThrowable          A ClientError::Validation exception when the model is null or ''
+     * @throws ClientThrowable          A ClientError::Validation exception when the model ID is ''
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      *
-     * @return AuthorizationModelInterface The model to pass to the repository
+     * @return AuthorizationModelInterface|null The model to pass to the repository, or null for the latest model
      */
-    private function resolveModel(AuthorizationModelInterface | string | null $model): AuthorizationModelInterface
+    private function resolveModel(AuthorizationModelInterface | string | null $model): ?AuthorizationModelInterface
     {
-        if ($model instanceof AuthorizationModelInterface) {
-            return $model;
+        if (null === $model) {
+            return null;
         }
 
-        if (null === $model || '' === $model) {
+        $id = $model instanceof AuthorizationModelInterface ? $model->getId() : $model;
+
+        if ('' === $id) {
             $message = Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY, [], $this->language);
 
             throw ClientError::Validation->exception(context: ['message' => $message]);
         }
 
-        return new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]));
+        return $model instanceof AuthorizationModelInterface
+            ? $model
+            : new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]));
     }
 
     /**

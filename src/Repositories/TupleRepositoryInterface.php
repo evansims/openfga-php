@@ -7,6 +7,7 @@ namespace OpenFGA\Repositories;
 use DateTimeImmutable;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\TupleKeysInterface;
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes};
 use OpenFGA\Results\{FailureInterface, SuccessInterface};
 
 /**
@@ -31,21 +32,25 @@ interface TupleRepositoryInterface
      * supports both transactional and non-transactional modes with the same
      * constraints and options.
      *
-     * @param  StoreInterface                    $store         The store containing the tuples
-     * @param  AuthorizationModelInterface       $model         The authorization model to validate against
-     * @param  TupleKeysInterface                $tuples        The tuples to delete
-     * @param  bool                              $transactional Whether to use transactional mode (default: true)
-     * @param  array<string, mixed>              $options       Additional options (same as write method)
+     * @param  StoreInterface                    $store            The store containing the tuples
+     * @param  AuthorizationModelInterface|null  $model            The authorization model to validate against, or null
+     *                                                             for the store's latest model
+     * @param  TupleKeysInterface                $tuples           The tuples to delete
+     * @param  bool                              $transactional    Whether to use transactional mode (default: true)
+     * @param  array<string, mixed>              $options          Additional options (same as write method)
+     * @param  OnMissingDeletes|null             $onMissingDeletes How the server treats a tuple that does not exist;
+     *                                                             null or Error fails the delete, Ignore skips it
      * @return FailureInterface|SuccessInterface Success with WriteTuplesResponse containing operation results, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write Deleting tuples via the write endpoint
      */
     public function delete(
         StoreInterface $store,
-        AuthorizationModelInterface $model,
+        ?AuthorizationModelInterface $model,
         TupleKeysInterface $tuples,
         bool $transactional = true,
         array $options = [],
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface;
 
     /**
@@ -83,6 +88,7 @@ interface TupleRepositoryInterface
      * @param  TupleKeyInterface                 $filter            Filter criteria for tuple matching
      * @param  string|null                       $continuationToken Token from previous response for pagination
      * @param  int|null                          $pageSize          Maximum number of tuples to return (1-100)
+     * @param  Consistency|null                  $consistency       Override the default consistency level
      * @return FailureInterface|SuccessInterface Success with ReadTuplesResponse containing matching tuples, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Read Reading tuples from the store
@@ -92,6 +98,7 @@ interface TupleRepositoryInterface
         TupleKeyInterface $filter,
         ?string $continuationToken = null,
         ?int $pageSize = null,
+        ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface;
 
     /**
@@ -101,26 +108,31 @@ interface TupleRepositoryInterface
      * (all-or-nothing, limited to 100 tuples) and non-transactional mode for larger
      * batches with configurable parallelism and retry behavior.
      *
-     * @param  StoreInterface                    $store         The store to write tuples to
-     * @param  AuthorizationModelInterface       $model         The authorization model to validate against
-     * @param  TupleKeysInterface                $tuples        The tuples to write
-     * @param  bool                              $transactional Whether to use transactional mode (default: true)
-     * @param  array<string, mixed>              $options       Additional options for non-transactional mode:
-     *                                                          - maxParallelRequests: int (default: 1)
-     *                                                          - maxTuplesPerChunk: int (default: 100)
-     *                                                          - maxRetries: int (default: 0)
-     *                                                          - retryDelaySeconds: float (default: 1.0)
-     *                                                          - stopOnFirstError: bool (default: false)
+     * @param  StoreInterface                    $store             The store to write tuples to
+     * @param  AuthorizationModelInterface|null  $model             The authorization model to validate against, or null
+     *                                                              for the store's latest model
+     * @param  TupleKeysInterface                $tuples            The tuples to write
+     * @param  bool                              $transactional     Whether to use transactional mode (default: true)
+     * @param  array<string, mixed>              $options           Additional options for non-transactional mode:
+     *                                                              - maxParallelRequests: int (default: 1)
+     *                                                              - maxTuplesPerChunk: int (default: 100)
+     *                                                              - maxRetries: int (default: 0)
+     *                                                              - retryDelaySeconds: float (default: 1.0)
+     *                                                              - stopOnFirstError: bool (default: false)
+     * @param  OnDuplicateWrites|null            $onDuplicateWrites How the server treats a tuple already stored; null
+     *                                                              or Error fails the write, Ignore skips it only
+     *                                                              when its condition matches
      * @return FailureInterface|SuccessInterface Success with WriteTuplesResponse containing operation results, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write Writing tuples to the store
      */
     public function write(
         StoreInterface $store,
-        AuthorizationModelInterface $model,
+        ?AuthorizationModelInterface $model,
         TupleKeysInterface $tuples,
         bool $transactional = true,
         array $options = [],
+        ?OnDuplicateWrites $onDuplicateWrites = null,
     ): FailureInterface | SuccessInterface;
 
     /**
@@ -131,22 +143,30 @@ interface TupleRepositoryInterface
      * operations succeed or fail together. In non-transactional mode, operations
      * are batched for optimal performance.
      *
-     * @param  StoreInterface                    $store         The store to operate on
-     * @param  AuthorizationModelInterface       $model         The authorization model to validate against
-     * @param  TupleKeysInterface|null           $writes        Tuples to write (optional)
-     * @param  TupleKeysInterface|null           $deletes       Tuples to delete (optional)
-     * @param  bool                              $transactional Whether to use transactional mode (default: true)
-     * @param  array<string, mixed>              $options       Additional options (same as write/delete methods)
+     * @param  StoreInterface                    $store             The store to operate on
+     * @param  AuthorizationModelInterface|null  $model             The authorization model to validate against, or null
+     *                                                              for the store's latest model
+     * @param  TupleKeysInterface|null           $writes            Tuples to write (optional)
+     * @param  TupleKeysInterface|null           $deletes           Tuples to delete (optional)
+     * @param  bool                              $transactional     Whether to use transactional mode (default: true)
+     * @param  array<string, mixed>              $options           Additional options (same as write/delete methods)
+     * @param  OnDuplicateWrites|null            $onDuplicateWrites How the server treats a write of a tuple already
+     *                                                              stored; null or Error fails, Ignore skips it only
+     *                                                              when its condition matches
+     * @param  OnMissingDeletes|null             $onMissingDeletes  How the server treats a delete of a tuple that
+     *                                                              does not exist; null or Error fails, Ignore skips it
      * @return FailureInterface|SuccessInterface Success with WriteTuplesResponse containing operation results, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write Combined write/delete operations
      */
     public function writeAndDelete(
         StoreInterface $store,
-        AuthorizationModelInterface $model,
+        ?AuthorizationModelInterface $model,
         ?TupleKeysInterface $writes = null,
         ?TupleKeysInterface $deletes = null,
         bool $transactional = true,
         array $options = [],
+        ?OnDuplicateWrites $onDuplicateWrites = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface;
 }

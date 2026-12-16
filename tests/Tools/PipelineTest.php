@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Tools;
 
+use const JSON_THROW_ON_ERROR;
+
 use FilesystemIterator;
 use OpenFGA\Tools\Release\TagRelease;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 use function array_filter;
+use function array_unique;
+use function array_values;
 use function count;
 use function dirname;
 use function explode;
 use function file_get_contents;
 use function implode;
+use function json_decode;
 use function ltrim;
 use function preg_match;
 use function preg_match_all;
@@ -22,6 +27,7 @@ use function scandir;
 use function sort;
 use function str_ends_with;
 use function strlen;
+use function strstr;
 use function substr;
 use function substr_count;
 use function trim;
@@ -258,5 +264,58 @@ describe('Pipeline', function (): void {
 
     it('reads no repository variable in the contract workflow', function (): void {
         expect(pipelineFile('.github/workflows/test-contract.yml'))->not->toContain('vars.');
+    });
+
+    it('records the API spec source of the pinned OpenFGA server', function (): void {
+        $source = json_decode(
+            pipelineFile('tests/Support/openfga.openapi.source.json'),
+            true,
+            flags: JSON_THROW_ON_ERROR,
+        );
+        preg_match_all(
+            '/^\s*image:\s*openfga\/openfga:([^@\s]+)@sha256:/m',
+            pipelineFile('docker-compose.integration.yml'),
+            $tags,
+        );
+
+        expect($source)->toBeArray()->toHaveKeys(['repository', 'commit', 'path', 'openfga']);
+        expect($tags[1])->not->toBeEmpty();
+        expect(array_values(array_unique($tags[1])))->toBe([$source['openfga']]);
+        expect($source['commit'])->toBeString()->toMatch('/^[0-9a-f]{40}$/');
+    });
+
+    it('checks spec drift weekly, on demand and on pull requests that change the spec or server', function (): void {
+        $workflow = pipelineFile('.github/workflows/spec-drift.yml');
+        $steps = array_values(array_filter(
+            pipelineSteps('.github/workflows/spec-drift.yml'),
+            static fn (array $item): bool => 'drift' === $item['job'],
+        ));
+        preg_match(
+            '/uses: step-security\/harden-runner@[0-9a-f]{40}/',
+            pipelineFile('.github/workflows/test-unit.yml'),
+            $pin,
+        );
+        preg_match_all('/^\s+- cron: /m', $workflow, $crons);
+
+        expect($workflow)
+            ->toContain(
+                "on:\n  pull_request:\n    paths:\n      - docker-compose.integration.yml\n"
+                . "      - tests/Support/openfga.openapi.swagger.json\n"
+                . "      - tests/Support/openfga.openapi.source.json\n  schedule:\n    - cron: ",
+            )
+            ->toContain('group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}' . "\n")
+            ->not->toContain('pull_request_target')
+            ->toContain("\n  workflow_dispatch:\n")
+            ->toContain("\npermissions:\n  contents: read\n\njobs:\n  drift:\n")
+            ->toContain("    timeout-minutes: 10\n")
+            ->not->toMatch('/^[ \t]+permissions:/m');
+        expect($crons[0])->toHaveCount(1);
+        expect($pin)->toHaveCount(1);
+        expect($steps)->not->toBeEmpty();
+        expect($steps[0]['step'])->toContain($pin[0] . ' # ');
+
+        foreach ($steps as ['step' => $step]) {
+            expect((string) strstr($step, 'run:'))->not->toContain('${{');
+        }
     });
 });

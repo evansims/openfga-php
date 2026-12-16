@@ -12,6 +12,7 @@ use OpenFGA\Exceptions\{ClientError, ClientException, NetworkError};
 use OpenFGA\Models\{
     AuthorizationModelInterface,
     BatchCheckItem,
+    BatchCheckSingleResult,
     Condition,
     ConditionParameter,
     RelationshipCondition,
@@ -37,12 +38,14 @@ use OpenFGA\Models\Collections\{
 };
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion, TupleOperation, TypeName};
 use OpenFGA\Responses\{
+    BatchCheckResponseInterface,
     CheckResponseInterface,
     CreateAuthorizationModelResponseInterface,
     CreateStoreResponseInterface,
     ListTupleChangesResponseInterface,
     ListUsersResponseInterface,
     ReadTuplesResponseInterface,
+    StreamedListObjectsResponseInterface,
     WriteTuplesResponseInterface,
 };
 use OpenFGA\Results\{Failure, Success};
@@ -53,6 +56,8 @@ use function OpenFGA\{
     allowed,
     changes,
     check,
+    checks,
+    context,
     delete,
     dsl,
     err,
@@ -61,6 +66,7 @@ use function OpenFGA\{
     filters,
     lang,
     model,
+    objects,
     ok,
     read,
     result,
@@ -2552,6 +2558,104 @@ condition condition1(region: string) {
             expect($result)->toBeArray();
             expect($result)->toHaveCount(2);
             expect($result)->toBe(['user:alice', 'group:developers']);
+        });
+    });
+
+    describe('helpers inside a context without a model', function (): void {
+        test('allowed inside a context without a model checks against the latest model', function (): void {
+            $response = test()->createMock(CheckResponseInterface::class);
+            $response->method('getAllowed')->willReturn(true);
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('check')
+                ->with(
+                    $this->equalTo('store-latest'),
+                    $this->isNull(),
+                    $this->equalTo(new TupleKey('user:anne', 'reader', 'document:1')),
+                )
+                ->willReturn(new Success($response));
+
+            $result = context(
+                fn (): bool => allowed(user: 'user:anne', relation: 'reader', object: 'document:1'),
+                client: $client,
+                store: 'store-latest',
+            );
+
+            expect($result)->toBeTrue();
+        });
+
+        test('objects inside a context without a model lists against the latest model', function (): void {
+            $response = test()->createMock(StreamedListObjectsResponseInterface::class);
+            $response->method('getObject')->willReturn('document:1');
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('streamedListObjects')
+                ->with(
+                    $this->equalTo('store-latest'),
+                    $this->isNull(),
+                    $this->equalTo('document'),
+                    $this->equalTo('reader'),
+                    $this->equalTo('user:anne'),
+                )
+                ->willReturn(new Success((static function () use ($response) {
+                    yield $response;
+                })()));
+
+            $result = context(
+                fn (): array => objects('document', 'reader', 'user:anne'),
+                client: $client,
+                store: 'store-latest',
+            );
+
+            expect($result)->toBe(['document:1']);
+        });
+
+        test('users inside a context without a model lists against the latest model', function (): void {
+            $response = test()->createMock(ListUsersResponseInterface::class);
+            $response->method('getUsers')->willReturn(new Users([new User(object: 'user:anne')]));
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('listUsers')
+                ->with(
+                    $this->equalTo('store-latest'),
+                    $this->isNull(),
+                    $this->equalTo('document:1'),
+                    $this->equalTo('reader'),
+                )
+                ->willReturn(new Success($response));
+
+            $result = context(
+                fn (): array => users('document:1', 'reader', filter('user')),
+                client: $client,
+                store: 'store-latest',
+            );
+
+            expect($result)->toBe(['user:anne']);
+        });
+
+        test('checks inside a context without a model checks against the latest model', function (): void {
+            $response = test()->createMock(BatchCheckResponseInterface::class);
+            $response->method('getResult')->willReturn(['anne-check' => new BatchCheckSingleResult(allowed: true)]);
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('batchCheck')
+                ->with(
+                    $this->equalTo('store-latest'),
+                    $this->isNull(),
+                )
+                ->willReturn(new Success($response));
+
+            $result = context(
+                fn (): array => checks(null, null, null, new BatchCheckItem(tuple('user:anne', 'reader', 'document:1'), 'anne-check')),
+                client: $client,
+                store: 'store-latest',
+            );
+
+            expect($result)->toBe(['anne-check' => true]);
         });
     });
 });

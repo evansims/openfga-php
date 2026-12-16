@@ -10,7 +10,7 @@ use OpenFGA\{Language, Messages};
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, Store, StoreInterface, Tuple, TupleKey};
 use OpenFGA\Models\Collections\{TupleChanges, Tuples};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, TypeDefinitions};
-use OpenFGA\Models\Enums\SchemaVersion;
+use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Network\ContinuationTokens;
 use OpenFGA\Repositories\TupleRepositoryInterface;
 use OpenFGA\Responses\{ListTupleChangesResponse, ReadTuplesResponse, WriteTuplesResponse};
@@ -65,6 +65,8 @@ beforeEach(function (): void {
 
     $this->isModel = static fn (mixed $model): bool => $model instanceof AuthorizationModelInterface
         && 'model-123' === $model->getId();
+
+    $this->emptyIdModel = new AuthorizationModel('', SchemaVersion::V1_1, new TypeDefinitions([]));
 });
 
 describe('TupleService', function (): void {
@@ -231,17 +233,30 @@ describe('TupleService', function (): void {
             'IDs' => [false],
         ]);
 
-        it('fails without a model and sends nothing', function (?string $model): void {
+        it('tuple service write with no model reaches the repository with a null model', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('write')
+                ->with($this->callback($this->isStore), $this->isNull(), $this->anything(), true)
+                ->willReturn($this->written);
+
+            $result = $this->service->write(store: 'store-123', user: 'user:anne', relation: 'reader', object: 'document:budget-2024');
+
+            expect($result)->toBe($this->written);
+        });
+
+        it('fails with an empty model and sends nothing', function (bool $asObject): void {
             $this->mockTupleRepository->expects($this->never())->method($this->anything());
 
+            $model = $asObject ? $this->emptyIdModel : '';
             $error = $this->service->write($this->store, 'user:anne', 'reader', 'document:budget-2024', $model)->err();
 
             expect($error)->toBeInstanceOf(ClientException::class);
             expect($error->kind())->toBe(ClientError::Validation);
             expect($error->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
         })->with([
-            'null' => [null],
-            'empty string' => [''],
+            'empty string' => [false],
+            'model with an empty ID' => [true],
         ]);
 
         it('rejects a blank user, relation or object without writing', function (
@@ -301,7 +316,19 @@ describe('TupleService', function (): void {
             expect($result)->toBe($this->written);
         });
 
-        it('fails without a model and sends nothing', function (?string $model): void {
+        it('deletes with no model by passing a null model to the repository', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('delete')
+                ->with($this->callback($this->isStore), $this->isNull(), $this->anything(), true)
+                ->willReturn($this->written);
+
+            $result = $this->service->delete('store-123', 'user:anne', 'reader', 'document:budget-2024');
+
+            expect($result)->toBe($this->written);
+        });
+
+        it('fails with an empty model and sends nothing', function (bool $asObject): void {
             $this->mockTupleRepository->expects($this->never())->method($this->anything());
 
             $error = $this->service->delete(
@@ -310,15 +337,15 @@ describe('TupleService', function (): void {
                 'reader',
                 'document:budget-2024',
                 confirmExists: true,
-                model: $model,
+                model: $asObject ? $this->emptyIdModel : '',
             )->err();
 
             expect($error)->toBeInstanceOf(ClientException::class);
             expect($error->kind())->toBe(ClientError::Validation);
             expect($error->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
         })->with([
-            'null' => [null],
-            'empty string' => [''],
+            'empty string' => [false],
+            'model with an empty ID' => [true],
         ]);
 
         it('rejects a blank user, relation or object without deleting', function (
@@ -471,22 +498,34 @@ describe('TupleService', function (): void {
             expect($error->getMessage())->toBe(trans(Messages::REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED, ['count' => 101]));
         });
 
-        it('fails without a model and sends nothing', function (?string $model): void {
+        it('deletes the collection with no model by passing a null model to the repository', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('delete')
+                ->with($this->callback($this->isStore), $this->isNull(), $this->identicalTo($this->tupleKeys), true)
+                ->willReturn($this->written);
+
+            $result = $this->service->deleteBatch($this->store, $this->tupleKeys);
+
+            expect($result)->toBe($this->written);
+        });
+
+        it('fails with an empty model and sends nothing', function (bool $asObject): void {
             $this->mockTupleRepository->expects($this->never())->method($this->anything());
 
             $error = $this->service->deleteBatch(
                 $this->store,
                 $this->tupleKeys,
                 confirmExists: true,
-                model: $model,
+                model: $asObject ? $this->emptyIdModel : '',
             )->err();
 
             expect($error)->toBeInstanceOf(ClientException::class);
             expect($error->kind())->toBe(ClientError::Validation);
             expect($error->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
         })->with([
-            'null' => [null],
-            'empty string' => [''],
+            'empty string' => [false],
+            'model with an empty ID' => [true],
         ]);
 
         it('with confirmExists stops at the first missing tuple and deletes nothing', function (): void {
@@ -785,6 +824,47 @@ describe('TupleService', function (): void {
     });
 
     describe('writeBatch', function (): void {
+        it('writes with no model by passing a null model to the repository', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('writeAndDelete')
+                ->with($this->callback($this->isStore), $this->isNull(), $this->identicalTo($this->tupleKeys))
+                ->willReturn($this->written);
+
+            $result = $this->service->writeBatch($this->store, writes: $this->tupleKeys);
+
+            expect($result)->toBe($this->written);
+        });
+
+        it('passes a model ID to the repository as a model', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('writeAndDelete')
+                ->with($this->callback($this->isStore), $this->callback($this->isModel), $this->identicalTo($this->tupleKeys))
+                ->willReturn($this->written);
+
+            $result = $this->service->writeBatch('store-123', 'model-123', writes: $this->tupleKeys);
+
+            expect($result)->toBe($this->written);
+        });
+
+        it('fails with an empty model and sends nothing', function (bool $asObject): void {
+            $this->mockTupleRepository->expects($this->never())->method($this->anything());
+
+            $error = $this->service->writeBatch(
+                $this->store,
+                $asObject ? $this->emptyIdModel : '',
+                writes: $this->tupleKeys,
+            )->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Validation);
+            expect($error->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
+        })->with([
+            'empty string' => [false],
+            'model with an empty ID' => [true],
+        ]);
+
         it('handles empty batch', function (): void {
             $emptyTupleKeys = new TupleKeys([]);
 
@@ -798,24 +878,26 @@ describe('TupleService', function (): void {
             expect($result)->toBeInstanceOf(Success::class);
         });
 
-        it('validates transactional limit', function (): void {
-            // Create 101 tuple keys to exceed the limit
-            $manyTupleKeys = [];
+        it('sends a transactional batch that fits once duplicates are removed', function (): void {
+            $keys = [];
 
-            for ($i = 0; 101 > $i; $i++) {
-                $manyTupleKeys[] = new TupleKey("user:user{$i}", 'reader', 'document:test');
+            for ($i = 0; 99 > $i; $i++) {
+                $keys[] = new TupleKey("user:user{$i}", 'reader', 'document:test');
             }
-            $largeBatch = new TupleKeys($manyTupleKeys);
+            $keys[] = $keys[0];
+            $keys[] = $keys[1];
+            $batch = new TupleKeys($keys);
 
-            $result = $this->service->writeBatch(
-                $this->store,
-                $this->model,
-                $largeBatch,
-                null,
-                true, // transactional
-            );
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('writeAndDelete')
+                ->with($this->anything(), $this->anything(), $this->identicalTo($batch))
+                ->willReturn($this->written);
 
-            expect($result)->toBeInstanceOf(Failure::class);
+            $result = $this->service->writeBatch($this->store, $this->model, $batch, null, true);
+
+            expect($batch->count())->toBe(101);
+            expect($result)->toBe($this->written);
         });
 
         it('allows large batch in non-transactional mode', function (): void {
@@ -899,6 +981,140 @@ describe('TupleService', function (): void {
 
             $result = $this->service->listChanges($this->store);
             expect($result)->toBeInstanceOf(Success::class);
+        });
+    });
+
+    describe('conflict options', function (): void {
+        it('passes onDuplicateWrites from write() to the repository', function (?OnDuplicateWrites $option): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('write')
+                ->with(
+                    $this->callback($this->isStore),
+                    $this->callback($this->isModel),
+                    $this->anything(),
+                    true,
+                    $this->anything(),
+                    $this->identicalTo($option),
+                )
+                ->willReturn($this->written);
+
+            $result = $this->service->write(
+                'store-123',
+                'user:anne',
+                'reader',
+                'document:budget-2024',
+                'model-123',
+                $option,
+            );
+
+            expect($result)->toBe($this->written);
+        })->with([
+            'ignore' => [OnDuplicateWrites::IGNORE],
+            'error' => [OnDuplicateWrites::ERROR],
+            'null' => [null],
+        ]);
+
+        it('passes onMissingDeletes from delete() to the repository', function (?OnMissingDeletes $option): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('delete')
+                ->with(
+                    $this->callback($this->isStore),
+                    $this->callback($this->isModel),
+                    $this->anything(),
+                    true,
+                    $this->anything(),
+                    $this->identicalTo($option),
+                )
+                ->willReturn($this->written);
+
+            $result = $this->service->delete(
+                'store-123',
+                'user:anne',
+                'reader',
+                'document:budget-2024',
+                false,
+                'model-123',
+                $option,
+            );
+
+            expect($result)->toBe($this->written);
+        })->with([
+            'ignore' => [OnMissingDeletes::IGNORE],
+            'error' => [OnMissingDeletes::ERROR],
+            'null' => [null],
+        ]);
+
+        it('passes onMissingDeletes from deleteBatch() to the repository', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('delete')
+                ->with(
+                    $this->callback($this->isStore),
+                    $this->callback($this->isModel),
+                    $this->identicalTo($this->tupleKeys),
+                    true,
+                    $this->anything(),
+                    OnMissingDeletes::IGNORE,
+                )
+                ->willReturn($this->written);
+
+            $result = $this->service->deleteBatch(
+                'store-123',
+                $this->tupleKeys,
+                model: 'model-123',
+                onMissingDeletes: OnMissingDeletes::IGNORE,
+            );
+
+            expect($result)->toBe($this->written);
+        });
+
+        it('passes both options from writeBatch() to the repository', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('writeAndDelete')
+                ->with(
+                    $this->callback($this->isStore),
+                    $this->callback($this->isModel),
+                    $this->identicalTo($this->tupleKeys),
+                    $this->identicalTo($this->tupleKeys),
+                    true,
+                    $this->anything(),
+                    OnDuplicateWrites::IGNORE,
+                    OnMissingDeletes::IGNORE,
+                )
+                ->willReturn($this->written);
+
+            $result = $this->service->writeBatch(
+                'store-123',
+                'model-123',
+                writes: $this->tupleKeys,
+                deletes: $this->tupleKeys,
+                onDuplicateWrites: OnDuplicateWrites::IGNORE,
+                onMissingDeletes: OnMissingDeletes::IGNORE,
+            );
+
+            expect($result)->toBe($this->written);
+        });
+
+        it('passes no options from writeBatch() when none are given', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('writeAndDelete')
+                ->with(
+                    $this->anything(),
+                    $this->anything(),
+                    $this->anything(),
+                    $this->anything(),
+                    $this->anything(),
+                    $this->anything(),
+                    $this->isNull(),
+                    $this->isNull(),
+                )
+                ->willReturn($this->written);
+
+            $this->service->writeBatch('store-123', writes: $this->tupleKeys);
         });
     });
 });

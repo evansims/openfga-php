@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Integration;
 
 use OpenFGA\Client;
-use OpenFGA\Models\Collections\UserTypeFilters;
+use OpenFGA\Models\{BatchCheckItem, UserTypeFilter};
+use OpenFGA\Models\Collections\{BatchCheckItems, UserTypeFilters};
 use OpenFGA\Models\Enums\Consistency;
-use OpenFGA\Models\UserTypeFilter;
 
 use function is_string;
 use function OpenFGA\{tuple, tuples};
@@ -234,5 +234,137 @@ describe('Authorization Queries', function (): void {
         )->rethrow()->unwrap();
 
         expect($strongCheckResponse->getAllowed())->toBeTrue();
+    });
+});
+
+describe('Authorization queries without a model', function (): void {
+    beforeEach(function (): void {
+        $this->client = new Client(url: getOpenFgaUrl());
+        $this->storeId = $this->client->createStore(name: 'latest-model-test-' . bin2hex(random_bytes(5)))
+            ->rethrow()
+            ->unwrap()
+            ->getId();
+
+        $createModel = fn (string $dsl): string => $this->client->createAuthorizationModel(
+            store: $this->storeId,
+            typeDefinitions: $this->client->dsl($dsl)->rethrow()->unwrap()->getTypeDefinitions(),
+        )->rethrow()->unwrap()->getModel();
+
+        $this->olderModelId = $createModel('
+        model
+          schema 1.1
+
+        type user
+
+        type document
+          relations
+            define owner: [user]
+            define reader: [user]
+        ');
+
+        $createModel('
+        model
+          schema 1.1
+
+        type user
+
+        type document
+          relations
+            define owner: [user]
+            define reader: [user] or owner
+        ');
+
+        $this->client->writeTuples(
+            store: $this->storeId,
+            model: $this->olderModelId,
+            writes: tuples(tuple('user:anne', 'owner', 'document:roadmap')),
+        )->rethrow()->unwrap();
+    });
+
+    afterEach(function (): void {
+        if (isset($this->storeId)) {
+            $this->client->deleteStore(store: $this->storeId);
+        }
+    });
+
+    test('the older model does not grant reader', function (): void {
+        $response = $this->client->check(
+            store: $this->storeId,
+            model: $this->olderModelId,
+            tuple: tuple('user:anne', 'reader', 'document:roadmap'),
+        )->rethrow()->unwrap();
+
+        expect($response->getAllowed())->toBeFalse();
+    });
+
+    test('check without a model uses the latest model', function (): void {
+        $response = $this->client->check(
+            store: $this->storeId,
+            model: null,
+            tuple: tuple('user:anne', 'reader', 'document:roadmap'),
+        )->rethrow()->unwrap();
+
+        expect($response->getAllowed())->toBeTrue();
+    });
+
+    test('listObjects without a model uses the latest model', function (): void {
+        $response = $this->client->listObjects(
+            store: $this->storeId,
+            model: null,
+            type: 'document',
+            relation: 'reader',
+            user: 'user:anne',
+        )->rethrow()->unwrap();
+
+        expect($response->getObjects())->toBe(['document:roadmap']);
+    });
+
+    test('streamedListObjects without a model uses the latest model', function (): void {
+        $generator = $this->client->streamedListObjects(
+            store: $this->storeId,
+            model: null,
+            type: 'document',
+            relation: 'reader',
+            user: 'user:anne',
+        )->rethrow()->unwrap();
+
+        $objects = [];
+
+        foreach ($generator as $streamedResponse) {
+            $objects[] = $streamedResponse->getObject();
+        }
+
+        expect($objects)->toBe(['document:roadmap']);
+    });
+
+    test('listUsers without a model uses the latest model', function (): void {
+        $response = $this->client->listUsers(
+            store: $this->storeId,
+            model: null,
+            object: 'document:roadmap',
+            relation: 'reader',
+            userFilters: new UserTypeFilters([new UserTypeFilter(type: 'user')]),
+        )->rethrow()->unwrap();
+
+        $users = [];
+
+        foreach ($response->getUsers() as $user) {
+            $object = $user->getObject();
+            $users[] = is_string($object) ? $object : (string) $object;
+        }
+
+        expect($users)->toBe(['user:anne']);
+    });
+
+    test('batchCheck without a model uses the latest model', function (): void {
+        $response = $this->client->batchCheck(
+            store: $this->storeId,
+            model: null,
+            checks: new BatchCheckItems([
+                new BatchCheckItem(tupleKey: tuple('user:anne', 'reader', 'document:roadmap'), correlationId: 'anne-reads'),
+            ]),
+        )->rethrow()->unwrap();
+
+        expect($response->getResultForCorrelationId('anne-reads')?->getAllowed())->toBeTrue();
     });
 });

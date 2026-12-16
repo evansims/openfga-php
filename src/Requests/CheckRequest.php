@@ -37,20 +37,20 @@ final readonly class CheckRequest implements CheckRequestInterface
 {
     /**
      * @param string              $store
-     * @param string              $model
+     * @param ?string             $model            The authorization model ID, or null for the store's latest model
      * @param TupleKeyInterface   $tupleKey
      * @param ?bool               $trace
      * @param ?object             $context
      * @param ?TupleKeysInterface $contextualTuples
      * @param ?Consistency        $consistency
      *
-     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is empty
+     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is an empty string
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
     public function __construct(
         private string $store,
-        private string $model,
+        private ?string $model,
         private TupleKeyInterface $tupleKey,
         private ?bool $trace = null,
         private ?object $context = null,
@@ -72,7 +72,7 @@ final readonly class CheckRequest implements CheckRequestInterface
      * @inheritDoc
      */
     #[Override]
-    public function getAuthorizationModel(): string
+    public function getAuthorizationModel(): ?string
     {
         return $this->model;
     }

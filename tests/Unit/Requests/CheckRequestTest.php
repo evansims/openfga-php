@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Requests;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
-use OpenFGA\Exceptions\ClientException;
+use OpenFGA\Exceptions\{ClientError, ClientException};
+use OpenFGA\Messages;
 use OpenFGA\Models\Collections\TupleKeys;
 use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Models\{RelationshipCondition, TupleKey};
 use OpenFGA\Network\RequestMethod;
 use OpenFGA\Requests\{CheckRequest, CheckRequestInterface};
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
+
+use function OpenFGA\trans;
 
 describe('CheckRequest', function (): void {
     beforeEach(function (): void {
@@ -231,9 +234,21 @@ describe('CheckRequest', function (): void {
         new CheckRequest(store: '', model: 'test-model', tupleKey: new TupleKey('user:test', 'viewer', 'doc:1'));
     })->throws(ClientException::class);
 
-    test('throws when model ID is empty', function (): void {
-        new CheckRequest(store: 'test-store', model: '', tupleKey: new TupleKey('user:test', 'viewer', 'doc:1'));
-    })->throws(ClientException::class);
+    test('omits the model when it is null', function (): void {
+        $request = new CheckRequest(store: 'test-store', model: null, tupleKey: new TupleKey('user:anne', 'reader', 'document:1'));
+        $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
+
+        expect($request->getAuthorizationModel())->toBeNull();
+        expect($body)->not->toHaveKey('authorization_model_id');
+    });
+
+    test('still refuses an empty model', function (): void {
+        expect(fn () => new CheckRequest(store: 'test-store', model: '', tupleKey: new TupleKey('user:anne', 'reader', 'document:1')))
+            ->toThrow(function (ClientException $exception): void {
+                expect($exception->kind())->toBe(ClientError::Validation);
+                expect($exception->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
+            });
+    });
 
     test('omits empty contextual tuples from request body', function (): void {
         $tupleKey = new TupleKey('user:test', 'viewer', 'doc:1');

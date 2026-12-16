@@ -11,7 +11,8 @@ Most code needs no change. Check these first; each is detailed below.
 - **`dsl()`** follows the OpenFGA CLI grammar. It refuses lines, names, upper-case operators, and repeated types or relations that 1.6.1 read or skipped.
 - **Writes:** `writeTuples()` refuses a request that writes and deletes one tuple with different conditions, or writes one tuple twice with different conditions. Requests that create something are no longer resent after a transport error.
 - **Exceptions:** what the HTTP client throws arrives as a `NetworkException` without `getPrevious()`, validation stops at the first missing property, and some `context()` keys changed.
-- **Your own implementations** of `ClientInterface`, `TupleServiceInterface`, `AssertionServiceInterface`, `BatchCheckSingleResultInterface`, the condition collections, or the repository interfaces need the changes under Changed, Extending the SDK.
+- **Your own implementations** of `ClientInterface`, `TupleServiceInterface`, `AuthorizationServiceInterface`, `StoreServiceInterface`, `AssertionServiceInterface`, `BatchCheckSingleResultInterface`, the condition collections, the request interfaces (`BatchCheckRequestInterface`, `CheckRequestInterface`, `ListStoresRequestInterface`, `ListUsersRequestInterface`, `WriteTuplesRequestInterface`), or the repository interfaces need the changes under Changed, Extending the SDK.
+- **No model:** helpers called without a model, and with none set by `context()`, act on the store's latest model, where 1.6.1's `allowed()` returned `false` and the others failed. So do `TupleService::write()`, `delete()`, and `deleteBatch()` called without `model`; 1.6.1's did nothing.
 - **Serialization:** a `Client` given an HTTP client, a `RequestManager`, and a `PsrHttpClient` can no longer be serialized.
 
 ### Security
@@ -50,9 +51,14 @@ Most code needs no change. Check these first; each is detailed below.
 - `ConditionGenericTypes` and its interface: the element type of a `list` or `map` condition parameter.
 - `Client::tupleExists()` and `Client::getTupleStatistics()`, built on `TupleService::exists()` and `getStatistics()`. Statistics count tuples by object type, relation, and user type, reading 100 per request, up to the new `maxItems` argument when given.
 - `Client::executeAssertions()` checks a model's stored assertions, or the ones you pass, 50 per request, and reports what passed, what failed, and each error the server gave. `Client::getAssertionStatistics()` reports which types and relations the stored assertions cover.
-- `TupleService::write()`, `delete()`, and `deleteBatch()` write and delete tuples and return a `WriteTuplesResponse`. They take the model as a new last argument, `model`, without which they return a `Failure`. With `confirmExists: true`, a delete reads each tuple first and deletes nothing when one is missing.
+- `TupleService::write()`, `delete()`, and `deleteBatch()` write and delete tuples and return a `WriteTuplesResponse`. They take the model as a new optional argument, `model`. With `confirmExists: true`, a delete reads each tuple first and deletes nothing when one is missing.
 - `AssertionService` takes an authorization service, a store ID, and a model repository as new optional constructor arguments. `executeAssertions()` needs the first two, and the coverage figures of `getAssertionStatistics()` need the third.
 - `CheckError`, the error for one check of a batch, with `getMessage()`, `getInputError()`, and `getInternalError()`.
+- `batchCheck()` takes `consistency`, applied to every check in the batch. The `checks()` helper keeps the server's default.
+- `listStores()` takes `name` and returns only the stores with exactly that name.
+- The model is optional on `check()`, `batchCheck()`, `listObjects()`, `streamedListObjects()`, and `listUsers()`, and on the `allowed()`, `checks()`, `objects()`, and `users()` helpers. Pass `null`, or set no model in `context()`, and the server uses the store's latest model; the helpers no longer fail without one. An empty model ID still fails with `ClientError::Validation`.
+- The model is optional on `writeTuples()`, on `TupleService`'s `write()`, `delete()`, `deleteBatch()`, and `writeBatch()`, and on the `write()`, `delete()`, `writes()`, `grant()`, and `revoke()` helpers. Without one, the server uses the store's latest model. An empty model ID still fails with `ClientError::Validation`.
+- `onDuplicateWrites` and `onMissingDeletes` on `writeTuples()` and `TupleService::writeBatch()`, `onDuplicateWrites` on `TupleService::write()` and the `write()` and `grant()` helpers, `onMissingDeletes` on `TupleService::delete()` and `deleteBatch()` and the `delete()` and `revoke()` helpers, and both on `writes()`. The new `OnDuplicateWrites::IGNORE` skips a tuple already stored with the same condition (one with a different condition still fails), and `OnMissingDeletes::IGNORE` skips a tuple that is already gone; every chunk of a non-transactional write carries the setting.
 
 ### Changed
 
@@ -93,6 +99,12 @@ Most code needs no change. Check these first; each is detailed below.
   - `AssertionServiceInterface::executeAssertions()` makes `assertions` optional.
   - `BatchCheckSingleResultInterface::getError()` returns `?CheckErrorInterface` where 1.6.1 declared `?object`, and the `BatchCheckSingleResult` constructor takes one.
   - `ConditionParametersInterface` extends `KeyedCollectionInterface`, and `ConditionParameterInterface::getGenericTypes()` returns a `ConditionGenericTypesInterface`.
+  - `ClientInterface::batchCheck()` and `AuthorizationServiceInterface::batchCheck()` add an optional `consistency`, and `BatchCheckRequestInterface` adds `getConsistency()`.
+  - `ClientInterface::listStores()`, `StoreServiceInterface::listStores()`, and `StoreRepositoryInterface::list()` add an optional `name`, and `ListStoresRequestInterface` adds `getName()`.
+  - `TupleRepositoryInterface::read()` adds an optional `consistency`.
+  - `ClientInterface` and `AuthorizationServiceInterface` take a nullable `model` on `check()`, `batchCheck()`, `listObjects()`, `streamedListObjects()`, and `listUsers()`. `CheckRequestInterface::getAuthorizationModel()` and `ListUsersRequestInterface::getModel()` return `?string`, and `BatchCheckRequestInterface` adds `getModel(): ?string`.
+  - `ClientInterface::writeTuples()` and `TupleServiceInterface::writeBatch()` default `model` to `null`. `TupleRepositoryInterface::write()`, `delete()`, and `writeAndDelete()` take `?AuthorizationModelInterface`, and `WriteTuplesRequestInterface::getModel()` returns `?string`.
+  - `ClientInterface::writeTuples()`, `TupleServiceInterface::writeBatch()`, and `TupleRepositoryInterface::writeAndDelete()` add optional `onDuplicateWrites` and `onMissingDeletes`; `TupleServiceInterface::write()` and `TupleRepositoryInterface::write()` add `onDuplicateWrites`; `TupleServiceInterface::delete()`, `TupleServiceInterface::deleteBatch()`, and `TupleRepositoryInterface::delete()` add `onMissingDeletes`. `WriteTuplesRequestInterface` adds `getOnDuplicateWrites()` and `getOnMissingDeletes()`.
 - `ModelRepositoryInterface::list()` and `get()` and `AssertionRepositoryInterface::read()` are documented as returning the response objects the SDK's repositories have always returned. A repository of your own that returns a collection or a model gets a `Failure` from `ModelService` and `AssertionService`.
 - `TupleFilterService::filterDuplicates()` throws a `ClientException` (`ClientError::Validation`) for the conflicting writes that `writeTuples()` refuses.
 - `RequestContext` takes `resendable` (`false` by default). A PSR-7 request passed to `RequestManager::send()`, and a token request built by your own `AuthenticationInterface`, are sent once unless they set it.
@@ -103,6 +115,7 @@ Most code needs no change. Check these first; each is detailed below.
 
 - `Client` no longer keeps a service object for every store ID it has seen, so a long-running process that touches many stores does not grow.
 - The SBOM attached to a release lists only the packages `composer require evansims/openfga-php` installs, built with a locked CycloneDX plugin.
+- The contract tests use the API spec OpenFGA v1.23.1 is built from. A workflow fails, weekly and on a pull request that changes the pinned server or the spec, if the committed spec stops matching it.
 
 ### Fixed
 
@@ -128,7 +141,9 @@ Most code needs no change. Check these first; each is detailed below.
 #### Requests and results
 
 - `writeTuples()` sends one delete for each user, relation, and object, whatever conditions the copies carry; the server refused a request that named one tuple twice. A write whose tuple is also deleted with a different condition, and two writes of one tuple with different conditions, now return a `Failure` (`ClientError::Validation`) without sending anything, and the write helpers throw it. The server refused both with a 400.
+- A transactional `writeTuples()` batch that fits within 100 operations after duplicates are removed was refused.
 - `readTuples()` given only a store sends `{}` and returns every tuple. The server refused 1.6.1's `[]`.
+- `readTuples()` sends its `consistency`; 1.6.1 dropped it.
 - `readAssertions()` returned `['raw' => '']` for every context, so writing its assertions back erased them. An empty context is sent as `{}`, and a context with numeric keys is read.
 - `BatchCheckSingleResult::getError()` always returned `null`. It returns the server's error for that check as a `CheckError`.
 - `ModelService::getLatestModel()` and `cloneModel()` threw an `Error`, and `AssertionService::getAssertionStatistics()` returned a `Failure` with placeholder figures, against the SDK's own repositories. They work now, and `getLatestModel()` and `getAssertionStatistics()` return a `Failure` for a store other than their repository's.

@@ -13,7 +13,7 @@ use OpenFGA\Language;
 use OpenFGA\Models\{Assertion, AssertionTupleKey, BatchCheckItem, Store, TupleKey};
 use OpenFGA\Models\AuthorizationModel;
 use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, Conditions, TupleKeys, TypeDefinitions, UserTypeFilters};
-use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Results\{Failure, ResultInterface};
 use OpenFGA\Schemas\SchemaValidator;
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
@@ -1073,5 +1073,85 @@ type document
         }
 
         expect($http->requests)->toHaveCount(180);
+    });
+
+    test('readTuples sends the consistency preference', function (): void {
+        $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"tuples":[]}'));
+
+        $result = $http->client()->readTuples(store: 'store-1', consistency: Consistency::HIGHER_CONSISTENCY);
+
+        expect($result->succeeded())->toBeTrue();
+        expect(json_decode((string) $http->requests[0]->getBody(), true)['consistency'])->toBe('HIGHER_CONSISTENCY');
+    });
+
+    test('batchCheck sends the consistency preference', function (): void {
+        $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"result":{}}'));
+
+        $result = $http->client()->batchCheck(
+            store: 'store-1',
+            model: 'model-1',
+            checks: new BatchCheckItems([
+                new BatchCheckItem(
+                    tupleKey: new TupleKey('user:anne', 'viewer', 'document:1'),
+                    correlationId: 'check-1',
+                ),
+            ]),
+            consistency: Consistency::MINIMIZE_LATENCY,
+        );
+
+        expect($result->succeeded())->toBeTrue();
+        expect(json_decode((string) $http->requests[0]->getBody(), true)['consistency'])->toBe('MINIMIZE_LATENCY');
+    });
+
+    test('listStores sends the name filter', function (): void {
+        $http = new RecordingHttpClient(
+            fn () => RecordingHttpClient::json(200, '{"stores":[],"continuation_token":""}'),
+        );
+
+        $result = $http->client()->listStores(pageSize: 5, name: 'acme');
+
+        expect($result->succeeded())->toBeTrue();
+        expect($http->requests[0]->getUri()->getQuery())->toBe('page_size=5&name=acme');
+    });
+
+    test('writeTuples sends the conflict options', function (): void {
+        $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}'));
+
+        $result = $http->client()->writeTuples(
+            store: 'store-1',
+            writes: new TupleKeys([new TupleKey('user:anne', 'viewer', 'document:1')]),
+            deletes: new TupleKeys([new TupleKey('user:bob', 'viewer', 'document:1')]),
+            onDuplicateWrites: OnDuplicateWrites::IGNORE,
+            onMissingDeletes: OnMissingDeletes::IGNORE,
+        );
+
+        $body = json_decode((string) $http->requests[0]->getBody(), true);
+
+        expect($result->succeeded())->toBeTrue();
+        expect($body['writes']['on_duplicate'])->toBe('ignore');
+        expect($body['deletes']['on_missing'])->toBe('ignore');
+    });
+
+    test('writeTuples sends a transactional write that fits once exact duplicates are removed', function (): void {
+        $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}'));
+        $keys = [];
+
+        for ($i = 0; 99 > $i; ++$i) {
+            $keys[] = new TupleKey("user:user{$i}", 'viewer', 'document:1');
+        }
+
+        $keys[] = new TupleKey('user:user0', 'viewer', 'document:1');
+        $keys[] = new TupleKey('user:user1', 'viewer', 'document:1');
+
+        $result = $http->client()->writeTuples(
+            store: 'store-1',
+            model: 'model-1',
+            writes: new TupleKeys($keys),
+            transactional: true,
+        );
+
+        expect($result->succeeded())->toBeTrue();
+        expect($http->requests)->toHaveCount(1);
+        expect(json_decode((string) $http->requests[0]->getBody(), true)['writes']['tuple_keys'])->toHaveCount(99);
     });
 });

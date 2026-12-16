@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Repositories;
 
 use DateTimeImmutable;
-use OpenFGA\Exceptions\{AuthenticationError, ClientException, NetworkError, SerializationError};
+use Nyholm\Psr7\Factory\Psr17Factory;
+use OpenFGA\Exceptions\{AuthenticationError, ClientError, ClientException, NetworkError, SerializationError};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface};
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes};
 use OpenFGA\Models\{TupleKey};
 use OpenFGA\Repositories\HttpTupleRepository;
 use OpenFGA\Requests\{ListTupleChangesRequest, ReadTuplesRequest, WriteTuplesRequest};
@@ -569,6 +571,36 @@ describe('HttpTupleRepository', function (): void {
             expect($result)->toBeInstanceOf(Success::class);
         });
 
+        test('read sends the consistency preference', function (): void {
+            $filter = new TupleKey('user:alice', '', '');
+
+            $httpResponse = ($this->createHttpResponse)(200, '{"tuples": []}');
+
+            $httpRequest = test()->createMock(HttpRequestInterface::class);
+
+            $this->httpService
+                ->expects(test()->once())
+                ->method('send')
+                ->with($this->callback(function (ReadTuplesRequest $request): bool {
+                    $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
+
+                    expect($request->getConsistency())->toBe(Consistency::HIGHER_CONSISTENCY);
+                    expect($body['consistency'])->toBe('HIGHER_CONSISTENCY');
+
+                    return true;
+                }))
+                ->willReturn($httpResponse);
+
+            $this->httpService
+                ->expects(test()->once())
+                ->method('getLastRequest')
+                ->willReturn($httpRequest);
+
+            $result = $this->repository->read($this->store, $filter, consistency: Consistency::HIGHER_CONSISTENCY);
+
+            expect($result)->toBeInstanceOf(Success::class);
+        });
+
         test('normalizes page size to allowed range', function (): void {
             $filter = new TupleKey('', '', 'document:budget');
 
@@ -944,6 +976,140 @@ describe('HttpTupleRepository', function (): void {
             );
 
             expect($result)->toBeInstanceOf(Success::class);
+        });
+    });
+
+    describe('without a model', function (): void {
+        test('sends the write without a model, so the server uses the store\'s latest model', function (string $method): void {
+            $tuples = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:budget-2024')]);
+            $sent = null;
+
+            $this->tupleFilterService
+                ->method('filterDuplicates')
+                ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
+
+            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse->method('getStatusCode')->willReturn(200);
+
+            $this->httpService
+                ->expects(test()->once())
+                ->method('send')
+                ->willReturnCallback(function (WriteTuplesRequest $request) use (&$sent, $httpResponse): HttpResponseInterface {
+                    $sent = $request;
+
+                    return $httpResponse;
+                });
+            $this->httpService->method('getLastRequest')->willReturn(test()->createMock(HttpRequestInterface::class));
+
+            $result = match ($method) {
+                'write' => $this->repository->write($this->store, null, $tuples),
+                'delete' => $this->repository->delete($this->store, null, $tuples),
+                'writeAndDelete' => $this->repository->writeAndDelete($this->store, null, writes: $tuples),
+            };
+
+            expect($result)->toBeInstanceOf(Success::class);
+            expect($sent)->toBeInstanceOf(WriteTuplesRequest::class);
+            expect($sent->getModel())->toBeNull();
+            expect(json_decode((string) $sent->getRequest(new Psr17Factory)->getBody(), true))
+                ->not->toHaveKey('authorization_model_id');
+        })->with(['write', 'delete', 'writeAndDelete']);
+    });
+
+    describe('conflict options', function (): void {
+        test('passes the conflict options through to the request it sends', function (string $method): void {
+            $tuples = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:budget-2024')]);
+            $sent = null;
+
+            $this->tupleFilterService
+                ->method('filterDuplicates')
+                ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
+
+            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse->method('getStatusCode')->willReturn(200);
+
+            $this->httpService
+                ->expects(test()->once())
+                ->method('send')
+                ->willReturnCallback(function (WriteTuplesRequest $request) use (&$sent, $httpResponse): HttpResponseInterface {
+                    $sent = $request;
+
+                    return $httpResponse;
+                });
+            $this->httpService->method('getLastRequest')->willReturn(test()->createMock(HttpRequestInterface::class));
+
+            $result = match ($method) {
+                'write' => $this->repository->write(
+                    $this->store,
+                    $this->model,
+                    $tuples,
+                    onDuplicateWrites: OnDuplicateWrites::IGNORE,
+                ),
+                'delete' => $this->repository->delete(
+                    $this->store,
+                    $this->model,
+                    $tuples,
+                    onMissingDeletes: OnMissingDeletes::IGNORE,
+                ),
+                'writeAndDelete' => $this->repository->writeAndDelete(
+                    $this->store,
+                    $this->model,
+                    writes: $tuples,
+                    deletes: new TupleKeys([new TupleKey('user:bob', 'reader', 'document:budget-2024')]),
+                    onDuplicateWrites: OnDuplicateWrites::IGNORE,
+                    onMissingDeletes: OnMissingDeletes::IGNORE,
+                ),
+            };
+
+            expect($result)->toBeInstanceOf(Success::class);
+            expect($sent)->toBeInstanceOf(WriteTuplesRequest::class);
+            expect($sent->getOnDuplicateWrites())->toBe('delete' === $method ? null : OnDuplicateWrites::IGNORE);
+            expect($sent->getOnMissingDeletes())->toBe('write' === $method ? null : OnMissingDeletes::IGNORE);
+        })->with(['write', 'delete', 'writeAndDelete']);
+
+        test('sends no conflict options when none are given', function (): void {
+            $tuples = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:budget-2024')]);
+            $sent = null;
+
+            $this->tupleFilterService
+                ->method('filterDuplicates')
+                ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
+
+            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse->method('getStatusCode')->willReturn(200);
+
+            $this->httpService
+                ->method('send')
+                ->willReturnCallback(function (WriteTuplesRequest $request) use (&$sent, $httpResponse): HttpResponseInterface {
+                    $sent = $request;
+
+                    return $httpResponse;
+                });
+            $this->httpService->method('getLastRequest')->willReturn(test()->createMock(HttpRequestInterface::class));
+
+            $this->repository->writeAndDelete($this->store, $this->model, writes: $tuples, deletes: $tuples);
+
+            expect($sent->getOnDuplicateWrites())->toBeNull();
+            expect($sent->getOnMissingDeletes())->toBeNull();
+        });
+
+        test('refuses a transactional batch over 100 after duplicates are removed', function (): void {
+            $keys = [];
+
+            for ($i = 0; 101 > $i; $i++) {
+                $keys[] = new TupleKey("user:user{$i}", 'reader', 'document:test');
+            }
+            $tuples = new TupleKeys($keys);
+
+            $this->tupleFilterService
+                ->method('filterDuplicates')
+                ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
+            $this->httpService->expects(test()->never())->method('send');
+
+            $error = $this->repository->writeAndDelete($this->store, $this->model, writes: $tuples, transactional: true)->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Validation);
+            expect($error->getMessage())->toContain('101');
         });
     });
 });

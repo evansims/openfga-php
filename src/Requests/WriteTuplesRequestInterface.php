@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Requests;
 
 use OpenFGA\Models\Collections\TupleKeysInterface;
+use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes};
 use OpenFGA\Models\TupleKeyInterface;
 
 /**
@@ -70,11 +71,38 @@ interface WriteTuplesRequestInterface extends RequestInterface
      * Specifies which version of the authorization model should be used to
      * validate the relationship tuples being written or deleted. This ensures
      * that all tuples conform to the expected schema and relationship types
-     * defined in the model.
+     * defined in the model. Null leaves the model out of the request, so the
+     * server uses the store's latest model.
      *
-     * @return string The authorization model ID for validating tuple operations
+     * @return string|null The authorization model ID for validating tuple operations, or null for the store's
+     *                     latest model
      */
-    public function getModel(): string;
+    public function getModel(): ?string;
+
+    /**
+     * Get how the server treats a write of a tuple that is already stored.
+     *
+     * With OnDuplicateWrites::IGNORE, the request sends `on_duplicate: ignore` with its writes, so
+     * a tuple already stored with the same condition is skipped instead of failing the request; one
+     * stored with a different condition still fails. Error and null send
+     * nothing, and the server keeps its default of failing. Every chunk of a non-transactional
+     * request carries the same setting.
+     *
+     * @return OnDuplicateWrites|null The setting, or null for the server's default
+     */
+    public function getOnDuplicateWrites(): ?OnDuplicateWrites;
+
+    /**
+     * Get how the server treats a delete of a tuple that does not exist.
+     *
+     * With OnMissingDeletes::IGNORE, the request sends `on_missing: ignore` with its deletes, so
+     * a tuple missing from the store is skipped instead of failing the request. Error and null send
+     * nothing, and the server keeps its default of failing. Every chunk of a non-transactional
+     * request carries the same setting.
+     *
+     * @return OnMissingDeletes|null The setting, or null for the server's default
+     */
+    public function getOnMissingDeletes(): ?OnMissingDeletes;
 
     /**
      * Get the retry delay in seconds for non-transactional mode.

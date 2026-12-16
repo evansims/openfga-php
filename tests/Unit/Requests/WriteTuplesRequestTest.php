@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Requests;
 
-use OpenFGA\Exceptions\ClientException;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use OpenFGA\Exceptions\{ClientError, ClientException};
+use OpenFGA\Messages;
 use OpenFGA\Models\Collections\TupleKeys;
+use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes};
 use OpenFGA\Models\{RelationshipCondition, TupleKey};
 use OpenFGA\Network\RequestMethod;
 use OpenFGA\Requests\{WriteTuplesRequest, WriteTuplesRequestInterface};
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
+
+use function OpenFGA\trans;
 
 describe('WriteTuplesRequest', function (): void {
     beforeEach(function (): void {
@@ -375,10 +380,117 @@ describe('WriteTuplesRequest', function (): void {
         );
     })->throws(ClientException::class);
 
-    test('throws when model is empty', function (): void {
-        new WriteTuplesRequest(
+    test('write tuples request omits the model when it is null, in every chunk', function (): void {
+        $writes = new TupleKeys(array_map(
+            static fn (int $i): TupleKey => new TupleKey("user:user{$i}", 'reader', 'document:budget-2024'),
+            range(1, 250),
+        ));
+
+        $request = new WriteTuplesRequest(
             store: 'store-id',
-            model: '',
+            model: null,
+            writes: $writes,
+            transactional: false,
+            maxTuplesPerChunk: 100,
         );
-    })->throws(ClientException::class);
+
+        $chunks = $request->chunk(100);
+
+        expect($request->getModel())->toBeNull();
+        expect($chunks)->toHaveCount(3);
+
+        foreach ($chunks as $chunk) {
+            $body = json_decode((string) $chunk->getRequest(new Psr17Factory)->getBody(), true);
+
+            expect($chunk->getModel())->toBeNull();
+            expect($body)->not->toHaveKey('authorization_model_id');
+            expect($body)->toHaveKey('writes');
+        }
+    });
+
+    test('write tuples request still refuses an empty model', function (): void {
+        expect(fn () => new WriteTuplesRequest(store: 'store-id', model: ''))
+            ->toThrow(function (ClientException $exception): void {
+                expect($exception->kind())->toBe(ClientError::Validation);
+                expect($exception->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
+            });
+    });
+
+    test('write tuples request sends on_duplicate only when ignoring duplicates', function (?OnDuplicateWrites $option, bool $sent): void {
+        $request = new WriteTuplesRequest(
+            store: 'store-id',
+            model: 'model-id',
+            writes: new TupleKeys([new TupleKey('user:anne', 'reader', 'document:budget-2024')]),
+            onDuplicateWrites: $option,
+        );
+
+        $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
+        $keys = [['user' => 'user:anne', 'relation' => 'reader', 'object' => 'document:budget-2024']];
+
+        expect($request->getOnDuplicateWrites())->toBe($option);
+        expect($body['writes'])->toBe($sent ? ['tuple_keys' => $keys, 'on_duplicate' => 'ignore'] : ['tuple_keys' => $keys]);
+    })->with([
+        'ignore' => [OnDuplicateWrites::IGNORE, true],
+        'error' => [OnDuplicateWrites::ERROR, false],
+        'null' => [null, false],
+    ]);
+
+    test('write tuples request sends on_missing only when ignoring missing deletes', function (?OnMissingDeletes $option, bool $sent): void {
+        $request = new WriteTuplesRequest(
+            store: 'store-id',
+            model: 'model-id',
+            deletes: new TupleKeys([new TupleKey('user:anne', 'reader', 'document:budget-2024')]),
+            onMissingDeletes: $option,
+        );
+
+        $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
+        $keys = [['user' => 'user:anne', 'relation' => 'reader', 'object' => 'document:budget-2024']];
+
+        expect($request->getOnMissingDeletes())->toBe($option);
+        expect($body['deletes'])->toBe($sent ? ['tuple_keys' => $keys, 'on_missing' => 'ignore'] : ['tuple_keys' => $keys]);
+    })->with([
+        'ignore' => [OnMissingDeletes::IGNORE, true],
+        'error' => [OnMissingDeletes::ERROR, false],
+        'null' => [null, false],
+    ]);
+
+    test('every chunk carries the conflict options', function (): void {
+        $request = new WriteTuplesRequest(
+            store: 'store-id',
+            model: 'model-id',
+            writes: new TupleKeys(array_map(
+                static fn (int $i): TupleKey => new TupleKey("user:user{$i}", 'reader', 'document:budget-2024'),
+                range(1, 250),
+            )),
+            transactional: false,
+            onDuplicateWrites: OnDuplicateWrites::IGNORE,
+            onMissingDeletes: OnMissingDeletes::IGNORE,
+        );
+
+        $chunks = $request->chunk(100);
+
+        expect($chunks)->toHaveCount(3);
+
+        foreach ($chunks as $chunk) {
+            $body = json_decode((string) $chunk->getRequest(new Psr17Factory)->getBody(), true);
+
+            expect($chunk->getOnDuplicateWrites())->toBe(OnDuplicateWrites::IGNORE);
+            expect($chunk->getOnMissingDeletes())->toBe(OnMissingDeletes::IGNORE);
+            expect($body['writes']['on_duplicate'])->toBe('ignore');
+        }
+    });
+
+    test('a conflict option with nothing to apply to adds no object', function (): void {
+        $request = new WriteTuplesRequest(
+            store: 'store-id',
+            model: 'model-id',
+            writes: new TupleKeys([new TupleKey('user:anne', 'reader', 'document:budget-2024')]),
+            onMissingDeletes: OnMissingDeletes::IGNORE,
+        );
+
+        $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
+
+        expect($body)->not->toHaveKey('deletes');
+        expect($body['writes'])->not->toHaveKey('on_duplicate');
+    });
 });

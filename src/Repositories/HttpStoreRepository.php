@@ -166,8 +166,11 @@ final readonly class HttpStoreRepository implements StoreRepositoryInterface
      * @inheritDoc
      */
     #[Override]
-    public function list(?string $continuationToken = null, ?int $pageSize = null): ResultInterface
-    {
+    public function list(
+        ?string $continuationToken = null,
+        ?int $pageSize = null,
+        ?string $name = null,
+    ): ResultInterface {
         try {
             // Normalize page size within allowed bounds
             $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
@@ -175,6 +178,7 @@ final readonly class HttpStoreRepository implements StoreRepositoryInterface
             $request = new ListStoresRequest(
                 continuationToken: $continuationToken,
                 pageSize: $pageSize,
+                name: $name,
             );
 
             $response = $this->httpService->send($request);

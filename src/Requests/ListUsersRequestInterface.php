@@ -83,11 +83,13 @@ interface ListUsersRequestInterface extends RequestInterface
      *
      * Specifies which version of the authorization model should be used when
      * evaluating user access. Using a specific model ID ensures consistent
-     * results even when the model is being updated.
+     * results even when the model is being updated; null lets the server use
+     * the store's latest model.
      *
-     * @return string The authorization model ID for evaluating user relationships
+     * @return string|null The authorization model ID for evaluating user relationships, or
+     *                     null for the store's latest model
      */
-    public function getModel(): string;
+    public function getModel(): ?string;
 
     /**
      * Get the object to list users for.

@@ -115,9 +115,14 @@ interface StoreServiceInterface
      *
      * @param  string|null                       $continuationToken Token from previous response to get next page
      * @param  int|null                          $pageSize          Maximum number of stores to return per page
+     * @param  string|null                       $name              Return only the stores with exactly this name
      * @return FailureInterface|SuccessInterface Success containing Stores collection, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Stores/ListStores List Stores API reference
      */
-    public function listStores(?string $continuationToken = null, ?int $pageSize = null): FailureInterface | SuccessInterface;
+    public function listStores(
+        ?string $continuationToken = null,
+        ?int $pageSize = null,
+        ?string $name = null,
+    ): FailureInterface | SuccessInterface;
 }

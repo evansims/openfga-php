@@ -66,7 +66,12 @@ interface StoreRepositoryInterface
      *
      * @param  string|null     $continuationToken Token from previous response to get next page
      * @param  int|null        $pageSize          Maximum number of stores to return (1-100)
+     * @param  string|null     $name              Return only the stores with exactly this name, for example 'acme'
      * @return ResultInterface Success containing Stores collection, or Failure with error details
      */
-    public function list(?string $continuationToken = null, ?int $pageSize = null): ResultInterface;
+    public function list(
+        ?string $continuationToken = null,
+        ?int $pageSize = null,
+        ?string $name = null,
+    ): ResultInterface;
 }

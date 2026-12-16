@@ -12,7 +12,7 @@ use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface, HttpRequestSentEv
 use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, ConfigurationException};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, ConditionsInterface, TupleKeysInterface, TypeDefinitionsInterface, UserTypeFiltersInterface};
-use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Network\{HeldValue, HttpUrl, RequestManager, RequestRedactor, RetryStrategyInterface};
 use OpenFGA\Observability\{TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
 use OpenFGA\Repositories\{HttpAssertionRepository, HttpModelRepository, HttpStoreRepository, HttpTupleRepository, StoreRepositoryInterface, TupleRepositoryInterface};
@@ -227,16 +227,18 @@ final class Client implements ClientInterface
     #[Override]
     public function batchCheck(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         BatchCheckItemsInterface $checks,
+        ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store, $model, $checks) {
+        return $this->runCall(function () use ($store, $model, $checks, $consistency) {
             $authorizationService = $this->getAuthorizationService();
 
             return $authorizationService->batchCheck(
                 store: $store,
                 model: $model,
                 checks: $checks,
+                consistency: $consistency,
             );
         });
     }
@@ -249,7 +251,7 @@ final class Client implements ClientInterface
     #[Override]
     public function check(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         TupleKeyInterface $tuple,
         ?bool $trace = null,
         ?object $context = null,
@@ -571,7 +573,7 @@ final class Client implements ClientInterface
     #[Override]
     public function listObjects(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $type,
         string $relation,
         string $user,
@@ -613,14 +615,16 @@ final class Client implements ClientInterface
     public function listStores(
         ?string $continuationToken = null,
         ?int $pageSize = null,
+        ?string $name = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($continuationToken, $pageSize) {
+        return $this->runCall(function () use ($continuationToken, $pageSize, $name) {
             $storeService = $this->getStoreService();
 
             // Always use the pagination-aware method that returns ListStoresResponse
             return $storeService->listStores(
                 continuationToken: $continuationToken,
                 pageSize: $pageSize,
+                name: $name,
             );
         });
     }
@@ -659,7 +663,7 @@ final class Client implements ClientInterface
     #[Override]
     public function listUsers(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $object,
         string $relation,
         UserTypeFiltersInterface $userFilters,
@@ -745,7 +749,7 @@ final class Client implements ClientInterface
     #[Override]
     public function streamedListObjects(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $type,
         string $relation,
         string $user,
@@ -829,7 +833,7 @@ final class Client implements ClientInterface
     #[Override]
     public function writeTuples(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model = null,
         ?TupleKeysInterface $writes = null,
         ?TupleKeysInterface $deletes = null,
         bool $transactional = true,
@@ -838,6 +842,8 @@ final class Client implements ClientInterface
         int $maxRetries = 0,
         float $retryDelaySeconds = 1.0,
         bool $stopOnFirstError = false,
+        ?OnDuplicateWrites $onDuplicateWrites = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface {
         return $this->runCall(function () use (
             $store,
@@ -850,6 +856,8 @@ final class Client implements ClientInterface
             $maxRetries,
             $retryDelaySeconds,
             $stopOnFirstError,
+            $onDuplicateWrites,
+            $onMissingDeletes,
         ) {
             $tupleService = $this->getTupleService();
 
@@ -864,6 +872,8 @@ final class Client implements ClientInterface
                 maxRetries: $maxRetries,
                 retryDelaySeconds: $retryDelaySeconds,
                 stopOnFirstError: $stopOnFirstError,
+                onDuplicateWrites: $onDuplicateWrites,
+                onMissingDeletes: $onMissingDeletes,
             );
         });
     }
