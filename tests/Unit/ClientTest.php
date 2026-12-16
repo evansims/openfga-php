@@ -6,6 +6,7 @@ namespace OpenFGA\Tests\Unit;
 
 use DateTimeImmutable;
 use InvalidArgumentException;
+use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAuthentication};
 use OpenFGA\{Client, ClientInterface, Messages};
 use OpenFGA\Exceptions\{ClientError, ClientException, ConfigurationError, ConfigurationException, NetworkError};
@@ -16,12 +17,13 @@ use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, Conditions, TupleKe
 use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Results\{Failure, FailureInterface, ResultInterface, SuccessInterface};
 use OpenFGA\Schemas\SchemaValidator;
-use OpenFGA\Tests\Support\Http\RecordingHttpClient;
+use OpenFGA\Tests\Support\Http\{AsyncHttpClient, RecordingHttpClient};
 use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
 use Psr\Http\Message\ResponseInterface;
 use ReflectionObject;
 use RuntimeException;
 
+use function array_slice;
 use function count;
 use function is_array;
 use function OpenFGA\trans;
@@ -568,6 +570,37 @@ describe('Client', function (): void {
 
         // Should succeed in non-transactional mode
         expect($result)->toBeInstanceOf(ResultInterface::class);
+    });
+
+    test('Client writeTuples sends chunks concurrently through an async HTTP client', function (): void {
+        $async = new AsyncHttpClient(static fn (): ResponseInterface => RecordingHttpClient::json(200, '{}'));
+        $factory = new Psr17Factory;
+        $client = new Client(
+            url: 'https://fga.example.test',
+            httpClient: $async,
+            httpResponseFactory: $factory,
+            httpStreamFactory: $factory,
+            httpRequestFactory: $factory,
+            httpMaxRetries: 0,
+        );
+
+        $result = $client->writeTuples(
+            store: 'store-1',
+            model: 'model-1',
+            writes: new TupleKeys([
+                new TupleKey('user:anne', 'viewer', 'document:roadmap'),
+                new TupleKey('user:bob', 'viewer', 'document:roadmap'),
+                new TupleKey('user:carol', 'viewer', 'document:roadmap'),
+            ]),
+            transactional: false,
+            maxParallelRequests: 3,
+            maxTuplesPerChunk: 1,
+        );
+
+        expect($async->requests)->toHaveCount(3);
+        expect(array_slice($async->log->getArrayCopy(), 0, 3))->toBe(['send 1', 'send 2', 'send 3']);
+        expect($result->unwrap()->getTotalChunks())->toBe(3);
+        expect($result->unwrap()->getSuccessfulChunks())->toBe(3);
     });
 
     test('Client writeTuples counts writes and deletes for transactional limit', function (): void {

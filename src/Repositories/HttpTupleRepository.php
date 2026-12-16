@@ -16,15 +16,20 @@ use OpenFGA\Requests\{ListTupleChangesRequest, ReadTuplesRequest, WriteTuplesReq
 use OpenFGA\Responses\{ListTupleChangesResponse, ReadTuplesResponse, WriteTuplesResponse};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
 use OpenFGA\Schemas\SchemaValidatorInterface;
-use OpenFGA\Services\{HttpServiceInterface, TupleFilterServiceInterface};
+use OpenFGA\Services\{HttpService, HttpServiceInterface, TupleFilterServiceInterface};
 use OpenFGA\Translation\Translator;
 use Override;
-use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use ReflectionException;
 use RuntimeException;
 use Throwable;
 
+use function array_keys;
+use function array_map;
+use function array_splice;
+use function array_values;
 use function count;
+use function ksort;
 use function max;
 use function min;
 use function usleep;
@@ -327,6 +332,52 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
     }
 
     /**
+     * Judge what came back for one chunk sent in a concurrent group.
+     *
+     * @param  RequestInterface            $request The chunk's request with its credentials redacted
+     * @param  ResponseInterface|Throwable $outcome The chunk's response, or what it failed with
+     * @return Throwable|null              Null when the server confirmed the chunk, or else what it failed with
+     */
+    private function chunkError(RequestInterface $request, ResponseInterface | Throwable $outcome): ?Throwable
+    {
+        if ($outcome instanceof Throwable) {
+            return $outcome;
+        }
+
+        try {
+            WriteTuplesResponse::fromResponse($outcome, $request, $this->validator);
+        } catch (Throwable $throwable) {
+            return $throwable;
+        }
+
+        return null;
+    }
+
+    /**
+     * Return the HTTP service when the chunks of a write may be sent concurrently.
+     *
+     * They may when more than one chunk may be in flight at once, there is more than
+     * one chunk, and the service is the SDK's own HttpService over an HTTP client that
+     * sends asynchronously.
+     *
+     * @param  WriteTuplesRequest $request    The non-transactional write
+     * @param  int                $chunkCount The number of chunks the write was split into
+     * @return HttpService|null   The service to send groups through, or null to send the chunks one at a time
+     */
+    private function concurrentService(WriteTuplesRequest $request, int $chunkCount): ?HttpService
+    {
+        if (1 >= $request->getMaxParallelRequests() || 1 >= $chunkCount) {
+            return null;
+        }
+
+        if (! $this->httpService instanceof HttpService || ! $this->httpService->sendsConcurrently()) {
+            return null;
+        }
+
+        return $this->httpService;
+    }
+
+    /**
      * Process a single chunk with retry logic.
      *
      * The chunk is sent again, after a growing wait, only when the server
@@ -397,12 +448,118 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
     }
 
     /**
+     * Send the chunks of a non-transactional write in concurrent groups.
+     *
+     * Each group holds up to maxParallelRequests chunks and is sent at once through
+     * HttpService::sendAll(), each chunk exactly once. A chunk the server refused with
+     * 409, 429 or 5xx while retries remain goes back to the front of the queue, after
+     * the longest wait any refused chunk of the group asks for, so it is sent again in
+     * a later group; chunks that succeeded are never resent. Any other failure is final
+     * for its chunk. With stopOnFirstError, no new group starts once a chunk has failed
+     * for good. When a group's requests cannot be built, for example because
+     * authentication fails, nothing in that group is sent and the write fails with
+     * that error. Results are counted and errors listed in chunk order, as the
+     * sequential path reports them.
+     *
+     * @param  HttpService                       $httpService The service that sends each group
+     * @param  WriteTuplesRequest                $request     The non-transactional write
+     * @param  array<WriteTuplesRequest>         $chunks      The write split into chunks, in order
+     * @return FailureInterface|SuccessInterface Success with the per-chunk WriteTuplesResponse, or Failure with the first error
+     */
+    private function processConcurrently(
+        HttpService $httpService,
+        WriteTuplesRequest $request,
+        array $chunks,
+    ): FailureInterface | SuccessInterface {
+        $chunks = array_values($chunks);
+        $maxRetries = $request->getMaxRetries();
+        $queue = array_map(static fn (int $index): array => [$index, 0], array_keys($chunks));
+        $successfulChunks = 0;
+
+        /** @var array<int, Throwable> $errors */
+        $errors = [];
+
+        while ([] !== $queue) {
+            $group = array_splice($queue, 0, $request->getMaxParallelRequests());
+
+            try {
+                $results = $httpService->sendAll(array_map(
+                    static fn (array $item): WriteTuplesRequest => $chunks[$item[0]],
+                    $group,
+                ));
+            } catch (Throwable $throwable) {
+                return new Failure($throwable);
+            }
+
+            $retry = [];
+            $delay = 0;
+            $failed = false;
+
+            foreach ($results as $position => [$sentRequest, $outcome]) {
+                [$index, $attempt] = $group[$position];
+                $error = $this->chunkError($sentRequest, $outcome);
+
+                if (! $error instanceof Throwable) {
+                    ++$successfulChunks;
+
+                    continue;
+                }
+
+                if ($error instanceof AuthenticationException) {
+                    return new Failure($error);
+                }
+
+                if ($attempt < $maxRetries && ChunkRetry::shouldRetry($error)) {
+                    $retry[] = [$index, $attempt + 1];
+                    $delay = max($delay, ChunkRetry::delayMicroseconds(
+                        $request->getRetryDelaySeconds(),
+                        $attempt,
+                        $error instanceof NetworkException ? $error->response() : null,
+                    ));
+
+                    continue;
+                }
+
+                $errors[$index] = $error;
+                $failed = true;
+            }
+
+            if ($failed && $request->getStopOnFirstError()) {
+                break;
+            }
+
+            if ([] !== $retry) {
+                usleep($delay);
+                $queue = [...$retry, ...$queue];
+            }
+        }
+
+        ksort($errors);
+        $errors = array_values($errors);
+
+        if (0 === $successfulChunks && [] !== $errors) {
+            return new Failure($errors[0]);
+        }
+
+        return new Success(new WriteTuplesResponse(
+            transactional: false,
+            totalOperations: $request->getTotalOperations(),
+            totalChunks: count($chunks),
+            successfulChunks: $successfulChunks,
+            failedChunks: count($errors),
+            errors: $errors,
+        ));
+    }
+
+    /**
      * Process a non-transactional write request in chunks.
      *
      * The write succeeds when the server confirmed at least one chunk; the
      * response then lists every chunk that failed. When no chunk was confirmed,
      * or any chunk failed authentication, the write fails with that error and
-     * no further chunks are sent after an authentication failure.
+     * no further chunks are sent after an authentication failure. Chunks are
+     * sent in concurrent groups when concurrentService() allows it, and one at
+     * a time otherwise.
      *
      * @param WriteTuplesRequest $request The request to process
      *
@@ -416,6 +573,12 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
     private function processNonTransactional(WriteTuplesRequest $request): FailureInterface | SuccessInterface
     {
         $chunks = $request->chunk($request->getMaxTuplesPerChunk());
+        $concurrentService = $this->concurrentService($request, count($chunks));
+
+        if ($concurrentService instanceof HttpService) {
+            return $this->processConcurrently($concurrentService, $request, $chunks);
+        }
+
         $totalChunks = count($chunks);
         $successfulChunks = 0;
         $failedChunks = 0;
