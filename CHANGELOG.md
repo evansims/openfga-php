@@ -93,7 +93,7 @@ Most code needs no change. Check these first; each is detailed below.
 
 #### Requests
 
-- A 429 is sent again for every request, and a 408, 422, 502, 503, or 504 for one that is safe to repeat. Transport and response retries share one budget, `httpMaxRetries` retries in all. Each retry waits as long as `Retry-After` asks, or else as the retry strategy's `getRetryDelay()` says, never more than 30 seconds, and the refused response's body is closed unread. Writes are never resent after other failures, and a chunk of a non-transactional write is retried only by `writeTuples(maxRetries:)`.
+- A 429 is sent again for every request, and a 408, 422, 502, 503, or 504 for one that is safe to repeat. Transport and response retries share one budget, `httpMaxRetries` retries in all. Each retry waits as long as `Retry-After` asks, or else as the retry strategy's `getRetryDelay()` says, never more than 30 seconds, and the refused response's body is closed unread. Writes are never resent after other failures, and a chunk of a non-transactional write is retried only by `writeTuples(maxRetries:)`. A request sent again after a refused response carries the token current at that moment, so a long wait cannot send an expired one.
 
 #### Extending the SDK
 

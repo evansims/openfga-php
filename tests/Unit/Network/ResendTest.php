@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Network;
 
 use Closure;
+use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
-use OpenFGA\Authentication\AuthenticationInterface;
+use OpenFGA\Authentication\{AuthenticationInterface, ClientCredentialAuthentication};
 use OpenFGA\Client;
 use OpenFGA\Exceptions\NetworkException;
 use OpenFGA\Models\{Assertion, AssertionTupleKey, BatchCheckItem, TupleKey, TypeDefinition};
 use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, TypeDefinitions, UserTypeFilters};
 use OpenFGA\Network\{ExponentialBackoffRetryStrategy, RequestContext, RequestManager, RequestMethod};
 use OpenFGA\Requests\RequestInterface as ClientRequestInterface;
-use OpenFGA\Services\HttpService;
+use OpenFGA\Services\{AuthenticationServiceInterface, HttpService};
 use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
 use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
 use Psr\Http\Message\{RequestInterface, ResponseInterface, StreamFactoryInterface, StreamInterface};
@@ -552,6 +553,87 @@ describe('refused responses', function (): void {
 
         expect($http->requests)->toHaveCount(4);
         expect($response)->toBe($last);
+    });
+
+    test('a request sent again after a refusal carries the current header', function (): void {
+        $factory = new Psr17Factory;
+        $http = ($this->replies)(($this->refused)(429), RecordingHttpClient::json(200, '{}'));
+        $service = new class implements AuthenticationServiceInterface {
+            public int $calls = 0;
+
+            public function getAuthorizationHeader(
+                StreamFactoryInterface $streamFactory,
+                ?callable $requestSender = null,
+            ): ?string {
+                ++$this->calls;
+
+                return 'Bearer token-' . $this->calls;
+            }
+
+            public function sendAuthenticationRequest(
+                RequestContext $context,
+                callable $requestSender,
+            ): ResponseInterface {
+                throw new LogicException('No token request is expected.');
+            }
+        };
+        $manager = new RequestManager(
+            url: 'https://fga.example.test',
+            maxRetries: 3,
+            httpClient: $http,
+            httpResponseFactory: $factory,
+            httpStreamFactory: $factory,
+            httpRequestFactory: $factory,
+            retryStrategy: $this->strategy,
+            authenticationService: $service,
+        );
+
+        $response = $manager->send($manager->request(resendableListing()));
+
+        expect($response->getStatusCode())->toBe(200);
+        expect($http->requests)->toHaveCount(2);
+        expect($http->requests[0]->getHeaderLine('Authorization'))->toBe('Bearer token-1');
+        expect($http->requests[1]->getHeaderLine('Authorization'))->toBe('Bearer token-2');
+    });
+
+    test('without an authentication service a request sent again keeps its static header', function (): void {
+        $factory = new Psr17Factory;
+        $http = ($this->replies)(($this->refused)(429), RecordingHttpClient::json(200, '{}'));
+        $manager = new RequestManager(
+            url: 'https://fga.example.test',
+            maxRetries: 3,
+            authorizationHeader: 'Bearer static',
+            httpClient: $http,
+            httpResponseFactory: $factory,
+            httpStreamFactory: $factory,
+            httpRequestFactory: $factory,
+            retryStrategy: $this->strategy,
+        );
+
+        $manager->send($manager->request(resendableListing()));
+
+        expect($http->requests)->toHaveCount(2);
+        expect($http->requests[0]->getHeaderLine('Authorization'))->toBe('Bearer static');
+        expect($http->requests[1]->getHeaderLine('Authorization'))->toBe('Bearer static');
+    });
+
+    test('a token request refused with 429 is sent again without asking for a token', function (): void {
+        $http = new RecordingHttpClient(fn (RequestInterface $request, int $n): ResponseInterface => match ($n) {
+            1 => ($this->refused)(429),
+            2 => RecordingHttpClient::json(200, '{"access_token":"fresh-token","expires_in":3600}'),
+            default => RecordingHttpClient::json(200, '{"stores":[]}'),
+        });
+        $client = $http->client(
+            new ClientCredentialAuthentication('id', 'secret', 'aud', 'https://issuer.example.test'),
+            ['httpMaxRetries' => 3, 'retryStrategy' => $this->strategy],
+        );
+
+        expect($client->listStores()->succeeded())->toBeTrue();
+        expect($http->requests)->toHaveCount(3);
+        expect($http->requests[0]->getUri()->getHost())->toBe('issuer.example.test');
+        expect($http->requests[1]->getUri()->getHost())->toBe('issuer.example.test');
+        expect($http->requests[1]->hasHeader('Authorization'))->toBeFalse();
+        expect($http->requests[2]->getHeaderLine('Authorization'))->toBe('Bearer fresh-token');
     });
 
     test('the retry strategy is given only the retries left', function (): void {

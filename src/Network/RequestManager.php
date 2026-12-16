@@ -396,11 +396,7 @@ final class RequestManager implements RequestManagerInterface
         }
 
         if (null !== $authHeader) {
-            try {
-                $built = $built->withHeader('Authorization', $authHeader);
-            } catch (Throwable $thrown) {
-                throw AuthenticationError::TokenInvalid->exception(context: ['exception' => $thrown::class]);
-            }
+            $built = self::withAuthorization($built, $authHeader);
         }
 
         if ($body instanceof StreamInterface) {
@@ -435,6 +431,7 @@ final class RequestManager implements RequestManagerInterface
             new SensitiveParameterValue($request),
             $this->resendable()->offsetExists($request),
             ! $this->responsesNotRetried()->offsetExists($request),
+            true,
         );
     }
 
@@ -491,6 +488,31 @@ final class RequestManager implements RequestManagerInterface
         }
 
         return 'Unknown error';
+    }
+
+    /**
+     * Put an Authorization header on a request.
+     *
+     * @param RequestInterface $request The request to carry the header
+     * @param string           $header  The header value (for example 'Bearer abc')
+     *
+     * @throws AuthenticationException  If the PSR-7 library rejects the value, such as a token with a line break
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return RequestInterface The request with the header set
+     */
+    private static function withAuthorization(
+        #[SensitiveParameter]
+        RequestInterface $request,
+        #[SensitiveParameter]
+        string $header,
+    ): RequestInterface {
+        try {
+            return $request->withHeader('Authorization', $header);
+        } catch (Throwable $thrown) {
+            throw AuthenticationError::TokenInvalid->exception(context: ['exception' => $thrown::class]);
+        }
     }
 
     /**
@@ -591,18 +613,25 @@ final class RequestManager implements RequestManagerInterface
      * asks, or else the retry strategy's getRetryDelay() for the number of sends so
      * far, never more than 30 seconds. Transport retries and response retries share
      * one budget, so the request is sent at most maxRetries + 1 times in all. The
-     * last response is returned as it arrived.
+     * last response is returned as it arrived. Since the waits can outlast a token,
+     * an API request sent again after a refused response carries the Authorization
+     * header the authentication service gives at that moment, when one is configured.
      *
-     * A NetworkException, including one a retry strategy throws, is rethrown as it
-     * is; anything else the retry strategy or telemetry throws becomes a Request
+     * A NetworkException, including one a retry strategy throws, and an
+     * AuthenticationException from fetching that header, are rethrown as they are;
+     * anything else the retry strategy or telemetry throws becomes a Request
      * failure that names its class and cut message but does not chain it.
      *
-     * @param RequestInterface        $safe           The request with its credentials redacted, given to telemetry,
-     *                                                the retry strategy and exceptions
-     * @param SensitiveParameterValue $real           The request as it is sent on the wire
-     * @param bool                    $resendable     Whether the request may be sent again after a transport error
-     *                                                or a 408, 422, 502, 503 or 504
-     * @param bool                    $retryResponses Whether the request may be sent again after a refused response
+     * @param RequestInterface        $safe                 The request with its credentials redacted, given to
+     *                                                      telemetry, the retry strategy and exceptions
+     * @param SensitiveParameterValue $real                 The request as it is sent on the wire
+     * @param bool                    $resendable           Whether the request may be sent again after a transport
+     *                                                      error or a 408, 422, 502, 503 or 504
+     * @param bool                    $retryResponses       Whether the request may be sent again after a refused
+     *                                                      response
+     * @param bool                    $refreshAuthorization Whether a retry after a refused response carries a fresh
+     *                                                      Authorization header (true for an API request, false for
+     *                                                      a token request)
      *
      * @throws ClientThrowable
      * @throws InvalidArgumentException
@@ -616,6 +645,7 @@ final class RequestManager implements RequestManagerInterface
         SensitiveParameterValue $real,
         bool $resendable,
         bool $retryResponses,
+        bool $refreshAuthorization,
     ): ResponseInterface {
         $sends = 0;
 
@@ -632,9 +662,13 @@ final class RequestManager implements RequestManagerInterface
 
                 $response->getBody()->close();
                 usleep($wait * 1000);
+
+                if ($refreshAuthorization) {
+                    $real = $this->withCurrentAuthorization($real);
+                }
             }
-        } catch (NetworkException $networkException) {
-            throw $networkException;
+        } catch (AuthenticationException | NetworkException $exception) {
+            throw $exception;
         } catch (Throwable $throwable) {
             throw $this->requestFailure($safe, $throwable::class, $throwable->getMessage());
         }
@@ -786,6 +820,7 @@ final class RequestManager implements RequestManagerInterface
             new SensitiveParameterValue($request),
             $context->isResendable(),
             $context->retriesResponses(),
+            false,
         );
     }
 
@@ -797,11 +832,15 @@ final class RequestManager implements RequestManagerInterface
      * wrapped in a SensitiveParameterValue, which is unwrapped solely for the
      * PSR-18 client.
      *
-     * @param RequestInterface        $safe           The request with its credentials redacted
-     * @param SensitiveParameterValue $real           The request as it is sent on the wire
-     * @param bool                    $resendable     Whether the request may be sent again after a transport error
-     *                                                or a 408, 422, 502, 503 or 504
-     * @param bool                    $retryResponses Whether the request may be sent again after a refused response
+     * @param RequestInterface        $safe                 The request with its credentials redacted
+     * @param SensitiveParameterValue $real                 The request as it is sent on the wire
+     * @param bool                    $resendable           Whether the request may be sent again after a transport
+     *                                                      error or a 408, 422, 502, 503 or 504
+     * @param bool                    $retryResponses       Whether the request may be sent again after a refused
+     *                                                      response
+     * @param bool                    $refreshAuthorization Whether a retry after a refused response carries a fresh
+     *                                                      Authorization header (true for an API request, false for
+     *                                                      a token request)
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
@@ -814,10 +853,23 @@ final class RequestManager implements RequestManagerInterface
         SensitiveParameterValue $real,
         bool $resendable,
         bool $retryResponses,
+        bool $refreshAuthorization,
     ): ResponseInterface {
-        $task = function () use ($safe, $real, $resendable, $retryResponses): FailureInterface | SuccessInterface {
+        $task = function () use (
+            $safe,
+            $real,
+            $resendable,
+            $retryResponses,
+            $refreshAuthorization,
+        ): FailureInterface | SuccessInterface {
             try {
-                $response = $this->executeSingleRequest($safe, $real, $resendable, $retryResponses);
+                $response = $this->executeSingleRequest(
+                    $safe,
+                    $real,
+                    $resendable,
+                    $retryResponses,
+                    $refreshAuthorization,
+                );
 
                 return new Success($response);
             } catch (Throwable $throwable) {
@@ -883,5 +935,41 @@ final class RequestManager implements RequestManagerInterface
             },
             ['request' => $safe, 'max_retries' => $retriesLeft],
         );
+    }
+
+    /**
+     * Give a request the Authorization header the authentication service gives now.
+     *
+     * A token can expire while a refused request waits to be sent again, so the
+     * header is asked for again, which refreshes the token when it is due. Without
+     * an authentication service, or when it gives no header, the request is kept
+     * as it is, with the header it was built with.
+     *
+     * @param SensitiveParameterValue $real The request as it is sent on the wire
+     *
+     * @throws AuthenticationException  If no usable header can be produced, or the PSR-7 library rejects it
+     * @throws ClientThrowable          If a PSR-17 factory is not available
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     * @throws Throwable                If the token request fails
+     *
+     * @return SensitiveParameterValue The request to send next, held like the one given
+     */
+    private function withCurrentAuthorization(SensitiveParameterValue $real): SensitiveParameterValue
+    {
+        if (! $this->authenticationService instanceof AuthenticationServiceInterface) {
+            return $real;
+        }
+
+        $header = $this->authenticationService->getAuthorizationHeader(
+            $this->getHttpStreamFactory(),
+            $this->sendAuthenticationRequest(...),
+        );
+
+        if (null === $header) {
+            return $real;
+        }
+
+        return new SensitiveParameterValue(self::withAuthorization(HeldValue::request($real), $header));
     }
 }
