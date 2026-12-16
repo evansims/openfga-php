@@ -118,8 +118,9 @@ final class ConditionSyntax
      * Each byte below 0x20 is written as its Unicode control picture, U+2400 to U+241F, so a NUL is shown as "␀", a
      * tab as "␉" and a line feed as "␊", and 0x7F is shown as "␡", U+2421. Every other byte is shown as it is, a
      * backslash included, so a CEL escape such as `"\t"` or a pattern such as `"^\\d+$"` reads as it was written and
-     * cannot be mistaken for a control byte. Every refusal of the transformer and of this reader that quotes a line or
-     * a term of its input quotes it through this method.
+     * cannot be mistaken for a control byte. A control picture typed in the input reads the same as the byte it
+     * stands for, and bytes above 0x7F are shown as they are. Every refusal of the transformer and of this reader that
+     * quotes a line or a term of its input quotes it through this method.
      *
      * @param  string $input The line or term to quote (for example "type a\0")
      * @return string The input with its control bytes shown (for example "type a␀")
@@ -567,14 +568,13 @@ final class ConditionSyntax
      */
     private static function skipString(string $section, int $block, int $quote): int
     {
+        $length = strlen($section);
         $mark = $section[$quote];
         $raw = self::isRaw($section, $quote);
         $delimiter = str_repeat($mark, 3);
         $triple = $delimiter === substr($section, $quote, 3);
         $stops = $mark . ($raw ? '' : '\\') . ($triple ? '' : self::LINE_BREAKS);
         $offset = $quote + ($triple ? 3 : 1);
-
-        $length = strlen($section);
 
         while (true) {
             $offset += strcspn($section, $stops, $offset);
