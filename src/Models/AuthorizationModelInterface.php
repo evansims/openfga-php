@@ -58,7 +58,8 @@ interface AuthorizationModelInterface extends ModelInterface
      * model. Parsing refuses the text for a parameter type the DSL cannot express, such as TypeName::ANY or a list
      * without a generic type (`any`, `list`); a parameter name, or a condition name in a block or after `with`,
      * that is not an identifier (a letter or "_", then letters, digits, "_" or "-"); and an expression with a line
-     * that begins with the word `condition`. It drops a line of an expression that begins with "#" as a comment.
+     * that begins with the word `condition` followed by a space, a tab, "(" or the end of the line. It drops a line
+     * of an expression that begins with "#" as a comment.
      *
      * This format is particularly valuable for:
      * - Documentation and code reviews

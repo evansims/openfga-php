@@ -15,7 +15,8 @@ use function is_array;
  * Default implementation of TupleFilterServiceInterface.
  *
  * Deduplicates writes on the whole tuple key, condition included, and deletes on user, relation and
- * object, the fields a delete sends. A write is cancelled only by a delete with the same whole key.
+ * object, the fields a delete sends. A write is cancelled only by a delete with the same whole key,
+ * even when that delete is a duplicate that is not sent.
  * Each pass uses hash-based lookups, so filtering is O(n).
  */
 final class TupleFilterService implements TupleFilterServiceInterface
@@ -66,7 +67,8 @@ final class TupleFilterService implements TupleFilterServiceInterface
      * Encode the fields that identify a tuple as one string.
      *
      * @param  array<string, mixed> $keyData The fields to encode, for example ['u' => 'user:anne']
-     * @return string               The JSON encoding, or a PHP serialization when the fields are not valid UTF-8
+     * @return string               The JSON encoding, or a PHP serialization when JSON encoding fails,
+     *                              such as for invalid UTF-8 or NaN in a context
      */
     private function encode(array $keyData): string
     {

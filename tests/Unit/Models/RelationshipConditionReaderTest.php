@@ -35,7 +35,10 @@ describe('RelationshipConditionReader', function (): void {
     });
 
     test('reads an array with a name and a stdClass context', function (): void {
-        $condition = RelationshipConditionReader::from(['name' => 'in_region', 'context' => (object) ['region' => 'us']]);
+        $condition = RelationshipConditionReader::from([
+            'name' => 'in_region',
+            'context' => (object) ['region' => 'us'],
+        ]);
 
         expect($condition->getName())->toBe('in_region');
         expect($condition->getContext())->toBe(['region' => 'us']);

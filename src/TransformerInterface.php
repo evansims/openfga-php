@@ -39,10 +39,11 @@ interface TransformerInterface
      * string, int, uint, double, duration, timestamp, ipaddress, or a list or map of one of them (`list<string>`),
      * and a condition may have no parameters (`condition c() { true }`). Only a comment may follow a block's
      * closing brace. Inside a block, a line that starts with "#" is a comment and is dropped, even inside a
-     * multi-line string literal, and a line that begins with the word `condition` starts a new block. A trailing
-     * comment on a parameter line is refused; one on an expression line is sent to the server as part of the
-     * expression. A restriction or a `condition` line of any other form is refused. The condition expressions are
-     * not checked here; the server checks them when you create the model.
+     * multi-line string literal, and a line that begins with the word `condition` followed by a space, a tab, "("
+     * or the end of the line starts a new block. A trailing comment inside the parameter list is refused; one
+     * after the opening brace or on an expression line is sent to the server as part of the expression. A
+     * restriction or a `condition` line of any other form is refused. The condition expressions are not checked
+     * here; the server checks them when you create the model.
      *
      * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
      *
@@ -68,8 +69,8 @@ interface TransformerInterface
      * the same model. fromDsl() refuses the text for a parameter type the DSL cannot express, such as TypeName::ANY
      * or a list without a generic type (`any`, `list`); a parameter name, or a condition name in a block or after
      * `with`, that is not an identifier (a letter or "_", then letters, digits, "_" or "-"); and an expression with
-     * a line that begins with the word `condition`. It drops a line of an expression that begins with "#" as a
-     * comment.
+     * a line that begins with the word `condition` followed by a space, a tab, "(" or the end of the line. It
+     * drops a line of an expression that begins with "#" as a comment.
      *
      * @param AuthorizationModelInterface $model The authorization model to convert to DSL format
      *

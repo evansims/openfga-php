@@ -246,6 +246,38 @@ describe('TupleFilterService', function (): void {
             expect($filteredDeletes->count())->toBe(1);
         })->with('tuple conditions');
 
+        test('a duplicate delete that is not sent still cancels a write with its condition', function (
+            Closure $condition,
+        ): void {
+            $us = new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'us']));
+            $fr = new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'fr']));
+
+            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates(
+                new TupleKeys([$us]),
+                new TupleKeys([$fr, $us]),
+            );
+
+            expect($filteredWrites)->toBeNull();
+            expect($filteredDeletes->count())->toBe(1);
+            expect($filteredDeletes->first())->toBe($fr);
+        })->with('tuple conditions');
+
+        test('a delete that is sent cancels a write with its condition when a duplicate follows it', function (
+            Closure $condition,
+        ): void {
+            $us = new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'us']));
+            $fr = new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'fr']));
+
+            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates(
+                new TupleKeys([$us]),
+                new TupleKeys([$us, $fr]),
+            );
+
+            expect($filteredWrites)->toBeNull();
+            expect($filteredDeletes->count())->toBe(1);
+            expect($filteredDeletes->first())->toBe($us);
+        })->with('tuple conditions');
+
         test('keeps a write and a delete of one tuple with different conditions', function (Closure $condition): void {
             $writes = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region'))]);
             $deletes = new TupleKeys([
