@@ -978,4 +978,40 @@ describe('HttpTupleRepository', function (): void {
             expect($result)->toBeInstanceOf(Success::class);
         });
     });
+
+    describe('without a model', function (): void {
+        test('sends the write without a model, so the server uses the store\'s latest model', function (string $method): void {
+            $tuples = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:budget-2024')]);
+            $sent = null;
+
+            $this->tupleFilterService
+                ->method('filterDuplicates')
+                ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
+
+            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse->method('getStatusCode')->willReturn(200);
+
+            $this->httpService
+                ->expects(test()->once())
+                ->method('send')
+                ->willReturnCallback(function (WriteTuplesRequest $request) use (&$sent, $httpResponse): HttpResponseInterface {
+                    $sent = $request;
+
+                    return $httpResponse;
+                });
+            $this->httpService->method('getLastRequest')->willReturn(test()->createMock(HttpRequestInterface::class));
+
+            $result = match ($method) {
+                'write' => $this->repository->write($this->store, null, $tuples),
+                'delete' => $this->repository->delete($this->store, null, $tuples),
+                'writeAndDelete' => $this->repository->writeAndDelete($this->store, null, writes: $tuples),
+            };
+
+            expect($result)->toBeInstanceOf(Success::class);
+            expect($sent)->toBeInstanceOf(WriteTuplesRequest::class);
+            expect($sent->getModel())->toBeNull();
+            expect(json_decode((string) $sent->getRequest(new Psr17Factory)->getBody(), true))
+                ->not->toHaveKey('authorization_model_id');
+        })->with(['write', 'delete', 'writeAndDelete']);
+    });
 });

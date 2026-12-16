@@ -33,7 +33,8 @@ interface TupleRepositoryInterface
      * constraints and options.
      *
      * @param  StoreInterface                    $store         The store containing the tuples
-     * @param  AuthorizationModelInterface       $model         The authorization model to validate against
+     * @param  AuthorizationModelInterface|null  $model         The authorization model to validate against, or null
+     *                                                          for the store's latest model
      * @param  TupleKeysInterface                $tuples        The tuples to delete
      * @param  bool                              $transactional Whether to use transactional mode (default: true)
      * @param  array<string, mixed>              $options       Additional options (same as write method)
@@ -43,7 +44,7 @@ interface TupleRepositoryInterface
      */
     public function delete(
         StoreInterface $store,
-        AuthorizationModelInterface $model,
+        ?AuthorizationModelInterface $model,
         TupleKeysInterface $tuples,
         bool $transactional = true,
         array $options = [],
@@ -105,7 +106,8 @@ interface TupleRepositoryInterface
      * batches with configurable parallelism and retry behavior.
      *
      * @param  StoreInterface                    $store         The store to write tuples to
-     * @param  AuthorizationModelInterface       $model         The authorization model to validate against
+     * @param  AuthorizationModelInterface|null  $model         The authorization model to validate against, or null
+     *                                                          for the store's latest model
      * @param  TupleKeysInterface                $tuples        The tuples to write
      * @param  bool                              $transactional Whether to use transactional mode (default: true)
      * @param  array<string, mixed>              $options       Additional options for non-transactional mode:
@@ -120,7 +122,7 @@ interface TupleRepositoryInterface
      */
     public function write(
         StoreInterface $store,
-        AuthorizationModelInterface $model,
+        ?AuthorizationModelInterface $model,
         TupleKeysInterface $tuples,
         bool $transactional = true,
         array $options = [],
@@ -135,7 +137,8 @@ interface TupleRepositoryInterface
      * are batched for optimal performance.
      *
      * @param  StoreInterface                    $store         The store to operate on
-     * @param  AuthorizationModelInterface       $model         The authorization model to validate against
+     * @param  AuthorizationModelInterface|null  $model         The authorization model to validate against, or null
+     *                                                          for the store's latest model
      * @param  TupleKeysInterface|null           $writes        Tuples to write (optional)
      * @param  TupleKeysInterface|null           $deletes       Tuples to delete (optional)
      * @param  bool                              $transactional Whether to use transactional mode (default: true)
@@ -146,7 +149,7 @@ interface TupleRepositoryInterface
      */
     public function writeAndDelete(
         StoreInterface $store,
-        AuthorizationModelInterface $model,
+        ?AuthorizationModelInterface $model,
         ?TupleKeysInterface $writes = null,
         ?TupleKeysInterface $deletes = null,
         bool $transactional = true,

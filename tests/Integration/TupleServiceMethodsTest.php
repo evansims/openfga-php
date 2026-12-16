@@ -66,11 +66,26 @@ describe('TupleService methods', function (): void {
             ->toBeTrue();
     });
 
-    test('write without a model fails validation and writes nothing', function (): void {
-        $error = $this->tuples->write($this->storeId, 'user:anne', 'reader', 'document:budget-2024')->err();
+    test('write and delete without a model use the store\'s latest model', function (): void {
+        $written = $this->tuples->write($this->storeId, 'user:anne', 'reader', 'document:budget-2024');
+
+        expect($written)->toBeInstanceOf(Success::class);
+        expect($this->tuples->exists($this->storeId, 'user:anne', 'reader', 'document:budget-2024')->unwrap())
+            ->toBeTrue();
+
+        $deleted = $this->tuples->delete($this->storeId, 'user:anne', 'reader', 'document:budget-2024');
+
+        expect($deleted)->toBeInstanceOf(Success::class);
+        expect($this->tuples->exists($this->storeId, 'user:anne', 'reader', 'document:budget-2024')->unwrap())
+            ->toBeFalse();
+    });
+
+    test('write with an empty model fails validation and writes nothing', function (): void {
+        $error = $this->tuples->write($this->storeId, 'user:anne', 'reader', 'document:budget-2024', model: '')->err();
 
         expect($error)->toBeInstanceOf(ClientException::class);
         expect($error->kind())->toBe(ClientError::Validation);
+        expect($error->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
         expect($this->tuples->exists($this->storeId, 'user:anne', 'reader', 'document:budget-2024')->unwrap())
             ->toBeFalse();
     });

@@ -778,18 +778,22 @@ interface ClientInterface
      * never more than 30 seconds. A chunk is never sent again after a connection
      * failure, because the server may already have applied it.
      *
-     * @param  StoreInterface|string              $store               The store to modify
-     * @param  AuthorizationModelInterface|string $model               The authorization model to use
-     * @param  TupleKeysInterface|null            $writes              Tuples to write (create or update)
-     * @param  TupleKeysInterface|null            $deletes             Tuples to delete, identified by user, relation
-     *                                                                 and object; a condition on them is not sent
-     * @param  bool                               $transactional       Whether to use transactional mode (default: true)
-     * @param  int                                $maxParallelRequests Maximum concurrent requests (non-transactional only, default: 1)
-     * @param  int                                $maxTuplesPerChunk   Maximum tuples per chunk (non-transactional only, default: 100)
-     * @param  int                                $maxRetries          Chunk retries, 0 to 10 (default: 0)
-     * @param  float                              $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
-     * @param  bool                               $stopOnFirstError    Stop on first error (non-transactional only, default: false)
-     * @return FailureInterface|SuccessInterface  Success contains WriteTuplesResponseInterface, Failure contains Throwable
+     * Without a model, the server uses the store's latest model. An empty model
+     * ID fails with ClientError::Validation and sends nothing.
+     *
+     * @param  StoreInterface|string                   $store               The store to modify
+     * @param  AuthorizationModelInterface|string|null $model               The authorization model to use; null for
+     *                                                                      the store's latest model
+     * @param  TupleKeysInterface|null                 $writes              Tuples to write (create or update)
+     * @param  TupleKeysInterface|null                 $deletes             Tuples to delete, identified by user, relation
+     *                                                                      and object; a condition on them is not sent
+     * @param  bool                                    $transactional       Whether to use transactional mode (default: true)
+     * @param  int                                     $maxParallelRequests Maximum concurrent requests (non-transactional only, default: 1)
+     * @param  int                                     $maxTuplesPerChunk   Maximum tuples per chunk (non-transactional only, default: 100)
+     * @param  int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
+     * @param  float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
+     * @param  bool                                    $stopOnFirstError    Stop on first error (non-transactional only, default: false)
+     * @return FailureInterface|SuccessInterface       Success contains WriteTuplesResponseInterface, Failure contains Throwable
      *
      * @example Transactional write (all-or-nothing)
      * // Create relationships - all succeed or all fail together
@@ -852,7 +856,7 @@ interface ClientInterface
      */
     public function writeTuples(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model = null,
         ?TupleKeysInterface $writes = null,
         ?TupleKeysInterface $deletes = null,
         bool $transactional = true,

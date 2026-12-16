@@ -46,7 +46,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
 
     /**
      * @param string                  $store               The store ID
-     * @param string                  $model               Authorization model ID
+     * @param string|null             $model               Authorization model ID, or null for the store's latest model
      * @param TupleKeysInterface|null $writes              Tuples to write (optional)
      * @param TupleKeysInterface|null $deletes             Tuples to delete (optional)
      * @param bool                    $transactional       Whether to use transactional mode (default: true)
@@ -56,13 +56,13 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
      * @param float                   $retryDelaySeconds   Retry delay, 0 to 30 seconds; NAN is 0 (default: 1.0)
      * @param bool                    $stopOnFirstError    Stop processing on first error (default: false)
      *
-     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is empty
+     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is an empty string
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
     public function __construct(
         private string $store,
-        private string $model,
+        private ?string $model,
         private ?TupleKeysInterface $writes = null,
         private ?TupleKeysInterface $deletes = null,
         private bool $transactional = true,
@@ -208,7 +208,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
      * @inheritDoc
      */
     #[Override]
-    public function getModel(): string
+    public function getModel(): ?string
     {
         return $this->model;
     }

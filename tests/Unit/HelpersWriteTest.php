@@ -10,7 +10,7 @@ use OpenFGA\Responses\WriteTuplesResponse;
 use OpenFGA\Results\{Failure, Success};
 use RuntimeException;
 
-use function OpenFGA\{delete, grant, revoke, tuple, tuples, write};
+use function OpenFGA\{context, delete, grant, revoke, tuple, tuples, write, writes};
 
 describe('Helpers write and delete functions', function (): void {
     beforeEach(function (): void {
@@ -287,4 +287,33 @@ describe('Helpers write and delete functions', function (): void {
 
         expect(fn () => ('OpenFGA\\' . $helper)(tuple('user:anne', 'reader', 'document:1'), $this->mockClient, 'store-id', 'model-id'))->toThrow(RuntimeException::class, 'rejected');
     })->with(['grant', 'revoke']);
+
+    test('write inside a context without a model writes against the latest model', function (string $helper): void {
+        $tuple = tuple('user:anne', 'reader', 'document:1');
+        $isTheTuple = static fn (mixed $tuples): bool => $tuples instanceof TupleKeys
+            && 1 === $tuples->count()
+            && 'user:anne' === $tuples[0]->getUser();
+        $grants = 'write' === $helper || 'grant' === $helper || 'writes' === $helper;
+
+        $this->mockClient
+            ->expects(test()->once())
+            ->method('writeTuples')
+            ->with(
+                $this->equalTo('store-latest'),
+                $this->isNull(),
+                $grants ? $this->callback($isTheTuple) : $this->isNull(),
+                $grants ? $this->isNull() : $this->callback($isTheTuple),
+            )
+            ->willReturn(new Success($this->mockResponse));
+
+        $call = match ($helper) {
+            'write' => static fn () => write($tuple),
+            'delete' => static fn () => delete($tuple),
+            'grant' => static fn () => grant($tuple),
+            'revoke' => static fn () => revoke($tuple),
+            'writes' => static fn () => writes(writes: tuples($tuple)),
+        };
+
+        context($call, client: $this->mockClient, store: 'store-latest');
+    })->with(['write', 'delete', 'grant', 'revoke', 'writes']);
 });

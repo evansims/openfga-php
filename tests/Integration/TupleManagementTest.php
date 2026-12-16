@@ -109,6 +109,24 @@ describe('Tuple Management', function (): void {
         expect($tupleStrings2)->toContain('document:spec#writer@user:charlie');
     });
 
+    test('writes without a model against the store\'s latest model', function (): void {
+        $this->client->writeTuples(
+            store: $this->storeId,
+            model: null,
+            writes: tuples(tuple('user:anne', 'reader', 'document:roadmap')),
+        )->rethrow()->unwrap();
+
+        $read = $this->client->readTuples(
+            store: $this->storeId,
+            tuple: tuple('', '', 'document:roadmap'),
+            consistency: Consistency::HIGHER_CONSISTENCY,
+        )->rethrow()->unwrap();
+
+        expect($read->getTuples()->count())->toBe(1);
+        expect($read->getTuples()->first()->getKey()->getUser())->toBe('user:anne');
+        expect($read->getTuples()->first()->getKey()->getRelation())->toBe('reader');
+    });
+
     test('deletes relationship tuples', function (): void {
         $tuplesToWrite = tuples(
             tuple('user:alice', 'owner', 'document:test'),

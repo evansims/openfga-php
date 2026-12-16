@@ -64,7 +64,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
     #[Override]
     public function delete(
         StoreInterface $store,
-        AuthorizationModelInterface $model,
+        ?AuthorizationModelInterface $model,
         TupleKeysInterface $tuples,
         bool $transactional = true,
         array $options = [],
@@ -93,7 +93,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
             // Create write request with deletes only
             $request = new WriteTuplesRequest(
                 store: $store->getId(),
-                model: $model->getId(),
+                model: $model?->getId(),
                 writes: null,
                 deletes: $filteredDeletes,
                 transactional: $transactional,
@@ -199,7 +199,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
     #[Override]
     public function write(
         StoreInterface $store,
-        AuthorizationModelInterface $model,
+        ?AuthorizationModelInterface $model,
         TupleKeysInterface $tuples,
         bool $transactional = true,
         array $options = [],
@@ -228,7 +228,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
             // Create write request with writes only
             $request = new WriteTuplesRequest(
                 store: $store->getId(),
-                model: $model->getId(),
+                model: $model?->getId(),
                 writes: $filteredWrites,
                 deletes: null,
                 transactional: $transactional,
@@ -250,7 +250,8 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
      * Write and delete tuples in a single operation.
      *
      * @param  StoreInterface                    $store         The store to operate on
-     * @param  AuthorizationModelInterface       $model         The authorization model to validate against
+     * @param  AuthorizationModelInterface|null  $model         The authorization model to validate against, or null
+     *                                                          for the store's latest model
      * @param  TupleKeysInterface|null           $writes        Tuples to write (optional)
      * @param  TupleKeysInterface|null           $deletes       Tuples to delete (optional)
      * @param  bool                              $transactional Whether to use transactional mode
@@ -260,7 +261,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
     #[Override]
     public function writeAndDelete(
         StoreInterface $store,
-        AuthorizationModelInterface $model,
+        ?AuthorizationModelInterface $model,
         ?TupleKeysInterface $writes = null,
         ?TupleKeysInterface $deletes = null,
         bool $transactional = true,
@@ -294,7 +295,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
             // Create write request with both writes and deletes
             $request = new WriteTuplesRequest(
                 store: $store->getId(),
-                model: $model->getId(),
+                model: $model?->getId(),
                 writes: $filteredWrites,
                 deletes: $filteredDeletes,
                 transactional: $transactional,

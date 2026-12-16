@@ -63,7 +63,8 @@ interface TupleServiceInterface
      * Delete a single relationship tuple.
      *
      * Revoke one relationship, such as removing anne as a reader of a document. The tuple is
-     * deleted in a transactional write against the model you pass. Without `$confirmExists`
+     * deleted in a transactional write against the model you pass, or against the store's latest
+     * model when you pass none. Without `$confirmExists`
      * this costs one request, and the server fails the call when the tuple does not exist.
      *
      * With `$confirmExists`, the service first checks the tuple with `exists()`, one more read,
@@ -71,8 +72,8 @@ interface TupleServiceInterface
      * The check is not atomic with the delete: another writer can still remove the tuple between
      * the two requests, and the delete then fails as it would without the check.
      *
-     * A call without a model, or with an empty user, relation or object, fails with
-     * ClientError::Validation and sends nothing.
+     * An empty model ID, or an empty user, relation or object, fails with ClientError::Validation
+     * and sends nothing.
      *
      * ```php
      * $result = $tupleService->delete(
@@ -90,7 +91,8 @@ interface TupleServiceInterface
      * @param  string                                  $relation      The relation (for example 'reader')
      * @param  string                                  $object        The object (for example 'document:budget-2024')
      * @param  bool                                    $confirmExists Read the tuple first and fail if it is missing
-     * @param  AuthorizationModelInterface|string|null $model         The authorization model, or its ID; required
+     * @param  AuthorizationModelInterface|string|null $model         The authorization model, or its ID; null for
+     *                                                                the store's latest model
      * @return FailureInterface|SuccessInterface       Success with the WriteTuplesResponse, or Failure
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write
@@ -130,13 +132,15 @@ interface TupleServiceInterface
      * ClientError::Validation before anything is deleted; without it, the tuple goes to the server
      * as it is.
      *
-     * A call without a model fails with ClientError::Validation and sends nothing.
+     * Without a model, the server uses the store's latest model. An empty model ID fails with
+     * ClientError::Validation and sends nothing.
      *
      * @param  StoreInterface|string                   $store         The store, or its ID
      * @param  TupleKeysInterface                      $tupleKeys     The tuples to delete
      * @param  bool                                    $transactional Delete all or none (default: true)
      * @param  bool                                    $confirmExists Read each tuple first; fail if one is missing
-     * @param  AuthorizationModelInterface|string|null $model         The authorization model, or its ID; required
+     * @param  AuthorizationModelInterface|string|null $model         The authorization model, or its ID; null for
+     *                                                                the store's latest model
      * @return FailureInterface|SuccessInterface       Success with the WriteTuplesResponse, or Failure
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write
@@ -281,10 +285,11 @@ interface TupleServiceInterface
      *
      * Grant one relationship, such as making anne a reader of a document. The tuple is written
      * in one transactional request against the model you pass, and the server validates it
-     * against that model. The server fails the call when the tuple already exists.
+     * against that model, or against the store's latest model when you pass none. The server
+     * fails the call when the tuple already exists.
      *
-     * A call without a model, or with an empty user, relation or object, fails with
-     * ClientError::Validation and sends nothing.
+     * An empty model ID, or an empty user, relation or object, fails with ClientError::Validation
+     * and sends nothing.
      *
      * ```php
      * $tupleService
@@ -296,7 +301,8 @@ interface TupleServiceInterface
      * @param  string                                  $user     The user identifier (for example 'user:anne')
      * @param  string                                  $relation The relation (for example 'reader', 'writer')
      * @param  string                                  $object   The object (for example 'document:budget-2024')
-     * @param  AuthorizationModelInterface|string|null $model    The authorization model, or its ID; required
+     * @param  AuthorizationModelInterface|string|null $model    The authorization model, or its ID; null for the
+     *                                                           store's latest model
      * @return FailureInterface|SuccessInterface       Success with the WriteTuplesResponse, or Failure
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write
@@ -314,23 +320,26 @@ interface TupleServiceInterface
      *
      * Efficiently writes multiple tuples, with automatic chunking to respect
      * API limits and optional duplicate filtering for performance optimization.
+     * Without a model, the server uses the store's latest model; an empty model
+     * ID fails with ClientError::Validation and sends nothing.
      *
-     * @param  StoreInterface|string              $store               The store where tuples will be written
-     * @param  AuthorizationModelInterface|string $model               The authorization model to use
-     * @param  TupleKeysInterface|null            $writes              The tuples to write (optional)
-     * @param  TupleKeysInterface|null            $deletes             The tuples to delete (optional)
-     * @param  bool                               $transactional       Whether to use transactional writes
-     *                                                                 (default: true)
-     * @param  int                                $maxParallelRequests Maximum parallel requests (default: 1)
-     * @param  int                                $maxTuplesPerChunk   Maximum tuples per chunk (default: 100)
-     * @param  int                                $maxRetries          Maximum retries (default: 0)
-     * @param  float                              $retryDelaySeconds   Retry delay in seconds (default: 1.0)
-     * @param  bool                               $stopOnFirstError    Whether to stop on first error (default: false)
-     * @return FailureInterface|SuccessInterface  Success if all written, or Failure with error details
+     * @param  StoreInterface|string                   $store               The store where tuples will be written
+     * @param  AuthorizationModelInterface|string|null $model               The authorization model, or its ID; null
+     *                                                                      for the store's latest model
+     * @param  TupleKeysInterface|null                 $writes              The tuples to write (optional)
+     * @param  TupleKeysInterface|null                 $deletes             The tuples to delete (optional)
+     * @param  bool                                    $transactional       Whether to use transactional writes
+     *                                                                      (default: true)
+     * @param  int                                     $maxParallelRequests Maximum parallel requests (default: 1)
+     * @param  int                                     $maxTuplesPerChunk   Maximum tuples per chunk (default: 100)
+     * @param  int                                     $maxRetries          Maximum retries (default: 0)
+     * @param  float                                   $retryDelaySeconds   Retry delay in seconds (default: 1.0)
+     * @param  bool                                    $stopOnFirstError    Whether to stop on first error (default: false)
+     * @return FailureInterface|SuccessInterface       Success if all written, or Failure with error details
      */
     public function writeBatch(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model = null,
         ?TupleKeysInterface $writes = null,
         ?TupleKeysInterface $deletes = null,
         bool $transactional = true,

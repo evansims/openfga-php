@@ -833,7 +833,7 @@ final class Client implements ClientInterface
     #[Override]
     public function writeTuples(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model = null,
         ?TupleKeysInterface $writes = null,
         ?TupleKeysInterface $deletes = null,
         bool $transactional = true,

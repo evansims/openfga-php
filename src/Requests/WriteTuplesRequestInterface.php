@@ -70,11 +70,13 @@ interface WriteTuplesRequestInterface extends RequestInterface
      * Specifies which version of the authorization model should be used to
      * validate the relationship tuples being written or deleted. This ensures
      * that all tuples conform to the expected schema and relationship types
-     * defined in the model.
+     * defined in the model. Null leaves the model out of the request, so the
+     * server uses the store's latest model.
      *
-     * @return string The authorization model ID for validating tuple operations
+     * @return string|null The authorization model ID for validating tuple operations, or null for the store's
+     *                     latest model
      */
-    public function getModel(): string;
+    public function getModel(): ?string;
 
     /**
      * Get the retry delay in seconds for non-transactional mode.

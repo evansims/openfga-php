@@ -384,7 +384,7 @@ final readonly class TupleService implements TupleServiceInterface
     #[Override]
     public function writeBatch(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model = null,
         ?TupleKeysInterface $writes = null,
         ?TupleKeysInterface $deletes = null,
         bool $transactional = true,
@@ -428,14 +428,10 @@ final readonly class TupleService implements TupleServiceInterface
 
             // The repository will handle duplicate filtering automatically
 
-            $modelObj = is_string($model)
-                ? new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]))
-                : $model;
-
             // Use the repository to write the tuples
             return $this->tupleRepository->writeAndDelete(
                 store: $this->resolveStore($store),
-                model: $modelObj,
+                model: $this->resolveModel($model),
                 writes: $writes,
                 deletes: $deletes,
                 transactional: $transactional,
@@ -483,30 +479,35 @@ final readonly class TupleService implements TupleServiceInterface
      * Turn the model a caller passed into the model object the repository expects.
      *
      * An AuthorizationModelInterface is returned as it is. A model ID becomes an AuthorizationModel
-     * carrying only that ID, which is all the repository sends. A missing model is rejected, so a
-     * call without one fails before anything is sent.
+     * carrying only that ID, which is all the repository sends. Null stays null, so the request leaves
+     * the model out and the server uses the store's latest model. An empty ID, as a string or on a
+     * model object, is rejected, so the call fails before anything is sent.
      *
-     * @param AuthorizationModelInterface|string|null $model The model or its ID, for example '01HV...'
+     * @param AuthorizationModelInterface|string|null $model The model or its ID, for example '01HV...', or null
      *
-     * @throws ClientThrowable          A ClientError::Validation exception when the model is null or ''
+     * @throws ClientThrowable          A ClientError::Validation exception when the model ID is ''
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      *
-     * @return AuthorizationModelInterface The model to pass to the repository
+     * @return AuthorizationModelInterface|null The model to pass to the repository, or null for the latest model
      */
-    private function resolveModel(AuthorizationModelInterface | string | null $model): AuthorizationModelInterface
+    private function resolveModel(AuthorizationModelInterface | string | null $model): ?AuthorizationModelInterface
     {
-        if ($model instanceof AuthorizationModelInterface) {
-            return $model;
+        if (null === $model) {
+            return null;
         }
 
-        if (null === $model || '' === $model) {
+        $id = $model instanceof AuthorizationModelInterface ? $model->getId() : $model;
+
+        if ('' === $id) {
             $message = Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY, [], $this->language);
 
             throw ClientError::Validation->exception(context: ['message' => $message]);
         }
 
-        return new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]));
+        return $model instanceof AuthorizationModelInterface
+            ? $model
+            : new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]));
     }
 
     /**

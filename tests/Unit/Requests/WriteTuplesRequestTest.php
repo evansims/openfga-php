@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Requests;
 
-use OpenFGA\Exceptions\ClientException;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use OpenFGA\Exceptions\{ClientError, ClientException};
+use OpenFGA\Messages;
 use OpenFGA\Models\Collections\TupleKeys;
 use OpenFGA\Models\{RelationshipCondition, TupleKey};
 use OpenFGA\Network\RequestMethod;
 use OpenFGA\Requests\{WriteTuplesRequest, WriteTuplesRequestInterface};
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
+
+use function OpenFGA\trans;
 
 describe('WriteTuplesRequest', function (): void {
     beforeEach(function (): void {
@@ -375,10 +379,39 @@ describe('WriteTuplesRequest', function (): void {
         );
     })->throws(ClientException::class);
 
-    test('throws when model is empty', function (): void {
-        new WriteTuplesRequest(
+    test('write tuples request omits the model when it is null, in every chunk', function (): void {
+        $writes = new TupleKeys(array_map(
+            static fn (int $i): TupleKey => new TupleKey("user:user{$i}", 'reader', 'document:budget-2024'),
+            range(1, 250),
+        ));
+
+        $request = new WriteTuplesRequest(
             store: 'store-id',
-            model: '',
+            model: null,
+            writes: $writes,
+            transactional: false,
+            maxTuplesPerChunk: 100,
         );
-    })->throws(ClientException::class);
+
+        $chunks = $request->chunk(100);
+
+        expect($request->getModel())->toBeNull();
+        expect($chunks)->toHaveCount(3);
+
+        foreach ($chunks as $chunk) {
+            $body = json_decode((string) $chunk->getRequest(new Psr17Factory)->getBody(), true);
+
+            expect($chunk->getModel())->toBeNull();
+            expect($body)->not->toHaveKey('authorization_model_id');
+            expect($body)->toHaveKey('writes');
+        }
+    });
+
+    test('write tuples request still refuses an empty model', function (): void {
+        expect(fn () => new WriteTuplesRequest(store: 'store-id', model: ''))
+            ->toThrow(function (ClientException $exception): void {
+                expect($exception->kind())->toBe(ClientError::Validation);
+                expect($exception->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
+            });
+    });
 });
