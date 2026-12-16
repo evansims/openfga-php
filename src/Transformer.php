@@ -56,11 +56,6 @@ final class Transformer implements TransformerInterface
         . self::WHITESPACE_RUN . 'not' . self::WHITESPACE_RUN . '/iA';
 
     /**
-     * A name in the DSL grammar, written with ASCII ranges so it matches the same bytes in every locale.
-     */
-    private const string IDENTIFIER = '[A-Za-z_][A-Za-z0-9_-]*';
-
-    /**
      * The largest DSL input, in bytes, that fromDsl() parses.
      */
     private const int MAX_DSL_BYTES = 262_144;
@@ -78,7 +73,7 @@ final class Transformer implements TransformerInterface
     /**
      * The condition at the end of a type restriction: spaces or tabs, `with`, spaces or tabs and a condition name.
      */
-    private const string RESTRICTION_CONDITION_PATTERN = '/[ \t]with[ \t]+(' . self::IDENTIFIER . ')$/D';
+    private const string RESTRICTION_CONDITION_PATTERN = '/[ \t]with[ \t]+(' . ConditionSyntax::IDENTIFIER . ')$/D';
 
     /**
      * A type or relation name in a type restriction: bytes other than space, ":", "#", "@", "*" and ASCII controls.
@@ -102,14 +97,9 @@ final class Transformer implements TransformerInterface
     private const string RESTRICTION_WILDCARD_PATTERN = '/^(' . self::RESTRICTION_NAME . '):\*$/D';
 
     /**
-     * The whitespace bytes, the same in every locale, that surround an operator and start each operator match.
+     * A run of whitespace bytes, the same in every locale, as the operator patterns match it.
      */
-    private const string WHITESPACE = " \t\n\v\f\r";
-
-    /**
-     * A run of whitespace bytes, as the operator patterns match it.
-     */
-    private const string WHITESPACE_RUN = '[' . self::WHITESPACE . ']+';
+    private const string WHITESPACE_RUN = '[' . ConditionSyntax::WHITESPACE . ']+';
 
     /**
      * @inheritDoc
@@ -859,10 +849,10 @@ final class Transformer implements TransformerInterface
      */
     private static function startsWhitespaceRun(string $str, int $offset): bool
     {
-        if (! str_contains(self::WHITESPACE, $str[$offset])) {
+        if (! str_contains(ConditionSyntax::WHITESPACE, $str[$offset])) {
             return false;
         }
 
-        return 0 === $offset || ! str_contains(self::WHITESPACE, $str[$offset - 1]);
+        return 0 === $offset || ! str_contains(ConditionSyntax::WHITESPACE, $str[$offset - 1]);
     }
 }

@@ -345,6 +345,7 @@ test('the condition block error reads back whole in every language', function (L
     $message = Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => 'condition c {'], $language);
 
     expect($message)->toContain('"condition name(parameter: type) { expression }"');
+    expect(substr_count($message, '"'))->toBe(2);
     expect($message)->toEndWith('condition c {');
     expect($message)->not->toContain('%');
     expect($message)->not->toContain("''");

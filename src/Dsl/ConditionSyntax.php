@@ -29,9 +29,24 @@ use function strlen;
 final class ConditionSyntax
 {
     /**
+     * A condition or parameter name: a letter or "_", then letters, digits, "_" or "-", in ASCII ranges.
+     */
+    public const string IDENTIFIER = '[A-Za-z_][A-Za-z0-9_-]*';
+
+    /**
+     * The whitespace bytes, the same in every locale.
+     */
+    public const string WHITESPACE = " \t\n\v\f\r";
+
+    /**
      * A block's header from its first byte: the keyword, spaces or tabs, the name, which group 1 captures, and "(".
      */
-    private const string HEADER_PATTERN = '/condition[ \t]+([A-Za-z_][A-Za-z0-9_-]*)[ \t]*\(/A';
+    private const string HEADER_PATTERN = '/condition[ \t]+(' . self::IDENTIFIER . ')[ \t]*\(/A';
+
+    /**
+     * The whitespace bytes other than the line break, which may begin a line before its text.
+     */
+    private const string INDENT = " \t\v\f\r";
 
     /**
      * A line, trimmed, that starts the condition section: the keyword, then a space, a tab, a "(" or its end.
@@ -41,7 +56,7 @@ final class ConditionSyntax
     /**
      * A condition parameter: its name, which group 1 captures, then its type, a list or map of a type or a type.
      */
-    private const string PARAMETER_PATTERN = '/^([A-Za-z_][A-Za-z0-9_-]*)[' . self::WHITESPACE . ']*:['
+    private const string PARAMETER_PATTERN = '/^(' . self::IDENTIFIER . ')[' . self::WHITESPACE . ']*:['
         . self::WHITESPACE . ']*((?:list|map)<(?:' . self::PARAMETER_TYPES . ')>|(?:'
         . self::PARAMETER_TYPES . '))$/D';
 
@@ -61,11 +76,6 @@ final class ConditionSyntax
     private const string TYPE_NAME_PREFIX = 'TYPE_NAME_';
 
     /**
-     * The whitespace bytes, the same in every locale.
-     */
-    private const string WHITESPACE = " \t\n\v\f\r";
-
-    /**
      * The bytes a CEL identifier may hold; a string prefix after one of them is part of that identifier.
      */
     private const string WORD_BYTES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_';
@@ -75,12 +85,13 @@ final class ConditionSyntax
      *
      * Between blocks only whitespace and "#" comments, which run to the end of the line, may appear. Each block is
      * `condition`, spaces or tabs, a name (a letter or "_", then letters, digits, "_" or "-"), "(", the parameter
-     * list up to the first ")", then "{", the expression and the "}" that closes it; whitespace and "#" comments may
-     * come between ")" and "{", and another block may follow on the same line. A line of the parameter list that
-     * starts with "#" is dropped. The expression's braces are counted outside CEL string literals and `//` comments.
-     * Outside a string, "#" starts a comment to the end of the line, which is dropped with the spaces before it, and
-     * a line of only a comment is dropped whole; `//` comments are kept for the server. The expression is the rest,
-     * trimmed. The scan takes time in proportion to the length of the section.
+     * list up to the first ")" outside a line that starts with "#", then "{", the expression and the "}" that closes
+     * it; whitespace and "#" comments may come between ")" and "{", and another block may follow on the same line. A
+     * line of the parameter list that starts with "#" is dropped. The expression's braces are counted outside CEL
+     * string literals and `//` comments. Outside a string or a `//` comment, "#" starts a comment to the end of the
+     * line, which is dropped with the spaces before it, and a line of only a comment is dropped whole; `//` comments
+     * are kept for the server. The expression is the rest, trimmed. The scan takes time in proportion to the length
+     * of the section.
      *
      * @param string $section The DSL from the first line that starts the section (for example
      *                        `condition in_region(region: string) {\n  region == "us"\n}`)
@@ -167,6 +178,46 @@ final class ConditionSyntax
         }
 
         return implode("\n\n", $blocks);
+    }
+
+    /**
+     * Find the ")" that ends a block's parameter list, skipping each line of it whose text starts with "#".
+     *
+     * @param string $section The condition section
+     * @param int    $block   The byte offset of the block's `condition` keyword, for error messages
+     * @param int    $open    The byte offset after the parameter list's "("
+     *
+     * @throws ClientThrowable          If the parameter list is not closed
+     * @throws InvalidArgumentException If translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return int The byte offset of the ")"
+     */
+    private static function findParametersEnd(string $section, int $block, int $open): int
+    {
+        $length = strlen($section);
+        $offset = $open;
+
+        while ($offset < $length) {
+            $text = $offset + strspn($section, self::INDENT, $offset);
+
+            if ('#' === ($section[$text] ?? '')) {
+                $newline = strpos($section, "\n", $text);
+                $offset = false === $newline ? $length : $newline + 1;
+
+                continue;
+            }
+
+            $end = $offset + strcspn($section, ")\n", $offset);
+
+            if (')' === ($section[$end] ?? '')) {
+                return $end;
+            }
+
+            $offset = $end + 1;
+        }
+
+        self::refuse($section, $block);
     }
 
     /**
@@ -281,12 +332,7 @@ final class ConditionSyntax
 
         $name = $m[1];
         $open = $start + strlen($m[0]);
-        $close = strpos($section, ')', $open);
-
-        if (false === $close) {
-            self::refuse($section, $start);
-        }
-
+        $close = self::findParametersEnd($section, $start, $open);
         $brace = self::skipComments($section, $close + 1);
 
         if ('{' !== ($section[$brace] ?? '')) {
@@ -425,7 +471,8 @@ final class ConditionSyntax
     /**
      * Skip a CEL string literal, from its opening quote to the byte after its closing one.
      *
-     * A string in "..." or '...' ends at its line; one in triple quotes may span lines. A backslash escapes the
+     * A string in "..." or '...' ends at its line: as in CEL, a line break or a carriage return before its closing
+     * quote leaves it unterminated. One in triple quotes may span lines. A backslash escapes the
      * next byte, except in a raw string.
      *
      * @param string $section The condition section
@@ -442,19 +489,21 @@ final class ConditionSyntax
         $raw = self::isRaw($section, $quote);
         $delimiter = str_repeat($mark, 3);
         $triple = $delimiter === substr($section, $quote, 3);
-        $stops = $mark . ($raw ? '' : '\\') . ($triple ? '' : "\n");
+        $stops = $mark . ($raw ? '' : '\\') . ($triple ? '' : "\n\r");
         $offset = $quote + ($triple ? 3 : 1);
 
         while (true) {
             $offset += strcspn($section, $stops, $offset);
             $byte = $section[$offset] ?? "\n";
 
-            if ("\n" === $byte) {
+            if ("\n" === $byte || "\r" === $byte) {
                 self::refuse($section, $block);
             }
 
             if ('\\' === $byte) {
-                if (! $triple && "\n" === ($section[$offset + 1] ?? "\n")) {
+                $escaped = $section[$offset + 1] ?? "\n";
+
+                if (! $triple && ("\n" === $escaped || "\r" === $escaped)) {
                     self::refuse($section, $block);
                 }
 

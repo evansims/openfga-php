@@ -178,7 +178,7 @@ test('refuses a type line after a block', function (): void {
         ->toBe(conditionSyntaxInvalid('type user'));
 });
 
-test('refuses a condition block before the type definitions', function (): void {
+test('refuses two condition blocks before the type definitions', function (): void {
     $dsl = implode("\n", [
         'model',
         '  schema 1.1',
@@ -186,6 +186,8 @@ test('refuses a condition block before the type definitions', function (): void 
         'condition c(x: int) {',
         '  x > 1',
         '}',
+        '',
+        'condition d(y: string) { y == "a" }',
         '',
         'type user',
         '',
@@ -222,6 +224,29 @@ test('refuses a trailing comment inside the parameter list', function (): void {
             'condition' => 'c',
             'parameter' => 'x: int # why',
         ]));
+});
+
+test('a closing parenthesis in a comment line of the parameter list does not end it', function (): void {
+    expect(ConditionSyntax::read("condition c(\n  # see (a)\n  x: string\n) { x == 'a' }")['c'])
+        ->toBe([
+            'name' => 'c',
+            'expression' => "x == 'a'",
+            'parameters' => ['x' => ['type_name' => 'TYPE_NAME_STRING']],
+        ]);
+});
+
+test('a bare carriage return ends a single-line string, which is then unterminated', function (string $block): void {
+    expect(conditionSyntaxRefusal($block))->toBe(conditionSyntaxInvalid('condition c(x: string) {'));
+})->with([
+    'in double quotes' => ["condition c(x: string) {\n  x == \"a\rb\"\n}"],
+    'in single quotes' => ["condition c(x: string) {\n  x == 'a\rb'\n}"],
+    'in a raw string' => ["condition c(x: string) {\n  x == r\"a\rb\"\n}"],
+    'after a backslash' => ["condition c(x: string) {\n  x == \"a\\\rb\"\n}"],
+]);
+
+test('a carriage return inside a triple-quoted string is part of it', function (): void {
+    expect(conditionSyntaxExpression("condition c(x: string) {\n  x == \"\"\"a\rb\"\"\"\n}"))
+        ->toBe("x == \"\"\"a\rb\"\"\"");
 });
 
 test('a comment line inside the parameter list is dropped', function (): void {
