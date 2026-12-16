@@ -167,6 +167,9 @@ final class BatchTupleOperation implements BatchTupleOperationInterface
     /**
      * @inheritDoc
      *
+     * Writes keep their conditions. Deletes are written without them, as a write request sends them, since the API
+     * identifies a tuple to delete by its user, relation and object alone.
+     *
      * @return array<string, mixed>
      */
     #[Override]
@@ -174,7 +177,7 @@ final class BatchTupleOperation implements BatchTupleOperationInterface
     {
         return array_filter([
             'writes' => $this->writes?->jsonSerialize(),
-            'deletes' => $this->deletes?->jsonSerialize(),
+            'deletes' => null === $this->deletes ? null : self::withoutConditions($this->deletes),
         ], static fn ($value): bool => null !== $value);
     }
 
@@ -185,5 +188,23 @@ final class BatchTupleOperation implements BatchTupleOperationInterface
     public function requiresChunking(int $chunkSize = self::MAX_TUPLES_PER_REQUEST): bool
     {
         return $chunkSize < $this->getTotalOperations();
+    }
+
+    /**
+     * Serialize tuples to delete the way the API takes them, without their conditions.
+     *
+     * @param  TupleKeysInterface                            $tuples The tuples to delete, such as tuples read with
+     *                                                               `readTuples()`
+     * @return array{tuple_keys: list<array<string, mixed>>} The `deletes` body
+     */
+    private static function withoutConditions(TupleKeysInterface $tuples): array
+    {
+        $keys = [];
+
+        foreach ($tuples as $tuple) {
+            $keys[] = array_diff_key($tuple->jsonSerialize(), ['condition' => null]);
+        }
+
+        return ['tuple_keys' => $keys];
     }
 }

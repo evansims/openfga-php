@@ -20,7 +20,6 @@ use ReflectionParameter;
 
 use function array_key_exists;
 use function count;
-use function gettype;
 use function in_array;
 use function is_array;
 use function is_bool;
@@ -96,7 +95,9 @@ final class SchemaValidator implements SchemaValidatorInterface
     public function validateAndTransform(mixed $data, string $className): object
     {
         if (! is_array($data)) {
-            throw SerializationError::InvalidItemType->exception(context: ['className' => $className]);
+            $context = self::mismatch($className, $className, 'array', $data);
+
+            throw SerializationError::InvalidItemType->exception(context: $context);
         }
 
         if (! isset($this->schemas[$className])) {
@@ -111,7 +112,9 @@ final class SchemaValidator implements SchemaValidatorInterface
 
             if (null !== $wrapperKey && array_key_exists($wrapperKey, $data)) {
                 if (! is_array($data[$wrapperKey])) {
-                    throw SerializationError::InvalidItemType->exception(context: ['className' => $className, 'property' => $wrapperKey, 'expected' => 'array', 'actual' => gettype($data[$wrapperKey])]);
+                    $context = self::mismatch($wrapperKey, $className, 'array', $data[$wrapperKey]);
+
+                    throw SerializationError::InvalidItemType->exception(context: $context);
                 }
                 $data = $data[$wrapperKey];
             }
@@ -123,8 +126,6 @@ final class SchemaValidator implements SchemaValidatorInterface
 
             return $this->validateAndTransformCollection($data, $schema, $className);
         }
-
-        $errors = [];
 
         /** @var array<string, mixed> $transformedData */
         $transformedData = [];
@@ -148,9 +149,9 @@ final class SchemaValidator implements SchemaValidatorInterface
             // Check if required property exists
             if (! isset($data[$name])) {
                 if ($required) {
-                    $errors[] = sprintf("Required property '%s' is missing.", $name);
+                    $context = self::mismatch($name, $className, $schemaProperty->type, null);
 
-                    continue;
+                    throw SerializationError::InvalidItemType->exception(context: $context);
                 }
 
                 /** @var mixed $default */
@@ -167,20 +168,17 @@ final class SchemaValidator implements SchemaValidatorInterface
 
             // Type validation (skip for object types with className as they're handled recursively)
             if (! ('object' === $type && null !== $propClassName) && ! $this->validateType($value, $type, $format, $enum)) {
-                // Add more context to help debug
-                $valueType = gettype($value);
+                $context = self::mismatch($name, $className, $schemaProperty->type, $value);
 
-                if (is_object($value)) {
-                    $valueType = $value::class;
-                }
-
-                throw SerializationError::InvalidItemType->exception(context: ['property' => $name, 'type' => $type, 'format' => $format, 'expected' => $schemaProperty->type, 'value' => $value, 'actual_type' => $valueType, 'className' => $className]);
+                throw SerializationError::InvalidItemType->exception(context: $context);
             }
 
             // Handle nested objects and arrays
             if ('object' === $type && null !== $propClassName) {
                 if (! is_array($value)) {
-                    throw SerializationError::InvalidItemType->exception(context: ['property' => $name, 'type' => $type]);
+                    $context = self::mismatch($name, $className, $type, $value);
+
+                    throw SerializationError::InvalidItemType->exception(context: $context);
                 }
 
                 $transformedData[$name] = $this->validateAndTransform($value, $propClassName);
@@ -192,23 +190,34 @@ final class SchemaValidator implements SchemaValidatorInterface
                 $itemClassName = $items['className'] ?? null;
 
                 if (! is_array($value)) {
-                    throw SerializationError::InvalidItemType->exception(context: ['property' => $name, 'type' => $type]);
+                    $context = self::mismatch($name, $className, $type, $value);
+
+                    throw SerializationError::InvalidItemType->exception(context: $context);
                 }
 
                 /** @var array<int, mixed> $transformedArray */
                 $transformedArray = [];
 
-                /** @var array<int, mixed> $value */
+                /** @var array<array-key, mixed> $value */
                 /** @var mixed $item */
-                foreach ($value as $item) {
+                foreach ($value as $index => $item) {
                     if ('object' === $itemType && null !== $itemClassName) {
+                        if (! is_array($item)) {
+                            $context = self::mismatch(sprintf('%s[%s]', $name, $index), $className, 'array', $item);
+
+                            throw SerializationError::InvalidItemType->exception(context: $context);
+                        }
+
                         $transformedItem = $this->validateAndTransform($item, $itemClassName);
                         $transformedArray[] = $transformedItem;
                     } else {
                         $validationItemType = $itemType ?? 'mixed';
 
                         if (! $this->validateType($item, $validationItemType, null, null)) {
-                            throw SerializationError::InvalidItemType->exception(context: ['property' => $name, 'type' => $validationItemType]);
+                            $property = sprintf('%s[%s]', $name, $index);
+                            $context = self::mismatch($property, $className, $validationItemType, $item);
+
+                            throw SerializationError::InvalidItemType->exception(context: $context);
                         }
 
                         // Add validated item to array - type already validated above
@@ -216,10 +225,7 @@ final class SchemaValidator implements SchemaValidatorInterface
                     }
                 }
 
-                // Only add the transformed array if there were no errors
-                if ([] === $errors) {
-                    $transformedData[$name] = $transformedArray;
-                }
+                $transformedData[$name] = $transformedArray;
             } else {
                 // Ensure the type is one of the expected scalar values (object and array handled above)
                 $validTypes = ['string', 'integer', 'number', 'boolean', 'null'];
@@ -231,13 +237,27 @@ final class SchemaValidator implements SchemaValidatorInterface
             }
         }
 
-        // Check if there were any errors and throw exception if needed
-        if ([] !== $errors) {
-            throw SerializationError::InvalidItemType->exception(context: ['errors' => implode(', ', $errors)]);
-        }
-
         // Create data class instance using reflection
         return $this->createInstance($className, $transformedData);
+    }
+
+    /**
+     * Build the context of an InvalidItemType exception, with every key its message uses.
+     *
+     * @param  string                $property  The property, index or key of the value, such as 'data[2]'
+     * @param  string                $className The class being read, such as `AuthorizationModel::class`
+     * @param  string                $expected  The type the value should have, such as 'array'
+     * @param  mixed                 $value     The value read, whose type the message names
+     * @return array<string, string> The context for SerializationError::InvalidItemType
+     */
+    private static function mismatch(string $property, string $className, string $expected, mixed $value): array
+    {
+        return [
+            'property' => $property,
+            'className' => $className,
+            'expected' => $expected,
+            'actual_type' => get_debug_type($value),
+        ];
     }
 
     /**
@@ -589,6 +609,10 @@ final class SchemaValidator implements SchemaValidatorInterface
             // Special handling for UsersListUser - API returns strings directly
             if (UsersListUser::class === $itemType && is_string($item)) {
                 $transformedItems[$key] = $this->validateAndTransform(['user' => $item], $itemType);
+            } elseif (! is_array($item)) {
+                $context = self::mismatch(sprintf('[%s]', $key), $className, 'array', $item);
+
+                throw SerializationError::InvalidItemType->exception(context: $context);
             } else {
                 $transformedItems[$key] = $this->validateAndTransform($item, $itemType);
             }

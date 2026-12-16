@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit;
 
 use OpenFGA\Exceptions\SerializationException;
-use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, Condition, ConditionMetadata, ConditionParameter, DifferenceV1, Metadata, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, TupleToUsersetV1, TypeDefinition, UserTypeFilter, Userset};
-use OpenFGA\Models\Collections\{ConditionParameters, Conditions, RelationMetadataCollection, RelationReferences, TypeDefinitionRelations, TypeDefinitions, UserTypeFilters, Usersets};
+use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, Metadata, RelationMetadata, RelationReference, TypeDefinition, Userset};
+use OpenFGA\Models\Collections\{RelationMetadataCollection, RelationReferences, TypeDefinitionRelations, TypeDefinitions};
 use OpenFGA\Models\Enums\SchemaVersion;
-use OpenFGA\Schemas\SchemaValidator;
+use OpenFGA\Schemas\{AuthorizationModelSchemas, SchemaValidator};
 use OpenFGA\Transformer;
 use stdClass;
 
@@ -23,30 +23,20 @@ use stdClass;
  */
 describe('TransformerComprehensive', function (): void {
     beforeEach(function (): void {
-        $this->validator = new SchemaValidator;
-        $this->validator
-            ->registerSchema(AuthorizationModel::schema())
-            ->registerSchema(TypeDefinitions::schema())
-            ->registerSchema(TypeDefinition::schema())
-            ->registerSchema(TypeDefinitionRelations::schema())
-            ->registerSchema(Userset::schema())
-            ->registerSchema(Usersets::schema())
-            ->registerSchema(ObjectRelation::schema())
-            ->registerSchema(Conditions::schema())
-            ->registerSchema(Condition::schema())
-            ->registerSchema(Metadata::schema())
-            ->registerSchema(RelationMetadataCollection::schema())
-            ->registerSchema(RelationMetadata::schema())
-            ->registerSchema(RelationReferences::schema())
-            ->registerSchema(RelationReference::schema())
-            ->registerSchema(SourceInfo::schema())
-            ->registerSchema(ConditionParameters::schema())
-            ->registerSchema(ConditionParameter::schema())
-            ->registerSchema(ConditionMetadata::schema())
-            ->registerSchema(TupleToUsersetV1::schema())
-            ->registerSchema(DifferenceV1::schema())
-            ->registerSchema(UserTypeFilter::schema())
-            ->registerSchema(UserTypeFilters::schema());
+        $this->validator = AuthorizationModelSchemas::register(new SchemaValidator);
+
+        $this->roundTrips = function (AuthorizationModelInterface $model): void {
+            $serialized = static function (AuthorizationModelInterface $model): string {
+                $data = $model->jsonSerialize();
+                unset($data['id']);
+
+                return json_encode($data, JSON_THROW_ON_ERROR);
+            };
+
+            $read = Transformer::fromDsl(Transformer::toDsl($model), $this->validator);
+
+            expect($serialized($read))->toBe($serialized($model));
+        };
     });
 
     describe('Basic Schema Transformations', function (): void {
@@ -61,6 +51,8 @@ describe('TransformerComprehensive', function (): void {
             expect($model)->toBeInstanceOf(AuthorizationModelInterface::class);
             expect($model->getSchemaVersion()->value)->toBe('1.1');
             expect($model->getTypeDefinitions()->count())->toBe(0);
+
+            ($this->roundTrips)($model);
 
             $resultDsl = Transformer::toDsl($model);
             expect(trim($resultDsl))->toBe(trim($dsl));
@@ -82,6 +74,8 @@ describe('TransformerComprehensive', function (): void {
             $userType = $model->getTypeDefinitions()->get(0);
             expect($userType->getType())->toBe('user');
             expect($userType->getRelations()->count())->toBe(0);
+
+            ($this->roundTrips)($model);
 
             $resultDsl = Transformer::toDsl($model);
             expect(trim($resultDsl))->toBe(trim($dsl));
@@ -118,6 +112,8 @@ describe('TransformerComprehensive', function (): void {
             $directTypes = $viewerMetadata->getDirectlyRelatedUserTypes();
             expect($directTypes->count())->toBe(1);
             expect($directTypes->get(0)->getType())->toBe('user');
+
+            ($this->roundTrips)($model);
 
             $resultDsl = Transformer::toDsl($model);
             expect(trim($resultDsl))->toBe(trim($dsl));
@@ -174,6 +170,8 @@ describe('TransformerComprehensive', function (): void {
             $subtract = $difference->getSubtract();
             expect($subtract->getDifference())->not->toBeNull();
 
+            ($this->roundTrips)($model);
+
             $resultDsl = Transformer::toDsl($model);
             expect($resultDsl)->toContain('rel9');
         });
@@ -224,6 +222,8 @@ describe('TransformerComprehensive', function (): void {
             $subtract = $difference->getSubtract();
             expect($subtract->getComputedUserset())->not->toBeNull();
             expect($subtract->getComputedUserset()->getRelation())->toBe('blocked');
+
+            ($this->roundTrips)($model);
 
             $resultDsl = Transformer::toDsl($model);
             expect($resultDsl)->toContain('can_view');
@@ -291,6 +291,8 @@ describe('TransformerComprehensive', function (): void {
 
             expect($wildcards)->toBe(1);
 
+            ($this->roundTrips)($model);
+
             $resultDsl = Transformer::toDsl($model);
             expect($resultDsl)->toContain('[user, user:*]');
         });
@@ -336,6 +338,8 @@ describe('TransformerComprehensive', function (): void {
             expect($typeRef->getType())->toBe('team');
             expect($typeRef->getRelation())->toBe('member');
 
+            ($this->roundTrips)($model);
+
             $resultDsl = Transformer::toDsl($model);
             expect($resultDsl)->toContain('[team#member]');
         });
@@ -380,6 +384,8 @@ describe('TransformerComprehensive', function (): void {
             $ttu = $readerRelation->getTupleToUserset();
             expect($ttu->getTupleset()->getRelation())->toBe('owner');
             expect($ttu->getComputedUserset()->getRelation())->toBe('member');
+
+            ($this->roundTrips)($model);
 
             $resultDsl = Transformer::toDsl($model);
             expect($resultDsl)->toContain('member from owner');
@@ -448,6 +454,8 @@ describe('TransformerComprehensive', function (): void {
             $readerRelation = $repoType->getRelations()->get('reader');
             expect($readerRelation->getUnion())->not->toBeNull();
 
+            ($this->roundTrips)($model);
+
             $resultDsl = Transformer::toDsl($model);
             expect($resultDsl)->toContain('admin from owner');
             expect($resultDsl)->toContain('repository');
@@ -508,6 +516,8 @@ describe('TransformerComprehensive', function (): void {
             expect($docType->getRelations()->has('viewer_from_parent'))->toBeTrue();
             $inheritRelation = $docType->getRelations()->get('viewer_from_parent');
             expect($inheritRelation->getTupleToUserset())->not->toBeNull();
+
+            ($this->roundTrips)($model);
 
             $resultDsl = Transformer::toDsl($model);
             expect($resultDsl)->toContain('can_read');
@@ -573,6 +583,8 @@ describe('TransformerComprehensive', function (): void {
             $approverRelation = $transactionType->getRelations()->get('approver');
             expect($approverRelation->getTupleToUserset())->not->toBeNull();
 
+            ($this->roundTrips)($model);
+
             $resultDsl = Transformer::toDsl($model);
             expect($resultDsl)->toContain('viewer from account');
             expect($resultDsl)->toContain('admin from account');
@@ -620,6 +632,8 @@ describe('TransformerComprehensive', function (): void {
             expect($base->getIntersection())->not->toBeNull();
             expect($base->getIntersection()->count())->toBe(2);
 
+            ($this->roundTrips)($model);
+
             $resultDsl = Transformer::toDsl($model);
             expect($resultDsl)->toContain('complex');
         });
@@ -656,6 +670,8 @@ describe('TransformerComprehensive', function (): void {
             expect($documentType)->not->toBeNull();
             expect($documentType->getRelations()->has('viewer'))->toBeTrue();
 
+            ($this->roundTrips)($model);
+
             // DSL output should not contain comments
             $resultDsl = Transformer::toDsl($model);
             expect($resultDsl)->not->toContain('#');
@@ -683,6 +699,8 @@ describe('TransformerComprehensive', function (): void {
                 DSL;
 
             $model = Transformer::fromDsl($dsl, $this->validator);
+            ($this->roundTrips)($model);
+
             $resultDsl = Transformer::toDsl($model);
 
             // Round-trip should preserve all essential structure
@@ -772,6 +790,8 @@ describe('TransformerComprehensive', function (): void {
             $model = Transformer::fromDsl(($this->dsl)('[user, user:*, organization#member]'), $this->validator);
 
             expect(Transformer::toDsl($model))->toContain('[user, user:*, organization#member]');
+
+            ($this->roundTrips)($model);
         });
 
         test('writes a wildcard reference from a model it did not parse', function (): void {
@@ -795,6 +815,7 @@ describe('TransformerComprehensive', function (): void {
 
             $dsl = Transformer::toDsl($model);
 
+            ($this->roundTrips)($model);
             expect($dsl)->toContain('user:*');
             expect($dsl)->toContain('define viewer: [user, user:*]');
         });

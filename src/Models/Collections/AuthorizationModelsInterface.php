@@ -26,7 +26,7 @@ interface AuthorizationModelsInterface extends IndexedCollectionInterface
      *     schema_version: string,
      *     type_definitions: array<int, array{
      *         type: string,
-     *         relations?: array<string, mixed>,
+     *         relations: array<string, mixed>|stdClass,
      *         metadata?: array<string, mixed>
      *     }>,
      *     conditions?: array<string, array{

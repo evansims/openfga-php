@@ -10,14 +10,14 @@ use LogicException;
 use OpenFGA\Authentication\AuthenticationInterface;
 use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface, HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent, OperationStartedEvent};
 use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, ConfigurationException};
-use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, Condition, ConditionMetadata, ConditionParameter, DifferenceV1, Metadata, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, StoreInterface, TupleKeyInterface, TupleToUsersetV1, TypeDefinition, Userset};
-use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, ConditionGenericTypes, ConditionParameters, Conditions, ConditionsInterface, RelationMetadataCollection, RelationReferences, TupleKeysInterface, TypeDefinitionRelations, TypeDefinitions, TypeDefinitionsInterface, UserTypeFiltersInterface, Usersets};
+use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
+use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, ConditionsInterface, TupleKeysInterface, TypeDefinitionsInterface, UserTypeFiltersInterface};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
 use OpenFGA\Network\{HeldValue, HttpUrl, RequestManager, RequestRedactor, RetryStrategyInterface};
 use OpenFGA\Observability\{TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
 use OpenFGA\Repositories\{HttpAssertionRepository, HttpModelRepository, HttpStoreRepository, HttpTupleRepository, StoreRepositoryInterface, TupleRepositoryInterface};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
-use OpenFGA\Schemas\{SchemaValidator, SchemaValidatorInterface};
+use OpenFGA\Schemas\{AuthorizationModelSchemas, SchemaValidator, SchemaValidatorInterface};
 use OpenFGA\Services\{
     AssertionService,
     AssertionServiceInterface,
@@ -1212,33 +1212,7 @@ final class Client implements ClientInterface
     private function getSchemaValidator(): SchemaValidatorInterface
     {
         if (! $this->schemaValidator instanceof SchemaValidatorInterface) {
-            $validator = new SchemaValidator;
-
-            // Register all required schemas
-            $validator
-                ->registerSchema(AuthorizationModel::schema())
-                ->registerSchema(TypeDefinitions::schema())
-                ->registerSchema(TypeDefinition::schema())
-                ->registerSchema(TypeDefinitionRelations::schema())
-                ->registerSchema(Userset::schema())
-                ->registerSchema(Usersets::schema())
-                ->registerSchema(ObjectRelation::schema())
-                ->registerSchema(TupleToUsersetV1::schema())
-                ->registerSchema(DifferenceV1::schema())
-                ->registerSchema(Metadata::schema())
-                ->registerSchema(RelationMetadata::schema())
-                ->registerSchema(RelationReferences::schema())
-                ->registerSchema(RelationReference::schema())
-                ->registerSchema(SourceInfo::schema())
-                ->registerSchema(ConditionMetadata::schema())
-                ->registerSchema(ConditionParameter::schema())
-                ->registerSchema(ConditionGenericTypes::schema())
-                ->registerSchema(ConditionParameters::schema())
-                ->registerSchema(Condition::schema())
-                ->registerSchema(Conditions::schema())
-                ->registerSchema(RelationMetadataCollection::schema());
-
-            $this->schemaValidator = $validator;
+            $this->schemaValidator = AuthorizationModelSchemas::register(new SchemaValidator);
         }
 
         return $this->schemaValidator;

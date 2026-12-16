@@ -7,18 +7,21 @@ client:
 dsl:
   parse_failed: 'DSL入力の解析に失敗しました'
   unrecognized_term: '認識されないDSL用語です: %term%'
+  unrecognized_line: 'この行は有効な DSL ではありません: %line%。各行は空行、コメント、"model"、"schema 1.1" または "schema 1.0"、"type name"、"relations"、"define name: expression"、または型の後にある条件ブロックの一部でなければなりません。'
   input_empty: '入力文字列を空にすることはできません'
   pattern_empty: 'パターンを空にすることはできません'
-  unbalanced_parentheses_closing: '括弧の対応が取れていません: 位置%position%に閉じ括弧が多すぎます'
-  unbalanced_parentheses_opening: '括弧の対応が取れていません: %count%個の開き%parentheses%が閉じられていません'
+  unbalanced_parentheses_closing: '括弧の対応が取れていません: "%term%" の位置%position%に閉じ括弧が多すぎます'
+  unbalanced_parentheses_opening: '括弧の対応が取れていません: "%term%" で%count%個の開き%parentheses%が閉じられていません'
   invalid_computed_userset: '無効な計算済みユーザーセットです'
   invalid_computed_userset_relation: "計算済みユーザーセットの関係を空にすることはできません。"
   input_too_large: 'DSL入力が上限の%limit%バイトを超えています'
   nesting_too_deep: 'DSL式の括弧のネストが上限の%limit%レベルを超えています'
-  invalid_condition: '条件ブロックを読み取れません。"condition name(parameter: type) { expression }" の形式で、すべての型定義の後に書き、閉じ波かっこの後にはコメント以外を置かず、ブロック内に "condition" という語で始まる行を含めないでください: %condition%'
+  invalid_condition: '条件ブロックを読み取れません。"condition name(parameter: type) { expression }" の形式で、すべての型定義の後に書き、ブロック内の文字列と波かっこをすべて閉じ、閉じ波かっこの後にはコメントか別の条件以外を置かないでください: %condition%'
   invalid_condition_parameter: '条件 %condition% のパラメーター "%parameter%" が無効です。各パラメーターを "name: type" の形式で書いてください。type は bool、string、int、uint、double、duration、timestamp、ipaddress、map<type>、list<type> のいずれかです。'
   duplicate_condition: '条件 %condition% が複数回定義されています。'
   duplicate_condition_parameter: '条件 %condition% でパラメーター %parameter% が複数回定義されています。'
+  duplicate_relation: 'リレーション %relation% が型 %type% で複数回定義されています。'
+  duplicate_type: '型 %type% が複数回定義されています。'
 
 assertions:
   empty_collection: 'アサーションコレクションを空にすることはできません'
@@ -103,6 +106,7 @@ model:
   clone_source_not_found: 'クローン用のソースモデルが見つかりません'
   duplicate_type: '重複するタイプ定義が見つかりました: %type%'
   condition_parameter_name_required: "条件パラメータには名前が必要です。配列のキーにパラメータ名を使用してください。例: ['region' => new ConditionParameter(TypeName::STRING)]"
+  duplicate_condition: "モデルは条件 %condition% を複数回定義できません。"
 
 collection:
   undefined_item_type: '%class%のアイテムタイプが未定義です。$itemTypeプロパティを定義するかコンストラクターをオーバーライドしてください。'
@@ -164,6 +168,8 @@ exception:
 
 tuple:
   not_found: 'タプル %user% %relation% %object% は存在しません。何も削除されていません'
+  write_delete_conflict: "%user% %relation% %object% は、このリクエストで異なる条件により書き込みと削除の両方が行われています。1つのリクエストで削除し、次のリクエストで書き込んでください。"
+  written_twice: "%user% %relation% %object% は、このリクエストで異なる条件により2回書き込まれています。1回だけ書き込んでください。"
 
 tuple_operation:
   write:

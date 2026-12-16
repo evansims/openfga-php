@@ -7,18 +7,21 @@ client:
 dsl:
   parse_failed: 'Verwerken van DSL-invoer is mislukt'
   unrecognized_term: 'Onbekende DSL-term: %term%'
+  unrecognized_line: 'Deze regel is geen geldige DSL: %line%. Elke regel moet leeg zijn, of een opmerking, "model", "schema 1.1" of "schema 1.0", "type name", "relations", "define name: expression" of een deel van een voorwaardeblok na de typen.'
   input_empty: 'Invoerstring kan niet leeg zijn'
   pattern_empty: 'Patroon kan niet leeg zijn'
-  unbalanced_parentheses_closing: 'Ongelijke haakjes: te veel sluithaakjes op positie %position%'
-  unbalanced_parentheses_opening: 'Ongelijke haakjes: %count% ongesloten %parentheses%'
+  unbalanced_parentheses_closing: 'Ongelijke haakjes: te veel sluithaakjes op positie %position% in "%term%"'
+  unbalanced_parentheses_opening: 'Ongelijke haakjes: %count% ongesloten %parentheses% in "%term%"'
   invalid_computed_userset: 'Ongeldige berekende gebruikersset'
   invalid_computed_userset_relation: 'Berekende gebruikersset relatie kan niet leeg zijn.'
   input_too_large: 'DSL-invoer is groter dan de limiet van %limit% bytes'
   nesting_too_deep: 'DSL-expressie nest haakjes dieper dan de limiet van %limit% niveaus'
-  invalid_condition: 'Voorwaardeblok kan niet worden gelezen. Schrijf het als "condition name(parameter: type) { expression }", na elke typedefinitie, met niets dan een opmerking na de sluitende accolade, en zonder een regel erin die begint met het woord "condition": %condition%'
+  invalid_condition: 'Voorwaardeblok kan niet worden gelezen. Schrijf het als "condition name(parameter: type) { expression }", na elke typedefinitie, met elke tekenreeks en accolade erin gesloten, en met niets dan een opmerking of een andere voorwaarde na de sluitende accolade: %condition%'
   invalid_condition_parameter: 'Voorwaarde %condition% heeft een ongeldige parameter "%parameter%". Schrijf elke parameter als "name: type", waarbij type bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> of list<type> is.'
   duplicate_condition: 'Voorwaarde %condition% is meer dan eens gedefinieerd.'
   duplicate_condition_parameter: 'Voorwaarde %condition% definieert de parameter %parameter% meer dan eens.'
+  duplicate_relation: 'Relatie %relation% is meer dan eens gedefinieerd in type %type%.'
+  duplicate_type: 'Type %type% is meer dan eens gedefinieerd.'
 
 assertions:
   empty_collection: 'Assertieverzameling kan niet leeg zijn'
@@ -103,6 +106,7 @@ model:
   clone_source_not_found: 'Bronmodel niet gevonden voor kloning'
   duplicate_type: 'Dubbele typedefinitie gevonden: %type%'
   condition_parameter_name_required: "Een conditieparameter heeft een naam nodig. Gebruik de parameternamen als sleutels van de array, bijvoorbeeld ['region' => new ConditionParameter(TypeName::STRING)]."
+  duplicate_condition: "Een model kan de conditie %condition% niet meer dan één keer definiëren."
 
 collection:
   undefined_item_type: 'Ongedefinieerd itemtype voor %class%. Definieer de $itemType eigenschap of overschrijf de constructor.'
@@ -164,6 +168,8 @@ exception:
 
 tuple:
   not_found: 'Tuple %user% %relation% %object% bestaat niet; er is niets verwijderd'
+  write_delete_conflict: "%user% %relation% %object% wordt in dit verzoek zowel geschreven als verwijderd, met verschillende condities. Verwijder het in het ene verzoek en schrijf het in het volgende."
+  written_twice: "%user% %relation% %object% wordt in dit verzoek twee keer geschreven, met verschillende condities. Schrijf het één keer."
 
 tuple_operation:
   write:

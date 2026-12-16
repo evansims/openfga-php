@@ -62,8 +62,8 @@ Relations that inherit from other relations:
 type document
   relations
     define owner: [user]
-    define editor: owner  // All owners are editors
-    define viewer: editor // All editors are viewers
+    define editor: owner  # All owners are editors
+    define viewer: editor # All editors are viewers
 ```
 
 ### Union relations
@@ -74,8 +74,8 @@ Multiple ways to get the same permission:
 type document
   relations
     define owner: [user]
-    define editor: [user] or owner     // Direct editors OR owners
-    define viewer: [user] or editor    // Direct viewers OR editors
+    define editor: [user] or owner     # Direct editors OR owners
+    define viewer: [user] or editor    # Direct viewers OR editors
 ```
 
 ### Hierarchical permissions
@@ -118,18 +118,91 @@ The `group#member` syntax means "users who are members of the group."
 
 ## Working with conditions
 
-Add context-aware permissions using conditions:
+Conditions make a permission depend on facts you only know when you check it, such as the time of day or the network a request comes from. Name a condition after `with` in a type restriction, then define it in a `condition` block after your types:
+
+```yaml
+model
+  schema 1.1
+
+type user
+
+type document
+  relations
+    define owner: [user]
+    define editor: [user with business_hours] or owner
+    define viewer: [user with valid_ip] or editor
+
+condition business_hours(current_time: timestamp, timezone: string, start_hour: int, end_hour: int) {
+  current_time.getHours(timezone) >= start_hour && current_time.getHours(timezone) < end_hour
+}
+
+condition valid_ip(user_ip: ipaddress, office_network: string) {
+  user_ip.in_cidr(office_network)
+}
+```
+
+The `dsl` helper reads the conditions along with your types, and the `model` helper sends both to the server:
+
+[Snippet](../../examples/snippets/models-conditions.php#conditions)
+
+To grant access under a condition, write the tuple with a `RelationshipCondition` that names it, and supply the remaining parameters when you check. The [Tuples guide](Tuples.md) walks through it.
+
+## Conditions in the DSL
+
+The `dsl` helper reads condition blocks as the OpenFGA CLI writes them. Here's what to know when you write one by hand.
+
+### The block
+
+A block is the word `condition`, a name, its parameters in parentheses, and a [CEL](https://openfga.dev/docs/modeling/conditions) expression in braces. Spread it over as many lines as you like:
+
+```yaml
+condition in_region(
+  region: string,
+  allowed_regions: list<string>
+) {
+  region in allowed_regions
+}
+```
+
+A condition or parameter name starts with a letter or `_`, continues with letters, digits, `_`, or `-`, and isn't a parameter type such as `int` or `map`.
+
+### Parameter types
+
+Write each parameter as `name: type`. The type is `bool`, `string`, `int`, `uint`, `double`, `duration`, `timestamp`, or `ipaddress`, or a `list` or `map` of one of them, such as `list<string>` or `map<int>`.
+
+### Where blocks go
+
+Condition blocks follow every type definition. Between and after them, only blank lines and comments may appear, so `dsl` refuses a `type` that comes after a block. Any type restriction can name a condition: `[user with in_region]`, `[user:* with in_region]`, or `[group#member with in_region]`.
+
+### Comments
+
+A line that starts with `#` is a comment, unless it falls inside a triple-quoted string, the one kind of string that can span lines. So is a blank followed by `#` at the end of a line, outside a string or a `//` comment. In `group#member`, with no blank before it, `#` joins the type and the relation. Inside an expression, a `#` outside a string or a `//` comment starts a comment that runs to the end of the line, and `dsl` drops it. CEL's own `//` comments stay in the expression and reach the server. A `#`, a brace, or the word `condition` inside a string literal is part of the string:
 
 ```yaml
 type document
   relations
-    define viewer: [user with valid_ip]
-    define editor: [user with business_hours]
+    define viewer: [user with in_region] # readers in an allowed region
+
+# Regions are compared exactly, so "EU" is not "eu"
+condition in_region(region: string, allowed_regions: list<string>) {
+  # dsl drops this line
+  region != "#unset" && region in allowed_regions // the server keeps this comment
+}
 ```
 
-Define conditions when creating your model:
+### What `dsl` refuses
 
-[Snippet](../../examples/snippets/models-conditions.php#conditions)
+Rather than guess, `dsl` throws a `SerializationException` whose message quotes the line or term it couldn't read. You'll see one for:
+
+- A line that isn't part of a model, such as `typ user`, `module billing`, or a `define` before the first `type`
+- A block that isn't written `condition name(parameter: type) { expression }`, leaves a string or brace open, or has anything but a comment or another block after its closing brace
+- A parameter type outside the list above, such as `any` or `list<list<string>>`
+- A type declared twice, a relation defined twice in one type, a condition defined twice, or a parameter defined twice in one condition
+- An operator that isn't written in lower case, such as `OR` or `But Not`, since the OpenFGA CLI reads only `or`, `and`, and `but not`
+- A type restriction list with an empty item, such as `[user, ]`
+- A keyword of the DSL, such as `and`, `with`, or `in`, as a type or relation name, or as the condition named after `with`
+
+`dsl` doesn't check the CEL itself. The server does that when you create the model, so a mistake in an expression comes back as an error from `model`.
 
 ## Using models in your application
 
@@ -197,6 +270,10 @@ type document
   relations
     define owner: [user]
     define viewer: [user with during_work_hours] or owner
+
+condition during_work_hours(current_time: timestamp) {
+  current_time.getHours("America/New_York") >= 9 && current_time.getHours("America/New_York") < 17
+}
 ```
 
 ### Nested resources

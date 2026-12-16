@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Models\Collections;
 
+use OpenFGA\Exceptions\{ClientError, ClientException};
+use OpenFGA\{Language, Messages, Transformer};
+use OpenFGA\Models\{AuthorizationModel, Condition, ConditionMetadata, ConditionParameter, SourceInfo};
 use OpenFGA\Models\Collections\{ConditionGenericTypes, ConditionParameters, Conditions, ConditionsInterface};
-use OpenFGA\Models\{Condition, ConditionMetadata, ConditionParameter, SourceInfo};
 use OpenFGA\Models\Enums\TypeName;
-use OpenFGA\Schemas\{CollectionSchemaInterface, SchemaInterface};
+use OpenFGA\Schemas\{AuthorizationModelSchemas, CollectionSchemaInterface, SchemaInterface, SchemaValidator};
+use RuntimeException;
+
+use function OpenFGA\trans;
 
 describe('Conditions Collection', function (): void {
     test('implements interface', function (): void {
@@ -291,16 +296,150 @@ describe('Conditions Collection', function (): void {
         );
     });
 
-    test('the later of two conditions with the same name is the one sent', function (): void {
-        $conditions = new Conditions([
-            new Condition(name: 'in_region', expression: 'region == "us"'),
-            new Condition(name: 'in_allowed_ip_range', expression: 'user_ip.in_cidr(cidr)'),
-            new Condition(name: 'in_region', expression: 'region in allowed'),
-        ]);
+    describe('condition names', function (): void {
+        beforeEach(function (): void {
+            $this->refusalOf = static function (callable $change): ClientException {
+                try {
+                    $change();
+                } catch (ClientException $exception) {
+                    expect($exception->kind())->toBe(ClientError::Validation);
 
-        $json = $conditions->jsonSerialize();
+                    return $exception;
+                }
 
-        expect(array_keys($json))->toBe(['in_region', 'in_allowed_ip_range']);
-        expect($json['in_region']['expression'])->toBe('region in allowed');
+                throw new RuntimeException('The condition was not refused.');
+            };
+
+            $this->duplicateMessage = trans(Messages::MODEL_DUPLICATE_CONDITION, ['condition' => 'in_region']);
+        });
+
+        test('refuses two conditions with the same name', function (): void {
+            $exception = ($this->refusalOf)(static fn () => new Conditions([
+                new Condition(name: 'in_region', expression: 'region == "us"'),
+                new Condition(name: 'in_allowed_ip_range', expression: 'user_ip.in_cidr(cidr)'),
+                new Condition(name: 'in_region', expression: 'region in allowed'),
+            ]));
+
+            expect($exception->getMessage())->toBe($this->duplicateMessage);
+            expect(trans(Messages::MODEL_DUPLICATE_CONDITION, ['condition' => 'in_region'], Language::English))
+                ->toBe('A model cannot define the condition in_region more than once.');
+        });
+
+        test('add() refuses a condition whose name it already holds', function (): void {
+            $conditions = new Conditions([new Condition(name: 'in_region', expression: 'region == "us"')]);
+
+            $exception = ($this->refusalOf)(
+                static fn () => $conditions->add(new Condition(name: 'in_region', expression: 'region in allowed')),
+            );
+
+            expect($exception->getMessage())->toBe($this->duplicateMessage);
+            expect($conditions->count())->toBe(1);
+            expect($conditions->first()->getExpression())->toBe('region == "us"');
+        });
+
+        test('withItems() refuses a condition whose name it already holds', function (): void {
+            $conditions = new Conditions([new Condition(name: 'in_region', expression: 'region == "us"')]);
+
+            $exception = ($this->refusalOf)(static fn () => $conditions->withItems(
+                new Condition(name: 'in_region', expression: 'region in allowed'),
+            ));
+
+            expect($exception->getMessage())->toBe($this->duplicateMessage);
+            expect($conditions->count())->toBe(1);
+        });
+
+        test('appending a condition whose name it already holds is refused', function (): void {
+            $conditions = new Conditions([new Condition(name: 'in_region', expression: 'region == "us"')]);
+
+            $exception = ($this->refusalOf)(static function () use ($conditions): void {
+                $conditions[] = new Condition(name: 'in_region', expression: 'region in allowed');
+            });
+
+            expect($exception->getMessage())->toBe($this->duplicateMessage);
+            expect($conditions->count())->toBe(1);
+        });
+
+        test('setting a condition at another index with a name it already holds is refused', function (): void {
+            $conditions = new Conditions([
+                new Condition(name: 'in_region', expression: 'region == "us"'),
+                new Condition(name: 'in_allowed_ip_range', expression: 'user_ip.in_cidr(cidr)'),
+            ]);
+
+            $exception = ($this->refusalOf)(static function () use ($conditions): void {
+                $conditions[1] = new Condition(name: 'in_region', expression: 'region in allowed');
+            });
+
+            expect($exception->getMessage())->toBe($this->duplicateMessage);
+            expect($conditions->get(1)->getName())->toBe('in_allowed_ip_range');
+        });
+
+        test('replacing a condition at its own index with one of the same name is allowed', function (): void {
+            $conditions = new Conditions([
+                new Condition(name: 'in_region', expression: 'region == "us"'),
+                new Condition(name: 'in_allowed_ip_range', expression: 'user_ip.in_cidr(cidr)'),
+            ]);
+
+            $conditions[0] = new Condition(name: 'in_region', expression: 'region in allowed');
+
+            expect($conditions->count())->toBe(2);
+            expect($conditions->get(0)->getExpression())->toBe('region in allowed');
+            expect(array_keys($conditions->jsonSerialize()))->toBe(['in_region', 'in_allowed_ip_range']);
+        });
+
+        test('a model read from the server keeps each of its conditions', function (): void {
+            $data = json_decode(<<<'JSON'
+                {
+                    "id": "01JCONDITIONS0000000000000",
+                    "schema_version": "1.1",
+                    "type_definitions": [{"type": "user", "relations": {}}],
+                    "conditions": {
+                        "in_region": {
+                            "name": "in_region",
+                            "expression": "region == \"us\"",
+                            "parameters": {"region": {"type_name": "TYPE_NAME_STRING"}}
+                        },
+                        "is_open": {
+                            "name": "is_open",
+                            "expression": "open",
+                            "parameters": {"open": {"type_name": "TYPE_NAME_BOOL"}}
+                        }
+                    }
+                }
+                JSON, true);
+
+            $model = AuthorizationModelSchemas::register(new SchemaValidator)
+                ->validateAndTransform($data, AuthorizationModel::class);
+            $names = array_map(static fn (Condition $condition): string => $condition->getName(), [
+                ...$model->getConditions(),
+            ]);
+
+            expect($names)->toBe(['in_region', 'is_open']);
+        });
+
+        test('a model read from the DSL keeps each of its conditions', function (): void {
+            $model = Transformer::fromDsl(<<<'DSL'
+                model
+                  schema 1.1
+
+                type user
+
+                type document
+                  relations
+                    define viewer: [user with in_region, user with is_open]
+
+                condition in_region(region: string) {
+                  region == "us"
+                }
+
+                condition is_open(open: bool) {
+                  open
+                }
+                DSL, new SchemaValidator);
+            $names = array_map(static fn (Condition $condition): string => $condition->getName(), [
+                ...$model->getConditions(),
+            ]);
+
+            expect($names)->toBe(['in_region', 'is_open']);
+        });
     });
 });

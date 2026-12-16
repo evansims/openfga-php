@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Services;
 
-use OpenFGA\Exceptions\SerializationException;
+use OpenFGA\Exceptions\{SerializationError, SerializationException};
 use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty, ValidationService};
+use RuntimeException;
 use stdClass;
 
 describe('ValidationService', function (): void {
@@ -271,6 +272,22 @@ describe('ValidationService', function (): void {
             $result = $this->service->validateProperty(42, $property, 'test.path');
             expect($result)->toBe(42);
         });
+
+        test('accepts an integer-keyed array for a map property', function (): void {
+            $property = new SchemaProperty(name: 'context', type: 'object', format: 'map');
+
+            expect($this->service->validateProperty([1 => 'a', 2 => 'b'], $property, 'Assertion.context'))
+                ->toBe([1 => 'a', 2 => 'b']);
+        });
+
+        test('refuses an integer-keyed array for an object property without the map format', function (): void {
+            $property = new SchemaProperty(name: 'context', type: 'object');
+
+            $this->service->validateProperty([1 => 'a', 2 => 'b'], $property, 'Assertion.context');
+        })->throws(
+            SerializationException::class,
+            'Invalid item type for context in Assertion: expected object, got array',
+        );
     });
 
     describe('registerSchema()', function (): void {
@@ -312,6 +329,114 @@ describe('ValidationService', function (): void {
 
         test('returns false for unregistered schema', function (): void {
             expect($this->service->hasSchema('UnknownClass'))->toBeFalse();
+        });
+    });
+
+    describe('InvalidItemType messages', function (): void {
+        beforeEach(function (): void {
+            $this->messageOf = static function (callable $validate): string {
+                try {
+                    $validate();
+                } catch (SerializationException $exception) {
+                    expect($exception->kind())->toBe(SerializationError::InvalidItemType);
+                    expect($exception->getMessage())->not->toContain('%');
+
+                    return $exception->getMessage();
+                }
+
+                throw new RuntimeException('The validation did not fail.');
+            };
+
+            $this->service->registerSchema(new Schema('ItemClass', [
+                new SchemaProperty(name: 'id', type: 'integer', required: true),
+            ]));
+            $this->service->registerSchema(new Schema('TestClass', [
+                new SchemaProperty(name: 'name', type: 'string', required: true),
+                new SchemaProperty(name: 'child', type: 'object', className: 'ItemClass'),
+                new SchemaProperty(
+                    name: 'items',
+                    type: 'array',
+                    items: ['type' => 'object', 'className' => 'ItemClass'],
+                ),
+                new SchemaProperty(name: 'tags', type: 'array', items: ['type' => 'string']),
+            ]));
+        });
+
+        test('data that is not an array names the class', function (): void {
+            $message = ($this->messageOf)(fn () => $this->service->validate('text', 'TestClass'));
+
+            expect($message)->toBe('Invalid item type for TestClass in TestClass: expected array, got string');
+        });
+
+        test('a missing required property names the property and the class', function (): void {
+            $message = ($this->messageOf)(fn () => $this->service->validate([], 'TestClass'));
+
+            expect($message)->toBe('Invalid item type for name in TestClass: expected string, got null');
+        });
+
+        test('a property of the wrong type names the property and the class', function (): void {
+            $message = ($this->messageOf)(fn () => $this->service->validate(['name' => 42], 'TestClass'));
+
+            expect($message)->toBe('Invalid item type for name in TestClass: expected string, got int');
+        });
+
+        test('a nested object with a wrong property names the nested property and its class', function (): void {
+            $message = ($this->messageOf)(
+                fn () => $this->service->validate(['name' => 'anne', 'child' => ['id' => 'one']], 'TestClass'),
+            );
+
+            expect($message)->toBe('Invalid item type for id in ItemClass: expected integer, got string');
+        });
+
+        test('an object property that is not an array names the property and the class', function (): void {
+            $message = ($this->messageOf)(
+                fn () => $this->service->validate(['name' => 'anne', 'child' => new stdClass], 'TestClass'),
+            );
+
+            expect($message)
+                ->toBe('Invalid item type for child in TestClass: expected array (for object), got stdClass');
+        });
+
+        test('an object in a list that is not an array names its index and the class', function (): void {
+            $message = ($this->messageOf)(
+                fn () => $this->service->validate(['name' => 'anne', 'items' => [['id' => 1], 'text']], 'TestClass'),
+            );
+
+            expect($message)
+                ->toBe('Invalid item type for items[1] in TestClass: expected array (for object), got string');
+        });
+
+        test('a list item of the wrong type names its index and the class', function (): void {
+            $message = ($this->messageOf)(
+                fn () => $this->service->validate(['name' => 'anne', 'tags' => ['first', 2]], 'TestClass'),
+            );
+
+            expect($message)->toBe('Invalid item type for tags[1] in TestClass: expected string, got int');
+        });
+
+        test('an object in a JSON object sent where a list is expected names its key and the class', function (): void {
+            $data = json_decode('{"name": "anne", "items": {"first": {"id": 1}, "second": "text"}}', true);
+
+            $message = ($this->messageOf)(fn () => $this->service->validate($data, 'TestClass'));
+
+            expect($message)
+                ->toBe('Invalid item type for items[second] in TestClass: expected array (for object), got string');
+        });
+
+        test('an item of the wrong type in a JSON object sent as a list names its key', function (): void {
+            $data = json_decode('{"name": "anne", "tags": {"first": "a", "second": 2}}', true);
+
+            $message = ($this->messageOf)(fn () => $this->service->validate($data, 'TestClass'));
+
+            expect($message)->toBe('Invalid item type for tags[second] in TestClass: expected string, got int');
+        });
+
+        test('a property validated on its own names its path', function (): void {
+            $property = new SchemaProperty(name: 'region', type: 'string');
+
+            $message = ($this->messageOf)(fn () => $this->service->validateProperty(42, $property, 'Condition.region'));
+
+            expect($message)->toBe('Invalid item type for region in Condition: expected string, got int');
         });
     });
 });

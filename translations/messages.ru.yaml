@@ -7,18 +7,21 @@ client:
 dsl:
   parse_failed: 'Не удалось разобрать ввод DSL'
   unrecognized_term: 'Нераспознанный термин DSL: %term%'
+  unrecognized_line: 'Эта строка не является допустимым DSL: %line%. Каждая строка должна быть пустой, комментарием, "model", "schema 1.1" или "schema 1.0", "type name", "relations", "define name: expression" или частью блока условия после типов.'
   input_empty: 'Строка ввода не может быть пустой'
   pattern_empty: 'Шаблон не может быть пустым'
-  unbalanced_parentheses_closing: 'Несбалансированные скобки: слишком много закрывающих скобок в позиции %position%'
-  unbalanced_parentheses_opening: 'Несбалансированные скобки: %count% незакрытых открывающих %parentheses%'
+  unbalanced_parentheses_closing: 'Несбалансированные скобки: слишком много закрывающих скобок в позиции %position% в "%term%"'
+  unbalanced_parentheses_opening: 'Несбалансированные скобки: %count% незакрытых открывающих %parentheses% в "%term%"'
   invalid_computed_userset: 'Недопустимый вычисленный набор пользователей'
   invalid_computed_userset_relation: 'Отношение вычисленного набора пользователей не может быть пустым.'
   input_too_large: 'Ввод DSL превышает ограничение в %limit% байт'
   nesting_too_deep: 'Выражение DSL вкладывает скобки глубже ограничения в %limit% уровней'
-  invalid_condition: 'Не удаётся прочитать блок условия. Запишите его в виде "condition name(parameter: type) { expression }" после всех определений типов, без чего-либо, кроме комментария, после закрывающей фигурной скобки и без строк внутри блока, начинающихся со слова "condition": %condition%'
+  invalid_condition: 'Не удаётся прочитать блок условия. Запишите его в виде "condition name(parameter: type) { expression }" после всех определений типов, закрыв в нём все строки и фигурные скобки, и без чего-либо, кроме комментария или другого условия, после закрывающей фигурной скобки: %condition%'
   invalid_condition_parameter: 'Условие %condition% содержит недопустимый параметр "%parameter%". Записывайте каждый параметр как "name: type", где type — bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> или list<type>.'
   duplicate_condition: 'Условие %condition% определено более одного раза.'
   duplicate_condition_parameter: 'Условие %condition% определяет параметр %parameter% более одного раза.'
+  duplicate_relation: 'Отношение %relation% определено в типе %type% более одного раза.'
+  duplicate_type: 'Тип %type% определён более одного раза.'
 
 assertions:
   empty_collection: 'Коллекция утверждений не может быть пустой'
@@ -103,6 +106,7 @@ model:
   clone_source_not_found: 'Исходная модель для клонирования не найдена'
   duplicate_type: 'Найдено дублирующееся определение типа: %type%'
   condition_parameter_name_required: "Параметру условия нужно имя. Используйте имена параметров как ключи массива, например ['region' => new ConditionParameter(TypeName::STRING)]."
+  duplicate_condition: "Модель не может определять условие %condition% более одного раза."
 
 collection:
   undefined_item_type: 'Неопределенный тип элемента для %class%. Определите свойство $itemType или переопределите конструктор.'
@@ -164,6 +168,8 @@ exception:
 
 tuple:
   not_found: 'Кортеж %user% %relation% %object% не существует; ничего не удалено'
+  write_delete_conflict: "%user% %relation% %object% в этом запросе одновременно записывается и удаляется, с разными условиями. Удалите его в одном запросе, а запишите в следующем."
+  written_twice: "%user% %relation% %object% в этом запросе записывается дважды, с разными условиями. Запишите его один раз."
 
 tuple_operation:
   write:

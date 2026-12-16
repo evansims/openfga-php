@@ -50,16 +50,26 @@ interface AuthorizationModelInterface extends ModelInterface
      *
      * The DSL representation includes:
      * - Type definitions with their relations and inheritance rules
-     * - Human-readable relation definitions and computed permissions
+     * - Human-readable relation definitions and computed permissions, with each nested union, intersection or
+     *   difference in parentheses, so each parenthesis level holds one kind of operator as the OpenFGA CLI reads
      * - The condition each type restriction names, such as `[user with in_region]`
-     * - The conditions, ordered by name, with their parameters and expressions
+     * - The conditions, ordered by name, with their parameters and expressions, as `condition` blocks after the
+     *   type definitions
      *
-     * Some models are written by the same rules as any other but have no DSL that parsing reads back as the same
-     * model. Parsing refuses the text for a parameter type the DSL cannot express, such as TypeName::ANY or a list
-     * without a generic type (`any`, `list`); a parameter name, or a condition name in a block or after `with`,
-     * that is not an identifier (a letter or "_", then letters, digits, "_" or "-"); and an expression with a line
-     * that begins with the word `condition` followed by a space, a tab, "(" or the end of the line. It drops a line
-     * of an expression that begins with "#" as a comment.
+     * Parsing reads each block's expression to the "}" that closes its "{", counting braces outside CEL string literals
+     * and `//` comments, and drops a "#" comment outside a string or a `//` comment. Some models are written by the
+     * same rules as any other but have no DSL that parsing reads back as the same model. Parsing refuses the text for a
+     * type or relation name that is not a name as the OpenFGA CLI reads one (a letter or "_", then letters, digits, "_"
+     * or "-", or then runs of letters, digits and "_" joined by single ".", "/" or "-"), such as `-x` or `a..b`, or
+     * that is a keyword of the CLI's own (and, condition, define, false, from, in, null, or, relations, true, with),
+     * all of which the server accepts; for a parameter type the DSL cannot express, such as TypeName::ANY or a list
+     * without a generic type (`any`, `list`); for a parameter name, or a condition name in a block or after `with`,
+     * that is not an identifier (a letter or "_", then letters, digits, "_" or "-"); for a parameter name, or a
+     * condition name in a block, that is a parameter type word, such as `int`; and for a condition name after `with`
+     * that is one of those keywords or model, schema, type, relation, module or extend. Parsing also trims an
+     * expression's leading and trailing whitespace, so an expression written with any reads back without it. A
+     * direct assignment is written where it occurs, so one that is not the first term of a relation is written as in
+     * `viewer or [user]`: parsing reads it back, but the OpenFGA CLI requires a direct assignment to come first.
      *
      * This format is particularly valuable for:
      * - Documentation and code reviews
@@ -169,7 +179,11 @@ interface AuthorizationModelInterface extends ModelInterface
      * @return array{
      *     id: string,
      *     schema_version: string,
-     *     type_definitions: array<int, array{type: string, relations?: array<string, mixed>, metadata?: array<string, mixed>}>,
+     *     type_definitions: array<int, array{
+     *         type: string,
+     *         relations: array<string, mixed>|stdClass,
+     *         metadata?: array<string, mixed>
+     *     }>,
      *     conditions?: array<string, array{
      *         name: string,
      *         expression: string,

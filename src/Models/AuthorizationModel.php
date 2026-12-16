@@ -130,7 +130,7 @@ final class AuthorizationModel implements AuthorizationModelInterface
          *     schema_version: string,
          *     type_definitions: array<int, array{
          *         metadata?: array<string, mixed>,
-         *         relations?: array<string, mixed>,
+         *         relations: array<string, mixed>|stdClass,
          *         type: string
          *     }>
          * }

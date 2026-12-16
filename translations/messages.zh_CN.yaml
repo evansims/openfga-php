@@ -7,18 +7,21 @@ client:
 dsl:
   parse_failed: '解析DSL输入失败'
   unrecognized_term: '无法识别的DSL术语：%term%'
+  unrecognized_line: '此行不是有效的 DSL：%line%。每一行必须是空行、注释、"model"、"schema 1.1" 或 "schema 1.0"、"type name"、"relations"、"define name: expression"，或类型之后的条件块的一部分。'
   input_empty: '输入字符串不能为空'
   pattern_empty: '模式不能为空'
-  unbalanced_parentheses_closing: '括号不匹配：位置%position%有过多的右括号'
-  unbalanced_parentheses_opening: '括号不匹配：%count%个未关闭的%parentheses%'
+  unbalanced_parentheses_closing: '括号不匹配："%term%" 中位置%position%有过多的右括号'
+  unbalanced_parentheses_opening: '括号不匹配："%term%" 中有%count%个未关闭的%parentheses%'
   invalid_computed_userset: '无效的计算用户集'
   invalid_computed_userset_relation: '计算用户集关系不能为空。'
   input_too_large: 'DSL输入超过了%limit%字节的限制'
   nesting_too_deep: 'DSL表达式的括号嵌套深度超过了%limit%层的限制'
-  invalid_condition: '无法读取条件块。请按 "condition name(parameter: type) { expression }" 的形式书写，放在所有类型定义之后，右花括号之后只能有注释，且块内不能有以单词 "condition" 开头的行：%condition%'
+  invalid_condition: '无法读取条件块。请按 "condition name(parameter: type) { expression }" 的形式书写，放在所有类型定义之后，闭合块内的所有字符串和花括号，且右花括号之后只能有注释或另一个条件：%condition%'
   invalid_condition_parameter: '条件 %condition% 的参数 "%parameter%" 无效。请将每个参数写成 "name: type"，其中 type 为 bool、string、int、uint、double、duration、timestamp、ipaddress、map<type> 或 list<type>。'
   duplicate_condition: '条件 %condition% 被定义了多次。'
   duplicate_condition_parameter: '条件 %condition% 多次定义了参数 %parameter%。'
+  duplicate_relation: '关系 %relation% 在类型 %type% 中被多次定义。'
+  duplicate_type: '类型 %type% 被多次定义。'
 
 assertions:
   empty_collection: '断言集合不能为空'
@@ -103,6 +106,7 @@ model:
   clone_source_not_found: '未找到克隆的源模型'
   duplicate_type: '发现重复的类型定义：%type%'
   condition_parameter_name_required: "条件参数需要一个名称。请使用参数名作为数组的键，例如 ['region' => new ConditionParameter(TypeName::STRING)]。"
+  duplicate_condition: "模型不能多次定义条件 %condition%。"
 
 collection:
   undefined_item_type: '%class%的项目类型未定义。请定义$itemType属性或覆盖构造函数。'
@@ -164,6 +168,8 @@ exception:
 
 tuple:
   not_found: '元组 %user% %relation% %object% 不存在；未删除任何内容'
+  write_delete_conflict: "%user% %relation% %object% 在此请求中既被写入又被删除，且条件不同。请在一个请求中删除它，并在下一个请求中写入。"
+  written_twice: "%user% %relation% %object% 在此请求中以不同条件被写入两次。请只写入一次。"
 
 tuple_operation:
   write:

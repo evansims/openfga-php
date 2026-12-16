@@ -100,8 +100,7 @@ final class TypeDefinition implements TypeDefinitionInterface
             $data['relations'] = new stdClass; // Empty object for empty relations
         }
 
-        // Include metadata (not for user type)
-        if ('user' !== $this->type && $this->metadata instanceof MetadataInterface) {
+        if ($this->metadata instanceof MetadataInterface) {
             $data['metadata'] = $this->metadata->jsonSerialize();
         }
 

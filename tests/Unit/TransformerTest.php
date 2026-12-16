@@ -4,21 +4,15 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit;
 
-use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, Condition, ConditionMetadata, ConditionParameter, DifferenceV1, Metadata, ObjectRelation, ObjectRelationInterface, RelationMetadata, RelationReference, SourceInfo, TupleToUsersetV1, TypeDefinition, TypeDefinitionInterface, UserTypeFilter, Userset, UsersetInterface};
-use OpenFGA\Models\Collections\{ConditionParameters, Conditions, RelationMetadataCollection, RelationReferences, TypeDefinitionRelations, TypeDefinitions, UserTypeFilters, Usersets};
-// AuthorizationModelInterface is imported in the group above
-use OpenFGA\Schemas\SchemaValidator;
-// ObjectRelationInterface is imported in the group above
-// TypeDefinitionInterface is imported in the group above
-// UsersetInterface is imported in the group above
+use OpenFGA\Models\AuthorizationModelInterface;
+use OpenFGA\Schemas\{AuthorizationModelSchemas, SchemaValidator};
 use OpenFGA\Transformer;
 use ReflectionMethod;
 
-// The large group 'use OpenFGA\Models\{...}' was duplicated and is removed here. The first one (line 4 in original) is kept and extended.
-
 describe('Transformer', function (): void {
-    // Add a beforeEach to handle common schema registrations if needed, or ensure each test does it.
-    // For now, individual tests will handle their schema validator setup.
+    beforeEach(function (): void {
+        $this->validator = AuthorizationModelSchemas::register(new SchemaValidator);
+    });
 
     test('transforms DSL to model and back', function (): void {
         $dsl = <<<'DSL'
@@ -33,34 +27,7 @@ describe('Transformer', function (): void {
                 define writer: user
             DSL;
 
-        $validator = new SchemaValidator;
-
-        // Register schemas used by AuthorizationModel
-        $validator
-            ->registerSchema(AuthorizationModel::schema())
-            ->registerSchema(TypeDefinitions::schema())
-            ->registerSchema(TypeDefinition::schema())
-            ->registerSchema(TypeDefinitionRelations::schema())
-            ->registerSchema(Userset::schema())
-            ->registerSchema(Usersets::schema())
-            ->registerSchema(ObjectRelation::schema())
-            ->registerSchema(Conditions::schema())
-            ->registerSchema(Condition::schema())
-            ->registerSchema(Metadata::schema())
-            ->registerSchema(RelationMetadataCollection::schema())
-            ->registerSchema(RelationMetadata::schema())
-            ->registerSchema(RelationReferences::schema())
-            ->registerSchema(RelationReference::schema())
-            ->registerSchema(SourceInfo::schema())
-            ->registerSchema(ConditionParameters::schema())
-            ->registerSchema(ConditionParameter::schema())
-            ->registerSchema(ConditionMetadata::schema())
-            ->registerSchema(TupleToUsersetV1::schema())
-            ->registerSchema(DifferenceV1::schema())
-            ->registerSchema(UserTypeFilter::schema())
-            ->registerSchema(UserTypeFilters::schema());
-
-        $model = Transformer::fromDsl($dsl, $validator);
+        $model = Transformer::fromDsl($dsl, $this->validator);
 
         expect($model)->toBeInstanceOf(AuthorizationModelInterface::class);
         expect($model->getSchemaVersion()->value)->toBe('1.1');
@@ -84,34 +51,7 @@ describe('Transformer', function (): void {
                 define reader: viewer but not (banned or muted)
             DSL;
 
-        $validator = new SchemaValidator;
-
-        // Register schemas used by AuthorizationModel
-        $validator
-            ->registerSchema(AuthorizationModel::schema())
-            ->registerSchema(TypeDefinitions::schema())
-            ->registerSchema(TypeDefinition::schema())
-            ->registerSchema(TypeDefinitionRelations::schema())
-            ->registerSchema(Userset::schema())
-            ->registerSchema(Usersets::schema())
-            ->registerSchema(ObjectRelation::schema())
-            ->registerSchema(Conditions::schema())
-            ->registerSchema(Condition::schema())
-            ->registerSchema(Metadata::schema())
-            ->registerSchema(RelationMetadataCollection::schema())
-            ->registerSchema(RelationMetadata::schema())
-            ->registerSchema(RelationReferences::schema())
-            ->registerSchema(RelationReference::schema())
-            ->registerSchema(SourceInfo::schema())
-            ->registerSchema(ConditionParameters::schema())
-            ->registerSchema(ConditionParameter::schema())
-            ->registerSchema(ConditionMetadata::schema())
-            ->registerSchema(TupleToUsersetV1::schema())
-            ->registerSchema(DifferenceV1::schema())
-            ->registerSchema(UserTypeFilter::schema())
-            ->registerSchema(UserTypeFilters::schema());
-
-        $model = Transformer::fromDsl($dsl, $validator);
+        $model = Transformer::fromDsl($dsl, $this->validator);
 
         expect($model)->toBeInstanceOf(AuthorizationModelInterface::class);
 
@@ -170,32 +110,7 @@ describe('Transformer', function (): void {
                 define reader: (viewer)
             DSL;
 
-        $validator = new SchemaValidator;
-        $validator
-            ->registerSchema(AuthorizationModel::schema())
-            ->registerSchema(TypeDefinitions::schema())
-            ->registerSchema(TypeDefinition::schema())
-            ->registerSchema(TypeDefinitionRelations::schema())
-            ->registerSchema(Userset::schema())
-            ->registerSchema(Usersets::schema())
-            ->registerSchema(ObjectRelation::schema())
-            ->registerSchema(Metadata::schema())
-            ->registerSchema(RelationMetadataCollection::schema())
-            ->registerSchema(RelationMetadata::schema())
-            ->registerSchema(RelationReferences::schema())
-            ->registerSchema(RelationReference::schema())
-            ->registerSchema(SourceInfo::schema())
-            ->registerSchema(ConditionParameters::schema())
-            ->registerSchema(ConditionParameter::schema())
-            ->registerSchema(ConditionMetadata::schema())
-            ->registerSchema(TupleToUsersetV1::schema())
-            ->registerSchema(DifferenceV1::schema())
-            ->registerSchema(UserTypeFilter::schema())
-            ->registerSchema(UserTypeFilters::schema())
-            ->registerSchema(Conditions::schema())
-            ->registerSchema(Condition::schema());
-
-        $model = Transformer::fromDsl($dsl, $validator);
+        $model = Transformer::fromDsl($dsl, $this->validator);
 
         expect($model)->toBeInstanceOf(AuthorizationModelInterface::class);
         expect($model->getTypeDefinitions()->count())->toBe(2);
@@ -222,34 +137,7 @@ describe('Transformer', function (): void {
                 define reader: viewer but not (banned    or     muted  or    suspended)
             DSL;
 
-        $validator = new SchemaValidator;
-
-        // Register schemas used by AuthorizationModel
-        $validator
-            ->registerSchema(AuthorizationModel::schema())
-            ->registerSchema(TypeDefinitions::schema())
-            ->registerSchema(TypeDefinition::schema())
-            ->registerSchema(TypeDefinitionRelations::schema())
-            ->registerSchema(Userset::schema())
-            ->registerSchema(Usersets::schema())
-            ->registerSchema(ObjectRelation::schema())
-            ->registerSchema(Conditions::schema())
-            ->registerSchema(Condition::schema())
-            ->registerSchema(Metadata::schema())
-            ->registerSchema(RelationMetadataCollection::schema())
-            ->registerSchema(RelationMetadata::schema())
-            ->registerSchema(RelationReferences::schema())
-            ->registerSchema(RelationReference::schema())
-            ->registerSchema(SourceInfo::schema())
-            ->registerSchema(ConditionParameters::schema())
-            ->registerSchema(ConditionParameter::schema())
-            ->registerSchema(ConditionMetadata::schema())
-            ->registerSchema(TupleToUsersetV1::schema())
-            ->registerSchema(DifferenceV1::schema())
-            ->registerSchema(UserTypeFilter::schema())
-            ->registerSchema(UserTypeFilters::schema());
-
-        $model = Transformer::fromDsl($dsl, $validator);
+        $model = Transformer::fromDsl($dsl, $this->validator);
 
         expect($model)->toBeInstanceOf(AuthorizationModelInterface::class);
 
@@ -312,34 +200,7 @@ describe('Transformer', function (): void {
                 define viewer: editor
             DSL;
 
-        $validator = new SchemaValidator;
-
-        // Register schemas used by AuthorizationModel
-        $validator
-            ->registerSchema(AuthorizationModel::schema())
-            ->registerSchema(TypeDefinitions::schema())
-            ->registerSchema(TypeDefinition::schema())
-            ->registerSchema(TypeDefinitionRelations::schema())
-            ->registerSchema(Userset::schema())
-            ->registerSchema(Usersets::schema())
-            ->registerSchema(ObjectRelation::schema())
-            ->registerSchema(Conditions::schema())
-            ->registerSchema(Condition::schema())
-            ->registerSchema(Metadata::schema())
-            ->registerSchema(RelationMetadataCollection::schema())
-            ->registerSchema(RelationMetadata::schema())
-            ->registerSchema(RelationReferences::schema())
-            ->registerSchema(RelationReference::schema())
-            ->registerSchema(SourceInfo::schema())
-            ->registerSchema(ConditionParameters::schema())
-            ->registerSchema(ConditionParameter::schema())
-            ->registerSchema(ConditionMetadata::schema())
-            ->registerSchema(TupleToUsersetV1::schema())
-            ->registerSchema(DifferenceV1::schema())
-            ->registerSchema(UserTypeFilter::schema())
-            ->registerSchema(UserTypeFilters::schema());
-
-        $model = Transformer::fromDsl($dsl, $validator);
+        $model = Transformer::fromDsl($dsl, $this->validator);
         $resultDsl = Transformer::toDsl($model);
         expect(trim($resultDsl))->toBe(trim($dsl));
     });
@@ -371,34 +232,7 @@ describe('Transformer', function (): void {
                 define test_relation: (a_rel or b_rel) and c_rel
             DSL;
 
-        $validator = new SchemaValidator;
-
-        // Register schemas used by AuthorizationModel
-        $validator
-            ->registerSchema(AuthorizationModel::schema())
-            ->registerSchema(TypeDefinitions::schema())
-            ->registerSchema(TypeDefinition::schema())
-            ->registerSchema(TypeDefinitionRelations::schema())
-            ->registerSchema(Userset::schema())
-            ->registerSchema(Usersets::schema())
-            ->registerSchema(ObjectRelation::schema())
-            ->registerSchema(Conditions::schema())
-            ->registerSchema(Condition::schema())
-            ->registerSchema(Metadata::schema())
-            ->registerSchema(RelationMetadataCollection::schema())
-            ->registerSchema(RelationMetadata::schema())
-            ->registerSchema(RelationReferences::schema())
-            ->registerSchema(RelationReference::schema())
-            ->registerSchema(SourceInfo::schema())
-            ->registerSchema(ConditionParameters::schema())
-            ->registerSchema(ConditionParameter::schema())
-            ->registerSchema(ConditionMetadata::schema())
-            ->registerSchema(TupleToUsersetV1::schema())
-            ->registerSchema(DifferenceV1::schema())
-            ->registerSchema(UserTypeFilter::schema())
-            ->registerSchema(UserTypeFilters::schema());
-
-        $model = Transformer::fromDsl($dsl, $validator);
+        $model = Transformer::fromDsl($dsl, $this->validator);
         $resultDsl = Transformer::toDsl($model);
         expect(trim($resultDsl))->toContain('define test_relation: (a_rel or b_rel) and c_rel');
     });
@@ -419,32 +253,7 @@ describe('Transformer', function (): void {
                 define test_relation: a_rel and (b_rel or c_rel)
             DSL;
 
-        $validator = new SchemaValidator;
-        $validator
-            ->registerSchema(AuthorizationModel::schema())
-            ->registerSchema(TypeDefinitions::schema())
-            ->registerSchema(TypeDefinition::schema())
-            ->registerSchema(TypeDefinitionRelations::schema())
-            ->registerSchema(Userset::schema())
-            ->registerSchema(Usersets::schema())
-            ->registerSchema(ObjectRelation::schema())
-            ->registerSchema(Conditions::schema())
-            ->registerSchema(Condition::schema())
-            ->registerSchema(Metadata::schema())
-            ->registerSchema(RelationMetadataCollection::schema())
-            ->registerSchema(RelationMetadata::schema())
-            ->registerSchema(RelationReferences::schema())
-            ->registerSchema(RelationReference::schema())
-            ->registerSchema(SourceInfo::schema())
-            ->registerSchema(ConditionParameters::schema())
-            ->registerSchema(ConditionParameter::schema())
-            ->registerSchema(ConditionMetadata::schema())
-            ->registerSchema(TupleToUsersetV1::schema())
-            ->registerSchema(DifferenceV1::schema())
-            ->registerSchema(UserTypeFilter::schema())
-            ->registerSchema(UserTypeFilters::schema());
-
-        $model = Transformer::fromDsl($dsl, $validator);
+        $model = Transformer::fromDsl($dsl, $this->validator);
         $resultDsl = Transformer::toDsl($model);
         expect(trim($resultDsl))->toContain('define test_relation: a_rel and (b_rel or c_rel)');
     });
@@ -467,32 +276,7 @@ describe('Transformer', function (): void {
                 define test_relation: (a_rel and b_rel) or (c_rel and d_rel)
             DSL;
 
-        $validator = new SchemaValidator;
-        $validator
-            ->registerSchema(AuthorizationModel::schema())
-            ->registerSchema(TypeDefinitions::schema())
-            ->registerSchema(TypeDefinition::schema())
-            ->registerSchema(TypeDefinitionRelations::schema())
-            ->registerSchema(Userset::schema())
-            ->registerSchema(Usersets::schema())
-            ->registerSchema(ObjectRelation::schema())
-            ->registerSchema(Conditions::schema())
-            ->registerSchema(Condition::schema())
-            ->registerSchema(Metadata::schema())
-            ->registerSchema(RelationMetadataCollection::schema())
-            ->registerSchema(RelationMetadata::schema())
-            ->registerSchema(RelationReferences::schema())
-            ->registerSchema(RelationReference::schema())
-            ->registerSchema(SourceInfo::schema())
-            ->registerSchema(ConditionParameters::schema())
-            ->registerSchema(ConditionParameter::schema())
-            ->registerSchema(ConditionMetadata::schema())
-            ->registerSchema(TupleToUsersetV1::schema())
-            ->registerSchema(DifferenceV1::schema())
-            ->registerSchema(UserTypeFilter::schema())
-            ->registerSchema(UserTypeFilters::schema());
-
-        $model = Transformer::fromDsl($dsl, $validator);
+        $model = Transformer::fromDsl($dsl, $this->validator);
         $resultDsl = Transformer::toDsl($model);
         expect(trim($resultDsl))->toContain('define test_relation: (a_rel and b_rel) or (c_rel and d_rel)');
     });
@@ -513,32 +297,7 @@ describe('Transformer', function (): void {
                 define test_relation: (a_rel or b_rel) but not c_rel
             DSL;
 
-        $validator = new SchemaValidator;
-        $validator
-            ->registerSchema(AuthorizationModel::schema())
-            ->registerSchema(TypeDefinitions::schema())
-            ->registerSchema(TypeDefinition::schema())
-            ->registerSchema(TypeDefinitionRelations::schema())
-            ->registerSchema(Userset::schema())
-            ->registerSchema(Usersets::schema())
-            ->registerSchema(ObjectRelation::schema())
-            ->registerSchema(Conditions::schema())
-            ->registerSchema(Condition::schema())
-            ->registerSchema(Metadata::schema())
-            ->registerSchema(RelationMetadataCollection::schema())
-            ->registerSchema(RelationMetadata::schema())
-            ->registerSchema(RelationReferences::schema())
-            ->registerSchema(RelationReference::schema())
-            ->registerSchema(SourceInfo::schema())
-            ->registerSchema(ConditionParameters::schema())
-            ->registerSchema(ConditionParameter::schema())
-            ->registerSchema(ConditionMetadata::schema())
-            ->registerSchema(TupleToUsersetV1::schema())
-            ->registerSchema(DifferenceV1::schema())
-            ->registerSchema(UserTypeFilter::schema())
-            ->registerSchema(UserTypeFilters::schema());
-
-        $model = Transformer::fromDsl($dsl, $validator);
+        $model = Transformer::fromDsl($dsl, $this->validator);
         $resultDsl = Transformer::toDsl($model);
         expect(trim($resultDsl))->toContain('define test_relation: (a_rel or b_rel) but not c_rel');
     });
@@ -559,32 +318,7 @@ describe('Transformer', function (): void {
                 define test_relation: (a_rel and b_rel) but not c_rel
             DSL;
 
-        $validator = new SchemaValidator;
-        $validator
-            ->registerSchema(AuthorizationModel::schema())
-            ->registerSchema(TypeDefinitions::schema())
-            ->registerSchema(TypeDefinition::schema())
-            ->registerSchema(TypeDefinitionRelations::schema())
-            ->registerSchema(Userset::schema())
-            ->registerSchema(Usersets::schema())
-            ->registerSchema(ObjectRelation::schema())
-            ->registerSchema(Conditions::schema())
-            ->registerSchema(Condition::schema())
-            ->registerSchema(Metadata::schema())
-            ->registerSchema(RelationMetadataCollection::schema())
-            ->registerSchema(RelationMetadata::schema())
-            ->registerSchema(RelationReferences::schema())
-            ->registerSchema(RelationReference::schema())
-            ->registerSchema(SourceInfo::schema())
-            ->registerSchema(ConditionParameters::schema())
-            ->registerSchema(ConditionParameter::schema())
-            ->registerSchema(ConditionMetadata::schema())
-            ->registerSchema(TupleToUsersetV1::schema())
-            ->registerSchema(DifferenceV1::schema())
-            ->registerSchema(UserTypeFilter::schema())
-            ->registerSchema(UserTypeFilters::schema());
-
-        $model = Transformer::fromDsl($dsl, $validator);
+        $model = Transformer::fromDsl($dsl, $this->validator);
         $resultDsl = Transformer::toDsl($model);
         expect(trim($resultDsl))->toContain('define test_relation: (a_rel and b_rel) but not c_rel');
     });

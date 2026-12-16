@@ -7,18 +7,21 @@ client:
 dsl:
   parse_failed: 'Не вдалося розібрати введення DSL'
   unrecognized_term: 'Нерозпізнаний термін DSL: %term%'
+  unrecognized_line: 'Цей рядок не є допустимим DSL: %line%. Кожен рядок має бути порожнім, коментарем, "model", "schema 1.1" або "schema 1.0", "type name", "relations", "define name: expression" або частиною блоку умови після типів.'
   input_empty: 'Рядок введення не може бути порожнім'
   pattern_empty: 'Шаблон не може бути порожнім'
-  unbalanced_parentheses_closing: 'Незбалансовані дужки: забагато закриваючих дужок у позиції %position%'
-  unbalanced_parentheses_opening: 'Незбалансовані дужки: %count% незакритих відкриваючих %parentheses%'
+  unbalanced_parentheses_closing: 'Незбалансовані дужки: забагато закриваючих дужок у позиції %position% у "%term%"'
+  unbalanced_parentheses_opening: 'Незбалансовані дужки: %count% незакритих відкриваючих %parentheses% у "%term%"'
   invalid_computed_userset: 'Недійсний обчислений набір користувачів'
   invalid_computed_userset_relation: 'Відношення обчисленого набору користувачів не може бути порожнім.'
   input_too_large: 'Введення DSL перевищує обмеження в %limit% байт'
   nesting_too_deep: 'Вираз DSL вкладає дужки глибше за обмеження в %limit% рівнів'
-  invalid_condition: 'Не вдається прочитати блок умови. Запишіть його у вигляді "condition name(parameter: type) { expression }" після всіх визначень типів, без нічого, крім коментаря, після закривної фігурної дужки та без рядків усередині блоку, що починаються зі слова "condition": %condition%'
+  invalid_condition: 'Не вдається прочитати блок умови. Запишіть його у вигляді "condition name(parameter: type) { expression }" після всіх визначень типів, закривши в ньому всі рядки та фігурні дужки, і без нічого, крім коментаря або іншої умови, після закривної фігурної дужки: %condition%'
   invalid_condition_parameter: 'Умова %condition% має недійсний параметр "%parameter%". Записуйте кожен параметр як "name: type", де type — bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> або list<type>.'
   duplicate_condition: 'Умову %condition% визначено більше одного разу.'
   duplicate_condition_parameter: 'Умова %condition% визначає параметр %parameter% більше одного разу.'
+  duplicate_relation: 'Відношення %relation% визначено в типі %type% більше одного разу.'
+  duplicate_type: 'Тип %type% визначено більше одного разу.'
 
 assertions:
   empty_collection: 'Колекція тверджень не може бути порожньою'
@@ -103,6 +106,7 @@ model:
   clone_source_not_found: 'Вихідна модель для клонування не знайдена'
   duplicate_type: 'Знайдено дублікат визначення типу: %type%'
   condition_parameter_name_required: "Параметру умови потрібне ім'я. Використовуйте імена параметрів як ключі масиву, наприклад ['region' => new ConditionParameter(TypeName::STRING)]."
+  duplicate_condition: "Модель не може визначати умову %condition% більше одного разу."
 
 collection:
   undefined_item_type: 'Невизначений тип елемента для %class%. Визначте властивість $itemType або перевизначте конструктор.'
@@ -164,6 +168,8 @@ exception:
 
 tuple:
   not_found: 'Кортеж %user% %relation% %object% не існує; нічого не видалено'
+  write_delete_conflict: "%user% %relation% %object% у цьому запиті водночас записується й видаляється, з різними умовами. Видаліть його в одному запиті, а запишіть у наступному."
+  written_twice: "%user% %relation% %object% у цьому запиті записується двічі, з різними умовами. Запишіть його один раз."
 
 tuple_operation:
   write:

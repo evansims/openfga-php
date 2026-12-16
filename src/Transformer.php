@@ -5,18 +5,22 @@ declare(strict_types=1);
 namespace OpenFGA;
 
 use InvalidArgumentException;
+use OpenFGA\Dsl\ConditionSyntax;
 use OpenFGA\Exceptions\{ClientThrowable, SerializationError};
-use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, ConditionInterface, ConditionParameterInterface, DifferenceV1Interface, ObjectRelationInterface, RelationMetadataInterface, TupleToUsersetV1Interface, UsersetInterface};
-use OpenFGA\Models\Collections\{ConditionsInterface, RelationMetadataCollection, RelationReferencesInterface, TypeDefinitionRelationsInterface, UsersetsInterface};
+use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, DifferenceV1Interface, ObjectRelationInterface, RelationMetadataInterface, TupleToUsersetV1Interface, UsersetInterface};
+use OpenFGA\Models\Collections\{RelationMetadataCollection, RelationReferencesInterface, TypeDefinitionRelationsInterface, UsersetsInterface};
 use OpenFGA\Models\Enums\SchemaVersion;
-use OpenFGA\Schemas\SchemaValidatorInterface;
+use OpenFGA\Schemas\{AuthorizationModelSchemas, SchemaValidatorInterface};
 use OpenFGA\Translation\Translator;
 use Override;
 use ReflectionException;
 use stdClass;
 
+use function array_slice;
 use function count;
+use function in_array;
 use function is_array;
+use function is_string;
 use function strlen;
 
 /**
@@ -43,42 +47,46 @@ use function strlen;
 final class Transformer implements TransformerInterface
 {
     /**
-     * The anchored intersection operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
+     * The anchored intersection operator, in lower case only as the OpenFGA CLI's lexer reads it; (*NO_START_OPT)
+     * keeps each attempt from scanning the rest of the input.
      */
-    private const string AND_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'and' . self::WHITESPACE_RUN . '/iA';
+    private const string AND_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'and' . self::WHITESPACE_RUN . '/A';
 
     /**
-     * The anchored exclusion operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
+     * The bytes that separate words on a line, as the grammar's WHITESPACE does: space, tab and form feed.
+     */
+    private const string BLANK = ConditionSyntax::BLANK;
+
+    /**
+     * The anchored exclusion operator, in lower case only as the OpenFGA CLI's lexer reads it; (*NO_START_OPT) keeps
+     * each attempt from scanning the rest of the input.
      */
     private const string BUT_NOT_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'but'
-        . self::WHITESPACE_RUN . 'not' . self::WHITESPACE_RUN . '/iA';
+        . self::WHITESPACE_RUN . 'not' . self::WHITESPACE_RUN . '/A';
 
     /**
-     * A line, trimmed, that starts a condition block: the keyword, then a space, a tab, a "(" or the end of the line.
+     * The UTF-8 byte order mark, which fromDsl() ignores at the start of its input.
      */
-    private const string CONDITION_KEYWORD_PATTERN = '/^condition(?:[ \t(]|$)/D';
+    private const string BYTE_ORDER_MARK = "\xEF\xBB\xBF";
 
     /**
-     * A condition parameter: its name, which group 1 captures, then its type, a list or map of a type or a type.
+     * A condition name after `with`, the grammar's IDENTIFIER: a condition name that is no keyword of the lexer.
      */
-    private const string CONDITION_PARAMETER_PATTERN = '/^(' . self::IDENTIFIER . ')[' . self::WHITESPACE . ']*:['
-        . self::WHITESPACE . ']*((?:list|map)<(?:' . self::CONDITION_PARAMETER_TYPES . ')>|(?:'
-        . self::CONDITION_PARAMETER_TYPES . '))$/D';
+    private const string CONDITION_NAME = '(?!(?:' . self::RESERVED_WORDS . '|' . self::IDENTIFIER_KEYWORDS
+        . ')(?!' . ConditionSyntax::IDENTIFIER_BYTE . '))' . ConditionSyntax::IDENTIFIER;
 
     /**
-     * The types a condition parameter, or the elements of its list or map, can have in the DSL.
+     * A line that defines a relation: `define`, blanks, the name, which group 1 captures, ":" with optional blanks
+     * around it, and the expression, which group 2 captures.
      */
-    private const string CONDITION_PARAMETER_TYPES = 'bool|string|int|uint|double|duration|timestamp|ipaddress';
+    private const string DEFINE_PATTERN = '/^define[' . self::BLANK . ']+(' . self::NAME . ')[' . self::BLANK . ']*:['
+        . self::BLANK . ']*(.+)$/D';
 
     /**
-     * The header a condition block's first line, trimmed, must start with: the keyword, the condition's name and "(".
+     * The keywords of the lexer that the grammar's identifier rule admits as a type or relation name, but that its
+     * conditionName rule (IDENTIFIER alone) does not admit as a condition name.
      */
-    private const string CONDITION_START_PATTERN = '/^condition[ \t]+(' . self::IDENTIFIER . ')[ \t]*\(/';
-
-    /**
-     * A name in the DSL grammar, written with ASCII ranges so it matches the same bytes in every locale.
-     */
-    private const string IDENTIFIER = '[A-Za-z_][A-Za-z0-9_-]*';
+    private const string IDENTIFIER_KEYWORDS = 'extend|model|module|relation|schema|type';
 
     /**
      * The largest DSL input, in bytes, that fromDsl() parses.
@@ -91,50 +99,77 @@ final class Transformer implements TransformerInterface
     private const int MAX_NESTING_DEPTH = 100;
 
     /**
-     * The anchored union operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
+     * A type or relation name as the OpenFGA CLI grammar reads one (its extended_identifier), in ASCII ranges.
+     *
+     * The name is a letter or "_", then letters, digits, "_" or "-" (the grammar's IDENTIFIER), or then runs of
+     * letters, digits and "_" joined by single ".", "/" or "-" (its EXTENDED_IDENTIFIER). It is not one of the
+     * RESERVED_WORDS, which the lexer reads as keywords that the identifier rule does not admit.
      */
-    private const string OR_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'or' . self::WHITESPACE_RUN . '/iA';
+    private const string NAME = '(?!(?:' . self::RESERVED_WORDS . ')(?![A-Za-z0-9_.\/-]))'
+        . self::NAME_START . '(?:' . ConditionSyntax::IDENTIFIER_BYTE . '*+|[A-Za-z0-9_]*+(?:[.\/-][A-Za-z0-9_]++)*+)';
 
     /**
-     * The condition at the end of a type restriction: spaces or tabs, `with`, spaces or tabs and a condition name.
+     * A rewrite term or a type restriction that is one name (viewer, user), which group 1 captures.
      */
-    private const string RESTRICTION_CONDITION_PATTERN = '/[ \t]with[ \t]+(' . self::IDENTIFIER . ')$/D';
+    private const string NAME_PATTERN = '/^(' . self::NAME . ')$/D';
 
     /**
-     * A type or relation name in a type restriction: bytes other than space, ":", "#", "@", "*" and ASCII controls.
+     * The first byte of a name, a letter or "_", in ASCII ranges.
      */
-    private const string RESTRICTION_NAME = '[^ :#@*\x00-\x1F\x7F]+';
+    private const string NAME_START = '[A-Za-z_]';
 
     /**
-     * A type restriction naming a type's relation (group#member), which groups 1 and 2 capture.
+     * A rewrite term or a type restriction naming a type's relation (group#member), which groups 1 and 2 capture.
      */
-    private const string RESTRICTION_RELATION_PATTERN = '/^(' . self::RESTRICTION_NAME . ')#('
-        . self::RESTRICTION_NAME . ')$/D';
+    private const string OBJECT_RELATION_PATTERN = '/^(' . self::NAME . ')#(' . self::NAME . ')$/D';
 
     /**
-     * A type restriction naming a type alone (user).
+     * The anchored union operator, in lower case only as the OpenFGA CLI's lexer reads it; (*NO_START_OPT) keeps each
+     * attempt from scanning the rest of the input.
      */
-    private const string RESTRICTION_TYPE_PATTERN = '/^' . self::RESTRICTION_NAME . '$/D';
+    private const string OR_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'or' . self::WHITESPACE_RUN . '/A';
+
+    /**
+     * The words the lexer reads as keywords, in its default mode, that the grammar's identifier rule does not admit.
+     */
+    private const string RESERVED_WORDS = 'and|condition|define|false|from|in|null|or|relations|true|with';
+
+    /**
+     * The condition at the end of a type restriction: a blank, `with`, blanks and a condition name.
+     */
+    private const string RESTRICTION_CONDITION_PATTERN = '/[' . self::BLANK . ']with[' . self::BLANK . ']+('
+        . self::CONDITION_NAME . ')$/D';
 
     /**
      * A type restriction naming a type's wildcard (user:*), which group 1 captures.
      */
-    private const string RESTRICTION_WILDCARD_PATTERN = '/^(' . self::RESTRICTION_NAME . '):\*$/D';
+    private const string RESTRICTION_WILDCARD_PATTERN = '/^(' . self::NAME . '):\*$/D';
 
     /**
-     * The prefix of every TypeName value, which the DSL leaves out (TYPE_NAME_STRING is written string).
+     * A line that sets the schema version: `schema`, blanks, and the version, which group 1 captures.
      */
-    private const string TYPE_NAME_PREFIX = 'TYPE_NAME_';
+    private const string SCHEMA_PATTERN = '/^schema[' . self::BLANK . ']+(.+)$/D';
 
     /**
-     * The whitespace bytes, the same in every locale, that surround an operator and start each operator match.
+     * A line with a trailing comment, which starts at a blank then "#"; group 1 captures the text before it.
      */
-    private const string WHITESPACE = " \t\n\v\f\r";
+    private const string TRAILING_COMMENT_PATTERN = '/^(.*?)[' . self::BLANK . ']#/';
 
     /**
-     * A run of whitespace bytes, as the operator patterns match it.
+     * A rewrite term reading a relation through another (viewer from parent), which groups 1 and 2 capture.
      */
-    private const string WHITESPACE_RUN = '[' . self::WHITESPACE . ']+';
+    private const string TUPLE_TO_USERSET_PATTERN = '/^(' . self::NAME . ')[' . self::BLANK . ']+from['
+        . self::BLANK . ']+(' . self::NAME . ')$/D';
+
+    /**
+     * A line that declares a type: `type`, blanks, and the name, which group 1 captures.
+     */
+    private const string TYPE_PATTERN = '/^type[' . self::BLANK . ']+(' . self::NAME . ')$/D';
+
+    /**
+     * A run of blanks (spaces, tabs and form feeds), the same in every locale, as the operator patterns match it.
+     */
+    private const string WHITESPACE_RUN = '[' . self::BLANK . ']+';
 
     /**
      * @inheritDoc
@@ -147,46 +182,64 @@ final class Transformer implements TransformerInterface
     {
         self::assertWithinLimits($dsl);
 
-        $lines = preg_split('/\r?\n/', $dsl);
-        $schemaVersion = SchemaVersion::V1_1;
+        if (str_starts_with($dsl, self::BYTE_ORDER_MARK)) {
+            $dsl = substr($dsl, strlen(self::BYTE_ORDER_MARK));
+        }
+
+        $lines = preg_split(ConditionSyntax::LINE_BREAK_PATTERN, $dsl, -1, PREG_SPLIT_OFFSET_CAPTURE);
+        $model = false;
+        $schemaVersion = null;
         $typeDefinitions = [];
 
         $currentType = null;
         $relations = [];
         $relationMetadata = [];
+        $declaredTypes = [];
 
         if (! is_array($lines)) {
             throw SerializationError::InvalidItemType->exception(context: ['message' => Translator::trans(Messages::DSL_PARSE_FAILED)]);
         }
 
-        [$lines, $conditionBlocks] = self::splitConditionBlocks($lines);
+        $section = '';
 
-        foreach ($lines as $line) {
-            $line = trim($line);
+        foreach ($lines as $index => [$line, $offset]) {
+            if (ConditionSyntax::startsSection($line)) {
+                $section = substr($dsl, $offset);
+                $lines = array_slice($lines, 0, $index);
 
-            if ('' === $line) {
+                break;
+            }
+        }
+
+        foreach ($lines as [$line]) {
+            $line = trim($line, self::BLANK);
+
+            if ('' === $line || str_starts_with($line, '#')) {
                 continue;
             }
 
-            if (str_starts_with($line, '#')) {
+            $declaration = self::withoutTrailingComment($line);
+
+            if (null === $currentType && ! $model && null === $schemaVersion && 'model' === $declaration) {
+                $model = true;
+
                 continue;
             }
 
-            if ('model' === $line) {
+            if (null === $currentType && null === $schemaVersion
+                && 1 === preg_match(self::SCHEMA_PATTERN, $declaration, $m)) {
+                $schemaVersion = SchemaVersion::tryFrom($m[1]) ?? self::refuseLine($line);
+
                 continue;
             }
 
-            if (str_starts_with($line, 'schema')) {
-                $version = trim(substr($line, strlen('schema')));
-
-                if ('' !== $version) {
-                    $schemaVersion = SchemaVersion::from($version);
+            if (1 === preg_match(self::TYPE_PATTERN, $declaration, $m)) {
+                if (isset($declaredTypes[$m[1]])) {
+                    self::refuse(Messages::DSL_DUPLICATE_TYPE, ['type' => $m[1]]);
                 }
 
-                continue;
-            }
+                $declaredTypes[$m[1]] = true;
 
-            if (1 === preg_match('/^type\s+(\w+)/', $line, $m) && isset($m[1])) { /* @phpstan-ignore-line isset.offset */
                 if (null !== $currentType) {
                     $typeDefinitions[] = self::buildTypeDefinition($currentType, $relations, $relationMetadata);
                     $relations = [];
@@ -197,17 +250,21 @@ final class Transformer implements TransformerInterface
                 continue;
             }
 
-            if ('relations' === $line) {
+            if (null !== $currentType && 'relations' === $declaration) {
                 continue;
             }
 
-            if (1 === preg_match('/^define\s+(\w+)\s*:\s*(.+)$/', $line, $m) && isset($m[1], $m[2])) { /** @phpstan-ignore-line isset.offset */
-                $relName = $m[1];
-                $expr = $m[2];
-                $parseResult = self::parseExpressionWithMetadata($expr);
-                $relations[$relName] = $parseResult['userset'];
-                $relationMetadata[$relName] = $parseResult['metadata'];
+            if (null === $currentType || 1 !== preg_match(self::DEFINE_PATTERN, $declaration, $m)) {
+                self::refuseLine($line);
             }
+
+            if (isset($relations[$m[1]])) {
+                self::refuse(Messages::DSL_DUPLICATE_RELATION, ['relation' => $m[1], 'type' => $currentType]);
+            }
+
+            $parseResult = self::parseExpressionWithMetadata($m[2]);
+            $relations[$m[1]] = $parseResult['userset'];
+            $relationMetadata[$m[1]] = $parseResult['metadata'];
         }
 
         if (null !== $currentType) {
@@ -216,12 +273,12 @@ final class Transformer implements TransformerInterface
 
         $data = [
             'id' => uniqid('model_', true),
-            'schema_version' => $schemaVersion->value,
+            'schema_version' => ($schemaVersion ?? SchemaVersion::V1_1)->value,
             'type_definitions' => $typeDefinitions,
-            'conditions' => self::parseConditionBlocks($conditionBlocks),
+            'conditions' => ConditionSyntax::read($section),
         ];
 
-        return $validator->validateAndTransform($data, AuthorizationModel::class);
+        return AuthorizationModelSchemas::register($validator)->validateAndTransform($data, AuthorizationModel::class);
     }
 
     /**
@@ -265,7 +322,11 @@ final class Transformer implements TransformerInterface
             $lines[] = ''; // Blank line after each type definition
         }
 
-        $lines = [...$lines, ...self::renderConditions($model->getConditions())];
+        $conditions = ConditionSyntax::write($model->getConditions());
+
+        if ('' !== $conditions) {
+            $lines[] = $conditions;
+        }
 
         // Remove the trailing blank line
         if ('' === end($lines)) {
@@ -302,7 +363,7 @@ final class Transformer implements TransformerInterface
         for ($i = 0; $i < $length; ++$i) {
             $char = $dsl[$i];
 
-            if ("\n" === $char) {
+            if (str_contains(ConditionSyntax::LINE_BREAKS, $char)) {
                 $depth = 0;
             } elseif (')' === $char) {
                 $depth = max(0, $depth - 1);
@@ -344,208 +405,20 @@ final class Transformer implements TransformerInterface
     }
 
     /**
-     * Find the closing brace of a condition block, given the block's text without comment or trailing blank lines.
+     * Determine whether an operand of a union, intersection or difference is written in parentheses.
      *
-     * The closing brace is on the last line: its first character, or else its last, or else the first "}" that a
-     * "#" comment follows (`} # note`). Only whitespace or a comment may follow it on that line.
+     * Every operand that is itself a union, intersection or difference is, whatever its parent's operator. Each
+     * parenthesis level then holds one kind of operator and a `but not` at most once, as the OpenFGA CLI reads, and a
+     * union in a union or an intersection in an intersection reads back as the same nesting.
      *
-     * @param  string   $text The block's text (for example "condition c(x: int) {\n  x > 1\n} # note")
-     * @return int|null The byte offset of the closing brace in the text, or null if the block has none
+     * @param  UsersetInterface $operand The operand, such as the union in `(owner or editor) but not blocked`
+     * @return bool             True if the operand is a union, intersection or difference
      */
-    private static function findClosingBrace(string $text): ?int
+    private static function needsParentheses(UsersetInterface $operand): bool
     {
-        $newline = strrpos($text, "\n");
-        $start = false === $newline ? 0 : $newline + 1;
-        $line = substr($text, $start);
-        $content = trim($line, self::WHITESPACE);
-
-        if (str_starts_with($content, '}')) {
-            $position = strpos($line, '}');
-        } elseif (str_ends_with($content, '}')) {
-            $position = strrpos($line, '}');
-        } else {
-            $position = strpos($line, '}');
-
-            while (false !== $position && '#' !== ($line[$position + 1 + strspn($line, " \t", $position + 1)] ?? '')) {
-                $position = strpos($line, '}', $position + 1);
-            }
-        }
-
-        if (false === $position) {
-            return null;
-        }
-
-        $rest = trim(substr($line, $position + 1), self::WHITESPACE);
-
-        return '' === $rest || str_starts_with($rest, '#') ? $start + $position : null;
-    }
-
-    /**
-     * Determine if parentheses are needed around an expression in a given context.
-     *
-     * @param  UsersetInterface $userset The userset expression to check
-     * @param  string           $context The context ('union', 'intersection', etc.)
-     * @return bool             True if parentheses are needed
-     */
-    private static function needsParentheses(UsersetInterface $userset, string $context): bool
-    {
-        // For union context, wrap intersections in parentheses
-        if ('union' === $context) {
-            return $userset->getIntersection() instanceof UsersetsInterface;
-        }
-
-        // For intersection context, wrap unions in parentheses
-        if ('intersection' === $context) {
-            return $userset->getUnion() instanceof UsersetsInterface;
-        }
-
-        return false;
-    }
-
-    /**
-     * Parse one condition block into the condition the API takes, `{name, expression, parameters}`.
-     *
-     * The first line must start with `condition`, the condition's name and "(". Lines that, trimmed, start with "#"
-     * are comments and are dropped. The parameter list is the text between the first "(" and the next ")"; the
-     * expression is the text between the first "{" after that and the closing brace, trimmed and otherwise kept as
-     * written, so a "}" inside a string literal stays part of it.
-     *
-     * @param non-empty-list<string> $lines The block's lines, from its `condition` line (for example
-     *                                      `['condition in_region(region: string) {', '  region == "us"', '}']`)
-     *
-     * @throws ClientThrowable          If the block is not written as a condition, or a parameter is invalid
-     * @throws InvalidArgumentException If translation parameters are invalid
-     * @throws ReflectionException      If exception location capture fails
-     *
-     * @return array{name: string, expression: string, parameters: array<string, array<string, mixed>>}
-     */
-    private static function parseConditionBlock(array $lines): array
-    {
-        $first = trim($lines[0]);
-        $kept = [];
-
-        foreach ($lines as $line) {
-            if (! str_starts_with(trim($line), '#')) {
-                $kept[] = $line;
-            }
-        }
-
-        while (1 < count($kept) && '' === trim($kept[count($kept) - 1])) {
-            array_pop($kept);
-        }
-
-        $text = implode("\n", $kept);
-        $open = strpos($text, '(');
-        $close = false === $open ? false : strpos($text, ')', $open);
-        $brace = false === $close ? false : strpos($text, '{', $close);
-        $end = self::findClosingBrace($text);
-
-        if (1 !== preg_match(self::CONDITION_START_PATTERN, $first, $m)
-            || false === $open || false === $close || false === $brace || null === $end || $end < $brace
-            || '' !== trim(substr($text, $close + 1, $brace - $close - 1), self::WHITESPACE)) {
-            $message = Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => $first]);
-
-            throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
-        }
-
-        return [
-            'name' => $m[1],
-            'expression' => trim(substr($text, $brace + 1, $end - $brace - 1), self::WHITESPACE),
-            'parameters' => self::parseConditionParameters($m[1], substr($text, $open + 1, $close - $open - 1)),
-        ];
-    }
-
-    /**
-     * Parse every condition block into the map of conditions the API takes, keyed by condition name.
-     *
-     * @param list<non-empty-list<string>> $blocks The lines of each block, as splitConditionBlocks() returns them
-     *
-     * @throws ClientThrowable          If a block is invalid or a condition name is used twice
-     * @throws InvalidArgumentException If translation parameters are invalid
-     * @throws ReflectionException      If exception location capture fails
-     *
-     * @return array<string, array{name: string, expression: string, parameters: array<string, array<string, mixed>>}>
-     */
-    private static function parseConditionBlocks(array $blocks): array
-    {
-        $conditions = [];
-
-        foreach ($blocks as $block) {
-            $condition = self::parseConditionBlock($block);
-
-            if (isset($conditions[$condition['name']])) {
-                $message = Translator::trans(Messages::DSL_DUPLICATE_CONDITION, ['condition' => $condition['name']]);
-
-                throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
-            }
-
-            $conditions[$condition['name']] = $condition;
-        }
-
-        return $conditions;
-    }
-
-    /**
-     * Parse a condition's parameter list into the map of parameter types the API takes, keyed by parameter name.
-     *
-     * Parameters are separated by commas, each written `name: type`, where the type is one of bool, string, int,
-     * uint, double, duration, timestamp and ipaddress, or a list or map of one of them (for example list<string>).
-     * Text of only whitespace is a condition without parameters; an empty declaration, such as the one a leading or
-     * trailing comma leaves, is refused.
-     *
-     * @param string $condition The condition's name, for error messages (for example 'in_region')
-     * @param string $text      The text between the parentheses (for example 'allowed: list<string>, region: string')
-     *
-     * @throws ClientThrowable          If a parameter is not written as a name and a type, or a name is used twice
-     * @throws InvalidArgumentException If translation parameters are invalid
-     * @throws ReflectionException      If exception location capture fails
-     *
-     * @return array<string, array<string, mixed>>
-     */
-    private static function parseConditionParameters(string $condition, string $text): array
-    {
-        $parameters = [];
-
-        if ('' === trim($text, self::WHITESPACE)) {
-            return $parameters;
-        }
-
-        foreach (explode(',', $text) as $declaration) {
-            $declaration = trim($declaration, self::WHITESPACE);
-
-            if (1 !== preg_match(self::CONDITION_PARAMETER_PATTERN, $declaration, $m)) {
-                $message = Translator::trans(
-                    Messages::DSL_INVALID_CONDITION_PARAMETER,
-                    ['condition' => $condition, 'parameter' => $declaration],
-                );
-
-                throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
-            }
-
-            [, $name, $type] = $m;
-
-            if (isset($parameters[$name])) {
-                $message = Translator::trans(
-                    Messages::DSL_DUPLICATE_CONDITION_PARAMETER,
-                    ['condition' => $condition, 'parameter' => $name],
-                );
-
-                throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
-            }
-
-            $generic = strpos($type, '<');
-
-            $parameters[$name] = false === $generic
-                ? ['type_name' => self::TYPE_NAME_PREFIX . strtoupper($type)]
-                : [
-                    'type_name' => self::TYPE_NAME_PREFIX . strtoupper(substr($type, 0, $generic)),
-                    'generic_types' => [
-                        ['type_name' => self::TYPE_NAME_PREFIX . strtoupper(substr($type, $generic + 1, -1))],
-                    ],
-                ];
-        }
-
-        return $parameters;
+        return $operand->getUnion() instanceof UsersetsInterface
+            || $operand->getIntersection() instanceof UsersetsInterface
+            || $operand->getDifference() instanceof DifferenceV1Interface;
     }
 
     /**
@@ -561,8 +434,7 @@ final class Transformer implements TransformerInterface
      */
     private static function parseExclusionExpression(string $expr): array
     {
-        // Check for "but not" pattern using regular expression for flexible spacing and case-insensitive matching
-        $butNotParts = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, self::BUT_NOT_PATTERN));
+        $butNotParts = self::trimEach(self::splitRespectingParenthesesWithRegex($expr, self::BUT_NOT_PATTERN));
 
         if (1 < count($butNotParts)) {
             // Process multiple "but not" operations from left to right
@@ -570,13 +442,7 @@ final class Transformer implements TransformerInterface
             $counter = count($butNotParts);
 
             for ($i = 1; $i < $counter; ++$i) {
-                // Handle the subtract part - strip parentheses if present
-                $subtractExpr = trim($butNotParts[$i]);
-
-                if (str_starts_with($subtractExpr, '(') && str_ends_with($subtractExpr, ')')) {
-                    $subtractExpr = substr($subtractExpr, 1, -1);
-                }
-                $excludeResult = self::parseUnionExpression($subtractExpr);
+                $excludeResult = self::parseUnionExpression($butNotParts[$i]);
 
                 $result = [
                     'userset' => [
@@ -640,7 +506,7 @@ final class Transformer implements TransformerInterface
      */
     private static function parseIntersectionExpression(string $expr): array
     {
-        $andTerms = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, self::AND_PATTERN));
+        $andTerms = self::trimEach(self::splitRespectingParenthesesWithRegex($expr, self::AND_PATTERN));
 
         if (1 === count($andTerms)) {
             return self::parseExclusionExpression($andTerms[0]);
@@ -672,16 +538,17 @@ final class Transformer implements TransformerInterface
      */
     private static function parseSingleTermWithMetadata(string $term): array
     {
-        $term = trim($term);
+        $term = trim($term, self::BLANK);
         $directlyRelatedUserTypes = [];
 
-        // Handle parentheses - parse as a grouped expression
-        if (str_starts_with($term, '(') && str_ends_with($term, ')')) {
-            return self::parseUnionExpression(substr($term, 1, -1));
+        $grouped = self::withoutEnclosingParentheses($term);
+
+        if ($grouped !== $term && '' !== trim($grouped, self::BLANK)) {
+            return self::parseUnionExpression($grouped);
         }
 
         // Handle tuple-to-userset pattern: "relation from another_relation"
-        if (1 === preg_match('/^(\w+)\s+from\s+(\w+)$/', $term, $m)) {
+        if (1 === preg_match(self::TUPLE_TO_USERSET_PATTERN, $term, $m)) {
             return [
                 'userset' => [
                     'tupleToUserset' => [
@@ -701,7 +568,11 @@ final class Transformer implements TransformerInterface
 
         // Handle direct type assignments: [user] or [user, organization#member]
         if (1 === preg_match('/^\[(.+)\]$/', $term, $m)) {
-            $types = array_map('trim', explode(',', $m[1]));
+            $types = self::trimEach(explode(',', $m[1]));
+
+            if (in_array('', $types, true)) {
+                self::refuse(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $term]);
+            }
 
             foreach ($types as $type) {
                 $directlyRelatedUserTypes[] = self::parseTypeRestriction($type);
@@ -714,7 +585,7 @@ final class Transformer implements TransformerInterface
         }
 
         // Handle computed userset with object: "object#relation"
-        if (1 === preg_match('/^(\w+)#(\w+)$/', $term, $m)) {
+        if (1 === preg_match(self::OBJECT_RELATION_PATTERN, $term, $m)) {
             return [
                 'userset' => [
                     'computedUserset' => [
@@ -727,7 +598,7 @@ final class Transformer implements TransformerInterface
         }
 
         // Handle simple computed userset: just "relation"
-        if (1 === preg_match('/^(\w+)$/', $term, $m)) {
+        if (1 === preg_match(self::NAME_PATTERN, $term, $m)) {
             return [
                 'userset' => [
                     'computedUserset' => [
@@ -739,8 +610,7 @@ final class Transformer implements TransformerInterface
             ];
         }
 
-        // Fallback for unrecognized patterns
-        throw SerializationError::InvalidItemType->exception(context: ['message' => Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $term])]);
+        self::refuse(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $term]);
     }
 
     /**
@@ -748,7 +618,8 @@ final class Transformer implements TransformerInterface
      *
      * A restriction is exactly a type, a type's wildcard or a type's relation, optionally followed by `with` and the
      * name of a condition: `user`, `user:* with non_expired_grant`, `group#member with in_region`. A type or
-     * relation name is any bytes but space, ":", "#", "@", "*" and the ASCII control bytes, the same in every locale.
+     * relation name is a NAME and a condition name a CONDITION_NAME, both in ASCII ranges, so they read the same in
+     * every locale.
      *
      * @param string $restriction The restriction, trimmed (for example 'user with in_region')
      *
@@ -764,11 +635,11 @@ final class Transformer implements TransformerInterface
         $condition = '';
 
         if (1 === preg_match(self::RESTRICTION_CONDITION_PATTERN, $restriction, $c)) {
-            $base = rtrim(substr($restriction, 0, strlen($restriction) - strlen($c[0])), " \t");
+            $base = rtrim(substr($restriction, 0, strlen($restriction) - strlen($c[0])), self::BLANK);
             $condition = $c[1];
         }
 
-        if (1 === preg_match(self::RESTRICTION_RELATION_PATTERN, $base, $m)) {
+        if (1 === preg_match(self::OBJECT_RELATION_PATTERN, $base, $m)) {
             return ['type' => $m[1], 'relation' => $m[2], 'condition' => $condition];
         }
 
@@ -776,13 +647,11 @@ final class Transformer implements TransformerInterface
             return ['type' => $m[1], 'wildcard' => new stdClass, 'condition' => $condition];
         }
 
-        if (1 === preg_match(self::RESTRICTION_TYPE_PATTERN, $base)) {
+        if (1 === preg_match(self::NAME_PATTERN, $base)) {
             return ['type' => $base, 'condition' => $condition];
         }
 
-        $message = Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $restriction]);
-
-        throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
+        self::refuse(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $restriction]);
     }
 
     /**
@@ -798,7 +667,7 @@ final class Transformer implements TransformerInterface
      */
     private static function parseUnionExpression(string $expr): array
     {
-        $orTerms = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, self::OR_PATTERN));
+        $orTerms = self::trimEach(self::splitRespectingParenthesesWithRegex($expr, self::OR_PATTERN));
 
         if (1 === count($orTerms)) {
             return self::parseIntersectionExpression($orTerms[0]);
@@ -820,70 +689,44 @@ final class Transformer implements TransformerInterface
     }
 
     /**
-     * Render the type of a condition parameter as the DSL writes it, such as `string` or `list<string>`.
+     * Throw the error for DSL input the transformer cannot read, with its message filled in.
      *
-     * The type is its TypeName value without TYPE_NAME_, in lower case; a list or a map is followed by its first
-     * generic type in angle brackets. A type the DSL cannot express is written by the same rule, so
-     * TypeName::ANY is written `any` and a list without a generic type `list`, which fromDsl() refuses.
+     * Each parameter is quoted through ConditionSyntax::printable(), so a control byte in a line or a term the message
+     * quotes is shown escaped, never hidden.
      *
-     * @param ConditionParameterInterface $parameter The parameter's type (for example a TypeName::LIST of STRING)
+     * @param Messages                  $message    The message to throw (for example Messages::DSL_UNRECOGNIZED_TERM)
+     * @param array<string, int|string> $parameters The message's parameters (for example ['term' => 'user:**'])
+     *
+     * @throws ClientThrowable          Always
+     * @throws InvalidArgumentException If translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
      */
-    private static function renderConditionParameterType(ConditionParameterInterface $parameter): string
+    private static function refuse(Messages $message, array $parameters): never
     {
-        $prefix = strlen(self::TYPE_NAME_PREFIX);
-        $typeName = $parameter->getTypeName();
-        $type = strtolower(substr($typeName->value, $prefix));
-        $genericType = $parameter->getGenericTypes()?->first();
+        $quoted = array_map(
+            static fn (int | string $value): int | string => is_string($value)
+                ? ConditionSyntax::printable($value)
+                : $value,
+            $parameters,
+        );
 
-        if (! $typeName->isCollection() || ! $genericType instanceof ConditionParameterInterface) {
-            return $type;
-        }
+        $text = Translator::trans($message, $quoted);
 
-        return $type . '<' . strtolower(substr($genericType->getTypeName()->value, $prefix)) . '>';
+        throw SerializationError::InvalidItemType->exception(context: ['message' => $text]);
     }
 
     /**
-     * Render a model's conditions as DSL condition blocks, ordered by name, each followed by a blank line.
+     * Throw the error for a line before the condition section that is none of the forms a line can take.
      *
-     * Each block is `condition name(parameter: type, ...) {`, the expression after two spaces, then `}`, with
-     * the parameters ordered by name.
+     * @param string $line The line, trimmed (for example 'typ user')
      *
-     * @param ConditionsInterface|null $conditions The model's conditions, if it has any
-     *
-     * @throws ClientThrowable If reading a condition's parameters fails
-     *
-     * @return list<string> The lines of the blocks
+     * @throws ClientThrowable          Always
+     * @throws InvalidArgumentException If translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
      */
-    private static function renderConditions(?ConditionsInterface $conditions): array
+    private static function refuseLine(string $line): never
     {
-        if (! $conditions instanceof ConditionsInterface) {
-            return [];
-        }
-
-        $sorted = array_values($conditions->toArray());
-        usort(
-            $sorted,
-            static fn (ConditionInterface $a, ConditionInterface $b): int => strcmp($a->getName(), $b->getName()),
-        );
-
-        $lines = [];
-
-        foreach ($sorted as $condition) {
-            $parameters = [];
-
-            foreach ($condition->getParameters() ?? [] as $name => $parameter) {
-                $parameters[$name] = $name . ': ' . self::renderConditionParameterType($parameter);
-            }
-
-            ksort($parameters, SORT_STRING);
-
-            $lines[] = 'condition ' . $condition->getName() . '(' . implode(', ', $parameters) . ') {';
-            $lines[] = '  ' . $condition->getExpression();
-            $lines[] = '}';
-            $lines[] = '';
-        }
-
-        return $lines;
+        self::refuse(Messages::DSL_UNRECOGNIZED_LINE, ['line' => $line]);
     }
 
     /**
@@ -943,62 +786,23 @@ final class Transformer implements TransformerInterface
      */
     private static function renderExpression(UsersetInterface $userset, ?RelationMetadataInterface $metadata = null): string
     {
-        // Handle union (or) operations
         $union = $userset->getUnion();
 
         if ($union instanceof UsersetsInterface) {
-            $parts = [];
-
-            foreach ($union as $child) {
-                $childRendered = self::renderExpression($child, $metadata);
-                // Use helper to determine if parentheses are needed
-                $parts[] = self::needsParentheses($child, 'union') ? '(' . $childRendered . ')' : $childRendered;
-            }
-
-            return implode(' or ', $parts);
+            return self::renderOperands($union, ' or ', $metadata);
         }
 
-        // Handle intersection (and) operations
         $intersection = $userset->getIntersection();
 
         if ($intersection instanceof UsersetsInterface) {
-            $parts = [];
-
-            foreach ($intersection as $child) {
-                $childRendered = self::renderExpression($child, $metadata);
-
-                // If child is a union, wrap in parentheses
-                if ($child->getUnion() instanceof UsersetsInterface) {
-                    $parts[] = '(' . $childRendered . ')';
-                } else {
-                    $parts[] = $childRendered;
-                }
-            }
-
-            return implode(' and ', $parts);
+            return self::renderOperands($intersection, ' and ', $metadata);
         }
 
-        // Handle exclusion (but not) operations
         $difference = $userset->getDifference();
 
         if ($difference instanceof DifferenceV1Interface) {
-            $baseUserset = $difference->getBase();
-            $base = self::renderExpression($baseUserset, $metadata);
-
-            // Wrap base in parentheses if it's a union or intersection
-            if ($baseUserset->getUnion() instanceof UsersetsInterface || $baseUserset->getIntersection() instanceof UsersetsInterface) {
-                $base = '(' . $base . ')';
-            }
-
-            $subtractUserset = $difference->getSubtract();
-            $subtract = self::renderExpression($subtractUserset, $metadata);
-
-            // Wrap subtract in parentheses if it's a union or intersection
-            if ($subtractUserset->getUnion() instanceof UsersetsInterface || $subtractUserset->getIntersection() instanceof UsersetsInterface) {
-                $subtract = '(' . $subtract . ')';
-            }
-
-            return $base . ' but not ' . $subtract;
+            return self::renderOperand($difference->getBase(), $metadata) . ' but not '
+                . self::renderOperand($difference->getSubtract(), $metadata);
         }
 
         // Handle tuple-to-userset (from) operations
@@ -1040,40 +844,45 @@ final class Transformer implements TransformerInterface
     }
 
     /**
-     * Separate the lines of the type definitions from the lines of each condition block.
+     * Render one operand of a union, intersection or difference, in parentheses when it is itself one of them.
      *
-     * A block starts at a line that, trimmed, begins `condition` followed by a space, a tab, "(" or the end of the
-     * line, and runs to the line before the next such line or to the end of the input, so no line of a block reaches
-     * the type and relation parser. parseConditionBlock() refuses a block whose first line is not a full header.
+     * @param UsersetInterface           $operand  The operand, such as the difference in `a but not (b but not c)`
+     * @param ?RelationMetadataInterface $metadata The relation's metadata, which holds its directly related types
      *
-     * @param  list<string>                                            $lines The lines of the DSL input
-     * @return array{0: list<string>, 1: list<non-empty-list<string>>} The lines before any block, and each block
+     * @throws ClientThrowable          If rendering fails
+     * @throws InvalidArgumentException If computed userset is invalid or translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
      */
-    private static function splitConditionBlocks(array $lines): array
+    private static function renderOperand(UsersetInterface $operand, ?RelationMetadataInterface $metadata): string
     {
-        $model = [];
-        $blocks = [];
-        $block = null;
+        $rendered = self::renderExpression($operand, $metadata);
 
-        foreach ($lines as $line) {
-            if (1 === preg_match(self::CONDITION_KEYWORD_PATTERN, trim($line))) {
-                if (null !== $block) {
-                    $blocks[] = $block;
-                }
+        return self::needsParentheses($operand) ? '(' . $rendered . ')' : $rendered;
+    }
 
-                $block = [$line];
-            } elseif (null === $block) {
-                $model[] = $line;
-            } else {
-                $block[] = $line;
-            }
+    /**
+     * Render the operands of a union or an intersection, joined by its operator.
+     *
+     * @param UsersetsInterface          $operands The operands, such as the children of `viewer or editor`
+     * @param string                     $operator The operator with its spaces, ' or ' or ' and '
+     * @param ?RelationMetadataInterface $metadata The relation's metadata, which holds its directly related types
+     *
+     * @throws ClientThrowable          If rendering fails
+     * @throws InvalidArgumentException If computed userset is invalid or translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     */
+    private static function renderOperands(
+        UsersetsInterface $operands,
+        string $operator,
+        ?RelationMetadataInterface $metadata,
+    ): string {
+        $parts = [];
+
+        foreach ($operands as $operand) {
+            $parts[] = self::renderOperand($operand, $metadata);
         }
 
-        if (null !== $block) {
-            $blocks[] = $block;
-        }
-
-        return [$model, $blocks];
+        return implode($operator, $parts);
     }
 
     /**
@@ -1119,7 +928,7 @@ final class Transformer implements TransformerInterface
                 --$depth;
 
                 if (0 > $depth) {
-                    throw SerializationError::InvalidItemType->exception(context: ['message' => Translator::trans(Messages::DSL_UNBALANCED_PARENTHESES_CLOSING, ['position' => $i])]);
+                    self::refuse(Messages::DSL_UNBALANCED_PARENTHESES_CLOSING, ['position' => $i, 'term' => $str]);
                 }
 
                 continue;
@@ -1137,7 +946,11 @@ final class Transformer implements TransformerInterface
         }
 
         if (0 !== $depth) {
-            throw SerializationError::InvalidItemType->exception(context: ['message' => Translator::trans(Messages::DSL_UNBALANCED_PARENTHESES_OPENING, ['count' => $depth, 'parentheses' => 1 === $depth ? 'parenthesis' : 'parentheses'])]);
+            self::refuse(Messages::DSL_UNBALANCED_PARENTHESES_OPENING, [
+                'count' => $depth,
+                'parentheses' => 1 === $depth ? 'parenthesis' : 'parentheses',
+                'term' => $str,
+            ]);
         }
 
         $rest = substr($str, $start);
@@ -1158,10 +971,68 @@ final class Transformer implements TransformerInterface
      */
     private static function startsWhitespaceRun(string $str, int $offset): bool
     {
-        if (! str_contains(self::WHITESPACE, $str[$offset])) {
+        if (! str_contains(self::BLANK, $str[$offset])) {
             return false;
         }
 
-        return 0 === $offset || ! str_contains(self::WHITESPACE, $str[$offset - 1]);
+        return 0 === $offset || ! str_contains(self::BLANK, $str[$offset - 1]);
+    }
+
+    /**
+     * Trim the blanks, spaces, tabs and form feeds, from both ends of each part, and no other byte.
+     *
+     * @param  array<int, string> $parts The parts of an expression or a restriction list (for example [' viewer '])
+     * @return list<string>       The parts, trimmed (for example ['viewer'])
+     */
+    private static function trimEach(array $parts): array
+    {
+        return array_values(array_map(static fn (string $part): string => trim($part, self::BLANK), $parts));
+    }
+
+    /**
+     * Remove one pair of parentheses that encloses a whole term, and nothing else.
+     *
+     * The "(" at the start is removed only when the ")" at the end is the one that closes it, counting depth, so
+     * `(a or b)` gives `a or b` while `(a) (b)` is returned unchanged.
+     *
+     * @param  string $term The term, trimmed (for example '(viewer or editor)')
+     * @return string The term inside its enclosing parentheses, or the term itself if none enclose it whole
+     */
+    private static function withoutEnclosingParentheses(string $term): string
+    {
+        $last = strlen($term) - 1;
+
+        if (1 > $last || '(' !== $term[0] || ')' !== $term[$last]) {
+            return $term;
+        }
+
+        $depth = 0;
+
+        for ($i = 0; $i < $last; ++$i) {
+            if ('(' === $term[$i]) {
+                ++$depth;
+            } elseif (')' === $term[$i] && 0 === --$depth) {
+                return $term;
+            }
+        }
+
+        return substr($term, 1, -1);
+    }
+
+    /**
+     * Remove a trailing comment, a blank then "#" and the rest of the line, and the blanks before it.
+     *
+     * A "#" with no blank before it, as in group#member, does not start a comment.
+     *
+     * @param  string $line The line, trimmed (for example 'type user # people')
+     * @return string The line without its trailing comment (for example 'type user')
+     */
+    private static function withoutTrailingComment(string $line): string
+    {
+        if (1 !== preg_match(self::TRAILING_COMMENT_PATTERN, $line, $m)) {
+            return $line;
+        }
+
+        return rtrim($m[1], self::BLANK);
     }
 }

@@ -50,6 +50,8 @@ describe('Messages', function (): void {
     test('Messages enum has all required DSL message cases', function (): void {
         expect(Messages::DSL_DUPLICATE_CONDITION->value)->toBe('dsl.duplicate_condition');
         expect(Messages::DSL_DUPLICATE_CONDITION_PARAMETER->value)->toBe('dsl.duplicate_condition_parameter');
+        expect(Messages::DSL_DUPLICATE_RELATION->value)->toBe('dsl.duplicate_relation');
+        expect(Messages::DSL_DUPLICATE_TYPE->value)->toBe('dsl.duplicate_type');
         expect(Messages::DSL_INPUT_EMPTY->value)->toBe('dsl.input_empty');
         expect(Messages::DSL_INPUT_TOO_LARGE->value)->toBe('dsl.input_too_large');
         expect(Messages::DSL_INVALID_COMPUTED_USERSET->value)->toBe('dsl.invalid_computed_userset');
@@ -104,6 +106,7 @@ describe('Messages', function (): void {
         expect(Messages::MODEL_SOURCE_INFO_FILE_EMPTY->value)->toBe('model.source_info_file_empty');
         expect(Messages::MODEL_STORE_MISMATCH->value)->toBe('model.store_mismatch');
         expect(Messages::MODEL_TYPED_WILDCARD_TYPE_EMPTY->value)->toBe('model.typed_wildcard_type_empty');
+        expect(Messages::MODEL_DUPLICATE_CONDITION->value)->toBe('model.duplicate_condition');
     });
 
     test('Messages enum has all required collection message cases', function (): void {
@@ -139,6 +142,8 @@ describe('Messages', function (): void {
 
     test('Messages enum has all required tuple message cases', function (): void {
         expect(Messages::TUPLE_NOT_FOUND->value)->toBe('tuple.not_found');
+        expect(Messages::TUPLE_WRITE_DELETE_CONFLICT->value)->toBe('tuple.write_delete_conflict');
+        expect(Messages::TUPLE_WRITTEN_TWICE->value)->toBe('tuple.written_twice');
     });
 
     test('Messages enum has all required serialization error message cases', function (): void {
@@ -191,6 +196,7 @@ describe('Messages', function (): void {
         expect($grouped['dsl'])->toEqual([
             'dsl.parse_failed',
             'dsl.unrecognized_term',
+            'dsl.unrecognized_line',
             'dsl.input_empty',
             'dsl.pattern_empty',
             'dsl.unbalanced_parentheses_closing',
@@ -203,6 +209,8 @@ describe('Messages', function (): void {
             'dsl.invalid_condition_parameter',
             'dsl.duplicate_condition',
             'dsl.duplicate_condition_parameter',
+            'dsl.duplicate_relation',
+            'dsl.duplicate_type',
         ]);
     });
 
@@ -270,6 +278,7 @@ describe('Messages', function (): void {
             'model.leaf_missing_content',
             'model.store_mismatch',
             'model.condition_parameter_name_required',
+            'model.duplicate_condition',
         ]);
     });
 

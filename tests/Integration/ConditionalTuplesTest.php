@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Integration;
 
-use OpenFGA\Client;
+use OpenFGA\{Client, Messages};
+use OpenFGA\Exceptions\{ClientError, ClientException};
 use OpenFGA\Models\{Assertion, AssertionTupleKey, RelationshipCondition, TupleKeyInterface};
 use OpenFGA\Models\Collections\{Assertions, TupleKeys};
 use OpenFGA\Models\Enums\TupleOperation;
 
-use function OpenFGA\{check, checks, tuple};
+use function OpenFGA\{check, checks, trans, tuple};
 
 describe('Tuples written with a condition', function (): void {
     beforeEach(function (): void {
@@ -160,6 +161,36 @@ describe('Tuples written with a condition', function (): void {
 
         expect($deleted->succeeded())->toBeTrue();
         expect($this->client->tupleExists(store: $this->storeId, tuple: $anne)->rethrow()->unwrap())->toBeFalse();
+    });
+
+    test('writeTuples() refuses a write and a delete of one tuple with different conditions', function (): void {
+        $anne = ($this->readKeys)()['user:anne'];
+
+        $result = $this->client->writeTuples(
+            store: $this->storeId,
+            model: $this->modelId,
+            writes: new TupleKeys([
+                tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', [
+                    'allowed' => ['fr'],
+                ])),
+            ]),
+            deletes: new TupleKeys([$anne]),
+        );
+
+        expect($result->failed())->toBeTrue();
+        expect($result->err())->toBeInstanceOf(ClientException::class);
+        expect($result->err()->kind())->toBe(ClientError::Validation);
+        expect($result->err()->getMessage())->toBe(trans(Messages::TUPLE_WRITE_DELETE_CONFLICT, [
+            'user' => 'user:anne',
+            'relation' => 'viewer',
+            'object' => 'document:1',
+        ]));
+
+        $stored = ($this->readKeys)()['user:anne'];
+
+        expect($stored->getCondition()->getName())->toBe('in_region');
+        expect($stored->getCondition()->getContext())->toBe(['allowed' => ['us', 'ca']]);
+        expect(($this->readKeys)())->toHaveCount(3);
     });
 
     test('check() follows the condition', function (): void {

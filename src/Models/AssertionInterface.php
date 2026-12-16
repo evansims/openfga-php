@@ -28,7 +28,7 @@ interface AssertionInterface extends ModelInterface
      * This might include user attributes, resource properties,
      * or environmental factors like time of day.
      *
-     * @return ?array<string, mixed> The context data for condition evaluation, or null if not needed
+     * @return array<array-key, mixed>|null The context data for condition evaluation, or null if not needed
      */
     public function getContext(): ?array;
 

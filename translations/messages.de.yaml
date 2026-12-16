@@ -7,18 +7,21 @@ client:
 dsl:
   parse_failed: "DSL-Eingabe konnte nicht geparst werden"
   unrecognized_term: "Unerkannter DSL-Begriff: %term%"
+  unrecognized_line: 'Diese Zeile ist kein gültiges DSL: %line%. Jede Zeile muss leer, ein Kommentar, "model", "schema 1.1" oder "schema 1.0", "type name", "relations", "define name: expression" oder Teil eines Bedingungsblocks nach den Typen sein.'
   input_empty: "Eingabezeichenkette darf nicht leer sein"
   pattern_empty: "Muster darf nicht leer sein"
-  unbalanced_parentheses_closing: "Unausgeglichene Klammern: zu viele schließende Klammern an Position %position%"
-  unbalanced_parentheses_opening: "Unausgeglichene Klammern: %count% ungeschlossene öffnende %parentheses%"
+  unbalanced_parentheses_closing: 'Unausgeglichene Klammern: zu viele schließende Klammern an Position %position% in "%term%"'
+  unbalanced_parentheses_opening: 'Unausgeglichene Klammern: %count% ungeschlossene öffnende %parentheses% in "%term%"'
   invalid_computed_userset: "Ungültiges berechnetes Benutzerset"
   invalid_computed_userset_relation: "Berechnete Benutzerset-Relation darf nicht leer sein."
   input_too_large: "Die DSL-Eingabe ist größer als das Limit von %limit% Bytes"
   nesting_too_deep: "Der DSL-Ausdruck verschachtelt Klammern tiefer als das Limit von %limit% Ebenen"
-  invalid_condition: 'Der Bedingungsblock kann nicht gelesen werden. Schreiben Sie ihn als "condition name(parameter: type) { expression }", nach jeder Typdefinition, mit nichts außer einem Kommentar nach seiner schließenden geschweiften Klammer und ohne eine Zeile darin, die mit dem Wort "condition" beginnt: %condition%'
+  invalid_condition: 'Der Bedingungsblock kann nicht gelesen werden. Schreiben Sie ihn als "condition name(parameter: type) { expression }", nach jeder Typdefinition, mit allen Zeichenketten und geschweiften Klammern darin geschlossen und mit nichts außer einem Kommentar oder einer weiteren Bedingung nach seiner schließenden geschweiften Klammer: %condition%'
   invalid_condition_parameter: 'Die Bedingung %condition% hat einen ungültigen Parameter "%parameter%". Schreiben Sie jeden als "name: type", wobei type bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> oder list<type> ist.'
   duplicate_condition: "Die Bedingung %condition% ist mehr als einmal definiert."
   duplicate_condition_parameter: "Die Bedingung %condition% definiert den Parameter %parameter% mehr als einmal."
+  duplicate_relation: 'Die Relation %relation% ist im Typ %type% mehr als einmal definiert.'
+  duplicate_type: 'Der Typ %type% ist mehr als einmal definiert.'
 
 assertions:
   empty_collection: "Assertion-Sammlung darf nicht leer sein"
@@ -103,6 +106,7 @@ model:
   clone_source_not_found: "Quellmodell zum Klonen nicht gefunden"
   duplicate_type: "Doppelte Typdefinition gefunden: %type%"
   condition_parameter_name_required: "Ein Bedingungsparameter braucht einen Namen. Verwenden Sie die Parameternamen als Schlüssel des Arrays, zum Beispiel ['region' => new ConditionParameter(TypeName::STRING)]."
+  duplicate_condition: "Ein Modell kann die Bedingung %condition% nicht mehr als einmal definieren."
 
 collection:
   undefined_item_type: "Undefinierter Elementtyp für %class%. Definieren Sie die $itemType-Eigenschaft oder überschreiben Sie den Konstruktor."
@@ -164,6 +168,8 @@ exception:
 
 tuple:
   not_found: "Tupel %user% %relation% %object% existiert nicht; es wurde nichts gelöscht"
+  write_delete_conflict: "%user% %relation% %object% wird in dieser Anfrage sowohl geschrieben als auch gelöscht, mit unterschiedlichen Bedingungen. Löschen Sie es in einer Anfrage und schreiben Sie es in der nächsten."
+  written_twice: "%user% %relation% %object% wird in dieser Anfrage zweimal geschrieben, mit unterschiedlichen Bedingungen. Schreiben Sie es nur einmal."
 
 tuple_operation:
   write:

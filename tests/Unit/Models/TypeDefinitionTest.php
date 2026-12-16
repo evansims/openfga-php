@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Models;
 
-use OpenFGA\Models\Collections\{RelationMetadataCollection, TypeDefinitionRelations};
-use OpenFGA\Models\{Metadata, ObjectRelation, RelationMetadata, SourceInfo, TypeDefinition, TypeDefinitionInterface, Userset};
+use OpenFGA\Models\Collections\{RelationMetadataCollection, RelationReferences, TypeDefinitionRelations};
+use OpenFGA\Models\{Metadata, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, TypeDefinition, TypeDefinitionInterface, Userset};
 use OpenFGA\Schemas\SchemaInterface;
 use stdClass;
 
@@ -213,7 +213,7 @@ describe('TypeDefinition Model', function (): void {
         }
     });
 
-    test('serializes metadata when type is not user and metadata implements MetadataInterface', function (): void {
+    test('serializes metadata when metadata implements MetadataInterface', function (): void {
         $sourceInfo = new SourceInfo(file: 'model.fga');
         $relationMetadata = new RelationMetadata(
             module: 'auth',
@@ -241,7 +241,7 @@ describe('TypeDefinition Model', function (): void {
         expect($json['metadata'])->toBe($metadata->jsonSerialize());
     });
 
-    test('omits metadata when type is user even with valid metadata', function (): void {
+    test('serializes the metadata of a type named user', function (): void {
         $sourceInfo = new SourceInfo(file: 'model.fga');
         $relationMetadata = new RelationMetadata(
             module: 'auth',
@@ -265,9 +265,26 @@ describe('TypeDefinition Model', function (): void {
 
         $json = $typeDefinition->jsonSerialize();
 
-        expect($json)->not->toHaveKey('metadata');
-        expect($json)->toHaveKeys(['type', 'relations']);
+        expect($json)->toHaveKeys(['type', 'relations', 'metadata']);
+        expect($json['metadata'])->toBe($metadata->jsonSerialize());
         expect($json['type'])->toBe('user');
+    });
+
+    test('a type named user with a direct relation serialises its directly related types', function (): void {
+        $relations = new TypeDefinitionRelations([]);
+        $relations->add('manager', new Userset(direct: new stdClass));
+
+        $metadata = new Metadata(relations: new RelationMetadataCollection([
+            'manager' => new RelationMetadata(
+                directlyRelatedUserTypes: new RelationReferences([new RelationReference(type: 'user')]),
+            ),
+        ]));
+
+        $typeDefinition = new TypeDefinition(type: 'user', relations: $relations, metadata: $metadata);
+        $json = json_decode(json_encode($typeDefinition, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+
+        expect($json['metadata']['relations']['manager']['directly_related_user_types'])->toBe([['type' => 'user']]);
+        expect($json['relations'])->toBe(['manager' => ['this' => []]]);
     });
 
     test('omits metadata when metadata is null', function (): void {
@@ -348,10 +365,10 @@ describe('TypeDefinition Model', function (): void {
         $json1 = $typeDefinition1->jsonSerialize();
         expect($json1)->toHaveKey('metadata');
 
-        // Test case 2: User type with metadata (should omit)
+        // Test case 2: User type with metadata (should include)
         $typeDefinition2 = new TypeDefinition(type: 'user', metadata: $metadata);
         $json2 = $typeDefinition2->jsonSerialize();
-        expect($json2)->not->toHaveKey('metadata');
+        expect($json2)->toHaveKey('metadata');
 
         // Test case 3: Non-user type without metadata (should omit)
         $typeDefinition3 = new TypeDefinition(type: 'document', metadata: null);

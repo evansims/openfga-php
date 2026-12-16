@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace OpenFGA\Services;
 
+use InvalidArgumentException;
 use JsonException;
+use OpenFGA\Exceptions\{ClientError, ClientThrowable};
+use OpenFGA\Messages;
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface};
 use OpenFGA\Models\{RelationshipConditionInterface, TupleKeyInterface};
+use OpenFGA\Translation\Translator;
 use Override;
+use ReflectionException;
 
 use function is_array;
 
@@ -16,13 +21,19 @@ use function is_array;
  *
  * Deduplicates writes on the whole tuple key, condition included, and deletes on user, relation and
  * object, the fields a delete sends. A write is cancelled only by a delete with the same whole key,
- * even when that delete is a duplicate that is not sent.
+ * even when that delete is a duplicate that is not sent. A write whose tuple is deleted only with
+ * other conditions, or without one, and a second write of one tuple with another condition, or
+ * without one, are refused before anything is sent.
  * Each pass uses hash-based lookups, so filtering is O(n).
  */
 final class TupleFilterService implements TupleFilterServiceInterface
 {
     /**
      * @inheritDoc
+     *
+     * @throws ClientThrowable          If a write and a delete, or two writes, of one tuple have different conditions
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
     public function filterDuplicates(?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array
@@ -44,14 +55,28 @@ final class TupleFilterService implements TupleFilterServiceInterface
         }
 
         $uniqueWrites = [];
-        $writeKeys = [];
+        $writtenTuples = [];
 
         if ($writes instanceof TupleKeysInterface) {
             foreach ($writes as $write) {
                 $key = $this->getTupleKey($write);
+                $tuple = $this->getTupleIdentity($write);
 
-                if (! isset($writeKeys[$key]) && ! isset($deleteKeys[$key])) {
-                    $writeKeys[$key] = true;
+                if (! isset($deleteKeys[$key]) && isset($deletedTuples[$tuple])) {
+                    $this->refuse(Messages::TUPLE_WRITE_DELETE_CONFLICT, $write);
+                }
+
+                if (isset($writtenTuples[$tuple])) {
+                    if ($writtenTuples[$tuple] !== $key) {
+                        $this->refuse(Messages::TUPLE_WRITTEN_TWICE, $write);
+                    }
+
+                    continue;
+                }
+
+                $writtenTuples[$tuple] = $key;
+
+                if (! isset($deleteKeys[$key])) {
                     $uniqueWrites[] = $write;
                 }
             }
@@ -186,5 +211,26 @@ final class TupleFilterService implements TupleFilterServiceInterface
         ksort($array);
 
         return $array;
+    }
+
+    /**
+     * Refuse the request before anything is sent, naming the tuple that makes it ambiguous.
+     *
+     * @param Messages          $message The reason, such as Messages::TUPLE_WRITTEN_TWICE
+     * @param TupleKeyInterface $tuple   The tuple, such as user:anne viewer document:1
+     *
+     * @throws ClientThrowable          Always, a validation error with the translated message
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     */
+    private function refuse(Messages $message, TupleKeyInterface $tuple): never
+    {
+        $text = Translator::trans($message, [
+            'user' => $tuple->getUser(),
+            'relation' => $tuple->getRelation(),
+            'object' => $tuple->getObject(),
+        ]);
+
+        throw ClientError::Validation->exception(context: ['message' => $text]);
     }
 }

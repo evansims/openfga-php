@@ -109,6 +109,10 @@ enum Messages: string
 
     case DSL_DUPLICATE_CONDITION_PARAMETER = 'dsl.duplicate_condition_parameter';
 
+    case DSL_DUPLICATE_RELATION = 'dsl.duplicate_relation';
+
+    case DSL_DUPLICATE_TYPE = 'dsl.duplicate_type';
+
     case DSL_INPUT_EMPTY = 'dsl.input_empty';
 
     case DSL_INPUT_TOO_LARGE = 'dsl.input_too_large';
@@ -131,6 +135,8 @@ enum Messages: string
     case DSL_UNBALANCED_PARENTHESES_CLOSING = 'dsl.unbalanced_parentheses_closing';
 
     case DSL_UNBALANCED_PARENTHESES_OPENING = 'dsl.unbalanced_parentheses_opening';
+
+    case DSL_UNRECOGNIZED_LINE = 'dsl.unrecognized_line';
 
     case DSL_UNRECOGNIZED_TERM = 'dsl.unrecognized_term';
 
@@ -157,6 +163,8 @@ enum Messages: string
     case JWT_TOKEN_NOT_YET_VALID = 'auth.jwt.token_not_yet_valid';
 
     case MODEL_CONDITION_PARAMETER_NAME_REQUIRED = 'model.condition_parameter_name_required';
+
+    case MODEL_DUPLICATE_CONDITION = 'model.duplicate_condition';
 
     case MODEL_DUPLICATE_TYPE = 'model.duplicate_type';
 
@@ -296,6 +304,10 @@ enum Messages: string
 
     case TUPLE_OPERATION_WRITE_DESCRIPTION = 'tuple_operation.write.description';
 
+    case TUPLE_WRITE_DELETE_CONFLICT = 'tuple.write_delete_conflict';
+
+    case TUPLE_WRITTEN_TWICE = 'tuple.written_twice';
+
     case YAML_CANNOT_READ_FILE = 'yaml.cannot_read_file';
 
     // YAML parsing messages
@@ -321,6 +333,7 @@ enum Messages: string
      *     dsl: list{
      *         'dsl.parse_failed',
      *         'dsl.unrecognized_term',
+     *         'dsl.unrecognized_line',
      *         'dsl.input_empty',
      *         'dsl.pattern_empty',
      *         'dsl.unbalanced_parentheses_closing',
@@ -332,7 +345,9 @@ enum Messages: string
      *         'dsl.invalid_condition',
      *         'dsl.invalid_condition_parameter',
      *         'dsl.duplicate_condition',
-     *         'dsl.duplicate_condition_parameter'
+     *         'dsl.duplicate_condition_parameter',
+     *         'dsl.duplicate_relation',
+     *         'dsl.duplicate_type'
      *     },
      *     auth: list{
      *         'auth.invalid_response_format',
@@ -374,7 +389,8 @@ enum Messages: string
      *         'model.source_info_file_empty',
      *         'model.leaf_missing_content',
      *         'model.store_mismatch',
-     *         'model.condition_parameter_name_required'
+     *         'model.condition_parameter_name_required',
+     *         'model.duplicate_condition'
      *     },
      *     collection: list{
      *         'collection.undefined_item_type',
@@ -412,7 +428,9 @@ enum Messages: string
      *         'service.authorization_not_available'
      *     },
      *     tuple: list{
-     *         'tuple.not_found'
+     *         'tuple.not_found',
+     *         'tuple.write_delete_conflict',
+     *         'tuple.written_twice'
      *     },
      *     assertions: list{
      *         'assertions.empty_collection',
@@ -431,6 +449,7 @@ enum Messages: string
             'dsl' => [
                 self::DSL_PARSE_FAILED->value,
                 self::DSL_UNRECOGNIZED_TERM->value,
+                self::DSL_UNRECOGNIZED_LINE->value,
                 self::DSL_INPUT_EMPTY->value,
                 self::DSL_PATTERN_EMPTY->value,
                 self::DSL_UNBALANCED_PARENTHESES_CLOSING->value,
@@ -443,6 +462,8 @@ enum Messages: string
                 self::DSL_INVALID_CONDITION_PARAMETER->value,
                 self::DSL_DUPLICATE_CONDITION->value,
                 self::DSL_DUPLICATE_CONDITION_PARAMETER->value,
+                self::DSL_DUPLICATE_RELATION->value,
+                self::DSL_DUPLICATE_TYPE->value,
             ],
             'auth' => [
                 self::AUTH_INVALID_RESPONSE_FORMAT->value,
@@ -485,6 +506,7 @@ enum Messages: string
                 self::MODEL_LEAF_MISSING_CONTENT->value,
                 self::MODEL_STORE_MISMATCH->value,
                 self::MODEL_CONDITION_PARAMETER_NAME_REQUIRED->value,
+                self::MODEL_DUPLICATE_CONDITION->value,
             ],
             'collection' => [
                 self::COLLECTION_UNDEFINED_ITEM_TYPE->value,
@@ -523,6 +545,8 @@ enum Messages: string
             ],
             'tuple' => [
                 self::TUPLE_NOT_FOUND->value,
+                self::TUPLE_WRITE_DELETE_CONFLICT->value,
+                self::TUPLE_WRITTEN_TWICE->value,
             ],
             'assertions' => [
                 self::ASSERTIONS_EMPTY_COLLECTION->value,

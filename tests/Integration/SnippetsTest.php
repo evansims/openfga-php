@@ -469,6 +469,13 @@ describe('Code Snippets', function (): void {
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Created model with conditional type:');
+        expect(preg_match('/Created model with conditional type: (\S+)/', $result['output'], $created))->toBe(1);
+
+        $model = $this->client->getAuthorizationModel(store: $this->storeId, model: $created[1])->unwrap()->getModel();
+        $names = array_map(static fn ($condition): string => $condition->getName(), $model->getConditions()->toArray());
+        sort($names);
+
+        expect($names)->toBe(['business_hours', 'valid_ip']);
     });
 
     test('models permissions demonstrate permission patterns', function (): void {

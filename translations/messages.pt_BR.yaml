@@ -7,18 +7,21 @@ client:
 dsl:
   parse_failed: 'Falha ao analisar entrada DSL'
   unrecognized_term: 'Termo DSL não reconhecido: %term%'
+  unrecognized_line: 'Esta linha não é DSL válida: %line%. Cada linha deve estar em branco ou ser um comentário, "model", "schema 1.1" ou "schema 1.0", "type name", "relations", "define name: expression" ou parte de um bloco de condição depois dos tipos.'
   input_empty: 'String de entrada não pode estar vazia'
   pattern_empty: 'Padrão não pode estar vazio'
-  unbalanced_parentheses_closing: 'Parênteses desequilibrados: muitos parênteses de fechamento na posição %position%'
-  unbalanced_parentheses_opening: 'Parênteses desequilibrados: %count% %parentheses% de abertura não fechados'
+  unbalanced_parentheses_closing: 'Parênteses desequilibrados: muitos parênteses de fechamento na posição %position% de "%term%"'
+  unbalanced_parentheses_opening: 'Parênteses desequilibrados: %count% %parentheses% de abertura não fechados em "%term%"'
   invalid_computed_userset: 'Conjunto de usuários computado inválido'
   invalid_computed_userset_relation: "Relação do conjunto de usuários computado não pode estar vazia."
   input_too_large: 'A entrada DSL é maior que o limite de %limit% bytes'
   nesting_too_deep: 'A expressão DSL aninha parênteses além do limite de %limit% níveis'
-  invalid_condition: 'Não é possível ler o bloco de condição. Escreva-o como "condition name(parameter: type) { expression }", depois de todas as definições de tipo, sem nada além de um comentário após a chave de fechamento e sem nenhuma linha dentro dele que comece com a palavra "condition": %condition%'
+  invalid_condition: 'Não é possível ler o bloco de condição. Escreva-o como "condition name(parameter: type) { expression }", depois de todas as definições de tipo, com todas as strings e chaves dentro dele fechadas e sem nada além de um comentário ou outra condição após a chave de fechamento: %condition%'
   invalid_condition_parameter: 'A condição %condition% tem um parâmetro inválido "%parameter%". Escreva cada um como "name: type", em que type é bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> ou list<type>.'
   duplicate_condition: 'A condição %condition% está definida mais de uma vez.'
   duplicate_condition_parameter: 'A condição %condition% define o parâmetro %parameter% mais de uma vez.'
+  duplicate_relation: 'A relação %relation% está definida mais de uma vez no tipo %type%.'
+  duplicate_type: 'O tipo %type% está definido mais de uma vez.'
 
 assertions:
   empty_collection: 'Coleção de assertions não pode estar vazia'
@@ -103,6 +106,7 @@ model:
   clone_source_not_found: 'Modelo fonte não encontrado para clonagem'
   duplicate_type: 'Definição de tipo duplicada encontrada: %type%'
   condition_parameter_name_required: "Um parâmetro de condição precisa de um nome. Use os nomes dos parâmetros como chaves do array, por exemplo ['region' => new ConditionParameter(TypeName::STRING)]."
+  duplicate_condition: "Um modelo não pode definir a condição %condition% mais de uma vez."
 
 collection:
   undefined_item_type: 'Tipo de item indefinido para %class%. Defina a propriedade $itemType ou sobrescreva o construtor.'
@@ -164,6 +168,8 @@ exception:
 
 tuple:
   not_found: 'A tupla %user% %relation% %object% não existe; nada foi excluído'
+  write_delete_conflict: "%user% %relation% %object% é gravado e excluído nesta solicitação, com condições diferentes. Exclua-o em uma solicitação e grave-o na seguinte."
+  written_twice: "%user% %relation% %object% é gravado duas vezes nesta solicitação, com condições diferentes. Grave-o uma única vez."
 
 tuple_operation:
   write:

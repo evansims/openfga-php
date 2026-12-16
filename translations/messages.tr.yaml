@@ -7,18 +7,21 @@ client:
 dsl:
   parse_failed: 'DSL girişi ayrıştırılamadı'
   unrecognized_term: 'Tanınmayan DSL terimi: %term%'
+  unrecognized_line: 'Bu satır geçerli bir DSL değil: %line%. Her satır boş, bir yorum, "model", "schema 1.1" veya "schema 1.0", "type name", "relations", "define name: expression" ya da türlerden sonra gelen bir koşul bloğunun parçası olmalıdır.'
   input_empty: 'Giriş dizesi boş olamaz'
   pattern_empty: 'Desen boş olamaz'
-  unbalanced_parentheses_closing: 'Dengesiz parantezler: %position% konumunda çok fazla kapanış parantezi'
-  unbalanced_parentheses_opening: 'Dengesiz parantezler: %count% kapatılmamış açılış %parentheses%'
+  unbalanced_parentheses_closing: 'Dengesiz parantezler: "%term%" içinde %position% konumunda çok fazla kapanış parantezi'
+  unbalanced_parentheses_opening: 'Dengesiz parantezler: "%term%" içinde %count% kapatılmamış açılış %parentheses%'
   invalid_computed_userset: 'Geçersiz hesaplanmış kullanıcı kümesi'
   invalid_computed_userset_relation: 'Hesaplanmış kullanıcı kümesi ilişkisi boş olamaz.'
   input_too_large: 'DSL girişi %limit% bayt sınırından büyük'
   nesting_too_deep: 'DSL ifadesi parantezleri %limit% düzey sınırından daha derine iç içe yerleştiriyor'
-  invalid_condition: 'Koşul bloğu okunamıyor. Bunu "condition name(parameter: type) { expression }" biçiminde, tüm tür tanımlarından sonra, kapanış süslü parantezinden sonra yalnızca bir yorum olacak şekilde ve içinde "condition" sözcüğüyle başlayan bir satır olmadan yazın: %condition%'
+  invalid_condition: 'Koşul bloğu okunamıyor. Bunu "condition name(parameter: type) { expression }" biçiminde, tüm tür tanımlarından sonra, içindeki tüm dizeleri ve süslü parantezleri kapatarak ve kapanış süslü parantezinden sonra yalnızca bir yorum ya da başka bir koşul olacak şekilde yazın: %condition%'
   invalid_condition_parameter: '%condition% koşulunda geçersiz bir "%parameter%" parametresi var. Her birini "name: type" biçiminde yazın; type bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> veya list<type> olmalıdır.'
   duplicate_condition: '%condition% koşulu birden fazla kez tanımlanmış.'
   duplicate_condition_parameter: '%condition% koşulu %parameter% parametresini birden fazla kez tanımlıyor.'
+  duplicate_relation: '%relation% ilişkisi %type% türünde birden fazla kez tanımlanmış.'
+  duplicate_type: '%type% türü birden fazla kez tanımlanmış.'
 
 assertions:
   empty_collection: 'Onaylama koleksiyonu boş olamaz'
@@ -103,6 +106,7 @@ model:
   clone_source_not_found: 'Klonlama için kaynak model bulunamadı'
   duplicate_type: 'Yinelenen tür tanımı bulundu: %type%'
   condition_parameter_name_required: "Bir koşul parametresinin adı olmalıdır. Dizinin anahtarı olarak parametre adlarını kullanın, örneğin ['region' => new ConditionParameter(TypeName::STRING)]."
+  duplicate_condition: "Bir model %condition% koşulunu birden fazla kez tanımlayamaz."
 
 collection:
   undefined_item_type: '%class% için tanımlanmamış öğe türü. $itemType özelliğini tanımlayın veya yapıcıyı geçersiz kılın.'
@@ -164,6 +168,8 @@ exception:
 
 tuple:
   not_found: 'Tuple %user% %relation% %object% mevcut değil; hiçbir şey silinmedi'
+  write_delete_conflict: "%user% %relation% %object% bu istekte farklı koşullarla hem yazılıyor hem de siliniyor. Bir istekte silin ve sonrakinde yazın."
+  written_twice: "%user% %relation% %object% bu istekte farklı koşullarla iki kez yazılıyor. Bir kez yazın."
 
 tuple_operation:
   write:
