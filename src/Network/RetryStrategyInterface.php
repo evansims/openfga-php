@@ -24,10 +24,19 @@ interface RetryStrategyInterface
      * when to retry, how long to wait between retries, and when to
      * give up.
      *
+     * The SDK calls this only for a request that is safe to repeat, and passes two
+     * config keys: `request`, the PSR-7 request with its credentials redacted, and
+     * `max_retries`, the number of retries left of the request's `httpMaxRetries`
+     * budget, which response retries share. A strategy must call the operation at most
+     * `max_retries` + 1 times, so a request is never sent more often than
+     * `httpMaxRetries` allows.
+     *
      * @template T
      *
      * @param callable(): T        $operation The operation to execute
-     * @param array<string, mixed> $config    Optional configuration for the retry strategy
+     * @param array<string, mixed> $config    Optional configuration for the retry strategy; from the SDK,
+     *                                        `request` (the redacted PSR-7 request) and `max_retries`
+     *                                        (the retries left, for example 3)
      *
      * @throws Throwable If the operation fails after all retry attempts
      *

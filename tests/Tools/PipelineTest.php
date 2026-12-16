@@ -167,7 +167,7 @@ describe('Pipeline', function (): void {
             }
         }
 
-        expect($escapes)->toBe(['src/Network/AbstractRetryHandler.php' => 1]);
+        expect($escapes)->toBe(['src/Network/RetryAfter.php' => 1]);
         expect($suppressed)->toBe([]);
     });
 

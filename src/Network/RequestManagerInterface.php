@@ -190,8 +190,11 @@ interface RequestManagerInterface
      * processing by the calling code.
      *
      * Only a request that request() built from a resendable context, and that is
-     * passed here unchanged, goes to the retry strategy after a transport error.
-     * Any other request, including one built elsewhere, is sent once.
+     * passed here unchanged, goes to the retry strategy after a transport error, or
+     * is sent again after a 408, 422, 502, 503 or 504. A request refused with 429 is
+     * sent again whatever it is, unless request() built it from a context that does
+     * not retry responses. Retries share one budget of maxRetries, and each response
+     * retry waits as long as Retry-After asks, up to 30 seconds.
      *
      * @param HttpRequestInterface $request The PSR-7 HTTP request to execute
      *

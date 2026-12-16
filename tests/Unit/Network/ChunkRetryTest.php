@@ -31,6 +31,31 @@ describe('ChunkRetry', function (): void {
         [NAN, 0, 0],
     ]);
 
+    test('waits as long as Retry-After asks, up to 30 seconds', function (
+        float $baseSeconds,
+        int $attempt,
+        array $headers,
+        int $expected,
+    ): void {
+        $response = new Response(429, $headers);
+
+        expect(ChunkRetry::delayMicroseconds($baseSeconds, $attempt, $response))->toBe($expected);
+    })->with([
+        'a delay of 3 seconds' => [1.0, 0, ['Retry-After' => '3'], 3_000_000],
+        'a delay of 0' => [1.0, 3, ['Retry-After' => '0'], 0],
+        'a delay shorter than the backoff' => [10.0, 2, ['Retry-After' => '1'], 1_000_000],
+        'a huge delay' => [1.0, 0, ['Retry-After' => '99999'], 30_000_000],
+        'a date far in the future' => [1.0, 0, ['Retry-After' => 'Wed, 16 Dec 2099 10:00:05 GMT'], 30_000_000],
+        'a date in the past' => [1.0, 0, ['Retry-After' => 'Sun, 06 Nov 1994 08:49:37 GMT'], 0],
+        'no header' => [1.0, 0, [], 1_000_000],
+        'an unreadable header' => [1.0, 2, ['Retry-After' => 'soon'], 4_000_000],
+    ]);
+
+    test('backs off as before without a response', function (): void {
+        expect(ChunkRetry::delayMicroseconds(1.0, 0, null))->toBe(1_000_000);
+        expect(ChunkRetry::delayMicroseconds(1.0, 0))->toBe(1_000_000);
+    });
+
     test('retries only a 409, 429 or 5xx answer', function (int $status, bool $expected): void {
         $error = NetworkError::Unexpected->exception(response: new Response($status));
 

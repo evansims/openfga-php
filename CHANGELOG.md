@@ -14,6 +14,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **Your own implementations** of `ClientInterface`, `TupleServiceInterface`, `AuthorizationServiceInterface`, `StoreServiceInterface`, `AssertionServiceInterface`, `BatchCheckSingleResultInterface`, the condition collections, the request interfaces (`BatchCheckRequestInterface`, `CheckRequestInterface`, `ListStoresRequestInterface`, `ListUsersRequestInterface`, `WriteTuplesRequestInterface`), or the repository interfaces need the changes under Changed, Extending the SDK.
 - **No model:** helpers called without a model, and with none set by `context()`, act on the store's latest model, where 1.6.1's `allowed()` returned `false` and the others failed. So do `TupleService::write()`, `delete()`, and `deleteBatch()` called without `model`; 1.6.1's did nothing.
 - **Serialization:** a `Client` given an HTTP client, a `RequestManager`, and a `PsrHttpClient` can no longer be serialized.
+- **Throttling:** a call refused with 429, or a request that is safe to repeat refused with 408, 422, 502, 503, or 504, failed at once in 1.6.1. It now waits and tries again, and can take up to `httpMaxRetries` × 30 seconds (90 seconds by default) before it fails. Set `httpMaxRetries: 0` to fail at once; that also turns off transport retries.
 
 ### Security
 
@@ -29,8 +30,8 @@ Most code needs no change. Check these first; each is detailed below.
 #### Requests
 
 - Store and model IDs are percent-encoded in request paths, so `/`, `?`, or `#` in an ID cannot change the endpoint. `.` and `..` are refused like an empty ID (`ClientError::Validation`).
-- `createStore()`, `createAuthorizationModel()`, and `writeTuples()` are not resent after a transport error, because the server may have applied the first request; 1.6.1 could create a second store or model. `httpMaxRetries` and `retryStrategy` apply only to requests that are safe to repeat.
-- A chunk of a non-transactional write is retried only after a 409, 429, or 5xx answer, not after another status or a transport error. `maxRetries` is capped at 10 and each wait at 30 seconds; with 1.6.1's defaults one chunk could be sent 16 times.
+- `createStore()`, `createAuthorizationModel()`, and `writeTuples()` are not resent after a transport error, because the server may have applied the first request; 1.6.1 could create a second store or model. After a transport error, `httpMaxRetries` and `retryStrategy` resend only requests that are safe to repeat; for refused responses, see Changed, Requests.
+- A chunk of a non-transactional write is retried only after a 409, 429, or 5xx answer, not after another status or a transport error. `maxRetries` is capped at 10 and each wait at 30 seconds; with 1.6.1's defaults one chunk could be sent 16 times. A chunk retry waits as long as the server's `Retry-After` asks, up to 30 seconds.
 
 #### Limits
 
@@ -91,6 +92,11 @@ Most code needs no change. Check these first; each is detailed below.
 - `getLastRequest()` and `getLastResponse()` describe the most recent call, and return `null` when it sent nothing or got no response. 1.6.1 went on showing an earlier call.
 - The `auth_failure` telemetry event is also recorded when authentication fails before a token request, and an anonymous strategy is named by its debug type instead of a file path.
 
+#### Requests
+
+- A request refused with 429 is sent again, whatever it is, and one that is safe to repeat also after 408, 422, 502, 503, or 504. Transport and response retries share one budget, `httpMaxRetries` retries in all. Before a response retry, the SDK closes the refused response's body unread and waits as long as `Retry-After` asks, or else as the retry strategy's `getRetryDelay()` says, never more than 30 seconds; transport retries wait as the strategy's `execute()` decides. A request the SDK built is sent again after a refused response with the token current at that moment, so a long wait cannot send an expired one; a PSR-7 request handed straight to `RequestManager::send()` is sent again as it was given. Writes are never resent after other failures, and a chunk of a non-transactional write is retried only by `writeTuples(maxRetries:)`.
+- A retry strategy of your own is given the retries left as `max_retries`, so its retry count no longer goes beyond `httpMaxRetries`: `new ExponentialBackoffRetryStrategy(maxRetries: 8)` now retries at most `httpMaxRetries` times.
+
 #### Extending the SDK
 
 - Interfaces you may implement:
@@ -108,6 +114,8 @@ Most code needs no change. Check these first; each is detailed below.
 - `ModelRepositoryInterface::list()` and `get()` and `AssertionRepositoryInterface::read()` are documented as returning the response objects the SDK's repositories have always returned. A repository of your own that returns a collection or a model gets a `Failure` from `ModelService` and `AssertionService`.
 - `TupleFilterService::filterDuplicates()` throws a `ClientException` (`ClientError::Validation`) for the conflicting writes that `writeTuples()` refuses.
 - `RequestContext` takes `resendable` (`false` by default). A PSR-7 request passed to `RequestManager::send()`, and a token request built by your own `AuthenticationInterface`, are sent once unless they set it.
+- `RequestContext` takes `retryResponses` (`true` by default). Pass `false` for a request your own code retries after a 429, so `RequestManager` returns the first refused response. This applies to requests built with `RequestManager::request()`; a PSR-7 request handed straight to `send()` gets the 429 retry.
+- `RetryStrategyInterface::execute()` documents what the SDK passes in `config`: `request`, the redacted PSR-7 request, and `max_retries`, the retries left of `httpMaxRetries`. A strategy must call the operation at most `max_retries` + 1 times.
 - `AccessToken`, `TokenAuthentication`, and `ClientCredentialAuthentication` define `__serialize()` and `__unserialize()`, read what 1.6.1 serialized, and reject malformed payloads with an `UnexpectedValueException`. A `RequestManager`, a `PsrHttpClient`, and a `Client`, `RequestManagerFactory`, `BatchRequestProcessor`, or `ParallelTaskExecutor` holding an HTTP client or a static header can no longer be serialized.
 - Docblocks now match what is returned: `AssertionInterface::getContext()` is `array<array-key, mixed>|null`, and each type definition's `relations` in `AuthorizationModelInterface::jsonSerialize()` and `AuthorizationModelsInterface::jsonSerialize()` is required and `array<string, mixed>|stdClass`.
 
@@ -115,7 +123,7 @@ Most code needs no change. Check these first; each is detailed below.
 
 - `Client` no longer keeps a service object for every store ID it has seen, so a long-running process that touches many stores does not grow.
 - The SBOM attached to a release lists only the packages `composer require evansims/openfga-php` installs, built with a locked CycloneDX plugin.
-- The contract tests use the API spec OpenFGA v1.23.1 is built from. A workflow fails, weekly and on a pull request that changes the pinned server or the spec, if the committed spec stops matching it.
+- The contract tests use the API spec OpenFGA v1.23.1 is built from. A workflow fails if the committed spec stops matching it. It runs weekly, on a pull request that changes the pinned server, and on one that changes the spec.
 
 ### Fixed
 
@@ -146,6 +154,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `readTuples()` sends its `consistency`; 1.6.1 dropped it.
 - `readAssertions()` returned `['raw' => '']` for every context, so writing its assertions back erased them. An empty context is sent as `{}`, and a context with numeric keys is read.
 - `BatchCheckSingleResult::getError()` always returned `null`. It returns the server's error for that check as a `CheckError`.
+- `streamedListObjects()` stops after 100 lines in a row without a result instead of reading forever.
 - `ModelService::getLatestModel()` and `cloneModel()` threw an `Error`, and `AssertionService::getAssertionStatistics()` returned a `Failure` with placeholder figures, against the SDK's own repositories. They work now, and `getLatestModel()` and `getAssertionStatistics()` return a `Failure` for a store other than their repository's.
 
 ## [1.6.1] - 2026-12-14

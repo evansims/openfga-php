@@ -56,6 +56,11 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
     private const int MAX_LINE_BYTES = 1_048_576;
 
     /**
+     * The number of complete lines in a row without a result after which the stream fails.
+     */
+    private const int MAX_LINES_WITHOUT_RESULT = 100;
+
+    /**
      * Create a new streamed list objects response instance.
      *
      * @param string $object The object identifier from the streamed response
@@ -71,7 +76,8 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
      * @throws ClientThrowable          If the response handling fails
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws NetworkException         If the API returns an error response, or, while iterating, the stream carries
-     *                                  an error frame, stalls, or fails while it is read
+     *                                  an error frame, stalls, sends 100 lines in a row without a result, or fails
+     *                                  while it is read
      * @throws ReflectionException      If exception location capture fails
      * @throws SerializationException   While iterating, if JSON parsing fails or a line is longer than 1 MiB
      */
@@ -253,13 +259,15 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
      * Read the stream line by line and yield each result as it arrives.
      *
      * Results already yielded stay delivered when the stream fails later. A stream that
-     * returns nothing 100 times in a row without ending counts as stalled.
+     * returns nothing 100 times in a row without ending counts as stalled, and one that sends 100 complete
+     * lines in a row without a result fails.
      *
      * @param HttpResponseInterface $response The streaming response, answered with 200
      * @param HttpRequestInterface  $request  The request that produced the stream, attached to any exception
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
-     * @throws NetworkException         If the stream carries an error frame, stalls, or fails while it is read
+     * @throws NetworkException         If the stream carries an error frame, stalls, sends 100 lines in a row
+     *                                  without a result, or fails while it is read
      * @throws ReflectionException      If exception location capture fails
      * @throws SerializationException   If JSON parsing fails or a line is longer than 1 MiB
      *
@@ -271,6 +279,7 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
         $buffer = '';
         $searched = 0;
         $emptyReads = 0;
+        $linesWithoutResult = 0;
 
         while (null !== ($chunk = self::nextChunk($body, $request, $response))) {
             if ('' === $chunk) {
@@ -296,7 +305,17 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
                 $searched = 0;
 
                 if ($item instanceof self) {
+                    $linesWithoutResult = 0;
+
                     yield $item;
+
+                    continue;
+                }
+
+                ++$linesWithoutResult;
+
+                if (self::MAX_LINES_WITHOUT_RESULT <= $linesWithoutResult) {
+                    throw self::withoutResults($request, $response);
                 }
             }
 
@@ -336,6 +355,29 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
         return NetworkError::Request->exception(request: $request, response: $response, context: [
             'message' => ErrorText::cut($message),
             'exception' => $class,
+        ]);
+    }
+
+    /**
+     * Build the failure for a stream that sent too many lines in a row without a result.
+     *
+     * @param HttpRequestInterface  $request  The request that produced the stream
+     * @param HttpResponseInterface $response The streaming response
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return NetworkException An Unexpected failure whose context message names the line limit
+     */
+    private static function withoutResults(
+        HttpRequestInterface $request,
+        HttpResponseInterface $response,
+    ): NetworkException {
+        return NetworkError::Unexpected->exception(request: $request, response: $response, context: [
+            'message' => Translator::trans(
+                Messages::NETWORK_STREAM_NO_RESULTS,
+                ['count' => self::MAX_LINES_WITHOUT_RESULT],
+            ),
         ]);
     }
 }

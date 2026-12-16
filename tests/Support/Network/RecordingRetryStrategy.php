@@ -12,7 +12,8 @@ use Throwable;
  *
  * It runs each operation exactly once, so a test can see what the SDK hands to
  * an application-supplied strategy without any retry taking place. An operation
- * that throws is passed to isRetryable() and then rethrown.
+ * that throws is passed to isRetryable() and then rethrown. Every wait it is asked
+ * for is recorded by attempt number and is always 0.
  */
 final class RecordingRetryStrategy implements RetryStrategyInterface
 {
@@ -20,6 +21,11 @@ final class RecordingRetryStrategy implements RetryStrategyInterface
      * @var list<array<string, mixed>>
      */
     public array $configs = [];
+
+    /**
+     * @var list<int>
+     */
+    public array $delayAttempts = [];
 
     /**
      * @var list<Throwable>
@@ -41,6 +47,8 @@ final class RecordingRetryStrategy implements RetryStrategyInterface
 
     public function getRetryDelay(int $attempt, array $config = []): int
     {
+        $this->delayAttempts[] = $attempt;
+
         return 0;
     }
 

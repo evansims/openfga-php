@@ -32,9 +32,10 @@ interface StreamedListObjectsResponseInterface
      * a failure while reading it is thrown from the iteration, after the objects already
      * read have been yielded: a NetworkException when the server sends an error frame
      * part-way through the stream, when the stream stops sending without ending (at once
-     * when it reports a timeout, otherwise after 100 empty reads in a row), or when the
-     * body throws while it is read, and a SerializationException when a line is not JSON
-     * or is longer than 1 MiB. A stream that fails is never mistaken for a complete list.
+     * when it reports a timeout, otherwise after 100 empty reads in a row), when it sends
+     * 100 complete lines in a row without a result (`NetworkError::Unexpected`), or when
+     * the body throws while it is read, and a SerializationException when a line is not
+     * JSON or is longer than 1 MiB. A stream that fails is never mistaken for a complete list.
      *
      * @param HttpResponseInterface    $response  The HTTP response from the API
      * @param HttpRequestInterface     $request   The original HTTP request
@@ -43,7 +44,8 @@ interface StreamedListObjectsResponseInterface
      * @throws ClientThrowable          If the response handling fails
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws NetworkException         If the API returns an error response, or, while iterating, the stream carries
-     *                                  an error frame, stalls, or fails while it is read
+     *                                  an error frame, stalls, sends 100 lines in a row without a result, or fails
+     *                                  while it is read
      * @throws ReflectionException      If exception location capture fails
      * @throws SerializationException   While iterating, if JSON parsing fails or a line is longer than 1 MiB
      *

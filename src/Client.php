@@ -97,14 +97,25 @@ final class Client implements ClientInterface
      * @param string                               $url                   The OpenFGA API URL to connect to
      * @param AuthenticationInterface|null         $authentication        The authentication strategy to use for API requests
      * @param Language                             $language              The language for i18n translations; defaults to English
-     * @param positive-int|null                    $httpMaxRetries        Number of times to retry a request that is
-     *                                                                    safe to send again, such as a check or a
-     *                                                                    listing, after a transport error before giving
-     *                                                                    up; defaults to 3 (even when null is passed).
-     *                                                                    createStore(), createAuthorizationModel() and
-     *                                                                    writeTuples() are not resent after a transport
-     *                                                                    error or by the retry strategy, because the
-     *                                                                    server may already have applied them.
+     * @param int<0, max>|null                     $httpMaxRetries        Number of times one request may be sent again
+     *                                                                    before giving up, from 0 to 15; defaults to 3
+     *                                                                    (even when null is passed), and 0 turns every
+     *                                                                    retry off. A request refused with 429 is sent
+     *                                                                    again, and one that is safe to repeat, such
+     *                                                                    as a check or a listing, also after 408, 422,
+     *                                                                    502, 503 or 504 and after a transport error.
+     *                                                                    Transport and response retries share this
+     *                                                                    budget. Each response retry waits as long as
+     *                                                                    a readable Retry-After asks, or else as the
+     *                                                                    retry strategy's getRetryDelay() says, up to
+     *                                                                    30 seconds. createStore(),
+     *                                                                    createAuthorizationModel() and a transactional
+     *                                                                    writeTuples() are sent again only after a 429,
+     *                                                                    because the server may already have applied
+     *                                                                    them. A non-transactional writeTuples() sends
+     *                                                                    each chunk once here and retries it itself
+     *                                                                    after a 409, 429 or 5xx, up to its own
+     *                                                                    maxRetries.
      * @param HttpClientInterface|null             $httpClient            Optional PSR-18 HTTP client to use for requests; will use autodiscovery and use the first available if not specified
      * @param ResponseFactoryInterface|null        $httpResponseFactory   Optional PSR-17 HTTP response factory to use for requests; will use autodiscovery and use the first available if not specified
      * @param StreamFactoryInterface|null          $httpStreamFactory     Optional PSR-17 HTTP stream factory to use for requests; will use autodiscovery and use the first available if not specified

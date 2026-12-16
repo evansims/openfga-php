@@ -775,8 +775,9 @@ interface ClientInterface
      * In non-transactional mode, a chunk is sent again only when the server
      * answers 409, 429, or 5xx, up to `maxRetries` times (at most 10). The
      * first retry waits `retryDelaySeconds` and each later one twice as long,
-     * never more than 30 seconds. A chunk is never sent again after a connection
-     * failure, because the server may already have applied it.
+     * unless the answer carries a readable `Retry-After`, whose wait replaces it.
+     * No wait is longer than 30 seconds. A chunk is never sent again after a
+     * connection failure, because the server may already have applied it.
      *
      * Without a model, the server uses the store's latest model. An empty model
      * ID fails with ClientError::Validation and sends nothing.

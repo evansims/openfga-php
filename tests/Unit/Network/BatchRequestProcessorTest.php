@@ -522,6 +522,24 @@ test('a chunk the server applied but answered 5xx is counted failed with the lat
     expect($result->err()->response()->getStatusCode())->toBe(400);
 });
 
+test('a chunk waits as long as Retry-After asks before its retry', function (): void {
+    $http = batchAnswers(batchRejected(429)->withHeader('Retry-After', '0'), batchOk());
+    $started = hrtime(true);
+
+    $result = batchProcessor($http)->process(new WriteTuplesRequest(
+        store: 'test-store',
+        model: 'test-model',
+        writes: new TupleKeys([new TupleKey('user:anne', 'reader', 'document:one')]),
+        transactional: false,
+        maxRetries: 1,
+        retryDelaySeconds: 5.0,
+    ));
+
+    expect(hrtime(true) - $started)->toBeLessThan(2_000_000_000);
+    expect($result)->toBeInstanceOf(SuccessInterface::class);
+    expect($http->requests)->toHaveCount(2);
+});
+
 test('a chunk is retried only after 409, 429 or 5xx', function (int $status, int $posts): void {
     $http = batchAnswers(batchRejected($status));
 

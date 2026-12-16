@@ -6,7 +6,7 @@ namespace OpenFGA\Repositories;
 
 use DateTimeImmutable;
 use InvalidArgumentException;
-use OpenFGA\Exceptions\{AuthenticationException, ClientError, ClientThrowable};
+use OpenFGA\Exceptions\{AuthenticationException, ClientError, ClientThrowable, NetworkException};
 use OpenFGA\Messages;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\TupleKeysInterface;
@@ -382,7 +382,11 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
                     return new Failure($throwable);
                 }
 
-                usleep(ChunkRetry::delayMicroseconds($retryDelaySeconds, $attempt));
+                usleep(ChunkRetry::delayMicroseconds(
+                    $retryDelaySeconds,
+                    $attempt,
+                    $throwable instanceof NetworkException ? $throwable->response() : null,
+                ));
 
                 ++$attempt;
             }

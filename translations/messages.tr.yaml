@@ -55,6 +55,7 @@ network:
   continuation_token_repeated: 'Sunucu daha önce döndürdüğü bir devam tokenini yeniden döndürdü, bu nedenle listeleme tamamlanamıyor'
   stream_line_too_large: 'Akış yanıtındaki bir satır %limit% baytlık sınırdan uzun'
   stream_stalled: 'Akış yanıtı bitmeden durdu'
+  stream_no_results: 'Akış sonuç içermeyen %count% satırı art arda gönderdi'
 
 response:
   unexpected_type: 'Beklenmeyen yanıt türü alındı'

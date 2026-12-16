@@ -263,6 +263,54 @@ describe('HttpTupleRepository', function (): void {
             expect($result->unwrap()->isCompleteSuccess())->toBeTrue();
         });
 
+        test('waits as long as Retry-After asks before retrying a chunk', function (): void {
+            $tuples = new TupleKeys([
+                new TupleKey('user:alice', 'reader', 'document:budget'),
+            ]);
+
+            $this->tupleFilterService
+                ->expects(test()->once())
+                ->method('filterDuplicates')
+                ->willReturn([$tuples, null]);
+
+            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse->method('getStatusCode')->willReturn(200);
+
+            $rateLimited = test()->createMock(HttpResponseInterface::class);
+            $rateLimited->method('getStatusCode')->willReturn(429);
+            $rateLimited->method('getHeaders')->willReturn(['Retry-After' => ['0']]);
+
+            $this->httpService
+                ->expects(test()->exactly(2))
+                ->method('send')
+                ->willReturnOnConsecutiveCalls(
+                    test()->throwException(NetworkError::Unexpected->exception(response: $rateLimited)),
+                    $httpResponse,
+                );
+
+            $this->httpService
+                ->expects(test()->once())
+                ->method('getLastRequest')
+                ->willReturn(test()->createMock(HttpRequestInterface::class));
+
+            $started = hrtime(true);
+
+            $result = $this->repository->write(
+                $this->store,
+                $this->model,
+                $tuples,
+                transactional: false,
+                options: [
+                    'maxRetries' => 1,
+                    'retryDelaySeconds' => 5.0,
+                ],
+            );
+
+            expect(hrtime(true) - $started)->toBeLessThan(2_000_000_000);
+            expect($result)->toBeInstanceOf(Success::class);
+            expect($result->unwrap()->isCompleteSuccess())->toBeTrue();
+        });
+
         test('stops on first error when configured', function (): void {
             $tuples = new TupleKeys([
                 new TupleKey('user:alice', 'reader', 'document:budget'),
