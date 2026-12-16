@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Results/Failure.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Results/Failure.php) at `c30c84f`
 
 ## Uncovered lines
 
@@ -45,7 +45,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      28              */
      29             public function __construct(private readonly Throwable $error)
      30             {
-+    31   495x      }
++    31   498x      }
      32
      33             /**
      34              * @inheritDoc
@@ -53,7 +53,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36             #[Override]
      37             public function err(): Throwable
      38             {
-+    39   399x          return $this->error;
++    39   402x          return $this->error;
      40             }
      41
      42             /**
@@ -62,7 +62,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45             #[Override]
      46             public function failed(): bool
      47             {
-+    48   109x          return true;
++    48   112x          return true;
      49             }
      50
      51             /**

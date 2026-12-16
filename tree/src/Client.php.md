@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 422 of 422.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Client.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Client.php) at `c30c84f`
 
 ## Uncovered lines
 
@@ -196,15 +196,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     173                 private ?TupleRepositoryInterface $tupleRepository = null,
     174                 private readonly int $httpMaxResponseBytes = 16_777_216,
     175             ) {
-+   176   448x          if ('' === $url) {
++   176   449x          if ('' === $url) {
 +   177     1x              throw new InvalidArgumentException('URL is required and cannot be empty');
     178                 }
     179
-+   180   447x          if (! self::isValidUrl($url)) {
++   180   448x          if (! self::isValidUrl($url)) {
 +   181    32x              throw ConfigurationError::InvalidUrl->exception(context: ['url' => self::shownUrl($url)]);
     182                 }
     183
-+   184   415x          $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
++   184   416x          $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
     185             }
     186
     187             /**
@@ -879,37 +879,37 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     856                 ?OnDuplicateWrites $onDuplicateWrites = null,
     857                 ?OnMissingDeletes $onMissingDeletes = null,
     858             ): FailureInterface | SuccessInterface {
-+   859    69x          return $this->runCall(function () use (
-+   860    69x              $store,
-+   861    69x              $model,
-+   862    69x              $writes,
-+   863    69x              $deletes,
-+   864    69x              $transactional,
-+   865    69x              $maxParallelRequests,
-+   866    69x              $maxTuplesPerChunk,
-+   867    69x              $maxRetries,
-+   868    69x              $retryDelaySeconds,
-+   869    69x              $stopOnFirstError,
-+   870    69x              $onDuplicateWrites,
-+   871    69x              $onMissingDeletes,
-+   872    69x          ) {
-+   873    69x              $tupleService = $this->getTupleService();
++   859    70x          return $this->runCall(function () use (
++   860    70x              $store,
++   861    70x              $model,
++   862    70x              $writes,
++   863    70x              $deletes,
++   864    70x              $transactional,
++   865    70x              $maxParallelRequests,
++   866    70x              $maxTuplesPerChunk,
++   867    70x              $maxRetries,
++   868    70x              $retryDelaySeconds,
++   869    70x              $stopOnFirstError,
++   870    70x              $onDuplicateWrites,
++   871    70x              $onMissingDeletes,
++   872    70x          ) {
++   873    70x              $tupleService = $this->getTupleService();
     874
-+   875    69x              return $tupleService->writeBatch(
-+   876    69x                  store: $store,
-+   877    69x                  model: $model,
-+   878    69x                  writes: $writes,
-+   879    69x                  deletes: $deletes,
-+   880    69x                  transactional: $transactional,
-+   881    69x                  maxParallelRequests: $maxParallelRequests,
-+   882    69x                  maxTuplesPerChunk: $maxTuplesPerChunk,
-+   883    69x                  maxRetries: $maxRetries,
-+   884    69x                  retryDelaySeconds: $retryDelaySeconds,
-+   885    69x                  stopOnFirstError: $stopOnFirstError,
-+   886    69x                  onDuplicateWrites: $onDuplicateWrites,
-+   887    69x                  onMissingDeletes: $onMissingDeletes,
-+   888    69x              );
-+   889    69x          });
++   875    70x              return $tupleService->writeBatch(
++   876    70x                  store: $store,
++   877    70x                  model: $model,
++   878    70x                  writes: $writes,
++   879    70x                  deletes: $deletes,
++   880    70x                  transactional: $transactional,
++   881    70x                  maxParallelRequests: $maxParallelRequests,
++   882    70x                  maxTuplesPerChunk: $maxTuplesPerChunk,
++   883    70x                  maxRetries: $maxRetries,
++   884    70x                  retryDelaySeconds: $retryDelaySeconds,
++   885    70x                  stopOnFirstError: $stopOnFirstError,
++   886    70x                  onDuplicateWrites: $onDuplicateWrites,
++   887    70x                  onMissingDeletes: $onMissingDeletes,
++   888    70x              );
++   889    70x          });
     890             }
     891
     892             /**
@@ -961,13 +961,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     938              */
     939             private static function isValidUrl(#[SensitiveParameter] string $url): bool
     940             {
-+   941   447x          $parts = HttpUrl::parse($url);
++   941   448x          $parts = HttpUrl::parse($url);
     942
-+   943   447x          return null !== $parts
-+   944   447x              && ! isset($parts['user'])
-+   945   447x              && ! isset($parts['pass'])
-+   946   447x              && ! isset($parts['query'])
-+   947   447x              && ! isset($parts['fragment']);
++   943   448x          return null !== $parts
++   944   448x              && ! isset($parts['user'])
++   945   448x              && ! isset($parts['pass'])
++   946   448x              && ! isset($parts['query'])
++   947   448x              && ! isset($parts['fragment']);
     948             }
     949
     950             /**
@@ -1006,12 +1006,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     983              */
     984             private function createAuthenticationService(): AuthenticationService
     985             {
-+   986   374x          $telemetryService = $this->getTelemetryService();
++   986   375x          $telemetryService = $this->getTelemetryService();
     987
-+   988   374x          return new AuthenticationService(
-+   989   374x              $this->authentication,
-+   990   374x              $telemetryService,
-+   991   374x          );
++   988   375x          return new AuthenticationService(
++   989   375x              $this->authentication,
++   990   375x              $telemetryService,
++   991   375x          );
     992             }
     993
     994             /**
@@ -1033,27 +1033,27 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1010              */
    1011             private function createHttpService(): HttpService
    1012             {
-+  1013   374x          $eventDispatcher = $this->getEventDispatcher();
-+  1014   374x          $authenticationService = $this->getAuthenticationService();
++  1013   375x          $eventDispatcher = $this->getEventDispatcher();
++  1014   375x          $authenticationService = $this->getAuthenticationService();
    1015
-+  1016   374x          $requestManager = new RequestManager(
-+  1017   374x              url: $this->url,
-+  1018   374x              maxRetries: max(0, min($this->httpMaxRetries ?? 3, 15)),
-+  1019   374x              authorizationHeader: null, // Authorization header will be resolved dynamically via authenticationService
-+  1020   374x              httpClient: $this->httpClient(),
-+  1021   374x              httpResponseFactory: $this->httpResponseFactory,
-+  1022   374x              httpStreamFactory: $this->httpStreamFactory,
-+  1023   374x              httpRequestFactory: $this->httpRequestFactory,
-+  1024   374x              telemetry: $this->telemetry,
-+  1025   374x              retryStrategy: $this->retryStrategy,
-+  1026   374x              authenticationService: $authenticationService,
-+  1027   374x          );
++  1016   375x          $requestManager = new RequestManager(
++  1017   375x              url: $this->url,
++  1018   375x              maxRetries: max(0, min($this->httpMaxRetries ?? 3, 15)),
++  1019   375x              authorizationHeader: null, // Authorization header will be resolved dynamically via authenticationService
++  1020   375x              httpClient: $this->httpClient(),
++  1021   375x              httpResponseFactory: $this->httpResponseFactory,
++  1022   375x              httpStreamFactory: $this->httpStreamFactory,
++  1023   375x              httpRequestFactory: $this->httpRequestFactory,
++  1024   375x              telemetry: $this->telemetry,
++  1025   375x              retryStrategy: $this->retryStrategy,
++  1026   375x              authenticationService: $authenticationService,
++  1027   375x          );
    1028
-+  1029   374x          return new HttpService(
-+  1030   374x              requestManager: $requestManager,
-+  1031   374x              eventDispatcher: $eventDispatcher,
-+  1032   374x              maxResponseBytes: max(1, $this->httpMaxResponseBytes),
-+  1033   374x          );
++  1029   375x          return new HttpService(
++  1030   375x              requestManager: $requestManager,
++  1031   375x              eventDispatcher: $eventDispatcher,
++  1032   375x              maxResponseBytes: max(1, $this->httpMaxResponseBytes),
++  1033   375x          );
    1034             }
    1035
    1036             /**
@@ -1090,47 +1090,47 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1067              */
    1068             private function createTelemetryService(): TelemetryServiceInterface
    1069             {
-+  1070   374x          $eventDispatcher = $this->getEventDispatcher();
-+  1071   374x          $telemetryListener = $this->getTelemetryListener();
++  1070   375x          $eventDispatcher = $this->getEventDispatcher();
++  1071   375x          $telemetryListener = $this->getTelemetryListener();
    1072
    1073                 // Register telemetry event listeners
-+  1074   374x          $eventDispatcher->addListener(
-+  1075   374x              'OpenFGA\\Events\\HttpRequestSentEvent',
-+  1076   374x              static function (object $event) use ($telemetryListener): void {
-+  1077   284x                  if ($event instanceof HttpRequestSentEvent) {
-+  1078   284x                      $telemetryListener->onHttpRequestSent($event);
++  1074   375x          $eventDispatcher->addListener(
++  1075   375x              'OpenFGA\\Events\\HttpRequestSentEvent',
++  1076   375x              static function (object $event) use ($telemetryListener): void {
++  1077   285x                  if ($event instanceof HttpRequestSentEvent) {
++  1078   285x                      $telemetryListener->onHttpRequestSent($event);
    1079                         }
-+  1080   374x              },
-+  1081   374x          );
-+  1082   374x          $eventDispatcher->addListener(
-+  1083   374x              'OpenFGA\\Events\\HttpResponseReceivedEvent',
-+  1084   374x              static function (object $event) use ($telemetryListener): void {
-+  1085   284x                  if ($event instanceof HttpResponseReceivedEvent) {
-+  1086   284x                      $telemetryListener->onHttpResponseReceived($event);
++  1080   375x              },
++  1081   375x          );
++  1082   375x          $eventDispatcher->addListener(
++  1083   375x              'OpenFGA\\Events\\HttpResponseReceivedEvent',
++  1084   375x              static function (object $event) use ($telemetryListener): void {
++  1085   285x                  if ($event instanceof HttpResponseReceivedEvent) {
++  1086   285x                      $telemetryListener->onHttpResponseReceived($event);
    1087                         }
-+  1088   374x              },
-+  1089   374x          );
-+  1090   374x          $eventDispatcher->addListener(
-+  1091   374x              'OpenFGA\\Events\\OperationStartedEvent',
-+  1092   374x              static function (object $event) use ($telemetryListener): void {
++  1088   375x              },
++  1089   375x          );
++  1090   375x          $eventDispatcher->addListener(
++  1091   375x              'OpenFGA\\Events\\OperationStartedEvent',
++  1092   375x              static function (object $event) use ($telemetryListener): void {
    1093                         if ($event instanceof OperationStartedEvent) {
    1094                             $telemetryListener->onOperationStarted($event);
    1095                         }
-+  1096   374x              },
-+  1097   374x          );
-+  1098   374x          $eventDispatcher->addListener(
-+  1099   374x              'OpenFGA\\Events\\OperationCompletedEvent',
-+  1100   374x              static function (object $event) use ($telemetryListener): void {
++  1096   375x              },
++  1097   375x          );
++  1098   375x          $eventDispatcher->addListener(
++  1099   375x              'OpenFGA\\Events\\OperationCompletedEvent',
++  1100   375x              static function (object $event) use ($telemetryListener): void {
    1101                         if ($event instanceof OperationCompletedEvent) {
    1102                             $telemetryListener->onOperationCompleted($event);
    1103                         }
-+  1104   374x              },
-+  1105   374x          );
++  1104   375x              },
++  1105   375x          );
    1106
-+  1107   374x          return new EventAwareTelemetryService(
-+  1108   374x              $this->telemetry,
-+  1109   374x              $eventDispatcher,
-+  1110   374x          );
++  1107   375x          return new EventAwareTelemetryService(
++  1108   375x              $this->telemetry,
++  1109   375x              $eventDispatcher,
++  1110   375x          );
    1111             }
    1112
    1113             /**
@@ -1142,11 +1142,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1119              */
    1120             private function createTupleRepository(): HttpTupleRepository
    1121             {
-+  1122   114x          $httpService = $this->getHttpService();
-+  1123   114x          $tupleFilterService = $this->getTupleFilterService();
-+  1124   114x          $validator = $this->getSchemaValidator();
++  1122   115x          $httpService = $this->getHttpService();
++  1123   115x          $tupleFilterService = $this->getTupleFilterService();
++  1124   115x          $validator = $this->getSchemaValidator();
    1125
-+  1126   114x          return new HttpTupleRepository($httpService, $tupleFilterService, $validator);
++  1126   115x          return new HttpTupleRepository($httpService, $tupleFilterService, $validator);
    1127             }
    1128
    1129             /**
@@ -1180,7 +1180,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1157              */
    1158             private function getAuthenticationService(): AuthenticationServiceInterface
    1159             {
-+  1160   374x          return $this->authenticationService ??= $this->createAuthenticationService();
++  1160   375x          return $this->authenticationService ??= $this->createAuthenticationService();
    1161             }
    1162
    1163             /**
@@ -1198,7 +1198,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1175              */
    1176             private function getEventDispatcher(): EventDispatcherInterface
    1177             {
-+  1178   374x          return $this->eventDispatcher ??= new EventDispatcher;
++  1178   375x          return $this->eventDispatcher ??= new EventDispatcher;
    1179             }
    1180
    1181             /**
@@ -1208,7 +1208,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1185              */
    1186             private function getHttpService(): HttpServiceInterface
    1187             {
-+  1188   378x          return $this->httpService ??= $this->createHttpService();
++  1188   379x          return $this->httpService ??= $this->createHttpService();
    1189             }
    1190
    1191             /**
@@ -1255,11 +1255,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1232              */
    1233             private function getSchemaValidator(): SchemaValidatorInterface
    1234             {
-+  1235   352x          if (! $this->schemaValidator instanceof SchemaValidatorInterface) {
-+  1236   351x              $this->schemaValidator = AuthorizationModelSchemas::register(new SchemaValidator);
++  1235   353x          if (! $this->schemaValidator instanceof SchemaValidatorInterface) {
++  1236   352x              $this->schemaValidator = AuthorizationModelSchemas::register(new SchemaValidator);
    1237                 }
    1238
-+  1239   352x          return $this->schemaValidator;
++  1239   353x          return $this->schemaValidator;
    1240             }
    1241
    1242             /**
@@ -1287,7 +1287,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1264              */
    1265             private function getTelemetryListener(): TelemetryEventListenerInterface
    1266             {
-+  1267   374x          return $this->telemetryListener ??= new TelemetryEventListener($this->telemetry);
++  1267   375x          return $this->telemetryListener ??= new TelemetryEventListener($this->telemetry);
    1268             }
    1269
    1270             /**
@@ -1297,7 +1297,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1274              */
    1275             private function getTelemetryService(): TelemetryServiceInterface
    1276             {
-+  1277   374x          return $this->telemetryService ??= $this->createTelemetryService();
++  1277   375x          return $this->telemetryService ??= $this->createTelemetryService();
    1278             }
    1279
    1280             /**
@@ -1305,7 +1305,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1282              */
    1283             private function getTupleFilterService(): TupleFilterServiceInterface
    1284             {
-+  1285   114x          return $this->tupleFilterService ??= new TupleFilterService;
++  1285   115x          return $this->tupleFilterService ??= new TupleFilterService;
    1286             }
    1287
    1288             /**
@@ -1315,7 +1315,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1292              */
    1293             private function getTupleRepository(): TupleRepositoryInterface
    1294             {
-+  1295   114x          return $this->tupleRepository ??= $this->createTupleRepository();
++  1295   115x          return $this->tupleRepository ??= $this->createTupleRepository();
    1296             }
    1297
    1298             /**
@@ -1325,10 +1325,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1302              */
    1303             private function getTupleService(): TupleService
    1304             {
-+  1305   114x          return $this->tupleService ??= new TupleService(
-+  1306   114x              tupleRepository: $this->getTupleRepository(),
-+  1307   114x              language: $this->language,
-+  1308   114x          );
++  1305   115x          return $this->tupleService ??= new TupleService(
++  1306   115x              tupleRepository: $this->getTupleRepository(),
++  1307   115x              language: $this->language,
++  1308   115x          );
    1309             }
    1310
    1311             /**
@@ -1340,7 +1340,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1317              */
    1318             private function httpClient(): ?HttpClientInterface
    1319             {
-+  1320   377x          return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
++  1320   378x          return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
    1321             }
    1322
    1323             /**
@@ -1375,16 +1375,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1352              */
    1353             private function runCall(callable $callback)
    1354             {
-+  1355   391x          $requestBeforeCall = $this->httpService?->getLastRequest();
-+  1356   391x          $this->requestBeforeCall = null === $requestBeforeCall ? null : new SensitiveParameterValue($requestBeforeCall);
-+  1357   391x          $originalLocale = Translator::getDefaultLocale();
++  1355   392x          $requestBeforeCall = $this->httpService?->getLastRequest();
++  1356   392x          $this->requestBeforeCall = null === $requestBeforeCall ? null : new SensitiveParameterValue($requestBeforeCall);
++  1357   392x          $originalLocale = Translator::getDefaultLocale();
    1358
    1359                 try {
-+  1360   391x              $this->language->apply();
++  1360   392x              $this->language->apply();
    1361
-+  1362   391x              return $callback();
++  1362   392x              return $callback();
    1363                 } finally {
-+  1364   391x              Translator::setDefaultLocale(locale: $originalLocale);
++  1364   392x              Translator::setDefaultLocale(locale: $originalLocale);
    1365                 }
    1366             }
    1367

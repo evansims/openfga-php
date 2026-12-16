@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 13 of 13.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Events/EventDispatcher.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Events/EventDispatcher.php) at `c30c84f`
 
 ## Uncovered lines
 
@@ -44,11 +44,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      27             #[Override]
      28             public function addListener(string $eventType, callable $listener): void
      29             {
-+    30   380x          if (! array_key_exists($eventType, $this->listeners)) {
-+    31   380x              $this->listeners[$eventType] = [];
++    30   384x          if (! array_key_exists($eventType, $this->listeners)) {
++    31   384x              $this->listeners[$eventType] = [];
      32                 }
      33
-+    34   380x          $this->listeners[$eventType][] = $listener;
++    34   384x          $this->listeners[$eventType][] = $listener;
      35             }
      36
      37             /**
@@ -57,18 +57,18 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      40             #[Override]
      41             public function dispatch(EventInterface $event): void
      42             {
-+    43   289x          $eventType = $event->getEventType();
++    43   292x          $eventType = $event->getEventType();
      44
-+    45   289x          if (! $this->hasListeners($eventType)) {
-+    46     3x              return;
++    45   292x          if (! $this->hasListeners($eventType)) {
++    46     4x              return;
      47                 }
      48
-+    49   288x          foreach ($this->listeners[$eventType] as $listener) {
-+    50   288x              if ($event->isPropagationStopped()) {
++    49   291x          foreach ($this->listeners[$eventType] as $listener) {
++    50   291x              if ($event->isPropagationStopped()) {
 +    51     1x                  break;
      52                     }
      53
-+    54   288x              $listener($event);
++    54   291x              $listener($event);
      55                 }
      56             }
      57
@@ -88,7 +88,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      71             #[Override]
      72             public function hasListeners(string $eventType): bool
      73             {
-+    74   292x          return array_key_exists($eventType, $this->listeners) && [] !== $this->listeners[$eventType];
++    74   295x          return array_key_exists($eventType, $this->listeners) && [] !== $this->listeners[$eventType];
      75             }
      76
      77             /**

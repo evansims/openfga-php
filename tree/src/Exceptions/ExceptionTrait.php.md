@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 5 of 5.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Exceptions/ExceptionTrait.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Exceptions/ExceptionTrait.php) at `c30c84f`
 
 ## Uncovered lines
 
@@ -48,7 +48,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      31              */
      32             public function context(): array
      33             {
-+    34   541x          return $this->context;
++    34   544x          return $this->context;
      35             }
      36
      37             /**
@@ -56,7 +56,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      39              */
      40             public function kind(): ClientError | AuthenticationError | ConfigurationError | NetworkError | SerializationError
      41             {
-+    42   394x          return $this->kind;
++    42   401x          return $this->kind;
      43             }
      44
      45             /**
@@ -72,7 +72,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      55              */
      56             public function request(): ?RequestInterface
      57             {
-+    58   156x          return $this->request;
++    58   163x          return $this->request;
      59             }
      60
      61             /**
@@ -80,7 +80,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      63              */
      64             public function response(): ?ResponseInterface
      65             {
-+    66   295x          return $this->response;
++    66   303x          return $this->response;
      67             }
      68         }
 ```

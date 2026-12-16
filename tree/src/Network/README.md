@@ -2,7 +2,7 @@
 
 # `src/Network/`
 
-**100.0%** covered: 628 of 628.
+**100.0%** covered: 685 of 685.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
@@ -17,9 +17,9 @@
 | [HeldValue.php](HeldValue.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
 | [HttpUrl.php](HttpUrl.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [ParallelTaskExecutor.php](ParallelTaskExecutor.php.md) | 100.0% | ██████████ | 3 | 3 | 0 |
-| [PsrHttpClient.php](PsrHttpClient.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
+| [PsrHttpClient.php](PsrHttpClient.php.md) | 100.0% | ██████████ | 31 | 31 | 0 |
 | [RequestContext.php](RequestContext.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
-| [RequestManager.php](RequestManager.php.md) | 100.0% | ██████████ | 219 | 219 | 0 |
+| [RequestManager.php](RequestManager.php.md) | 100.0% | ██████████ | 250 | 250 | 0 |
 | [RequestManagerFactory.php](RequestManagerFactory.php.md) | 100.0% | ██████████ | 47 | 47 | 0 |
 | [RequestMethod.php](RequestMethod.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
 | [RequestRedactor.php](RequestRedactor.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |

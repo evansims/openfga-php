@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 27 of 27.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Responses/WriteTuplesResponse.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Responses/WriteTuplesResponse.php) at `c30c84f`
 
 ## Uncovered lines
 
@@ -65,7 +65,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48                  */
      49                 private readonly array $errors = [],
      50             ) {
-+    51   184x      }
++    51   199x      }
      52
      53             /**
      54              * @inheritDoc
@@ -81,15 +81,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      64                 HttpRequestInterface $request,
      65                 SchemaValidatorInterface $validator,
      66             ): WriteTuplesResponseInterface {
-+    67   103x          if (200 === $response->getStatusCode() || 204 === $response->getStatusCode()) {
++    67   120x          if (200 === $response->getStatusCode() || 204 === $response->getStatusCode()) {
      68                     // Simple transactional success
-+    69    57x              return new self;
++    69    72x              return new self;
      70                 }
      71
-+    72    56x          RequestManager::handleResponseException(
-+    73    56x              response: $response,
-+    74    56x              request: $request,
-+    75    56x          );
++    72    63x          RequestManager::handleResponseException(
++    73    63x              response: $response,
++    74    63x              request: $request,
++    75    63x          );
      76             }
      77
      78             /**
@@ -98,7 +98,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      81             #[Override]
      82             public function getErrors(): array
      83             {
-+    84     5x          return $this->errors;
++    84    11x          return $this->errors;
      85             }
      86
      87             /**
@@ -107,7 +107,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      90             #[Override]
      91             public function getFailedChunks(): int
      92             {
-+    93    15x          return $this->failedChunks;
++    93    25x          return $this->failedChunks;
      94             }
      95
      96             /**
@@ -116,7 +116,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      99             #[Override]
     100             public function getFirstError(): ?Throwable
     101             {
-+   102     9x          return $this->errors[0] ?? null;
++   102    10x          return $this->errors[0] ?? null;
     103             }
     104
     105             /**
@@ -125,7 +125,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     108             #[Override]
     109             public function getSuccessfulChunks(): int
     110             {
-+   111    19x          return $this->successfulChunks;
++   111    33x          return $this->successfulChunks;
     112             }
     113
     114             /**
@@ -147,7 +147,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     130             #[Override]
     131             public function getTotalChunks(): int
     132             {
-+   133    21x          return $this->totalChunks;
++   133    29x          return $this->totalChunks;
     134             }
     135
     136             /**

@@ -2,7 +2,7 @@
 
 # `src/`
 
-**100.0%** covered: 6,825 of 6,825.
+**100.0%** covered: 6,982 of 6,982.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
@@ -13,14 +13,14 @@
 | [Exceptions/](Exceptions/README.md) | 100.0% | ██████████ | 118 | 118 | 0 |
 | [Integration/](Integration/README.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [Models/](Models/README.md) | 100.0% | ██████████ | 1,295 | 1,295 | 0 |
-| [Network/](Network/README.md) | 100.0% | ██████████ | 628 | 628 | 0 |
+| [Network/](Network/README.md) | 100.0% | ██████████ | 685 | 685 | 0 |
 | [Observability/](Observability/README.md) | 100.0% | ██████████ | 283 | 283 | 0 |
-| [Repositories/](Repositories/README.md) | 100.0% | ██████████ | 338 | 338 | 0 |
+| [Repositories/](Repositories/README.md) | 100.0% | ██████████ | 410 | 410 | 0 |
 | [Requests/](Requests/README.md) | 100.0% | ██████████ | 464 | 464 | 0 |
 | [Responses/](Responses/README.md) | 100.0% | ██████████ | 445 | 445 | 0 |
 | [Results/](Results/README.md) | 100.0% | ██████████ | 37 | 37 | 0 |
 | [Schemas/](Schemas/README.md) | 100.0% | ██████████ | 411 | 411 | 0 |
-| [Services/](Services/README.md) | 100.0% | ██████████ | 1,014 | 1,014 | 0 |
+| [Services/](Services/README.md) | 100.0% | ██████████ | 1,042 | 1,042 | 0 |
 | [Translation/](Translation/README.md) | 100.0% | ██████████ | 122 | 122 | 0 |
 | [Client.php](Client.php.md) | 100.0% | ██████████ | 422 | 422 | 0 |
 | [Helpers.php](Helpers.php.md) | 100.0% | ██████████ | 257 | 257 | 0 |

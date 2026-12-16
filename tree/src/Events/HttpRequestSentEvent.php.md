@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Events/HttpRequestSentEvent.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Events/HttpRequestSentEvent.php) at `c30c84f`
 
 ## Uncovered lines
 
@@ -55,17 +55,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      38                 private readonly ?string $storeId = null,
      39                 private readonly ?string $modelId = null,
      40             ) {
-+    41   293x          $this->request = RequestRedactor::request($request);
++    41   296x          $this->request = RequestRedactor::request($request);
      42
-+    43   293x          parent::__construct([
-+    44   293x              'method' => $this->request->getMethod(),
-+    45   293x              'uri' => RequestRedactor::url($this->request->getUri()),
-+    46   293x              'operation' => $this->operation,
-+    47   293x              'store_id' => $this->storeId,
-+    48   293x              'model_id' => $this->modelId,
-+    49   293x              'headers' => $this->request->getHeaders(),
-+    50   293x              'body_size' => $this->request->getBody()->getSize(),
-+    51   293x          ]);
++    43   296x          parent::__construct([
++    44   296x              'method' => $this->request->getMethod(),
++    45   296x              'uri' => RequestRedactor::url($this->request->getUri()),
++    46   296x              'operation' => $this->operation,
++    47   296x              'store_id' => $this->storeId,
++    48   296x              'model_id' => $this->modelId,
++    49   296x              'headers' => $this->request->getHeaders(),
++    50   296x              'body_size' => $this->request->getBody()->getSize(),
++    51   296x          ]);
      52             }
      53
      54             /**
@@ -95,7 +95,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      78              */
      79             public function getRequest(): RequestInterface
      80             {
-+    81   291x          return $this->request;
++    81   293x          return $this->request;
      82             }
      83
      84             /**

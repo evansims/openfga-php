@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 12 of 12.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Models/SourceInfo.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Models/SourceInfo.php) at `c30c84f`
 
 ## Uncovered lines
 
@@ -67,12 +67,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      50             #[Override]
      51             public static function schema(): SchemaInterface
      52             {
-+    53   871x          return self::$schema ??= new Schema(
-+    54   871x              className: self::class,
-+    55   871x              properties: [
-+    56   871x                  new SchemaProperty(name: 'file', type: 'string', required: true),
-+    57   871x              ],
-+    58   871x          );
++    53   872x          return self::$schema ??= new Schema(
++    54   872x              className: self::class,
++    55   872x              properties: [
++    56   872x                  new SchemaProperty(name: 'file', type: 'string', required: true),
++    57   872x              ],
++    58   872x          );
      59             }
      60
      61             /**

@@ -110,9 +110,9 @@ Most uncovered first.
 | [src/Network/HeldValue.php](tree/src/Network/HeldValue.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
 | [src/Network/HttpUrl.php](tree/src/Network/HttpUrl.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [src/Network/ParallelTaskExecutor.php](tree/src/Network/ParallelTaskExecutor.php.md) | 100.0% | ██████████ | 3 | 3 | 0 |
-| [src/Network/PsrHttpClient.php](tree/src/Network/PsrHttpClient.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
+| [src/Network/PsrHttpClient.php](tree/src/Network/PsrHttpClient.php.md) | 100.0% | ██████████ | 31 | 31 | 0 |
 | [src/Network/RequestContext.php](tree/src/Network/RequestContext.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
-| [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) | 100.0% | ██████████ | 219 | 219 | 0 |
+| [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) | 100.0% | ██████████ | 250 | 250 | 0 |
 | [src/Network/RequestManagerFactory.php](tree/src/Network/RequestManagerFactory.php.md) | 100.0% | ██████████ | 47 | 47 | 0 |
 | [src/Network/RequestMethod.php](tree/src/Network/RequestMethod.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
 | [src/Network/RequestRedactor.php](tree/src/Network/RequestRedactor.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
@@ -125,7 +125,7 @@ Most uncovered first.
 | [src/Repositories/HttpAssertionRepository.php](tree/src/Repositories/HttpAssertionRepository.php.md) | 100.0% | ██████████ | 33 | 33 | 0 |
 | [src/Repositories/HttpModelRepository.php](tree/src/Repositories/HttpModelRepository.php.md) | 100.0% | ██████████ | 52 | 52 | 0 |
 | [src/Repositories/HttpStoreRepository.php](tree/src/Repositories/HttpStoreRepository.php.md) | 100.0% | ██████████ | 67 | 67 | 0 |
-| [src/Repositories/HttpTupleRepository.php](tree/src/Repositories/HttpTupleRepository.php.md) | 100.0% | ██████████ | 186 | 186 | 0 |
+| [src/Repositories/HttpTupleRepository.php](tree/src/Repositories/HttpTupleRepository.php.md) | 100.0% | ██████████ | 258 | 258 | 0 |
 | [src/Requests/BatchCheckRequest.php](tree/src/Requests/BatchCheckRequest.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
 | [src/Requests/CheckRequest.php](tree/src/Requests/CheckRequest.php.md) | 100.0% | ██████████ | 32 | 32 | 0 |
 | [src/Requests/CreateAuthorizationModelRequest.php](tree/src/Requests/CreateAuthorizationModelRequest.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
@@ -179,7 +179,7 @@ Most uncovered first.
 | [src/Services/AuthenticationService.php](tree/src/Services/AuthenticationService.php.md) | 100.0% | ██████████ | 80 | 80 | 0 |
 | [src/Services/AuthorizationService.php](tree/src/Services/AuthorizationService.php.md) | 100.0% | ██████████ | 97 | 97 | 0 |
 | [src/Services/EventAwareTelemetryService.php](tree/src/Services/EventAwareTelemetryService.php.md) | 100.0% | ██████████ | 84 | 84 | 0 |
-| [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) | 100.0% | ██████████ | 111 | 111 | 0 |
+| [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) | 100.0% | ██████████ | 139 | 139 | 0 |
 | [src/Services/ModelService.php](tree/src/Services/ModelService.php.md) | 100.0% | ██████████ | 60 | 60 | 0 |
 | [src/Services/StoreService.php](tree/src/Services/StoreService.php.md) | 100.0% | ██████████ | 92 | 92 | 0 |
 | [src/Services/TelemetryService.php](tree/src/Services/TelemetryService.php.md) | 100.0% | ██████████ | 55 | 55 | 0 |

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 63 of 63.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Services/TupleFilterService.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Services/TupleFilterService.php) at `c30c84f`
 
 ## Uncovered lines
 
@@ -55,11 +55,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      38             #[Override]
      39             public function filterDuplicates(?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array
      40             {
-+    41   119x          $uniqueDeletes = [];
-+    42   119x          $deletedTuples = [];
-+    43   119x          $deleteKeys = [];
++    41   136x          $uniqueDeletes = [];
++    42   136x          $deletedTuples = [];
++    43   136x          $deleteKeys = [];
      44
-+    45   119x          if ($deletes instanceof TupleKeysInterface) {
++    45   136x          if ($deletes instanceof TupleKeysInterface) {
 +    46    39x              foreach ($deletes as $delete) {
 +    47    38x                  $deleteKeys[$this->getTupleKey($delete)] = true;
 +    48    38x                  $tuple = $this->getTupleIdentity($delete);
@@ -71,19 +71,19 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      54                     }
      55                 }
      56
-+    57   119x          $uniqueWrites = [];
-+    58   119x          $writtenTuples = [];
++    57   136x          $uniqueWrites = [];
++    58   136x          $writtenTuples = [];
      59
-+    60   119x          if ($writes instanceof TupleKeysInterface) {
-+    61   109x              foreach ($writes as $write) {
-+    62   108x                  $key = $this->getTupleKey($write);
-+    63   108x                  $tuple = $this->getTupleIdentity($write);
++    60   136x          if ($writes instanceof TupleKeysInterface) {
++    61   126x              foreach ($writes as $write) {
++    62   125x                  $key = $this->getTupleKey($write);
++    63   125x                  $tuple = $this->getTupleIdentity($write);
      64
-+    65   108x                  if (! isset($deleteKeys[$key]) && isset($deletedTuples[$tuple])) {
++    65   125x                  if (! isset($deleteKeys[$key]) && isset($deletedTuples[$tuple])) {
 +    66    11x                      $this->refuse(Messages::TUPLE_WRITE_DELETE_CONFLICT, $write);
      67                         }
      68
-+    69    99x                  if (isset($writtenTuples[$tuple])) {
++    69   116x                  if (isset($writtenTuples[$tuple])) {
 +    70    37x                      if ($writtenTuples[$tuple] !== $key) {
 +    71    13x                          $this->refuse(Messages::TUPLE_WRITTEN_TWICE, $write);
      72                             }
@@ -91,18 +91,18 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +    74    24x                      continue;
      75                         }
      76
-+    77    99x                  $writtenTuples[$tuple] = $key;
++    77   116x                  $writtenTuples[$tuple] = $key;
      78
-+    79    99x                  if (! isset($deleteKeys[$key])) {
-+    80    90x                      $uniqueWrites[] = $write;
++    79   116x                  if (! isset($deleteKeys[$key])) {
++    80   107x                      $uniqueWrites[] = $write;
      81                         }
      82                     }
      83                 }
      84
-+    85    95x          return [
-+    86    95x              [] !== $uniqueWrites ? new TupleKeys($uniqueWrites) : null,
-+    87    95x              [] !== $uniqueDeletes ? new TupleKeys($uniqueDeletes) : null,
-+    88    95x          ];
++    85   112x          return [
++    86   112x              [] !== $uniqueWrites ? new TupleKeys($uniqueWrites) : null,
++    87   112x              [] !== $uniqueDeletes ? new TupleKeys($uniqueDeletes) : null,
++    88   112x          ];
      89             }
      90
      91             /**
@@ -115,7 +115,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      98             private function encode(array $keyData): string
      99             {
     100                 try {
-+   101   117x              return json_encode($keyData, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
++   101   134x              return json_encode($keyData, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     102                 } catch (JsonException) {
     103                     return serialize($keyData);
     104                 }
@@ -133,11 +133,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     116              */
     117             private function getTupleIdentity(TupleKeyInterface $tuple): string
     118             {
-+   119   117x          return $this->encode([
-+   120   117x              'u' => $tuple->getUser(),
-+   121   117x              'r' => $tuple->getRelation(),
-+   122   117x              'o' => $tuple->getObject(),
-+   123   117x          ]);
++   119   134x          return $this->encode([
++   120   134x              'u' => $tuple->getUser(),
++   121   134x              'r' => $tuple->getRelation(),
++   122   134x              'o' => $tuple->getObject(),
++   123   134x          ]);
     124             }
     125
     126             /**
@@ -152,15 +152,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     135              */
     136             private function getTupleKey(TupleKeyInterface $tuple): string
     137             {
-+   138   117x          $keyData = [
-+   139   117x              'u' => $tuple->getUser(),
-+   140   117x              'r' => $tuple->getRelation(),
-+   141   117x              'o' => $tuple->getObject(),
-+   142   117x          ];
++   138   134x          $keyData = [
++   139   134x              'u' => $tuple->getUser(),
++   140   134x              'r' => $tuple->getRelation(),
++   141   134x              'o' => $tuple->getObject(),
++   142   134x          ];
     143
-+   144   117x          $condition = $tuple->getCondition();
++   144   134x          $condition = $tuple->getCondition();
     145
-+   146   117x          if ($condition instanceof RelationshipConditionInterface) {
++   146   134x          if ($condition instanceof RelationshipConditionInterface) {
 +   147    50x              $keyData['cond_name'] = $condition->getName();
 +   148    50x              $context = $condition->getContext();
     149
@@ -169,7 +169,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     152                     }
     153                 }
     154
-+   155   117x          return $this->encode($keyData);
++   155   134x          return $this->encode($keyData);
     156             }
     157
     158             /**

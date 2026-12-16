@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 5 of 5.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Requests/PathSegment.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Requests/PathSegment.php) at `c30c84f`
 
 ## Uncovered lines
 
@@ -68,7 +68,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      51              */
      52             public static function assertStore(string $store): void
      53             {
-+    54   493x          self::rejectDotSegment($store, Messages::REQUEST_STORE_ID_INVALID);
++    54   510x          self::rejectDotSegment($store, Messages::REQUEST_STORE_ID_INVALID);
      55             }
      56
      57             /**
@@ -79,7 +79,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      62              */
      63             public static function encode(string $id): string
      64             {
-+    65   332x          return rawurlencode($id);
++    65   349x          return rawurlencode($id);
      66             }
      67
      68             /**
@@ -94,7 +94,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      77              */
      78             private static function rejectDotSegment(string $id, Messages $message): void
      79             {
-+    80   495x          if (in_array($id, self::DOT_SEGMENTS, true)) {
++    80   512x          if (in_array($id, self::DOT_SEGMENTS, true)) {
 +    81    23x              throw ClientError::Validation->exception(context: ['message' => Translator::trans($message)]);
      82                 }
      83             }
