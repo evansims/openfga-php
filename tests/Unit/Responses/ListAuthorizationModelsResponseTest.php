@@ -207,5 +207,29 @@ describe('ListAuthorizationModelsResponse', function (): void {
             expect(array_keys($decoded))->toBe(['in_region']);
             expect(array_keys($decoded['in_region']['parameters']))->toBe(['allowed', 'region']);
         });
+
+        test('a model whose condition is named conditions is read', function (): void {
+            $model = '{"id":"01JCONDITIONS0000000000000","schema_version":"1.1",'
+                . '"type_definitions":[{"type":"user"}],"conditions":{'
+                . '"conditions":{"name":"conditions","expression":"flag","metadata":null,'
+                . '"parameters":{"flag":{"type_name":"TYPE_NAME_BOOL","generic_types":[]}}},'
+                . '"in_region":{"name":"in_region","expression":"region == \\"us\\"","metadata":null,'
+                . '"parameters":{"region":{"type_name":"TYPE_NAME_STRING","generic_types":[]}}}}}';
+            $response = new SimpleResponse(200, '{"authorization_models":[' . $model . ']}');
+            $request = test()->createMock(RequestInterface::class);
+
+            $read = ListAuthorizationModelsResponse::fromResponse($response, $request, new SchemaValidator);
+            $conditions = $read->getModels()->first()->getConditions();
+
+            $names = [];
+
+            foreach ($conditions as $condition) {
+                $names[] = $condition->getName();
+            }
+
+            expect($names)->toBe(['conditions', 'in_region']);
+            expect($conditions->first()->getExpression())->toBe('flag');
+            expect($conditions->first()->getParameters()->get('flag')->getTypeName())->toBe(TypeName::BOOL);
+        });
     });
 });

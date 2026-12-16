@@ -49,7 +49,6 @@ final class Conditions extends IndexedCollection implements ConditionsInterface
             className: self::class,
             itemType: /** @var class-string */ self::$itemType,
             requireItems: false,
-            wrapperKey: 'conditions',
         );
     }
 
