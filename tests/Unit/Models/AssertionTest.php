@@ -565,4 +565,17 @@ describe('Assertion Model', function (): void {
         'numeric keys' => [[1 => 'a', 2 => 'b']],
         'empty' => [[]],
     ]);
+
+    test('an assertion read from its own JSON keeps its context', function (array $context, array $expected): void {
+        $assertion = new Assertion(
+            tupleKey: new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'),
+            expectation: true,
+            context: $context,
+        );
+
+        expect(Assertion::fromArray($assertion->jsonSerialize())->getContext())->toBe($expected);
+    })->with([
+        'empty' => [[], []],
+        'list' => [['a', 'b'], [0 => 'a', 1 => 'b']],
+    ]);
 });
