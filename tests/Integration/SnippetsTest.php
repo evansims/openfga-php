@@ -348,12 +348,14 @@ describe('Code Snippets', function (): void {
         expect($result['output'])->toContain('Anne\'s permissions:');
     });
 
-    test('tuples conditions snippet reports no access when the model does not define the condition', function (): void {
+    test('tuples conditions snippet grants access only within business hours', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/tuples-conditions.php';
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->not->toContain('Contractor can view confidential report during business hours');
+        expect($result['output'])->toContain('✓ Contractor can view the confidential report during business hours');
+        expect($result['output'])->toContain('✓ Access granted at 2:30 PM New York time');
+        expect($result['output'])->toContain('✗ Access denied at 8:00 PM New York time');
     });
 
     test('tuples multilang handles different languages', function (): void {
