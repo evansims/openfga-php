@@ -10,6 +10,7 @@ use OpenFGA\Exceptions\{AuthenticationException, ClientError, ClientThrowable};
 use OpenFGA\Messages;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\TupleKeysInterface;
+use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Network\ChunkRetry;
 use OpenFGA\Requests\{ListTupleChangesRequest, ReadTuplesRequest, WriteTuplesRequest};
 use OpenFGA\Responses\{ListTupleChangesResponse, ReadTuplesResponse, WriteTuplesResponse};
@@ -160,6 +161,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
         TupleKeyInterface $filter,
         ?string $continuationToken = null,
         ?int $pageSize = null,
+        ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
         try {
             // Normalize page size
@@ -170,7 +172,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
                 store: $store->getId(),
                 continuationToken: $continuationToken,
                 pageSize: $pageSize,
-                consistency: null, // Can be added to options if needed
+                consistency: $consistency,
             );
 
             $response = $this->httpService->send($request);

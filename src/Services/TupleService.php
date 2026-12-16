@@ -338,6 +338,7 @@ final readonly class TupleService implements TupleServiceInterface
                 filter: $tupleKey,
                 continuationToken: $continuationToken,
                 pageSize: $pageSize,
+                consistency: $consistency,
             );
         } catch (Throwable $throwable) {
             return new Failure($throwable);

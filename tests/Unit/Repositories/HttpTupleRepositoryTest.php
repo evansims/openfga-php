@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Repositories;
 
 use DateTimeImmutable;
+use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Exceptions\{AuthenticationError, ClientException, NetworkError, SerializationError};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface};
+use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Models\{TupleKey};
 use OpenFGA\Repositories\HttpTupleRepository;
 use OpenFGA\Requests\{ListTupleChangesRequest, ReadTuplesRequest, WriteTuplesRequest};
@@ -565,6 +567,36 @@ describe('HttpTupleRepository', function (): void {
                 continuationToken: 'prev-token',
                 pageSize: 50,
             );
+
+            expect($result)->toBeInstanceOf(Success::class);
+        });
+
+        test('read sends the consistency preference', function (): void {
+            $filter = new TupleKey('user:alice', '', '');
+
+            $httpResponse = ($this->createHttpResponse)(200, '{"tuples": []}');
+
+            $httpRequest = test()->createMock(HttpRequestInterface::class);
+
+            $this->httpService
+                ->expects(test()->once())
+                ->method('send')
+                ->with($this->callback(function (ReadTuplesRequest $request): bool {
+                    $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
+
+                    expect($request->getConsistency())->toBe(Consistency::HIGHER_CONSISTENCY);
+                    expect($body['consistency'])->toBe('HIGHER_CONSISTENCY');
+
+                    return true;
+                }))
+                ->willReturn($httpResponse);
+
+            $this->httpService
+                ->expects(test()->once())
+                ->method('getLastRequest')
+                ->willReturn($httpRequest);
+
+            $result = $this->repository->read($this->store, $filter, consistency: Consistency::HIGHER_CONSISTENCY);
 
             expect($result)->toBeInstanceOf(Success::class);
         });

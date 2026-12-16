@@ -8,6 +8,7 @@ use OpenFGA\Client;
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Models\{BatchCheckItem, CheckErrorInterface, Store};
 use OpenFGA\Models\Collections\BatchCheckItems;
+use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Responses\BatchCheckResponseInterface;
 
 use function OpenFGA\{tuple, tuples};
@@ -199,6 +200,52 @@ it('handles batch check with contextual tuples', function (): void {
     $deleteResult = $client->deleteStore(store: $storeId);
     expect($deleteResult->succeeded())->toBeTrue();
 })->group('batch-check', 'integration', 'contextual');
+
+it('answers the same with higher consistency as without it', function (): void {
+    $client = new Client(url: getOpenFgaUrl());
+    $storeId = $client->createStore(name: 'batch-check-consistency-test-store')->rethrow()->unwrap()->getId();
+
+    $authModel = $client->dsl(<<<'DSL'
+        model
+          schema 1.1
+        type user
+        type document
+          relations
+            define reader: [user]
+        DSL)->rethrow()->unwrap();
+
+    $modelId = $client->createAuthorizationModel(
+        store: $storeId,
+        typeDefinitions: $authModel->getTypeDefinitions(),
+        schemaVersion: $authModel->getSchemaVersion(),
+    )->rethrow()->unwrap()->getModel();
+
+    $client->writeTuples(
+        store: $storeId,
+        model: $modelId,
+        writes: tuples(tuple('user:anne', 'reader', 'document:roadmap')),
+    )->rethrow();
+
+    $checks = new BatchCheckItems([
+        new BatchCheckItem(tupleKey: tuple('user:anne', 'reader', 'document:roadmap'), correlationId: 'anne'),
+        new BatchCheckItem(tupleKey: tuple('user:bob', 'reader', 'document:roadmap'), correlationId: 'bob'),
+    ]);
+
+    $default = $client->batchCheck(store: $storeId, model: $modelId, checks: $checks)->rethrow()->unwrap();
+    $consistent = $client->batchCheck(
+        store: $storeId,
+        model: $modelId,
+        checks: $checks,
+        consistency: Consistency::HIGHER_CONSISTENCY,
+    )->rethrow()->unwrap();
+
+    foreach (['anne' => true, 'bob' => false] as $correlationId => $allowed) {
+        expect($default->getResultForCorrelationId($correlationId)?->getAllowed())->toBe($allowed);
+        expect($consistent->getResultForCorrelationId($correlationId)?->getAllowed())->toBe($allowed);
+    }
+
+    expect($client->deleteStore(store: $storeId)->succeeded())->toBeTrue();
+})->group('batch-check', 'integration');
 
 it('reports the error of a check that names an undefined relation', function (): void {
     $client = new Client(url: getOpenFgaUrl());

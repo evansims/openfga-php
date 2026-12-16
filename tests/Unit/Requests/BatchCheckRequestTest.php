@@ -8,6 +8,7 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Models\{BatchCheckItem, RelationshipCondition};
 use OpenFGA\Models\Collections\{BatchCheckItems, TupleKeys};
+use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Network\{RequestContext, RequestMethod};
 use OpenFGA\Requests\BatchCheckRequest;
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
@@ -96,6 +97,28 @@ it('sends the tuple key of each check by its user, relation and object alone', f
         ->toBe(['user' => 'user:anne', 'relation' => 'viewer', 'object' => 'document:1']);
     expect($body['checks'][0]['contextual_tuples']['tuple_keys'][0]['condition'])
         ->toBe(['name' => 'in_region', 'context' => ['region' => 'us']]);
+});
+
+it('sends consistency when given and omits it otherwise', function (): void {
+    $items = new BatchCheckItems([
+        new BatchCheckItem(tupleKey: tuple('user:anne', 'reader', 'document:budget'), correlationId: 'check-1'),
+    ]);
+
+    $preferred = new BatchCheckRequest(
+        store: 'test-store-id',
+        model: 'test-model-id',
+        checks: $items,
+        consistency: Consistency::MINIMIZE_LATENCY,
+    );
+    $default = new BatchCheckRequest(store: 'test-store-id', model: 'test-model-id', checks: $items);
+
+    $preferredBody = json_decode((string) $preferred->getRequest(new Psr17Factory)->getBody(), true);
+    $defaultBody = json_decode((string) $default->getRequest(new Psr17Factory)->getBody(), true);
+
+    expect($preferred->getConsistency())->toBe(Consistency::MINIMIZE_LATENCY);
+    expect($preferredBody['consistency'])->toBe('MINIMIZE_LATENCY');
+    expect($default->getConsistency())->toBeNull();
+    expect($defaultBody)->not->toHaveKey('consistency');
 });
 
 it('throws exception for empty store ID', function (): void {

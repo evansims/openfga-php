@@ -55,7 +55,7 @@ describe('AuthorizationServiceInterface', function (): void {
 
         $method = $reflection->getMethod('batchCheck');
         expect($method->isPublic())->toBeTrue();
-        expect($method->getNumberOfParameters())->toBe(3);
+        expect($method->getNumberOfParameters())->toBe(4);
     });
 
     it('has all methods returning Result pattern', function (): void {

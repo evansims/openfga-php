@@ -30,6 +30,7 @@ final readonly class ListStoresRequest implements ListStoresRequestInterface
      *
      * @param string|null $continuationToken Token for pagination to get the next page of results
      * @param int|null    $pageSize          Maximum number of stores to return per page
+     * @param string|null $name              Return only the stores with exactly this name; '' is sent as it is
      *
      * @throws ClientThrowable          If the continuation token is empty (but not null)
      * @throws InvalidArgumentException If message translation parameters are invalid
@@ -38,6 +39,7 @@ final readonly class ListStoresRequest implements ListStoresRequestInterface
     public function __construct(
         private ?string $continuationToken = null,
         private ?int $pageSize = null,
+        private ?string $name = null,
     ) {
         if (null !== $this->continuationToken && '' === $this->continuationToken) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY)]);
@@ -51,6 +53,15 @@ final readonly class ListStoresRequest implements ListStoresRequestInterface
     public function getContinuationToken(): ?string
     {
         return $this->continuationToken;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function getName(): ?string
+    {
+        return $this->name;
     }
 
     /**
@@ -71,6 +82,7 @@ final readonly class ListStoresRequest implements ListStoresRequestInterface
         $params = array_filter([
             'continuation_token' => $this->getContinuationToken(),
             'page_size' => $this->getPageSize(),
+            'name' => $this->getName(),
         ], static fn ($v): bool => null !== $v);
 
         $query = [] !== $params ? '?' . http_build_query($params) : '';

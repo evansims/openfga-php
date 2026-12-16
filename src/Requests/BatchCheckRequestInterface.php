@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Requests;
 
 use OpenFGA\Models\Collections\BatchCheckItemsInterface;
+use OpenFGA\Models\Enums\Consistency;
 
 /**
  * Request for performing multiple authorization checks in a single batch.
@@ -31,4 +32,14 @@ interface BatchCheckRequestInterface extends RequestInterface
      * @return BatchCheckItemsInterface The batch check items
      */
     public function getChecks(): BatchCheckItemsInterface;
+
+    /**
+     * Get the consistency level for every check in this batch.
+     *
+     * Use Consistency::HIGHER_CONSISTENCY when the checks must see tuples you just wrote,
+     * or Consistency::MINIMIZE_LATENCY when speed matters more than freshness.
+     *
+     * @return Consistency|null The consistency level, or null to use the server's default
+     */
+    public function getConsistency(): ?Consistency;
 }

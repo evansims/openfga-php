@@ -7,6 +7,7 @@ namespace OpenFGA\Repositories;
 use DateTimeImmutable;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\TupleKeysInterface;
+use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Results\{FailureInterface, SuccessInterface};
 
 /**
@@ -83,6 +84,7 @@ interface TupleRepositoryInterface
      * @param  TupleKeyInterface                 $filter            Filter criteria for tuple matching
      * @param  string|null                       $continuationToken Token from previous response for pagination
      * @param  int|null                          $pageSize          Maximum number of tuples to return (1-100)
+     * @param  Consistency|null                  $consistency       Override the default consistency level
      * @return FailureInterface|SuccessInterface Success with ReadTuplesResponse containing matching tuples, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Read Reading tuples from the store
@@ -92,6 +94,7 @@ interface TupleRepositoryInterface
         TupleKeyInterface $filter,
         ?string $continuationToken = null,
         ?int $pageSize = null,
+        ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface;
 
     /**

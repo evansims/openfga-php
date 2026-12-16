@@ -53,6 +53,8 @@ Most code needs no change. Check these first; each is detailed below.
 - `TupleService::write()`, `delete()`, and `deleteBatch()` write and delete tuples and return a `WriteTuplesResponse`. They take the model as a new last argument, `model`, without which they return a `Failure`. With `confirmExists: true`, a delete reads each tuple first and deletes nothing when one is missing.
 - `AssertionService` takes an authorization service, a store ID, and a model repository as new optional constructor arguments. `executeAssertions()` needs the first two, and the coverage figures of `getAssertionStatistics()` need the third.
 - `CheckError`, the error for one check of a batch, with `getMessage()`, `getInputError()`, and `getInternalError()`.
+- `batchCheck()` takes `consistency`, applied to every check in the batch. The `checks()` helper keeps the server's default.
+- `listStores()` takes `name` and returns only the stores with exactly that name.
 
 ### Changed
 
@@ -93,6 +95,9 @@ Most code needs no change. Check these first; each is detailed below.
   - `AssertionServiceInterface::executeAssertions()` makes `assertions` optional.
   - `BatchCheckSingleResultInterface::getError()` returns `?CheckErrorInterface` where 1.6.1 declared `?object`, and the `BatchCheckSingleResult` constructor takes one.
   - `ConditionParametersInterface` extends `KeyedCollectionInterface`, and `ConditionParameterInterface::getGenericTypes()` returns a `ConditionGenericTypesInterface`.
+  - `ClientInterface::batchCheck()` and `AuthorizationServiceInterface::batchCheck()` add an optional `consistency`, and `BatchCheckRequestInterface` adds `getConsistency()`.
+  - `ClientInterface::listStores()`, `StoreServiceInterface::listStores()`, and `StoreRepositoryInterface::list()` add an optional `name`, and `ListStoresRequestInterface` adds `getName()`.
+  - `TupleRepositoryInterface::read()` adds an optional `consistency`.
 - `ModelRepositoryInterface::list()` and `get()` and `AssertionRepositoryInterface::read()` are documented as returning the response objects the SDK's repositories have always returned. A repository of your own that returns a collection or a model gets a `Failure` from `ModelService` and `AssertionService`.
 - `TupleFilterService::filterDuplicates()` throws a `ClientException` (`ClientError::Validation`) for the conflicting writes that `writeTuples()` refuses.
 - `RequestContext` takes `resendable` (`false` by default). A PSR-7 request passed to `RequestManager::send()`, and a token request built by your own `AuthenticationInterface`, are sent once unless they set it.
@@ -129,6 +134,7 @@ Most code needs no change. Check these first; each is detailed below.
 
 - `writeTuples()` sends one delete for each user, relation, and object, whatever conditions the copies carry; the server refused a request that named one tuple twice. A write whose tuple is also deleted with a different condition, and two writes of one tuple with different conditions, now return a `Failure` (`ClientError::Validation`) without sending anything, and the write helpers throw it. The server refused both with a 400.
 - `readTuples()` given only a store sends `{}` and returns every tuple. The server refused 1.6.1's `[]`.
+- `readTuples()` sends its `consistency`; 1.6.1 dropped it.
 - `readAssertions()` returned `['raw' => '']` for every context, so writing its assertions back erased them. An empty context is sent as `{}`, and a context with numeric keys is read.
 - `BatchCheckSingleResult::getError()` always returned `null`. It returns the server's error for that check as a `CheckError`.
 - `ModelService::getLatestModel()` and `cloneModel()` threw an `Error`, and `AssertionService::getAssertionStatistics()` returned a `Failure` with placeholder figures, against the SDK's own repositories. They work now, and `getLatestModel()` and `getAssertionStatistics()` return a `Failure` for a store other than their repository's.

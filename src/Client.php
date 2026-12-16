@@ -229,14 +229,16 @@ final class Client implements ClientInterface
         StoreInterface | string $store,
         AuthorizationModelInterface | string $model,
         BatchCheckItemsInterface $checks,
+        ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store, $model, $checks) {
+        return $this->runCall(function () use ($store, $model, $checks, $consistency) {
             $authorizationService = $this->getAuthorizationService();
 
             return $authorizationService->batchCheck(
                 store: $store,
                 model: $model,
                 checks: $checks,
+                consistency: $consistency,
             );
         });
     }
@@ -613,14 +615,16 @@ final class Client implements ClientInterface
     public function listStores(
         ?string $continuationToken = null,
         ?int $pageSize = null,
+        ?string $name = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($continuationToken, $pageSize) {
+        return $this->runCall(function () use ($continuationToken, $pageSize, $name) {
             $storeService = $this->getStoreService();
 
             // Always use the pagination-aware method that returns ListStoresResponse
             return $storeService->listStores(
                 continuationToken: $continuationToken,
                 pageSize: $pageSize,
+                name: $name,
             );
         });
     }

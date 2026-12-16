@@ -60,12 +60,14 @@ final readonly class AuthorizationService implements AuthorizationServiceInterfa
         StoreInterface | string $store,
         AuthorizationModelInterface | string $model,
         BatchCheckItemsInterface $checks,
+        ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
         try {
             $request = new BatchCheckRequest(
                 store: $this->getStoreId($store),
                 model: $this->getModelId($model),
                 checks: $checks,
+                consistency: $consistency,
             );
 
             $response = $this->httpService->send($request);

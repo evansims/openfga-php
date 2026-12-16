@@ -10,6 +10,7 @@ use InvalidArgumentException;
 use OpenFGA\Exceptions\{ClientError, ClientThrowable};
 use OpenFGA\Messages;
 use OpenFGA\Models\Collections\BatchCheckItemsInterface;
+use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Network\{RequestContext, RequestMethod};
 use OpenFGA\Translation\Translator;
 use Override;
@@ -30,9 +31,10 @@ use ReflectionException;
 final readonly class BatchCheckRequest implements BatchCheckRequestInterface
 {
     /**
-     * @param string                   $store  The store ID
-     * @param string                   $model  The authorization model ID
-     * @param BatchCheckItemsInterface $checks The batch check items
+     * @param string                   $store       The store ID
+     * @param string                   $model       The authorization model ID
+     * @param BatchCheckItemsInterface $checks      The batch check items
+     * @param Consistency|null         $consistency The consistency level for every check, or null for the default
      *
      * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is empty
      * @throws InvalidArgumentException If message translation parameters are invalid
@@ -42,6 +44,7 @@ final readonly class BatchCheckRequest implements BatchCheckRequestInterface
         private string $store,
         private string $model,
         private BatchCheckItemsInterface $checks,
+        private ?Consistency $consistency = null,
     ) {
         if ('' === $this->store) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY), ]);
@@ -71,12 +74,22 @@ final readonly class BatchCheckRequest implements BatchCheckRequestInterface
      * @inheritDoc
      */
     #[Override]
+    public function getConsistency(): ?Consistency
+    {
+        return $this->consistency;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
     public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     {
-        $body = [
+        $body = array_filter([
             'authorization_model_id' => $this->model,
             'checks' => $this->checks->jsonSerialize(),
-        ];
+            'consistency' => $this->consistency?->value,
+        ], static fn ($value): bool => null !== $value);
 
         $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
 

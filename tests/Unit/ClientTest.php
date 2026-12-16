@@ -1074,4 +1074,43 @@ type document
 
         expect($http->requests)->toHaveCount(180);
     });
+
+    test('readTuples sends the consistency preference', function (): void {
+        $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"tuples":[]}'));
+
+        $result = $http->client()->readTuples(store: 'store-1', consistency: Consistency::HIGHER_CONSISTENCY);
+
+        expect($result->succeeded())->toBeTrue();
+        expect(json_decode((string) $http->requests[0]->getBody(), true)['consistency'])->toBe('HIGHER_CONSISTENCY');
+    });
+
+    test('batchCheck sends the consistency preference', function (): void {
+        $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"result":{}}'));
+
+        $result = $http->client()->batchCheck(
+            store: 'store-1',
+            model: 'model-1',
+            checks: new BatchCheckItems([
+                new BatchCheckItem(
+                    tupleKey: new TupleKey('user:anne', 'viewer', 'document:1'),
+                    correlationId: 'check-1',
+                ),
+            ]),
+            consistency: Consistency::MINIMIZE_LATENCY,
+        );
+
+        expect($result->succeeded())->toBeTrue();
+        expect(json_decode((string) $http->requests[0]->getBody(), true)['consistency'])->toBe('MINIMIZE_LATENCY');
+    });
+
+    test('listStores sends the name filter', function (): void {
+        $http = new RecordingHttpClient(
+            fn () => RecordingHttpClient::json(200, '{"stores":[],"continuation_token":""}'),
+        );
+
+        $result = $http->client()->listStores(pageSize: 5, name: 'acme');
+
+        expect($result->succeeded())->toBeTrue();
+        expect($http->requests[0]->getUri()->getQuery())->toBe('page_size=5&name=acme');
+    });
 });

@@ -187,6 +187,21 @@ describe('List Stores', function (): void {
         }
     });
 
+    test('list stores filtered by name', function (): void {
+        $prefix = sprintf('name-filter-%d-%s', time(), bin2hex(random_bytes(3)));
+
+        $alpha = $this->client->createStore(name: $prefix . '-alpha')->rethrow()->unwrap();
+        $this->createdStoreIds[] = $alpha->getId();
+
+        $beta = $this->client->createStore(name: $prefix . '-beta')->rethrow()->unwrap();
+        $this->createdStoreIds[] = $beta->getId();
+
+        $stores = $this->client->listStores(name: $prefix . '-alpha')->rethrow()->unwrap()->getStores();
+
+        expect($stores->count())->toBe(1);
+        expect($stores->first()->getId())->toBe($alpha->getId());
+    });
+
     test('list stores metadata fields', function (): void {
         $result = $this->client->listStores(pageSize: 1)->rethrow()->unwrap();
 

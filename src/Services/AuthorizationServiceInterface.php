@@ -29,9 +29,10 @@ interface AuthorizationServiceInterface
      * Each check in the batch has a correlation ID to map results back to the
      * original requests.
      *
-     * @param  StoreInterface|string              $store  The store to check against
-     * @param  AuthorizationModelInterface|string $model  The authorization model to use
-     * @param  BatchCheckItemsInterface           $checks The batch check items with correlation IDs
+     * @param  StoreInterface|string              $store       The store to check against
+     * @param  AuthorizationModelInterface|string $model       The authorization model to use
+     * @param  BatchCheckItemsInterface           $checks      The batch check items with correlation IDs
+     * @param  Consistency|null                   $consistency Override the default consistency level for every check
      * @return FailureInterface|SuccessInterface  Success with BatchCheckResponse, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck BatchCheck API reference
@@ -40,6 +41,7 @@ interface AuthorizationServiceInterface
         StoreInterface | string $store,
         AuthorizationModelInterface | string $model,
         BatchCheckItemsInterface $checks,
+        ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface;
 
     /**

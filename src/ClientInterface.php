@@ -42,10 +42,13 @@ interface ClientInterface
      * The batch check operation supports the same features as individual checks:
      * contextual tuples, custom contexts, and detailed error information for each check.
      *
-     * @param StoreInterface|string              $store  The store to check against
-     * @param AuthorizationModelInterface|string $model  The authorization model to use
-     * @param BatchCheckItemsInterface           $checks The batch check items; each item's tuple is sent without its
-     *                                                   condition, so put the values a condition needs in its context
+     * @param StoreInterface|string              $store       The store to check against
+     * @param AuthorizationModelInterface|string $model       The authorization model to use
+     * @param BatchCheckItemsInterface           $checks      The batch check items; each item's tuple is sent without
+     *                                                        its condition, so put the values a condition needs in its
+     *                                                        context
+     * @param Consistency|null                   $consistency Override the default consistency level for every check in
+     *                                                        the batch, for example Consistency::HIGHER_CONSISTENCY
      *
      * @throws InvalidArgumentException If request validation fails
      * @throws ClientThrowable          If the request cannot be built or sent
@@ -88,6 +91,7 @@ interface ClientInterface
         StoreInterface | string $store,
         AuthorizationModelInterface | string $model,
         BatchCheckItemsInterface $checks,
+        ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface;
 
     /**
@@ -543,8 +547,11 @@ interface ClientInterface
     /**
      * Lists all stores with pagination.
      *
+     * Pass a name to find the stores with exactly that name instead of paging through every store.
+     *
      * @param string|null       $continuationToken Token for pagination
      * @param positive-int|null $pageSize          Maximum number of stores to return
+     * @param string|null       $name              Return only the stores with exactly this name, for example 'acme'
      *
      * @throws InvalidArgumentException If pageSize is not a positive integer
      *
@@ -553,6 +560,7 @@ interface ClientInterface
     public function listStores(
         ?string $continuationToken = null,
         ?int $pageSize = null,
+        ?string $name = null,
     ): FailureInterface | SuccessInterface;
 
     /**

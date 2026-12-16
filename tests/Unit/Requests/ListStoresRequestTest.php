@@ -16,16 +16,19 @@ describe('ListStoresRequest', function (): void {
         expect($request)->toBeInstanceOf(ListStoresRequest::class);
         expect($request->getContinuationToken())->toBeNull();
         expect($request->getPageSize())->toBeNull();
+        expect($request->getName())->toBeNull();
     });
 
     test('can be instantiated with all parameters', function (): void {
         $request = new ListStoresRequest(
             continuationToken: 'next-page-token',
             pageSize: 25,
+            name: 'acme',
         );
 
         expect($request->getContinuationToken())->toBe('next-page-token');
         expect($request->getPageSize())->toBe(25);
+        expect($request->getName())->toBe('acme');
     });
 
     test('generates correct request context without pagination', function (): void {
@@ -94,6 +97,17 @@ describe('ListStoresRequest', function (): void {
 
         expect($context->getMethod())->toBe(RequestMethod::GET);
         expect($context->getUrl())->toBe('/stores');
+    });
+
+    test('sends the name filter', function (): void {
+        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+
+        expect((new ListStoresRequest(name: 'acme'))->getRequest($streamFactory)->getUrl())->toBe('/stores?name=acme');
+        expect((new ListStoresRequest(name: ''))->getRequest($streamFactory)->getUrl())->toBe('/stores?name=');
+        expect((new ListStoresRequest)->getRequest($streamFactory)->getUrl())->toBe('/stores');
+        expect((new ListStoresRequest(pageSize: 5, name: 'a b'))->getRequest($streamFactory)->getUrl())
+            ->toContain('page_size=5')
+            ->toContain('name=a+b');
     });
 
     test('throws when continuation token is empty', function (): void {

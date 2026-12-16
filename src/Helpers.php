@@ -1159,6 +1159,9 @@ function models(
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
  *
+ * To choose a consistency level for the batch, call `$client->batchCheck(consistency: Consistency::HIGHER_CONSISTENCY)`
+ * directly; this helper uses the server's default.
+ *
  * @param ?ClientInterface                        $client    The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null              $store     The store to check against (optional if in context)
  * @param AuthorizationModelInterface|string|null $model     The authorization model to use (optional if in context)
