@@ -148,6 +148,8 @@ enum Messages: string
 
     case JWT_TOKEN_NOT_YET_VALID = 'auth.jwt.token_not_yet_valid';
 
+    case MODEL_CONDITION_PARAMETER_NAME_REQUIRED = 'model.condition_parameter_name_required';
+
     case MODEL_DUPLICATE_TYPE = 'model.duplicate_type';
 
     case MODEL_INVALID_IDENTIFIER_FORMAT = 'model.invalid_identifier_format';
@@ -359,7 +361,8 @@ enum Messages: string
      *         'model.typed_wildcard_type_empty',
      *         'model.source_info_file_empty',
      *         'model.leaf_missing_content',
-     *         'model.store_mismatch'
+     *         'model.store_mismatch',
+     *         'model.condition_parameter_name_required'
      *     },
      *     collection: list{
      *         'collection.undefined_item_type',
@@ -465,6 +468,7 @@ enum Messages: string
                 self::MODEL_SOURCE_INFO_FILE_EMPTY->value,
                 self::MODEL_LEAF_MISSING_CONTENT->value,
                 self::MODEL_STORE_MISMATCH->value,
+                self::MODEL_CONDITION_PARAMETER_NAME_REQUIRED->value,
             ],
             'collection' => [
                 self::COLLECTION_UNDEFINED_ITEM_TYPE->value,

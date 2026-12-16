@@ -89,9 +89,10 @@ interface ConditionInterface extends ModelInterface
      *
      * These parameters define the typed inputs that can be used within the condition
      * expression, enabling dynamic evaluation based on contextual data provided
-     * during authorization checks.
+     * during authorization checks. They are keyed by the name the expression uses,
+     * such as `region` in `region in allowed`.
      *
-     * @return ConditionParametersInterface|null The condition parameters, or null if the condition uses no parameters
+     * @return ConditionParametersInterface|null The parameters keyed by name, or null if none were given
      */
     public function getParameters(): ?ConditionParametersInterface;
 

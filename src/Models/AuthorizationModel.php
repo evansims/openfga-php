@@ -117,7 +117,23 @@ final class AuthorizationModel implements AuthorizationModelInterface
     #[Override]
     public function jsonSerialize(): array
     {
-        /** @var array{conditions?: array<int, array{expression: string, metadata?: array<string, mixed>, name: string, parameters?: array<string, mixed>}>, id: string, schema_version: string, type_definitions: array<int, array{metadata?: array<string, mixed>, relations?: array<string, mixed>, type: string}>} */
+        /**
+         * @var array{
+         *     conditions?: array<string, array{
+         *         expression: string,
+         *         metadata?: array<string, mixed>,
+         *         name: string,
+         *         parameters?: array<string, mixed>
+         *     }>,
+         *     id: string,
+         *     schema_version: string,
+         *     type_definitions: array<int, array{
+         *         metadata?: array<string, mixed>,
+         *         relations?: array<string, mixed>,
+         *         type: string
+         *     }>
+         * }
+         */
         return array_filter([
             'id' => $this->id,
             'schema_version' => $this->schemaVersion->value,

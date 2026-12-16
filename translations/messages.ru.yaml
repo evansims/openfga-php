@@ -98,6 +98,7 @@ model:
   type_definitions_empty: 'Определения типов не могут быть пустыми'
   clone_source_not_found: 'Исходная модель для клонирования не найдена'
   duplicate_type: 'Найдено дублирующееся определение типа: %type%'
+  condition_parameter_name_required: "Параметру условия нужно имя. Используйте имена параметров как ключи массива, например ['region' => new ConditionParameter(TypeName::STRING)]."
 
 collection:
   undefined_item_type: 'Неопределенный тип элемента для %class%. Определите свойство $itemType или переопределите конструктор.'

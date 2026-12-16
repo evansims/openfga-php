@@ -98,6 +98,7 @@ model:
   type_definitions_empty: '타입 정의는 비어있을 수 없습니다'
   clone_source_not_found: '복제할 소스 모델을 찾을 수 없습니다'
   duplicate_type: '중복된 타입 정의를 발견했습니다: %type%'
+  condition_parameter_name_required: "조건 매개변수에는 이름이 필요합니다. 배열의 키로 매개변수 이름을 사용하세요. 예: ['region' => new ConditionParameter(TypeName::STRING)]"
 
 collection:
   undefined_item_type: '%class%의 항목 타입이 정의되지 않았습니다. $itemType 속성을 정의하거나 생성자를 재정의하세요.'

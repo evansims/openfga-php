@@ -4,7 +4,26 @@ declare(strict_types=1);
 
 use Buzz\Client\Curl;
 use Nyholm\Psr7\Factory\Psr17Factory;
-use OpenFGA\{Client, Language, Messages};
+use OpenFGA\{Client, ClientInterface, Language, Messages};
+use OpenFGA\Models\{
+    Condition,
+    ConditionParameter,
+    Metadata,
+    RelationMetadata,
+    RelationReference,
+    TypeDefinition,
+    Userset,
+};
+use OpenFGA\Models\Collections\{
+    ConditionGenericTypes,
+    ConditionParameters,
+    Conditions,
+    RelationMetadataCollection,
+    RelationReferences,
+    TypeDefinitionRelations,
+    TypeDefinitions,
+};
+use OpenFGA\Models\Enums\TypeName;
 use OpenFGA\Services\{AssertionServiceInterface, TupleServiceInterface};
 use OpenFGA\Translation\Translator;
 use PHPUnit\Framework\TestCase;
@@ -143,6 +162,78 @@ function assertionServiceOf(Client $client, string $storeId): AssertionServiceIn
 function tupleServiceOf(Client $client): TupleServiceInterface
 {
     return Closure::bind(fn (): TupleServiceInterface => $this->getTupleService(), $client, Client::class)();
+}
+
+/**
+ * Create the conditional model the integration tests share, built from SDK objects.
+ *
+ * The model has a `user` type and a `document` type whose `editor` relation takes users and whose
+ * `viewer` relation takes users with one of three conditions: `in_region(region: string, allowed:
+ * list<string>)`, `non_expired_grant(current_time: timestamp, grant_time: timestamp, grant_duration:
+ * duration)` and `in_allowed_ip_range(user_ip: ipaddress, cidr: string)`. It is built without the DSL.
+ *
+ * @param  ClientInterface $client The client to create the model with
+ * @param  string          $store  The store to create the model in (for example '01JSTORE00000000000000000')
+ * @return string          The id of the model the server created
+ */
+function createConditionalModel(ClientInterface $client, string $store): string
+{
+    $direct = static fn (RelationReference ...$types): RelationMetadata => new RelationMetadata(
+        directlyRelatedUserTypes: new RelationReferences($types),
+    );
+
+    $document = new TypeDefinition(
+        type: 'document',
+        relations: new TypeDefinitionRelations([
+            'editor' => new Userset(direct: new stdClass),
+            'viewer' => new Userset(direct: new stdClass),
+        ]),
+        metadata: new Metadata(relations: new RelationMetadataCollection([
+            'editor' => $direct(new RelationReference(type: 'user')),
+            'viewer' => $direct(
+                new RelationReference(type: 'user', condition: 'in_region'),
+                new RelationReference(type: 'user', condition: 'non_expired_grant'),
+                new RelationReference(type: 'user', condition: 'in_allowed_ip_range'),
+            ),
+        ])),
+    );
+
+    $conditions = new Conditions([
+        new Condition(
+            name: 'in_region',
+            expression: 'region in allowed',
+            parameters: new ConditionParameters([
+                'region' => new ConditionParameter(TypeName::STRING),
+                'allowed' => new ConditionParameter(
+                    TypeName::LIST,
+                    new ConditionGenericTypes([new ConditionParameter(TypeName::STRING)]),
+                ),
+            ]),
+        ),
+        new Condition(
+            name: 'non_expired_grant',
+            expression: 'current_time < grant_time + grant_duration',
+            parameters: new ConditionParameters([
+                'current_time' => new ConditionParameter(TypeName::TIMESTAMP),
+                'grant_time' => new ConditionParameter(TypeName::TIMESTAMP),
+                'grant_duration' => new ConditionParameter(TypeName::DURATION),
+            ]),
+        ),
+        new Condition(
+            name: 'in_allowed_ip_range',
+            expression: 'user_ip.in_cidr(cidr)',
+            parameters: new ConditionParameters([
+                'user_ip' => new ConditionParameter(TypeName::IPADDRESS),
+                'cidr' => new ConditionParameter(TypeName::STRING),
+            ]),
+        ),
+    ]);
+
+    return $client->createAuthorizationModel(
+        store: $store,
+        typeDefinitions: new TypeDefinitions([new TypeDefinition(type: 'user'), $document]),
+        conditions: $conditions,
+    )->rethrow()->unwrap()->getModel();
 }
 
 /**

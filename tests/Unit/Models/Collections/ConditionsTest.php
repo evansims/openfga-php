@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Models\Collections;
 
-use OpenFGA\Models\Collections\{ConditionParameters, Conditions, ConditionsInterface};
+use OpenFGA\Models\Collections\{ConditionGenericTypes, ConditionParameters, Conditions, ConditionsInterface};
 use OpenFGA\Models\{Condition, ConditionMetadata, ConditionParameter, SourceInfo};
 use OpenFGA\Models\Enums\TypeName;
 use OpenFGA\Schemas\{CollectionSchemaInterface, SchemaInterface};
@@ -28,9 +28,9 @@ describe('Conditions Collection', function (): void {
             name: 'condition1',
             expression: 'user.id == params.allowed_user',
             parameters: new ConditionParameters([
-                new ConditionParameter(
+                'allowed_user' => new ConditionParameter(
                     typeName: TypeName::STRING,
-                    genericTypes: new ConditionParameters,
+                    genericTypes: new ConditionGenericTypes,
                 ),
             ]),
         );
@@ -39,7 +39,7 @@ describe('Conditions Collection', function (): void {
             name: 'condition2',
             expression: 'user.department == params.department',
             parameters: new ConditionParameters([
-                new ConditionParameter(typeName: TypeName::STRING),
+                'department' => new ConditionParameter(typeName: TypeName::STRING),
             ]),
         );
 
@@ -68,7 +68,7 @@ describe('Conditions Collection', function (): void {
             name: 'time_based',
             expression: 'request.timestamp < params.expiry',
             parameters: new ConditionParameters([
-                new ConditionParameter(typeName: TypeName::TIMESTAMP),
+                'expiry' => new ConditionParameter(typeName: TypeName::TIMESTAMP),
             ]),
         );
 
@@ -116,9 +116,9 @@ describe('Conditions Collection', function (): void {
             name: 'ip_check',
             expression: 'user.ip_address in params.allowed_ips',
             parameters: new ConditionParameters([
-                new ConditionParameter(
+                'allowed_ips' => new ConditionParameter(
                     typeName: TypeName::LIST,
-                    genericTypes: new ConditionParameters([
+                    genericTypes: new ConditionGenericTypes([
                         new ConditionParameter(typeName: TypeName::STRING),
                     ]),
                 ),
@@ -130,8 +130,8 @@ describe('Conditions Collection', function (): void {
 
         expect($json)->toBeArray();
         expect($json)->toHaveCount(1);
-        expect($json[0])->toHaveKey('name');
-        expect($json[0]['name'])->toBe('ip_check');
+        expect($json['ip_check'])->toHaveKey('name');
+        expect($json['ip_check']['name'])->toBe('ip_check');
     });
 
     test('schema', function (): void {
@@ -160,9 +160,9 @@ describe('Conditions Collection', function (): void {
                 name: 'geo_restriction',
                 expression: 'user.country in params.allowed_countries',
                 parameters: new ConditionParameters([
-                    new ConditionParameter(
+                    'allowed_countries' => new ConditionParameter(
                         typeName: TypeName::LIST,
-                        genericTypes: new ConditionParameters([
+                        genericTypes: new ConditionGenericTypes([
                             new ConditionParameter(typeName: TypeName::STRING),
                         ]),
                     ),
@@ -221,14 +221,14 @@ describe('Conditions Collection', function (): void {
                 name: 'string_check',
                 expression: 'user.name == params.expected_name',
                 parameters: new ConditionParameters([
-                    new ConditionParameter(typeName: TypeName::STRING),
+                    'expected_name' => new ConditionParameter(typeName: TypeName::STRING),
                 ]),
             ),
             new Condition(
                 name: 'age_check',
                 expression: 'user.age >= params.min_age',
                 parameters: new ConditionParameters([
-                    new ConditionParameter(typeName: TypeName::INT),
+                    'min_age' => new ConditionParameter(typeName: TypeName::INT),
                 ]),
             ),
             new Condition(
@@ -272,5 +272,35 @@ describe('Conditions Collection', function (): void {
 
         // Test get on empty collection
         expect($collection->get(0))->toBeNull();
+    });
+
+    test('sends a model\'s conditions as a map keyed by condition name', function (): void {
+        $conditions = new Conditions([
+            new Condition(name: 'in_region', expression: 'region in allowed', parameters: new ConditionParameters([
+                'region' => new ConditionParameter(TypeName::STRING),
+                'allowed' => new ConditionParameter(TypeName::LIST, new ConditionGenericTypes([
+                    new ConditionParameter(TypeName::STRING),
+                ])),
+            ])),
+        ]);
+
+        expect(json_encode($conditions))->toBe(
+            '{"in_region":{"name":"in_region","expression":"region in allowed","parameters":{'
+            . '"region":{"type_name":"TYPE_NAME_STRING"},'
+            . '"allowed":{"type_name":"TYPE_NAME_LIST","generic_types":[{"type_name":"TYPE_NAME_STRING"}]}}}}',
+        );
+    });
+
+    test('the later of two conditions with the same name is the one sent', function (): void {
+        $conditions = new Conditions([
+            new Condition(name: 'in_region', expression: 'region == "us"'),
+            new Condition(name: 'in_allowed_ip_range', expression: 'user_ip.in_cidr(cidr)'),
+            new Condition(name: 'in_region', expression: 'region in allowed'),
+        ]);
+
+        $json = $conditions->jsonSerialize();
+
+        expect(array_keys($json))->toBe(['in_region', 'in_allowed_ip_range']);
+        expect($json['in_region']['expression'])->toBe('region in allowed');
     });
 });

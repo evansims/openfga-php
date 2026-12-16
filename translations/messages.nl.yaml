@@ -98,6 +98,7 @@ model:
   type_definitions_empty: 'Typedefinities kunnen niet leeg zijn'
   clone_source_not_found: 'Bronmodel niet gevonden voor kloning'
   duplicate_type: 'Dubbele typedefinitie gevonden: %type%'
+  condition_parameter_name_required: "Een conditieparameter heeft een naam nodig. Gebruik de parameternamen als sleutels van de array, bijvoorbeeld ['region' => new ConditionParameter(TypeName::STRING)]."
 
 collection:
   undefined_item_type: 'Ongedefinieerd itemtype voor %class%. Definieer de $itemType eigenschap of overschrijf de constructor.'

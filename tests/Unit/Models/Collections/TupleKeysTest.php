@@ -184,7 +184,7 @@ describe('TupleKeys Collection', function (): void {
             name: 'inRegion',
             expression: 'params.region == "us-east"',
             parameters: new ConditionParameters([
-                new ConditionParameter(typeName: TypeName::STRING),
+                'region' => new ConditionParameter(typeName: TypeName::STRING),
             ]),
         );
 

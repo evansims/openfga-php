@@ -98,6 +98,7 @@ model:
   type_definitions_empty: 'タイプ定義を空にすることはできません'
   clone_source_not_found: 'クローン用のソースモデルが見つかりません'
   duplicate_type: '重複するタイプ定義が見つかりました: %type%'
+  condition_parameter_name_required: "条件パラメータには名前が必要です。配列のキーにパラメータ名を使用してください。例: ['region' => new ConditionParameter(TypeName::STRING)]"
 
 collection:
   undefined_item_type: '%class%のアイテムタイプが未定義です。$itemTypeプロパティを定義するかコンストラクターをオーバーライドしてください。'

@@ -6,8 +6,30 @@ namespace OpenFGA\Responses;
 
 use InvalidArgumentException;
 use OpenFGA\Exceptions\{NetworkException, SerializationException};
-use OpenFGA\Models\{AuthorizationModel, Metadata, Node, RelationMetadata, TypeDefinition, Userset};
-use OpenFGA\Models\Collections\{AuthorizationModels, AuthorizationModelsInterface, Conditions, Nodes, RelationMetadataCollection, TypeDefinitionRelations, TypeDefinitions, Usersets};
+use OpenFGA\Models\{
+    AuthorizationModel,
+    Condition,
+    ConditionMetadata,
+    ConditionParameter,
+    Metadata,
+    Node,
+    RelationMetadata,
+    SourceInfo,
+    TypeDefinition,
+    Userset,
+};
+use OpenFGA\Models\Collections\{
+    AuthorizationModels,
+    AuthorizationModelsInterface,
+    ConditionGenericTypes,
+    ConditionParameters,
+    Conditions,
+    Nodes,
+    RelationMetadataCollection,
+    TypeDefinitionRelations,
+    TypeDefinitions,
+    Usersets,
+};
 use OpenFGA\Network\RequestManager;
 use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty, SchemaValidatorInterface};
 use Override;
@@ -67,6 +89,12 @@ final class ListAuthorizationModelsResponse extends Response implements ListAuth
             $validator->registerSchema(TypeDefinitionRelations::schema());
             $validator->registerSchema(TypeDefinition::schema());
             $validator->registerSchema(TypeDefinitions::schema());
+            $validator->registerSchema(SourceInfo::schema());
+            $validator->registerSchema(ConditionMetadata::schema());
+            $validator->registerSchema(ConditionParameter::schema());
+            $validator->registerSchema(ConditionGenericTypes::schema());
+            $validator->registerSchema(ConditionParameters::schema());
+            $validator->registerSchema(Condition::schema());
             $validator->registerSchema(Conditions::schema());
             $validator->registerSchema(AuthorizationModel::schema());
             $validator->registerSchema(AuthorizationModels::schema());

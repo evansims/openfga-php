@@ -98,6 +98,7 @@ model:
   type_definitions_empty: 'Typdefinitioner kan inte vara tomma'
   clone_source_not_found: 'Källmodell för kloning hittades inte'
   duplicate_type: 'Dubblerad typdefinition hittades: %type%'
+  condition_parameter_name_required: "En villkorsparameter behöver ett namn. Använd parameternamnen som nycklar i arrayen, till exempel ['region' => new ConditionParameter(TypeName::STRING)]."
 
 collection:
   undefined_item_type: 'Odefinierad objekttyp för %class%. Definiera $itemType-egenskapen eller åsidosätt konstruktorn.'

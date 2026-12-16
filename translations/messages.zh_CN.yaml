@@ -98,6 +98,7 @@ model:
   type_definitions_empty: '类型定义不能为空'
   clone_source_not_found: '未找到克隆的源模型'
   duplicate_type: '发现重复的类型定义：%type%'
+  condition_parameter_name_required: "条件参数需要一个名称。请使用参数名作为数组的键，例如 ['region' => new ConditionParameter(TypeName::STRING)]。"
 
 collection:
   undefined_item_type: '%class%的项目类型未定义。请定义$itemType属性或覆盖构造函数。'

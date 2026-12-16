@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Responses;
 
 use OpenFGA\Exceptions\NetworkException;
-use OpenFGA\Models\{AuthorizationModel, TypeDefinition};
-use OpenFGA\Models\Collections\{AuthorizationModels, TypeDefinitions};
-use OpenFGA\Models\Enums\SchemaVersion;
+use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, TypeDefinition};
+use OpenFGA\Models\Collections\{AuthorizationModels, ConditionGenericTypes, TypeDefinitions};
+use OpenFGA\Models\Enums\{SchemaVersion, TypeName};
 use OpenFGA\Responses\{ListAuthorizationModelsResponse, ListAuthorizationModelsResponseInterface};
 use OpenFGA\Schemas\{SchemaInterface, SchemaValidator};
 use OpenFGA\Tests\Support\Responses\SimpleResponse;
@@ -157,4 +157,55 @@ describe('ListAuthorizationModelsResponse', function (): void {
 
         ListAuthorizationModelsResponse::fromResponse($httpResponse, $request, $validator);
     })->throws(NetworkException::class);
+
+    describe('a model with conditions', function (): void {
+        beforeEach(function (): void {
+            $this->modelJson = static fn (string $metadata): string => '{"id":"01JCONDITIONS0000000000000",'
+                . '"schema_version":"1.1","type_definitions":[{"type":"user"}],'
+                . '"conditions":{"in_region":{"name":"in_region","expression":"region in allowed",'
+                . '"metadata":' . $metadata . ',"parameters":{'
+                . '"allowed":{"type_name":"TYPE_NAME_LIST",'
+                . '"generic_types":[{"type_name":"TYPE_NAME_STRING","generic_types":[]}]},'
+                . '"region":{"type_name":"TYPE_NAME_STRING","generic_types":[]}}}}}';
+
+            $this->read = function (string $metadata): AuthorizationModelInterface {
+                $response = new SimpleResponse(200, '{"authorization_models":[' . ($this->modelJson)($metadata) . ']}');
+                $request = test()->createMock(RequestInterface::class);
+
+                $read = ListAuthorizationModelsResponse::fromResponse($response, $request, new SchemaValidator);
+
+                return $read->getModels()->first();
+            };
+        });
+
+        test('a model with a condition is read', function (): void {
+            $conditions = ($this->read)('null')->getConditions();
+
+            expect($conditions)->toHaveCount(1);
+
+            $condition = $conditions->first();
+            $allowed = $condition->getParameters()->get('allowed');
+            $region = $condition->getParameters()->get('region');
+
+            expect($condition->getName())->toBe('in_region');
+            expect($allowed->getTypeName())->toBe(TypeName::LIST);
+            expect($allowed->getGenericTypes()->first()->getTypeName())->toBe(TypeName::STRING);
+            expect($region->getGenericTypes())->toBeInstanceOf(ConditionGenericTypes::class);
+            expect($region->getGenericTypes()->isEmpty())->toBeTrue();
+            expect($condition->getMetadata())->toBeNull();
+        });
+
+        test('a condition\'s metadata is read when the server sends it', function (): void {
+            $model = ($this->read)('{"module":"core","source_info":{"file":"core.fga"}}');
+
+            expect($model->getConditions()->first()->getMetadata()->getModule())->toBe('core');
+        });
+
+        test('what was read serializes to what the API takes', function (): void {
+            $decoded = json_decode(json_encode(($this->read)('null')->getConditions()), true);
+
+            expect(array_keys($decoded))->toBe(['in_region']);
+            expect(array_keys($decoded['in_region']['parameters']))->toBe(['allowed', 'region']);
+        });
+    });
 });

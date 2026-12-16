@@ -24,7 +24,12 @@ use Override;
 interface ConditionsInterface extends IndexedCollectionInterface
 {
     /**
-     * @return array<int, array{name: string, expression: string, parameters?: array<string, mixed>, metadata?: array<string, mixed>}>
+     * Serialize the conditions as the map the API takes, keyed by each condition's name.
+     *
+     * The map is built in the collection's order, so when two conditions share a name the later
+     * one replaces the earlier one and is the one sent.
+     *
+     * @return array<string, array<string, mixed>> Each serialized condition, keyed by its name
      */
     #[Override]
     public function jsonSerialize(): array;

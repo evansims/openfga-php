@@ -89,7 +89,7 @@ describe('Helper Functions', function (): void {
                 name: 'inRegion',
                 expression: 'params.region == "us-east"',
                 parameters: new ConditionParameters([
-                    new ConditionParameter(typeName: TypeName::STRING),
+                    'region' => new ConditionParameter(typeName: TypeName::STRING),
                 ]),
             );
 
@@ -404,7 +404,7 @@ describe('Helper Functions', function (): void {
                 name: 'inRegion',
                 expression: 'params.region == "us-east"',
                 parameters: new ConditionParameters([
-                    new ConditionParameter(typeName: TypeName::STRING),
+                    'region' => new ConditionParameter(typeName: TypeName::STRING),
                 ]),
             );
 
@@ -419,7 +419,7 @@ describe('Helper Functions', function (): void {
                 name: 'inRegion',
                 expression: 'params.region == "us-east"',
                 parameters: new ConditionParameters([
-                    new ConditionParameter(typeName: TypeName::STRING),
+                    'region' => new ConditionParameter(typeName: TypeName::STRING),
                 ]),
             );
 
@@ -1617,7 +1617,7 @@ condition condition1(region: string) {
                 name: 'inRegion',
                 expression: 'params.region == "us-east"',
                 parameters: new ConditionParameters([
-                    new ConditionParameter(typeName: TypeName::STRING),
+                    'region' => new ConditionParameter(typeName: TypeName::STRING),
                 ]),
             );
 
@@ -2064,7 +2064,7 @@ condition condition1(region: string) {
                 name: 'inRegion',
                 expression: 'params.region == "us-east"',
                 parameters: new ConditionParameters([
-                    new ConditionParameter(typeName: TypeName::STRING),
+                    'region' => new ConditionParameter(typeName: TypeName::STRING),
                 ]),
             );
 

@@ -98,6 +98,7 @@ model:
   type_definitions_empty: 'Type definitions cannot be empty'
   clone_source_not_found: 'Source model not found for cloning'
   duplicate_type: 'Duplicate type definition found: %type%'
+  condition_parameter_name_required: "A condition parameter needs a name. Key the array by parameter name, for example ['region' => new ConditionParameter(TypeName::STRING)]."
 
 collection:
   undefined_item_type: 'Undefined item type for %class%. Define the $itemType property or override the constructor.'

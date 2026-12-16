@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Models;
 
-use OpenFGA\Models\Collections\ConditionParametersInterface;
+use OpenFGA\Models\Collections\ConditionGenericTypesInterface;
 use OpenFGA\Models\Enums\TypeName;
 use Override;
 
@@ -25,12 +25,13 @@ interface ConditionParameterInterface extends ModelInterface
      * Get the generic type parameters for complex types like maps and lists.
      *
      * This provides the nested type information for complex parameter types.
-     * For example, a map parameter would have generic types defining the
-     * key and value types, while a list parameter would define the element type.
+     * A list parameter's generic type is the type of its elements, and a map
+     * parameter's is the type of its values (map keys are always strings).
+     * The server sends an empty collection for a type with no generic types.
      *
-     * @return ?ConditionParametersInterface The generic type parameters, or null for simple types
+     * @return ?ConditionGenericTypesInterface The generic types in order, or null when none were given
      */
-    public function getGenericTypes(): ?ConditionParametersInterface;
+    public function getGenericTypes(): ?ConditionGenericTypesInterface;
 
     /**
      * Get the primary type name of the parameter.

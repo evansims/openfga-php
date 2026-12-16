@@ -261,6 +261,7 @@ describe('Messages', function (): void {
             'model.source_info_file_empty',
             'model.leaf_missing_content',
             'model.store_mismatch',
+            'model.condition_parameter_name_required',
         ]);
     });
 

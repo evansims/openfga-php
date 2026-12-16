@@ -36,7 +36,7 @@ describe('TupleKey Model', function (): void {
 
     test('constructs with condition', function (): void {
         $param = new ConditionParameter(typeName: TypeName::STRING);
-        $params = new ConditionParameters([$param]);
+        $params = new ConditionParameters(['region' => $param]);
         $condition = new Condition(name: 'inRegion', expression: 'params.region == "us-east"', parameters: $params);
 
         $tupleKey = new TupleKey(
@@ -71,7 +71,7 @@ describe('TupleKey Model', function (): void {
 
     test('serializes to JSON with condition', function (): void {
         $param = new ConditionParameter(typeName: TypeName::STRING);
-        $params = new ConditionParameters([$param]);
+        $params = new ConditionParameters(['region' => $param]);
         $condition = new Condition(name: 'inRegion', expression: 'params.region == "us-east"', parameters: $params);
 
         $tupleKey = new TupleKey(

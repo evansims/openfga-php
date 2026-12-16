@@ -20,6 +20,10 @@ use Override;
  * metadata that determine how authorization decisions should be evaluated
  * when specific contextual criteria are met.
  *
+ * You build and read the collection as a list, and it is sent to the API as a map
+ * keyed by each condition's name. A model reads its conditions from that map in
+ * the order the server sends them.
+ *
  * @extends IndexedCollection<\OpenFGA\Models\ConditionInterface>
  */
 final class Conditions extends IndexedCollection implements ConditionsInterface
@@ -47,5 +51,22 @@ final class Conditions extends IndexedCollection implements ConditionsInterface
             requireItems: false,
             wrapperKey: 'conditions',
         );
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    #[Override]
+    public function jsonSerialize(): array
+    {
+        $conditions = [];
+
+        foreach ($this->toArray() as $condition) {
+            $conditions[$condition->getName()] = $condition->jsonSerialize();
+        }
+
+        return $conditions;
     }
 }

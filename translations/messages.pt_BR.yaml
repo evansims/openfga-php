@@ -98,6 +98,7 @@ model:
   type_definitions_empty: 'Definições de tipo não podem estar vazias'
   clone_source_not_found: 'Modelo fonte não encontrado para clonagem'
   duplicate_type: 'Definição de tipo duplicada encontrada: %type%'
+  condition_parameter_name_required: "Um parâmetro de condição precisa de um nome. Use os nomes dos parâmetros como chaves do array, por exemplo ['region' => new ConditionParameter(TypeName::STRING)]."
 
 collection:
   undefined_item_type: 'Tipo de item indefinido para %class%. Defina a propriedade $itemType ou sobrescreva o construtor.'

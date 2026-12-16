@@ -161,7 +161,12 @@ interface AuthorizationModelInterface extends ModelInterface
      *     id: string,
      *     schema_version: string,
      *     type_definitions: array<int, array{type: string, relations?: array<string, mixed>, metadata?: array<string, mixed>}>,
-     *     conditions?: array<int, array{name: string, expression: string, parameters?: array<string, mixed>, metadata?: array<string, mixed>}>
+     *     conditions?: array<string, array{
+     *         name: string,
+     *         expression: string,
+     *         parameters?: array<string, mixed>,
+     *         metadata?: array<string, mixed>
+     *     }>
      * } Complete authorization model data formatted for JSON encoding with API-compatible structure
      */
     #[Override]

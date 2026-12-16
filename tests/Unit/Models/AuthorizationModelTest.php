@@ -106,7 +106,7 @@ describe('AuthorizationModel Model', function (): void {
         $typeDefinitions = new TypeDefinitions([]);
 
         $conditionParam = new ConditionParameter(typeName: TypeName::STRING);
-        $conditionParams = new ConditionParameters([$conditionParam]);
+        $conditionParams = new ConditionParameters(['region' => $conditionParam]);
 
         $condition = new Condition(
             name: 'inRegion',

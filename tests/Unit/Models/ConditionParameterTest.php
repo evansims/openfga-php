@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Models;
 
-use OpenFGA\Models\Collections\{ConditionParameters};
+use OpenFGA\Models\Collections\ConditionGenericTypes;
 use OpenFGA\Models\{ConditionParameter, ConditionParameterInterface};
 use OpenFGA\Models\Enums\TypeName;
 use OpenFGA\Schemas\SchemaInterface;
@@ -25,7 +25,7 @@ describe('ConditionParameter Model', function (): void {
 
     test('constructs with genericTypes', function (): void {
         $innerParam = new ConditionParameter(typeName: TypeName::STRING);
-        $genericTypes = new ConditionParameters([$innerParam]);
+        $genericTypes = new ConditionGenericTypes([$innerParam]);
 
         $param = new ConditionParameter(
             typeName: TypeName::LIST,
@@ -71,7 +71,7 @@ describe('ConditionParameter Model', function (): void {
 
     test('serializes to JSON with genericTypes', function (): void {
         $innerParam = new ConditionParameter(typeName: TypeName::STRING);
-        $genericTypes = new ConditionParameters([$innerParam]);
+        $genericTypes = new ConditionGenericTypes([$innerParam]);
 
         $param = new ConditionParameter(
             typeName: TypeName::LIST,
@@ -108,7 +108,7 @@ describe('ConditionParameter Model', function (): void {
         // TypeName property
         $typeNameProp = $properties['type_name'];
         expect($typeNameProp->name)->toBe('type_name');
-        expect($typeNameProp->type)->toBe('object');
+        expect($typeNameProp->type)->toBe('string');
         expect($typeNameProp->required)->toBe(true);
 
         // GenericTypes property
@@ -128,14 +128,14 @@ describe('ConditionParameter Model', function (): void {
     test('nested generic types', function (): void {
         // Create a nested structure: MAP<STRING, LIST<INT>>
         $intParam = new ConditionParameter(typeName: TypeName::INT);
-        $listGenericTypes = new ConditionParameters([$intParam]);
+        $listGenericTypes = new ConditionGenericTypes([$intParam]);
         $listParam = new ConditionParameter(
             typeName: TypeName::LIST,
             genericTypes: $listGenericTypes,
         );
 
         $stringParam = new ConditionParameter(typeName: TypeName::STRING);
-        $mapGenericTypes = new ConditionParameters([$stringParam, $listParam]);
+        $mapGenericTypes = new ConditionGenericTypes([$stringParam, $listParam]);
         $mapParam = new ConditionParameter(
             typeName: TypeName::MAP,
             genericTypes: $mapGenericTypes,
@@ -150,7 +150,7 @@ describe('ConditionParameter Model', function (): void {
     });
 
     test('empty generic types collection', function (): void {
-        $genericTypes = new ConditionParameters([]);
+        $genericTypes = new ConditionGenericTypes([]);
         $param = new ConditionParameter(
             typeName: TypeName::LIST,
             genericTypes: $genericTypes,

@@ -98,6 +98,7 @@ model:
   type_definitions_empty: "Typdefinitionen dürfen nicht leer sein"
   clone_source_not_found: "Quellmodell zum Klonen nicht gefunden"
   duplicate_type: "Doppelte Typdefinition gefunden: %type%"
+  condition_parameter_name_required: "Ein Bedingungsparameter braucht einen Namen. Verwenden Sie die Parameternamen als Schlüssel des Arrays, zum Beispiel ['region' => new ConditionParameter(TypeName::STRING)]."
 
 collection:
   undefined_item_type: "Undefinierter Elementtyp für %class%. Definieren Sie die $itemType-Eigenschaft oder überschreiben Sie den Konstruktor."
