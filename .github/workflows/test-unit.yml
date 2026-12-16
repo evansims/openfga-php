@@ -9,7 +9,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -54,9 +54,6 @@ jobs:
     name: "Coverage"
     runs-on: ubuntu-latest
 
-    outputs:
-      badge-svg: ${{ steps.coverage.outputs.badge-svg }}
-
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -84,12 +81,12 @@ jobs:
         run: composer test:unit:coverage
 
       - name: Check coverage
-        id: coverage
-        uses: evansims/coverlint@a4ca0bfc82b6032da044c55c19a9db4ce20b492b # v1.4.3
+        uses: evansims/coverlint@5c879b695aa3d4f212b4ea887678436596c90e89 # v1.6.0
         with:
           format: cobertura
           path: coverage/cobertura.xml
           min-line: 90
+          record: true
 
   tools:
     name: "Tools / PHP ${{ matrix.php }}"
@@ -131,49 +128,3 @@ jobs:
 
       - name: Check workflow pins
         run: composer security
-
-  update-badge:
-    name: "Coverage badge"
-    needs: coverage
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-
-    concurrency:
-      group: coverlint-update
-      cancel-in-progress: false
-
-    permissions:
-      contents: write
-
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Push coverage badge
-        env:
-          BADGE_SVG: ${{ needs.coverage.outputs.badge-svg }}
-        run: |
-          tmpdir=$(mktemp -d)
-          printf '%s' "$BADGE_SVG" > "$tmpdir/coverage.svg"
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          if git ls-remote --exit-code origin coverlint &>/dev/null; then
-            git fetch origin coverlint
-            git checkout coverlint
-          else
-            git checkout --orphan coverlint
-            git rm -rf . 2>/dev/null || true
-          fi
-
-          cp "$tmpdir/coverage.svg" .
-          git add coverage.svg
-          git diff --cached --quiet && exit 0
-          git commit -m "Update coverage badge"
-          git push origin coverlint
