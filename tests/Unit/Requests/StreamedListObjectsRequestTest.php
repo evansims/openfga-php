@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Requests;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
-use OpenFGA\Exceptions\ClientException;
+use OpenFGA\Exceptions\{ClientError, ClientException};
+use OpenFGA\Messages;
 use OpenFGA\Models\Collections\TupleKeys;
 use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Models\TupleKey;
 use OpenFGA\Network\{RequestContext, RequestMethod};
 use OpenFGA\Requests\StreamedListObjectsRequest;
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
+
+use function OpenFGA\trans;
 
 describe('StreamedListObjectsRequest', function (): void {
     test('creates valid request with required parameters', function (): void {
@@ -96,14 +99,20 @@ describe('StreamedListObjectsRequest', function (): void {
         ))->toThrow(ClientException::class);
     });
 
-    test('validates model is not empty when provided', function (): void {
-        expect(fn () => new StreamedListObjectsRequest(
-            store: 'store-123',
-            type: 'document',
-            relation: 'reader',
-            user: 'user:anne',
-            model: '',
-        ))->toThrow(ClientException::class);
+    test('omits the model when it is null', function (): void {
+        $request = new StreamedListObjectsRequest(store: 'store-123', type: 'document', relation: 'reader', user: 'user:anne', model: null);
+        $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
+
+        expect($request->getModel())->toBeNull();
+        expect($body)->not->toHaveKey('authorization_model_id');
+    });
+
+    test('still refuses an empty model', function (): void {
+        expect(fn () => new StreamedListObjectsRequest(store: 'store-123', type: 'document', relation: 'reader', user: 'user:anne', model: ''))
+            ->toThrow(function (ClientException $exception): void {
+                expect($exception->kind())->toBe(ClientError::Validation);
+                expect($exception->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
+            });
     });
 
     test('builds correct HTTP request context', function (): void {

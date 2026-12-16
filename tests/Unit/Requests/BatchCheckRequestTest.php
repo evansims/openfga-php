@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Requests;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
-use OpenFGA\Exceptions\ClientException;
+use OpenFGA\Exceptions\{ClientError, ClientException};
+use OpenFGA\Messages;
 use OpenFGA\Models\{BatchCheckItem, RelationshipCondition};
 use OpenFGA\Models\Collections\{BatchCheckItems, TupleKeys};
 use OpenFGA\Models\Enums\Consistency;
@@ -13,7 +14,7 @@ use OpenFGA\Network\{RequestContext, RequestMethod};
 use OpenFGA\Requests\BatchCheckRequest;
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
 
-use function OpenFGA\tuple;
+use function OpenFGA\{trans, tuple};
 
 beforeEach(function (): void {
     $this->stream = $this->createMock(StreamInterface::class);
@@ -131,16 +132,6 @@ it('throws exception for empty store ID', function (): void {
     ))->toThrow(ClientException::class);
 });
 
-it('throws exception for empty model ID', function (): void {
-    $items = new BatchCheckItems;
-
-    expect(fn () => new BatchCheckRequest(
-        store: 'test-store-id',
-        model: '',
-        checks: $items,
-    ))->toThrow(ClientException::class);
-});
-
 it('throws exception for empty checks collection', function (): void {
     $items = new BatchCheckItems;
 
@@ -149,4 +140,28 @@ it('throws exception for empty checks collection', function (): void {
         model: 'test-model-id',
         checks: $items,
     ))->toThrow(ClientException::class);
+});
+
+it('omits the model when it is null', function (): void {
+    $items = new BatchCheckItems([
+        new BatchCheckItem(tupleKey: tuple('user:anne', 'reader', 'document:1'), correlationId: 'check-1'),
+    ]);
+
+    $request = new BatchCheckRequest(store: 'test-store-id', model: null, checks: $items);
+    $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
+
+    expect($request->getModel())->toBeNull();
+    expect($body)->not->toHaveKey('authorization_model_id');
+});
+
+it('still refuses an empty model', function (): void {
+    $items = new BatchCheckItems([
+        new BatchCheckItem(tupleKey: tuple('user:anne', 'reader', 'document:1'), correlationId: 'check-1'),
+    ]);
+
+    expect(fn () => new BatchCheckRequest(store: 'test-store-id', model: '', checks: $items))
+        ->toThrow(function (ClientException $exception): void {
+            expect($exception->kind())->toBe(ClientError::Validation);
+            expect($exception->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
+        });
 });

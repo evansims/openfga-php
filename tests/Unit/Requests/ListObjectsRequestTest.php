@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Requests;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
-use OpenFGA\Exceptions\ClientException;
+use OpenFGA\Exceptions\{ClientError, ClientException};
+use OpenFGA\Messages;
 use OpenFGA\Models\Collections\TupleKeysInterface;
 use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Network\RequestMethod;
 use OpenFGA\Requests\ListObjectsRequest;
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
+
+use function OpenFGA\trans;
 
 describe('ListObjectsRequest', function (): void {
     test('can be instantiated with required parameters', function (): void {
@@ -232,9 +235,21 @@ describe('ListObjectsRequest', function (): void {
         new ListObjectsRequest(store: 'test-store', type: 'document', relation: 'viewer', user: '');
     })->throws(ClientException::class);
 
-    test('throws when model is empty', function (): void {
-        new ListObjectsRequest(store: 'test-store', type: 'document', relation: 'viewer', user: 'user:1', model: '');
-    })->throws(ClientException::class);
+    test('omits the model when it is null', function (): void {
+        $request = new ListObjectsRequest(store: 'test-store', type: 'document', relation: 'reader', user: 'user:anne', model: null);
+        $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
+
+        expect($request->getModel())->toBeNull();
+        expect($body)->not->toHaveKey('authorization_model_id');
+    });
+
+    test('still refuses an empty model', function (): void {
+        expect(fn () => new ListObjectsRequest(store: 'test-store', type: 'document', relation: 'reader', user: 'user:anne', model: ''))
+            ->toThrow(function (ClientException $exception): void {
+                expect($exception->kind())->toBe(ClientError::Validation);
+                expect($exception->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
+            });
+    });
 
     test('an empty context is sent as an empty object', function (): void {
         $request = new ListObjectsRequest(

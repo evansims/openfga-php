@@ -227,7 +227,7 @@ final class Client implements ClientInterface
     #[Override]
     public function batchCheck(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         BatchCheckItemsInterface $checks,
         ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
@@ -251,7 +251,7 @@ final class Client implements ClientInterface
     #[Override]
     public function check(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         TupleKeyInterface $tuple,
         ?bool $trace = null,
         ?object $context = null,
@@ -573,7 +573,7 @@ final class Client implements ClientInterface
     #[Override]
     public function listObjects(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $type,
         string $relation,
         string $user,
@@ -663,7 +663,7 @@ final class Client implements ClientInterface
     #[Override]
     public function listUsers(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $object,
         string $relation,
         UserTypeFiltersInterface $userFilters,
@@ -749,7 +749,7 @@ final class Client implements ClientInterface
     #[Override]
     public function streamedListObjects(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $type,
         string $relation,
         string $user,

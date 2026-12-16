@@ -42,4 +42,14 @@ interface BatchCheckRequestInterface extends RequestInterface
      * @return Consistency|null The consistency level, or null to use the server's default
      */
     public function getConsistency(): ?Consistency;
+
+    /**
+     * Get the authorization model ID every check in this batch is evaluated against.
+     *
+     * Pin a model ID for results that stay the same while the model changes, or leave it
+     * null to have the server use the store's latest model.
+     *
+     * @return string|null The authorization model ID, or null for the store's latest model
+     */
+    public function getModel(): ?string;
 }

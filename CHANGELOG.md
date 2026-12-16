@@ -55,6 +55,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `CheckError`, the error for one check of a batch, with `getMessage()`, `getInputError()`, and `getInternalError()`.
 - `batchCheck()` takes `consistency`, applied to every check in the batch. The `checks()` helper keeps the server's default.
 - `listStores()` takes `name` and returns only the stores with exactly that name.
+- The model is optional on `check()`, `batchCheck()`, `listObjects()`, `streamedListObjects()`, and `listUsers()`, and on the `allowed()`, `checks()`, `objects()`, and `users()` helpers. Pass `null`, or set no model in `context()`, and the server uses the store's latest model; the helpers no longer fail without one. An empty model ID still fails with `ClientError::Validation`.
 
 ### Changed
 
@@ -98,6 +99,7 @@ Most code needs no change. Check these first; each is detailed below.
   - `ClientInterface::batchCheck()` and `AuthorizationServiceInterface::batchCheck()` add an optional `consistency`, and `BatchCheckRequestInterface` adds `getConsistency()`.
   - `ClientInterface::listStores()`, `StoreServiceInterface::listStores()`, and `StoreRepositoryInterface::list()` add an optional `name`, and `ListStoresRequestInterface` adds `getName()`.
   - `TupleRepositoryInterface::read()` adds an optional `consistency`.
+  - `ClientInterface` and `AuthorizationServiceInterface` take a nullable `model` on `check()`, `batchCheck()`, `listObjects()`, `streamedListObjects()`, and `listUsers()`. `CheckRequestInterface::getAuthorizationModel()` and `ListUsersRequestInterface::getModel()` return `?string`, and `BatchCheckRequestInterface` adds `getModel(): ?string`.
 - `ModelRepositoryInterface::list()` and `get()` and `AssertionRepositoryInterface::read()` are documented as returning the response objects the SDK's repositories have always returned. A repository of your own that returns a collection or a model gets a `Failure` from `ModelService` and `AssertionService`.
 - `TupleFilterService::filterDuplicates()` throws a `ClientException` (`ClientError::Validation`) for the conflicting writes that `writeTuples()` refuses.
 - `RequestContext` takes `resendable` (`false` by default). A PSR-7 request passed to `RequestManager::send()`, and a token request built by your own `AuthenticationInterface`, are sent once unless they set it.

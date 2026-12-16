@@ -29,17 +29,18 @@ interface AuthorizationServiceInterface
      * Each check in the batch has a correlation ID to map results back to the
      * original requests.
      *
-     * @param  StoreInterface|string              $store       The store to check against
-     * @param  AuthorizationModelInterface|string $model       The authorization model to use
-     * @param  BatchCheckItemsInterface           $checks      The batch check items with correlation IDs
-     * @param  Consistency|null                   $consistency Override the default consistency level for every check
-     * @return FailureInterface|SuccessInterface  Success with BatchCheckResponse, or Failure with error details
+     * @param  StoreInterface|string                   $store       The store to check against
+     * @param  AuthorizationModelInterface|string|null $model       The authorization model to use, or null for the
+     *                                                              store's latest model
+     * @param  BatchCheckItemsInterface                $checks      The batch check items with correlation IDs
+     * @param  Consistency|null                        $consistency Override the default consistency level for every check
+     * @return FailureInterface|SuccessInterface       Success with BatchCheckResponse, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck BatchCheck API reference
      */
     public function batchCheck(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         BatchCheckItemsInterface $checks,
         ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface;
@@ -51,20 +52,21 @@ interface AuthorizationServiceInterface
      * (like 'reader', 'writer', or 'owner') with the target object. It's the core
      * operation for making authorization decisions in your application.
      *
-     * @param  StoreInterface|string              $store            The store to check against
-     * @param  AuthorizationModelInterface|string $model            The authorization model to use
-     * @param  TupleKeyInterface                  $tupleKey         The relationship to check
-     * @param  bool|null                          $trace            Whether to include a trace in the response
-     * @param  object|null                        $context          Additional context for the check
-     * @param  TupleKeysInterface|null            $contextualTuples Additional tuples for contextual evaluation
-     * @param  Consistency|null                   $consistency      Override the default consistency level
-     * @return FailureInterface|SuccessInterface  Success with CheckResponse, or Failure with error details
+     * @param  StoreInterface|string                   $store            The store to check against
+     * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
+     *                                                                   store's latest model
+     * @param  TupleKeyInterface                       $tupleKey         The relationship to check
+     * @param  bool|null                               $trace            Whether to include a trace in the response
+     * @param  object|null                             $context          Additional context for the check
+     * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
+     * @param  Consistency|null                        $consistency      Override the default consistency level
+     * @return FailureInterface|SuccessInterface       Success with CheckResponse, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Queries/Check Check API reference
      */
     public function check(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         TupleKeyInterface $tupleKey,
         ?bool $trace = null,
         ?object $context = null,
@@ -103,21 +105,22 @@ interface AuthorizationServiceInterface
      * a particular relationship with. It's useful for building filtered lists
      * based on user permissions (for example "show all documents the user can read").
      *
-     * @param  StoreInterface|string              $store            The store to query
-     * @param  AuthorizationModelInterface|string $model            The authorization model to use
-     * @param  string                             $type             The type of objects to list
-     * @param  string                             $relation         The relationship to check
-     * @param  string                             $user             The user to check relationships for
-     * @param  object|null                        $context          Additional context for evaluation
-     * @param  TupleKeysInterface|null            $contextualTuples Additional tuples for contextual evaluation
-     * @param  Consistency|null                   $consistency      Override the default consistency level
-     * @return FailureInterface|SuccessInterface  Success with ListObjectsResponse, or Failure with error details
+     * @param  StoreInterface|string                   $store            The store to query
+     * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
+     *                                                                   store's latest model
+     * @param  string                                  $type             The type of objects to list
+     * @param  string                                  $relation         The relationship to check
+     * @param  string                                  $user             The user to check relationships for
+     * @param  object|null                             $context          Additional context for evaluation
+     * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
+     * @param  Consistency|null                        $consistency      Override the default consistency level
+     * @return FailureInterface|SuccessInterface       Success with ListObjectsResponse, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Queries/ListObjects ListObjects API reference
      */
     public function listObjects(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $type,
         string $relation,
         string $user,
@@ -133,21 +136,22 @@ interface AuthorizationServiceInterface
      * relationship with a specific object. It's useful for auditing access or
      * building user interfaces that show who has permissions.
      *
-     * @param  StoreInterface|string              $store            The store to query
-     * @param  AuthorizationModelInterface|string $model            The authorization model to use
-     * @param  string                             $object           The object to check relationships for
-     * @param  string                             $relation         The relationship to check
-     * @param  UserTypeFiltersInterface           $userFilters      Filters for user types to include
-     * @param  object|null                        $context          Additional context for evaluation
-     * @param  TupleKeysInterface|null            $contextualTuples Additional tuples for contextual evaluation
-     * @param  Consistency|null                   $consistency      Override the default consistency level
-     * @return FailureInterface|SuccessInterface  Success with ListUsersResponse, or Failure with error details
+     * @param  StoreInterface|string                   $store            The store to query
+     * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
+     *                                                                   store's latest model
+     * @param  string                                  $object           The object to check relationships for
+     * @param  string                                  $relation         The relationship to check
+     * @param  UserTypeFiltersInterface                $userFilters      Filters for user types to include
+     * @param  object|null                             $context          Additional context for evaluation
+     * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
+     * @param  Consistency|null                        $consistency      Override the default consistency level
+     * @return FailureInterface|SuccessInterface       Success with ListUsersResponse, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Queries/ListUsers ListUsers API reference
      */
     public function listUsers(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $object,
         string $relation,
         UserTypeFiltersInterface $userFilters,
@@ -163,21 +167,22 @@ interface AuthorizationServiceInterface
      * the requested relationship, returning results as a stream for efficient processing
      * of large datasets. The streaming approach is memory-efficient for large result sets.
      *
-     * @param  StoreInterface|string              $store            The store to query
-     * @param  AuthorizationModelInterface|string $model            The authorization model to use
-     * @param  string                             $type             The object type to filter by
-     * @param  string                             $relation         The relationship to check
-     * @param  string                             $user             The user to check relationships for
-     * @param  object|null                        $context          Additional context for evaluation
-     * @param  TupleKeysInterface|null            $contextualTuples Additional tuples for contextual evaluation
-     * @param  Consistency|null                   $consistency      Override the default consistency level
-     * @return FailureInterface|SuccessInterface  Success with Generator<StreamedListObjectsResponse>, or Failure with error details
+     * @param  StoreInterface|string                   $store            The store to query
+     * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
+     *                                                                   store's latest model
+     * @param  string                                  $type             The object type to filter by
+     * @param  string                                  $relation         The relationship to check
+     * @param  string                                  $user             The user to check relationships for
+     * @param  object|null                             $context          Additional context for evaluation
+     * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
+     * @param  Consistency|null                        $consistency      Override the default consistency level
+     * @return FailureInterface|SuccessInterface       Success with Generator<StreamedListObjectsResponse>, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Queries/StreamedListObjects StreamedListObjects API reference
      */
     public function streamedListObjects(
         StoreInterface | string $store,
-        AuthorizationModelInterface | string $model,
+        AuthorizationModelInterface | string | null $model,
         string $type,
         string $relation,
         string $user,

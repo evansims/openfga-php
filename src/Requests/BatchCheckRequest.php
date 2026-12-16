@@ -32,17 +32,17 @@ final readonly class BatchCheckRequest implements BatchCheckRequestInterface
 {
     /**
      * @param string                   $store       The store ID
-     * @param string                   $model       The authorization model ID
+     * @param string|null              $model       The authorization model ID, or null for the store's latest model
      * @param BatchCheckItemsInterface $checks      The batch check items
      * @param Consistency|null         $consistency The consistency level for every check, or null for the default
      *
-     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is empty
+     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is an empty string
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
     public function __construct(
         private string $store,
-        private string $model,
+        private ?string $model,
         private BatchCheckItemsInterface $checks,
         private ?Consistency $consistency = null,
     ) {
@@ -77,6 +77,15 @@ final readonly class BatchCheckRequest implements BatchCheckRequestInterface
     public function getConsistency(): ?Consistency
     {
         return $this->consistency;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function getModel(): ?string
+    {
+        return $this->model;
     }
 
     /**

@@ -873,6 +873,7 @@ function changes(
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
+ * Without a model here or in the context, the server uses the store's latest model.
  *
  * You can pass either a TupleKey object or individual user, relation, and object parameters:
  *
@@ -885,7 +886,8 @@ function changes(
  *                                                                   needs in `$context`
  * @param  ?ClientInterface                        $client           The OpenFGA client (optional if in context)
  * @param  StoreInterface|string|null              $store            The store to use (optional if in context)
- * @param  AuthorizationModelInterface|string|null $model            The authorization model to use (optional if in context)
+ * @param  AuthorizationModelInterface|string|null $model            The authorization model to use (optional; null
+ *                                                                   for the store's latest model)
  * @param  ?bool                                   $trace            Whether to trace the check
  * @param  ?object                                 $context          Context to use for the check
  * @param  ?TupleKeysInterface                     $contextualTuples Contextual tuples to use for the check
@@ -923,7 +925,7 @@ function allowed(
         // Fall back to context if parameters not provided
         $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
         $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-        $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+        $model ??= Context::getModel();
 
         // Determine the tuple to use
         if ($tuple instanceof TupleKeyInterface) {
@@ -1008,18 +1010,20 @@ function model(AuthorizationModelInterface $model, ?ClientInterface $client = nu
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
+ * Without a model here or in the context, the server uses the store's latest model.
  *
  * @param string                                  $type             The object type to search for (for example, 'document', 'folder')
  * @param string                                  $relation         The relation to check (for example, 'viewer', 'owner')
  * @param string                                  $user             The user to check for (for example, 'user:anne')
  * @param ?ClientInterface                        $client           The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null              $store            The store to query (optional if in context)
- * @param AuthorizationModelInterface|string|null $model            The authorization model to use (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model            The authorization model to use (optional; null
+ *                                                                  for the store's latest model)
  * @param ?object                                 $context          Optional context for condition evaluation
  * @param ?TupleKeysInterface                     $contextualTuples Optional contextual tuples for the query
  * @param ?Consistency                            $consistency      Optional consistency level for the query
  *
- * @throws ClientException If the client, store or model is missing and not available in context
+ * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the request fails or the stream reports an error part-way through
  *
  * @return array<string> Array of object IDs the user has the specified relation to
@@ -1053,7 +1057,7 @@ function objects(
 ): array {
     $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-    $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+    $model ??= Context::getModel();
 
     /** @var Generator<int, Responses\StreamedListObjectsResponseInterface> $generator */
     $generator = $client->streamedListObjects(
@@ -1158,13 +1162,15 @@ function models(
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
+ * Without a model here or in the context, the server uses the store's latest model.
  *
  * To choose a consistency level for the batch, call `$client->batchCheck(consistency: Consistency::HIGHER_CONSISTENCY)`
  * directly; this helper uses the server's default.
  *
  * @param ?ClientInterface                        $client    The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null              $store     The store to check against (optional if in context)
- * @param AuthorizationModelInterface|string|null $model     The authorization model to use (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model     The authorization model to use (optional; null
+ *                                                           for the store's latest model)
  * @param BatchCheckItemInterface                 ...$checks Variable number of BatchCheckItem instances; each item's
  *                                                           tuple is sent without its condition, so put the values a
  *                                                           condition needs in its context
@@ -1204,7 +1210,7 @@ function checks(
     // Fall back to context if parameters not provided
     $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-    $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+    $model ??= Context::getModel();
 
     $batchCheckItems = new Models\Collections\BatchCheckItems($checks);
 
@@ -1235,18 +1241,20 @@ function checks(
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
+ * Without a model here or in the context, the server uses the store's latest model.
  *
  * @param string                                           $object           The object to check relationships for (for example, 'document:budget')
  * @param string                                           $relation         The relationship to check (for example, 'viewer', 'editor', 'owner')
  * @param UserTypeFilterInterface|UserTypeFiltersInterface $filters          Filters for user types to include
  * @param ?ClientInterface                                 $client           The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null                       $store            The store to query (optional if in context)
- * @param AuthorizationModelInterface|string|null          $model            The authorization model to use (optional if in context)
+ * @param AuthorizationModelInterface|string|null          $model            The authorization model to use (optional;
+ *                                                                           null for the store's latest model)
  * @param ?object                                          $context          Optional additional context for evaluation
  * @param ?TupleKeysInterface                              $contextualTuples Optional contextual tuples for the query
  * @param ?Consistency                                     $consistency      Optional consistency level for the query
  *
- * @throws ClientException If the client, store or model is missing and not available in context
+ * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the request fails
  *
  * @return array<string> Array of user identifiers who have the specified relationship
@@ -1287,7 +1295,7 @@ function users(
 ): array {
     $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-    $model ??= Context::getModel() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+    $model ??= Context::getModel();
 
     if ($filters instanceof UserTypeFilterInterface) {
         $filters = new UserTypeFilters([$filters]);

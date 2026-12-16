@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Requests;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
-use OpenFGA\Exceptions\ClientException;
+use OpenFGA\Exceptions\{ClientError, ClientException};
+use OpenFGA\Messages;
 use OpenFGA\Models\Collections\{TupleKeys, UserTypeFilters};
 use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Models\{TupleKey, UserTypeFilter};
 use OpenFGA\Network\{RequestMethod};
 use OpenFGA\Requests\{ListUsersRequest, ListUsersRequestInterface};
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
+
+use function OpenFGA\trans;
 
 describe('ListUsersRequest', function (): void {
     beforeEach(function (): void {
@@ -239,9 +242,27 @@ describe('ListUsersRequest', function (): void {
         new ListUsersRequest(store: '', model: 'model', object: 'object', relation: 'relation', userFilters: new UserTypeFilters);
     })->throws(ClientException::class);
 
-    test('throws when model is empty', function (): void {
-        new ListUsersRequest(store: 'store', model: '', object: 'object', relation: 'relation', userFilters: new UserTypeFilters);
-    })->throws(ClientException::class);
+    test('omits the model when it is null', function (): void {
+        $request = new ListUsersRequest(
+            store: 'store',
+            model: null,
+            object: 'document:1',
+            relation: 'reader',
+            userFilters: new UserTypeFilters([new UserTypeFilter('user')]),
+        );
+        $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
+
+        expect($request->getModel())->toBeNull();
+        expect($body)->not->toHaveKey('authorization_model_id');
+    });
+
+    test('still refuses an empty model', function (): void {
+        expect(fn () => new ListUsersRequest(store: 'store', model: '', object: 'document:1', relation: 'reader', userFilters: new UserTypeFilters))
+            ->toThrow(function (ClientException $exception): void {
+                expect($exception->kind())->toBe(ClientError::Validation);
+                expect($exception->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
+            });
+    });
 
     test('throws when object is empty', function (): void {
         new ListUsersRequest(store: 'store', model: 'model', object: '', relation: 'relation', userFilters: new UserTypeFilters);
