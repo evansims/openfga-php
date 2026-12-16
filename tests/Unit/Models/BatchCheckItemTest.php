@@ -365,13 +365,34 @@ it('keeps a condition given as an array on the checked tuple key', function (): 
     expect($condition->getContext())->toBe(['allowed' => ['us']]);
 });
 
-it('refuses a tuple key whose condition has no name', function (): void {
-    expect(fn () => BatchCheckItem::fromArray([
+it('reads a checked tuple key whose condition cannot be read without a condition', function (mixed $condition): void {
+    $item = BatchCheckItem::fromArray([
         'tuple_key' => [
             'user' => 'user:anne',
             'relation' => 'viewer',
             'object' => 'document:1',
-            'condition' => ['context' => ['region' => 'us']],
+            'condition' => $condition,
+        ],
+        'correlation_id' => 'check-1',
+    ]);
+
+    expect($item->getTupleKey()->getUser())->toBe('user:anne');
+    expect($item->getTupleKey()->getRelation())->toBe('viewer');
+    expect($item->getTupleKey()->getObject())->toBe('document:1');
+    expect($item->getTupleKey()->getCondition())->toBeNull();
+})->with([
+    'a condition without a name' => [['context' => ['region' => 'us']]],
+    'a condition name alone' => ['in_region'],
+    'a context that is a string' => [['name' => 'in_region', 'context' => 'us']],
+]);
+
+it('refuses a checked tuple key whose user is not a string, whatever its condition', function (): void {
+    expect(fn () => BatchCheckItem::fromArray([
+        'tuple_key' => [
+            'user' => 42,
+            'relation' => 'viewer',
+            'object' => 'document:1',
+            'condition' => ['name' => 'in_region'],
         ],
         'correlation_id' => 'check-1',
     ]))->toThrow(InvalidArgumentException::class, 'Invalid tuple key data structure');

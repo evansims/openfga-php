@@ -12,7 +12,6 @@ use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
 use OpenFGA\Translation\Translator;
 use Override;
 use ReflectionException;
-use stdClass;
 
 use function is_array;
 use function is_object;
@@ -62,6 +61,10 @@ final class BatchCheckItem implements BatchCheckItemInterface
     /**
      * @inheritDoc
      *
+     * The checked tuple's condition is never sent, so a condition on it that cannot be read, such as one without a
+     * name, is ignored and the tuple is read without it; a readable one is kept. A contextual tuple whose user,
+     * relation, object or condition cannot be read is skipped.
+     *
      * @param array<string, mixed> $data
      *
      * @throws ClientThrowable          If the batch check item creation fails
@@ -77,12 +80,11 @@ final class BatchCheckItem implements BatchCheckItemInterface
 
         $tupleKeyData = $data['tuple_key'];
 
-        $condition = self::conditionFrom($tupleKeyData['condition'] ?? null);
+        $condition = RelationshipConditionReader::from($tupleKeyData['condition'] ?? null);
 
         if (! is_string($tupleKeyData['user'] ?? null)
             || ! is_string($tupleKeyData['relation'] ?? null)
-            || ! is_string($tupleKeyData['object'] ?? null)
-            || false === $condition) {
+            || ! is_string($tupleKeyData['object'] ?? null)) {
             throw new InvalidArgumentException('Invalid tuple key data structure');
         }
 
@@ -96,7 +98,7 @@ final class BatchCheckItem implements BatchCheckItemInterface
             user: $user,
             relation: $relation,
             object: $object,
-            condition: $condition,
+            condition: false === $condition ? null : $condition,
         );
 
         if (! isset($data['correlation_id']) || ! is_string($data['correlation_id'])) {
@@ -123,12 +125,12 @@ final class BatchCheckItem implements BatchCheckItemInterface
                     continue;
                 }
 
-                /** @var array<string, mixed> $tupleArray */
-                $tupleCondition = self::conditionFrom($tupleArray['condition'] ?? null);
+                $tupleCondition = RelationshipConditionReader::from($tupleArray['condition'] ?? null);
 
-                if (is_string($tupleArray['user'] ?? null)
-                    && is_string($tupleArray['relation'] ?? null)
-                    && is_string($tupleArray['object'] ?? null)
+                if (isset($tupleArray['user'], $tupleArray['relation'], $tupleArray['object'])
+                    && is_string($tupleArray['user'])
+                    && is_string($tupleArray['relation'])
+                    && is_string($tupleArray['object'])
                     && false !== $tupleCondition) {
                     $tuples->add(new TupleKey(
                         user: $tupleArray['user'],
@@ -251,40 +253,5 @@ final class BatchCheckItem implements BatchCheckItemInterface
         }
 
         return $data;
-    }
-
-    /**
-     * Read a tuple's condition from what `fromArray()` was given.
-     *
-     * A condition object is kept as it is. An array with a string `name`, the shape `jsonSerialize()` writes, becomes a
-     * `RelationshipCondition`, its `context` read from an array or from the `stdClass` written for an empty or list
-     * context.
-     *
-     * @param  mixed                                     $value The tuple's condition, such as `['name' => 'in_region']`
-     * @return false|RelationshipConditionInterface|null The condition, null if there is none, or false if the value
-     *                                                   cannot be read as a condition
-     */
-    private static function conditionFrom(mixed $value): RelationshipConditionInterface | false | null
-    {
-        if (null === $value || $value instanceof RelationshipConditionInterface) {
-            return $value;
-        }
-
-        if (! is_array($value) || ! is_string($value['name'] ?? null)) {
-            return false;
-        }
-
-        /** @var mixed $context */
-        $context = $value['context'] ?? null;
-
-        if ($context instanceof stdClass) {
-            $context = (array) $context;
-        }
-
-        if (null !== $context && ! is_array($context)) {
-            return false;
-        }
-
-        return new RelationshipCondition($value['name'], $context);
     }
 }
