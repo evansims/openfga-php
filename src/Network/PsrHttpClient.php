@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace OpenFGA\Network;
 
+use LogicException;
 use Override;
 use Psr\Http\Client\{ClientExceptionInterface, ClientInterface};
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use PsrDiscovery\Discover;
 use RuntimeException;
 use SensitiveParameter;
+use SensitiveParameterValue;
 
 /**
  * PSR-18 compliant HTTP client implementation.
@@ -17,34 +19,37 @@ use SensitiveParameter;
  * This implementation wraps any PSR-18 compatible HTTP client,
  * providing automatic discovery if no client is provided. It ensures
  * compatibility with various HTTP client libraries while maintaining
- * a consistent interface for the OpenFGA SDK.
+ * a consistent interface for the OpenFGA SDK. The PSR-18 client is held inside a
+ * SensitiveParameterValue, so dump(), var_export() and an (array) cast never show it
+ * or the requests it keeps, and serialize() throws.
  */
 final readonly class PsrHttpClient implements HttpClientInterface
 {
     /**
-     * The underlying PSR-18 HTTP client.
+     * The underlying PSR-18 HTTP client, held so that only send() reaches it.
      */
-    private ClientInterface $httpClient;
+    private SensitiveParameterValue $httpClient;
 
     /**
      * Create a new PSR HTTP client instance.
      *
      * @param ClientInterface|null $httpClient Optional PSR-18 HTTP client; will use discovery if not provided
      */
-    public function __construct(?ClientInterface $httpClient = null)
+    public function __construct(#[SensitiveParameter] ?ClientInterface $httpClient = null)
     {
-        $this->httpClient = $httpClient ?? $this->discoverHttpClient();
+        $this->httpClient = new SensitiveParameterValue($httpClient ?? $this->discoverHttpClient());
     }
 
     /**
      * @inheritDoc
      *
      * @throws ClientExceptionInterface If an error happens during processing the request
+     * @throws LogicException           If the held client is not a PSR-18 client
      */
     #[Override]
     public function send(#[SensitiveParameter] RequestInterface $request): ResponseInterface
     {
-        return $this->httpClient->sendRequest($request);
+        return HeldValue::psrClient($this->httpClient)->sendRequest($request);
     }
 
     /**

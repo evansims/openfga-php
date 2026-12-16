@@ -160,6 +160,10 @@ interface RequestManagerInterface
      * is resendable, the returned PSR-7 request is remembered as one that send() may
      * hand to the retry strategy.
      *
+     * The PSR-7 request carries at most one Authorization header: the configured credentials'
+     * when there are any, otherwise the one the request's context carries. A value the PSR-7
+     * library rejects fails with an AuthenticationException that does not hold it.
+     *
      * @param RequestInterface $request The high-level OpenFGA API request to convert
      *
      * @throws JsonException            If request data serialization fails

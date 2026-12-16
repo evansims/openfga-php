@@ -7,18 +7,23 @@ namespace OpenFGA\Authentication;
 use const JSON_THROW_ON_ERROR;
 
 use InvalidArgumentException;
+use LogicException;
 use OpenFGA\Exceptions\SerializationError;
 use OpenFGA\Messages;
+use OpenFGA\Network\HeldValue;
 use OpenFGA\Translation\Translator;
 use Override;
 use Psr\Http\Message\ResponseInterface;
 use ReflectionException;
 use SensitiveParameter;
+use SensitiveParameterValue;
+use UnexpectedValueException;
 
 use function is_array;
 use function is_int;
 use function is_string;
 use function json_decode;
+use function sprintf;
 use function strlen;
 use function time;
 use function trim;
@@ -40,6 +45,16 @@ final readonly class AccessToken implements AccessTokenInterface
     private const int MAX_RESPONSE_BYTES = 1_048_576;
 
     /**
+     * The message for a serialized field that is missing or has the wrong type, given the field's name.
+     */
+    private const string UNSERIALIZE_ERROR = 'Cannot unserialize AccessToken: %s is missing or has the wrong type.';
+
+    /**
+     * The access token value, held so that only getToken() and __toString() reveal it.
+     */
+    private SensitiveParameterValue $token;
+
+    /**
      * Create a new access token instance.
      *
      * Creates an immutable access token with the provided credentials and metadata.
@@ -52,18 +67,21 @@ final readonly class AccessToken implements AccessTokenInterface
      */
     public function __construct(
         #[SensitiveParameter]
-        private string $token,
+        string $token,
         private int $expires,
         private ?string $scope = null,
     ) {
+        $this->token = new SensitiveParameterValue($token);
     }
 
     /**
      * Describe the token for var_dump() and print_r() without revealing its value.
      *
      * var_dump() and print_r() of a token, or of an object that holds one, show a
-     * placeholder instead of the token value. var_export(), array casts, serialisation
-     * and __toString() still expose the value, so keep those away from logs.
+     * placeholder instead of the token value. dump(), var_export() and array casts
+     * read the properties directly and see only a SensitiveParameterValue in its place.
+     * serialize(), getToken() and __toString() still expose the value, so keep those
+     * away from logs.
      *
      * @return array{token: string, expires: int, scope: string|null} The expiry and scope, with the token value redacted
      */
@@ -77,12 +95,66 @@ final readonly class AccessToken implements AccessTokenInterface
     }
 
     /**
+     * Serialize the token, its value included.
+     *
+     * A token is serialized deliberately, to cache it between requests, so the value is
+     * written out in full. Store the result as you would store the token itself.
+     *
+     * @throws LogicException If the held token is not a string
+     *
+     * @return array{token: string, expires: int, scope: string|null} The token value, expiry and scope
+     */
+    public function __serialize(): array
+    {
+        return [
+            'token' => HeldValue::string($this->token),
+            'expires' => $this->expires,
+            'scope' => $this->scope,
+        ];
+    }
+
+    /**
      * @inheritDoc
+     *
+     * @throws LogicException If the held token is not a string
      */
     #[Override]
     public function __toString(): string
     {
-        return $this->token;
+        return HeldValue::string($this->token);
+    }
+
+    /**
+     * Restore a token from what __serialize() wrote, or from what 1.6.1 serialized.
+     *
+     * A missing scope is read as null.
+     *
+     * @param array<mixed> $data The serialized fields, keyed by property name
+     *
+     * @throws UnexpectedValueException If the token or the expiry is missing, or a field has the wrong type
+     */
+    public function __unserialize(#[SensitiveParameter] array $data): void
+    {
+        $fields = PropertyNameUnmangler::unmangle($data);
+        $token = $fields['token'] ?? null;
+        $expires = $fields['expires'] ?? null;
+        $scope = $fields['scope'] ?? null;
+
+        if (! is_string($token)) {
+            throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'token'));
+        }
+
+        if (! is_int($expires)) {
+            throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'expires'));
+        }
+
+        if (null !== $scope && ! is_string($scope)) {
+            throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'scope'));
+        }
+
+        $this->token = new SensitiveParameterValue($token);
+        $this->expires = $expires;
+        $this->scope = $scope;
     }
 
     /**
@@ -167,11 +239,13 @@ final readonly class AccessToken implements AccessTokenInterface
 
     /**
      * @inheritDoc
+     *
+     * @throws LogicException If the held token is not a string
      */
     #[Override]
     public function getToken(): string
     {
-        return $this->token;
+        return HeldValue::string($this->token);
     }
 
     /**
