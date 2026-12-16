@@ -3,9 +3,6 @@
 declare(strict_types=1);
 
 use OpenFGA\Client;
-use OpenFGA\Models\RelationshipCondition;
-
-use function OpenFGA\{dsl, model, tuple, tuples};
 
 $client = new Client(
     url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
@@ -14,6 +11,8 @@ $client = new Client(
 $storeId = $_ENV['FGA_STORE_ID'];
 
 // example: model
+use function OpenFGA\{dsl, model};
+
 $model = dsl(<<<'DSL'
     model
       schema 1.1
@@ -33,6 +32,10 @@ $modelId = model($model, $client, $storeId);
 // end-example: model
 
 // example: write
+use OpenFGA\Models\RelationshipCondition;
+
+use function OpenFGA\{tuple, tuples};
+
 $result = $client->writeTuples(
     store: $storeId,
     model: $modelId,

@@ -40,7 +40,9 @@ Alternatively, use the Client's `readTuples` method for more control:
 
 ### Conditional tuples
 
-Use conditions to make permissions context-dependent:
+Use conditions to make permissions context-dependent. First, define the condition in your model:
+
+[Snippet](../../examples/snippets/tuples-conditions.php#model)
 
 [Snippet](../../examples/snippets/tuples-conditions.php#write)
 

@@ -348,6 +348,23 @@ it('keeps the conditions of its contextual tuples when read from its own JSON', 
     'jsonSerialize()' => [static fn (BatchCheckItem $item): array => $item->jsonSerialize()],
 ]);
 
+it('keeps a condition given as an array on the checked tuple key', function (): void {
+    $item = BatchCheckItem::fromArray([
+        'tuple_key' => [
+            'user' => 'user:anne',
+            'relation' => 'viewer',
+            'object' => 'document:1',
+            'condition' => ['name' => 'in_region', 'context' => ['allowed' => ['us']]],
+        ],
+        'correlation_id' => 'check-1',
+    ]);
+
+    $condition = $item->getTupleKey()->getCondition();
+
+    expect($condition->getName())->toBe('in_region');
+    expect($condition->getContext())->toBe(['allowed' => ['us']]);
+});
+
 it('refuses a tuple key whose condition has no name', function (): void {
     expect(fn () => BatchCheckItem::fromArray([
         'tuple_key' => [
