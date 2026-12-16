@@ -10,7 +10,7 @@ With this setup established, the examples below focus on the concurrency feature
 
 ## Quickstart
 
-Split a large write into chunks and send several at once. Chunks only go out together when your HTTP client can send asynchronously; see [Sending chunks concurrently](#sending-chunks-concurrently) for the clients that can:
+Split a large write into chunks and send several at once. Chunks only go out together when your HTTP client can send asynchronously, so this example gives the SDK Symfony's `HttplugClient`; see [Sending chunks concurrently](#sending-chunks-concurrently) for what it needs and the other clients that work:
 
 [Snippet](../../examples/snippets/concurrency-parallel.php#parallelism)
 
@@ -27,7 +27,7 @@ When managing thousands or millions of authorization tuples, sequential processi
 
 ### How chunks are sent
 
-A non-transactional write splits your tuples into chunks of `maxTuplesPerChunk`. The SDK doesn't use Fibers or threads to run those chunks in parallel. It sends up to `maxParallelRequests` chunks at once only when your PSR-18 client also implements HTTPlug's `HttpAsyncClient`. With any other client, the chunks go out one after another and `maxParallelRequests` changes nothing.
+A non-transactional write splits your tuples into chunks of `maxTuplesPerChunk`. The SDK doesn't use Fibers or threads to run those chunks in parallel. It sends up to `maxParallelRequests` chunks at once only when your PSR-18 client also implements HTTPlug's `HttpAsyncClient` and can send asynchronously. With any other client, the chunks go out one after another and `maxParallelRequests` changes nothing.
 
 ## Bulk write operations
 
@@ -48,7 +48,7 @@ Fine-tune bulk write behavior for your specific needs:
 When your HTTP client can send asynchronously, a write of 1,000 tuples in chunks of 50 takes roughly the time of 4 round trips with `maxParallelRequests: 5`, instead of 20. Two clients work out of the box:
 
 - Guzzle 7 through `php-http/guzzle7-adapter` (`Http\Adapter\Guzzle7\Client`)
-- Symfony's `HttplugClient`, which needs `php-http/httplug` and `guzzlehttp/promises` to send asynchronously
+- Symfony's `HttplugClient`, which needs `php-http/httplug` and `guzzlehttp/promises` to send asynchronously. Without `guzzlehttp/promises` it still works, but sends chunks one after another
 
 Give the client to `Client`, then write as usual:
 
