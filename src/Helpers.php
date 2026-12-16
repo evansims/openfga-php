@@ -184,7 +184,9 @@ function check(
  * @param StoreInterface|string|null              $store               The store to operate on (optional if in context)
  * @param AuthorizationModelInterface|string|null $model               The authorization model to use (optional if in context)
  * @param TupleKeysInterface|null                 $writes              Collection of tuples to write
- * @param TupleKeysInterface|null                 $deletes             Collection of tuples to delete
+ * @param TupleKeysInterface|null                 $deletes             Collection of tuples to delete, identified by
+ *                                                                     user, relation and object; a condition on them
+ *                                                                     is not sent
  * @param int                                     $maxParallelRequests Maximum concurrent requests (default: 1)
  * @param int                                     $maxTuplesPerChunk   Maximum tuples per chunk (default: 100)
  * @param int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
@@ -1160,7 +1162,9 @@ function models(
  * @param ?ClientInterface                        $client    The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null              $store     The store to check against (optional if in context)
  * @param AuthorizationModelInterface|string|null $model     The authorization model to use (optional if in context)
- * @param BatchCheckItemInterface                 ...$checks Variable number of BatchCheckItem instances
+ * @param BatchCheckItemInterface                 ...$checks Variable number of BatchCheckItem instances; each item's
+ *                                                           tuple is sent without its condition, so put the values a
+ *                                                           condition needs in its context
  *
  * @throws ClientException          If required parameters are missing and not available in context
  * @throws ClientThrowable          If batch item validation fails
