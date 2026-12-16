@@ -139,6 +139,7 @@ Most code needs no change. Check these first; each is detailed below.
 #### Requests and results
 
 - `writeTuples()` sends one delete for each user, relation, and object, whatever conditions the copies carry; the server refused a request that named one tuple twice. A write whose tuple is also deleted with a different condition, and two writes of one tuple with different conditions, now return a `Failure` (`ClientError::Validation`) without sending anything, and the write helpers throw it. The server refused both with a 400.
+- A transactional `writeTuples()` batch that fits within 100 operations after duplicates are removed was refused.
 - `readTuples()` given only a store sends `{}` and returns every tuple. The server refused 1.6.1's `[]`.
 - `readTuples()` sends its `consistency`; 1.6.1 dropped it.
 - `readAssertions()` returned `['raw' => '']` for every context, so writing its assertions back erased them. An empty context is sent as `{}`, and a context with numeric keys is read.

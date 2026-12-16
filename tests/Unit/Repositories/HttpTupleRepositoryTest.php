@@ -6,7 +6,7 @@ namespace OpenFGA\Tests\Unit\Repositories;
 
 use DateTimeImmutable;
 use Nyholm\Psr7\Factory\Psr17Factory;
-use OpenFGA\Exceptions\{AuthenticationError, ClientException, NetworkError, SerializationError};
+use OpenFGA\Exceptions\{AuthenticationError, ClientError, ClientException, NetworkError, SerializationError};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface};
 use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes};
@@ -1090,6 +1090,26 @@ describe('HttpTupleRepository', function (): void {
 
             expect($sent->getOnDuplicateWrites())->toBeNull();
             expect($sent->getOnMissingDeletes())->toBeNull();
+        });
+
+        test('refuses a transactional batch over 100 after duplicates are removed', function (): void {
+            $keys = [];
+
+            for ($i = 0; 101 > $i; $i++) {
+                $keys[] = new TupleKey("user:user{$i}", 'reader', 'document:test');
+            }
+            $tuples = new TupleKeys($keys);
+
+            $this->tupleFilterService
+                ->method('filterDuplicates')
+                ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
+            $this->httpService->expects(test()->never())->method('send');
+
+            $error = $this->repository->writeAndDelete($this->store, $this->model, writes: $tuples, transactional: true)->err();
+
+            expect($error)->toBeInstanceOf(ClientException::class);
+            expect($error->kind())->toBe(ClientError::Validation);
+            expect($error->getMessage())->toContain('101');
         });
     });
 });

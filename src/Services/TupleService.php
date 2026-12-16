@@ -417,25 +417,6 @@ final readonly class TupleService implements TupleServiceInterface
                 ));
             }
 
-            // Check transactional limits (OpenFGA has a 100 tuple limit for transactional writes)
-            if ($transactional) {
-                $totalTuples = 0;
-
-                if ($writes instanceof TupleKeysInterface) {
-                    $totalTuples += $writes->count();
-                }
-
-                if ($deletes instanceof TupleKeysInterface) {
-                    $totalTuples += $deletes->count();
-                }
-
-                if (100 < $totalTuples) {
-                    throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED, ['count' => $totalTuples], $this->language), ]);
-                }
-            }
-
-            // The repository will handle duplicate filtering automatically
-
             // Use the repository to write the tuples
             return $this->tupleRepository->writeAndDelete(
                 store: $this->resolveStore($store),

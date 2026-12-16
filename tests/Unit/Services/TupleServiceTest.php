@@ -877,24 +877,26 @@ describe('TupleService', function (): void {
             expect($result)->toBeInstanceOf(Success::class);
         });
 
-        it('validates transactional limit', function (): void {
-            // Create 101 tuple keys to exceed the limit
-            $manyTupleKeys = [];
+        it('sends a transactional batch that fits once duplicates are removed', function (): void {
+            $keys = [];
 
-            for ($i = 0; 101 > $i; $i++) {
-                $manyTupleKeys[] = new TupleKey("user:user{$i}", 'reader', 'document:test');
+            for ($i = 0; 99 > $i; $i++) {
+                $keys[] = new TupleKey("user:user{$i}", 'reader', 'document:test');
             }
-            $largeBatch = new TupleKeys($manyTupleKeys);
+            $keys[] = $keys[0];
+            $keys[] = $keys[1];
+            $batch = new TupleKeys($keys);
 
-            $result = $this->service->writeBatch(
-                $this->store,
-                $this->model,
-                $largeBatch,
-                null,
-                true, // transactional
-            );
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('writeAndDelete')
+                ->with($this->anything(), $this->anything(), $this->identicalTo($batch))
+                ->willReturn($this->written);
 
-            expect($result)->toBeInstanceOf(Failure::class);
+            $result = $this->service->writeBatch($this->store, $this->model, $batch, null, true);
+
+            expect(101)->toBe($batch->count());
+            expect($result)->toBe($this->written);
         });
 
         it('allows large batch in non-transactional mode', function (): void {
