@@ -4,18 +4,51 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Integration;
 
+use GuzzleHttp\Promise\Utils;
 use OpenFGA\Client;
 use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites};
 use OpenFGA\Responses\WriteTuplesResponseInterface;
-use Symfony\Component\HttpClient\HttplugClient;
+use Symfony\Component\HttpClient\{DecoratorTrait, HttpClient, HttplugClient};
+use Symfony\Contracts\HttpClient\{HttpClientInterface, ResponseInterface};
 
+use function array_filter;
+use function array_slice;
+use function class_exists;
+use function count;
+use function max;
 use function OpenFGA\{tuple, tuples};
 use function sort;
 use function sprintf;
 
 describe('Concurrent chunk writes', function (): void {
     test('writes every chunk through an async HTTP client and reads every tuple back', function (): void {
-        $client = new Client(url: getOpenFgaUrl(), httpClient: new HttplugClient);
+        expect(class_exists(Utils::class))->toBeTrue();
+
+        $transport = new class(HttpClient::create()) implements HttpClientInterface {
+            use DecoratorTrait;
+
+            /**
+             * @var list<int>
+             */
+            public array $unansweredAtSend = [];
+
+            /**
+             * @var list<ResponseInterface>
+             */
+            private array $responses = [];
+
+            public function request(string $method, string $url, array $options = []): ResponseInterface
+            {
+                $this->unansweredAtSend[] = count(array_filter(
+                    $this->responses,
+                    static fn (ResponseInterface $response): bool => 0 === $response->getInfo('http_code'),
+                ));
+
+                return $this->responses[] = $this->client->request($method, $url, $options);
+            }
+        };
+
+        $client = new Client(url: getOpenFgaUrl(), httpClient: new HttplugClient($transport));
 
         $storeId = $client->createStore(name: 'concurrent-writes-' . bin2hex(random_bytes(5)))
             ->rethrow()
@@ -57,8 +90,10 @@ describe('Concurrent chunk writes', function (): void {
                 onDuplicateWrites: $onDuplicateWrites,
             )->rethrow()->unwrap();
 
+            $sentBefore = count($transport->unansweredAtSend);
             $first = $write(null);
 
+            expect(max(array_slice($transport->unansweredAtSend, $sentBefore)))->toBeGreaterThan(0);
             expect($first->getTotalChunks())->toBe(13)
                 ->and($first->getSuccessfulChunks())->toBe(13)
                 ->and($first->getFailedChunks())->toBe(0)
