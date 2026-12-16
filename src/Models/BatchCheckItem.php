@@ -59,13 +59,19 @@ final class BatchCheckItem implements BatchCheckItemInterface
     }
 
     /**
-     * @inheritDoc
+     * Read an item from an array, such as one `toArray()` or `jsonSerialize()` writes.
+     *
+     * It reads both shapes an item is written in. `toArray()` is the in-process round trip: it keeps the checked
+     * tuple's condition, and `fromArray($item->toArray())` gives back the same item. `jsonSerialize()` is the wire
+     * shape the API takes: the checked tuple's condition is not in it, so it is read back without one. A context is
+     * read as an object, or as an array such as `json_decode($json, true)` gives, which becomes an object holding the
+     * same keys.
      *
      * The checked tuple's condition is never sent, so a condition on it that cannot be read, such as one without a
      * name, is ignored and the tuple is read without it; a readable one is kept. A contextual tuple whose user,
      * relation, object or condition cannot be read is skipped.
      *
-     * @param array<string, mixed> $data
+     * @param array<string, mixed> $data The item, such as `$item->toArray()` or a decoded batch check item
      *
      * @throws ClientThrowable          If the batch check item creation fails
      * @throws InvalidArgumentException If the provided data structure is invalid
@@ -147,6 +153,8 @@ final class BatchCheckItem implements BatchCheckItemInterface
 
         if (isset($data['context']) && is_object($data['context'])) {
             $context = $data['context'];
+        } elseif (isset($data['context']) && is_array($data['context'])) {
+            $context = (object) $data['context'];
         }
 
         return new self(
@@ -215,6 +223,10 @@ final class BatchCheckItem implements BatchCheckItemInterface
     /**
      * @inheritDoc
      *
+     * This is the wire shape the API takes for a batch check item: the checked tuple is sent by its user, relation
+     * and object alone, without its condition. To keep the condition when you store an item and read it back in
+     * your own code, use `toArray()` and `fromArray()`.
+     *
      * @return array<string, mixed>
      */
     #[Override]
@@ -233,9 +245,13 @@ final class BatchCheckItem implements BatchCheckItemInterface
     }
 
     /**
-     * @inheritDoc
+     * Write the item as an array that `fromArray()` reads back as the same item.
      *
-     * @return array<string, mixed>
+     * This is the in-process round trip, such as for caching an item or queueing a check: `tuple_key` holds the
+     * checked tuple with its condition, `contextual_tuples` a list of tuple arrays with their conditions, and
+     * `context` the context object as it is. It is not what the API takes; `jsonSerialize()` writes that shape.
+     *
+     * @return array<string, mixed> The item, such as `['tuple_key' => [...], 'correlation_id' => 'check-1']`
      */
     public function toArray(): array
     {
@@ -245,7 +261,10 @@ final class BatchCheckItem implements BatchCheckItemInterface
         ];
 
         if ($this->contextualTuples instanceof TupleKeysInterface) {
-            $data['contextual_tuples'] = $this->contextualTuples->toArray();
+            $data['contextual_tuples'] = array_map(
+                static fn (TupleKeyInterface $tuple): array => $tuple->jsonSerialize(),
+                $this->contextualTuples->toArray(),
+            );
         }
 
         if (null !== $this->context) {

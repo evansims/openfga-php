@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace OpenFGA\Services;
 
+use InvalidArgumentException;
 use JsonException;
+use OpenFGA\Exceptions\{ClientError, ClientThrowable};
+use OpenFGA\Messages;
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface};
 use OpenFGA\Models\{RelationshipConditionInterface, TupleKeyInterface};
+use OpenFGA\Translation\Translator;
 use Override;
+use ReflectionException;
 
 use function is_array;
 
@@ -16,13 +21,18 @@ use function is_array;
  *
  * Deduplicates writes on the whole tuple key, condition included, and deletes on user, relation and
  * object, the fields a delete sends. A write is cancelled only by a delete with the same whole key,
- * even when that delete is a duplicate that is not sent.
+ * even when that delete is a duplicate that is not sent. A write whose tuple is deleted only with
+ * other conditions, or without one, is refused before anything is sent.
  * Each pass uses hash-based lookups, so filtering is O(n).
  */
 final class TupleFilterService implements TupleFilterServiceInterface
 {
     /**
      * @inheritDoc
+     *
+     * @throws ClientThrowable          If a write and a delete of one tuple have different conditions
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
      */
     #[Override]
     public function filterDuplicates(?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array
@@ -49,6 +59,16 @@ final class TupleFilterService implements TupleFilterServiceInterface
         if ($writes instanceof TupleKeysInterface) {
             foreach ($writes as $write) {
                 $key = $this->getTupleKey($write);
+
+                if (! isset($deleteKeys[$key]) && isset($deletedTuples[$this->getTupleIdentity($write)])) {
+                    $message = Translator::trans(Messages::TUPLE_WRITE_DELETE_CONFLICT, [
+                        'user' => $write->getUser(),
+                        'relation' => $write->getRelation(),
+                        'object' => $write->getObject(),
+                    ]);
+
+                    throw ClientError::Validation->exception(context: ['message' => $message]);
+                }
 
                 if (! isset($writeKeys[$key]) && ! isset($deleteKeys[$key])) {
                     $writeKeys[$key] = true;

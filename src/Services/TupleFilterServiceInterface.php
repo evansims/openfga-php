@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Services;
 
+use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\Models\Collections\TupleKeysInterface;
 
 /**
@@ -15,6 +16,8 @@ use OpenFGA\Models\Collections\TupleKeysInterface;
  * - Writes are deduplicated on user, relation, object and condition (name and context)
  * - Deletes are deduplicated on user, relation and object, since a delete sends no condition
  * - A write is dropped when a delete has the same user, relation, object and condition
+ * - A write is refused when its tuple is deleted only with other conditions, or without one, since the
+ *   request could not say whether the tuple should end up written or deleted
  * - Order is preserved based on first occurrence
  *
  * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write
@@ -28,11 +31,16 @@ interface TupleFilterServiceInterface
      * of one tuple with different conditions both stay and reach the server. Two deletes with the
      * same user, relation and object become one, the first kept, whatever their conditions. A
      * write is removed when a delete has the same user, relation, object and condition, so the
-     * final state is deletion, even when that delete is a duplicate that is not sent; a write and a
-     * delete of one tuple with different conditions both stay. Empty results are returned as null.
+     * final state is deletion, even when that delete is a duplicate that is not sent. A write whose
+     * tuple is deleted only with other conditions, or without a condition, is refused: delete the
+     * tuple in one request and write it in the next. Empty results are returned as null.
      *
-     * @param  TupleKeysInterface|null                                       $writes  The writes, such as user:anne
-     * @param  TupleKeysInterface|null                                       $deletes The deletes, such as user:bob
+     * @param TupleKeysInterface|null $writes  The writes, such as user:anne
+     * @param TupleKeysInterface|null $deletes The deletes, such as user:bob
+     *
+     * @throws ClientThrowable If a write and a delete share user, relation and object but differ in condition,
+     *                         such as user:anne viewer document:1 written with in_region and deleted without it
+     *
      * @return array{0: TupleKeysInterface|null, 1: TupleKeysInterface|null} Filtered writes and deletes, null if empty
      */
     public function filterDuplicates(?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array;

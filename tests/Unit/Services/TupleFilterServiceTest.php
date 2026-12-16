@@ -6,9 +6,14 @@ namespace OpenFGA\Tests\Unit\Services;
 
 use Closure;
 use JsonSerializable;
+use OpenFGA\Exceptions\{ClientError, ClientException};
+use OpenFGA\{Language, Messages};
 use OpenFGA\Models\Collections\TupleKeys;
 use OpenFGA\Models\{Condition, RelationshipCondition, RelationshipConditionInterface, TupleKey};
 use OpenFGA\Services\TupleFilterService;
+use RuntimeException;
+
+use function OpenFGA\trans;
 
 dataset('tuple conditions', [
     'Condition' => [static fn (string $name, ?array $context = null): RelationshipConditionInterface => new Condition(
@@ -27,6 +32,22 @@ dataset('tuple conditions', [
 describe('TupleFilterService', function (): void {
     beforeEach(function (): void {
         $this->service = new TupleFilterService;
+
+        $this->conflictOf = function (TupleKey $write, TupleKey $delete): ClientException {
+            try {
+                $this->service->filterDuplicates(new TupleKeys([$write]), new TupleKeys([$delete]));
+            } catch (ClientException $exception) {
+                return $exception;
+            }
+
+            throw new RuntimeException('The write and the delete were not refused.');
+        };
+
+        $this->conflictMessage = static fn (): string => trans(Messages::TUPLE_WRITE_DELETE_CONFLICT, [
+            'user' => 'user:anne',
+            'relation' => 'reader',
+            'object' => 'document:1',
+        ]);
     });
 
     describe('filterDuplicates()', function (): void {
@@ -278,16 +299,60 @@ describe('TupleFilterService', function (): void {
             expect($filteredDeletes->first())->toBe($us);
         })->with('tuple conditions');
 
-        test('keeps a write and a delete of one tuple with different conditions', function (Closure $condition): void {
-            $writes = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region'))]);
-            $deletes = new TupleKeys([
+        test('refuses a write and a delete of one tuple with different condition names', function (
+            Closure $condition,
+        ): void {
+            $exception = ($this->conflictOf)(
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region')),
                 new TupleKey('user:anne', 'reader', 'document:1', $condition('non_expired_grant')),
-            ]);
+            );
 
-            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates($writes, $deletes);
+            expect($exception->kind())->toBe(ClientError::Validation);
+            expect($exception->getMessage())->toBe(($this->conflictMessage)());
+            expect(trans(Messages::TUPLE_WRITE_DELETE_CONFLICT, [
+                'user' => 'user:anne',
+                'relation' => 'reader',
+                'object' => 'document:1',
+            ], Language::English))->toBe(
+                'user:anne reader document:1 is both written and deleted in this request, with different conditions. '
+                . 'Delete it in one request and write it in the next.',
+            );
+        })->with('tuple conditions');
 
-            expect($filteredWrites->count())->toBe(1);
-            expect($filteredDeletes->count())->toBe(1);
+        test('refuses a write and a delete of one tuple whose conditions differ only in context', function (
+            Closure $condition,
+        ): void {
+            $exception = ($this->conflictOf)(
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'us'])),
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'eu'])),
+            );
+
+            expect($exception->kind())->toBe(ClientError::Validation);
+            expect($exception->getMessage())->toBe(($this->conflictMessage)());
+        })->with('tuple conditions');
+
+        test('refuses a write with a condition and a delete of the same tuple without one', function (
+            Closure $condition,
+        ): void {
+            $exception = ($this->conflictOf)(
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region')),
+                new TupleKey('user:anne', 'reader', 'document:1'),
+            );
+
+            expect($exception->kind())->toBe(ClientError::Validation);
+            expect($exception->getMessage())->toBe(($this->conflictMessage)());
+        })->with('tuple conditions');
+
+        test('refuses a write without a condition and a delete of the same tuple with one', function (
+            Closure $condition,
+        ): void {
+            $exception = ($this->conflictOf)(
+                new TupleKey('user:anne', 'reader', 'document:1'),
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region')),
+            );
+
+            expect($exception->kind())->toBe(ClientError::Validation);
+            expect($exception->getMessage())->toBe(($this->conflictMessage)());
         })->with('tuple conditions');
 
         test('handles null values in tuple properties', function (): void {

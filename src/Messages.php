@@ -158,6 +158,8 @@ enum Messages: string
 
     case MODEL_CONDITION_PARAMETER_NAME_REQUIRED = 'model.condition_parameter_name_required';
 
+    case MODEL_DUPLICATE_CONDITION = 'model.duplicate_condition';
+
     case MODEL_DUPLICATE_TYPE = 'model.duplicate_type';
 
     case MODEL_INVALID_IDENTIFIER_FORMAT = 'model.invalid_identifier_format';
@@ -296,6 +298,8 @@ enum Messages: string
 
     case TUPLE_OPERATION_WRITE_DESCRIPTION = 'tuple_operation.write.description';
 
+    case TUPLE_WRITE_DELETE_CONFLICT = 'tuple.write_delete_conflict';
+
     case YAML_CANNOT_READ_FILE = 'yaml.cannot_read_file';
 
     // YAML parsing messages
@@ -374,7 +378,8 @@ enum Messages: string
      *         'model.source_info_file_empty',
      *         'model.leaf_missing_content',
      *         'model.store_mismatch',
-     *         'model.condition_parameter_name_required'
+     *         'model.condition_parameter_name_required',
+     *         'model.duplicate_condition'
      *     },
      *     collection: list{
      *         'collection.undefined_item_type',
@@ -412,7 +417,8 @@ enum Messages: string
      *         'service.authorization_not_available'
      *     },
      *     tuple: list{
-     *         'tuple.not_found'
+     *         'tuple.not_found',
+     *         'tuple.write_delete_conflict'
      *     },
      *     assertions: list{
      *         'assertions.empty_collection',
@@ -485,6 +491,7 @@ enum Messages: string
                 self::MODEL_LEAF_MISSING_CONTENT->value,
                 self::MODEL_STORE_MISMATCH->value,
                 self::MODEL_CONDITION_PARAMETER_NAME_REQUIRED->value,
+                self::MODEL_DUPLICATE_CONDITION->value,
             ],
             'collection' => [
                 self::COLLECTION_UNDEFINED_ITEM_TYPE->value,
@@ -523,6 +530,7 @@ enum Messages: string
             ],
             'tuple' => [
                 self::TUPLE_NOT_FOUND->value,
+                self::TUPLE_WRITE_DELETE_CONFLICT->value,
             ],
             'assertions' => [
                 self::ASSERTIONS_EMPTY_COLLECTION->value,

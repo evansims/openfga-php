@@ -103,6 +103,7 @@ model:
   clone_source_not_found: 'クローン用のソースモデルが見つかりません'
   duplicate_type: '重複するタイプ定義が見つかりました: %type%'
   condition_parameter_name_required: "条件パラメータには名前が必要です。配列のキーにパラメータ名を使用してください。例: ['region' => new ConditionParameter(TypeName::STRING)]"
+  duplicate_condition: "モデルは条件 %condition% を複数回定義できません。"
 
 collection:
   undefined_item_type: '%class%のアイテムタイプが未定義です。$itemTypeプロパティを定義するかコンストラクターをオーバーライドしてください。'
@@ -164,6 +165,7 @@ exception:
 
 tuple:
   not_found: 'タプル %user% %relation% %object% は存在しません。何も削除されていません'
+  write_delete_conflict: "%user% %relation% %object% は、このリクエストで異なる条件により書き込みと削除の両方が行われています。1つのリクエストで削除し、次のリクエストで書き込んでください。"
 
 tuple_operation:
   write:

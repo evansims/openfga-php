@@ -103,6 +103,7 @@ model:
   clone_source_not_found: 'Source model not found for cloning'
   duplicate_type: 'Duplicate type definition found: %type%'
   condition_parameter_name_required: "A condition parameter needs a name. Key the array by parameter name, for example ['region' => new ConditionParameter(TypeName::STRING)]."
+  duplicate_condition: "A model cannot define the condition %condition% more than once."
 
 collection:
   undefined_item_type: 'Undefined item type for %class%. Define the $itemType property or override the constructor.'
@@ -164,6 +165,7 @@ exception:
 
 tuple:
   not_found: 'Tuple %user% %relation% %object% does not exist; nothing was deleted'
+  write_delete_conflict: "%user% %relation% %object% is both written and deleted in this request, with different conditions. Delete it in one request and write it in the next."
 
 tuple_operation:
   write:

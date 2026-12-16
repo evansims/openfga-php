@@ -301,6 +301,52 @@ describe('ConditionParameters Collection', function (): void {
         expect($collection->isEmpty())->toBeTrue();
     });
 
+    test('an empty parameter name is refused', function (): void {
+        $thrown = null;
+
+        try {
+            new ConditionParameters(['' => new ConditionParameter(TypeName::STRING)]);
+        } catch (ClientException $exception) {
+            $thrown = $exception;
+        }
+
+        expect($thrown)->toBeInstanceOf(ClientException::class);
+        expect($thrown->kind())->toBe(ClientError::Validation);
+        expect($thrown->context()['message'])->toBe(trans(Messages::MODEL_CONDITION_PARAMETER_NAME_REQUIRED));
+    });
+
+    test('add() refuses an empty parameter name', function (): void {
+        $collection = new ConditionParameters([]);
+        $thrown = null;
+
+        try {
+            $collection->add('', new ConditionParameter(TypeName::STRING));
+        } catch (ClientException $exception) {
+            $thrown = $exception;
+        }
+
+        expect($thrown)->toBeInstanceOf(ClientException::class);
+        expect($thrown->kind())->toBe(ClientError::Validation);
+        expect($thrown->context()['message'])->toBe(trans(Messages::MODEL_CONDITION_PARAMETER_NAME_REQUIRED));
+        expect($collection->isEmpty())->toBeTrue();
+    });
+
+    test('setting a parameter under an empty name is refused', function (): void {
+        $collection = new ConditionParameters([]);
+        $thrown = null;
+
+        try {
+            $collection[''] = new ConditionParameter(TypeName::STRING);
+        } catch (ClientException $exception) {
+            $thrown = $exception;
+        }
+
+        expect($thrown)->toBeInstanceOf(ClientException::class);
+        expect($thrown->kind())->toBe(ClientError::Validation);
+        expect($thrown->context()['message'])->toBe(trans(Messages::MODEL_CONDITION_PARAMETER_NAME_REQUIRED));
+        expect($collection->isEmpty())->toBeTrue();
+    });
+
     test('a parameter name that only looks numeric is kept', function (): void {
         $parameter = new ConditionParameter(TypeName::STRING);
         $collection = new ConditionParameters([]);

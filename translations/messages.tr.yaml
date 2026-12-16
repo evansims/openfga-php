@@ -103,6 +103,7 @@ model:
   clone_source_not_found: 'Klonlama için kaynak model bulunamadı'
   duplicate_type: 'Yinelenen tür tanımı bulundu: %type%'
   condition_parameter_name_required: "Bir koşul parametresinin adı olmalıdır. Dizinin anahtarı olarak parametre adlarını kullanın, örneğin ['region' => new ConditionParameter(TypeName::STRING)]."
+  duplicate_condition: "Bir model %condition% koşulunu birden fazla kez tanımlayamaz."
 
 collection:
   undefined_item_type: '%class% için tanımlanmamış öğe türü. $itemType özelliğini tanımlayın veya yapıcıyı geçersiz kılın.'
@@ -164,6 +165,7 @@ exception:
 
 tuple:
   not_found: 'Tuple %user% %relation% %object% mevcut değil; hiçbir şey silinmedi'
+  write_delete_conflict: "%user% %relation% %object% bu istekte farklı koşullarla hem yazılıyor hem de siliniyor. Bir istekte silin ve sonrakinde yazın."
 
 tuple_operation:
   write:

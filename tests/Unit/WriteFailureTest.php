@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit;
 
-use OpenFGA\Exceptions\NetworkException;
+use OpenFGA\Exceptions\{ClientError, ClientException, NetworkException};
+use OpenFGA\Messages;
+use OpenFGA\Models\RelationshipCondition;
 use OpenFGA\Results\FailureInterface;
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
 use RuntimeException;
 
-use function OpenFGA\{tuple, tuples, writes};
+use function OpenFGA\{trans, tuple, tuples, writes};
 
 test('a rejected transactional write is a Failure', function (int $status): void {
     $http = new RecordingHttpClient(fn () => RecordingHttpClient::json($status, '{"code":"error","message":"rejected"}'));
@@ -50,4 +52,29 @@ test('writes() throws when the batch fails completely', function (): void {
     $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(500, '{"code":"internal_error","message":"boom"}'));
 
     expect(fn () => writes($http->client(), 'store-id', 'model-id', writes: tuples(tuple('user:a', 'viewer', 'document:1'), tuple('user:b', 'viewer', 'document:1')), maxTuplesPerChunk: 1))->toThrow(NetworkException::class);
+});
+
+test('writing and deleting one tuple with different conditions is a Failure that sends nothing', function (): void {
+    $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}'));
+
+    $result = $http->client()->writeTuples(
+        store: 'store-id',
+        model: 'model-id',
+        writes: tuples(tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', [
+            'allowed' => ['fr'],
+        ]))),
+        deletes: tuples(tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', [
+            'allowed' => ['us', 'ca'],
+        ]))),
+    );
+
+    expect($result)->toBeInstanceOf(FailureInterface::class);
+    expect($result->err())->toBeInstanceOf(ClientException::class);
+    expect($result->err()->kind())->toBe(ClientError::Validation);
+    expect($result->err()->getMessage())->toBe(trans(Messages::TUPLE_WRITE_DELETE_CONFLICT, [
+        'user' => 'user:anne',
+        'relation' => 'viewer',
+        'object' => 'document:1',
+    ]));
+    expect($http->requests)->toBe([]);
 });

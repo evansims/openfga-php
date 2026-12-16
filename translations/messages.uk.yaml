@@ -103,6 +103,7 @@ model:
   clone_source_not_found: 'Вихідна модель для клонування не знайдена'
   duplicate_type: 'Знайдено дублікат визначення типу: %type%'
   condition_parameter_name_required: "Параметру умови потрібне ім'я. Використовуйте імена параметрів як ключі масиву, наприклад ['region' => new ConditionParameter(TypeName::STRING)]."
+  duplicate_condition: "Модель не може визначати умову %condition% більше одного разу."
 
 collection:
   undefined_item_type: 'Невизначений тип елемента для %class%. Визначте властивість $itemType або перевизначте конструктор.'
@@ -164,6 +165,7 @@ exception:
 
 tuple:
   not_found: 'Кортеж %user% %relation% %object% не існує; нічого не видалено'
+  write_delete_conflict: "%user% %relation% %object% у цьому запиті водночас записується й видаляється, з різними умовами. Видаліть його в одному запиті, а запишіть у наступному."
 
 tuple_operation:
   write:

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Models;
 
 use OpenFGA\Exceptions\ClientException;
-use OpenFGA\Models\{BatchTupleOperation, BatchTupleOperationInterface};
+use OpenFGA\Models\{BatchTupleOperation, BatchTupleOperationInterface, RelationshipCondition};
 use OpenFGA\Models\Collections\TupleKeys;
 
 use function OpenFGA\{tuple, tuples};
@@ -430,6 +430,28 @@ describe('BatchTupleOperation', function (): void {
             // The TupleKeys collection serializes to an array structure
             expect($json['writes'])->toBeArray();
             expect($json['deletes'])->toBeArray();
+        });
+
+        test('jsonSerialize drops the conditions of deletes and keeps those of writes', function (): void {
+            $condition = new RelationshipCondition('in_region', ['allowed' => ['us']]);
+            $operation = new BatchTupleOperation(
+                writes: tuples(tuple('user:alice', 'reader', 'document:1', $condition)),
+                deletes: tuples(tuple('user:bob', 'reader', 'document:2', $condition)),
+            );
+
+            expect($operation->jsonSerialize())->toBe([
+                'writes' => ['tuple_keys' => [[
+                    'user' => 'user:alice',
+                    'relation' => 'reader',
+                    'object' => 'document:1',
+                    'condition' => ['name' => 'in_region', 'context' => ['allowed' => ['us']]],
+                ]]],
+                'deletes' => ['tuple_keys' => [[
+                    'user' => 'user:bob',
+                    'relation' => 'reader',
+                    'object' => 'document:2',
+                ]]],
+            ]);
         });
 
         test('jsonSerialize excludes null values', function (): void {

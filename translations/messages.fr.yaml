@@ -103,6 +103,7 @@ model:
   clone_source_not_found: "Modèle source non trouvé pour le clonage"
   duplicate_type: "Définition de type dupliquée trouvée : %type%"
   condition_parameter_name_required: "Un paramètre de condition doit avoir un nom. Utilisez les noms des paramètres comme clés du tableau, par exemple ['region' => new ConditionParameter(TypeName::STRING)]."
+  duplicate_condition: "Un modèle ne peut pas définir la condition %condition% plus d'une fois."
 
 collection:
   undefined_item_type: "Type d'élément non défini pour %class%. Définissez la propriété $itemType ou surchargez le constructeur."
@@ -164,6 +165,7 @@ exception:
 
 tuple:
   not_found: "Le tuple %user% %relation% %object% n'existe pas ; rien n'a été supprimé"
+  write_delete_conflict: "%user% %relation% %object% est à la fois écrit et supprimé dans cette requête, avec des conditions différentes. Supprimez-le dans une requête et écrivez-le dans la suivante."
 
 tuple_operation:
   write:

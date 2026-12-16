@@ -11,6 +11,7 @@ use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Models\{BatchCheckItem, Condition, RelationshipCondition, RelationshipConditionInterface};
 use OpenFGA\Models\Collections\TupleKeys;
 use OpenFGA\Schemas\SchemaInterface;
+use stdClass;
 
 use function OpenFGA\{tuple, tuples};
 
@@ -466,4 +467,53 @@ test('a keyed context is sent unchanged', function (): void {
     );
 
     expect(json_encode($item))->toContain('"context":{"region":"us"}');
+});
+
+it('reads back what toArray() writes, with every condition and the context', function (): void {
+    $context = (object) ['region' => 'us', 'allowed' => ['us', 'ca']];
+    $item = new BatchCheckItem(
+        tupleKey: tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', [
+            'allowed' => ['us'],
+        ])),
+        correlationId: 'check-1',
+        contextualTuples: new TupleKeys([
+            tuple('user:bob', 'viewer', 'document:1', new RelationshipCondition('in_region', [])),
+            tuple('user:carol', 'viewer', 'document:1', new RelationshipCondition('is_open', ['open' => true])),
+            tuple('user:dave', 'viewer', 'document:1'),
+        ]),
+        context: $context,
+    );
+
+    $array = $item->toArray();
+    $copy = BatchCheckItem::fromArray($array);
+    $contextual = $copy->getContextualTuples()->toArray();
+
+    expect($array['contextual_tuples'])->each->toBeArray();
+    expect($copy->getCorrelationId())->toBe('check-1');
+    expect($copy->getTupleKey()->getCondition()->getName())->toBe('in_region');
+    expect($copy->getTupleKey()->getCondition()->getContext())->toBe(['allowed' => ['us']]);
+    expect($contextual)->toHaveCount(3);
+    expect($contextual[0]->getUser())->toBe('user:bob');
+    expect($contextual[0]->getCondition()->getName())->toBe('in_region');
+    expect($contextual[0]->getCondition()->getContext())->toBe([]);
+    expect($contextual[1]->getUser())->toBe('user:carol');
+    expect($contextual[1]->getCondition()->getName())->toBe('is_open');
+    expect($contextual[1]->getCondition()->getContext())->toBe(['open' => true]);
+    expect($contextual[2]->getUser())->toBe('user:dave');
+    expect($contextual[2]->getCondition())->toBeNull();
+    expect($copy->getContext())->toBe($context);
+});
+
+it('reads the context of its own decoded JSON as an object', function (): void {
+    $item = new BatchCheckItem(
+        tupleKey: tuple('user:anne', 'viewer', 'document:1'),
+        correlationId: 'check-1',
+        context: (object) ['region' => 'us', 'allowed' => ['us', 'ca']],
+    );
+
+    $copy = BatchCheckItem::fromArray(json_decode(json_encode($item), true));
+
+    expect($copy->getContext())->toBeInstanceOf(stdClass::class);
+    expect($copy->getContext())->toEqual((object) ['region' => 'us', 'allowed' => ['us', 'ca']]);
+    expect(json_encode($copy))->toBe(json_encode($item));
 });

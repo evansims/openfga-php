@@ -39,7 +39,7 @@ final class ConditionParameters extends KeyedCollection implements ConditionPara
     /**
      * Create the parameters of a condition from an array keyed by parameter name.
      *
-     * A list, or any key PHP stores as an integer (such as `'1'`), is refused: the API needs every
+     * A list, an empty name, or any key PHP stores as an integer (such as `'1'`), is refused: the API needs every
      * parameter's name, and a parameter without one would be dropped when the condition is sent.
      *
      * @param array<array-key, ConditionParameterInterface> $items The parameters, keyed by name, for example
@@ -61,7 +61,7 @@ final class ConditionParameters extends KeyedCollection implements ConditionPara
     /**
      * @inheritDoc
      *
-     * A name PHP would store as an integer key, such as `'1'`, is refused like a missing name.
+     * An empty name, or one PHP would store as an integer key, such as `'1'`, is refused like a missing name.
      *
      * @throws ClientThrowable          If the name is not a parameter name, or the item is not a condition parameter
      * @throws InvalidArgumentException If message translation parameters are invalid
@@ -78,7 +78,7 @@ final class ConditionParameters extends KeyedCollection implements ConditionPara
     /**
      * @inheritDoc
      *
-     * An offset that is not a parameter name, such as `'1'` or none at all, is refused like a missing name.
+     * An offset that is not a parameter name, such as `'1'`, `''` or none at all, is refused like a missing name.
      *
      * @throws ClientThrowable          If the offset is not a parameter name, or the value is not a condition parameter
      * @throws InvalidArgumentException If message translation parameters are invalid
@@ -93,17 +93,18 @@ final class ConditionParameters extends KeyedCollection implements ConditionPara
     }
 
     /**
-     * Refuse anything but a name PHP keeps as a string key, because the API needs every parameter's name.
+     * Refuse anything but a non-empty name PHP keeps as a string key, because the API needs every parameter's name.
      *
      * @param mixed $name The key given for a parameter (for example `'region'`)
      *
-     * @throws ClientThrowable          If the key is not a string, or PHP would store it as an integer (such as `'1'`)
+     * @throws ClientThrowable          If the key is not a string, is empty, or PHP would store it as an integer
+     *                                  (such as `'1'`)
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
     private static function assertName(mixed $name): void
     {
-        if (is_string($name) && (string) (int) $name !== $name) {
+        if (is_string($name) && '' !== $name && (string) (int) $name !== $name) {
             return;
         }
 

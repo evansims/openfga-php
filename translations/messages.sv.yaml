@@ -103,6 +103,7 @@ model:
   clone_source_not_found: 'Källmodell för kloning hittades inte'
   duplicate_type: 'Dubblerad typdefinition hittades: %type%'
   condition_parameter_name_required: "En villkorsparameter behöver ett namn. Använd parameternamnen som nycklar i arrayen, till exempel ['region' => new ConditionParameter(TypeName::STRING)]."
+  duplicate_condition: "En modell kan inte definiera villkoret %condition% mer än en gång."
 
 collection:
   undefined_item_type: 'Odefinierad objekttyp för %class%. Definiera $itemType-egenskapen eller åsidosätt konstruktorn.'
@@ -164,6 +165,7 @@ exception:
 
 tuple:
   not_found: 'Tupeln %user% %relation% %object% finns inte; inget togs bort'
+  write_delete_conflict: "%user% %relation% %object% både skrivs och tas bort i den här begäran, med olika villkor. Ta bort det i en begäran och skriv det i nästa."
 
 tuple_operation:
   write:

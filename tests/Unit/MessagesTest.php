@@ -104,6 +104,7 @@ describe('Messages', function (): void {
         expect(Messages::MODEL_SOURCE_INFO_FILE_EMPTY->value)->toBe('model.source_info_file_empty');
         expect(Messages::MODEL_STORE_MISMATCH->value)->toBe('model.store_mismatch');
         expect(Messages::MODEL_TYPED_WILDCARD_TYPE_EMPTY->value)->toBe('model.typed_wildcard_type_empty');
+        expect(Messages::MODEL_DUPLICATE_CONDITION->value)->toBe('model.duplicate_condition');
     });
 
     test('Messages enum has all required collection message cases', function (): void {
@@ -139,6 +140,7 @@ describe('Messages', function (): void {
 
     test('Messages enum has all required tuple message cases', function (): void {
         expect(Messages::TUPLE_NOT_FOUND->value)->toBe('tuple.not_found');
+        expect(Messages::TUPLE_WRITE_DELETE_CONFLICT->value)->toBe('tuple.write_delete_conflict');
     });
 
     test('Messages enum has all required serialization error message cases', function (): void {
@@ -270,6 +272,7 @@ describe('Messages', function (): void {
             'model.leaf_missing_content',
             'model.store_mismatch',
             'model.condition_parameter_name_required',
+            'model.duplicate_condition',
         ]);
     });
 

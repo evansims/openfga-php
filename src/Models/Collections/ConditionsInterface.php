@@ -26,8 +26,8 @@ interface ConditionsInterface extends IndexedCollectionInterface
     /**
      * Serialize the conditions as the map the API takes, keyed by each condition's name.
      *
-     * The map is built in the collection's order, so when two conditions share a name the later
-     * one replaces the earlier one and is the one sent.
+     * The map is built in the collection's order. Each name appears once, since the collection
+     * refuses a condition whose name it already holds.
      *
      * @return array<string, array<string, mixed>> Each serialized condition, keyed by its name
      */
