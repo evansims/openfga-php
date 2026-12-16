@@ -64,8 +64,12 @@ final readonly class PsrHttpClient implements HttpClientInterface
      * Every request is handed to sendAsyncRequest() before any is waited on, so the client
      * can have them all in flight together. The promises are then waited on in the order
      * of the requests, whatever order the responses arrive in. Each request is sent once:
-     * nothing here retries. Whatever sendAsyncRequest() or wait() throws for a request is
-     * that request's result and does not stop the others. It is returned as it was thrown
+     * nothing here retries. When sendAsyncRequest() throws a LogicException, the client
+     * cannot send asynchronously and has sent nothing, as with Symfony's HttplugClient
+     * without guzzlehttp/promises, so that request goes through sendRequest() instead and
+     * its response, or what sendRequest() throws, is its result. Whatever else
+     * sendAsyncRequest() or wait() throws for a request is that request's result and does
+     * not stop the others. It is returned as it was thrown
      * and may hold the real request, credentials included, so the caller must not let it
      * leave the transport layer.
      *
@@ -90,6 +94,8 @@ final readonly class PsrHttpClient implements HttpClientInterface
         foreach ($requests as $request) {
             try {
                 $pending[] = $client->sendAsyncRequest($request);
+            } catch (LogicException) {
+                $pending[] = $this->sendNow($request);
             } catch (Throwable $throwable) {
                 $pending[] = $throwable;
             }
@@ -119,13 +125,14 @@ final readonly class PsrHttpClient implements HttpClientInterface
     /**
      * Wait for a promise and hand back its response, or what was thrown for its request.
      *
-     * @param  Promise|Throwable           $pending The promise sendAsyncRequest() returned, or what it threw
-     * @return ResponseInterface|Throwable The response, what sendAsyncRequest() or wait() threw, or an
-     *                                     UnexpectedValueException when the promise held something else
+     * @param  Promise|ResponseInterface|Throwable $pending The promise sendAsyncRequest() returned, what it threw, or
+     *                                                      the outcome of sending the request through sendRequest()
+     * @return ResponseInterface|Throwable         The response, what was thrown for the request, or an
+     *                                             UnexpectedValueException when the promise held something else
      */
-    private static function settle(Promise | Throwable $pending): ResponseInterface | Throwable
+    private static function settle(Promise | ResponseInterface | Throwable $pending): ResponseInterface | Throwable
     {
-        if ($pending instanceof Throwable) {
+        if ($pending instanceof ResponseInterface || $pending instanceof Throwable) {
             return $pending;
         }
 
@@ -181,5 +188,20 @@ final readonly class PsrHttpClient implements HttpClientInterface
         }
 
         return $client;
+    }
+
+    /**
+     * Send one request through the PSR-18 sendRequest() and hand back its response, or what was thrown for it.
+     *
+     * @param  RequestInterface            $request The request to send, as it goes on the wire
+     * @return ResponseInterface|Throwable The response, or what sendRequest() threw
+     */
+    private function sendNow(#[SensitiveParameter] RequestInterface $request): ResponseInterface | Throwable
+    {
+        try {
+            return $this->send($request);
+        } catch (Throwable $throwable) {
+            return $throwable;
+        }
     }
 }

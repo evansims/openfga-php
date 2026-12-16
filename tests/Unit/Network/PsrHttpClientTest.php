@@ -189,6 +189,56 @@ describe('PsrHttpClient', function (): void {
             ]);
         });
 
+        test('a request the client cannot send asynchronously goes through sendRequest and the others stay async', function (): void {
+            $async = new AsyncHttpClient(
+                function (RequestInterface $request, int $number): ResponseInterface {
+                    if (2 === $number) {
+                        throw new LogicException('You cannot use sendAsyncRequest() as the "guzzlehttp/promises" package is not installed.');
+                    }
+
+                    return new Response(200 + $number);
+                },
+                throwOnSend: [2],
+            );
+
+            $results = (new PsrHttpClient($async))->sendAll($this->requests);
+
+            expect($async->log->getArrayCopy())->toBe([
+                'send 1', 'send 2', 'sync 3', 'send 4',
+                'wait 1', 'settle 1',
+                'wait 4', 'settle 4',
+            ]);
+            expect($async->requests)->toBe([
+                $this->requests[0], $this->requests[1], $this->requests[1], $this->requests[2],
+            ]);
+            expect(array_map(static fn (ResponseInterface $response): int => $response->getStatusCode(), $results))
+                ->toBe([201, 203, 204]);
+        });
+
+        test('what sendRequest throws after a refused async send is that request\'s result', function (): void {
+            $thrown = null;
+            $async = new AsyncHttpClient(
+                function (RequestInterface $request, int $number) use (&$thrown): ResponseInterface {
+                    if (1 === $number) {
+                        throw new LogicException('cannot send asynchronously');
+                    }
+
+                    if (2 === $number) {
+                        throw $thrown = new TransportException($request, 'connection refused');
+                    }
+
+                    return new Response(200);
+                },
+                throwOnSend: [1],
+            );
+
+            $results = (new PsrHttpClient($async))->sendAll([$this->requests[0], $this->requests[1]]);
+
+            expect($results[0])->toBe($thrown);
+            expect($results[1])->toBeInstanceOf(ResponseInterface::class);
+            expect($async->log->getArrayCopy())->toBe(['send 1', 'sync 2', 'send 3', 'wait 3', 'settle 3']);
+        });
+
         test('a promise that resolves to something other than a response fails that request', function (): void {
             $async = new class implements ClientInterface, HttpAsyncClient {
                 public function sendAsyncRequest(RequestInterface $request): FulfilledPromise

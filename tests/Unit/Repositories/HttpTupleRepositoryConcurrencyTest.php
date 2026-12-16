@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Repositories;
 
 use DateTimeImmutable;
+use Http\Client\HttpAsyncClient;
+use Http\Promise\Promise;
+use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use OpenFGA\Events\{EventDispatcher, HttpResponseReceivedEvent};
@@ -117,6 +120,35 @@ describe('HttpTupleRepository concurrent chunk writes', function (): void {
 
         expect(array_map($this->chunk, $http->requests))->toBe([1, 2, 3]);
         expect($result->unwrap()->getSuccessfulChunks())->toBe(3);
+    });
+
+    test('a client that cannot send asynchronously writes every chunk through sendRequest', function (): void {
+        $http = new class implements ClientInterface, HttpAsyncClient {
+            /**
+             * @var list<RequestInterface>
+             */
+            public array $requests = [];
+
+            public function sendAsyncRequest(RequestInterface $request): Promise
+            {
+                throw new LogicException('You cannot use sendAsyncRequest() as the "guzzlehttp/promises" package is not installed.');
+            }
+
+            public function sendRequest(RequestInterface $request): ResponseInterface
+            {
+                $this->requests[] = $request;
+
+                return new Response(200, [], '{}');
+            }
+        };
+
+        $result = ($this->write)(($this->service)($http), 5, ['maxParallelRequests' => 3]);
+
+        expect(array_map($this->chunk, $http->requests))->toBe([1, 2, 3, 4, 5]);
+        expect($result->succeeded())->toBeTrue();
+        expect($result->unwrap()->getTotalChunks())->toBe(5);
+        expect($result->unwrap()->getSuccessfulChunks())->toBe(5);
+        expect($result->unwrap()->getFailedChunks())->toBe(0);
     });
 
     test('results are in chunk order when responses arrive out of order', function (): void {
