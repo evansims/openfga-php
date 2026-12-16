@@ -7,6 +7,7 @@ client:
 dsl:
   parse_failed: '解析DSL输入失败'
   unrecognized_term: '无法识别的DSL术语：%term%'
+  unrecognized_line: '此行不是有效的 DSL：%line%。每一行必须是空行、注释、"model"、"schema 1.1"、"type name"、"relations"、"define name: expression"，或类型之后的条件块的一部分。'
   input_empty: '输入字符串不能为空'
   pattern_empty: '模式不能为空'
   unbalanced_parentheses_closing: '括号不匹配：位置%position%有过多的右括号'

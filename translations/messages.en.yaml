@@ -7,6 +7,7 @@ client:
 dsl:
   parse_failed: 'Failed to parse DSL input'
   unrecognized_term: 'Unrecognized DSL term: %term%'
+  unrecognized_line: 'This line is not valid DSL: %line%. Each line must be blank, a comment, "model", "schema 1.1", "type name", "relations", "define name: expression", or part of a condition block after the types.'
   input_empty: 'Input string cannot be empty'
   pattern_empty: 'Pattern cannot be empty'
   unbalanced_parentheses_closing: 'Unbalanced parentheses: too many closing parentheses at position %position%'

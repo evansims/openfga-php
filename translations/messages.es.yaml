@@ -7,6 +7,7 @@ client:
 dsl:
   parse_failed: "No se pudo analizar la entrada DSL"
   unrecognized_term: "Término DSL no reconocido: %term%"
+  unrecognized_line: 'Esta línea no es DSL válido: %line%. Cada línea debe estar en blanco o ser un comentario, "model", "schema 1.1", "type name", "relations", "define name: expression" o parte de un bloque de condición después de los tipos.'
   input_empty: "La cadena de entrada no puede estar vacía"
   pattern_empty: "El patrón no puede estar vacío"
   unbalanced_parentheses_closing: "Paréntesis desequilibrados: demasiados paréntesis de cierre en la posición %position%"

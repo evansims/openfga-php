@@ -7,6 +7,7 @@ client:
 dsl:
   parse_failed: 'DSL入力の解析に失敗しました'
   unrecognized_term: '認識されないDSL用語です: %term%'
+  unrecognized_line: 'この行は有効な DSL ではありません: %line%。各行は空行、コメント、"model"、"schema 1.1"、"type name"、"relations"、"define name: expression"、または型の後にある条件ブロックの一部でなければなりません。'
   input_empty: '入力文字列を空にすることはできません'
   pattern_empty: 'パターンを空にすることはできません'
   unbalanced_parentheses_closing: '括弧の対応が取れていません: 位置%position%に閉じ括弧が多すぎます'

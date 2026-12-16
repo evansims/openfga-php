@@ -33,7 +33,19 @@ interface TransformerInterface
      * authorization model object that can be used with the OpenFGA API. The DSL provides an intuitive
      * way to define authorization relationships and permissions using familiar syntax.
      *
-     * A type restriction is `type`, `type:*` or `type#relation` and may name a condition (`[user with in_region]`).
+     * Each line before the condition blocks is blank, a comment (its text starts with "#"), `model`, `schema 1.1` (or
+     * `schema 1.0`), `type name`, or, after a `type` line, `relations` or `define name: expression`. Words are
+     * separated by spaces or tabs, which are optional around the ":" of a `define` line. A trailing comment, a space or
+     * a tab then "#" and the rest of the line, is dropped; a "#" with no space or tab before it, as in `group#member`,
+     * is not a comment. Any other line, such as `typ user`, `module m` or `extend type user`, is refused with an error
+     * that quotes it.
+     *
+     * A type or relation name, on a `type` or `define` line, in a rewrite term (`viewer`, `viewer from parent`,
+     * `group#member`) or in a type restriction, is a name as the OpenFGA CLI reads one: a letter or "_", then letters,
+     * digits, "_" or "-" (`can-view`), or then runs of letters, digits and "_" joined by single ".", "/" or "-"
+     * (`org.team`, `a/b`). A type restriction is `type`, `type:*` or `type#relation` and may name a condition:
+     * `[user with in_region]`.
+     *
      * `condition` blocks define the conditions, such as `condition in_region(region: string) { region == "us" }`. They
      * start at the first line that begins with the word `condition` and come after every type definition: between and
      * after them only whitespace and "#" comments may appear, so a type definition after a block is refused. A block
@@ -72,11 +84,12 @@ interface TransformerInterface
      *
      * The model's conditions follow the type definitions as `condition` blocks, ordered by name, each with its
      * parameters ordered by name. Some models are written by the same rules as any other but have no DSL that fromDsl()
-     * reads back as the same model. fromDsl() refuses the text for a parameter type the DSL cannot express, such as
-     * TypeName::ANY or a list without a generic type (`any`, `list`), and for a parameter name, or a condition name in
-     * a block or after `with`, that is not an identifier (a letter or "_", then letters, digits, "_" or "-"). fromDsl()
-     * also trims an expression's leading and trailing whitespace, so an expression written with any reads back without
-     * it.
+     * reads back as the same model. fromDsl() refuses the text for a type or relation name that is not a name as the
+     * OpenFGA CLI reads one, such as `-x` or `a..b`, which the server accepts; for a parameter type the DSL cannot
+     * express, such as TypeName::ANY or a list without a generic type (`any`, `list`); and for a parameter name, or a
+     * condition name in a block or after `with`, that is not an identifier (a letter or "_", then letters, digits, "_"
+     * or "-"). fromDsl() also trims an expression's leading and trailing whitespace, so an expression written with any
+     * reads back without it.
      *
      * @param AuthorizationModelInterface $model The authorization model to convert to DSL format
      *

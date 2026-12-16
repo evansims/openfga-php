@@ -193,6 +193,7 @@ describe('Messages', function (): void {
         expect($grouped['dsl'])->toEqual([
             'dsl.parse_failed',
             'dsl.unrecognized_term',
+            'dsl.unrecognized_line',
             'dsl.input_empty',
             'dsl.pattern_empty',
             'dsl.unbalanced_parentheses_closing',

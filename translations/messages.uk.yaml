@@ -7,6 +7,7 @@ client:
 dsl:
   parse_failed: 'Не вдалося розібрати введення DSL'
   unrecognized_term: 'Нерозпізнаний термін DSL: %term%'
+  unrecognized_line: 'Цей рядок не є допустимим DSL: %line%. Кожен рядок має бути порожнім, коментарем, "model", "schema 1.1", "type name", "relations", "define name: expression" або частиною блоку умови після типів.'
   input_empty: 'Рядок введення не може бути порожнім'
   pattern_empty: 'Шаблон не може бути порожнім'
   unbalanced_parentheses_closing: 'Незбалансовані дужки: забагато закриваючих дужок у позиції %position%'

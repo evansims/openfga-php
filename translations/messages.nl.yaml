@@ -7,6 +7,7 @@ client:
 dsl:
   parse_failed: 'Verwerken van DSL-invoer is mislukt'
   unrecognized_term: 'Onbekende DSL-term: %term%'
+  unrecognized_line: 'Deze regel is geen geldige DSL: %line%. Elke regel moet leeg zijn, of een opmerking, "model", "schema 1.1", "type name", "relations", "define name: expression" of een deel van een voorwaardeblok na de typen.'
   input_empty: 'Invoerstring kan niet leeg zijn'
   pattern_empty: 'Patroon kan niet leeg zijn'
   unbalanced_parentheses_closing: 'Ongelijke haakjes: te veel sluithaakjes op positie %position%'

@@ -132,6 +132,8 @@ enum Messages: string
 
     case DSL_UNBALANCED_PARENTHESES_OPENING = 'dsl.unbalanced_parentheses_opening';
 
+    case DSL_UNRECOGNIZED_LINE = 'dsl.unrecognized_line';
+
     case DSL_UNRECOGNIZED_TERM = 'dsl.unrecognized_term';
 
     // Batch check validation messages
@@ -325,6 +327,7 @@ enum Messages: string
      *     dsl: list{
      *         'dsl.parse_failed',
      *         'dsl.unrecognized_term',
+     *         'dsl.unrecognized_line',
      *         'dsl.input_empty',
      *         'dsl.pattern_empty',
      *         'dsl.unbalanced_parentheses_closing',
@@ -437,6 +440,7 @@ enum Messages: string
             'dsl' => [
                 self::DSL_PARSE_FAILED->value,
                 self::DSL_UNRECOGNIZED_TERM->value,
+                self::DSL_UNRECOGNIZED_LINE->value,
                 self::DSL_INPUT_EMPTY->value,
                 self::DSL_PATTERN_EMPTY->value,
                 self::DSL_UNBALANCED_PARENTHESES_CLOSING->value,

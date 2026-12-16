@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OpenFGA\Tests\Integration;
+
+use OpenFGA\Client;
+use OpenFGA\Models\AuthorizationModelInterface;
+
+use function OpenFGA\{tuple, tuples};
+
+describe('Names with hyphens and dots written in the DSL', function (): void {
+    beforeEach(function (): void {
+        $this->client = new Client(url: getOpenFgaUrl());
+
+        $this->storeId = $this->client->createStore(name: 'dsl-names-test-' . bin2hex(random_bytes(5)))
+            ->rethrow()
+            ->unwrap()
+            ->getId();
+
+        $this->dsl = <<<'DSL'
+            model
+              schema 1.1
+
+            type user
+
+            type my-group
+              relations
+                define member: [user]
+
+            type org.team
+              relations
+                define member: [user, my-group#member]
+
+            type document
+              relations
+                define can-view: [my-group#member] or member from team-owner
+                define team-owner: [org.team]
+            DSL;
+
+        $this->create = fn (string $dsl): string => $this->client->createAuthorizationModel(
+            store: $this->storeId,
+            typeDefinitions: $this->client->dsl($dsl)->rethrow()->unwrap()->getTypeDefinitions(),
+        )->rethrow()->unwrap()->getModel();
+
+        $this->read = fn (string $modelId): AuthorizationModelInterface => $this->client->getAuthorizationModel(
+            store: $this->storeId,
+            model: $modelId,
+        )->rethrow()->unwrap()->getModel();
+
+        $this->allowed = fn (string $modelId, string $user, string $object): ?bool => $this->client->check(
+            store: $this->storeId,
+            model: $modelId,
+            tuple: tuple($user, 'can-view', $object),
+        )->rethrow()->unwrap()->getAllowed();
+    });
+
+    afterEach(function (): void {
+        if (isset($this->storeId)) {
+            $this->client->deleteStore(store: $this->storeId);
+        }
+    });
+
+    test('the server accepts the model, and returns the same DSL', function (): void {
+        $first = ($this->create)($this->dsl);
+        $written = ($this->read)($first)->dsl();
+
+        expect($written)->toBe($this->dsl);
+
+        $second = ($this->create)($written);
+
+        expect($second)->not->toBe($first);
+        expect(($this->read)($second)->dsl())->toBe($this->dsl);
+    });
+
+    test('checks follow the relations the names define', function (): void {
+        $modelId = ($this->create)($this->dsl);
+
+        $this->client->writeTuples(
+            store: $this->storeId,
+            model: $modelId,
+            writes: tuples(
+                tuple('user:anne', 'member', 'my-group:eng'),
+                tuple('my-group:eng#member', 'can-view', 'document:roadmap'),
+                tuple('user:bob', 'member', 'org.team:platform'),
+                tuple('org.team:platform', 'team-owner', 'document:spec'),
+            ),
+        )->rethrow();
+
+        expect(($this->allowed)($modelId, 'user:anne', 'document:roadmap'))->toBeTrue();
+        expect(($this->allowed)($modelId, 'user:bob', 'document:spec'))->toBeTrue();
+        expect(($this->allowed)($modelId, 'user:bob', 'document:roadmap'))->toBeFalse();
+        expect(($this->allowed)($modelId, 'user:anne', 'document:spec'))->toBeFalse();
+    });
+});

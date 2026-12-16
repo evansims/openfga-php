@@ -7,6 +7,7 @@ client:
 dsl:
   parse_failed: 'DSL 입력 구문분석에 실패했습니다'
   unrecognized_term: '인식되지 않은 DSL 용어: %term%'
+  unrecognized_line: '이 줄은 올바른 DSL이 아닙니다: %line%. 각 줄은 빈 줄, 주석, "model", "schema 1.1", "type name", "relations", "define name: expression" 중 하나이거나 타입 뒤에 오는 조건 블록의 일부여야 합니다.'
   input_empty: '입력 문자열은 비어있을 수 없습니다'
   pattern_empty: '패턴은 비어있을 수 없습니다'
   unbalanced_parentheses_closing: '불균형한 괄호: 위치 %position%에 닫는 괄호가 너무 많습니다'

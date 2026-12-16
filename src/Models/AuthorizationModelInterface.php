@@ -58,10 +58,12 @@ interface AuthorizationModelInterface extends ModelInterface
      * Parsing reads each block's expression to the "}" that closes its "{", counting braces outside CEL string literals
      * and `//` comments, and drops a "#" comment outside a string or a `//` comment. Some models are written by the
      * same rules as any other but have no DSL that parsing reads back as the same model. Parsing refuses the text for a
-     * parameter type the DSL cannot express, such as TypeName::ANY or a list without a generic type (`any`, `list`),
-     * and for a parameter name, or a condition name in a block or after `with`, that is not an identifier (a letter or
-     * "_", then letters, digits, "_" or "-"). Parsing also trims an expression's leading and trailing whitespace, so an
-     * expression written with any reads back without it.
+     * type or relation name that is not a name as the OpenFGA CLI reads one (a letter or "_", then letters, digits, "_"
+     * or "-", or then runs of letters, digits and "_" joined by single ".", "/" or "-"), such as `-x` or `a..b`, which
+     * the server accepts; for a parameter type the DSL cannot express, such as TypeName::ANY or a list without a
+     * generic type (`any`, `list`); and for a parameter name, or a condition name in a block or after `with`, that is
+     * not an identifier (a letter or "_", then letters, digits, "_" or "-"). Parsing also trims an expression's leading
+     * and trailing whitespace, so an expression written with any reads back without it.
      *
      * This format is particularly valuable for:
      * - Documentation and code reviews

@@ -7,6 +7,7 @@ client:
 dsl:
   parse_failed: 'Misslyckades med att tolka DSL-inmatning'
   unrecognized_term: 'Okänd DSL-term: %term%'
+  unrecognized_line: 'Den här raden är inte giltig DSL: %line%. Varje rad måste vara tom, en kommentar, "model", "schema 1.1", "type name", "relations", "define name: expression" eller en del av ett villkorsblock efter typerna.'
   input_empty: 'Inmatningssträngen kan inte vara tom'
   pattern_empty: 'Mönstret kan inte vara tomt'
   unbalanced_parentheses_closing: 'Obalanserade parenteser: för många avslutande parenteser vid position %position%'

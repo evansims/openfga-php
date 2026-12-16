@@ -7,6 +7,7 @@ client:
 dsl:
   parse_failed: 'Не удалось разобрать ввод DSL'
   unrecognized_term: 'Нераспознанный термин DSL: %term%'
+  unrecognized_line: 'Эта строка не является допустимым DSL: %line%. Каждая строка должна быть пустой, комментарием, "model", "schema 1.1", "type name", "relations", "define name: expression" или частью блока условия после типов.'
   input_empty: 'Строка ввода не может быть пустой'
   pattern_empty: 'Шаблон не может быть пустым'
   unbalanced_parentheses_closing: 'Несбалансированные скобки: слишком много закрывающих скобок в позиции %position%'

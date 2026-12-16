@@ -56,6 +56,12 @@ final class Transformer implements TransformerInterface
         . self::WHITESPACE_RUN . 'not' . self::WHITESPACE_RUN . '/iA';
 
     /**
+     * A line that defines a relation: `define`, spaces or tabs, the name, which group 1 captures, ":" with optional
+     * spaces or tabs around it, and the expression, which group 2 captures.
+     */
+    private const string DEFINE_PATTERN = '/^define[ \t]+(' . self::NAME . ')[ \t]*:[ \t]*(.+)$/D';
+
+    /**
      * The largest DSL input, in bytes, that fromDsl() parses.
      */
     private const int MAX_DSL_BYTES = 262_144;
@@ -64,6 +70,24 @@ final class Transformer implements TransformerInterface
      * The deepest parenthesis nesting allowed on one line of DSL input.
      */
     private const int MAX_NESTING_DEPTH = 100;
+
+    /**
+     * A type or relation name as the OpenFGA CLI grammar reads one (its extended_identifier), in ASCII ranges.
+     *
+     * The name is a letter or "_", then letters, digits, "_" or "-" (the grammar's IDENTIFIER), or then runs of
+     * letters, digits and "_" joined by single ".", "/" or "-" (its EXTENDED_IDENTIFIER).
+     */
+    private const string NAME = '[A-Za-z_](?:[A-Za-z0-9_-]*+|[A-Za-z0-9_]*+(?:[.\/-][A-Za-z0-9_]++)*+)';
+
+    /**
+     * A rewrite term or a type restriction that is one name (viewer, user), which group 1 captures.
+     */
+    private const string NAME_PATTERN = '/^(' . self::NAME . ')$/D';
+
+    /**
+     * A rewrite term or a type restriction naming a type's relation (group#member), which groups 1 and 2 capture.
+     */
+    private const string OBJECT_RELATION_PATTERN = '/^(' . self::NAME . ')#(' . self::NAME . ')$/D';
 
     /**
      * The anchored union operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
@@ -76,25 +100,29 @@ final class Transformer implements TransformerInterface
     private const string RESTRICTION_CONDITION_PATTERN = '/[ \t]with[ \t]+(' . ConditionSyntax::IDENTIFIER . ')$/D';
 
     /**
-     * A type or relation name in a type restriction: bytes other than space, ":", "#", "@", "*" and ASCII controls.
-     */
-    private const string RESTRICTION_NAME = '[^ :#@*\x00-\x1F\x7F]+';
-
-    /**
-     * A type restriction naming a type's relation (group#member), which groups 1 and 2 capture.
-     */
-    private const string RESTRICTION_RELATION_PATTERN = '/^(' . self::RESTRICTION_NAME . ')#('
-        . self::RESTRICTION_NAME . ')$/D';
-
-    /**
-     * A type restriction naming a type alone (user).
-     */
-    private const string RESTRICTION_TYPE_PATTERN = '/^' . self::RESTRICTION_NAME . '$/D';
-
-    /**
      * A type restriction naming a type's wildcard (user:*), which group 1 captures.
      */
-    private const string RESTRICTION_WILDCARD_PATTERN = '/^(' . self::RESTRICTION_NAME . '):\*$/D';
+    private const string RESTRICTION_WILDCARD_PATTERN = '/^(' . self::NAME . '):\*$/D';
+
+    /**
+     * A line that sets the schema version: `schema`, spaces or tabs, and the version, which group 1 captures.
+     */
+    private const string SCHEMA_PATTERN = '/^schema[ \t]+(.+)$/D';
+
+    /**
+     * A line with a trailing comment, which starts at a space or a tab then "#"; group 1 captures the text before it.
+     */
+    private const string TRAILING_COMMENT_PATTERN = '/^(.*?)[ \t]#/';
+
+    /**
+     * A rewrite term reading a relation through another (viewer from parent), which groups 1 and 2 capture.
+     */
+    private const string TUPLE_TO_USERSET_PATTERN = '/^(' . self::NAME . ')[ \t]+from[ \t]+(' . self::NAME . ')$/D';
+
+    /**
+     * A line that declares a type: `type`, spaces or tabs, and the name, which group 1 captures.
+     */
+    private const string TYPE_PATTERN = '/^type[ \t]+(' . self::NAME . ')$/D';
 
     /**
      * A run of whitespace bytes, the same in every locale, as the operator patterns match it.
@@ -138,29 +166,23 @@ final class Transformer implements TransformerInterface
         foreach ($lines as $line) {
             $line = trim($line);
 
-            if ('' === $line) {
+            if ('' === $line || str_starts_with($line, '#')) {
                 continue;
             }
 
-            if (str_starts_with($line, '#')) {
+            $declaration = self::withoutTrailingComment($line);
+
+            if ('model' === $declaration) {
                 continue;
             }
 
-            if ('model' === $line) {
-                continue;
-            }
-
-            if (str_starts_with($line, 'schema')) {
-                $version = trim(substr($line, strlen('schema')));
-
-                if ('' !== $version) {
-                    $schemaVersion = SchemaVersion::from($version);
-                }
+            if (1 === preg_match(self::SCHEMA_PATTERN, $declaration, $m)) {
+                $schemaVersion = SchemaVersion::tryFrom($m[1]) ?? self::refuseLine($line);
 
                 continue;
             }
 
-            if (1 === preg_match('/^type\s+(\w+)/', $line, $m) && isset($m[1])) { /* @phpstan-ignore-line isset.offset */
+            if (1 === preg_match(self::TYPE_PATTERN, $declaration, $m)) {
                 if (null !== $currentType) {
                     $typeDefinitions[] = self::buildTypeDefinition($currentType, $relations, $relationMetadata);
                     $relations = [];
@@ -171,17 +193,17 @@ final class Transformer implements TransformerInterface
                 continue;
             }
 
-            if ('relations' === $line) {
+            if (null !== $currentType && 'relations' === $declaration) {
                 continue;
             }
 
-            if (1 === preg_match('/^define\s+(\w+)\s*:\s*(.+)$/', $line, $m) && isset($m[1], $m[2])) { /** @phpstan-ignore-line isset.offset */
-                $relName = $m[1];
-                $expr = $m[2];
-                $parseResult = self::parseExpressionWithMetadata($expr);
-                $relations[$relName] = $parseResult['userset'];
-                $relationMetadata[$relName] = $parseResult['metadata'];
+            if (null === $currentType || 1 !== preg_match(self::DEFINE_PATTERN, $declaration, $m)) {
+                self::refuseLine($line);
             }
+
+            $parseResult = self::parseExpressionWithMetadata($m[2]);
+            $relations[$m[1]] = $parseResult['userset'];
+            $relationMetadata[$m[1]] = $parseResult['metadata'];
         }
 
         if (null !== $currentType) {
@@ -476,7 +498,7 @@ final class Transformer implements TransformerInterface
         }
 
         // Handle tuple-to-userset pattern: "relation from another_relation"
-        if (1 === preg_match('/^(\w+)\s+from\s+(\w+)$/', $term, $m)) {
+        if (1 === preg_match(self::TUPLE_TO_USERSET_PATTERN, $term, $m)) {
             return [
                 'userset' => [
                     'tupleToUserset' => [
@@ -509,7 +531,7 @@ final class Transformer implements TransformerInterface
         }
 
         // Handle computed userset with object: "object#relation"
-        if (1 === preg_match('/^(\w+)#(\w+)$/', $term, $m)) {
+        if (1 === preg_match(self::OBJECT_RELATION_PATTERN, $term, $m)) {
             return [
                 'userset' => [
                     'computedUserset' => [
@@ -522,7 +544,7 @@ final class Transformer implements TransformerInterface
         }
 
         // Handle simple computed userset: just "relation"
-        if (1 === preg_match('/^(\w+)$/', $term, $m)) {
+        if (1 === preg_match(self::NAME_PATTERN, $term, $m)) {
             return [
                 'userset' => [
                     'computedUserset' => [
@@ -543,7 +565,7 @@ final class Transformer implements TransformerInterface
      *
      * A restriction is exactly a type, a type's wildcard or a type's relation, optionally followed by `with` and the
      * name of a condition: `user`, `user:* with non_expired_grant`, `group#member with in_region`. A type or
-     * relation name is any bytes but space, ":", "#", "@", "*" and the ASCII control bytes, the same in every locale.
+     * relation name is a NAME, written in ASCII ranges so it reads the same in every locale.
      *
      * @param string $restriction The restriction, trimmed (for example 'user with in_region')
      *
@@ -563,7 +585,7 @@ final class Transformer implements TransformerInterface
             $condition = $c[1];
         }
 
-        if (1 === preg_match(self::RESTRICTION_RELATION_PATTERN, $base, $m)) {
+        if (1 === preg_match(self::OBJECT_RELATION_PATTERN, $base, $m)) {
             return ['type' => $m[1], 'relation' => $m[2], 'condition' => $condition];
         }
 
@@ -571,7 +593,7 @@ final class Transformer implements TransformerInterface
             return ['type' => $m[1], 'wildcard' => new stdClass, 'condition' => $condition];
         }
 
-        if (1 === preg_match(self::RESTRICTION_TYPE_PATTERN, $base)) {
+        if (1 === preg_match(self::NAME_PATTERN, $base)) {
             return ['type' => $base, 'condition' => $condition];
         }
 
@@ -612,6 +634,22 @@ final class Transformer implements TransformerInterface
             'userset' => ['union' => ['child' => $parsedTerms]],
             'directly_related_user_types' => $directlyRelatedUserTypes,
         ];
+    }
+
+    /**
+     * Throw the error for a line before the condition section that is none of the forms a line can take.
+     *
+     * @param string $line The line, trimmed (for example 'typ user')
+     *
+     * @throws ClientThrowable          Always
+     * @throws InvalidArgumentException If translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     */
+    private static function refuseLine(string $line): never
+    {
+        $message = Translator::trans(Messages::DSL_UNRECOGNIZED_LINE, ['line' => $line]);
+
+        throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
     }
 
     /**
@@ -854,5 +892,22 @@ final class Transformer implements TransformerInterface
         }
 
         return 0 === $offset || ! str_contains(ConditionSyntax::WHITESPACE, $str[$offset - 1]);
+    }
+
+    /**
+     * Remove a trailing comment, a space or a tab then "#" and the rest of the line, and the spaces and tabs before it.
+     *
+     * A "#" with no space or tab before it, as in group#member, does not start a comment.
+     *
+     * @param  string $line The line, trimmed (for example 'type user # people')
+     * @return string The line without its trailing comment (for example 'type user')
+     */
+    private static function withoutTrailingComment(string $line): string
+    {
+        if (1 !== preg_match(self::TRAILING_COMMENT_PATTERN, $line, $m)) {
+            return $line;
+        }
+
+        return rtrim($m[1], " \t");
     }
 }

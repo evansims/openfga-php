@@ -7,6 +7,7 @@ client:
 dsl:
   parse_failed: 'DSL girişi ayrıştırılamadı'
   unrecognized_term: 'Tanınmayan DSL terimi: %term%'
+  unrecognized_line: 'Bu satır geçerli bir DSL değil: %line%. Her satır boş, bir yorum, "model", "schema 1.1", "type name", "relations", "define name: expression" ya da türlerden sonra gelen bir koşul bloğunun parçası olmalıdır.'
   input_empty: 'Giriş dizesi boş olamaz'
   pattern_empty: 'Desen boş olamaz'
   unbalanced_parentheses_closing: 'Dengesiz parantezler: %position% konumunda çok fazla kapanış parantezi'

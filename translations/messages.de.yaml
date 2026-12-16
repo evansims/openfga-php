@@ -7,6 +7,7 @@ client:
 dsl:
   parse_failed: "DSL-Eingabe konnte nicht geparst werden"
   unrecognized_term: "Unerkannter DSL-Begriff: %term%"
+  unrecognized_line: 'Diese Zeile ist kein gültiges DSL: %line%. Jede Zeile muss leer, ein Kommentar, "model", "schema 1.1", "type name", "relations", "define name: expression" oder Teil eines Bedingungsblocks nach den Typen sein.'
   input_empty: "Eingabezeichenkette darf nicht leer sein"
   pattern_empty: "Muster darf nicht leer sein"
   unbalanced_parentheses_closing: "Unausgeglichene Klammern: zu viele schließende Klammern an Position %position%"

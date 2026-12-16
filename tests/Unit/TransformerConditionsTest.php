@@ -388,7 +388,7 @@ test('refuses a type restriction of any other form', function (string $restricti
     'user WITH c' => ['user WITH c', 'user WITH c'],
     'user: * with c' => ['user: * with c', 'user: * with c'],
     'user :* with c' => ['user :* with c', 'user :* with c'],
-    'group #member with c' => ['group #member with c', 'group #member with c'],
+    'group #member with c' => ['group #member with c', '[group'],
     'user withc' => ['user withc', 'user withc'],
     'user c' => ['user c', 'user c'],
     'user if c' => ['user if c', 'user if c'],
@@ -432,16 +432,17 @@ test('reads a hyphenated type name, the word with as a name, and a wildcard in a
     expect($public->getWildcard())->not->toBeNull();
 });
 
-test('a type restriction with a byte above 0x7F reads the same in every locale', function (): void {
+test('a type restriction with a byte above 0x7F is refused the same in every locale', function (): void {
     $documents = [
         str_replace('[user with c]', "[us\xE9r#member with c]", conditionsDslHeader()),
         str_replace('[user with c]', "[us\xE9r with c, user:* with c]", conditionsDslHeader()),
     ];
     $outcome = conditionsDslInLocales($documents);
 
-    expect($outcome['c'][0]['type_definitions'][1]['metadata']['relations']['viewer']['directly_related_user_types'])
-        ->toHaveCount(1);
-    expect($outcome['c'][1])->toBeArray();
+    expect($outcome['c'])->toBe([
+        Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => "us\u{FFFD}r#member with c"]),
+        Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => "us\u{FFFD}r with c"]),
+    ]);
 
     if (! $outcome['available']) {
         $this->markTestSkipped('The en_US.UTF-8 locale is not installed');
@@ -478,12 +479,11 @@ test('refuses a second block whose header is not valid instead of adding it to t
     ]));
 });
 
-test('lines that start with Condition or conditions are not condition blocks', function (): void {
-    $plain = conditionsDslRead(conditionsDslHeader());
-    $model = conditionsDslRead(conditionsDslHeader() . "Condition c(x: int) { x > 1 }\nconditions\n");
-
-    expect(conditionsDslTypes($model))->toEqual(conditionsDslTypes($plain));
-    expect($model->getConditions())->toHaveCount(0);
+test('lines that start with Condition or conditions are not condition blocks, and are refused', function (): void {
+    expect(conditionsDslError(conditionsDslHeader() . "Condition c(x: int) { x > 1 }\nconditions\n"))
+        ->toBe(Translator::trans(Messages::DSL_UNRECOGNIZED_LINE, ['line' => 'Condition c(x: int) { x > 1 }']));
+    expect(conditionsDslError(conditionsDslHeader() . "conditions\n"))
+        ->toBe(Translator::trans(Messages::DSL_UNRECOGNIZED_LINE, ['line' => 'conditions']));
 });
 
 test('a comment line inside a block is not part of the expression', function (): void {
