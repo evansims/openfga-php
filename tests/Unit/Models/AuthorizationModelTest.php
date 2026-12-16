@@ -102,6 +102,18 @@ describe('AuthorizationModel Model', function (): void {
         expect($json)->not->toHaveKey('conditions');
     });
 
+    test('serializes an empty conditions collection without a conditions key', function (): void {
+        $model = new AuthorizationModel(
+            id: 'model-123',
+            schemaVersion: SchemaVersion::V1_1,
+            typeDefinitions: new TypeDefinitions([]),
+            conditions: new Conditions([]),
+        );
+
+        expect($model->jsonSerialize())->not->toHaveKey('conditions');
+        expect(json_encode($model, JSON_THROW_ON_ERROR))->not->toContain('"conditions"');
+    });
+
     test('serializes with conditions', function (): void {
         $typeDefinitions = new TypeDefinitions([]);
 

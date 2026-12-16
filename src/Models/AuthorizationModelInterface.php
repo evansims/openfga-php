@@ -7,6 +7,7 @@ namespace OpenFGA\Models;
 use OpenFGA\Models\Collections\{ConditionsInterface, TypeDefinitionsInterface};
 use OpenFGA\Models\Enums\SchemaVersion;
 use Override;
+use stdClass;
 
 /**
  * Represents an OpenFGA authorization model that defines permission structures.
@@ -155,7 +156,8 @@ interface AuthorizationModelInterface extends ModelInterface
      * by the OpenFGA API. The serialization includes:
      * - Model identification and versioning information
      * - Complete type definitions with relations and metadata
-     * - Optional conditions with expressions and parameters
+     * - The conditions, keyed by name, with their expressions and parameters; a model without
+     *   conditions has no `conditions` key, since the API takes them as an object
      * - All nested structures properly formatted for JSON transmission
      *
      * The resulting structure is suitable for creating new authorization models,
@@ -170,7 +172,7 @@ interface AuthorizationModelInterface extends ModelInterface
      *     conditions?: array<string, array{
      *         name: string,
      *         expression: string,
-     *         parameters?: array<string, mixed>,
+     *         parameters?: array<string, mixed>|stdClass,
      *         metadata?: array<string, mixed>
      *     }>
      * } Complete authorization model data formatted for JSON encoding with API-compatible structure
