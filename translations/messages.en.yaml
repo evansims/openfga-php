@@ -167,6 +167,7 @@ exception:
 tuple:
   not_found: 'Tuple %user% %relation% %object% does not exist; nothing was deleted'
   write_delete_conflict: "%user% %relation% %object% is both written and deleted in this request, with different conditions. Delete it in one request and write it in the next."
+  written_twice: "%user% %relation% %object% is written twice in this request, with different conditions. Write it once."
 
 tuple_operation:
   write:

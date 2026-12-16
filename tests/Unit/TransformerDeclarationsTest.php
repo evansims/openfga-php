@@ -370,6 +370,19 @@ test('refuses a second model or schema line before the first type', function (st
     'schema' => ["model\n  schema 1.1\n  schema 1.0\n\ntype user", 'schema 1.0'],
 ]);
 
+test('refuses a model line after the schema line, since the header is model then schema', function (): void {
+    expect(declarationsDslError("schema 1.1\nmodel\n\ntype user"))->toBe(declarationsDslLine('model'));
+    expect(declarationsDslError("  schema 1.0\n# header\nmodel # late\n\ntype user"))
+        ->toBe(declarationsDslLine('model # late'));
+});
+
+test('reads a schema line without a model line, as before', function (): void {
+    $model = declarationsDslRead("  schema 1.0\n\ntype user");
+
+    expect($model->getSchemaVersion()->value)->toBe('1.0');
+    expect($model->getTypeDefinitions()->get(0)->getType())->toBe('user');
+});
+
 test('a vertical tab is not whitespace', function (): void {
     $header = "model\n  schema 1.1\n\ntype user\n\ntype document\n  relations\n    define a: [user]\n";
 

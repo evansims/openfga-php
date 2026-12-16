@@ -141,6 +141,7 @@ describe('Messages', function (): void {
     test('Messages enum has all required tuple message cases', function (): void {
         expect(Messages::TUPLE_NOT_FOUND->value)->toBe('tuple.not_found');
         expect(Messages::TUPLE_WRITE_DELETE_CONFLICT->value)->toBe('tuple.write_delete_conflict');
+        expect(Messages::TUPLE_WRITTEN_TWICE->value)->toBe('tuple.written_twice');
     });
 
     test('Messages enum has all required serialization error message cases', function (): void {

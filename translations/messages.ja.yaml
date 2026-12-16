@@ -167,6 +167,7 @@ exception:
 tuple:
   not_found: 'タプル %user% %relation% %object% は存在しません。何も削除されていません'
   write_delete_conflict: "%user% %relation% %object% は、このリクエストで異なる条件により書き込みと削除の両方が行われています。1つのリクエストで削除し、次のリクエストで書き込んでください。"
+  written_twice: "%user% %relation% %object% は、このリクエストで異なる条件により2回書き込まれています。1回だけ書き込んでください。"
 
 tuple_operation:
   write:

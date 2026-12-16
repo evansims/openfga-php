@@ -302,6 +302,8 @@ enum Messages: string
 
     case TUPLE_WRITE_DELETE_CONFLICT = 'tuple.write_delete_conflict';
 
+    case TUPLE_WRITTEN_TWICE = 'tuple.written_twice';
+
     case YAML_CANNOT_READ_FILE = 'yaml.cannot_read_file';
 
     // YAML parsing messages
@@ -421,7 +423,8 @@ enum Messages: string
      *     },
      *     tuple: list{
      *         'tuple.not_found',
-     *         'tuple.write_delete_conflict'
+     *         'tuple.write_delete_conflict',
+     *         'tuple.written_twice'
      *     },
      *     assertions: list{
      *         'assertions.empty_collection',
@@ -535,6 +538,7 @@ enum Messages: string
             'tuple' => [
                 self::TUPLE_NOT_FOUND->value,
                 self::TUPLE_WRITE_DELETE_CONFLICT->value,
+                self::TUPLE_WRITTEN_TWICE->value,
             ],
             'assertions' => [
                 self::ASSERTIONS_EMPTY_COLLECTION->value,

@@ -167,6 +167,7 @@ exception:
 tuple:
   not_found: 'Tuple %user% %relation% %object% mevcut değil; hiçbir şey silinmedi'
   write_delete_conflict: "%user% %relation% %object% bu istekte farklı koşullarla hem yazılıyor hem de siliniyor. Bir istekte silin ve sonrakinde yazın."
+  written_twice: "%user% %relation% %object% bu istekte farklı koşullarla iki kez yazılıyor. Bir kez yazın."
 
 tuple_operation:
   write:

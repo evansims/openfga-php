@@ -167,6 +167,7 @@ exception:
 tuple:
   not_found: '元组 %user% %relation% %object% 不存在；未删除任何内容'
   write_delete_conflict: "%user% %relation% %object% 在此请求中既被写入又被删除，且条件不同。请在一个请求中删除它，并在下一个请求中写入。"
+  written_twice: "%user% %relation% %object% 在此请求中以不同条件被写入两次。请只写入一次。"
 
 tuple_operation:
   write:

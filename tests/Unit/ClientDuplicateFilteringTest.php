@@ -285,8 +285,8 @@ describe('Client writeTuples duplicate filtering', function (): void {
 
         $writes = tuples(
             tuple('user:anne', 'reader', 'document:1', $condition1),
-            tuple('user:anne', 'reader', 'document:1', $condition2), // Same tuple but different condition
-            tuple('user:anne', 'reader', 'document:1', $condition1), // Duplicate with same condition
+            tuple('user:bob', 'reader', 'document:1', $condition2),
+            tuple('user:anne', 'reader', 'document:1', $condition1),
         );
 
         $capturedBody = null;
@@ -312,7 +312,6 @@ describe('Client writeTuples duplicate filtering', function (): void {
 
         expect($result)->toBeInstanceOf(Success::class);
 
-        // Verify we have 2 tuples (different conditions make them unique)
         $decodedBody = json_decode($capturedBody, true);
         expect($decodedBody['writes']['tuple_keys'])->toHaveCount(2);
     });

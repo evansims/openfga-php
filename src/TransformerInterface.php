@@ -35,7 +35,8 @@ interface TransformerInterface
      *
      * A leading UTF-8 byte order mark is ignored, and a line ends at a carriage return, a line feed or both. Each line
      * before the condition blocks is blank, a comment (its text starts with "#"), `model` or `schema 1.1` (or
-     * `schema 1.0`), each at most once and before the first `type` line, `type name`, or, after a `type` line,
+     * `schema 1.0`), each at most once, before the first `type` line and with `model` before `schema` when both
+     * are given, `type name`, or, after a `type` line,
      * `relations` or `define name: expression`. Words are separated by blanks (spaces, tabs or form feeds, on every PHP
      * version), which are optional around the ":" of a `define` line. A line is trimmed of blanks only, so another
      * control byte in a name is refused. A trailing comment, a blank then "#" and the rest of the line, is dropped; a

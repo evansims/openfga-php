@@ -48,6 +48,22 @@ describe('TupleFilterService', function (): void {
             'relation' => 'reader',
             'object' => 'document:1',
         ]);
+
+        $this->writtenTwiceOf = function (TupleKey ...$writes): ClientException {
+            try {
+                $this->service->filterDuplicates(new TupleKeys($writes), null);
+            } catch (ClientException $exception) {
+                return $exception;
+            }
+
+            throw new RuntimeException('The writes were not refused.');
+        };
+
+        $this->writtenTwiceMessage = static fn (): string => trans(Messages::TUPLE_WRITTEN_TWICE, [
+            'user' => 'user:anne',
+            'relation' => 'reader',
+            'object' => 'document:1',
+        ]);
     });
 
     describe('filterDuplicates()', function (): void {
@@ -159,19 +175,17 @@ describe('TupleFilterService', function (): void {
             expect($users)->toBe(['user:first', 'user:second', 'user:third']);
         });
 
-        test('handles tuples with conditions correctly', function (Closure $condition): void {
-            $condition1 = $condition('cond1');
-            $condition2 = $condition('cond2');
+        test('refuses two writes of one tuple with different conditions beside a true duplicate', function (
+            Closure $condition,
+        ): void {
+            $exception = ($this->writtenTwiceOf)(
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('cond1')),
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('cond2')),
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('cond1')),
+            );
 
-            $tuple1 = new TupleKey('user:anne', 'reader', 'document:1', $condition1);
-            $tuple2 = new TupleKey('user:anne', 'reader', 'document:1', $condition2); // same but different condition
-            $tuple3 = new TupleKey('user:anne', 'reader', 'document:1', $condition1); // true duplicate
-
-            $writes = new TupleKeys([$tuple1, $tuple2, $tuple3]);
-
-            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates($writes, null);
-
-            expect($filteredWrites->count())->toBe(2); // two unique tuples (different conditions)
+            expect($exception->kind())->toBe(ClientError::Validation);
+            expect($exception->getMessage())->toBe(($this->writtenTwiceMessage)());
         })->with('tuple conditions');
 
         test('deduplicates tuples with equivalent conditions', function (Closure $condition): void {
@@ -188,17 +202,16 @@ describe('TupleFilterService', function (): void {
             expect($filteredWrites->count())->toBe(1); // duplicates merged
         })->with('tuple conditions');
 
-        test('counts two tuples that differ only in the context of their condition as two', function (
+        test('refuses two writes of one tuple whose conditions differ only in context', function (
             Closure $condition,
         ): void {
-            $writes = new TupleKeys([
+            $exception = ($this->writtenTwiceOf)(
                 new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'us'])),
                 new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'eu'])),
-            ]);
+            );
 
-            [$filteredWrites, ] = $this->service->filterDuplicates($writes, null);
-
-            expect($filteredWrites->count())->toBe(2);
+            expect($exception->kind())->toBe(ClientError::Validation);
+            expect($exception->getMessage())->toBe(($this->writtenTwiceMessage)());
         })->with('tuple conditions');
 
         test('counts a Condition and a RelationshipCondition with the same name and context as one', function (): void {
@@ -244,17 +257,67 @@ describe('TupleFilterService', function (): void {
             expect($filteredDeletes->first())->toBe($first);
         })->with('tuple conditions');
 
-        test('keeps two writes of one tuple that differ only in their condition', function (Closure $condition): void {
+        test('refuses two writes of one tuple that differ only in their condition', function (
+            Closure $condition,
+        ): void {
             $writes = new TupleKeys([
                 new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region')),
                 new TupleKey('user:anne', 'reader', 'document:1', $condition('non_expired_grant')),
             ]);
             $deletes = new TupleKeys([new TupleKey('user:bob', 'reader', 'document:1')]);
 
-            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates($writes, $deletes);
+            expect(fn () => $this->service->filterDuplicates($writes, $deletes))
+                ->toThrow(ClientException::class, ($this->writtenTwiceMessage)());
+            expect(trans(Messages::TUPLE_WRITTEN_TWICE, [
+                'user' => 'user:anne',
+                'relation' => 'reader',
+                'object' => 'document:1',
+            ], Language::English))->toBe(
+                'user:anne reader document:1 is written twice in this request, with different conditions. '
+                . 'Write it once.',
+            );
+        })->with('tuple conditions');
 
-            expect($filteredWrites->count())->toBe(2);
-            expect($filteredDeletes->count())->toBe(1);
+        test('refuses two writes of one tuple, one with a condition and one without', function (
+            Closure $condition,
+        ): void {
+            $withFirst = ($this->writtenTwiceOf)(
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region')),
+                new TupleKey('user:anne', 'reader', 'document:1'),
+            );
+            $withoutFirst = ($this->writtenTwiceOf)(
+                new TupleKey('user:anne', 'reader', 'document:1'),
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region')),
+            );
+
+            expect($withFirst->getMessage())->toBe(($this->writtenTwiceMessage)());
+            expect($withoutFirst->getMessage())->toBe(($this->writtenTwiceMessage)());
+        })->with('tuple conditions');
+
+        test('sends two writes of one tuple with the same condition once', function (Closure $condition): void {
+            $first = new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'us']));
+            $writes = new TupleKeys([
+                $first,
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'us'])),
+            ]);
+
+            [$filteredWrites, ] = $this->service->filterDuplicates($writes, null);
+
+            expect($filteredWrites->count())->toBe(1);
+            expect($filteredWrites->first())->toBe($first);
+        })->with('tuple conditions');
+
+        test('refuses a write that a delete cancels when a second write of its tuple has another condition', function (
+            Closure $condition,
+        ): void {
+            $writes = new TupleKeys([
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region')),
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('non_expired_grant')),
+            ]);
+            $deletes = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region'))]);
+
+            expect(fn () => $this->service->filterDuplicates($writes, $deletes))
+                ->toThrow(ClientException::class, ($this->conflictMessage)());
         })->with('tuple conditions');
 
         test('removes a write that a delete with the same condition cancels', function (Closure $condition): void {

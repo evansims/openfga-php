@@ -214,7 +214,7 @@ final class Transformer implements TransformerInterface
 
             $declaration = self::withoutTrailingComment($line);
 
-            if (null === $currentType && ! $model && 'model' === $declaration) {
+            if (null === $currentType && ! $model && null === $schemaVersion && 'model' === $declaration) {
                 $model = true;
 
                 continue;

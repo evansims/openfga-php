@@ -167,6 +167,7 @@ exception:
 tuple:
   not_found: 'Tupeln %user% %relation% %object% finns inte; inget togs bort'
   write_delete_conflict: "%user% %relation% %object% både skrivs och tas bort i den här begäran, med olika villkor. Ta bort det i en begäran och skriv det i nästa."
+  written_twice: "%user% %relation% %object% skrivs två gånger i den här begäran, med olika villkor. Skriv det en gång."
 
 tuple_operation:
   write:

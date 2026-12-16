@@ -74,7 +74,7 @@ final class Conditions extends IndexedCollection implements ConditionsInterface
     #[Override]
     public function add($item): static
     {
-        self::assertNameIsFree($item, $this->toArray());
+        $this->assertNameIsFree($item);
 
         return parent::add($item);
     }
@@ -110,30 +110,25 @@ final class Conditions extends IndexedCollection implements ConditionsInterface
     #[Override]
     public function offsetSet(mixed $offset, mixed $value): void
     {
-        $others = $this->toArray();
-
-        if (is_int($offset) || is_string($offset)) {
-            unset($others[$offset]);
-        }
-
-        self::assertNameIsFree($value, $others);
+        $this->assertNameIsFree($value, is_int($offset) || is_string($offset) ? (string) $offset : null);
 
         parent::offsetSet($offset, $value);
     }
 
     /**
-     * Refuse a condition whose name one of the given conditions already has.
+     * Refuse a condition whose name a condition in the collection already has, reading the collection in place.
      *
-     * A value that is not a condition passes, so that the collection refuses it for its type instead.
+     * A value that is not a condition passes, so that the collection refuses it for its type instead. The condition
+     * at the index being replaced, if any, is skipped, since the candidate takes its place.
      *
-     * @param mixed                                 $candidate The value to add, such as a condition named `in_region`
-     * @param array<int|string, ConditionInterface> $others    The conditions it would sit beside
+     * @param mixed       $candidate The value to add, such as a condition named `in_region`
+     * @param string|null $replacing The index the candidate replaces, such as '0', or null when it is added
      *
-     * @throws ClientThrowable          If one of the others has the condition's name
+     * @throws ClientThrowable          If another condition in the collection has the condition's name
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
-    private static function assertNameIsFree(mixed $candidate, array $others): void
+    private function assertNameIsFree(mixed $candidate, ?string $replacing = null): void
     {
         if (! $candidate instanceof ConditionInterface) {
             return;
@@ -141,8 +136,8 @@ final class Conditions extends IndexedCollection implements ConditionsInterface
 
         $name = $candidate->getName();
 
-        foreach ($others as $other) {
-            if ($other->getName() === $name) {
+        foreach ($this->toArray() as $index => $other) {
+            if ((string) $index !== $replacing && $other->getName() === $name) {
                 $message = Translator::trans(Messages::MODEL_DUPLICATE_CONDITION, ['condition' => $name]);
 
                 throw ClientError::Validation->exception(context: ['message' => $message]);

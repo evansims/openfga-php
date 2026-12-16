@@ -167,6 +167,7 @@ exception:
 tuple:
   not_found: 'A tupla %user% %relation% %object% não existe; nada foi excluído'
   write_delete_conflict: "%user% %relation% %object% é gravado e excluído nesta solicitação, com condições diferentes. Exclua-o em uma solicitação e grave-o na seguinte."
+  written_twice: "%user% %relation% %object% é gravado duas vezes nesta solicitação, com condições diferentes. Grave-o uma única vez."
 
 tuple_operation:
   write:

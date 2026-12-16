@@ -167,6 +167,7 @@ exception:
 tuple:
   not_found: 'Кортеж %user% %relation% %object% не існує; нічого не видалено'
   write_delete_conflict: "%user% %relation% %object% у цьому запиті водночас записується й видаляється, з різними умовами. Видаліть його в одному запиті, а запишіть у наступному."
+  written_twice: "%user% %relation% %object% у цьому запиті записується двічі, з різними умовами. Запишіть його один раз."
 
 tuple_operation:
   write:

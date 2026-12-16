@@ -167,6 +167,7 @@ exception:
 tuple:
   not_found: '튜플 %user% %relation% %object%이(가) 존재하지 않습니다. 아무것도 삭제되지 않았습니다'
   write_delete_conflict: "%user% %relation% %object%이(가) 이 요청에서 서로 다른 조건으로 쓰기와 삭제가 모두 수행됩니다. 한 요청에서 삭제하고 다음 요청에서 쓰세요."
+  written_twice: "%user% %relation% %object%이(가) 이 요청에서 서로 다른 조건으로 두 번 쓰입니다. 한 번만 쓰세요."
 
 tuple_operation:
   write:

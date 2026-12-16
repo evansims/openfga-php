@@ -65,7 +65,8 @@ final class BatchCheckItem implements BatchCheckItemInterface
      * tuple's condition, and `fromArray($item->toArray())` gives back the same item. `jsonSerialize()` is the wire
      * shape the API takes: the checked tuple's condition is not in it, so it is read back without one. A context is
      * read as an object, or as an array such as `json_decode($json, true)` gives, which becomes an object holding the
-     * same keys.
+     * same keys. Only that top level becomes an object: nested values are kept as given, so a nested `{}` that
+     * `json_decode($json, true)` read as `[]` stays an empty array and is sent as `[]`.
      *
      * The checked tuple's condition is never sent, so a condition on it that cannot be read, such as one without a
      * name, is ignored and the tuple is read without it; a readable one is kept. A contextual tuple whose user,
