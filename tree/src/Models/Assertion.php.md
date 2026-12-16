@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 74 of 74.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/Assertion.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Models/Assertion.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -71,7 +71,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      54                 private readonly ?TupleKeysInterface $contextualTuples = null,
      55                 private readonly ?array $context = null,
      56             ) {
-+    57   116x      }
++    57   117x      }
      58
      59             /**
      60              * Create an Assertion from array data.
@@ -237,7 +237,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     220             #[Override]
     221             public function getTupleKey(): AssertionTupleKeyInterface
     222             {
-+   223    39x          return $this->tupleKey;
++   223    40x          return $this->tupleKey;
     224             }
     225
     226             /**
@@ -246,12 +246,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     229             #[Override]
     230             public function jsonSerialize(): array
     231             {
-+   232    19x          $data = [
-+   233    19x              'tuple_key' => $this->tupleKey->jsonSerialize(),
-+   234    19x              'expectation' => $this->expectation,
-+   235    19x          ];
++   232    20x          $data = [
++   233    20x              'tuple_key' => $this->tupleKey->jsonSerialize(),
++   234    20x              'expectation' => $this->expectation,
++   235    20x          ];
     236
-+   237    19x          if ($this->contextualTuples instanceof TupleKeysInterface) {
++   237    20x          if ($this->contextualTuples instanceof TupleKeysInterface) {
 +   238     6x              $serialized = $this->contextualTuples->jsonSerialize();
     239
 +   240     6x              if (isset($serialized['tuple_keys']) && is_array($serialized['tuple_keys'])) {
@@ -259,11 +259,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     242                     }
     243                 }
     244
-+   245    19x          if (null !== $this->context) {
++   245    20x          if (null !== $this->context) {
 +   246     7x              $data['context'] = JsonObject::from($this->context);
     247                 }
     248
-+   249    19x          return $data;
++   249    20x          return $data;
     250             }
     251
     252             /**

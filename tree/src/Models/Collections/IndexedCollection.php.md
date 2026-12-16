@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 98 of 98.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Models/Collections/IndexedCollection.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Models/Collections/IndexedCollection.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -84,24 +84,24 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      67              */
      68             final public function __construct(...$items)
      69             {
-+    70  1545x          $reflection = new ReflectionClass(static::class);
++    70  1558x          $reflection = new ReflectionClass(static::class);
      71
-+    72  1545x          if (! $reflection->hasProperty('itemType')) {
++    72  1558x          if (! $reflection->hasProperty('itemType')) {
      73                     throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_UNDEFINED_ITEM_TYPE, ['class' => static::class])]);
      74                 }
      75
-+    76  1545x          $property = $reflection->getProperty('itemType');
++    76  1558x          $property = $reflection->getProperty('itemType');
      77
-+    78  1545x          if (! $property->isInitialized()) {
++    78  1558x          if (! $property->isInitialized()) {
 +    79     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_UNDEFINED_ITEM_TYPE, ['class' => static::class])]);
      80                 }
      81
-+    82  1544x          if (! is_a(static::$itemType, ModelInterface::class, true)) {
++    82  1557x          if (! is_a(static::$itemType, ModelInterface::class, true)) {
 +    83     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_INVALID_ITEM_TYPE_INTERFACE, ['interface' => ModelInterface::class, 'given' => static::$itemType])]);
      84                 }
      85
-+    86  1543x          foreach ($this->normalizeItems($items) as $item) {
-+    87  1014x              $this->add($item);
++    86  1556x          foreach ($this->normalizeItems($items) as $item) {
++    87  1025x              $this->add($item);
      88                 }
      89             }
      90
@@ -115,8 +115,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      98             #[Override]
      99             public static function schema(): CollectionSchemaInterface
     100             {
-+   101   876x          if (isset(self::$cachedSchemas[static::class])) {
-+   102   869x              return self::$cachedSchemas[static::class];
++   101   892x          if (isset(self::$cachedSchemas[static::class])) {
++   102   885x              return self::$cachedSchemas[static::class];
     103                 }
     104
 +   105     8x          $reflection = new ReflectionClass(static::class);
@@ -158,13 +158,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     141             #[Override]
     142             public function add($item): static
     143             {
-+   144  1076x          if (! $item instanceof static::$itemType) {
++   144  1087x          if (! $item instanceof static::$itemType) {
 +   145     6x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_INVALID_ITEM_INSTANCE, ['expected' => static::$itemType, 'given' => $item::class])]);
     146                 }
     147
-+   148  1070x          $this->models[] = $item;
++   148  1081x          $this->models[] = $item;
     149
-+   150  1070x          return $this;
++   150  1081x          return $this;
     151             }
     152
     153             /**
@@ -185,7 +185,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     168             #[Override]
     169             public function count(): int
     170             {
-+   171   845x          return count($this->models);
++   171   855x          return count($this->models);
     172             }
     173
     174             /**
@@ -198,9 +198,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     181             #[Override]
     182             public function current(): ModelInterface
     183             {
-+   184   698x          $key = $this->key();
++   184   705x          $key = $this->key();
     185
-+   186   698x          return $this->models[$key];
++   186   705x          return $this->models[$key];
     187             }
     188
     189             /**
@@ -284,10 +284,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     267             #[Override]
     268             public function jsonSerialize(): array
     269             {
-+   270   397x          return array_map(
-+   271   397x              static fn (ModelInterface $model): mixed => $model->jsonSerialize(),
-+   272   397x              $this->models,
-+   273   397x          );
++   270   408x          return array_map(
++   271   408x              static fn (ModelInterface $model): mixed => $model->jsonSerialize(),
++   272   408x              $this->models,
++   273   408x          );
     274             }
     275
     276             /**
@@ -300,13 +300,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     283             #[Override]
     284             public function key(): int
     285             {
-+   286   699x          $key = array_keys($this->models)[$this->position] ?? null;
++   286   706x          $key = array_keys($this->models)[$this->position] ?? null;
     287
-+   288   699x          if (! is_int($key)) {
++   288   706x          if (! is_int($key)) {
 +   289     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_INVALID_POSITION)]);
     290                 }
     291
-+   292   698x          return $key;
++   292   705x          return $key;
     293             }
     294
     295             /**
@@ -315,7 +315,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     298             #[Override]
     299             public function next(): void
     300             {
-+   301   682x          ++$this->position;
++   301   689x          ++$this->position;
     302             }
     303
     304             /**
@@ -403,7 +403,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     386             #[Override]
     387             public function rewind(): void
     388             {
-+   389   727x          $this->position = 0;
++   389   734x          $this->position = 0;
     390             }
     391
     392             /**
@@ -436,9 +436,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     419             #[Override]
     420             public function valid(): bool
     421             {
-+   422   727x          $keys = array_keys($this->models);
++   422   734x          $keys = array_keys($this->models);
     423
-+   424   727x          return isset($keys[$this->position]);
++   424   734x          return isset($keys[$this->position]);
     425             }
     426
     427             /**
@@ -478,11 +478,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     461              */
     462             protected function normalizeItems(array $items): Generator
     463             {
-+   464  1543x          foreach ($items as $item) {
-+   465  1134x              if (is_iterable($item)) {
++   464  1556x          foreach ($items as $item) {
++   465  1146x              if (is_iterable($item)) {
     466                         /** @var iterable<T> $item */
-+   467  1073x                  foreach ($item as $i) {
-+   468   954x                      yield $i;
++   467  1085x                  foreach ($item as $i) {
++   468   965x                      yield $i;
     469                         }
     470                     } else {
 +   471    66x                  yield $item;

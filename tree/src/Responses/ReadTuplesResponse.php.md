@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Responses/ReadTuplesResponse.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Responses/ReadTuplesResponse.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -70,7 +70,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      53                 HttpRequestInterface $request,
      54                 SchemaValidatorInterface $validator,
      55             ): ReadTuplesResponseInterface {
-+    56    27x          if (200 === $response->getStatusCode()) {
++    56    28x          if (200 === $response->getStatusCode()) {
 +    57    23x              $data = self::parseResponse($response, $request);
      58
 +    59    23x              $validator->registerSchema(RelationshipCondition::schema());
@@ -82,10 +82,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +    65    23x              return $validator->validateAndTransform($data, self::class);
      66                 }
      67
-+    68     4x          RequestManager::handleResponseException(
-+    69     4x              response: $response,
-+    70     4x              request: $request,
-+    71     4x          );
++    68     5x          RequestManager::handleResponseException(
++    69     5x              response: $response,
++    70     5x              request: $request,
++    71     5x          );
      72             }
      73
      74             /**

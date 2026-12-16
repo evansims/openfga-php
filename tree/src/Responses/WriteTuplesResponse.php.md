@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 27 of 27.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Responses/WriteTuplesResponse.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Responses/WriteTuplesResponse.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -65,7 +65,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48                  */
      49                 private readonly array $errors = [],
      50             ) {
-+    51   181x      }
++    51   184x      }
      52
      53             /**
      54              * @inheritDoc
@@ -81,15 +81,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      64                 HttpRequestInterface $request,
      65                 SchemaValidatorInterface $validator,
      66             ): WriteTuplesResponseInterface {
-+    67    97x          if (200 === $response->getStatusCode() || 204 === $response->getStatusCode()) {
++    67   103x          if (200 === $response->getStatusCode() || 204 === $response->getStatusCode()) {
      68                     // Simple transactional success
-+    69    54x              return new self;
++    69    57x              return new self;
      70                 }
      71
-+    72    52x          RequestManager::handleResponseException(
-+    73    52x              response: $response,
-+    74    52x              request: $request,
-+    75    52x          );
++    72    56x          RequestManager::handleResponseException(
++    73    56x              response: $response,
++    74    56x              request: $request,
++    75    56x          );
      76             }
      77
      78             /**
@@ -174,7 +174,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     157             #[Override]
     158             public function isCompleteSuccess(): bool
     159             {
-+   160     7x          return 0 === $this->failedChunks && 0 < $this->totalChunks;
++   160     8x          return 0 === $this->failedChunks && 0 < $this->totalChunks;
     161             }
     162
     163             /**

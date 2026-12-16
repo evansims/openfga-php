@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 29 of 29.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Requests/ReadTuplesRequest.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Requests/ReadTuplesRequest.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -69,17 +69,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52                 private ?int $pageSize = null,
      53                 private ?Consistency $consistency = null,
      54             ) {
-+    55    44x          if ('' === $this->store) {
++    55    45x          if ('' === $this->store) {
 +    56     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      57                 }
      58
-+    59    42x          PathSegment::assertStore($this->store);
++    59    43x          PathSegment::assertStore($this->store);
      60
-+    61    41x          if (null !== $pageSize && 0 >= $pageSize) {
++    61    42x          if (null !== $pageSize && 0 >= $pageSize) {
 +    62     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_PAGE_SIZE_INVALID, ['className' => 'ReadTuplesRequest'])]);
      63                 }
      64
-+    65    39x          if (null !== $continuationToken && '' === $continuationToken) {
++    65    40x          if (null !== $continuationToken && '' === $continuationToken) {
 +    66     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY)]);
      67                 }
      68             }
@@ -120,26 +120,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     103             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     104             {
     105                 // Only include tuple_key if it has meaningful values
-+   106    29x          $tupleKeyData = array_diff_key($this->tupleKey->jsonSerialize(), ['condition' => null]);
-+   107    29x          $hasMeaningfulTupleKey = (isset($tupleKeyData['user']) && '' !== $tupleKeyData['user'])
-+   108    29x              || (isset($tupleKeyData['relation']) && '' !== $tupleKeyData['relation'])
-+   109    29x              || (isset($tupleKeyData['object']) && '' !== $tupleKeyData['object']);
++   106    30x          $tupleKeyData = array_diff_key($this->tupleKey->jsonSerialize(), ['condition' => null]);
++   107    30x          $hasMeaningfulTupleKey = (isset($tupleKeyData['user']) && '' !== $tupleKeyData['user'])
++   108    30x              || (isset($tupleKeyData['relation']) && '' !== $tupleKeyData['relation'])
++   109    30x              || (isset($tupleKeyData['object']) && '' !== $tupleKeyData['object']);
     110
-+   111    29x          $body = array_filter([
-+   112    29x              'tuple_key' => $hasMeaningfulTupleKey ? $tupleKeyData : null,
-+   113    29x              'consistency' => $this->consistency?->value,
-+   114    29x              'page_size' => $this->pageSize,
-+   115    29x              'continuation_token' => $this->continuationToken,
-+   116    29x          ], static fn ($value): bool => null !== $value);
++   111    30x          $body = array_filter([
++   112    30x              'tuple_key' => $hasMeaningfulTupleKey ? $tupleKeyData : null,
++   113    30x              'consistency' => $this->consistency?->value,
++   114    30x              'page_size' => $this->pageSize,
++   115    30x              'continuation_token' => $this->continuationToken,
++   116    30x          ], static fn ($value): bool => null !== $value);
     117
-+   118    29x          $stream = $streamFactory->createStream(json_encode(JsonObject::from($body), JSON_THROW_ON_ERROR));
++   118    30x          $stream = $streamFactory->createStream(json_encode(JsonObject::from($body), JSON_THROW_ON_ERROR));
     119
-+   120    29x          return new RequestContext(
-+   121    29x              method: RequestMethod::POST,
-+   122    29x              url: '/stores/' . PathSegment::encode($this->store) . '/read',
-+   123    29x              body: $stream,
-+   124    29x              resendable: true,
-+   125    29x          );
++   120    30x          return new RequestContext(
++   121    30x              method: RequestMethod::POST,
++   122    30x              url: '/stores/' . PathSegment::encode($this->store) . '/read',
++   123    30x              body: $stream,
++   124    30x              resendable: true,
++   125    30x          );
     126             }
     127
     128             /**

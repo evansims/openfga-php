@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 16 of 16.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Responses/CreateAuthorizationModelResponse.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Responses/CreateAuthorizationModelResponse.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -66,7 +66,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      49                 HttpRequestInterface $request,
      50                 SchemaValidatorInterface $validator,
      51             ): CreateAuthorizationModelResponseInterface {
-+    52     4x          if (201 === $response->getStatusCode()) {
++    52     5x          if (201 === $response->getStatusCode()) {
 +    53     1x              $data = self::parseResponse($response, $request);
      54
 +    55     1x              $validator->registerSchema(self::schema());
@@ -75,10 +75,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      58                 }
      59
      60                 // Handle network errors
-+    61     3x          RequestManager::handleResponseException(
-+    62     3x              response: $response,
-+    63     3x              request: $request,
-+    64     3x          );
++    61     4x          RequestManager::handleResponseException(
++    62     4x              response: $response,
++    63     4x              request: $request,
++    64     4x          );
      65             }
      66
      67             /**

@@ -1,6 +1,6 @@
 [evansims/openfga-php](README.md) / All files
 
-# All 188 files
+# All 189 files
 
 Most uncovered first.
 
@@ -35,7 +35,7 @@ Most uncovered first.
 | [src/Helpers.php](tree/src/Helpers.php.md) | 100.0% | ██████████ | 257 | 257 | 0 |
 | [src/Integration/ServiceProvider.php](tree/src/Integration/ServiceProvider.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [src/Language.php](tree/src/Language.php.md) | 100.0% | ██████████ | 56 | 56 | 0 |
-| [src/Messages.php](tree/src/Messages.php.md) | 100.0% | ██████████ | 114 | 114 | 0 |
+| [src/Messages.php](tree/src/Messages.php.md) | 100.0% | ██████████ | 115 | 115 | 0 |
 | [src/Models/Assertion.php](tree/src/Models/Assertion.php.md) | 100.0% | ██████████ | 74 | 74 | 0 |
 | [src/Models/AssertionTupleKey.php](tree/src/Models/AssertionTupleKey.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
 | [src/Models/AuthorizationModel.php](tree/src/Models/AuthorizationModel.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
@@ -99,9 +99,9 @@ Most uncovered first.
 | [src/Models/UsersetTreeDifference.php](tree/src/Models/UsersetTreeDifference.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [src/Models/UsersetTreeTupleToUserset.php](tree/src/Models/UsersetTreeTupleToUserset.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
 | [src/Models/UsersetUser.php](tree/src/Models/UsersetUser.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
-| [src/Network/AbstractRetryHandler.php](tree/src/Network/AbstractRetryHandler.php.md) | 100.0% | ██████████ | 81 | 81 | 0 |
-| [src/Network/BatchRequestProcessor.php](tree/src/Network/BatchRequestProcessor.php.md) | 100.0% | ██████████ | 64 | 64 | 0 |
-| [src/Network/ChunkRetry.php](tree/src/Network/ChunkRetry.php.md) | 100.0% | ██████████ | 11 | 11 | 0 |
+| [src/Network/AbstractRetryHandler.php](tree/src/Network/AbstractRetryHandler.php.md) | 100.0% | ██████████ | 71 | 71 | 0 |
+| [src/Network/BatchRequestProcessor.php](tree/src/Network/BatchRequestProcessor.php.md) | 100.0% | ██████████ | 68 | 68 | 0 |
+| [src/Network/ChunkRetry.php](tree/src/Network/ChunkRetry.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [src/Network/CircuitBreaker.php](tree/src/Network/CircuitBreaker.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
 | [src/Network/ContinuationTokens.php](tree/src/Network/ContinuationTokens.php.md) | 100.0% | ██████████ | 7 | 7 | 0 |
 | [src/Network/ErrorText.php](tree/src/Network/ErrorText.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
@@ -111,20 +111,21 @@ Most uncovered first.
 | [src/Network/HttpUrl.php](tree/src/Network/HttpUrl.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [src/Network/ParallelTaskExecutor.php](tree/src/Network/ParallelTaskExecutor.php.md) | 100.0% | ██████████ | 3 | 3 | 0 |
 | [src/Network/PsrHttpClient.php](tree/src/Network/PsrHttpClient.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
-| [src/Network/RequestContext.php](tree/src/Network/RequestContext.php.md) | 100.0% | ██████████ | 7 | 7 | 0 |
-| [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) | 100.0% | ██████████ | 164 | 164 | 0 |
+| [src/Network/RequestContext.php](tree/src/Network/RequestContext.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
+| [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) | 100.0% | ██████████ | 219 | 219 | 0 |
 | [src/Network/RequestManagerFactory.php](tree/src/Network/RequestManagerFactory.php.md) | 100.0% | ██████████ | 47 | 47 | 0 |
 | [src/Network/RequestMethod.php](tree/src/Network/RequestMethod.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
 | [src/Network/RequestRedactor.php](tree/src/Network/RequestRedactor.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
+| [src/Network/RetryAfter.php](tree/src/Network/RetryAfter.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [src/Network/RetryHandler.php](tree/src/Network/RetryHandler.php.md) | 100.0% | ██████████ | 2 | 2 | 0 |
 | [src/Network/SimpleConcurrentExecutor.php](tree/src/Network/SimpleConcurrentExecutor.php.md) | 100.0% | ██████████ | 11 | 11 | 0 |
 | [src/Observability/OpenTelemetryProvider.php](tree/src/Observability/OpenTelemetryProvider.php.md) | 100.0% | ██████████ | 238 | 238 | 0 |
 | [src/Observability/TelemetryEventListener.php](tree/src/Observability/TelemetryEventListener.php.md) | 100.0% | ██████████ | 38 | 38 | 0 |
 | [src/Observability/TelemetryFactory.php](tree/src/Observability/TelemetryFactory.php.md) | 100.0% | ██████████ | 7 | 7 | 0 |
-| [src/Repositories/HttpAssertionRepository.php](tree/src/Repositories/HttpAssertionRepository.php.md) | 100.0% | ██████████ | 28 | 28 | 0 |
+| [src/Repositories/HttpAssertionRepository.php](tree/src/Repositories/HttpAssertionRepository.php.md) | 100.0% | ██████████ | 33 | 33 | 0 |
 | [src/Repositories/HttpModelRepository.php](tree/src/Repositories/HttpModelRepository.php.md) | 100.0% | ██████████ | 52 | 52 | 0 |
 | [src/Repositories/HttpStoreRepository.php](tree/src/Repositories/HttpStoreRepository.php.md) | 100.0% | ██████████ | 67 | 67 | 0 |
-| [src/Repositories/HttpTupleRepository.php](tree/src/Repositories/HttpTupleRepository.php.md) | 100.0% | ██████████ | 182 | 182 | 0 |
+| [src/Repositories/HttpTupleRepository.php](tree/src/Repositories/HttpTupleRepository.php.md) | 100.0% | ██████████ | 186 | 186 | 0 |
 | [src/Requests/BatchCheckRequest.php](tree/src/Requests/BatchCheckRequest.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
 | [src/Requests/CheckRequest.php](tree/src/Requests/CheckRequest.php.md) | 100.0% | ██████████ | 32 | 32 | 0 |
 | [src/Requests/CreateAuthorizationModelRequest.php](tree/src/Requests/CreateAuthorizationModelRequest.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
@@ -143,8 +144,8 @@ Most uncovered first.
 | [src/Requests/ReadTuplesRequest.php](tree/src/Requests/ReadTuplesRequest.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |
 | [src/Requests/StreamedListObjectsRequest.php](tree/src/Requests/StreamedListObjectsRequest.php.md) | 100.0% | ██████████ | 36 | 36 | 0 |
 | [src/Requests/WriteAssertionsRequest.php](tree/src/Requests/WriteAssertionsRequest.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
-| [src/Requests/WriteTuplesRequest.php](tree/src/Requests/WriteTuplesRequest.php.md) | 100.0% | ██████████ | 83 | 83 | 0 |
-| [src/Responses/BatchCheckResponse.php](tree/src/Responses/BatchCheckResponse.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
+| [src/Requests/WriteTuplesRequest.php](tree/src/Requests/WriteTuplesRequest.php.md) | 100.0% | ██████████ | 84 | 84 | 0 |
+| [src/Responses/BatchCheckResponse.php](tree/src/Responses/BatchCheckResponse.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
 | [src/Responses/CheckResponse.php](tree/src/Responses/CheckResponse.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [src/Responses/CreateAuthorizationModelResponse.php](tree/src/Responses/CreateAuthorizationModelResponse.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
 | [src/Responses/CreateStoreResponse.php](tree/src/Responses/CreateStoreResponse.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
@@ -153,14 +154,14 @@ Most uncovered first.
 | [src/Responses/GetAuthorizationModelResponse.php](tree/src/Responses/GetAuthorizationModelResponse.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
 | [src/Responses/GetStoreResponse.php](tree/src/Responses/GetStoreResponse.php.md) | 100.0% | ██████████ | 31 | 31 | 0 |
 | [src/Responses/ListAuthorizationModelsResponse.php](tree/src/Responses/ListAuthorizationModelsResponse.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
-| [src/Responses/ListObjectsResponse.php](tree/src/Responses/ListObjectsResponse.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
+| [src/Responses/ListObjectsResponse.php](tree/src/Responses/ListObjectsResponse.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
 | [src/Responses/ListStoresResponse.php](tree/src/Responses/ListStoresResponse.php.md) | 100.0% | ██████████ | 20 | 20 | 0 |
 | [src/Responses/ListTupleChangesResponse.php](tree/src/Responses/ListTupleChangesResponse.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
 | [src/Responses/ListUsersResponse.php](tree/src/Responses/ListUsersResponse.php.md) | 100.0% | ██████████ | 26 | 26 | 0 |
 | [src/Responses/ReadAssertionsResponse.php](tree/src/Responses/ReadAssertionsResponse.php.md) | 100.0% | ██████████ | 24 | 24 | 0 |
 | [src/Responses/ReadTuplesResponse.php](tree/src/Responses/ReadTuplesResponse.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
 | [src/Responses/Response.php](tree/src/Responses/Response.php.md) | 100.0% | ██████████ | 7 | 7 | 0 |
-| [src/Responses/StreamedListObjectsResponse.php](tree/src/Responses/StreamedListObjectsResponse.php.md) | 100.0% | ██████████ | 78 | 78 | 0 |
+| [src/Responses/StreamedListObjectsResponse.php](tree/src/Responses/StreamedListObjectsResponse.php.md) | 100.0% | ██████████ | 90 | 90 | 0 |
 | [src/Responses/WriteAssertionsResponse.php](tree/src/Responses/WriteAssertionsResponse.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [src/Responses/WriteTuplesResponse.php](tree/src/Responses/WriteTuplesResponse.php.md) | 100.0% | ██████████ | 27 | 27 | 0 |
 | [src/Results/Failure.php](tree/src/Results/Failure.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |

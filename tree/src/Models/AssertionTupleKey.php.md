@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 17 of 17.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/AssertionTupleKey.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Models/AssertionTupleKey.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -51,7 +51,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      34                 private readonly string $relation,
      35                 private readonly string $object,
      36             ) {
-+    37   125x      }
++    37   126x      }
      38
      39             /**
      40              * @inheritDoc
@@ -75,7 +75,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      58             #[Override]
      59             public function getObject(): string
      60             {
-+    61    39x          return $this->object;
++    61    40x          return $this->object;
      62             }
      63
      64             /**
@@ -84,7 +84,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      67             #[Override]
      68             public function getRelation(): string
      69             {
-+    70    39x          return $this->relation;
++    70    40x          return $this->relation;
      71             }
      72
      73             /**
@@ -93,7 +93,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      76             #[Override]
      77             public function getUser(): string
      78             {
-+    79    29x          return $this->user;
++    79    30x          return $this->user;
      80             }
      81
      82             /**
@@ -102,11 +102,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      85             #[Override]
      86             public function jsonSerialize(): array
      87             {
-+    88    21x          return [
-+    89    21x              'user' => $this->user,
-+    90    21x              'relation' => $this->relation,
-+    91    21x              'object' => $this->object,
-+    92    21x          ];
++    88    22x          return [
++    89    22x              'user' => $this->user,
++    90    22x              'relation' => $this->relation,
++    91    22x              'object' => $this->object,
++    92    22x          ];
      93             }
      94         }
 ```

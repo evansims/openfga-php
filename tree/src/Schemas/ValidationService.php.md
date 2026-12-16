@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 92 of 92.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Schemas/ValidationService.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Schemas/ValidationService.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -65,9 +65,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48             #[Override]
      49             public function registerSchema(SchemaInterface $schema): self
      50             {
-+    51   996x          $this->schemas[$schema->getClassName()] = $schema;
++    51  1012x          $this->schemas[$schema->getClassName()] = $schema;
      52
-+    53   996x          return $this;
++    53  1012x          return $this;
      54             }
      55
      56             /**

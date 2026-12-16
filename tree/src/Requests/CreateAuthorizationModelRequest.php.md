@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Requests/CreateAuthorizationModelRequest.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Requests/CreateAuthorizationModelRequest.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -63,11 +63,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      46                 private SchemaVersion $schemaVersion = SchemaVersion::V1_1,
      47                 private ?ConditionsInterface $conditions = null,
      48             ) {
-+    49    13x          if ('' === $this->store) {
++    49    14x          if ('' === $this->store) {
 +    50     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      51                 }
      52
-+    53    12x          PathSegment::assertStore($this->store);
++    53    13x          PathSegment::assertStore($this->store);
      54             }
      55
      56             /**
@@ -76,7 +76,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      59             #[Override]
      60             public function getConditions(): ?ConditionsInterface
      61             {
-+    62     9x          return $this->conditions;
++    62    10x          return $this->conditions;
      63             }
      64
      65             /**
@@ -87,26 +87,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      70             #[Override]
      71             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      72             {
-+    73     7x          $conditions = null;
-+    74     7x          $conditionsCollection = $this->getConditions();
++    73     8x          $conditions = null;
++    74     8x          $conditionsCollection = $this->getConditions();
      75
-+    76     7x          if ($conditionsCollection instanceof ConditionsInterface && 0 < $conditionsCollection->count()) {
++    76     8x          if ($conditionsCollection instanceof ConditionsInterface && 0 < $conditionsCollection->count()) {
 +    77     2x              $conditions = $conditionsCollection->jsonSerialize();
      78                 }
      79
-+    80     7x          $body = array_filter([
-+    81     7x              'schema_version' => $this->getSchemaVersion()->value,
-+    82     7x              'type_definitions' => $this->getTypeDefinitions()->jsonSerialize(),
-+    83     7x              'conditions' => $conditions,
-+    84     7x          ], static fn ($value): bool => null !== $value);
++    80     8x          $body = array_filter([
++    81     8x              'schema_version' => $this->getSchemaVersion()->value,
++    82     8x              'type_definitions' => $this->getTypeDefinitions()->jsonSerialize(),
++    83     8x              'conditions' => $conditions,
++    84     8x          ], static fn ($value): bool => null !== $value);
      85
-+    86     7x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++    86     8x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
      87
-+    88     7x          return new RequestContext(
-+    89     7x              method: RequestMethod::POST,
-+    90     7x              url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models',
-+    91     7x              body: $stream,
-+    92     7x          );
++    88     8x          return new RequestContext(
++    89     8x              method: RequestMethod::POST,
++    90     8x              url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models',
++    91     8x              body: $stream,
++    92     8x          );
      93             }
      94
      95             /**
@@ -115,7 +115,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      98             #[Override]
      99             public function getSchemaVersion(): SchemaVersion
     100             {
-+   101     9x          return $this->schemaVersion;
++   101    10x          return $this->schemaVersion;
     102             }
     103
     104             /**
@@ -133,7 +133,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     116             #[Override]
     117             public function getTypeDefinitions(): TypeDefinitionsInterface
     118             {
-+   119     9x          return $this->typeDefinitions;
++   119    10x          return $this->typeDefinitions;
     120             }
     121         }
 ```

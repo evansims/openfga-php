@@ -2,13 +2,19 @@
 
 # `src/Repositories/HttpAssertionRepository.php`
 
-**100.0%** of lines covered: 28 of 28.
+**100.0%** of lines covered: 33 of 33.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Repositories/HttpAssertionRepository.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Repositories/HttpAssertionRepository.php) at `a1facae`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-16 | no change | 100.0% | [#160 fix: retry refused responses, honor Retry-After and bound result-less streams](https://github.com/evansims/openfga-php/pull/160) |
 
 ## Source
 
@@ -56,7 +62,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      39                 private SchemaValidatorInterface $validator,
      40                 private string $storeId,
      41             ) {
-+    42    28x      }
++    42    30x      }
      43
      44             /**
      45              * @inheritDoc
@@ -65,28 +71,28 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48             public function read(string $authorizationModelId): Failure | Success | SuccessInterface
      49             {
      50                 try {
-+    51    13x              $request = new ReadAssertionsRequest(
-+    52    13x                  store: $this->storeId,
-+    53    13x                  model: $authorizationModelId,
-+    54    13x              );
++    51    14x              $request = new ReadAssertionsRequest(
++    52    14x                  store: $this->storeId,
++    53    14x                  model: $authorizationModelId,
++    54    14x              );
      55
-+    56    13x              $httpResponse = $this->httpService->send($request);
++    56    14x              $httpResponse = $this->httpService->send($request);
      57
-+    58     9x              $lastRequest = $this->httpService->getLastRequest();
++    58    10x              $lastRequest = $this->httpService->getLastRequest();
      59
-+    60     9x              if (! $lastRequest instanceof RequestInterface) {
++    60    10x              if (! $lastRequest instanceof RequestInterface) {
 +    61     1x                  throw new RuntimeException('No HTTP request available');
      62                     }
      63
-+    64     8x              $response = ReadAssertionsResponse::fromResponse(
-+    65     8x                  $httpResponse,
-+    66     8x                  $lastRequest,
-+    67     8x                  $this->validator,
-+    68     8x              );
++    64     9x              $response = ReadAssertionsResponse::fromResponse(
++    65     9x                  $httpResponse,
++    66     9x                  $lastRequest,
++    67     9x                  $this->validator,
++    68     9x              );
      69
 +    70     6x              return new Success($response);
-+    71     7x          } catch (Throwable $throwable) {
-+    72     7x              return new Failure($throwable);
++    71     8x          } catch (Throwable $throwable) {
++    72     8x              return new Failure($throwable);
      73                 }
      74             }
      75
@@ -97,29 +103,29 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      80             public function write(string $authorizationModelId, AssertionsInterface $assertions): Failure | Success | SuccessInterface
      81             {
      82                 try {
-+    83     6x              $request = new WriteAssertionsRequest(
-+    84     6x                  assertions: $assertions,
-+    85     6x                  store: $this->storeId,
-+    86     6x                  model: $authorizationModelId,
-+    87     6x              );
++    83     7x              $request = new WriteAssertionsRequest(
++    84     7x                  assertions: $assertions,
++    85     7x                  store: $this->storeId,
++    86     7x                  model: $authorizationModelId,
++    87     7x              );
      88
-+    89     6x              $httpResponse = $this->httpService->send($request);
++    89     7x              $httpResponse = $this->httpService->send($request);
      90
-+    91     1x              $lastRequest = $this->httpService->getLastRequest();
++    91     2x              $lastRequest = $this->httpService->getLastRequest();
      92
-+    93     1x              if (! $lastRequest instanceof RequestInterface) {
++    93     2x              if (! $lastRequest instanceof RequestInterface) {
 +    94     1x                  throw new RuntimeException('No HTTP request available');
      95                     }
      96
-     97                     WriteAssertionsResponse::fromResponse(
-     98                         $httpResponse,
-     99                         $lastRequest,
-    100                         $this->validator,
-    101                     );
++    97     1x              WriteAssertionsResponse::fromResponse(
++    98     1x                  $httpResponse,
++    99     1x                  $lastRequest,
++   100     1x                  $this->validator,
++   101     1x              );
     102
     103                     return new Success(true);
-+   104     6x          } catch (Throwable $throwable) {
-+   105     6x              return new Failure($throwable);
++   104     7x          } catch (Throwable $throwable) {
++   105     7x              return new Failure($throwable);
     106                 }
     107             }
     108         }

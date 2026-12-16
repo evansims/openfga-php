@@ -2,13 +2,19 @@
 
 # `src/Responses/ListObjectsResponse.php`
 
-**100.0%** of lines covered: 12 of 12.
+**100.0%** of lines covered: 16 of 16.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Responses/ListObjectsResponse.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Responses/ListObjectsResponse.php) at `a1facae`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-16 | no change | 100.0% | [#160 fix: retry refused responses, honor Retry-After and bound result-less streams](https://github.com/evansims/openfga-php/pull/160) |
 
 ## Source
 
@@ -68,7 +74,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      51                 SchemaValidatorInterface $validator,
      52             ): ListObjectsResponseInterface {
      53                 // Handle successful responses
-+    54     1x          if (200 === $response->getStatusCode()) {
++    54     2x          if (200 === $response->getStatusCode()) {
 +    55     1x              $data = self::parseResponse($response, $request);
      56
 +    57     1x              $validator->registerSchema(self::schema());
@@ -77,10 +83,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      60                 }
      61
      62                 // Handle network errors
-     63                 RequestManager::handleResponseException(
-     64                     response: $response,
-     65                     request: $request,
-     66                 );
++    63     1x          RequestManager::handleResponseException(
++    64     1x              response: $response,
++    65     1x              request: $request,
++    66     1x          );
      67             }
      68
      69             /**

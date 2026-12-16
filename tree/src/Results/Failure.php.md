@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Results/Failure.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Results/Failure.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -45,7 +45,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      28              */
      29             public function __construct(private readonly Throwable $error)
      30             {
-+    31   474x      }
++    31   495x      }
      32
      33             /**
      34              * @inheritDoc
@@ -53,7 +53,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36             #[Override]
      37             public function err(): Throwable
      38             {
-+    39   394x          return $this->error;
++    39   399x          return $this->error;
      40             }
      41
      42             /**
@@ -62,7 +62,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45             #[Override]
      46             public function failed(): bool
      47             {
-+    48    88x          return true;
++    48   109x          return true;
      49             }
      50
      51             /**
@@ -85,10 +85,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      68             public function recover(callable $fn): ResultInterface
      69             {
      70                 /** @var mixed $result */
-+    71    16x          $result = $fn($this->err());
++    71    18x          $result = $fn($this->err());
      72
-+    73    16x          if ($result instanceof ResultInterface) {
-+    74    15x              return $result;
++    73    18x          if ($result instanceof ResultInterface) {
++    74    17x              return $result;
      75                 }
      76
 +    77     1x          return new Success($result);

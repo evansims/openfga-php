@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 47 of 47.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Network/RequestManagerFactory.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Network/RequestManagerFactory.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -87,11 +87,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      70                 private ?RetryStrategyInterface $retryStrategy = null,
      71                 private ?ConcurrentExecutorInterface $concurrentExecutor = null,
      72             ) {
-+    73    62x          $this->authorizationHeader = null === $authorizationHeader
-+    74    46x              ? null
++    73    63x          $this->authorizationHeader = null === $authorizationHeader
++    74    47x              ? null
 +    75    25x              : new SensitiveParameterValue($authorizationHeader);
-+    76    62x          $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
-+    77    62x          $this->httpClientWrapper = null === $httpClientWrapper ? null : new SensitiveParameterValue($httpClientWrapper);
++    76    63x          $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
++    77    63x          $this->httpClientWrapper = null === $httpClientWrapper ? null : new SensitiveParameterValue($httpClientWrapper);
      78             }
      79
      80             /**
@@ -127,19 +127,19 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     110              */
     111             public function createForBatch(): RequestManager
     112             {
-+   113    33x          return new RequestManager(
-+   114    33x              url: $this->url,
-+   115    33x              maxRetries: 0, // Disable HTTP retries for batch operations
-+   116    33x              authorizationHeader: $this->authorizationHeader(),
-+   117    33x              httpClient: $this->httpClient(),
-+   118    33x              httpStreamFactory: $this->httpStreamFactory,
-+   119    33x              httpRequestFactory: $this->httpRequestFactory,
-+   120    33x              httpResponseFactory: $this->httpResponseFactory,
-+   121    33x              telemetry: $this->telemetry,
-+   122    33x              httpClientWrapper: $this->httpClientWrapper(),
-+   123    33x              retryStrategy: $this->retryStrategy ?? new ExponentialBackoffRetryStrategy(0),
-+   124    33x              concurrentExecutor: $this->concurrentExecutor,
-+   125    33x          );
++   113    34x          return new RequestManager(
++   114    34x              url: $this->url,
++   115    34x              maxRetries: 0, // Disable HTTP retries for batch operations
++   116    34x              authorizationHeader: $this->authorizationHeader(),
++   117    34x              httpClient: $this->httpClient(),
++   118    34x              httpStreamFactory: $this->httpStreamFactory,
++   119    34x              httpRequestFactory: $this->httpRequestFactory,
++   120    34x              httpResponseFactory: $this->httpResponseFactory,
++   121    34x              telemetry: $this->telemetry,
++   122    34x              httpClientWrapper: $this->httpClientWrapper(),
++   123    34x              retryStrategy: $this->retryStrategy ?? new ExponentialBackoffRetryStrategy(0),
++   124    34x              concurrentExecutor: $this->concurrentExecutor,
++   125    34x          );
     126             }
     127
     128             /**
@@ -177,7 +177,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     160              */
     161             private function authorizationHeader(): ?string
     162             {
-+   163    50x          return null === $this->authorizationHeader ? null : HeldValue::string($this->authorizationHeader);
++   163    51x          return null === $this->authorizationHeader ? null : HeldValue::string($this->authorizationHeader);
     164             }
     165
     166             /**
@@ -189,7 +189,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     172              */
     173             private function httpClient(): ?PsrHttpClientInterface
     174             {
-+   175    50x          return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
++   175    51x          return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
     176             }
     177
     178             /**
@@ -201,7 +201,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     184              */
     185             private function httpClientWrapper(): ?HttpClientInterface
     186             {
-+   187    50x          return null === $this->httpClientWrapper ? null : HeldValue::httpClient($this->httpClientWrapper);
++   187    51x          return null === $this->httpClientWrapper ? null : HeldValue::httpClient($this->httpClientWrapper);
     188             }
     189         }
 ```

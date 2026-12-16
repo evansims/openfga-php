@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 167 of 167.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Services/AssertionService.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Services/AssertionService.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -96,7 +96,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      79                 private ?string $storeId = null,
      80                 private ?ModelRepositoryInterface $modelRepository = null,
      81             ) {
-+    82    62x      }
++    82    64x      }
      83
      84             /**
      85              * @inheritDoc
@@ -305,7 +305,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     288             ): FailureInterface | SuccessInterface {
     289                 try {
     290                     // Delegate to repository for actual retrieval
-+   291     5x              return $this->assertionRepository->read($authorizationModelId);
++   291     6x              return $this->assertionRepository->read($authorizationModelId);
     292                 } catch (Throwable $throwable) {
     293                     return new Failure($throwable);
     294                 }
@@ -321,16 +321,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     304             ): Failure | Success | SuccessInterface {
     305                 try {
     306                     // Basic validation
-+   307     7x              if (0 === $assertions->count()) {
++   307     8x              if (0 === $assertions->count()) {
 +   308     3x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::ASSERTIONS_EMPTY_COLLECTION, [], $this->language), ]);
     309                     }
     310
     311                     // Validate each assertion
-+   312     4x              foreach ($assertions as $assertion) {
++   312     5x              foreach ($assertions as $assertion) {
     313                         // Check that assertion has required components
-+   314     4x                  $tupleKey = $assertion->getTupleKey();
++   314     5x                  $tupleKey = $assertion->getTupleKey();
     315
-+   316     4x                  if ('' === $tupleKey->getUser() || '' === $tupleKey->getRelation() || '' === $tupleKey->getObject()) {
++   316     5x                  if ('' === $tupleKey->getUser() || '' === $tupleKey->getRelation() || '' === $tupleKey->getObject()) {
 +   317     1x                      throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::ASSERTIONS_INVALID_TUPLE_KEY, [], $this->language), ]);
     318                         }
     319
@@ -340,7 +340,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     323                         // - Check expectation is boolean
     324                     }
     325
-+   326     3x              return new Success(true);
++   326     4x              return new Success(true);
 +   327     4x          } catch (Throwable $throwable) {
 +   328     4x              return new Failure($throwable);
     329                 }
@@ -356,14 +356,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     339             ): FailureInterface | SuccessInterface {
     340                 try {
     341                     // Validate assertions first
-+   342     4x              $validationResult = $this->validateAssertions($assertions, $authorizationModelId);
++   342     5x              $validationResult = $this->validateAssertions($assertions, $authorizationModelId);
     343
-+   344     4x              if ($validationResult instanceof FailureInterface) {
++   344     5x              if ($validationResult instanceof FailureInterface) {
 +   345     2x                  return $validationResult;
     346                     }
     347
     348                     // Delegate to repository for actual write
-+   349     2x              return $this->assertionRepository->write($authorizationModelId, $assertions);
++   349     3x              return $this->assertionRepository->write($authorizationModelId, $assertions);
     350                 } catch (Throwable $throwable) {
     351                     return new Failure($throwable);
     352                 }

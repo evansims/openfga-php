@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 1 of 1.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Models/JsonObject.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Models/JsonObject.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -48,7 +48,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      31              */
      32             public static function from(array $value): array | stdClass
      33             {
-+    34    77x          return array_is_list($value) ? (object) $value : $value;
++    34    78x          return array_is_list($value) ? (object) $value : $value;
      35             }
      36         }
 ```

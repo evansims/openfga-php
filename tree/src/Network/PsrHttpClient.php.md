@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 5 of 5.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Network/PsrHttpClient.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Network/PsrHttpClient.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -54,7 +54,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      37              */
      38             public function __construct(#[SensitiveParameter] ?ClientInterface $httpClient = null)
      39             {
-+    40   342x          $this->httpClient = new SensitiveParameterValue($httpClient ?? $this->discoverHttpClient());
++    40   400x          $this->httpClient = new SensitiveParameterValue($httpClient ?? $this->discoverHttpClient());
      41             }
      42
      43             /**
@@ -66,7 +66,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      49             #[Override]
      50             public function send(#[SensitiveParameter] RequestInterface $request): ResponseInterface
      51             {
-+    52   339x          return HeldValue::psrClient($this->httpClient)->sendRequest($request);
++    52   397x          return HeldValue::psrClient($this->httpClient)->sendRequest($request);
      53             }
      54
      55             /**

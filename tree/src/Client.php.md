@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 422 of 422.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Client.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Client.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -120,1293 +120,1304 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      97              * @param string                               $url                   The OpenFGA API URL to connect to
      98              * @param AuthenticationInterface|null         $authentication        The authentication strategy to use for API requests
      99              * @param Language                             $language              The language for i18n translations; defaults to English
-    100              * @param positive-int|null                    $httpMaxRetries        Number of times to retry a request that is
-    101              *                                                                    safe to send again, such as a check or a
-    102              *                                                                    listing, after a transport error before giving
-    103              *                                                                    up; defaults to 3 (even when null is passed).
-    104              *                                                                    createStore(), createAuthorizationModel() and
-    105              *                                                                    writeTuples() are not resent after a transport
-    106              *                                                                    error or by the retry strategy, because the
-    107              *                                                                    server may already have applied them.
-    108              * @param HttpClientInterface|null             $httpClient            Optional PSR-18 HTTP client to use for requests; will use autodiscovery and use the first available if not specified
-    109              * @param ResponseFactoryInterface|null        $httpResponseFactory   Optional PSR-17 HTTP response factory to use for requests; will use autodiscovery and use the first available if not specified
-    110              * @param StreamFactoryInterface|null          $httpStreamFactory     Optional PSR-17 HTTP stream factory to use for requests; will use autodiscovery and use the first available if not specified
-    111              * @param RequestFactoryInterface|null         $httpRequestFactory    Optional PSR-17 HTTP request factory to use for requests; will use autodiscovery and use the first available if not specified
-    112              * @param TelemetryInterface|null              $telemetry             Optional telemetry provider for observability; pass null to disable telemetry
-    113              * @param RetryStrategyInterface|null          $retryStrategy         Optional retry strategy for handling failed requests; defaults to exponential backoff
-    114              * @param EventDispatcherInterface|null        $eventDispatcher       Optional event dispatcher for handling client events; defaults to a new EventDispatcher instance
-    115              * @param AuthenticationServiceInterface|null  $authenticationService Optional authentication service instance; will be created automatically if not provided
-    116              * @param AuthorizationServiceInterface|null   $authorizationService  Optional authorization service instance; will be created automatically if not provided
-    117              * @param HttpServiceInterface|null            $httpService           Optional HTTP service instance; will be created automatically if not provided
-    118              * @param SchemaValidatorInterface|null        $schemaValidator       Optional schema validator instance; will be created automatically if not provided
-    119              * @param StoreRepositoryInterface|null        $storeRepository       Optional store repository instance; will be created automatically if not provided
-    120              * @param StoreServiceInterface|null           $storeService          Optional store service instance; will be created automatically if not provided
-    121              * @param TelemetryEventListenerInterface|null $telemetryListener     Optional telemetry event listener instance; will be created automatically if not provided
-    122              * @param TelemetryServiceInterface|null       $telemetryService      Optional telemetry service instance; will be created automatically if not provided
-    123              * @param TupleFilterServiceInterface|null     $tupleFilterService    Optional tuple filter service instance; will be created automatically if not provided
-    124              * @param TupleRepositoryInterface|null        $tupleRepository       Optional tuple repository instance; will be created automatically if not provided
-    125              * @param int                                  $httpMaxResponseBytes  Largest response body to read, in bytes (for
-    126              *                                                                    example 4_194_304); a larger body fails the
-    127              *                                                                    call (default 16 MiB). A value below 1 is
-    128              *                                                                    treated as 1. A streamed list of objects is
-    129              *                                                                    read line by line instead, each line up to
-    130              *                                                                    1 MiB.
-    131              *
-    132              * @throws ConfigurationException   If the URL is not an http or https URL with a host, or it carries user info,
-    133              *                                  a query, a fragment, whitespace or a control character
-    134              * @throws InvalidArgumentException If the URL or language parameter is empty
-    135              * @throws ReflectionException      If exception location capture fails
-    136              *
-    137              * @see https://openfga.dev/docs/getting-started/setup-sdk-client Client configuration guide
-    138              */
-    139             public function __construct(
-    140                 #[SensitiveParameter]
-    141                 private readonly string $url,
-    142                 private readonly ?AuthenticationInterface $authentication = null,
-    143                 private readonly Language $language = Language::English,
-    144                 private readonly ?int $httpMaxRetries = 3,
-    145                 #[SensitiveParameter]
-    146                 ?HttpClientInterface $httpClient = null,
-    147                 private readonly ?ResponseFactoryInterface $httpResponseFactory = null,
-    148                 private readonly ?StreamFactoryInterface $httpStreamFactory = null,
-    149                 private readonly ?RequestFactoryInterface $httpRequestFactory = null,
-    150                 private readonly ?TelemetryInterface $telemetry = null,
-    151                 private readonly ?RetryStrategyInterface $retryStrategy = null,
-    152                 private ?EventDispatcherInterface $eventDispatcher = null,
-    153                 private ?AuthenticationServiceInterface $authenticationService = null,
-    154                 private ?AuthorizationServiceInterface $authorizationService = null,
-    155                 private ?HttpServiceInterface $httpService = null,
-    156                 private ?SchemaValidatorInterface $schemaValidator = null,
-    157                 private ?StoreRepositoryInterface $storeRepository = null,
-    158                 private ?StoreServiceInterface $storeService = null,
-    159                 private ?TelemetryEventListenerInterface $telemetryListener = null,
-    160                 private ?TelemetryServiceInterface $telemetryService = null,
-    161                 private ?TupleFilterServiceInterface $tupleFilterService = null,
-    162                 private ?TupleRepositoryInterface $tupleRepository = null,
-    163                 private readonly int $httpMaxResponseBytes = 16_777_216,
-    164             ) {
-+   165   425x          if ('' === $url) {
-+   166     1x              throw new InvalidArgumentException('URL is required and cannot be empty');
-    167                 }
-    168
-+   169   424x          if (! self::isValidUrl($url)) {
-+   170    32x              throw ConfigurationError::InvalidUrl->exception(context: ['url' => self::shownUrl($url)]);
-    171                 }
-    172
-+   173   392x          $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
-    174             }
-    175
-    176             /**
-    177              * Show the client's settings, not the objects it holds, when it is dumped.
-    178              *
-    179              * print_r() and var_dump() call this, also when they print an exception trace that holds the client. A dump
-    180              * shows the URL, the language, httpMaxRetries, httpMaxResponseBytes, and the type of the authentication, HTTP
-    181              * client, retry strategy, and telemetry provider you supplied, or null for one you did not. An anonymous class
-    182              * shows as its fully qualified parent class or first interface followed by @anonymous, for example
-    183              * OpenFGA\Observability\TelemetryInterface@anonymous. Everything else the client holds is left out, including
-    184              * the PSR-17 factories, the event dispatcher, and any service or repository you passed in, so nothing your HTTP
-    185              * client keeps, such as the requests it recorded, appears. httpMaxRetries and httpMaxResponseBytes are shown as
-    186              * given to the constructor, not as clamped for use; a null httpMaxRetries means the default of 3 applies.
-    187              * var_export(), an (array) cast, and the dump() and dd() functions of symfony/var-dumper read the object's
-    188              * properties directly, and dump() adds this array on top. They see the settings, the services and
-    189              * collaborators the client holds, and a SensitiveParameterValue in place of the HTTP client you supplied, so
-    190              * neither that client nor the requests it kept appear. The SDK's request manager hides the HTTP client the same
-    191              * way, and the SDK's authentication strategies hide their credentials; an authentication object of your own is
-    192              * shown as it presents itself. serialize() of a client that was given an HTTP client throws, because a
-    193              * SensitiveParameterValue cannot be serialized.
-    194              *
-    195              * @throws LogicException If the held HTTP client is not a PSR-18 client
-    196              *
-    197              * @return array{
-    198              *     url: string,
-    199              *     language: string,
-    200              *     httpMaxRetries: int|null,
-    201              *     httpMaxResponseBytes: int,
-    202              *     authentication: string|null,
-    203              *     httpClient: string|null,
-    204              *     retryStrategy: string|null,
-    205              *     telemetry: string|null,
-    206              * } The settings (for example 'httpMaxRetries' => 3) and collaborator types, or null for one not given
-    207              */
-    208             public function __debugInfo(): array
-    209             {
-+   210    46x          return [
-+   211    46x              'url' => $this->url,
-+   212    46x              'language' => $this->language->value,
-+   213    46x              'httpMaxRetries' => $this->httpMaxRetries,
-+   214    46x              'httpMaxResponseBytes' => $this->httpMaxResponseBytes,
-+   215    46x              'authentication' => null === $this->authentication ? null : get_debug_type($this->authentication),
-+   216    46x              'httpClient' => null === $this->httpClient ? null : get_debug_type($this->httpClient()),
-+   217    46x              'retryStrategy' => null === $this->retryStrategy ? null : get_debug_type($this->retryStrategy),
-+   218    46x              'telemetry' => null === $this->telemetry ? null : get_debug_type($this->telemetry),
-+   219    46x          ];
-    220             }
-    221
-    222             /**
-    223              * @inheritDoc
-    224              *
-    225              * @throws Throwable
-    226              */
-    227             #[Override]
-    228             public function batchCheck(
-    229                 StoreInterface | string $store,
-    230                 AuthorizationModelInterface | string | null $model,
-    231                 BatchCheckItemsInterface $checks,
-    232                 ?Consistency $consistency = null,
-    233             ): FailureInterface | SuccessInterface {
-+   234     7x          return $this->runCall(function () use ($store, $model, $checks, $consistency) {
-+   235     7x              $authorizationService = $this->getAuthorizationService();
-    236
-+   237     7x              return $authorizationService->batchCheck(
-+   238     7x                  store: $store,
-+   239     7x                  model: $model,
-+   240     7x                  checks: $checks,
-+   241     7x                  consistency: $consistency,
-+   242     7x              );
-+   243     7x          });
-    244             }
-    245
-    246             /**
-    247              * @inheritDoc
-    248              *
-    249              * @throws Throwable
-    250              */
-    251             #[Override]
-    252             public function check(
-    253                 StoreInterface | string $store,
-    254                 AuthorizationModelInterface | string | null $model,
-    255                 TupleKeyInterface $tuple,
-    256                 ?bool $trace = null,
-    257                 ?object $context = null,
-    258                 ?TupleKeysInterface $contextualTuples = null,
-    259                 ?Consistency $consistency = null,
-    260             ): FailureInterface | SuccessInterface {
-+   261     5x          return $this->runCall(function () use (
-+   262     5x              $store,
-+   263     5x              $model,
-+   264     5x              $tuple,
-+   265     5x              $trace,
-+   266     5x              $context,
-+   267     5x              $contextualTuples,
-+   268     5x              $consistency,
-+   269     5x          ) {
-+   270     5x              $authorizationService = $this->getAuthorizationService();
-    271
-+   272     5x              return $authorizationService->check(
-+   273     5x                  store: $store,
-+   274     5x                  model: $model,
-+   275     5x                  tupleKey: $tuple,
-+   276     5x                  trace: $trace,
-+   277     5x                  context: $context,
-+   278     5x                  contextualTuples: $contextualTuples,
-+   279     5x                  consistency: $consistency,
-+   280     5x              );
-+   281     5x          });
-    282             }
-    283
-    284             /**
-    285              * @inheritDoc
-    286              *
-    287              * @throws Throwable
-    288              */
-    289             #[Override]
-    290             public function createAuthorizationModel(
-    291                 StoreInterface | string $store,
-    292                 TypeDefinitionsInterface $typeDefinitions,
-    293                 ?ConditionsInterface $conditions = null,
-    294                 SchemaVersion $schemaVersion = SchemaVersion::V1_1,
-    295             ): FailureInterface | SuccessInterface {
-+   296     3x          return $this->runCall(function () use ($store, $typeDefinitions, $conditions, $schemaVersion) {
-+   297     3x              $modelService = $this->getModelServiceForStore($store);
-    298
-+   299     3x              return $modelService->createModel(
-+   300     3x                  typeDefinitions: $typeDefinitions,
-+   301     3x                  conditions: $conditions,
-+   302     3x                  schemaVersion: $schemaVersion,
-+   303     3x              );
-+   304     3x          });
-    305             }
-    306
-    307             /**
-    308              * @inheritDoc
-    309              *
-    310              * @throws Throwable
-    311              */
-    312             #[Override]
-    313             public function createStore(
-    314                 string $name,
-    315             ): FailureInterface | SuccessInterface {
-+   316     4x          return $this->runCall(function () use ($name) {
-+   317     4x              $storeService = $this->getStoreService();
-    318
-+   319     4x              return $storeService->createStore(
-+   320     4x                  name: $name,
-+   321     4x              );
-+   322     4x          });
-    323             }
-    324
-    325             /**
-    326              * @inheritDoc
-    327              *
-    328              * @throws Throwable
-    329              */
-    330             #[Override]
-    331             public function deleteStore(
-    332                 StoreInterface | string $store,
-    333             ): FailureInterface | SuccessInterface {
-+   334     2x          return $this->runCall(function () use ($store) {
-+   335     2x              $storeService = $this->getStoreService();
-+   336     2x              $storeId = self::getStoreId($store);
-    337
-+   338     2x              return $storeService->deleteStore(
-+   339     2x                  storeId: $storeId,
-+   340     2x              );
-+   341     2x          });
-    342             }
-    343
-    344             /**
-    345              * @inheritDoc
-    346              *
-    347              * @throws Throwable
-    348              */
-    349             #[Override]
-    350             public function dsl(string $dsl): FailureInterface | SuccessInterface
-    351             {
-+   352    16x          return $this->runCall(function () use ($dsl) {
-    353                     try {
-+   354    16x                  $validator = $this->getSchemaValidator();
-    355
-+   356    16x                  return new Success(value: Transformer::fromDsl(
-+   357    16x                      dsl: $dsl,
-+   358    16x                      validator: $validator,
-+   359    16x                  ));
-+   360     6x              } catch (Throwable $throwable) {
-+   361     6x                  return new Failure(error: $throwable);
-    362                     }
-+   363    16x          });
-    364             }
-    365
-    366             /**
-    367              * @inheritDoc
-    368              *
-    369              * @throws Throwable
-    370              */
-    371             #[Override]
-    372             public function executeAssertions(
-    373                 StoreInterface | string $store,
-    374                 AuthorizationModelInterface | string $model,
-    375                 ?AssertionsInterface $assertions = null,
-    376             ): FailureInterface | SuccessInterface {
-+   377     9x          return $this->withAssertionService(
-+   378     9x              $store,
-+   379     9x              static fn (AssertionServiceInterface $service): FailureInterface | SuccessInterface => $service
-+   380     9x                  ->executeAssertions(
-+   381     9x                      authorizationModelId: self::getModelId($model),
-+   382     9x                      assertions: $assertions,
-+   383     9x                  ),
-+   384     9x          );
-    385             }
-    386
-    387             /**
-    388              * @inheritDoc
-    389              *
-    390              * @throws Throwable
-    391              */
-    392             #[Override]
-    393             public function expand(
-    394                 StoreInterface | string $store,
-    395                 TupleKeyInterface $tuple,
-    396                 AuthorizationModelInterface | string | null $model = null,
-    397                 ?TupleKeysInterface $contextualTuples = null,
-    398                 ?Consistency $consistency = null,
-    399             ): FailureInterface | SuccessInterface {
-+   400     3x          return $this->runCall(function () use ($store, $tuple, $model, $contextualTuples, $consistency) {
-+   401     3x              $authorizationService = $this->getAuthorizationService();
-    402
-+   403     3x              return $authorizationService->expand(
-+   404     3x                  store: $store,
-+   405     3x                  tupleKey: $tuple,
-+   406     3x                  model: $model,
-+   407     3x                  contextualTuples: $contextualTuples,
-+   408     3x                  consistency: $consistency,
-+   409     3x              );
-+   410     3x          });
-    411             }
-    412
-    413             /**
-    414              * @inheritDoc
-    415              *
-    416              * @throws Throwable
-    417              */
-    418             #[Override]
-    419             public function getAssertionStatistics(
-    420                 StoreInterface | string $store,
-    421                 AuthorizationModelInterface | string $model,
-    422             ): FailureInterface | SuccessInterface {
-+   423     3x          return $this->withAssertionService(
-+   424     3x              $store,
-+   425     3x              static fn (AssertionServiceInterface $service): FailureInterface | SuccessInterface => $service
-+   426     3x                  ->getAssertionStatistics(
-+   427     3x                      store: $store,
-+   428     3x                      authorizationModelId: self::getModelId($model),
-+   429     3x                  ),
-+   430     3x          );
-    431             }
-    432
-    433             /**
-    434              * @inheritDoc
-    435              *
-    436              * @throws Throwable
-    437              */
-    438             #[Override]
-    439             public function getAuthorizationModel(
-    440                 StoreInterface | string $store,
-    441                 AuthorizationModelInterface | string $model,
-    442             ): FailureInterface | SuccessInterface {
-+   443     3x          return $this->runCall(function () use ($store, $model) {
-+   444     3x              $modelService = $this->getModelServiceForStore($store);
-+   445     3x              $modelId = self::getModelId($model);
-    446
-+   447     3x              return $modelService->findModel(
-+   448     3x                  modelId: $modelId,
-+   449     3x              );
-+   450     3x          });
-    451             }
-    452
-    453             /**
-    454              * Get the configured language for i18n translations.
-    455              *
-    456              * @return string The configured language code
-    457              */
-    458             public function getLanguage(): string
-    459             {
-+   460     3x          return $this->language->locale();
-    461             }
-    462
-    463             /**
-    464              * Get the configured language enum for type-safe access.
-    465              *
-    466              * Returns the Language enum representing the currently configured
-    467              * language, providing access to language metadata and type-safe operations.
-    468              *
-    469              * @return Language The configured language enum
-    470              */
-    471             public function getLanguageEnum(): Language
-    472             {
-+   473     1x          return $this->language;
-    474             }
-    475
-    476             /**
-    477              * @inheritDoc
-    478              *
-    479              * @throws LogicException If HTTP service is not available
-    480              */
-    481             #[Override]
-    482             public function getLastRequest(): ?HttpRequestInterface
+    100              * @param int<0, max>|null                     $httpMaxRetries        Number of times one request may be sent again
+    101              *                                                                    before giving up, from 0 to 15; defaults to 3
+    102              *                                                                    (even when null is passed), and 0 turns every
+    103              *                                                                    retry off. A request refused with 429 is sent
+    104              *                                                                    again, and one that is safe to repeat, such
+    105              *                                                                    as a check or a listing, also after 408, 422,
+    106              *                                                                    502, 503 or 504 and after a transport error.
+    107              *                                                                    Transport and response retries share this
+    108              *                                                                    budget. Each response retry waits as long as
+    109              *                                                                    a readable Retry-After asks, or else as the
+    110              *                                                                    retry strategy's getRetryDelay() says, up to
+    111              *                                                                    30 seconds. createStore(),
+    112              *                                                                    createAuthorizationModel() and a transactional
+    113              *                                                                    writeTuples() are sent again only after a 429,
+    114              *                                                                    because the server may already have applied
+    115              *                                                                    them. A non-transactional writeTuples() sends
+    116              *                                                                    each chunk once here and retries it itself
+    117              *                                                                    after a 409, 429 or 5xx, up to its own
+    118              *                                                                    maxRetries.
+    119              * @param HttpClientInterface|null             $httpClient            Optional PSR-18 HTTP client to use for requests; will use autodiscovery and use the first available if not specified
+    120              * @param ResponseFactoryInterface|null        $httpResponseFactory   Optional PSR-17 HTTP response factory to use for requests; will use autodiscovery and use the first available if not specified
+    121              * @param StreamFactoryInterface|null          $httpStreamFactory     Optional PSR-17 HTTP stream factory to use for requests; will use autodiscovery and use the first available if not specified
+    122              * @param RequestFactoryInterface|null         $httpRequestFactory    Optional PSR-17 HTTP request factory to use for requests; will use autodiscovery and use the first available if not specified
+    123              * @param TelemetryInterface|null              $telemetry             Optional telemetry provider for observability; pass null to disable telemetry
+    124              * @param RetryStrategyInterface|null          $retryStrategy         Optional retry strategy for handling failed requests; defaults to exponential backoff
+    125              * @param EventDispatcherInterface|null        $eventDispatcher       Optional event dispatcher for handling client events; defaults to a new EventDispatcher instance
+    126              * @param AuthenticationServiceInterface|null  $authenticationService Optional authentication service instance; will be created automatically if not provided
+    127              * @param AuthorizationServiceInterface|null   $authorizationService  Optional authorization service instance; will be created automatically if not provided
+    128              * @param HttpServiceInterface|null            $httpService           Optional HTTP service instance; will be created automatically if not provided
+    129              * @param SchemaValidatorInterface|null        $schemaValidator       Optional schema validator instance; will be created automatically if not provided
+    130              * @param StoreRepositoryInterface|null        $storeRepository       Optional store repository instance; will be created automatically if not provided
+    131              * @param StoreServiceInterface|null           $storeService          Optional store service instance; will be created automatically if not provided
+    132              * @param TelemetryEventListenerInterface|null $telemetryListener     Optional telemetry event listener instance; will be created automatically if not provided
+    133              * @param TelemetryServiceInterface|null       $telemetryService      Optional telemetry service instance; will be created automatically if not provided
+    134              * @param TupleFilterServiceInterface|null     $tupleFilterService    Optional tuple filter service instance; will be created automatically if not provided
+    135              * @param TupleRepositoryInterface|null        $tupleRepository       Optional tuple repository instance; will be created automatically if not provided
+    136              * @param int                                  $httpMaxResponseBytes  Largest response body to read, in bytes (for
+    137              *                                                                    example 4_194_304); a larger body fails the
+    138              *                                                                    call (default 16 MiB). A value below 1 is
+    139              *                                                                    treated as 1. A streamed list of objects is
+    140              *                                                                    read line by line instead, each line up to
+    141              *                                                                    1 MiB.
+    142              *
+    143              * @throws ConfigurationException   If the URL is not an http or https URL with a host, or it carries user info,
+    144              *                                  a query, a fragment, whitespace or a control character
+    145              * @throws InvalidArgumentException If the URL or language parameter is empty
+    146              * @throws ReflectionException      If exception location capture fails
+    147              *
+    148              * @see https://openfga.dev/docs/getting-started/setup-sdk-client Client configuration guide
+    149              */
+    150             public function __construct(
+    151                 #[SensitiveParameter]
+    152                 private readonly string $url,
+    153                 private readonly ?AuthenticationInterface $authentication = null,
+    154                 private readonly Language $language = Language::English,
+    155                 private readonly ?int $httpMaxRetries = 3,
+    156                 #[SensitiveParameter]
+    157                 ?HttpClientInterface $httpClient = null,
+    158                 private readonly ?ResponseFactoryInterface $httpResponseFactory = null,
+    159                 private readonly ?StreamFactoryInterface $httpStreamFactory = null,
+    160                 private readonly ?RequestFactoryInterface $httpRequestFactory = null,
+    161                 private readonly ?TelemetryInterface $telemetry = null,
+    162                 private readonly ?RetryStrategyInterface $retryStrategy = null,
+    163                 private ?EventDispatcherInterface $eventDispatcher = null,
+    164                 private ?AuthenticationServiceInterface $authenticationService = null,
+    165                 private ?AuthorizationServiceInterface $authorizationService = null,
+    166                 private ?HttpServiceInterface $httpService = null,
+    167                 private ?SchemaValidatorInterface $schemaValidator = null,
+    168                 private ?StoreRepositoryInterface $storeRepository = null,
+    169                 private ?StoreServiceInterface $storeService = null,
+    170                 private ?TelemetryEventListenerInterface $telemetryListener = null,
+    171                 private ?TelemetryServiceInterface $telemetryService = null,
+    172                 private ?TupleFilterServiceInterface $tupleFilterService = null,
+    173                 private ?TupleRepositoryInterface $tupleRepository = null,
+    174                 private readonly int $httpMaxResponseBytes = 16_777_216,
+    175             ) {
++   176   448x          if ('' === $url) {
++   177     1x              throw new InvalidArgumentException('URL is required and cannot be empty');
+    178                 }
+    179
++   180   447x          if (! self::isValidUrl($url)) {
++   181    32x              throw ConfigurationError::InvalidUrl->exception(context: ['url' => self::shownUrl($url)]);
+    182                 }
+    183
++   184   415x          $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
+    185             }
+    186
+    187             /**
+    188              * Show the client's settings, not the objects it holds, when it is dumped.
+    189              *
+    190              * print_r() and var_dump() call this, also when they print an exception trace that holds the client. A dump
+    191              * shows the URL, the language, httpMaxRetries, httpMaxResponseBytes, and the type of the authentication, HTTP
+    192              * client, retry strategy, and telemetry provider you supplied, or null for one you did not. An anonymous class
+    193              * shows as its fully qualified parent class or first interface followed by @anonymous, for example
+    194              * OpenFGA\Observability\TelemetryInterface@anonymous. Everything else the client holds is left out, including
+    195              * the PSR-17 factories, the event dispatcher, and any service or repository you passed in, so nothing your HTTP
+    196              * client keeps, such as the requests it recorded, appears. httpMaxRetries and httpMaxResponseBytes are shown as
+    197              * given to the constructor, not as clamped for use; a null httpMaxRetries means the default of 3 applies.
+    198              * var_export(), an (array) cast, and the dump() and dd() functions of symfony/var-dumper read the object's
+    199              * properties directly, and dump() adds this array on top. They see the settings, the services and
+    200              * collaborators the client holds, and a SensitiveParameterValue in place of the HTTP client you supplied, so
+    201              * neither that client nor the requests it kept appear. The SDK's request manager hides the HTTP client the same
+    202              * way, and the SDK's authentication strategies hide their credentials; an authentication object of your own is
+    203              * shown as it presents itself. serialize() of a client that was given an HTTP client throws, because a
+    204              * SensitiveParameterValue cannot be serialized.
+    205              *
+    206              * @throws LogicException If the held HTTP client is not a PSR-18 client
+    207              *
+    208              * @return array{
+    209              *     url: string,
+    210              *     language: string,
+    211              *     httpMaxRetries: int|null,
+    212              *     httpMaxResponseBytes: int,
+    213              *     authentication: string|null,
+    214              *     httpClient: string|null,
+    215              *     retryStrategy: string|null,
+    216              *     telemetry: string|null,
+    217              * } The settings (for example 'httpMaxRetries' => 3) and collaborator types, or null for one not given
+    218              */
+    219             public function __debugInfo(): array
+    220             {
++   221    46x          return [
++   222    46x              'url' => $this->url,
++   223    46x              'language' => $this->language->value,
++   224    46x              'httpMaxRetries' => $this->httpMaxRetries,
++   225    46x              'httpMaxResponseBytes' => $this->httpMaxResponseBytes,
++   226    46x              'authentication' => null === $this->authentication ? null : get_debug_type($this->authentication),
++   227    46x              'httpClient' => null === $this->httpClient ? null : get_debug_type($this->httpClient()),
++   228    46x              'retryStrategy' => null === $this->retryStrategy ? null : get_debug_type($this->retryStrategy),
++   229    46x              'telemetry' => null === $this->telemetry ? null : get_debug_type($this->telemetry),
++   230    46x          ];
+    231             }
+    232
+    233             /**
+    234              * @inheritDoc
+    235              *
+    236              * @throws Throwable
+    237              */
+    238             #[Override]
+    239             public function batchCheck(
+    240                 StoreInterface | string $store,
+    241                 AuthorizationModelInterface | string | null $model,
+    242                 BatchCheckItemsInterface $checks,
+    243                 ?Consistency $consistency = null,
+    244             ): FailureInterface | SuccessInterface {
++   245     8x          return $this->runCall(function () use ($store, $model, $checks, $consistency) {
++   246     8x              $authorizationService = $this->getAuthorizationService();
+    247
++   248     8x              return $authorizationService->batchCheck(
++   249     8x                  store: $store,
++   250     8x                  model: $model,
++   251     8x                  checks: $checks,
++   252     8x                  consistency: $consistency,
++   253     8x              );
++   254     8x          });
+    255             }
+    256
+    257             /**
+    258              * @inheritDoc
+    259              *
+    260              * @throws Throwable
+    261              */
+    262             #[Override]
+    263             public function check(
+    264                 StoreInterface | string $store,
+    265                 AuthorizationModelInterface | string | null $model,
+    266                 TupleKeyInterface $tuple,
+    267                 ?bool $trace = null,
+    268                 ?object $context = null,
+    269                 ?TupleKeysInterface $contextualTuples = null,
+    270                 ?Consistency $consistency = null,
+    271             ): FailureInterface | SuccessInterface {
++   272     7x          return $this->runCall(function () use (
++   273     7x              $store,
++   274     7x              $model,
++   275     7x              $tuple,
++   276     7x              $trace,
++   277     7x              $context,
++   278     7x              $contextualTuples,
++   279     7x              $consistency,
++   280     7x          ) {
++   281     7x              $authorizationService = $this->getAuthorizationService();
+    282
++   283     7x              return $authorizationService->check(
++   284     7x                  store: $store,
++   285     7x                  model: $model,
++   286     7x                  tupleKey: $tuple,
++   287     7x                  trace: $trace,
++   288     7x                  context: $context,
++   289     7x                  contextualTuples: $contextualTuples,
++   290     7x                  consistency: $consistency,
++   291     7x              );
++   292     7x          });
+    293             }
+    294
+    295             /**
+    296              * @inheritDoc
+    297              *
+    298              * @throws Throwable
+    299              */
+    300             #[Override]
+    301             public function createAuthorizationModel(
+    302                 StoreInterface | string $store,
+    303                 TypeDefinitionsInterface $typeDefinitions,
+    304                 ?ConditionsInterface $conditions = null,
+    305                 SchemaVersion $schemaVersion = SchemaVersion::V1_1,
+    306             ): FailureInterface | SuccessInterface {
++   307     4x          return $this->runCall(function () use ($store, $typeDefinitions, $conditions, $schemaVersion) {
++   308     4x              $modelService = $this->getModelServiceForStore($store);
+    309
++   310     4x              return $modelService->createModel(
++   311     4x                  typeDefinitions: $typeDefinitions,
++   312     4x                  conditions: $conditions,
++   313     4x                  schemaVersion: $schemaVersion,
++   314     4x              );
++   315     4x          });
+    316             }
+    317
+    318             /**
+    319              * @inheritDoc
+    320              *
+    321              * @throws Throwable
+    322              */
+    323             #[Override]
+    324             public function createStore(
+    325                 string $name,
+    326             ): FailureInterface | SuccessInterface {
++   327     5x          return $this->runCall(function () use ($name) {
++   328     5x              $storeService = $this->getStoreService();
+    329
++   330     5x              return $storeService->createStore(
++   331     5x                  name: $name,
++   332     5x              );
++   333     5x          });
+    334             }
+    335
+    336             /**
+    337              * @inheritDoc
+    338              *
+    339              * @throws Throwable
+    340              */
+    341             #[Override]
+    342             public function deleteStore(
+    343                 StoreInterface | string $store,
+    344             ): FailureInterface | SuccessInterface {
++   345     3x          return $this->runCall(function () use ($store) {
++   346     3x              $storeService = $this->getStoreService();
++   347     3x              $storeId = self::getStoreId($store);
+    348
++   349     3x              return $storeService->deleteStore(
++   350     3x                  storeId: $storeId,
++   351     3x              );
++   352     3x          });
+    353             }
+    354
+    355             /**
+    356              * @inheritDoc
+    357              *
+    358              * @throws Throwable
+    359              */
+    360             #[Override]
+    361             public function dsl(string $dsl): FailureInterface | SuccessInterface
+    362             {
++   363    16x          return $this->runCall(function () use ($dsl) {
+    364                     try {
++   365    16x                  $validator = $this->getSchemaValidator();
+    366
++   367    16x                  return new Success(value: Transformer::fromDsl(
++   368    16x                      dsl: $dsl,
++   369    16x                      validator: $validator,
++   370    16x                  ));
++   371     6x              } catch (Throwable $throwable) {
++   372     6x                  return new Failure(error: $throwable);
+    373                     }
++   374    16x          });
+    375             }
+    376
+    377             /**
+    378              * @inheritDoc
+    379              *
+    380              * @throws Throwable
+    381              */
+    382             #[Override]
+    383             public function executeAssertions(
+    384                 StoreInterface | string $store,
+    385                 AuthorizationModelInterface | string $model,
+    386                 ?AssertionsInterface $assertions = null,
+    387             ): FailureInterface | SuccessInterface {
++   388     9x          return $this->withAssertionService(
++   389     9x              $store,
++   390     9x              static fn (AssertionServiceInterface $service): FailureInterface | SuccessInterface => $service
++   391     9x                  ->executeAssertions(
++   392     9x                      authorizationModelId: self::getModelId($model),
++   393     9x                      assertions: $assertions,
++   394     9x                  ),
++   395     9x          );
+    396             }
+    397
+    398             /**
+    399              * @inheritDoc
+    400              *
+    401              * @throws Throwable
+    402              */
+    403             #[Override]
+    404             public function expand(
+    405                 StoreInterface | string $store,
+    406                 TupleKeyInterface $tuple,
+    407                 AuthorizationModelInterface | string | null $model = null,
+    408                 ?TupleKeysInterface $contextualTuples = null,
+    409                 ?Consistency $consistency = null,
+    410             ): FailureInterface | SuccessInterface {
++   411     4x          return $this->runCall(function () use ($store, $tuple, $model, $contextualTuples, $consistency) {
++   412     4x              $authorizationService = $this->getAuthorizationService();
+    413
++   414     4x              return $authorizationService->expand(
++   415     4x                  store: $store,
++   416     4x                  tupleKey: $tuple,
++   417     4x                  model: $model,
++   418     4x                  contextualTuples: $contextualTuples,
++   419     4x                  consistency: $consistency,
++   420     4x              );
++   421     4x          });
+    422             }
+    423
+    424             /**
+    425              * @inheritDoc
+    426              *
+    427              * @throws Throwable
+    428              */
+    429             #[Override]
+    430             public function getAssertionStatistics(
+    431                 StoreInterface | string $store,
+    432                 AuthorizationModelInterface | string $model,
+    433             ): FailureInterface | SuccessInterface {
++   434     3x          return $this->withAssertionService(
++   435     3x              $store,
++   436     3x              static fn (AssertionServiceInterface $service): FailureInterface | SuccessInterface => $service
++   437     3x                  ->getAssertionStatistics(
++   438     3x                      store: $store,
++   439     3x                      authorizationModelId: self::getModelId($model),
++   440     3x                  ),
++   441     3x          );
+    442             }
+    443
+    444             /**
+    445              * @inheritDoc
+    446              *
+    447              * @throws Throwable
+    448              */
+    449             #[Override]
+    450             public function getAuthorizationModel(
+    451                 StoreInterface | string $store,
+    452                 AuthorizationModelInterface | string $model,
+    453             ): FailureInterface | SuccessInterface {
++   454     4x          return $this->runCall(function () use ($store, $model) {
++   455     4x              $modelService = $this->getModelServiceForStore($store);
++   456     4x              $modelId = self::getModelId($model);
+    457
++   458     4x              return $modelService->findModel(
++   459     4x                  modelId: $modelId,
++   460     4x              );
++   461     4x          });
+    462             }
+    463
+    464             /**
+    465              * Get the configured language for i18n translations.
+    466              *
+    467              * @return string The configured language code
+    468              */
+    469             public function getLanguage(): string
+    470             {
++   471     3x          return $this->language->locale();
+    472             }
+    473
+    474             /**
+    475              * Get the configured language enum for type-safe access.
+    476              *
+    477              * Returns the Language enum representing the currently configured
+    478              * language, providing access to language metadata and type-safe operations.
+    479              *
+    480              * @return Language The configured language enum
+    481              */
+    482             public function getLanguageEnum(): Language
     483             {
-+   484    20x          $request = $this->getHttpService()->getLastRequest();
-    485
-+   486    20x          return $request === $this->requestBeforeCall() ? null : $request;
-    487             }
-    488
-    489             /**
-    490              * @inheritDoc
-    491              *
-    492              * @throws LogicException If HTTP service is not available
-    493              */
-    494             #[Override]
-    495             public function getLastResponse(): ?HttpResponseInterface
-    496             {
-+   497    16x          if (null === $this->getLastRequest()) {
-+   498     6x              return null;
-    499                 }
-    500
-+   501    12x          return $this->getHttpService()->getLastResponse();
-    502             }
-    503
-    504             /**
-    505              * @inheritDoc
-    506              *
-    507              * @throws Throwable
-    508              */
-    509             #[Override]
-    510             public function getStore(
-    511                 StoreInterface | string $store,
-    512             ): FailureInterface | SuccessInterface {
-+   513     6x          return $this->runCall(function () use ($store) {
-+   514     6x              $storeService = $this->getStoreService();
-+   515     6x              $storeId = self::getStoreId($store);
-    516
-+   517     6x              return $storeService->findStore(
-+   518     6x                  storeId: $storeId,
-+   519     6x              );
-+   520     6x          });
-    521             }
-    522
-    523             /**
-    524              * @inheritDoc
-    525              *
-    526              * @throws Throwable
-    527              */
-    528             #[Override]
-    529             public function getTupleStatistics(
-    530                 StoreInterface | string $store,
-    531                 ?int $maxItems = null,
-    532             ): FailureInterface | SuccessInterface {
-+   533     8x          return $this->runCall(function () use ($store, $maxItems) {
-+   534     8x              $tupleService = $this->getTupleService();
-    535
-+   536     8x              return $tupleService->getStatistics(
-+   537     8x                  store: $store,
-+   538     8x                  maxItems: $maxItems,
-+   539     8x              );
-+   540     8x          });
-    541             }
-    542
-    543             /**
-    544              * @inheritDoc
-    545              *
-    546              * @throws Throwable
-    547              */
-    548             #[Override]
-    549             public function listAuthorizationModels(
-    550                 StoreInterface | string $store,
-    551                 ?string $continuationToken = null,
-    552                 ?int $pageSize = null,
-    553             ): FailureInterface | SuccessInterface {
-+   554    12x          return $this->runCall(function () use ($store, $continuationToken, $pageSize) {
-+   555    12x              if (null !== $pageSize && 0 >= $pageSize) {
-+   556     1x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_PAGE_SIZE_INVALID, ['className' => 'Client::listAuthorizationModels'])]);
-    557                     }
-    558
-+   559    12x              $modelService = $this->getModelServiceForStore($store);
-    560
-+   561    12x              return $modelService->listAllModels(
-+   562    12x                  continuationToken: $continuationToken,
-+   563    12x                  pageSize: $pageSize,
-+   564    12x              );
-+   565    12x          });
-    566             }
-    567
-    568             /**
-    569              * @inheritDoc
-    570              *
-    571              * @throws Throwable
-    572              */
-    573             #[Override]
-    574             public function listObjects(
-    575                 StoreInterface | string $store,
-    576                 AuthorizationModelInterface | string | null $model,
-    577                 string $type,
-    578                 string $relation,
-    579                 string $user,
-    580                 ?object $context = null,
-    581                 ?TupleKeysInterface $contextualTuples = null,
-    582                 ?Consistency $consistency = null,
-    583             ): FailureInterface | SuccessInterface {
-+   584     3x          return $this->runCall(function () use (
-+   585     3x              $store,
-+   586     3x              $model,
-+   587     3x              $type,
-+   588     3x              $relation,
-+   589     3x              $user,
-+   590     3x              $context,
-+   591     3x              $contextualTuples,
-+   592     3x              $consistency,
-+   593     3x          ) {
-+   594     3x              $authorizationService = $this->getAuthorizationService();
-    595
-+   596     3x              return $authorizationService->listObjects(
-+   597     3x                  store: $store,
-+   598     3x                  model: $model,
-+   599     3x                  type: $type,
-+   600     3x                  relation: $relation,
-+   601     3x                  user: $user,
-+   602     3x                  context: $context,
-+   603     3x                  contextualTuples: $contextualTuples,
-+   604     3x                  consistency: $consistency,
-+   605     3x              );
-+   606     3x          });
-    607             }
-    608
-    609             /**
-    610              * @inheritDoc
-    611              *
-    612              * @throws Throwable
-    613              */
-    614             #[Override]
-    615             public function listStores(
-    616                 ?string $continuationToken = null,
-    617                 ?int $pageSize = null,
-    618                 ?string $name = null,
-    619             ): FailureInterface | SuccessInterface {
-+   620   168x          return $this->runCall(function () use ($continuationToken, $pageSize, $name) {
-+   621   168x              $storeService = $this->getStoreService();
-    622
-    623                     // Always use the pagination-aware method that returns ListStoresResponse
-+   624   168x              return $storeService->listStores(
-+   625   168x                  continuationToken: $continuationToken,
-+   626   168x                  pageSize: $pageSize,
-+   627   168x                  name: $name,
-+   628   168x              );
-+   629   168x          });
-    630             }
-    631
-    632             /**
-    633              * @inheritDoc
-    634              *
-    635              * @throws Throwable
-    636              */
-    637             #[Override]
-    638             public function listTupleChanges(
-    639                 StoreInterface | string $store,
-    640                 ?string $continuationToken = null,
-    641                 ?int $pageSize = null,
-    642                 ?string $type = null,
-    643                 ?DateTimeImmutable $startTime = null,
-    644             ): FailureInterface | SuccessInterface {
-+   645    11x          return $this->runCall(function () use ($store, $continuationToken, $pageSize, $type, $startTime) {
-+   646    11x              $tupleService = $this->getTupleService();
-    647
-+   648    11x              return $tupleService->listChanges(
-+   649    11x                  store: $store,
-+   650    11x                  type: $type,
-+   651    11x                  startTime: $startTime,
-+   652    11x                  continuationToken: $continuationToken,
-+   653    11x                  pageSize: $pageSize,
-+   654    11x              );
-+   655    11x          });
-    656             }
-    657
-    658             /**
-    659              * @inheritDoc
-    660              *
-    661              * @throws Throwable
-    662              */
-    663             #[Override]
-    664             public function listUsers(
-    665                 StoreInterface | string $store,
-    666                 AuthorizationModelInterface | string | null $model,
-    667                 string $object,
-    668                 string $relation,
-    669                 UserTypeFiltersInterface $userFilters,
-    670                 ?object $context = null,
-    671                 ?TupleKeysInterface $contextualTuples = null,
-    672                 ?Consistency $consistency = null,
-    673             ): FailureInterface | SuccessInterface {
-+   674     4x          return $this->runCall(function () use (
-+   675     4x              $store,
-+   676     4x              $model,
-+   677     4x              $object,
-+   678     4x              $relation,
-+   679     4x              $userFilters,
-+   680     4x              $context,
-+   681     4x              $contextualTuples,
-+   682     4x              $consistency,
-+   683     4x          ) {
-+   684     4x              $authorizationService = $this->getAuthorizationService();
-    685
-+   686     4x              return $authorizationService->listUsers(
-+   687     4x                  store: $store,
-+   688     4x                  model: $model,
-+   689     4x                  object: $object,
-+   690     4x                  relation: $relation,
-+   691     4x                  userFilters: $userFilters,
-+   692     4x                  context: $context,
-+   693     4x                  contextualTuples: $contextualTuples,
-+   694     4x                  consistency: $consistency,
-+   695     4x              );
-+   696     4x          });
-    697             }
-    698
-    699             /**
-    700              * @inheritDoc
-    701              *
-    702              * @throws Throwable
-    703              */
-    704             #[Override]
-    705             public function readAssertions(
-    706                 StoreInterface | string $store,
-    707                 AuthorizationModelInterface | string $model,
-    708             ): FailureInterface | SuccessInterface {
-+   709     4x          return $this->withAssertionService(
-+   710     4x              $store,
-+   711     4x              static fn (AssertionServiceInterface $service): FailureInterface | SuccessInterface => $service
-+   712     4x                  ->readAssertions(
-+   713     4x                      authorizationModelId: self::getModelId($model),
-+   714     4x                  ),
-+   715     4x          );
-    716             }
-    717
-    718             /**
-    719              * @inheritDoc
-    720              *
-    721              * @throws Throwable
-    722              */
-    723             #[Override]
-    724             public function readTuples(
-    725                 StoreInterface | string $store,
-    726                 ?TupleKeyInterface $tuple = null,
-    727                 ?string $continuationToken = null,
-    728                 ?int $pageSize = null,
-    729                 ?Consistency $consistency = null,
-    730             ): FailureInterface | SuccessInterface {
-+   731    14x          return $this->runCall(function () use ($store, $tuple, $continuationToken, $pageSize, $consistency) {
-+   732    14x              $tupleService = $this->getTupleService();
-    733
-+   734    14x              return $tupleService->read(
-+   735    14x                  store: $store,
-+   736    14x                  tupleKey: $tuple,
-+   737    14x                  continuationToken: $continuationToken,
-+   738    14x                  pageSize: $pageSize,
-+   739    14x                  consistency: $consistency,
-+   740    14x              );
-+   741    14x          });
-    742             }
-    743
-    744             /**
-    745              * @inheritDoc
-    746              *
-    747              * @throws Throwable If request processing fails
-    748              */
-    749             #[Override]
-    750             public function streamedListObjects(
-    751                 StoreInterface | string $store,
-    752                 AuthorizationModelInterface | string | null $model,
-    753                 string $type,
-    754                 string $relation,
-    755                 string $user,
-    756                 ?object $context = null,
-    757                 ?TupleKeysInterface $contextualTuples = null,
-    758                 ?Consistency $consistency = null,
-    759             ): FailureInterface | SuccessInterface {
-+   760    10x          return $this->runCall(function () use (
-+   761    10x              $store,
-+   762    10x              $model,
-+   763    10x              $type,
-+   764    10x              $relation,
-+   765    10x              $user,
-+   766    10x              $context,
-+   767    10x              $contextualTuples,
-+   768    10x              $consistency,
-+   769    10x          ) {
-+   770    10x              $authorizationService = $this->getAuthorizationService();
-    771
-+   772    10x              return $authorizationService->streamedListObjects(
-+   773    10x                  store: $store,
-+   774    10x                  model: $model,
-+   775    10x                  type: $type,
-+   776    10x                  relation: $relation,
-+   777    10x                  user: $user,
-+   778    10x                  context: $context,
-+   779    10x                  contextualTuples: $contextualTuples,
-+   780    10x                  consistency: $consistency,
-+   781    10x              );
-+   782    10x          });
-    783             }
-    784
-    785             /**
-    786              * @inheritDoc
-    787              *
-    788              * @throws Throwable
-    789              */
-    790             #[Override]
-    791             public function tupleExists(
-    792                 StoreInterface | string $store,
-    793                 TupleKeyInterface $tuple,
-    794             ): FailureInterface | SuccessInterface {
-+   795    10x          return $this->runCall(function () use ($store, $tuple) {
-+   796    10x              $tupleService = $this->getTupleService();
-    797
-+   798    10x              return $tupleService->exists(
-+   799    10x                  store: $store,
-+   800    10x                  user: $tuple->getUser(),
-+   801    10x                  relation: $tuple->getRelation(),
-+   802    10x                  object: $tuple->getObject(),
-+   803    10x              );
-+   804    10x          });
-    805             }
-    806
-    807             /**
-    808              * @inheritDoc
-    809              *
-    810              * @throws Throwable
-    811              */
-    812             #[Override]
-    813             public function writeAssertions(
-    814                 StoreInterface | string $store,
-    815                 AuthorizationModelInterface | string $model,
-    816                 AssertionsInterface $assertions,
-    817             ): FailureInterface | SuccessInterface {
-+   818     3x          return $this->withAssertionService(
-+   819     3x              $store,
-+   820     3x              static fn (AssertionServiceInterface $service): FailureInterface | SuccessInterface => $service
-+   821     3x                  ->writeAssertions(
-+   822     3x                      authorizationModelId: self::getModelId($model),
-+   823     3x                      assertions: $assertions,
-+   824     3x                  ),
-+   825     3x          );
-    826             }
-    827
-    828             /**
-    829              * @inheritDoc
-    830              *
-    831              * @throws Throwable
-    832              */
-    833             #[Override]
-    834             public function writeTuples(
-    835                 StoreInterface | string $store,
-    836                 AuthorizationModelInterface | string | null $model = null,
-    837                 ?TupleKeysInterface $writes = null,
-    838                 ?TupleKeysInterface $deletes = null,
-    839                 bool $transactional = true,
-    840                 int $maxParallelRequests = 1,
-    841                 int $maxTuplesPerChunk = 100,
-    842                 int $maxRetries = 0,
-    843                 float $retryDelaySeconds = 1.0,
-    844                 bool $stopOnFirstError = false,
-    845                 ?OnDuplicateWrites $onDuplicateWrites = null,
-    846                 ?OnMissingDeletes $onMissingDeletes = null,
-    847             ): FailureInterface | SuccessInterface {
-+   848    65x          return $this->runCall(function () use (
-+   849    65x              $store,
-+   850    65x              $model,
-+   851    65x              $writes,
-+   852    65x              $deletes,
-+   853    65x              $transactional,
-+   854    65x              $maxParallelRequests,
-+   855    65x              $maxTuplesPerChunk,
-+   856    65x              $maxRetries,
-+   857    65x              $retryDelaySeconds,
-+   858    65x              $stopOnFirstError,
-+   859    65x              $onDuplicateWrites,
-+   860    65x              $onMissingDeletes,
-+   861    65x          ) {
-+   862    65x              $tupleService = $this->getTupleService();
-    863
-+   864    65x              return $tupleService->writeBatch(
-+   865    65x                  store: $store,
-+   866    65x                  model: $model,
-+   867    65x                  writes: $writes,
-+   868    65x                  deletes: $deletes,
-+   869    65x                  transactional: $transactional,
-+   870    65x                  maxParallelRequests: $maxParallelRequests,
-+   871    65x                  maxTuplesPerChunk: $maxTuplesPerChunk,
-+   872    65x                  maxRetries: $maxRetries,
-+   873    65x                  retryDelaySeconds: $retryDelaySeconds,
-+   874    65x                  stopOnFirstError: $stopOnFirstError,
-+   875    65x                  onDuplicateWrites: $onDuplicateWrites,
-+   876    65x                  onMissingDeletes: $onMissingDeletes,
-+   877    65x              );
-+   878    65x          });
-    879             }
-    880
-    881             /**
-    882              * Get the authorization model ID from a given authorization model.
-    883              *
-    884              * If an instance of AuthorizationModelInterface is provided, the ID will be
-    885              * retrieved from the object using the getId() method. Otherwise, the value
-    886              * will be used as the authorization model ID.
-    887              *
-    888              * @param  AuthorizationModelInterface|string $model the authorization model to get the ID from
-    889              * @return string                             the authorization model ID
-    890              */
-    891             private static function getModelId(AuthorizationModelInterface | string $model): string
-    892             {
-+   893    17x          if ($model instanceof AuthorizationModelInterface) {
-+   894     3x              return $model->getId();
-    895                 }
-    896
-+   897    14x          return $model;
-    898             }
-    899
-    900             /**
-    901              * Get the store ID from the given store.
-    902              *
-    903              * If the given store is an instance of StoreInterface, the ID will be retrieved
-    904              * from the object using the getId() method. Otherwise, the given value will be
-    905              * used as the store ID.
-    906              *
-    907              * @param  StoreInterface|string $store the store to get the ID from
-    908              * @return string                the store ID
-    909              */
-    910             private static function getStoreId(StoreInterface | string $store): string
-    911             {
-+   912    44x          if ($store instanceof StoreInterface) {
-+   913     3x              return $store->getId();
-    914                 }
-    915
-+   916    41x          return $store;
-    917             }
-    918
-    919             /**
-    920              * Check that a base URL is a plain http or https URL.
-    921              *
-    922              * The URL is valid when HttpUrl accepts it (no whitespace or control character, an http
-    923              * or https scheme and a non-empty host) and it carries no user info, query string or fragment.
-    924              *
-    925              * @param  string $url The configured base URL (for example 'https://api.fga.example/fga')
-    926              * @return bool   True when the client can use the URL as its base
-    927              */
-    928             private static function isValidUrl(#[SensitiveParameter] string $url): bool
-    929             {
-+   930   424x          $parts = HttpUrl::parse($url);
-    931
-+   932   424x          return null !== $parts
-+   933   424x              && ! isset($parts['user'])
-+   934   424x              && ! isset($parts['pass'])
-+   935   424x              && ! isset($parts['query'])
-+   936   424x              && ! isset($parts['fragment']);
-    937             }
-    938
-    939             /**
-    940              * Show a rejected base URL without anything secret or unprintable in it.
-    941              *
-    942              * When an @ follows the first ? or #, user info holding a raw ? or # cannot be told apart
-    943              * from a query holding an @, so only the scheme:// prefix and [redacted] are shown.
-    944              * Otherwise the URL is cut at its first ? or #, every whitespace or control byte is
-    945              * percent-encoded, and any user info is replaced with [redacted]. A URL that leaves
-    946              * nothing to show is shown as [redacted].
-    947              *
-    948              * @param  string $url The rejected base URL (for example 'https://user:pass@api.fga.example?api_key=abc')
-    949              * @return string The URL to show (for example 'https://[redacted]@api.fga.example')
-    950              */
-    951             private static function shownUrl(#[SensitiveParameter] string $url): string
-    952             {
-+   953    32x          $length = strcspn($url, '?#');
-    954
-+   955    32x          if (str_contains(substr($url, $length), '@')) {
-+   956     7x              return HttpUrl::schemePrefix($url) . RequestRedactor::PLACEHOLDER;
-    957                 }
-    958
-+   959    25x          $encoded = implode('', array_map(
-+   960    25x              static fn (string $byte): string => 0x20 >= ord($byte) || 0x7F === ord($byte) ? rawurlencode($byte) : $byte,
-+   961    25x              str_split(substr($url, 0, $length)),
-+   962    25x          ));
-+   963    25x          $shown = HttpUrl::withoutUserInfo($encoded);
-    964
-+   965    25x          return '' === $shown ? RequestRedactor::PLACEHOLDER : $shown;
-    966             }
-    967
-    968             /**
-    969              * Create authentication service.
-    970              *
-    971              * @throws LogicException If required services are not available
-    972              */
-    973             private function createAuthenticationService(): AuthenticationService
-    974             {
-+   975   351x          $telemetryService = $this->getTelemetryService();
-    976
-+   977   351x          return new AuthenticationService(
-+   978   351x              $this->authentication,
-+   979   351x              $telemetryService,
-+   980   351x          );
-    981             }
-    982
-    983             /**
-    984              * Create authorization service.
-    985              *
-    986              * @throws LogicException If required services are not available
-    987              */
-    988             private function createAuthorizationService(): AuthorizationService
-    989             {
-+   990    51x          $httpService = $this->getHttpService();
-    991
-+   992    51x          return new AuthorizationService($httpService);
-    993             }
-    994
-    995             /**
-    996              * Create HTTP service.
-    997              *
-    998              * @throws LogicException If required services are not available
-    999              */
-   1000             private function createHttpService(): HttpService
-   1001             {
-+  1002   351x          $eventDispatcher = $this->getEventDispatcher();
-+  1003   351x          $authenticationService = $this->getAuthenticationService();
-   1004
-+  1005   351x          $requestManager = new RequestManager(
-+  1006   351x              url: $this->url,
-+  1007   351x              maxRetries: max(0, min($this->httpMaxRetries ?? 3, 15)),
-+  1008   351x              authorizationHeader: null, // Authorization header will be resolved dynamically via authenticationService
-+  1009   351x              httpClient: $this->httpClient(),
-+  1010   351x              httpResponseFactory: $this->httpResponseFactory,
-+  1011   351x              httpStreamFactory: $this->httpStreamFactory,
-+  1012   351x              httpRequestFactory: $this->httpRequestFactory,
-+  1013   351x              telemetry: $this->telemetry,
-+  1014   351x              retryStrategy: $this->retryStrategy,
-+  1015   351x              authenticationService: $authenticationService,
-+  1016   351x          );
-   1017
-+  1018   351x          return new HttpService(
-+  1019   351x              requestManager: $requestManager,
-+  1020   351x              eventDispatcher: $eventDispatcher,
-+  1021   351x              maxResponseBytes: max(1, $this->httpMaxResponseBytes),
-+  1022   351x          );
-   1023             }
-   1024
-   1025             /**
-   1026              * Create store repository.
-   1027              *
-   1028              * @throws ClientThrowable
-   1029              * @throws LogicException      If required services are not available
-   1030              * @throws ReflectionException
-   1031              */
-   1032             private function createStoreRepository(): HttpStoreRepository
-   1033             {
-+  1034   178x          $httpService = $this->getHttpService();
-+  1035   178x          $validator = $this->getSchemaValidator();
-   1036
-+  1037   178x          return new HttpStoreRepository($httpService, $validator);
-   1038             }
-   1039
-   1040             /**
-   1041              * Create store service.
-   1042              *
-   1043              * @throws LogicException If required services are not available
-   1044              */
-   1045             private function createStoreService(): StoreService
-   1046             {
-+  1047   178x          $storeRepository = $this->getStoreRepository();
-   1048
-+  1049   178x          return new StoreService($storeRepository);
-   1050             }
-   1051
-   1052             /**
-   1053              * Create telemetry service with event listeners.
-   1054              *
-   1055              * @throws LogicException If required services are not available
-   1056              */
-   1057             private function createTelemetryService(): TelemetryServiceInterface
-   1058             {
-+  1059   351x          $eventDispatcher = $this->getEventDispatcher();
-+  1060   351x          $telemetryListener = $this->getTelemetryListener();
-   1061
-   1062                 // Register telemetry event listeners
-+  1063   351x          $eventDispatcher->addListener(
-+  1064   351x              'OpenFGA\\Events\\HttpRequestSentEvent',
-+  1065   351x              static function (object $event) use ($telemetryListener): void {
-+  1066   261x                  if ($event instanceof HttpRequestSentEvent) {
-+  1067   261x                      $telemetryListener->onHttpRequestSent($event);
-   1068                         }
-+  1069   351x              },
-+  1070   351x          );
-+  1071   351x          $eventDispatcher->addListener(
-+  1072   351x              'OpenFGA\\Events\\HttpResponseReceivedEvent',
-+  1073   351x              static function (object $event) use ($telemetryListener): void {
-+  1074   261x                  if ($event instanceof HttpResponseReceivedEvent) {
-+  1075   261x                      $telemetryListener->onHttpResponseReceived($event);
-   1076                         }
-+  1077   351x              },
-+  1078   351x          );
-+  1079   351x          $eventDispatcher->addListener(
-+  1080   351x              'OpenFGA\\Events\\OperationStartedEvent',
-+  1081   351x              static function (object $event) use ($telemetryListener): void {
-   1082                         if ($event instanceof OperationStartedEvent) {
-   1083                             $telemetryListener->onOperationStarted($event);
-   1084                         }
-+  1085   351x              },
-+  1086   351x          );
-+  1087   351x          $eventDispatcher->addListener(
-+  1088   351x              'OpenFGA\\Events\\OperationCompletedEvent',
-+  1089   351x              static function (object $event) use ($telemetryListener): void {
-   1090                         if ($event instanceof OperationCompletedEvent) {
-   1091                             $telemetryListener->onOperationCompleted($event);
-   1092                         }
-+  1093   351x              },
-+  1094   351x          );
-   1095
-+  1096   351x          return new EventAwareTelemetryService(
-+  1097   351x              $this->telemetry,
-+  1098   351x              $eventDispatcher,
-+  1099   351x          );
-   1100             }
-   1101
-   1102             /**
-   1103              * Create tuple repository.
-   1104              *
-   1105              * @throws ClientThrowable
-   1106              * @throws LogicException      If required services are not available
-   1107              * @throws ReflectionException
-   1108              */
-   1109             private function createTupleRepository(): HttpTupleRepository
-   1110             {
-+  1111   108x          $httpService = $this->getHttpService();
-+  1112   108x          $tupleFilterService = $this->getTupleFilterService();
-+  1113   108x          $validator = $this->getSchemaValidator();
-   1114
-+  1115   108x          return new HttpTupleRepository($httpService, $tupleFilterService, $validator);
-   1116             }
-   1117
-   1118             /**
-   1119              * Build an assertion service for the specified store.
-   1120              *
-   1121              * @param StoreInterface|string $store The store to build the service for
-   1122              *
-   1123              * @throws ClientThrowable
-   1124              * @throws LogicException      If the service is not available
-   1125              * @throws ReflectionException
-   1126              */
-   1127             private function getAssertionServiceForStore(StoreInterface | string $store): AssertionService
-   1128             {
-+  1129    19x          return new AssertionService(
-+  1130    19x              assertionRepository: new HttpAssertionRepository(
-+  1131    19x                  httpService: $this->getHttpService(),
-+  1132    19x                  validator: $this->getSchemaValidator(),
-+  1133    19x                  storeId: self::getStoreId($store),
-+  1134    19x              ),
-+  1135    19x              language: $this->language,
-+  1136    19x              authorizationService: $this->getAuthorizationService(),
-+  1137    19x              storeId: self::getStoreId($store),
-+  1138    19x              modelRepository: $this->getModelRepositoryForStore($store),
-+  1139    19x          );
-   1140             }
-   1141
-   1142             /**
-   1143              * Get the authentication service instance.
-   1144              *
-   1145              * @throws LogicException If required services are not available
-   1146              */
-   1147             private function getAuthenticationService(): AuthenticationServiceInterface
-   1148             {
-+  1149   351x          return $this->authenticationService ??= $this->createAuthenticationService();
-   1150             }
-   1151
-   1152             /**
-   1153              * Get the authorization service instance.
-   1154              *
-   1155              * @throws LogicException If the service is not available
-   1156              */
-   1157             private function getAuthorizationService(): AuthorizationServiceInterface
-   1158             {
-+  1159    51x          return $this->authorizationService ??= $this->createAuthorizationService();
-   1160             }
-   1161
-   1162             /**
-   1163              * Get the event dispatcher instance.
-   1164              */
-   1165             private function getEventDispatcher(): EventDispatcherInterface
-   1166             {
-+  1167   351x          return $this->eventDispatcher ??= new EventDispatcher;
-   1168             }
-   1169
-   1170             /**
-   1171              * Get the HTTP service instance.
-   1172              *
-   1173              * @throws LogicException If the service is not available
-   1174              */
-   1175             private function getHttpService(): HttpServiceInterface
-   1176             {
-+  1177   355x          return $this->httpService ??= $this->createHttpService();
-   1178             }
-   1179
-   1180             /**
-   1181              * Build a model repository for the specified store.
-   1182              *
-   1183              * @param StoreInterface|string $store The store the repository reads and writes models in
-   1184              *
-   1185              * @throws ClientThrowable     If repository creation fails
-   1186              * @throws LogicException      If the service is not available
-   1187              * @throws ReflectionException If repository creation fails
-   1188              */
-   1189             private function getModelRepositoryForStore(StoreInterface | string $store): HttpModelRepository
-   1190             {
-+  1191    36x          return new HttpModelRepository(
-+  1192    36x              httpService: $this->getHttpService(),
-+  1193    36x              validator: $this->getSchemaValidator(),
-+  1194    36x              storeId: self::getStoreId($store),
-+  1195    36x          );
-   1196             }
-   1197
-   1198             /**
-   1199              * Build a model service for the specified store.
-   1200              *
-   1201              * @param StoreInterface|string $store The store to build the service for
-   1202              *
-   1203              * @throws ClientThrowable     If repository creation fails
-   1204              * @throws LogicException      If the service is not available
-   1205              * @throws ReflectionException If repository creation fails
-   1206              */
-   1207             private function getModelServiceForStore(StoreInterface | string $store): ModelService
-   1208             {
-+  1209    18x          return new ModelService(
-+  1210    18x              modelRepository: $this->getModelRepositoryForStore($store),
-+  1211    18x              language: $this->language,
-+  1212    18x          );
-   1213             }
-   1214
-   1215             /**
-   1216              * Get the schema validator instance.
-   1217              *
-   1218              * @throws ClientThrowable
-   1219              * @throws InvalidArgumentException
-   1220              * @throws ReflectionException
-   1221              */
-   1222             private function getSchemaValidator(): SchemaValidatorInterface
-   1223             {
-+  1224   336x          if (! $this->schemaValidator instanceof SchemaValidatorInterface) {
-+  1225   335x              $this->schemaValidator = AuthorizationModelSchemas::register(new SchemaValidator);
-   1226                 }
-   1227
-+  1228   336x          return $this->schemaValidator;
-   1229             }
-   1230
-   1231             /**
-   1232              * Get the store repository instance.
-   1233              *
-   1234              * @throws LogicException If required services are not available
-   1235              */
-   1236             private function getStoreRepository(): StoreRepositoryInterface
-   1237             {
-+  1238   178x          return $this->storeRepository ??= $this->createStoreRepository();
-   1239             }
-   1240
-   1241             /**
-   1242              * Get the store service instance.
-   1243              *
-   1244              * @throws LogicException If the service is not available
-   1245              */
-   1246             private function getStoreService(): StoreServiceInterface
-   1247             {
-+  1248   178x          return $this->storeService ??= $this->createStoreService();
-   1249             }
-   1250
-   1251             /**
-   1252              * Get the telemetry listener instance.
-   1253              */
-   1254             private function getTelemetryListener(): TelemetryEventListenerInterface
-   1255             {
-+  1256   351x          return $this->telemetryListener ??= new TelemetryEventListener($this->telemetry);
-   1257             }
-   1258
-   1259             /**
-   1260              * Get the telemetry service instance.
-   1261              *
-   1262              * @throws LogicException If required services are not available
-   1263              */
-   1264             private function getTelemetryService(): TelemetryServiceInterface
-   1265             {
-+  1266   351x          return $this->telemetryService ??= $this->createTelemetryService();
-   1267             }
-   1268
-   1269             /**
-   1270              * Get the tuple filter service instance.
-   1271              */
-   1272             private function getTupleFilterService(): TupleFilterServiceInterface
-   1273             {
-+  1274   108x          return $this->tupleFilterService ??= new TupleFilterService;
-   1275             }
-   1276
-   1277             /**
-   1278              * Get the tuple repository instance.
-   1279              *
-   1280              * @throws LogicException If required services are not available
-   1281              */
-   1282             private function getTupleRepository(): TupleRepositoryInterface
-   1283             {
-+  1284   108x          return $this->tupleRepository ??= $this->createTupleRepository();
-   1285             }
-   1286
-   1287             /**
-   1288              * Get the tuple service instance, which every store shares.
-   1289              *
-   1290              * @throws LogicException If the service is not available
-   1291              */
-   1292             private function getTupleService(): TupleService
-   1293             {
-+  1294   108x          return $this->tupleService ??= new TupleService(
-+  1295   108x              tupleRepository: $this->getTupleRepository(),
-+  1296   108x              language: $this->language,
-+  1297   108x          );
-   1298             }
-   1299
-   1300             /**
-   1301              * Read the PSR-18 client given to the constructor out of its SensitiveParameterValue.
-   1302              *
-   1303              * @throws LogicException If the held value is not a PSR-18 client
-   1304              *
-   1305              * @return HttpClientInterface|null The HTTP client you supplied, or null when the client discovers one
-   1306              */
-   1307             private function httpClient(): ?HttpClientInterface
-   1308             {
-+  1309   354x          return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
-   1310             }
-   1311
-   1312             /**
-   1313              * Read the request the HTTP service held as its last when the most recent call began.
-   1314              *
-   1315              * @throws LogicException If the held value is not a PSR-7 request
-   1316              *
-   1317              * @return HttpRequestInterface|null The request, or null when no call has begun or none had been sent before it
-   1318              */
-   1319             private function requestBeforeCall(): ?HttpRequestInterface
-   1320             {
-+  1321    20x          return null === $this->requestBeforeCall ? null : HeldValue::request($this->requestBeforeCall);
-   1322             }
-   1323
-   1324             /**
-   1325              * Run one API call of the client: mark where it begins, and run it in the client's language.
-   1326              *
-   1327              * Every API method of the client runs through here, so this is where a call begins. It
-   1328              * records the request the HTTP service holds as its last, without building the service,
-   1329              * so getLastRequest() and getLastResponse() report null until the call sends a request.
-   1330              * It then sets the Translator's default locale to the client's configured language, runs
-   1331              * the callback, and restores the original default locale, so any translation made during
-   1332              * the call uses the client's language.
-   1333              *
-   1334              * @template T
-   1335              *
-   1336              * @param callable(): T $callback The work of the call, run with the client's language as the default locale
++   484     1x          return $this->language;
+    485             }
+    486
+    487             /**
+    488              * @inheritDoc
+    489              *
+    490              * @throws LogicException If HTTP service is not available
+    491              */
+    492             #[Override]
+    493             public function getLastRequest(): ?HttpRequestInterface
+    494             {
++   495    20x          $request = $this->getHttpService()->getLastRequest();
+    496
++   497    20x          return $request === $this->requestBeforeCall() ? null : $request;
+    498             }
+    499
+    500             /**
+    501              * @inheritDoc
+    502              *
+    503              * @throws LogicException If HTTP service is not available
+    504              */
+    505             #[Override]
+    506             public function getLastResponse(): ?HttpResponseInterface
+    507             {
++   508    16x          if (null === $this->getLastRequest()) {
++   509     6x              return null;
+    510                 }
+    511
++   512    12x          return $this->getHttpService()->getLastResponse();
+    513             }
+    514
+    515             /**
+    516              * @inheritDoc
+    517              *
+    518              * @throws Throwable
+    519              */
+    520             #[Override]
+    521             public function getStore(
+    522                 StoreInterface | string $store,
+    523             ): FailureInterface | SuccessInterface {
++   524     7x          return $this->runCall(function () use ($store) {
++   525     7x              $storeService = $this->getStoreService();
++   526     7x              $storeId = self::getStoreId($store);
+    527
++   528     7x              return $storeService->findStore(
++   529     7x                  storeId: $storeId,
++   530     7x              );
++   531     7x          });
+    532             }
+    533
+    534             /**
+    535              * @inheritDoc
+    536              *
+    537              * @throws Throwable
+    538              */
+    539             #[Override]
+    540             public function getTupleStatistics(
+    541                 StoreInterface | string $store,
+    542                 ?int $maxItems = null,
+    543             ): FailureInterface | SuccessInterface {
++   544     8x          return $this->runCall(function () use ($store, $maxItems) {
++   545     8x              $tupleService = $this->getTupleService();
+    546
++   547     8x              return $tupleService->getStatistics(
++   548     8x                  store: $store,
++   549     8x                  maxItems: $maxItems,
++   550     8x              );
++   551     8x          });
+    552             }
+    553
+    554             /**
+    555              * @inheritDoc
+    556              *
+    557              * @throws Throwable
+    558              */
+    559             #[Override]
+    560             public function listAuthorizationModels(
+    561                 StoreInterface | string $store,
+    562                 ?string $continuationToken = null,
+    563                 ?int $pageSize = null,
+    564             ): FailureInterface | SuccessInterface {
++   565    13x          return $this->runCall(function () use ($store, $continuationToken, $pageSize) {
++   566    13x              if (null !== $pageSize && 0 >= $pageSize) {
++   567     1x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_PAGE_SIZE_INVALID, ['className' => 'Client::listAuthorizationModels'])]);
+    568                     }
+    569
++   570    13x              $modelService = $this->getModelServiceForStore($store);
+    571
++   572    13x              return $modelService->listAllModels(
++   573    13x                  continuationToken: $continuationToken,
++   574    13x                  pageSize: $pageSize,
++   575    13x              );
++   576    13x          });
+    577             }
+    578
+    579             /**
+    580              * @inheritDoc
+    581              *
+    582              * @throws Throwable
+    583              */
+    584             #[Override]
+    585             public function listObjects(
+    586                 StoreInterface | string $store,
+    587                 AuthorizationModelInterface | string | null $model,
+    588                 string $type,
+    589                 string $relation,
+    590                 string $user,
+    591                 ?object $context = null,
+    592                 ?TupleKeysInterface $contextualTuples = null,
+    593                 ?Consistency $consistency = null,
+    594             ): FailureInterface | SuccessInterface {
++   595     4x          return $this->runCall(function () use (
++   596     4x              $store,
++   597     4x              $model,
++   598     4x              $type,
++   599     4x              $relation,
++   600     4x              $user,
++   601     4x              $context,
++   602     4x              $contextualTuples,
++   603     4x              $consistency,
++   604     4x          ) {
++   605     4x              $authorizationService = $this->getAuthorizationService();
+    606
++   607     4x              return $authorizationService->listObjects(
++   608     4x                  store: $store,
++   609     4x                  model: $model,
++   610     4x                  type: $type,
++   611     4x                  relation: $relation,
++   612     4x                  user: $user,
++   613     4x                  context: $context,
++   614     4x                  contextualTuples: $contextualTuples,
++   615     4x                  consistency: $consistency,
++   616     4x              );
++   617     4x          });
+    618             }
+    619
+    620             /**
+    621              * @inheritDoc
+    622              *
+    623              * @throws Throwable
+    624              */
+    625             #[Override]
+    626             public function listStores(
+    627                 ?string $continuationToken = null,
+    628                 ?int $pageSize = null,
+    629                 ?string $name = null,
+    630             ): FailureInterface | SuccessInterface {
++   631   170x          return $this->runCall(function () use ($continuationToken, $pageSize, $name) {
++   632   170x              $storeService = $this->getStoreService();
+    633
+    634                     // Always use the pagination-aware method that returns ListStoresResponse
++   635   170x              return $storeService->listStores(
++   636   170x                  continuationToken: $continuationToken,
++   637   170x                  pageSize: $pageSize,
++   638   170x                  name: $name,
++   639   170x              );
++   640   170x          });
+    641             }
+    642
+    643             /**
+    644              * @inheritDoc
+    645              *
+    646              * @throws Throwable
+    647              */
+    648             #[Override]
+    649             public function listTupleChanges(
+    650                 StoreInterface | string $store,
+    651                 ?string $continuationToken = null,
+    652                 ?int $pageSize = null,
+    653                 ?string $type = null,
+    654                 ?DateTimeImmutable $startTime = null,
+    655             ): FailureInterface | SuccessInterface {
++   656    12x          return $this->runCall(function () use ($store, $continuationToken, $pageSize, $type, $startTime) {
++   657    12x              $tupleService = $this->getTupleService();
+    658
++   659    12x              return $tupleService->listChanges(
++   660    12x                  store: $store,
++   661    12x                  type: $type,
++   662    12x                  startTime: $startTime,
++   663    12x                  continuationToken: $continuationToken,
++   664    12x                  pageSize: $pageSize,
++   665    12x              );
++   666    12x          });
+    667             }
+    668
+    669             /**
+    670              * @inheritDoc
+    671              *
+    672              * @throws Throwable
+    673              */
+    674             #[Override]
+    675             public function listUsers(
+    676                 StoreInterface | string $store,
+    677                 AuthorizationModelInterface | string | null $model,
+    678                 string $object,
+    679                 string $relation,
+    680                 UserTypeFiltersInterface $userFilters,
+    681                 ?object $context = null,
+    682                 ?TupleKeysInterface $contextualTuples = null,
+    683                 ?Consistency $consistency = null,
+    684             ): FailureInterface | SuccessInterface {
++   685     5x          return $this->runCall(function () use (
++   686     5x              $store,
++   687     5x              $model,
++   688     5x              $object,
++   689     5x              $relation,
++   690     5x              $userFilters,
++   691     5x              $context,
++   692     5x              $contextualTuples,
++   693     5x              $consistency,
++   694     5x          ) {
++   695     5x              $authorizationService = $this->getAuthorizationService();
+    696
++   697     5x              return $authorizationService->listUsers(
++   698     5x                  store: $store,
++   699     5x                  model: $model,
++   700     5x                  object: $object,
++   701     5x                  relation: $relation,
++   702     5x                  userFilters: $userFilters,
++   703     5x                  context: $context,
++   704     5x                  contextualTuples: $contextualTuples,
++   705     5x                  consistency: $consistency,
++   706     5x              );
++   707     5x          });
+    708             }
+    709
+    710             /**
+    711              * @inheritDoc
+    712              *
+    713              * @throws Throwable
+    714              */
+    715             #[Override]
+    716             public function readAssertions(
+    717                 StoreInterface | string $store,
+    718                 AuthorizationModelInterface | string $model,
+    719             ): FailureInterface | SuccessInterface {
++   720     5x          return $this->withAssertionService(
++   721     5x              $store,
++   722     5x              static fn (AssertionServiceInterface $service): FailureInterface | SuccessInterface => $service
++   723     5x                  ->readAssertions(
++   724     5x                      authorizationModelId: self::getModelId($model),
++   725     5x                  ),
++   726     5x          );
+    727             }
+    728
+    729             /**
+    730              * @inheritDoc
+    731              *
+    732              * @throws Throwable
+    733              */
+    734             #[Override]
+    735             public function readTuples(
+    736                 StoreInterface | string $store,
+    737                 ?TupleKeyInterface $tuple = null,
+    738                 ?string $continuationToken = null,
+    739                 ?int $pageSize = null,
+    740                 ?Consistency $consistency = null,
+    741             ): FailureInterface | SuccessInterface {
++   742    15x          return $this->runCall(function () use ($store, $tuple, $continuationToken, $pageSize, $consistency) {
++   743    15x              $tupleService = $this->getTupleService();
+    744
++   745    15x              return $tupleService->read(
++   746    15x                  store: $store,
++   747    15x                  tupleKey: $tuple,
++   748    15x                  continuationToken: $continuationToken,
++   749    15x                  pageSize: $pageSize,
++   750    15x                  consistency: $consistency,
++   751    15x              );
++   752    15x          });
+    753             }
+    754
+    755             /**
+    756              * @inheritDoc
+    757              *
+    758              * @throws Throwable If request processing fails
+    759              */
+    760             #[Override]
+    761             public function streamedListObjects(
+    762                 StoreInterface | string $store,
+    763                 AuthorizationModelInterface | string | null $model,
+    764                 string $type,
+    765                 string $relation,
+    766                 string $user,
+    767                 ?object $context = null,
+    768                 ?TupleKeysInterface $contextualTuples = null,
+    769                 ?Consistency $consistency = null,
+    770             ): FailureInterface | SuccessInterface {
++   771    11x          return $this->runCall(function () use (
++   772    11x              $store,
++   773    11x              $model,
++   774    11x              $type,
++   775    11x              $relation,
++   776    11x              $user,
++   777    11x              $context,
++   778    11x              $contextualTuples,
++   779    11x              $consistency,
++   780    11x          ) {
++   781    11x              $authorizationService = $this->getAuthorizationService();
+    782
++   783    11x              return $authorizationService->streamedListObjects(
++   784    11x                  store: $store,
++   785    11x                  model: $model,
++   786    11x                  type: $type,
++   787    11x                  relation: $relation,
++   788    11x                  user: $user,
++   789    11x                  context: $context,
++   790    11x                  contextualTuples: $contextualTuples,
++   791    11x                  consistency: $consistency,
++   792    11x              );
++   793    11x          });
+    794             }
+    795
+    796             /**
+    797              * @inheritDoc
+    798              *
+    799              * @throws Throwable
+    800              */
+    801             #[Override]
+    802             public function tupleExists(
+    803                 StoreInterface | string $store,
+    804                 TupleKeyInterface $tuple,
+    805             ): FailureInterface | SuccessInterface {
++   806    10x          return $this->runCall(function () use ($store, $tuple) {
++   807    10x              $tupleService = $this->getTupleService();
+    808
++   809    10x              return $tupleService->exists(
++   810    10x                  store: $store,
++   811    10x                  user: $tuple->getUser(),
++   812    10x                  relation: $tuple->getRelation(),
++   813    10x                  object: $tuple->getObject(),
++   814    10x              );
++   815    10x          });
+    816             }
+    817
+    818             /**
+    819              * @inheritDoc
+    820              *
+    821              * @throws Throwable
+    822              */
+    823             #[Override]
+    824             public function writeAssertions(
+    825                 StoreInterface | string $store,
+    826                 AuthorizationModelInterface | string $model,
+    827                 AssertionsInterface $assertions,
+    828             ): FailureInterface | SuccessInterface {
++   829     4x          return $this->withAssertionService(
++   830     4x              $store,
++   831     4x              static fn (AssertionServiceInterface $service): FailureInterface | SuccessInterface => $service
++   832     4x                  ->writeAssertions(
++   833     4x                      authorizationModelId: self::getModelId($model),
++   834     4x                      assertions: $assertions,
++   835     4x                  ),
++   836     4x          );
+    837             }
+    838
+    839             /**
+    840              * @inheritDoc
+    841              *
+    842              * @throws Throwable
+    843              */
+    844             #[Override]
+    845             public function writeTuples(
+    846                 StoreInterface | string $store,
+    847                 AuthorizationModelInterface | string | null $model = null,
+    848                 ?TupleKeysInterface $writes = null,
+    849                 ?TupleKeysInterface $deletes = null,
+    850                 bool $transactional = true,
+    851                 int $maxParallelRequests = 1,
+    852                 int $maxTuplesPerChunk = 100,
+    853                 int $maxRetries = 0,
+    854                 float $retryDelaySeconds = 1.0,
+    855                 bool $stopOnFirstError = false,
+    856                 ?OnDuplicateWrites $onDuplicateWrites = null,
+    857                 ?OnMissingDeletes $onMissingDeletes = null,
+    858             ): FailureInterface | SuccessInterface {
++   859    69x          return $this->runCall(function () use (
++   860    69x              $store,
++   861    69x              $model,
++   862    69x              $writes,
++   863    69x              $deletes,
++   864    69x              $transactional,
++   865    69x              $maxParallelRequests,
++   866    69x              $maxTuplesPerChunk,
++   867    69x              $maxRetries,
++   868    69x              $retryDelaySeconds,
++   869    69x              $stopOnFirstError,
++   870    69x              $onDuplicateWrites,
++   871    69x              $onMissingDeletes,
++   872    69x          ) {
++   873    69x              $tupleService = $this->getTupleService();
+    874
++   875    69x              return $tupleService->writeBatch(
++   876    69x                  store: $store,
++   877    69x                  model: $model,
++   878    69x                  writes: $writes,
++   879    69x                  deletes: $deletes,
++   880    69x                  transactional: $transactional,
++   881    69x                  maxParallelRequests: $maxParallelRequests,
++   882    69x                  maxTuplesPerChunk: $maxTuplesPerChunk,
++   883    69x                  maxRetries: $maxRetries,
++   884    69x                  retryDelaySeconds: $retryDelaySeconds,
++   885    69x                  stopOnFirstError: $stopOnFirstError,
++   886    69x                  onDuplicateWrites: $onDuplicateWrites,
++   887    69x                  onMissingDeletes: $onMissingDeletes,
++   888    69x              );
++   889    69x          });
+    890             }
+    891
+    892             /**
+    893              * Get the authorization model ID from a given authorization model.
+    894              *
+    895              * If an instance of AuthorizationModelInterface is provided, the ID will be
+    896              * retrieved from the object using the getId() method. Otherwise, the value
+    897              * will be used as the authorization model ID.
+    898              *
+    899              * @param  AuthorizationModelInterface|string $model the authorization model to get the ID from
+    900              * @return string                             the authorization model ID
+    901              */
+    902             private static function getModelId(AuthorizationModelInterface | string $model): string
+    903             {
++   904    20x          if ($model instanceof AuthorizationModelInterface) {
++   905     3x              return $model->getId();
+    906                 }
+    907
++   908    17x          return $model;
+    909             }
+    910
+    911             /**
+    912              * Get the store ID from the given store.
+    913              *
+    914              * If the given store is an instance of StoreInterface, the ID will be retrieved
+    915              * from the object using the getId() method. Otherwise, the given value will be
+    916              * used as the store ID.
+    917              *
+    918              * @param  StoreInterface|string $store the store to get the ID from
+    919              * @return string                the store ID
+    920              */
+    921             private static function getStoreId(StoreInterface | string $store): string
+    922             {
++   923    51x          if ($store instanceof StoreInterface) {
++   924     3x              return $store->getId();
+    925                 }
+    926
++   927    48x          return $store;
+    928             }
+    929
+    930             /**
+    931              * Check that a base URL is a plain http or https URL.
+    932              *
+    933              * The URL is valid when HttpUrl accepts it (no whitespace or control character, an http
+    934              * or https scheme and a non-empty host) and it carries no user info, query string or fragment.
+    935              *
+    936              * @param  string $url The configured base URL (for example 'https://api.fga.example/fga')
+    937              * @return bool   True when the client can use the URL as its base
+    938              */
+    939             private static function isValidUrl(#[SensitiveParameter] string $url): bool
+    940             {
++   941   447x          $parts = HttpUrl::parse($url);
+    942
++   943   447x          return null !== $parts
++   944   447x              && ! isset($parts['user'])
++   945   447x              && ! isset($parts['pass'])
++   946   447x              && ! isset($parts['query'])
++   947   447x              && ! isset($parts['fragment']);
+    948             }
+    949
+    950             /**
+    951              * Show a rejected base URL without anything secret or unprintable in it.
+    952              *
+    953              * When an @ follows the first ? or #, user info holding a raw ? or # cannot be told apart
+    954              * from a query holding an @, so only the scheme:// prefix and [redacted] are shown.
+    955              * Otherwise the URL is cut at its first ? or #, every whitespace or control byte is
+    956              * percent-encoded, and any user info is replaced with [redacted]. A URL that leaves
+    957              * nothing to show is shown as [redacted].
+    958              *
+    959              * @param  string $url The rejected base URL (for example 'https://user:pass@api.fga.example?api_key=abc')
+    960              * @return string The URL to show (for example 'https://[redacted]@api.fga.example')
+    961              */
+    962             private static function shownUrl(#[SensitiveParameter] string $url): string
+    963             {
++   964    32x          $length = strcspn($url, '?#');
+    965
++   966    32x          if (str_contains(substr($url, $length), '@')) {
++   967     7x              return HttpUrl::schemePrefix($url) . RequestRedactor::PLACEHOLDER;
+    968                 }
+    969
++   970    25x          $encoded = implode('', array_map(
++   971    25x              static fn (string $byte): string => 0x20 >= ord($byte) || 0x7F === ord($byte) ? rawurlencode($byte) : $byte,
++   972    25x              str_split(substr($url, 0, $length)),
++   973    25x          ));
++   974    25x          $shown = HttpUrl::withoutUserInfo($encoded);
+    975
++   976    25x          return '' === $shown ? RequestRedactor::PLACEHOLDER : $shown;
+    977             }
+    978
+    979             /**
+    980              * Create authentication service.
+    981              *
+    982              * @throws LogicException If required services are not available
+    983              */
+    984             private function createAuthenticationService(): AuthenticationService
+    985             {
++   986   374x          $telemetryService = $this->getTelemetryService();
+    987
++   988   374x          return new AuthenticationService(
++   989   374x              $this->authentication,
++   990   374x              $telemetryService,
++   991   374x          );
+    992             }
+    993
+    994             /**
+    995              * Create authorization service.
+    996              *
+    997              * @throws LogicException If required services are not available
+    998              */
+    999             private function createAuthorizationService(): AuthorizationService
+   1000             {
++  1001    60x          $httpService = $this->getHttpService();
+   1002
++  1003    60x          return new AuthorizationService($httpService);
+   1004             }
+   1005
+   1006             /**
+   1007              * Create HTTP service.
+   1008              *
+   1009              * @throws LogicException If required services are not available
+   1010              */
+   1011             private function createHttpService(): HttpService
+   1012             {
++  1013   374x          $eventDispatcher = $this->getEventDispatcher();
++  1014   374x          $authenticationService = $this->getAuthenticationService();
+   1015
++  1016   374x          $requestManager = new RequestManager(
++  1017   374x              url: $this->url,
++  1018   374x              maxRetries: max(0, min($this->httpMaxRetries ?? 3, 15)),
++  1019   374x              authorizationHeader: null, // Authorization header will be resolved dynamically via authenticationService
++  1020   374x              httpClient: $this->httpClient(),
++  1021   374x              httpResponseFactory: $this->httpResponseFactory,
++  1022   374x              httpStreamFactory: $this->httpStreamFactory,
++  1023   374x              httpRequestFactory: $this->httpRequestFactory,
++  1024   374x              telemetry: $this->telemetry,
++  1025   374x              retryStrategy: $this->retryStrategy,
++  1026   374x              authenticationService: $authenticationService,
++  1027   374x          );
+   1028
++  1029   374x          return new HttpService(
++  1030   374x              requestManager: $requestManager,
++  1031   374x              eventDispatcher: $eventDispatcher,
++  1032   374x              maxResponseBytes: max(1, $this->httpMaxResponseBytes),
++  1033   374x          );
+   1034             }
+   1035
+   1036             /**
+   1037              * Create store repository.
+   1038              *
+   1039              * @throws ClientThrowable
+   1040              * @throws LogicException      If required services are not available
+   1041              * @throws ReflectionException
+   1042              */
+   1043             private function createStoreRepository(): HttpStoreRepository
+   1044             {
++  1045   183x          $httpService = $this->getHttpService();
++  1046   183x          $validator = $this->getSchemaValidator();
+   1047
++  1048   183x          return new HttpStoreRepository($httpService, $validator);
+   1049             }
+   1050
+   1051             /**
+   1052              * Create store service.
+   1053              *
+   1054              * @throws LogicException If required services are not available
+   1055              */
+   1056             private function createStoreService(): StoreService
+   1057             {
++  1058   183x          $storeRepository = $this->getStoreRepository();
+   1059
++  1060   183x          return new StoreService($storeRepository);
+   1061             }
+   1062
+   1063             /**
+   1064              * Create telemetry service with event listeners.
+   1065              *
+   1066              * @throws LogicException If required services are not available
+   1067              */
+   1068             private function createTelemetryService(): TelemetryServiceInterface
+   1069             {
++  1070   374x          $eventDispatcher = $this->getEventDispatcher();
++  1071   374x          $telemetryListener = $this->getTelemetryListener();
+   1072
+   1073                 // Register telemetry event listeners
++  1074   374x          $eventDispatcher->addListener(
++  1075   374x              'OpenFGA\\Events\\HttpRequestSentEvent',
++  1076   374x              static function (object $event) use ($telemetryListener): void {
++  1077   284x                  if ($event instanceof HttpRequestSentEvent) {
++  1078   284x                      $telemetryListener->onHttpRequestSent($event);
+   1079                         }
++  1080   374x              },
++  1081   374x          );
++  1082   374x          $eventDispatcher->addListener(
++  1083   374x              'OpenFGA\\Events\\HttpResponseReceivedEvent',
++  1084   374x              static function (object $event) use ($telemetryListener): void {
++  1085   284x                  if ($event instanceof HttpResponseReceivedEvent) {
++  1086   284x                      $telemetryListener->onHttpResponseReceived($event);
+   1087                         }
++  1088   374x              },
++  1089   374x          );
++  1090   374x          $eventDispatcher->addListener(
++  1091   374x              'OpenFGA\\Events\\OperationStartedEvent',
++  1092   374x              static function (object $event) use ($telemetryListener): void {
+   1093                         if ($event instanceof OperationStartedEvent) {
+   1094                             $telemetryListener->onOperationStarted($event);
+   1095                         }
++  1096   374x              },
++  1097   374x          );
++  1098   374x          $eventDispatcher->addListener(
++  1099   374x              'OpenFGA\\Events\\OperationCompletedEvent',
++  1100   374x              static function (object $event) use ($telemetryListener): void {
+   1101                         if ($event instanceof OperationCompletedEvent) {
+   1102                             $telemetryListener->onOperationCompleted($event);
+   1103                         }
++  1104   374x              },
++  1105   374x          );
+   1106
++  1107   374x          return new EventAwareTelemetryService(
++  1108   374x              $this->telemetry,
++  1109   374x              $eventDispatcher,
++  1110   374x          );
+   1111             }
+   1112
+   1113             /**
+   1114              * Create tuple repository.
+   1115              *
+   1116              * @throws ClientThrowable
+   1117              * @throws LogicException      If required services are not available
+   1118              * @throws ReflectionException
+   1119              */
+   1120             private function createTupleRepository(): HttpTupleRepository
+   1121             {
++  1122   114x          $httpService = $this->getHttpService();
++  1123   114x          $tupleFilterService = $this->getTupleFilterService();
++  1124   114x          $validator = $this->getSchemaValidator();
+   1125
++  1126   114x          return new HttpTupleRepository($httpService, $tupleFilterService, $validator);
+   1127             }
+   1128
+   1129             /**
+   1130              * Build an assertion service for the specified store.
+   1131              *
+   1132              * @param StoreInterface|string $store The store to build the service for
+   1133              *
+   1134              * @throws ClientThrowable
+   1135              * @throws LogicException      If the service is not available
+   1136              * @throws ReflectionException
+   1137              */
+   1138             private function getAssertionServiceForStore(StoreInterface | string $store): AssertionService
+   1139             {
++  1140    21x          return new AssertionService(
++  1141    21x              assertionRepository: new HttpAssertionRepository(
++  1142    21x                  httpService: $this->getHttpService(),
++  1143    21x                  validator: $this->getSchemaValidator(),
++  1144    21x                  storeId: self::getStoreId($store),
++  1145    21x              ),
++  1146    21x              language: $this->language,
++  1147    21x              authorizationService: $this->getAuthorizationService(),
++  1148    21x              storeId: self::getStoreId($store),
++  1149    21x              modelRepository: $this->getModelRepositoryForStore($store),
++  1150    21x          );
+   1151             }
+   1152
+   1153             /**
+   1154              * Get the authentication service instance.
+   1155              *
+   1156              * @throws LogicException If required services are not available
+   1157              */
+   1158             private function getAuthenticationService(): AuthenticationServiceInterface
+   1159             {
++  1160   374x          return $this->authenticationService ??= $this->createAuthenticationService();
+   1161             }
+   1162
+   1163             /**
+   1164              * Get the authorization service instance.
+   1165              *
+   1166              * @throws LogicException If the service is not available
+   1167              */
+   1168             private function getAuthorizationService(): AuthorizationServiceInterface
+   1169             {
++  1170    60x          return $this->authorizationService ??= $this->createAuthorizationService();
+   1171             }
+   1172
+   1173             /**
+   1174              * Get the event dispatcher instance.
+   1175              */
+   1176             private function getEventDispatcher(): EventDispatcherInterface
+   1177             {
++  1178   374x          return $this->eventDispatcher ??= new EventDispatcher;
+   1179             }
+   1180
+   1181             /**
+   1182              * Get the HTTP service instance.
+   1183              *
+   1184              * @throws LogicException If the service is not available
+   1185              */
+   1186             private function getHttpService(): HttpServiceInterface
+   1187             {
++  1188   378x          return $this->httpService ??= $this->createHttpService();
+   1189             }
+   1190
+   1191             /**
+   1192              * Build a model repository for the specified store.
+   1193              *
+   1194              * @param StoreInterface|string $store The store the repository reads and writes models in
+   1195              *
+   1196              * @throws ClientThrowable     If repository creation fails
+   1197              * @throws LogicException      If the service is not available
+   1198              * @throws ReflectionException If repository creation fails
+   1199              */
+   1200             private function getModelRepositoryForStore(StoreInterface | string $store): HttpModelRepository
+   1201             {
++  1202    41x          return new HttpModelRepository(
++  1203    41x              httpService: $this->getHttpService(),
++  1204    41x              validator: $this->getSchemaValidator(),
++  1205    41x              storeId: self::getStoreId($store),
++  1206    41x          );
+   1207             }
+   1208
+   1209             /**
+   1210              * Build a model service for the specified store.
+   1211              *
+   1212              * @param StoreInterface|string $store The store to build the service for
+   1213              *
+   1214              * @throws ClientThrowable     If repository creation fails
+   1215              * @throws LogicException      If the service is not available
+   1216              * @throws ReflectionException If repository creation fails
+   1217              */
+   1218             private function getModelServiceForStore(StoreInterface | string $store): ModelService
+   1219             {
++  1220    21x          return new ModelService(
++  1221    21x              modelRepository: $this->getModelRepositoryForStore($store),
++  1222    21x              language: $this->language,
++  1223    21x          );
+   1224             }
+   1225
+   1226             /**
+   1227              * Get the schema validator instance.
+   1228              *
+   1229              * @throws ClientThrowable
+   1230              * @throws InvalidArgumentException
+   1231              * @throws ReflectionException
+   1232              */
+   1233             private function getSchemaValidator(): SchemaValidatorInterface
+   1234             {
++  1235   352x          if (! $this->schemaValidator instanceof SchemaValidatorInterface) {
++  1236   351x              $this->schemaValidator = AuthorizationModelSchemas::register(new SchemaValidator);
+   1237                 }
+   1238
++  1239   352x          return $this->schemaValidator;
+   1240             }
+   1241
+   1242             /**
+   1243              * Get the store repository instance.
+   1244              *
+   1245              * @throws LogicException If required services are not available
+   1246              */
+   1247             private function getStoreRepository(): StoreRepositoryInterface
+   1248             {
++  1249   183x          return $this->storeRepository ??= $this->createStoreRepository();
+   1250             }
+   1251
+   1252             /**
+   1253              * Get the store service instance.
+   1254              *
+   1255              * @throws LogicException If the service is not available
+   1256              */
+   1257             private function getStoreService(): StoreServiceInterface
+   1258             {
++  1259   183x          return $this->storeService ??= $this->createStoreService();
+   1260             }
+   1261
+   1262             /**
+   1263              * Get the telemetry listener instance.
+   1264              */
+   1265             private function getTelemetryListener(): TelemetryEventListenerInterface
+   1266             {
++  1267   374x          return $this->telemetryListener ??= new TelemetryEventListener($this->telemetry);
+   1268             }
+   1269
+   1270             /**
+   1271              * Get the telemetry service instance.
+   1272              *
+   1273              * @throws LogicException If required services are not available
+   1274              */
+   1275             private function getTelemetryService(): TelemetryServiceInterface
+   1276             {
++  1277   374x          return $this->telemetryService ??= $this->createTelemetryService();
+   1278             }
+   1279
+   1280             /**
+   1281              * Get the tuple filter service instance.
+   1282              */
+   1283             private function getTupleFilterService(): TupleFilterServiceInterface
+   1284             {
++  1285   114x          return $this->tupleFilterService ??= new TupleFilterService;
+   1286             }
+   1287
+   1288             /**
+   1289              * Get the tuple repository instance.
+   1290              *
+   1291              * @throws LogicException If required services are not available
+   1292              */
+   1293             private function getTupleRepository(): TupleRepositoryInterface
+   1294             {
++  1295   114x          return $this->tupleRepository ??= $this->createTupleRepository();
+   1296             }
+   1297
+   1298             /**
+   1299              * Get the tuple service instance, which every store shares.
+   1300              *
+   1301              * @throws LogicException If the service is not available
+   1302              */
+   1303             private function getTupleService(): TupleService
+   1304             {
++  1305   114x          return $this->tupleService ??= new TupleService(
++  1306   114x              tupleRepository: $this->getTupleRepository(),
++  1307   114x              language: $this->language,
++  1308   114x          );
+   1309             }
+   1310
+   1311             /**
+   1312              * Read the PSR-18 client given to the constructor out of its SensitiveParameterValue.
+   1313              *
+   1314              * @throws LogicException If the held value is not a PSR-18 client
+   1315              *
+   1316              * @return HttpClientInterface|null The HTTP client you supplied, or null when the client discovers one
+   1317              */
+   1318             private function httpClient(): ?HttpClientInterface
+   1319             {
++  1320   377x          return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
+   1321             }
+   1322
+   1323             /**
+   1324              * Read the request the HTTP service held as its last when the most recent call began.
+   1325              *
+   1326              * @throws LogicException If the held value is not a PSR-7 request
+   1327              *
+   1328              * @return HttpRequestInterface|null The request, or null when no call has begun or none had been sent before it
+   1329              */
+   1330             private function requestBeforeCall(): ?HttpRequestInterface
+   1331             {
++  1332    20x          return null === $this->requestBeforeCall ? null : HeldValue::request($this->requestBeforeCall);
+   1333             }
+   1334
+   1335             /**
+   1336              * Run one API call of the client: mark where it begins, and run it in the client's language.
    1337              *
-   1338              * @throws Throwable Any exception thrown by the callback is re-thrown after cleanup
-   1339              *
-   1340              * @return T The result of the callback
-   1341              */
-   1342             private function runCall(callable $callback)
-   1343             {
-+  1344   368x          $requestBeforeCall = $this->httpService?->getLastRequest();
-+  1345   368x          $this->requestBeforeCall = null === $requestBeforeCall ? null : new SensitiveParameterValue($requestBeforeCall);
-+  1346   368x          $originalLocale = Translator::getDefaultLocale();
-   1347
-   1348                 try {
-+  1349   368x              $this->language->apply();
-   1350
-+  1351   368x              return $callback();
-   1352                 } finally {
-+  1353   368x              Translator::setDefaultLocale(locale: $originalLocale);
-   1354                 }
-   1355             }
-   1356
-   1357             /**
-   1358              * Run an operation on the assertion service for a store, in the client's language.
-   1359              *
-   1360              * The service is built for the store inside runCall(). When it cannot be built, for
-   1361              * example because the store ID is empty, the operation does not run and nothing is sent.
-   1362              *
-   1363              * @param StoreInterface|string                                                    $store     The store, or its ID
-   1364              * @param callable(AssertionServiceInterface): (FailureInterface|SuccessInterface) $operation The call to make on
-   1365              *                                                                                            the service
-   1366              *
-   1367              * @throws Throwable Anything the operation throws, after the language context is restored
-   1368              *
-   1369              * @return FailureInterface|SuccessInterface The operation's result, or a Failure with the ClientThrowable that
-   1370              *                                           kept the service from being built
-   1371              */
-   1372             private function withAssertionService(
-   1373                 StoreInterface | string $store,
-   1374                 callable $operation,
-   1375             ): FailureInterface | SuccessInterface {
-+  1376    19x          return $this->runCall(function () use ($store, $operation): FailureInterface | SuccessInterface {
-   1377                     try {
-+  1378    19x                  $assertionService = $this->getAssertionServiceForStore($store);
-+  1379     5x              } catch (ClientThrowable $clientThrowable) {
-+  1380     5x                  return new Failure($clientThrowable);
-   1381                     }
-   1382
-+  1383    14x              return $operation($assertionService);
-+  1384    19x          });
-   1385             }
-   1386         }
+   1338              * Every API method of the client runs through here, so this is where a call begins. It
+   1339              * records the request the HTTP service holds as its last, without building the service,
+   1340              * so getLastRequest() and getLastResponse() report null until the call sends a request.
+   1341              * It then sets the Translator's default locale to the client's configured language, runs
+   1342              * the callback, and restores the original default locale, so any translation made during
+   1343              * the call uses the client's language.
+   1344              *
+   1345              * @template T
+   1346              *
+   1347              * @param callable(): T $callback The work of the call, run with the client's language as the default locale
+   1348              *
+   1349              * @throws Throwable Any exception thrown by the callback is re-thrown after cleanup
+   1350              *
+   1351              * @return T The result of the callback
+   1352              */
+   1353             private function runCall(callable $callback)
+   1354             {
++  1355   391x          $requestBeforeCall = $this->httpService?->getLastRequest();
++  1356   391x          $this->requestBeforeCall = null === $requestBeforeCall ? null : new SensitiveParameterValue($requestBeforeCall);
++  1357   391x          $originalLocale = Translator::getDefaultLocale();
+   1358
+   1359                 try {
++  1360   391x              $this->language->apply();
+   1361
++  1362   391x              return $callback();
+   1363                 } finally {
++  1364   391x              Translator::setDefaultLocale(locale: $originalLocale);
+   1365                 }
+   1366             }
+   1367
+   1368             /**
+   1369              * Run an operation on the assertion service for a store, in the client's language.
+   1370              *
+   1371              * The service is built for the store inside runCall(). When it cannot be built, for
+   1372              * example because the store ID is empty, the operation does not run and nothing is sent.
+   1373              *
+   1374              * @param StoreInterface|string                                                    $store     The store, or its ID
+   1375              * @param callable(AssertionServiceInterface): (FailureInterface|SuccessInterface) $operation The call to make on
+   1376              *                                                                                            the service
+   1377              *
+   1378              * @throws Throwable Anything the operation throws, after the language context is restored
+   1379              *
+   1380              * @return FailureInterface|SuccessInterface The operation's result, or a Failure with the ClientThrowable that
+   1381              *                                           kept the service from being built
+   1382              */
+   1383             private function withAssertionService(
+   1384                 StoreInterface | string $store,
+   1385                 callable $operation,
+   1386             ): FailureInterface | SuccessInterface {
++  1387    21x          return $this->runCall(function () use ($store, $operation): FailureInterface | SuccessInterface {
+   1388                     try {
++  1389    21x                  $assertionService = $this->getAssertionServiceForStore($store);
++  1390     5x              } catch (ClientThrowable $clientThrowable) {
++  1391     5x                  return new Failure($clientThrowable);
+   1392                     }
+   1393
++  1394    16x              return $operation($assertionService);
++  1395    21x          });
+   1396             }
+   1397         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

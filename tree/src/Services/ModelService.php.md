@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 60 of 60.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Services/ModelService.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Services/ModelService.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -60,7 +60,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      43                 private ModelRepositoryInterface $modelRepository,
      44                 private Language $language = Language::English,
      45             ) {
-+    46    49x      }
++    46    52x      }
      47
      48             /**
      49              * @inheritDoc
@@ -105,14 +105,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      88                 SchemaVersion $schemaVersion = SchemaVersion::V1_1,
      89             ): FailureInterface | SuccessInterface {
      90                 // Validate type definitions first
-+    91     9x          $validationResult = $this->validateModel($typeDefinitions, $schemaVersion);
++    91    10x          $validationResult = $this->validateModel($typeDefinitions, $schemaVersion);
      92
-+    93     9x          if ($validationResult instanceof FailureInterface) {
++    93    10x          if ($validationResult instanceof FailureInterface) {
 +    94     5x              return $validationResult;
      95                 }
      96
      97                 // Delegate to repository for actual creation
-+    98     4x          return $this->modelRepository->create($typeDefinitions, $schemaVersion, $conditions);
++    98     5x          return $this->modelRepository->create($typeDefinitions, $schemaVersion, $conditions);
      99             }
     100
     101             /**
@@ -123,7 +123,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     106                 string $modelId,
     107             ): FailureInterface | SuccessInterface {
     108                 // Delegate to repository for actual retrieval
-+   109     5x          return $this->modelRepository->get($modelId);
++   109     6x          return $this->modelRepository->get($modelId);
     110             }
     111
     112             /**
@@ -192,7 +192,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     175             ): FailureInterface | SuccessInterface {
     176                 // For now, delegate to repository with basic pagination
     177                 // TODO: Implement enhanced pagination handling
-+   178    14x          return $this->modelRepository->list(pageSize: $pageSize, continuationToken: $continuationToken);
++   178    15x          return $this->modelRepository->list(pageSize: $pageSize, continuationToken: $continuationToken);
     179             }
     180
     181             /**
@@ -205,26 +205,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     188             ): FailureInterface | SuccessInterface {
     189                 try {
     190                     // Basic validation
-+   191    13x              if (0 === $typeDefinitions->count()) {
++   191    14x              if (0 === $typeDefinitions->count()) {
 +   192     5x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_TYPE_DEFINITIONS_EMPTY, [], $this->language), ]);
     193                     }
     194
     195                     // Check for duplicate type names
-+   196     8x              $typeNames = [];
++   196     9x              $typeNames = [];
     197
-+   198     8x              foreach ($typeDefinitions as $typeDefinition) {
-+   199     8x                  $typeName = $typeDefinition->getType();
++   198     9x              foreach ($typeDefinitions as $typeDefinition) {
++   199     9x                  $typeName = $typeDefinition->getType();
     200
-+   201     8x                  if (isset($typeNames[$typeName])) {
++   201     9x                  if (isset($typeNames[$typeName])) {
 +   202     2x                      throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_DUPLICATE_TYPE, ['type' => $typeName], $this->language), ]);
     203                         }
-+   204     8x                  $typeNames[$typeName] = true;
++   204     9x                  $typeNames[$typeName] = true;
     205                     }
     206
     207                     // Additional validation could be added here
     208                     // For now, we'll rely on the server validation when creating
     209
-+   210     6x              return new Success(true);
++   210     7x              return new Success(true);
 +   211     7x          } catch (Throwable $throwable) {
 +   212     7x              return new Failure($throwable);
     213                 }

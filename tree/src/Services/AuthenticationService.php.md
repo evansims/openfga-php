@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 80 of 80.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Services/AuthenticationService.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Services/AuthenticationService.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -67,7 +67,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      50                 private ?AuthenticationInterface $authentication = null,
      51                 private ?TelemetryServiceInterface $telemetryService = null,
      52             ) {
-+    53   382x      }
++    53   405x      }
      54
      55             /**
      56              * @inheritDoc
@@ -77,33 +77,33 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      60                 StreamFactoryInterface $streamFactory,
      61                 ?callable $requestSender = null,
      62             ): ?string {
-+    63   348x          if (! $this->authentication instanceof AuthenticationInterface) {
-+    64   185x              return null;
++    63   371x          if (! $this->authentication instanceof AuthenticationInterface) {
++    64   207x              return null;
      65                 }
      66
-+    67   163x          $authentication = $this->authentication;
-+    68   163x          $startTime = microtime(true);
++    67   164x          $authentication = $this->authentication;
++    68   164x          $startTime = microtime(true);
      69
      70                 try {
-+    71   163x              $header = $authentication->getAuthorizationHeader();
++    71   164x              $header = $authentication->getAuthorizationHeader();
      72
-+    73   160x              if (null !== $header || ! $authentication->requiresAuthentication()) {
++    73   161x              if (null !== $header || ! $authentication->requiresAuthentication()) {
 +    74    56x                  return $header;
      75                     }
      76
-+    77   106x              $authRequest = $authentication->getAuthenticationRequest($streamFactory);
++    77   107x              $authRequest = $authentication->getAuthenticationRequest($streamFactory);
      78
-+    79    89x              if (! $authRequest instanceof RequestContext) {
++    79    90x              if (! $authRequest instanceof RequestContext) {
 +    80    13x                  throw $this->missingCredential($authentication);
      81                     }
      82
-+    83    76x              if (null === $requestSender) {
++    83    77x              if (null === $requestSender) {
 +    84     2x                  $reason = 'no request sender is available';
      85
 +    86     2x                  throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => $reason]);
      87                     }
      88
-+    89    74x              $header = $this->requestAuthorizationHeader($authentication, $authRequest, $requestSender);
++    89    75x              $header = $this->requestAuthorizationHeader($authentication, $authRequest, $requestSender);
 +    90    79x          } catch (Throwable $throwable) {
 +    91    79x              $this->telemetryService?->recordAuthenticationEvent(
 +    92    79x                  'auth_failure',
@@ -120,16 +120,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   103    79x              throw $throwable;
     104                 }
     105
-+   106    32x          $isClientCredentials = $authentication instanceof ClientCredentialAuthentication;
++   106    33x          $isClientCredentials = $authentication instanceof ClientCredentialAuthentication;
     107
-+   108    32x          $this->telemetryService?->recordAuthenticationEvent(
-+   109    32x              $isClientCredentials ? 'token_request' : 'auth_request',
-+   110    32x              true,
-+   111    32x              microtime(true) - $startTime,
-+   112    32x              ['strategy' => $isClientCredentials ? 'client_credentials' : get_debug_type($authentication)],
-+   113    32x          );
++   108    33x          $this->telemetryService?->recordAuthenticationEvent(
++   109    33x              $isClientCredentials ? 'token_request' : 'auth_request',
++   110    33x              true,
++   111    33x              microtime(true) - $startTime,
++   112    33x              ['strategy' => $isClientCredentials ? 'client_credentials' : get_debug_type($authentication)],
++   113    33x          );
     114
-+   115    32x          return $header;
++   115    33x          return $header;
     116             }
     117
     118             /**
@@ -222,32 +222,32 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     205                 callable $requestSender,
     206             ): string {
     207                 try {
-+   208    74x              $response = $requestSender($authRequest);
++   208    75x              $response = $requestSender($authRequest);
 +   209    15x          } catch (AuthenticationException $exception) {
 +   210     1x              throw $exception;
 +   211    14x          } catch (Throwable $throwable) {
 +   212    14x              throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => $throwable->getMessage()]);
     213                 }
     214
-+   215    59x          if (! $response instanceof HttpResponseInterface) {
++   215    60x          if (! $response instanceof HttpResponseInterface) {
 +   216     1x              throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => 'the request sender returned no response'], );
     217                 }
     218
-+   219    58x          $status = $response->getStatusCode();
++   219    59x          $status = $response->getStatusCode();
     220
-+   221    58x          if (200 > $status || 299 < $status) {
++   221    59x          if (200 > $status || 299 < $status) {
 +   222    12x              throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => sprintf('the issuer answered with status %d', $status)], );
     223                 }
     224
     225                 try {
-+   226    47x              $authentication->handleAuthenticationResponse($response);
++   226    48x              $authentication->handleAuthenticationResponse($response);
 +   227    14x          } catch (AuthenticationException $exception) {
 +   228     3x              throw $exception;
 +   229    11x          } catch (Throwable $throwable) {
 +   230    11x              throw AuthenticationError::TokenInvalid->exception(context: ['message' => $throwable->getMessage()]);
     231                 }
     232
-+   233    33x          return $authentication->getAuthorizationHeader() ?? throw AuthenticationError::TokenInvalid->exception();
++   233    34x          return $authentication->getAuthorizationHeader() ?? throw AuthenticationError::TokenInvalid->exception();
     234             }
     235         }
 ```

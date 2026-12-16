@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 67 of 67.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Repositories/HttpStoreRepository.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Repositories/HttpStoreRepository.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -80,7 +80,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      57                 private HttpServiceInterface $httpService,
      58                 private SchemaValidatorInterface $validator,
      59             ) {
-+    60   204x      }
++    60   209x      }
      61
      62             /**
      63              * @inheritDoc
@@ -89,27 +89,27 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      66             public function create(string $name): ResultInterface
      67             {
      68                 try {
-+    69    13x              $name = trim($name);
++    69    14x              $name = trim($name);
      70
-+    71    13x              if ('' === $name) {
++    71    14x              if ('' === $name) {
 +    72     2x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_NAME_EMPTY)]);
      73                     }
      74
-+    75    11x              $request = new CreateStoreRequest(name: $name);
++    75    12x              $request = new CreateStoreRequest(name: $name);
      76
-+    77    11x              $response = $this->httpService->send($request);
++    77    12x              $response = $this->httpService->send($request);
      78
-+    79     5x              $lastRequest = $this->httpService->getLastRequest();
++    79     6x              $lastRequest = $this->httpService->getLastRequest();
      80
-+    81     5x              if (! $lastRequest instanceof RequestInterface) {
++    81     6x              if (! $lastRequest instanceof RequestInterface) {
 +    82     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request']);
      83                     }
      84
-+    85     4x              $createResponse = CreateStoreResponse::fromResponse(
-+    86     4x                  $response,
-+    87     4x                  $lastRequest,
-+    88     4x                  $this->validator,
-+    89     4x              );
++    85     5x              $createResponse = CreateStoreResponse::fromResponse(
++    86     5x                  $response,
++    87     5x                  $lastRequest,
++    88     5x                  $this->validator,
++    89     5x              );
      90
      91                     // Convert response to domain Store object
 +    92     3x              $store = new Store(
@@ -120,8 +120,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +    97     3x              );
      98
 +    99     3x              return new Success($store);
-+   100    10x          } catch (Throwable $throwable) {
-+   101    10x              return new Failure($throwable);
++   100    11x          } catch (Throwable $throwable) {
++   101    11x              return new Failure($throwable);
     102                 }
     103             }
     104
@@ -162,26 +162,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     139             public function get(string $storeId): ResultInterface
     140             {
     141                 try {
-+   142    13x              $request = new GetStoreRequest(store: $storeId);
++   142    15x              $request = new GetStoreRequest(store: $storeId);
     143
-+   144    10x              $response = $this->httpService->send($request);
++   144    12x              $response = $this->httpService->send($request);
     145
-+   146     3x              $lastRequest = $this->httpService->getLastRequest();
++   146     5x              $lastRequest = $this->httpService->getLastRequest();
     147
-+   148     3x              if (! $lastRequest instanceof RequestInterface) {
++   148     5x              if (! $lastRequest instanceof RequestInterface) {
 +   149     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request']);
     150                     }
     151
-+   152     2x              $getResponse = GetStoreResponse::fromResponse(
-+   153     2x                  $response,
-+   154     2x                  $lastRequest,
-+   155     2x                  $this->validator,
-+   156     2x              );
++   152     4x              $getResponse = GetStoreResponse::fromResponse(
++   153     4x                  $response,
++   154     4x                  $lastRequest,
++   155     4x                  $this->validator,
++   156     4x              );
     157
     158                     // Return the full response object which contains the store data
 +   159     1x              return new Success($getResponse);
-+   160    12x          } catch (Throwable $throwable) {
-+   161    12x              return new Failure($throwable);
++   160    14x          } catch (Throwable $throwable) {
++   161    14x              return new Failure($throwable);
     162                 }
     163             }
     164
@@ -196,32 +196,32 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     173             ): ResultInterface {
     174                 try {
     175                     // Normalize page size within allowed bounds
-+   176   176x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
++   176   178x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
     177
-+   178   176x              $request = new ListStoresRequest(
-+   179   176x                  continuationToken: $continuationToken,
-+   180   176x                  pageSize: $pageSize,
-+   181   176x                  name: $name,
-+   182   176x              );
++   178   178x              $request = new ListStoresRequest(
++   179   178x                  continuationToken: $continuationToken,
++   180   178x                  pageSize: $pageSize,
++   181   178x                  name: $name,
++   182   178x              );
     183
-+   184   176x              $response = $this->httpService->send($request);
++   184   178x              $response = $this->httpService->send($request);
     185
-+   186    70x              $lastRequest = $this->httpService->getLastRequest();
++   186    72x              $lastRequest = $this->httpService->getLastRequest();
     187
-+   188    70x              if (! $lastRequest instanceof RequestInterface) {
++   188    72x              if (! $lastRequest instanceof RequestInterface) {
 +   189     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request']);
     190                     }
     191
-+   192    69x              $listResponse = ListStoresResponse::fromResponse(
-+   193    69x                  $response,
-+   194    69x                  $lastRequest,
-+   195    69x                  $this->validator,
-+   196    69x              );
++   192    71x              $listResponse = ListStoresResponse::fromResponse(
++   193    71x                  $response,
++   194    71x                  $lastRequest,
++   195    71x                  $this->validator,
++   196    71x              );
     197
     198                     // Return the full response object which includes the stores collection and continuation token
-+   199    66x              return new Success($listResponse);
-+   200   115x          } catch (Throwable $throwable) {
-+   201   115x              return new Failure($throwable);
++   199    67x              return new Success($listResponse);
++   200   116x          } catch (Throwable $throwable) {
++   201   116x              return new Failure($throwable);
     202                 }
     203             }
     204         }

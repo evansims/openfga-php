@@ -2,13 +2,13 @@
 
 # `src/Network/`
 
-**100.0%** covered: 561 of 561.
+**100.0%** covered: 628 of 628.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
-| [AbstractRetryHandler.php](AbstractRetryHandler.php.md) | 100.0% | ██████████ | 81 | 81 | 0 |
-| [BatchRequestProcessor.php](BatchRequestProcessor.php.md) | 100.0% | ██████████ | 64 | 64 | 0 |
-| [ChunkRetry.php](ChunkRetry.php.md) | 100.0% | ██████████ | 11 | 11 | 0 |
+| [AbstractRetryHandler.php](AbstractRetryHandler.php.md) | 100.0% | ██████████ | 71 | 71 | 0 |
+| [BatchRequestProcessor.php](BatchRequestProcessor.php.md) | 100.0% | ██████████ | 68 | 68 | 0 |
+| [ChunkRetry.php](ChunkRetry.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [CircuitBreaker.php](CircuitBreaker.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
 | [ContinuationTokens.php](ContinuationTokens.php.md) | 100.0% | ██████████ | 7 | 7 | 0 |
 | [ErrorText.php](ErrorText.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
@@ -18,11 +18,12 @@
 | [HttpUrl.php](HttpUrl.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [ParallelTaskExecutor.php](ParallelTaskExecutor.php.md) | 100.0% | ██████████ | 3 | 3 | 0 |
 | [PsrHttpClient.php](PsrHttpClient.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
-| [RequestContext.php](RequestContext.php.md) | 100.0% | ██████████ | 7 | 7 | 0 |
-| [RequestManager.php](RequestManager.php.md) | 100.0% | ██████████ | 164 | 164 | 0 |
+| [RequestContext.php](RequestContext.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
+| [RequestManager.php](RequestManager.php.md) | 100.0% | ██████████ | 219 | 219 | 0 |
 | [RequestManagerFactory.php](RequestManagerFactory.php.md) | 100.0% | ██████████ | 47 | 47 | 0 |
 | [RequestMethod.php](RequestMethod.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
 | [RequestRedactor.php](RequestRedactor.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
+| [RetryAfter.php](RetryAfter.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [RetryHandler.php](RetryHandler.php.md) | 100.0% | ██████████ | 2 | 2 | 0 |
 | [SimpleConcurrentExecutor.php](SimpleConcurrentExecutor.php.md) | 100.0% | ██████████ | 11 | 11 | 0 |
 

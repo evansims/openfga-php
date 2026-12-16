@@ -2,13 +2,19 @@
 
 # `src/Network/RequestManager.php`
 
-**100.0%** of lines covered: 164 of 164.
+**100.0%** of lines covered: 219 of 219.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Network/RequestManager.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Network/RequestManager.php) at `a1facae`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-16 | no change | 100.0% | [#160 fix: retry refused responses, honor Retry-After and bound result-less streams](https://github.com/evansims/openfga-php/pull/160) |
 
 ## Source
 
@@ -51,739 +57,978 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      34         use WeakMap;
      35
      36         use function count;
-     37         use function is_string;
-     38         use function sprintf;
-     39         use function strcasecmp;
-     40
-     41         /**
-     42          * Concrete implementation of HTTP request management for OpenFGA API communication.
-     43          *
-     44          * This class provides the core HTTP communication layer for the OpenFGA SDK,
-     45          * handling all aspects of request construction, execution, and response processing.
-     46          * It integrates with PSR-7 HTTP message interfaces and PSR-18 HTTP clients to
-     47          * provide a flexible, testable HTTP transport layer.
-     48          *
-     49          * The RequestManager manages:
-     50          * - PSR-17 factory auto-discovery and configuration
-     51          * - HTTP client configuration and request execution
-     52          * - Authentication header management
-     53          * - Request URL construction and routing
-     54          * - Error response parsing and exception handling
-     55          * - User-Agent header management for SDK identification
-     56          *
-     57          * The implementation uses lazy initialization for PSR components, automatically
-     58          * discovering suitable implementations when not explicitly provided. This ensures
-     59          * compatibility with a wide range of HTTP libraries while maintaining optimal
-     60          * performance.
-     61          *
-     62          * @see RequestManagerInterface Request manager interface
-     63          * @see ClientInterface PSR-18 HTTP client
-     64          */
-     65         final class RequestManager implements RequestManagerInterface
-     66         {
-     67             /**
-     68              * The static Authorization header value, held so that only the request it is sent with reveals it, or null.
-     69              */
-     70             private readonly ?SensitiveParameterValue $authorizationHeader;
-     71
-     72             /**
-     73              * Concurrent executor for parallel task execution.
-     74              */
-     75             private readonly ConcurrentExecutorInterface $concurrentExecutor;
-     76
-     77             /**
-     78              * A WeakMap of the PSR-7 requests built by request() that may be sent again after a transport error.
-     79              *
-     80              * Each request carries its real headers, Authorization included, so the map is held where dumps cannot read it.
-     81              */
-     82             private readonly SensitiveParameterValue $resendable;
-     83
-     84             /**
-     85              * Retry strategy for handling failures.
-     86              */
-     87             private readonly RetryStrategyInterface $retryStrategy;
-     88
-     89             /**
-     90              * The PSR-18 client, given or discovered on first use, held so that only the wrapper receives it, or null.
-     91              */
-     92             private ?SensitiveParameterValue $httpClient;
-     93
-     94             /**
-     95              * HTTP client wrapper for making requests, given or built on first use, held like the PSR-18 client, or null.
-     96              */
-     97             private ?SensitiveParameterValue $httpClientWrapper;
-     98
-     99             /**
-    100              * Create a new RequestManager for OpenFGA API communication.
-    101              *
-    102              * Constructs a request manager with the specified configuration for communicating
-    103              * with the OpenFGA API. PSR components can be explicitly provided for testing
-    104              * or specific HTTP client requirements, or left null for automatic discovery.
-    105              *
-    106              * @param string                              $url                   The base URL for the OpenFGA API endpoint
-    107              * @param int                                 $maxRetries            Maximum number of retry attempts for failed requests
-    108              * @param string|null                         $authorizationHeader   Optional Authorization header value for API authentication (deprecated - use authenticationService)
-    109              * @param ClientInterface|null                $httpClient            Optional PSR-18 HTTP client, auto-discovered if not provided
-    110              * @param ResponseFactoryInterface|null       $httpResponseFactory   Optional PSR-17 response factory, auto-discovered if not provided
-    111              * @param StreamFactoryInterface|null         $httpStreamFactory     Optional PSR-17 stream factory, auto-discovered if not provided
-    112              * @param RequestFactoryInterface|null        $httpRequestFactory    Optional PSR-17 request factory, auto-discovered if not provided
-    113              * @param ?TelemetryInterface                 $telemetry
-    114              * @param HttpClientInterface|null            $httpClientWrapper     Optional HTTP client wrapper
-    115              * @param RetryStrategyInterface|null         $retryStrategy         Optional retry strategy
-    116              * @param ConcurrentExecutorInterface|null    $concurrentExecutor    Optional concurrent executor
-    117              * @param AuthenticationServiceInterface|null $authenticationService Optional authentication service for dynamic header resolution
-    118              */
-    119             public function __construct(
-    120                 private readonly string $url,
-    121                 private readonly int $maxRetries,
-    122                 #[SensitiveParameter]
-    123                 ?string $authorizationHeader = null,
-    124                 #[SensitiveParameter]
-    125                 ?ClientInterface $httpClient = null,
-    126                 private ?ResponseFactoryInterface $httpResponseFactory = null,
-    127                 private ?StreamFactoryInterface $httpStreamFactory = null,
-    128                 private ?RequestFactoryInterface $httpRequestFactory = null,
-    129                 private readonly ?TelemetryInterface $telemetry = null,
-    130                 #[SensitiveParameter]
-    131                 ?HttpClientInterface $httpClientWrapper = null,
-    132                 ?RetryStrategyInterface $retryStrategy = null,
-    133                 ?ConcurrentExecutorInterface $concurrentExecutor = null,
-    134                 private readonly ?AuthenticationServiceInterface $authenticationService = null,
-    135             ) {
-+   136   443x          $this->authorizationHeader = null === $authorizationHeader
-+   137   420x              ? null
-+   138    23x              : new SensitiveParameterValue($authorizationHeader);
-+   139   443x          $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
-+   140   443x          $this->httpClientWrapper = null === $httpClientWrapper ? null : new SensitiveParameterValue($httpClientWrapper);
-+   141   443x          $this->retryStrategy = $retryStrategy ?? new ExponentialBackoffRetryStrategy($this->maxRetries);
-+   142   443x          $this->concurrentExecutor = $concurrentExecutor ?? new FiberConcurrentExecutor;
-+   143   443x          $this->resendable = new SensitiveParameterValue(new WeakMap);
-    144             }
-    145
-    146             /**
-    147              * Describe the request manager for var_dump() and print_r() without revealing credentials.
-    148              *
-    149              * Only the base URL, the retry limit and whether a static Authorization header is
-    150              * configured are shown. The header value, the HTTP client and the authentication
-    151              * service are left out. dump(), var_export() and an (array) cast read the properties
-    152              * directly: they see a SensitiveParameterValue in place of the header value, the
-    153              * PSR-18 client, its wrapper and the requests kept for resending, and the other
-    154              * collaborators as they are. serialize() of a request manager throws, because a
-    155              * SensitiveParameterValue cannot be serialized.
-    156              *
-    157              * @return array{url: string, maxRetries: int, authorizationHeader: string|null} The base URL, the retry limit,
-    158              *                                                                               and '[redacted]' or null for the
-    159              *                                                                               static header
-    160              */
-    161             public function __debugInfo(): array
-    162             {
-+   163    37x          return [
-+   164    37x              'url' => $this->url,
-+   165    37x              'maxRetries' => $this->maxRetries,
-+   166    37x              'authorizationHeader' => null === $this->authorizationHeader ? null : RequestRedactor::PLACEHOLDER,
-+   167    37x          ];
-    168             }
-    169
-    170             /**
-    171              * @inheritDoc
-    172              *
-    173              * @throws InvalidArgumentException If message translation parameters are invalid
-    174              * @throws ReflectionException      If exception location capture fails
-    175              */
-    176             #[Override]
-    177             public static function handleResponseException(
-    178                 ResponseInterface $response,
-    179                 ?RequestInterface $request = null,
-    180             ): never {
-+   181   134x          $handles = [
-+   182   134x              400 => NetworkError::Invalid,
-+   183   134x              401 => NetworkError::Unauthenticated,
-+   184   134x              403 => NetworkError::Forbidden,
-+   185   134x              404 => NetworkError::UndefinedEndpoint,
-+   186   134x              409 => NetworkError::Conflict,
-+   187   134x              422 => NetworkError::Timeout,
-+   188   134x              500 => NetworkError::Server,
-+   189   134x          ];
-    190
-+   191   134x          if (isset($handles[$response->getStatusCode()])) {
-+   192   118x              $error = self::parseError($response);
-    193
-+   194   118x              throw $handles[$response->getStatusCode()]->exception(request: $request, response: $response, context: ['%error%' => $error]);
-    195                 }
-    196
-+   197    18x          throw NetworkError::Unexpected->exception(request: $request, response: $response, context: ['%error%' => Translator::trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => $response->getStatusCode()])]);
-    198             }
-    199
-    200             /**
-    201              * Execute multiple tasks concurrently using Fibers.
-    202              *
-    203              * This method creates and manages Fibers for concurrent execution of the
-    204              * provided tasks. It respects the maximum parallelism limit and efficiently
-    205              * schedules fiber execution to maximize throughput.
-    206              *
-    207              * @param array<callable(): (FailureInterface|SuccessInterface)> $tasks               Array of tasks to execute concurrently
-    208              * @param int                                                    $maxParallelRequests Maximum concurrent requests
-    209              * @param bool                                                   $stopOnFirstError    Whether to stop on first error
-    210              *
-    211              * @throws Throwable If task execution fails
-    212              *
-    213              * @return array<FailureInterface|SuccessInterface> Results from all tasks in the same order as input
-    214              */
-    215             public function executeParallel(array $tasks, int $maxParallelRequests, bool $stopOnFirstError): array
-    216             {
-+   217   349x          if ([] === $tasks) {
-+   218     1x              return [];
-    219                 }
-    220
-    221                 // If no parallelism requested or only one task, execute sequentially
-+   222   348x          if (1 >= $maxParallelRequests || 1 === count($tasks) || ! $this->concurrentExecutor->supportsConcurrency()) {
-+   223   340x              return $this->executeSequential($tasks, $stopOnFirstError);
-    224                 }
-    225
-    226                 // Use the concurrent executor for parallel execution
-    227                 /** @var array<int, callable(): (FailureInterface|SuccessInterface)> $tasks */
-+   228    10x          $results = $this->concurrentExecutor->executeParallel($tasks, $maxParallelRequests, $stopOnFirstError);
-    229
-    230                 // Convert any Throwables to Failure results
-+   231    10x          return array_map(static function ($result): FailureInterface | SuccessInterface {
-+   232    10x              if ($result instanceof Throwable) {
-    233                         return new Failure($result);
-    234                     }
-    235
-+   236    10x              return $result;
-+   237    10x          }, $results);
-    238             }
-    239
-    240             /**
-    241              * @inheritDoc
-    242              *
-    243              * @throws InvalidArgumentException If message translation parameters are invalid
-    244              * @throws LogicException           If the held HTTP client is not a PSR-18 client
-    245              * @throws ReflectionException      If exception location capture fails
-    246              */
-    247             #[Override]
-    248             public function getHttpClient(): ClientInterface
-    249             {
-+   250   337x          $httpClient = $this->httpClient();
-    251
-+   252   337x          if (! $httpClient instanceof ClientInterface) {
-+   253    41x              $httpClient = Discover::httpClient();
-    254
-+   255    41x              if (null === $httpClient) {
-    256                         throw ConfigurationError::HttpClientMissing->exception();
+     37         use function in_array;
+     38         use function is_string;
+     39         use function sprintf;
+     40         use function strcasecmp;
+     41
+     42         /**
+     43          * Concrete implementation of HTTP request management for OpenFGA API communication.
+     44          *
+     45          * This class provides the core HTTP communication layer for the OpenFGA SDK,
+     46          * handling all aspects of request construction, execution, and response processing.
+     47          * It integrates with PSR-7 HTTP message interfaces and PSR-18 HTTP clients to
+     48          * provide a flexible, testable HTTP transport layer.
+     49          *
+     50          * The RequestManager manages:
+     51          * - PSR-17 factory auto-discovery and configuration
+     52          * - HTTP client configuration and request execution
+     53          * - Authentication header management
+     54          * - Request URL construction and routing
+     55          * - Error response parsing and exception handling
+     56          * - User-Agent header management for SDK identification
+     57          *
+     58          * The implementation uses lazy initialization for PSR components, automatically
+     59          * discovering suitable implementations when not explicitly provided. This ensures
+     60          * compatibility with a wide range of HTTP libraries while maintaining optimal
+     61          * performance.
+     62          *
+     63          * @see RequestManagerInterface Request manager interface
+     64          * @see ClientInterface PSR-18 HTTP client
+     65          */
+     66         final class RequestManager implements RequestManagerInterface
+     67         {
+     68             /**
+     69              * The statuses that send a resendable request again, beside the 429 that sends any request again.
+     70              */
+     71             private const array RESENDABLE_RETRY_STATUSES = [408, 422, 502, 503, 504];
+     72
+     73             /**
+     74              * The static Authorization header value, held so that only the request it is sent with reveals it, or null.
+     75              */
+     76             private readonly ?SensitiveParameterValue $authorizationHeader;
+     77
+     78             /**
+     79              * Concurrent executor for parallel task execution.
+     80              */
+     81             private readonly ConcurrentExecutorInterface $concurrentExecutor;
+     82
+     83             /**
+     84              * A WeakMap of the PSR-7 requests built by request() that may be sent again after a transport error.
+     85              *
+     86              * Each request carries its real headers, Authorization included, so the map is held where dumps cannot read it.
+     87              */
+     88             private readonly SensitiveParameterValue $resendable;
+     89
+     90             /**
+     91              * A WeakMap of the PSR-7 requests built by request() whose refused responses are returned without a retry.
+     92              *
+     93              * It is held like the resendable requests, for the same reason.
+     94              */
+     95             private readonly SensitiveParameterValue $responsesNotRetried;
+     96
+     97             /**
+     98              * Retry strategy for handling failures.
+     99              */
+    100             private readonly RetryStrategyInterface $retryStrategy;
+    101
+    102             /**
+    103              * A WeakMap of the PSR-7 requests built by request() with the authentication service's Authorization header.
+    104              *
+    105              * Only these are given a fresh header when sent again, so the SDK's token never goes on a request
+    106              * it did not build. It is held like the resendable requests, for the same reason.
+    107              */
+    108             private readonly SensitiveParameterValue $serviceAuthorized;
+    109
+    110             /**
+    111              * The PSR-18 client, given or discovered on first use, held so that only the wrapper receives it, or null.
+    112              */
+    113             private ?SensitiveParameterValue $httpClient;
+    114
+    115             /**
+    116              * HTTP client wrapper for making requests, given or built on first use, held like the PSR-18 client, or null.
+    117              */
+    118             private ?SensitiveParameterValue $httpClientWrapper;
+    119
+    120             /**
+    121              * Create a new RequestManager for OpenFGA API communication.
+    122              *
+    123              * Constructs a request manager with the specified configuration for communicating
+    124              * with the OpenFGA API. PSR components can be explicitly provided for testing
+    125              * or specific HTTP client requirements, or left null for automatic discovery.
+    126              *
+    127              * @param string                              $url                   The base URL for the OpenFGA API endpoint
+    128              * @param int                                 $maxRetries            Maximum number of retry attempts for failed requests
+    129              * @param string|null                         $authorizationHeader   Optional Authorization header value for API authentication (deprecated - use authenticationService)
+    130              * @param ClientInterface|null                $httpClient            Optional PSR-18 HTTP client, auto-discovered if not provided
+    131              * @param ResponseFactoryInterface|null       $httpResponseFactory   Optional PSR-17 response factory, auto-discovered if not provided
+    132              * @param StreamFactoryInterface|null         $httpStreamFactory     Optional PSR-17 stream factory, auto-discovered if not provided
+    133              * @param RequestFactoryInterface|null        $httpRequestFactory    Optional PSR-17 request factory, auto-discovered if not provided
+    134              * @param ?TelemetryInterface                 $telemetry
+    135              * @param HttpClientInterface|null            $httpClientWrapper     Optional HTTP client wrapper
+    136              * @param RetryStrategyInterface|null         $retryStrategy         Optional retry strategy
+    137              * @param ConcurrentExecutorInterface|null    $concurrentExecutor    Optional concurrent executor
+    138              * @param AuthenticationServiceInterface|null $authenticationService Optional authentication service for dynamic header resolution
+    139              */
+    140             public function __construct(
+    141                 private readonly string $url,
+    142                 private readonly int $maxRetries,
+    143                 #[SensitiveParameter]
+    144                 ?string $authorizationHeader = null,
+    145                 #[SensitiveParameter]
+    146                 ?ClientInterface $httpClient = null,
+    147                 private ?ResponseFactoryInterface $httpResponseFactory = null,
+    148                 private ?StreamFactoryInterface $httpStreamFactory = null,
+    149                 private ?RequestFactoryInterface $httpRequestFactory = null,
+    150                 private readonly ?TelemetryInterface $telemetry = null,
+    151                 #[SensitiveParameter]
+    152                 ?HttpClientInterface $httpClientWrapper = null,
+    153                 ?RetryStrategyInterface $retryStrategy = null,
+    154                 ?ConcurrentExecutorInterface $concurrentExecutor = null,
+    155                 private readonly ?AuthenticationServiceInterface $authenticationService = null,
+    156             ) {
++   157   501x          $this->authorizationHeader = null === $authorizationHeader
++   158   477x              ? null
++   159    24x              : new SensitiveParameterValue($authorizationHeader);
++   160   501x          $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
++   161   501x          $this->httpClientWrapper = null === $httpClientWrapper ? null : new SensitiveParameterValue($httpClientWrapper);
++   162   501x          $this->retryStrategy = $retryStrategy ?? new ExponentialBackoffRetryStrategy($this->maxRetries);
++   163   501x          $this->concurrentExecutor = $concurrentExecutor ?? new FiberConcurrentExecutor;
++   164   501x          $this->resendable = new SensitiveParameterValue(new WeakMap);
++   165   501x          $this->responsesNotRetried = new SensitiveParameterValue(new WeakMap);
++   166   501x          $this->serviceAuthorized = new SensitiveParameterValue(new WeakMap);
+    167             }
+    168
+    169             /**
+    170              * Describe the request manager for var_dump() and print_r() without revealing credentials.
+    171              *
+    172              * Only the base URL, the retry limit and whether a static Authorization header is
+    173              * configured are shown. The header value, the HTTP client and the authentication
+    174              * service are left out. dump(), var_export() and an (array) cast read the properties
+    175              * directly: they see a SensitiveParameterValue in place of the header value, the
+    176              * PSR-18 client, its wrapper and the requests kept for resending, and the other
+    177              * collaborators as they are. serialize() of a request manager throws, because a
+    178              * SensitiveParameterValue cannot be serialized.
+    179              *
+    180              * @return array{url: string, maxRetries: int, authorizationHeader: string|null} The base URL, the retry limit,
+    181              *                                                                               and '[redacted]' or null for the
+    182              *                                                                               static header
+    183              */
+    184             public function __debugInfo(): array
+    185             {
++   186    37x          return [
++   187    37x              'url' => $this->url,
++   188    37x              'maxRetries' => $this->maxRetries,
++   189    37x              'authorizationHeader' => null === $this->authorizationHeader ? null : RequestRedactor::PLACEHOLDER,
++   190    37x          ];
+    191             }
+    192
+    193             /**
+    194              * @inheritDoc
+    195              *
+    196              * @throws InvalidArgumentException If message translation parameters are invalid
+    197              * @throws ReflectionException      If exception location capture fails
+    198              */
+    199             #[Override]
+    200             public static function handleResponseException(
+    201                 ResponseInterface $response,
+    202                 ?RequestInterface $request = null,
+    203             ): never {
++   204   156x          $handles = [
++   205   156x              400 => NetworkError::Invalid,
++   206   156x              401 => NetworkError::Unauthenticated,
++   207   156x              403 => NetworkError::Forbidden,
++   208   156x              404 => NetworkError::UndefinedEndpoint,
++   209   156x              409 => NetworkError::Conflict,
++   210   156x              422 => NetworkError::Timeout,
++   211   156x              500 => NetworkError::Server,
++   212   156x          ];
+    213
++   214   156x          if (isset($handles[$response->getStatusCode()])) {
++   215   118x              $error = self::parseError($response);
+    216
++   217   118x              throw $handles[$response->getStatusCode()]->exception(request: $request, response: $response, context: ['%error%' => $error]);
+    218                 }
+    219
++   220    40x          throw NetworkError::Unexpected->exception(request: $request, response: $response, context: ['%error%' => Translator::trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => $response->getStatusCode()])]);
+    221             }
+    222
+    223             /**
+    224              * Execute multiple tasks concurrently using Fibers.
+    225              *
+    226              * This method creates and manages Fibers for concurrent execution of the
+    227              * provided tasks. It respects the maximum parallelism limit and efficiently
+    228              * schedules fiber execution to maximize throughput.
+    229              *
+    230              * @param array<callable(): (FailureInterface|SuccessInterface)> $tasks               Array of tasks to execute concurrently
+    231              * @param int                                                    $maxParallelRequests Maximum concurrent requests
+    232              * @param bool                                                   $stopOnFirstError    Whether to stop on first error
+    233              *
+    234              * @throws Throwable If task execution fails
+    235              *
+    236              * @return array<FailureInterface|SuccessInterface> Results from all tasks in the same order as input
+    237              */
+    238             public function executeParallel(array $tasks, int $maxParallelRequests, bool $stopOnFirstError): array
+    239             {
++   240   407x          if ([] === $tasks) {
++   241     1x              return [];
+    242                 }
+    243
+    244                 // If no parallelism requested or only one task, execute sequentially
++   245   406x          if (1 >= $maxParallelRequests || 1 === count($tasks) || ! $this->concurrentExecutor->supportsConcurrency()) {
++   246   398x              return $this->executeSequential($tasks, $stopOnFirstError);
+    247                 }
+    248
+    249                 // Use the concurrent executor for parallel execution
+    250                 /** @var array<int, callable(): (FailureInterface|SuccessInterface)> $tasks */
++   251    10x          $results = $this->concurrentExecutor->executeParallel($tasks, $maxParallelRequests, $stopOnFirstError);
+    252
+    253                 // Convert any Throwables to Failure results
++   254    10x          return array_map(static function ($result): FailureInterface | SuccessInterface {
++   255    10x              if ($result instanceof Throwable) {
+    256                         return new Failure($result);
     257                     }
     258
-+   259    41x              $this->httpClient = new SensitiveParameterValue($httpClient);
-    260                 }
-    261
-+   262   337x          return $httpClient;
-    263             }
-    264
-    265             /**
-    266              * @inheritDoc
-    267              *
-    268              * @throws InvalidArgumentException If message translation parameters are invalid
-    269              * @throws ReflectionException      If exception location capture fails
-    270              */
-    271             #[Override]
-    272             public function getHttpRequestFactory(): RequestFactoryInterface
-    273             {
-+   274   345x          if (! $this->httpRequestFactory instanceof RequestFactoryInterface) {
-+   275    41x              $httpRequestFactory = Discover::httpRequestFactory();
-    276
-+   277    41x              if (null === $httpRequestFactory) {
-    278                         throw ConfigurationError::HttpRequestFactoryMissing->exception();
-    279                     }
-    280
-+   281    41x              $this->httpRequestFactory = $httpRequestFactory;
-    282                 }
-    283
-+   284   345x          return $this->httpRequestFactory;
-    285             }
-    286
-    287             /**
-    288              * @inheritDoc
-    289              *
-    290              * @throws InvalidArgumentException If message translation parameters are invalid
-    291              * @throws ReflectionException      If exception location capture fails
-    292              */
-    293             #[Override]
-    294             public function getHttpResponseFactory(): ResponseFactoryInterface
-    295             {
-+   296     1x          if (! $this->httpResponseFactory instanceof ResponseFactoryInterface) {
-    297                     $httpResponseFactory = Discover::httpResponseFactory();
-    298
-    299                     if (null === $httpResponseFactory) {
-    300                         throw ConfigurationError::HttpResponseFactoryMissing->exception();
-    301                     }
-    302
-    303                     $this->httpResponseFactory = $httpResponseFactory;
-    304                 }
-    305
-+   306     1x          return $this->httpResponseFactory;
-    307             }
-    308
-    309             /**
-    310              * @inheritDoc
-    311              *
-    312              * @throws InvalidArgumentException If message translation parameters are invalid
-    313              * @throws ReflectionException      If exception location capture fails
-    314              */
-    315             #[Override]
-    316             public function getHttpStreamFactory(): StreamFactoryInterface
-    317             {
-+   318   372x          if (! $this->httpStreamFactory instanceof StreamFactoryInterface) {
-+   319    41x              $httpStreamFactory = Discover::httpStreamFactory();
-    320
-+   321    41x              if (null === $httpStreamFactory) {
-    322                         throw ConfigurationError::HttpStreamFactoryMissing->exception();
-    323                     }
-    324
-+   325    41x              $this->httpStreamFactory = $httpStreamFactory;
-    326                 }
-    327
-+   328   372x          return $this->httpStreamFactory;
-    329             }
-    330
-    331             /**
-    332              * @inheritDoc
-    333              *
-    334              * @throws AuthenticationException  If the PSR-7 library rejects the Authorization header value: the SDK's, or
-    335              *                                  the request context's own when the SDK has none
-    336              * @throws InvalidArgumentException If message translation parameters are invalid
-    337              * @throws ReflectionException      If exception location capture fails
-    338              * @throws Throwable                If authentication header retrieval fails
-    339              */
-    340             #[Override]
-    341             public function request(ClientRequestInterface $request): RequestInterface
-    342             {
-+   343   371x          $context = $request->getRequest($this->getHttpStreamFactory());
-    344
-+   345   371x          $method = $context->getMethod();
-+   346   371x          $uri = $context->getUrl();
-+   347   371x          $headers = $context->getHeaders();
-+   348   371x          $body = $context->getBody();
-    349
-+   350   371x          if ($context->useApiUrl()) {
-+   351   370x              $uri = $this->url . '/' . trim($uri, '/');
-    352                 }
++   259    10x              return $result;
++   260    10x          }, $results);
+    261             }
+    262
+    263             /**
+    264              * @inheritDoc
+    265              *
+    266              * @throws InvalidArgumentException If message translation parameters are invalid
+    267              * @throws LogicException           If the held HTTP client is not a PSR-18 client
+    268              * @throws ReflectionException      If exception location capture fails
+    269              */
+    270             #[Override]
+    271             public function getHttpClient(): ClientInterface
+    272             {
++   273   395x          $httpClient = $this->httpClient();
+    274
++   275   395x          if (! $httpClient instanceof ClientInterface) {
++   276    41x              $httpClient = Discover::httpClient();
+    277
++   278    41x              if (null === $httpClient) {
+    279                         throw ConfigurationError::HttpClientMissing->exception();
+    280                     }
+    281
++   282    41x              $this->httpClient = new SensitiveParameterValue($httpClient);
+    283                 }
+    284
++   285   395x          return $httpClient;
+    286             }
+    287
+    288             /**
+    289              * @inheritDoc
+    290              *
+    291              * @throws InvalidArgumentException If message translation parameters are invalid
+    292              * @throws ReflectionException      If exception location capture fails
+    293              */
+    294             #[Override]
+    295             public function getHttpRequestFactory(): RequestFactoryInterface
+    296             {
++   297   401x          if (! $this->httpRequestFactory instanceof RequestFactoryInterface) {
++   298    41x              $httpRequestFactory = Discover::httpRequestFactory();
+    299
++   300    41x              if (null === $httpRequestFactory) {
+    301                         throw ConfigurationError::HttpRequestFactoryMissing->exception();
+    302                     }
+    303
++   304    41x              $this->httpRequestFactory = $httpRequestFactory;
+    305                 }
+    306
++   307   401x          return $this->httpRequestFactory;
+    308             }
+    309
+    310             /**
+    311              * @inheritDoc
+    312              *
+    313              * @throws InvalidArgumentException If message translation parameters are invalid
+    314              * @throws ReflectionException      If exception location capture fails
+    315              */
+    316             #[Override]
+    317             public function getHttpResponseFactory(): ResponseFactoryInterface
+    318             {
++   319     1x          if (! $this->httpResponseFactory instanceof ResponseFactoryInterface) {
+    320                     $httpResponseFactory = Discover::httpResponseFactory();
+    321
+    322                     if (null === $httpResponseFactory) {
+    323                         throw ConfigurationError::HttpResponseFactoryMissing->exception();
+    324                     }
+    325
+    326                     $this->httpResponseFactory = $httpResponseFactory;
+    327                 }
+    328
++   329     1x          return $this->httpResponseFactory;
+    330             }
+    331
+    332             /**
+    333              * @inheritDoc
+    334              *
+    335              * @throws InvalidArgumentException If message translation parameters are invalid
+    336              * @throws ReflectionException      If exception location capture fails
+    337              */
+    338             #[Override]
+    339             public function getHttpStreamFactory(): StreamFactoryInterface
+    340             {
++   341   428x          if (! $this->httpStreamFactory instanceof StreamFactoryInterface) {
++   342    41x              $httpStreamFactory = Discover::httpStreamFactory();
+    343
++   344    41x              if (null === $httpStreamFactory) {
+    345                         throw ConfigurationError::HttpStreamFactoryMissing->exception();
+    346                     }
+    347
++   348    41x              $this->httpStreamFactory = $httpStreamFactory;
+    349                 }
+    350
++   351   428x          return $this->httpStreamFactory;
+    352             }
     353
-+   354   371x          $headers['User-Agent'] = sprintf('openfga-sdk php/%s', Client::VERSION);
-+   355   371x          $headers['Content-Type'] ??= 'application/json';
-    356
-    357                 // Try to get authorization header from authentication service first, then fall back to static header
-+   358   371x          $authHeader = null;
-    359
-+   360   371x          if ($this->authenticationService instanceof AuthenticationServiceInterface) {
-+   361   322x              $authHeader = $this->authenticationService->getAuthorizationHeader(
-+   362   322x                  $this->getHttpStreamFactory(),
-+   363   322x                  $this->sendAuthenticationRequest(...),
-+   364   322x              );
-    365                 }
-    366
-+   367   313x          $authHeader ??= $this->authorizationHeader();
-    368
-+   369   313x          $built = $this->getHttpRequestFactory()->createRequest(
-+   370   313x              method: $method->value,
-+   371   313x              uri: $uri,
-+   372   313x          );
-    373
-+   374   313x          foreach ($headers as $name => $value) {
-+   375   313x              if (0 === strcasecmp($name, 'Authorization')) {
-+   376     6x                  $authHeader ??= $value;
-    377
-+   378     6x                  continue;
-    379                     }
-    380
-+   381   313x              $built = $built->withHeader($name, $value);
-    382                 }
-    383
-+   384   313x          if (null !== $authHeader) {
-    385                     try {
-+   386    92x                  $built = $built->withHeader('Authorization', $authHeader);
-+   387     5x              } catch (Throwable $thrown) {
-+   388     5x                  throw AuthenticationError::TokenInvalid->exception(context: ['exception' => $thrown::class]);
-    389                     }
-    390                 }
-    391
-+   392   308x          if ($body instanceof StreamInterface) {
-+   393   152x              $built = $built->withBody($body);
-    394                 }
-    395
-+   396   308x          if ($context->isResendable()) {
-+   397   209x              $resendable = $this->resendable();
-+   398   209x              $resendable[$built] = true;
-    399                 }
-    400
-+   401   308x          return $built;
-    402             }
-    403
-    404             /**
-    405              * @inheritDoc
-    406              *
-    407              * @throws InvalidArgumentException If message translation parameters are invalid
-    408              * @throws ReflectionException      If exception location capture fails
-    409              * @throws Throwable                If the request fails and cannot be recovered
-    410              */
-    411             #[Override]
-    412             public function send(#[SensitiveParameter] RequestInterface $request): ResponseInterface
-    413             {
-+   414   303x          return $this->sendPrepared(
-+   415   303x              RequestRedactor::request($request),
-+   416   303x              new SensitiveParameterValue($request),
-+   417   303x              $this->resendable()->offsetExists($request),
-+   418   303x          );
-    419             }
+    354             /**
+    355              * @inheritDoc
+    356              *
+    357              * @throws AuthenticationException  If the PSR-7 library rejects the Authorization header value: the SDK's, or
+    358              *                                  the request context's own when the SDK has none
+    359              * @throws InvalidArgumentException If message translation parameters are invalid
+    360              * @throws ReflectionException      If exception location capture fails
+    361              * @throws Throwable                If authentication header retrieval fails
+    362              */
+    363             #[Override]
+    364             public function request(ClientRequestInterface $request): RequestInterface
+    365             {
++   366   427x          $context = $request->getRequest($this->getHttpStreamFactory());
+    367
++   368   427x          $method = $context->getMethod();
++   369   427x          $uri = $context->getUrl();
++   370   427x          $headers = $context->getHeaders();
++   371   427x          $body = $context->getBody();
+    372
++   373   427x          if ($context->useApiUrl()) {
++   374   426x              $uri = $this->url . '/' . trim($uri, '/');
+    375                 }
+    376
++   377   427x          $headers['User-Agent'] = sprintf('openfga-sdk php/%s', Client::VERSION);
++   378   427x          $headers['Content-Type'] ??= 'application/json';
+    379
+    380                 // Try to get authorization header from authentication service first, then fall back to static header
++   381   427x          $authHeader = null;
+    382
++   383   427x          if ($this->authenticationService instanceof AuthenticationServiceInterface) {
++   384   346x              $authHeader = $this->authenticationService->getAuthorizationHeader(
++   385   346x                  $this->getHttpStreamFactory(),
++   386   346x                  $this->sendAuthenticationRequest(...),
++   387   346x              );
+    388                 }
+    389
++   390   369x          $fromService = null !== $authHeader;
++   391   369x          $authHeader ??= $this->authorizationHeader();
+    392
++   393   369x          $built = $this->getHttpRequestFactory()->createRequest(
++   394   369x              method: $method->value,
++   395   369x              uri: $uri,
++   396   369x          );
+    397
++   398   369x          foreach ($headers as $name => $value) {
++   399   369x              if (0 === strcasecmp($name, 'Authorization')) {
++   400     6x                  $authHeader ??= $value;
+    401
++   402     6x                  continue;
+    403                     }
+    404
++   405   369x              $built = $built->withHeader($name, $value);
+    406                 }
+    407
++   408   369x          if (null !== $authHeader) {
++   409    95x              $built = self::withAuthorization($built, $authHeader);
+    410                 }
+    411
++   412   364x          if ($body instanceof StreamInterface) {
++   413   168x              $built = $built->withBody($body);
+    414                 }
+    415
++   416   364x          if ($context->isResendable()) {
++   417   251x              $resendable = $this->resendable();
++   418   251x              $resendable[$built] = true;
+    419                 }
     420
-    421             /**
-    422              * Parse error information from an HTTP error response.
-    423              *
-    424              * Extracts and processes error information from the response body of failed
-    425              * HTTP requests. This method attempts to parse JSON error responses from the
-    426              * OpenFGA API and falls back to raw response content or generic error messages
-    427              * when structured error data is unavailable.
-    428              *
-    429              * The method handles various error response formats:
-    430              * - JSON responses with string error messages
-    431              * - JSON responses with structured error objects
-    432              * - Plain text error responses
-    433              * - Empty or malformed response bodies
-    434              *
-    435              * This error information is used to provide meaningful error messages in
-    436              * exception contexts, helping developers understand and resolve API issues.
-    437              * Text longer than 8 KiB is cut to 8 KiB.
-    438              *
-    439              * @param  ResponseInterface $response The HTTP error response to parse
-    440              * @return string            A human-readable error message extracted from the response, or 'Unknown error' if no error information is available
-    441              */
-    442             private static function parseError(ResponseInterface $response): string
++   421   364x          if (! $context->retriesResponses()) {
++   422    62x              $responsesNotRetried = $this->responsesNotRetried();
++   423    62x              $responsesNotRetried[$built] = true;
+    424                 }
+    425
++   426   364x          if ($fromService) {
++   427    80x              $serviceAuthorized = $this->serviceAuthorized();
++   428    80x              $serviceAuthorized[$built] = true;
+    429                 }
+    430
++   431   364x          return $built;
+    432             }
+    433
+    434             /**
+    435              * @inheritDoc
+    436              *
+    437              * @throws InvalidArgumentException If message translation parameters are invalid
+    438              * @throws ReflectionException      If exception location capture fails
+    439              * @throws Throwable                If the request fails and cannot be recovered
+    440              */
+    441             #[Override]
+    442             public function send(#[SensitiveParameter] RequestInterface $request): ResponseInterface
     443             {
-+   444   118x          $error = '';
-    445
-    446                 try {
-+   447   118x              $error = trim((string) $response->getBody());
-    448
-    449                     /** @var mixed $decoded */
-+   450   118x              $decoded = json_decode($error, true, 512, JSON_THROW_ON_ERROR);
-    451
-+   452   107x              return ErrorText::cut(is_string($decoded) ? $decoded : $error);
-+   453    11x          } catch (Exception) {
-+   454    11x              if ('' !== $error) {
-+   455     4x                  return ErrorText::cut($error);
-    456                     }
-    457                 }
-    458
-+   459     7x          return 'Unknown error';
-    460             }
-    461
-    462             /**
-    463              * Read the static Authorization header value out of its SensitiveParameterValue.
-    464              *
-    465              * @throws LogicException If the held value is not a string
-    466              *
-    467              * @return string|null The header value given to the constructor (for example 'Bearer abc'), or null for none
-    468              */
-    469             private function authorizationHeader(): ?string
-    470             {
-+   471   233x          return null === $this->authorizationHeader ? null : HeldValue::string($this->authorizationHeader);
-    472             }
-    473
-    474             /**
-    475              * Execute a single HTTP request without retry logic.
-    476              *
-    477              * Performs the actual HTTP request using the configured PSR-18 client. This
-    478              * method is called once without a retry strategy, or by the retry strategy for
-    479              * each attempt. Whatever the HTTP client throws may hold the real request, in a
-    480              * property or in its trace, so every throwable is replaced by a Request failure
-    481              * carrying the redacted copy, the original class name and its cut message before
-    482              * telemetry or the retry strategy sees it.
-    483              *
-    484              * @param RequestInterface        $safe The request with its credentials redacted, given to telemetry
-    485              * @param SensitiveParameterValue $real The request as it is sent on the wire
-    486              *
-    487              * @throws InvalidArgumentException If message translation parameters are invalid
-    488              * @throws NetworkException         When the HTTP client throws anything at all
-    489              * @throws ReflectionException      If exception location capture fails
-    490              *
-    491              * @return ResponseInterface The HTTP response
-    492              */
-    493             private function executeRequest(RequestInterface $safe, SensitiveParameterValue $real): ResponseInterface
-    494             {
-+   495   336x          $span = $this->telemetry?->startHttpRequest($safe);
-    496
-    497                 try {
-+   498   336x              $response = $this->getHttpClientWrapper()->send(HeldValue::request($real));
-+   499   228x              $this->telemetry?->endHttpRequest($span, $response);
-    500
-+   501   228x              return $response;
-+   502   112x          } catch (Throwable $throwable) {
-+   503   112x              $failure = $this->requestFailure($safe, $throwable::class, $throwable->getMessage());
++   444   361x          return $this->sendPrepared(
++   445   361x              RequestRedactor::request($request),
++   446   361x              new SensitiveParameterValue($request),
++   447   361x              $this->resendable()->offsetExists($request),
++   448   361x              ! $this->responsesNotRetried()->offsetExists($request),
++   449   361x              $this->serviceAuthorized()->offsetExists($request),
++   450   361x          );
+    451             }
+    452
+    453             /**
+    454              * Tell whether a response refuses a request that may be sent again.
+    455              *
+    456              * @param  ResponseInterface $response   The response to the request (for example a 429)
+    457              * @param  bool              $resendable Whether the request is safe to repeat
+    458              * @return bool              True for a 429, or for a 408, 422, 502, 503 or 504 to a resendable request
+    459              */
+    460             private static function isRefused(ResponseInterface $response, bool $resendable): bool
+    461             {
++   462    67x          $status = $response->getStatusCode();
+    463
++   464    67x          return 429 === $status || ($resendable && in_array($status, self::RESENDABLE_RETRY_STATUSES, true));
+    465             }
+    466
+    467             /**
+    468              * Parse error information from an HTTP error response.
+    469              *
+    470              * Extracts and processes error information from the response body of failed
+    471              * HTTP requests. This method attempts to parse JSON error responses from the
+    472              * OpenFGA API and falls back to raw response content or generic error messages
+    473              * when structured error data is unavailable.
+    474              *
+    475              * The method handles various error response formats:
+    476              * - JSON responses with string error messages
+    477              * - JSON responses with structured error objects
+    478              * - Plain text error responses
+    479              * - Empty or malformed response bodies
+    480              *
+    481              * This error information is used to provide meaningful error messages in
+    482              * exception contexts, helping developers understand and resolve API issues.
+    483              * Text longer than 8 KiB is cut to 8 KiB.
+    484              *
+    485              * @param  ResponseInterface $response The HTTP error response to parse
+    486              * @return string            A human-readable error message extracted from the response, or 'Unknown error' if no error information is available
+    487              */
+    488             private static function parseError(ResponseInterface $response): string
+    489             {
++   490   118x          $error = '';
+    491
+    492                 try {
++   493   118x              $error = trim((string) $response->getBody());
+    494
+    495                     /** @var mixed $decoded */
++   496   118x              $decoded = json_decode($error, true, 512, JSON_THROW_ON_ERROR);
+    497
++   498   107x              return ErrorText::cut(is_string($decoded) ? $decoded : $error);
++   499    11x          } catch (Exception) {
++   500    11x              if ('' !== $error) {
++   501     4x                  return ErrorText::cut($error);
+    502                     }
+    503                 }
     504
-+   505   112x              $this->telemetry?->endHttpRequest($span, null, $failure);
-    506
-+   507   112x              throw $failure;
-    508                 }
-    509             }
-    510
-    511             /**
-    512              * Execute tasks sequentially without Fibers.
++   505     7x          return 'Unknown error';
+    506             }
+    507
+    508             /**
+    509              * Put an Authorization header on a request.
+    510              *
+    511              * @param RequestInterface $request The request to carry the header
+    512              * @param string           $header  The header value (for example 'Bearer abc')
     513              *
-    514              * @param  array<callable(): (FailureInterface|SuccessInterface)> $tasks            Array of tasks to execute
-    515              * @param  bool                                                   $stopOnFirstError Whether to stop on first error
-    516              * @return array<FailureInterface|SuccessInterface>
-    517              */
-    518             private function executeSequential(array $tasks, bool $stopOnFirstError): array
-    519             {
-+   520   340x          $results = [];
-    521
-+   522   340x          foreach ($tasks as $task) {
-    523                     try {
-+   524   340x                  $result = $task();
-+   525   340x                  $results[] = $result;
-    526
-    527                         // Stop if we encounter an error and stopOnFirstError is enabled
-+   528   340x                  if ($stopOnFirstError && $result instanceof FailureInterface) {
-+   529   340x                      break;
-    530                         }
-    531                     } catch (Throwable $throwable) {
-    532                         $results[] = new Failure($throwable);
-    533
-    534                         if ($stopOnFirstError) {
-    535                             break;
-    536                         }
-    537                     }
-    538                 }
-    539
-+   540   340x          return $results;
-    541             }
-    542
-    543             /**
-    544              * Execute a single HTTP request with retry logic.
-    545              *
-    546              * Handles the execution of a single HTTP request, applying retry logic
-    547              * based on the configured maxRetries setting. A request that is not
-    548              * resendable is attempted once and never reaches the retry strategy,
-    549              * because the server may already have applied it. This method provides a
-    550              * unified execution path for both single and concurrent requests. A
-    551              * NetworkException, including one a retry strategy throws, is rethrown as it
-    552              * is; anything else the retry strategy or telemetry throws becomes a Request
-    553              * failure that names its class and cut message but does not chain it.
+    514              * @throws AuthenticationException  If the PSR-7 library rejects the value, such as a token with a line break
+    515              * @throws InvalidArgumentException If message translation parameters are invalid
+    516              * @throws ReflectionException      If exception location capture fails
+    517              *
+    518              * @return RequestInterface The request with the header set
+    519              */
+    520             private static function withAuthorization(
+    521                 #[SensitiveParameter]
+    522                 RequestInterface $request,
+    523                 #[SensitiveParameter]
+    524                 string $header,
+    525             ): RequestInterface {
+    526                 try {
++   527    95x              return $request->withHeader('Authorization', $header);
++   528     5x          } catch (Throwable $thrown) {
++   529     5x              throw AuthenticationError::TokenInvalid->exception(context: ['exception' => $thrown::class]);
+    530                 }
+    531             }
+    532
+    533             /**
+    534              * Read the static Authorization header value out of its SensitiveParameterValue.
+    535              *
+    536              * @throws LogicException If the held value is not a string
+    537              *
+    538              * @return string|null The header value given to the constructor (for example 'Bearer abc'), or null for none
+    539              */
+    540             private function authorizationHeader(): ?string
+    541             {
++   542   287x          return null === $this->authorizationHeader ? null : HeldValue::string($this->authorizationHeader);
+    543             }
+    544
+    545             /**
+    546              * Execute a single HTTP request without retry logic.
+    547              *
+    548              * Performs the actual HTTP request using the configured PSR-18 client. This
+    549              * method is called once without a retry strategy, or by the retry strategy for
+    550              * each attempt. Whatever the HTTP client throws may hold the real request, in a
+    551              * property or in its trace, so every throwable is replaced by a Request failure
+    552              * carrying the redacted copy, the original class name and its cut message before
+    553              * telemetry or the retry strategy sees it.
     554              *
-    555              * @param RequestInterface        $safe       The request with its credentials redacted, given to telemetry,
-    556              *                                            the retry strategy and exceptions
-    557              * @param SensitiveParameterValue $real       The request as it is sent on the wire
-    558              * @param bool                    $resendable Whether the retry strategy may send the request again
-    559              *
-    560              * @throws ClientThrowable
-    561              * @throws InvalidArgumentException
-    562              * @throws NetworkException         If the request fails after all retries
-    563              * @throws ReflectionException
-    564              *
-    565              * @return ResponseInterface The HTTP response
-    566              */
-    567             private function executeSingleRequest(
-    568                 RequestInterface $safe,
-    569                 SensitiveParameterValue $real,
-    570                 bool $resendable,
-    571             ): ResponseInterface {
-    572                 try {
-+   573   336x              if (0 === $this->maxRetries || ! $resendable) {
-+   574   263x                  return $this->executeRequest($safe, $real);
-    575                     }
-    576
-+   577    73x              return $this->retryStrategy->execute(
-+   578    73x                  fn (): ResponseInterface => $this->executeRequest($safe, $real),
-+   579    73x                  ['request' => $safe],
-+   580    73x              );
-+   581   110x          } catch (NetworkException $networkException) {
-+   582   110x              throw $networkException;
-    583                 } catch (Throwable $throwable) {
-    584                     throw $this->requestFailure($safe, $throwable::class, $throwable->getMessage());
-    585                 }
-    586             }
-    587
-    588             /**
-    589              * Get the HTTP client wrapper, creating it lazily if needed.
-    590              *
-    591              * @throws ClientThrowable
-    592              * @throws InvalidArgumentException
-    593              * @throws LogicException
-    594              * @throws ReflectionException
-    595              *
-    596              * @return HttpClientInterface The HTTP client wrapper
-    597              */
-    598             private function getHttpClientWrapper(): HttpClientInterface
-    599             {
-+   600   336x          $wrapper = $this->httpClientWrapper();
-    601
-+   602   336x          if (! $wrapper instanceof HttpClientInterface) {
-+   603   336x              $wrapper = new PsrHttpClient($this->getHttpClient());
-+   604   336x              $this->httpClientWrapper = new SensitiveParameterValue($wrapper);
-    605                 }
-    606
-+   607   336x          return $wrapper;
-    608             }
-    609
-    610             /**
-    611              * Read the PSR-18 client out of its SensitiveParameterValue.
-    612              *
-    613              * @throws LogicException If the held value is not a PSR-18 client
-    614              *
-    615              * @return ClientInterface|null The client given to the constructor or discovered, or null before discovery
-    616              */
-    617             private function httpClient(): ?ClientInterface
-    618             {
-+   619   337x          return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
-    620             }
-    621
-    622             /**
-    623              * Read the HTTP client wrapper out of its SensitiveParameterValue.
-    624              *
-    625              * @throws LogicException If the held value is not an HttpClientInterface
-    626              *
-    627              * @return HttpClientInterface|null The wrapper given to the constructor or built, or null before it is built
-    628              */
-    629             private function httpClientWrapper(): ?HttpClientInterface
-    630             {
-+   631   336x          return null === $this->httpClientWrapper ? null : HeldValue::httpClient($this->httpClientWrapper);
-    632             }
-    633
-    634             /**
-    635              * Build the exception for a request the HTTP client could not send.
-    636              *
-    637              * The exception carries the redacted request, the failure's message cut to 8 KiB and
-    638              * the class name of what was thrown. It takes them as strings and never the throwable
-    639              * itself, so its own trace cannot hold the HTTP client's exception, which may hold the
-    640              * real request, credentials included.
-    641              *
-    642              * @param RequestInterface $safe    The request with its credentials redacted
-    643              * @param string           $class   The class of what was thrown
-    644              *                                  (for example 'GuzzleHttp\Exception\ConnectException')
-    645              * @param string           $message The message of what was thrown (for example 'Connection refused')
-    646              *
-    647              * @throws InvalidArgumentException If message translation parameters are invalid
-    648              * @throws ReflectionException      If exception location capture fails
-    649              *
-    650              * @return NetworkException A Request failure whose context holds `message` and `exception`
-    651              */
-    652             private function requestFailure(RequestInterface $safe, string $class, string $message): NetworkException
-    653             {
-+   654   112x          return NetworkError::Request->exception(request: $safe, context: [
-+   655   112x              'message' => Translator::trans(Messages::NETWORK_ERROR, ['message' => ErrorText::cut($message)]),
-+   656   112x              'exception' => $class,
-+   657   112x          ]);
-    658             }
-    659
-    660             /**
-    661              * Read the map of resendable requests out of its SensitiveParameterValue.
-    662              *
-    663              * @throws LogicException If the held value is not a WeakMap
-    664              *
-    665              * @return WeakMap<object, mixed> The requests built by request() that may be sent again, each mapped to true
-    666              */
-    667             private function resendable(): WeakMap
-    668             {
-+   669   303x          if ($this->resendable->getValue() instanceof WeakMap) {
-+   670   303x              return $this->resendable->getValue();
-    671                 }
-    672
-    673                 throw new LogicException('The resendable requests must be held in a WeakMap.');
-    674             }
+    555              * @param RequestInterface        $safe The request with its credentials redacted, given to telemetry
+    556              * @param SensitiveParameterValue $real The request as it is sent on the wire
+    557              *
+    558              * @throws InvalidArgumentException If message translation parameters are invalid
+    559              * @throws NetworkException         When the HTTP client throws anything at all
+    560              * @throws ReflectionException      If exception location capture fails
+    561              *
+    562              * @return ResponseInterface The HTTP response
+    563              */
+    564             private function executeRequest(RequestInterface $safe, SensitiveParameterValue $real): ResponseInterface
+    565             {
++   566   394x          $span = $this->telemetry?->startHttpRequest($safe);
+    567
+    568                 try {
++   569   394x              $response = $this->getHttpClientWrapper()->send(HeldValue::request($real));
++   570   286x              $this->telemetry?->endHttpRequest($span, $response);
+    571
++   572   286x              return $response;
++   573   114x          } catch (Throwable $throwable) {
++   574   114x              $failure = $this->requestFailure($safe, $throwable::class, $throwable->getMessage());
+    575
++   576   114x              $this->telemetry?->endHttpRequest($span, null, $failure);
+    577
++   578   114x              throw $failure;
+    579                 }
+    580             }
+    581
+    582             /**
+    583              * Execute tasks sequentially without Fibers.
+    584              *
+    585              * @param  array<callable(): (FailureInterface|SuccessInterface)> $tasks            Array of tasks to execute
+    586              * @param  bool                                                   $stopOnFirstError Whether to stop on first error
+    587              * @return array<FailureInterface|SuccessInterface>
+    588              */
+    589             private function executeSequential(array $tasks, bool $stopOnFirstError): array
+    590             {
++   591   398x          $results = [];
+    592
++   593   398x          foreach ($tasks as $task) {
+    594                     try {
++   595   398x                  $result = $task();
++   596   398x                  $results[] = $result;
+    597
+    598                         // Stop if we encounter an error and stopOnFirstError is enabled
++   599   398x                  if ($stopOnFirstError && $result instanceof FailureInterface) {
++   600   398x                      break;
+    601                         }
+    602                     } catch (Throwable $throwable) {
+    603                         $results[] = new Failure($throwable);
+    604
+    605                         if ($stopOnFirstError) {
+    606                             break;
+    607                         }
+    608                     }
+    609                 }
+    610
++   611   398x          return $results;
+    612             }
+    613
+    614             /**
+    615              * Execute a single HTTP request with retry logic.
+    616              *
+    617              * Handles the execution of a single HTTP request, applying retry logic
+    618              * based on the configured maxRetries setting. A request that is not
+    619              * resendable is attempted once after a transport error and never reaches
+    620              * the retry strategy's execute(), because the server may already have
+    621              * applied it. This method provides a unified execution path for both
+    622              * single and concurrent requests.
+    623              *
+    624              * A response the server refused is answered by sending the request again: a
+    625              * 429 for any request that retries responses, and a 408, 422, 502, 503 or 504
+    626              * for one that is also resendable. Before each retry the refused response's body
+    627              * is closed without being read, and the wait is what its `Retry-After` header
+    628              * asks, or else the retry strategy's getRetryDelay() for the number of sends so
+    629              * far, never more than 30 seconds. Transport retries and response retries share
+    630              * one budget, so the request is sent at most maxRetries + 1 times in all. The
+    631              * last response is returned as it arrived. Since the waits can outlast a token,
+    632              * a request that request() built with the authentication service's Authorization
+    633              * header carries the header the service gives at that moment when it is sent
+    634              * again after a refused response. Any other request is sent again as it is.
+    635              *
+    636              * A NetworkException, including one a retry strategy throws, and an
+    637              * AuthenticationException from fetching that header, are rethrown as they are;
+    638              * anything else the retry strategy or telemetry throws becomes a Request
+    639              * failure that names its class and cut message but does not chain it.
+    640              *
+    641              * @param RequestInterface        $safe                 The request with its credentials redacted, given to
+    642              *                                                      telemetry, the retry strategy and exceptions
+    643              * @param SensitiveParameterValue $real                 The request as it is sent on the wire
+    644              * @param bool                    $resendable           Whether the request may be sent again after a transport
+    645              *                                                      error or a 408, 422, 502, 503 or 504
+    646              * @param bool                    $retryResponses       Whether the request may be sent again after a refused
+    647              *                                                      response
+    648              * @param bool                    $refreshAuthorization Whether a retry after a refused response carries a fresh
+    649              *                                                      Authorization header (true only for a request request()
+    650              *                                                      built with the authentication service's header)
+    651              *
+    652              * @throws ClientThrowable
+    653              * @throws InvalidArgumentException
+    654              * @throws NetworkException         If the request fails after all retries
+    655              * @throws ReflectionException
+    656              *
+    657              * @return ResponseInterface The HTTP response
+    658              */
+    659             private function executeSingleRequest(
+    660                 RequestInterface $safe,
+    661                 SensitiveParameterValue $real,
+    662                 bool $resendable,
+    663                 bool $retryResponses,
+    664                 bool $refreshAuthorization,
+    665             ): ResponseInterface {
++   666   394x          $sends = 0;
+    667
+    668                 try {
++   669   394x              while (true) {
++   670   394x                  $response = $this->transmit($safe, $real, $resendable, $sends);
+    671
++   672   286x                  if ($sends > $this->maxRetries || ! $retryResponses || ! self::isRefused($response, $resendable)) {
++   673   286x                      return $response;
+    674                         }
     675
-    676             /**
-    677              * Send a token request built by an authentication strategy.
-    678              *
-    679              * The request is built from the context exactly as given (method, URL, headers
-    680              * and body) and sent through the HTTP client, with the usual retry policy when
-    681              * the context says it may be resent. It bypasses HttpService, so it never
-    682              * reaches the request events or getLastRequest(), and it never carries the
-    683              * Authorization header. The retry strategy, telemetry and any exception
-    684              * receive a copy without its body, which holds the client secret.
-    685              *
-    686              * @param RequestContext $context The token request built by the authentication strategy
-    687              *
-    688              * @throws ClientThrowable          If a PSR-17 factory or the HTTP client is not available
-    689              * @throws InvalidArgumentException If message translation parameters are invalid
-    690              * @throws ReflectionException      If exception location capture fails
-    691              * @throws Throwable                If the request fails and cannot be recovered
-    692              *
-    693              * @return ResponseInterface The issuer's response, whatever its status
-    694              */
-    695             private function sendAuthenticationRequest(#[SensitiveParameter] RequestContext $context): ResponseInterface
-    696             {
-+   697    60x          $request = $this->getHttpRequestFactory()->createRequest(
-+   698    60x              method: $context->getMethod()->value,
-+   699    60x              uri: $context->getUrl(),
-+   700    60x          );
-    701
-+   702    60x          foreach ($context->getHeaders() as $name => $value) {
-+   703    58x              $request = $request->withHeader($name, $value);
-    704                 }
-    705
-+   706    60x          $body = $context->getBody();
-    707
-+   708    60x          if ($body instanceof StreamInterface) {
-+   709    58x              $request = $request->withBody($body);
++   676    38x                  $wait = RetryAfter::milliseconds($response)
++   677    17x                      ?? RetryAfter::cap($this->retryStrategy->getRetryDelay($sends));
+    678
++   679    38x                  $response->getBody()->close();
++   680    38x                  usleep($wait * 1000);
+    681
++   682    38x                  if ($refreshAuthorization) {
++   683     1x                      $real = $this->withCurrentAuthorization($real);
+    684                         }
+    685                     }
++   686   110x          } catch (AuthenticationException | NetworkException $exception) {
++   687   110x              throw $exception;
+    688                 } catch (Throwable $throwable) {
+    689                     throw $this->requestFailure($safe, $throwable::class, $throwable->getMessage());
+    690                 }
+    691             }
+    692
+    693             /**
+    694              * Get the HTTP client wrapper, creating it lazily if needed.
+    695              *
+    696              * @throws ClientThrowable
+    697              * @throws InvalidArgumentException
+    698              * @throws LogicException
+    699              * @throws ReflectionException
+    700              *
+    701              * @return HttpClientInterface The HTTP client wrapper
+    702              */
+    703             private function getHttpClientWrapper(): HttpClientInterface
+    704             {
++   705   394x          $wrapper = $this->httpClientWrapper();
+    706
++   707   394x          if (! $wrapper instanceof HttpClientInterface) {
++   708   394x              $wrapper = new PsrHttpClient($this->getHttpClient());
++   709   394x              $this->httpClientWrapper = new SensitiveParameterValue($wrapper);
     710                 }
     711
-+   712    60x          return $this->sendPrepared(
-+   713    60x              RequestRedactor::withoutBody($request, $this->getHttpStreamFactory()),
-+   714    60x              new SensitiveParameterValue($request),
-+   715    60x              $context->isResendable(),
-+   716    60x          );
-    717             }
-    718
-    719             /**
-    720              * Send a request whose real copy is hidden from traces and dumps.
-    721              *
-    722              * Every frame and closure below this point receives the redacted copy for
-    723              * telemetry, the retry strategy and exceptions, and the real request only
-    724              * wrapped in a SensitiveParameterValue, which is unwrapped solely for the
-    725              * PSR-18 client.
-    726              *
-    727              * @param RequestInterface        $safe       The request with its credentials redacted
-    728              * @param SensitiveParameterValue $real       The request as it is sent on the wire
-    729              * @param bool                    $resendable Whether the retry strategy may send the request again
-    730              *
-    731              * @throws InvalidArgumentException If message translation parameters are invalid
-    732              * @throws ReflectionException      If exception location capture fails
-    733              * @throws Throwable                If the request fails and cannot be recovered
-    734              *
-    735              * @return ResponseInterface The HTTP response
-    736              */
-    737             private function sendPrepared(
-    738                 RequestInterface $safe,
-    739                 SensitiveParameterValue $real,
-    740                 bool $resendable,
-    741             ): ResponseInterface {
-+   742   336x          $task = function () use ($safe, $real, $resendable): FailureInterface | SuccessInterface {
-    743                     try {
-+   744   336x                  $response = $this->executeSingleRequest($safe, $real, $resendable);
-    745
-+   746   228x                  return new Success($response);
-+   747   110x              } catch (Throwable $throwable) {
-+   748   110x                  return new Failure($throwable);
-    749                     }
-+   750   336x          };
-    751
-+   752   336x          $results = $this->executeParallel([$task], 1, true);
-    753
-+   754   336x          if (! isset($results[0])) {
-    755                     $context = ['message' => 'No result returned from request execution'];
-    756
-    757                     throw new NetworkException(kind: NetworkError::Unexpected, context: $context);
-    758                 }
-    759
-+   760   336x          $result = $results[0];
-    761
-+   762   336x          if ($result instanceof FailureInterface) {
-+   763   110x              throw $result->err();
-    764                 }
-    765
-    766                 /** @var ResponseInterface */
-+   767   228x          return $result->unwrap();
-    768             }
-    769         }
++   712   394x          return $wrapper;
+    713             }
+    714
+    715             /**
+    716              * Read the PSR-18 client out of its SensitiveParameterValue.
+    717              *
+    718              * @throws LogicException If the held value is not a PSR-18 client
+    719              *
+    720              * @return ClientInterface|null The client given to the constructor or discovered, or null before discovery
+    721              */
+    722             private function httpClient(): ?ClientInterface
+    723             {
++   724   395x          return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
+    725             }
+    726
+    727             /**
+    728              * Read the HTTP client wrapper out of its SensitiveParameterValue.
+    729              *
+    730              * @throws LogicException If the held value is not an HttpClientInterface
+    731              *
+    732              * @return HttpClientInterface|null The wrapper given to the constructor or built, or null before it is built
+    733              */
+    734             private function httpClientWrapper(): ?HttpClientInterface
+    735             {
++   736   394x          return null === $this->httpClientWrapper ? null : HeldValue::httpClient($this->httpClientWrapper);
+    737             }
+    738
+    739             /**
+    740              * Build the exception for a request the HTTP client could not send.
+    741              *
+    742              * The exception carries the redacted request, the failure's message cut to 8 KiB and
+    743              * the class name of what was thrown. It takes them as strings and never the throwable
+    744              * itself, so its own trace cannot hold the HTTP client's exception, which may hold the
+    745              * real request, credentials included.
+    746              *
+    747              * @param RequestInterface $safe    The request with its credentials redacted
+    748              * @param string           $class   The class of what was thrown
+    749              *                                  (for example 'GuzzleHttp\Exception\ConnectException')
+    750              * @param string           $message The message of what was thrown (for example 'Connection refused')
+    751              *
+    752              * @throws InvalidArgumentException If message translation parameters are invalid
+    753              * @throws ReflectionException      If exception location capture fails
+    754              *
+    755              * @return NetworkException A Request failure whose context holds `message` and `exception`
+    756              */
+    757             private function requestFailure(RequestInterface $safe, string $class, string $message): NetworkException
+    758             {
++   759   114x          return NetworkError::Request->exception(request: $safe, context: [
++   760   114x              'message' => Translator::trans(Messages::NETWORK_ERROR, ['message' => ErrorText::cut($message)]),
++   761   114x              'exception' => $class,
++   762   114x          ]);
+    763             }
+    764
+    765             /**
+    766              * Read the map of resendable requests out of its SensitiveParameterValue.
+    767              *
+    768              * @throws LogicException If the held value is not a WeakMap
+    769              *
+    770              * @return WeakMap<object, mixed> The requests built by request() that may be sent again, each mapped to true
+    771              */
+    772             private function resendable(): WeakMap
+    773             {
++   774   361x          if ($this->resendable->getValue() instanceof WeakMap) {
++   775   361x              return $this->resendable->getValue();
+    776                 }
+    777
+    778                 throw new LogicException('The resendable requests must be held in a WeakMap.');
+    779             }
+    780
+    781             /**
+    782              * Read the map of requests whose refused responses are not retried out of its SensitiveParameterValue.
+    783              *
+    784              * @throws LogicException If the held value is not a WeakMap
+    785              *
+    786              * @return WeakMap<object, mixed> The requests built by request() from a context that does not retry responses,
+    787              *                                each mapped to true
+    788              */
+    789             private function responsesNotRetried(): WeakMap
+    790             {
++   791   361x          if ($this->responsesNotRetried->getValue() instanceof WeakMap) {
++   792   361x              return $this->responsesNotRetried->getValue();
+    793                 }
+    794
+    795                 throw new LogicException('The requests whose responses are not retried must be held in a WeakMap.');
+    796             }
+    797
+    798             /**
+    799              * Send a token request built by an authentication strategy.
+    800              *
+    801              * The request is built from the context exactly as given (method, URL, headers
+    802              * and body) and sent through the HTTP client, with the usual retry policy when
+    803              * the context says it may be resent. It bypasses HttpService, so it never
+    804              * reaches the request events or getLastRequest(), and it never carries the
+    805              * Authorization header. The retry strategy, telemetry and any exception
+    806              * receive a copy without its body, which holds the client secret.
+    807              *
+    808              * @param RequestContext $context The token request built by the authentication strategy
+    809              *
+    810              * @throws ClientThrowable          If a PSR-17 factory or the HTTP client is not available
+    811              * @throws InvalidArgumentException If message translation parameters are invalid
+    812              * @throws ReflectionException      If exception location capture fails
+    813              * @throws Throwable                If the request fails and cannot be recovered
+    814              *
+    815              * @return ResponseInterface The issuer's response, whatever its status
+    816              */
+    817             private function sendAuthenticationRequest(#[SensitiveParameter] RequestContext $context): ResponseInterface
+    818             {
++   819    61x          $request = $this->getHttpRequestFactory()->createRequest(
++   820    61x              method: $context->getMethod()->value,
++   821    61x              uri: $context->getUrl(),
++   822    61x          );
+    823
++   824    61x          foreach ($context->getHeaders() as $name => $value) {
++   825    59x              $request = $request->withHeader($name, $value);
+    826                 }
+    827
++   828    61x          $body = $context->getBody();
+    829
++   830    61x          if ($body instanceof StreamInterface) {
++   831    59x              $request = $request->withBody($body);
+    832                 }
+    833
++   834    61x          return $this->sendPrepared(
++   835    61x              RequestRedactor::withoutBody($request, $this->getHttpStreamFactory()),
++   836    61x              new SensitiveParameterValue($request),
++   837    61x              $context->isResendable(),
++   838    61x              $context->retriesResponses(),
++   839    61x              false,
++   840    61x          );
+    841             }
+    842
+    843             /**
+    844              * Send a request whose real copy is hidden from traces and dumps.
+    845              *
+    846              * Every frame and closure below this point receives the redacted copy for
+    847              * telemetry, the retry strategy and exceptions, and the real request only
+    848              * wrapped in a SensitiveParameterValue, which is unwrapped solely for the
+    849              * PSR-18 client.
+    850              *
+    851              * @param RequestInterface        $safe                 The request with its credentials redacted
+    852              * @param SensitiveParameterValue $real                 The request as it is sent on the wire
+    853              * @param bool                    $resendable           Whether the request may be sent again after a transport
+    854              *                                                      error or a 408, 422, 502, 503 or 504
+    855              * @param bool                    $retryResponses       Whether the request may be sent again after a refused
+    856              *                                                      response
+    857              * @param bool                    $refreshAuthorization Whether a retry after a refused response carries a fresh
+    858              *                                                      Authorization header (true only for a request request()
+    859              *                                                      built with the authentication service's header)
+    860              *
+    861              * @throws InvalidArgumentException If message translation parameters are invalid
+    862              * @throws ReflectionException      If exception location capture fails
+    863              * @throws Throwable                If the request fails and cannot be recovered
+    864              *
+    865              * @return ResponseInterface The HTTP response
+    866              */
+    867             private function sendPrepared(
+    868                 RequestInterface $safe,
+    869                 SensitiveParameterValue $real,
+    870                 bool $resendable,
+    871                 bool $retryResponses,
+    872                 bool $refreshAuthorization,
+    873             ): ResponseInterface {
++   874   394x          $task = function () use (
++   875   394x              $safe,
++   876   394x              $real,
++   877   394x              $resendable,
++   878   394x              $retryResponses,
++   879   394x              $refreshAuthorization,
++   880   394x          ): FailureInterface | SuccessInterface {
+    881                     try {
++   882   394x                  $response = $this->executeSingleRequest(
++   883   394x                      $safe,
++   884   394x                      $real,
++   885   394x                      $resendable,
++   886   394x                      $retryResponses,
++   887   394x                      $refreshAuthorization,
++   888   394x                  );
+    889
++   890   286x                  return new Success($response);
++   891   110x              } catch (Throwable $throwable) {
++   892   110x                  return new Failure($throwable);
+    893                     }
++   894   394x          };
+    895
++   896   394x          $results = $this->executeParallel([$task], 1, true);
+    897
++   898   394x          if (! isset($results[0])) {
+    899                     $context = ['message' => 'No result returned from request execution'];
+    900
+    901                     throw new NetworkException(kind: NetworkError::Unexpected, context: $context);
+    902                 }
+    903
++   904   394x          $result = $results[0];
+    905
++   906   394x          if ($result instanceof FailureInterface) {
++   907   110x              throw $result->err();
+    908                 }
+    909
+    910                 /** @var ResponseInterface */
++   911   286x          return $result->unwrap();
+    912             }
+    913
+    914             /**
+    915              * Read the map of requests that carry the authentication service's header out of its SensitiveParameterValue.
+    916              *
+    917              * @throws LogicException If the held value is not a WeakMap
+    918              *
+    919              * @return WeakMap<object, mixed> The requests built by request() with the authentication service's
+    920              *                                Authorization header, each mapped to true
+    921              */
+    922             private function serviceAuthorized(): WeakMap
+    923             {
++   924   362x          if ($this->serviceAuthorized->getValue() instanceof WeakMap) {
++   925   362x              return $this->serviceAuthorized->getValue();
+    926                 }
+    927
+    928                 throw new LogicException('The requests that carry the service header must be held in a WeakMap.');
+    929             }
+    930
+    931             /**
+    932              * Send a request once, or through the retry strategy when it may be resent after a transport error.
+    933              *
+    934              * The retry strategy is given only the retries left of the request's budget, as
+    935              * `max_retries` in its config, and every send it makes is counted against that
+    936              * budget.
+    937              *
+    938              * @param RequestInterface        $safe       The request with its credentials redacted, given to telemetry
+    939              *                                            and the retry strategy
+    940              * @param SensitiveParameterValue $real       The request as it is sent on the wire
+    941              * @param bool                    $resendable Whether the retry strategy may send the request again
+    942              * @param int                     $sends      The number of times the request has been sent so far, raised by
+    943              *                                            one for each send made here
+    944              *
+    945              * @throws Throwable If the request fails and the retry strategy does not recover it
+    946              *
+    947              * @return ResponseInterface The HTTP response, whatever its status
+    948              */
+    949             private function transmit(
+    950                 RequestInterface $safe,
+    951                 SensitiveParameterValue $real,
+    952                 bool $resendable,
+    953                 int &$sends,
+    954             ): ResponseInterface {
++   955   394x          $retriesLeft = $this->maxRetries - $sends;
+    956
++   957   394x          if (0 >= $retriesLeft || ! $resendable) {
++   958   299x              ++$sends;
+    959
++   960   299x              return $this->executeRequest($safe, $real);
+    961                 }
+    962
++   963   114x          return $this->retryStrategy->execute(
++   964   114x              function () use ($safe, $real, &$sends): ResponseInterface {
++   965   114x                  ++$sends;
+    966
++   967   114x                  return $this->executeRequest($safe, $real);
++   968   114x              },
++   969   114x              ['request' => $safe, 'max_retries' => $retriesLeft],
++   970   114x          );
+    971             }
+    972
+    973             /**
+    974              * Give a request the Authorization header the authentication service gives now.
+    975              *
+    976              * A token can expire while a refused request waits to be sent again, so the
+    977              * header is asked for again, which refreshes the token when it is due. Without
+    978              * an authentication service, or when it gives no header, the request is kept
+    979              * as it is, with the header it was built with.
+    980              *
+    981              * @param SensitiveParameterValue $real The request as it is sent on the wire
+    982              *
+    983              * @throws AuthenticationException  If no usable header can be produced, or the PSR-7 library rejects it
+    984              * @throws ClientThrowable          If a PSR-17 factory is not available
+    985              * @throws InvalidArgumentException If message translation parameters are invalid
+    986              * @throws ReflectionException      If exception location capture fails
+    987              * @throws Throwable                If the token request fails
+    988              *
+    989              * @return SensitiveParameterValue The request to send next, held like the one given
+    990              */
+    991             private function withCurrentAuthorization(SensitiveParameterValue $real): SensitiveParameterValue
+    992             {
++   993     1x          if (! $this->authenticationService instanceof AuthenticationServiceInterface) {
+    994                     return $real;
+    995                 }
+    996
++   997     1x          $header = $this->authenticationService->getAuthorizationHeader(
++   998     1x              $this->getHttpStreamFactory(),
++   999     1x              $this->sendAuthenticationRequest(...),
++  1000     1x          );
+   1001
++  1002     1x          if (null === $header) {
+   1003                     return $real;
+   1004                 }
+   1005
++  1006     1x          return new SensitiveParameterValue(self::withAuthorization(HeldValue::request($real), $header));
+   1007             }
+   1008         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

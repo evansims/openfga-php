@@ -2,11 +2,11 @@
 
 # `src/Responses/`
 
-**100.0%** covered: 425 of 425.
+**100.0%** covered: 445 of 445.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
-| [BatchCheckResponse.php](BatchCheckResponse.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
+| [BatchCheckResponse.php](BatchCheckResponse.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
 | [CheckResponse.php](CheckResponse.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [CreateAuthorizationModelResponse.php](CreateAuthorizationModelResponse.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
 | [CreateStoreResponse.php](CreateStoreResponse.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
@@ -15,14 +15,14 @@
 | [GetAuthorizationModelResponse.php](GetAuthorizationModelResponse.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
 | [GetStoreResponse.php](GetStoreResponse.php.md) | 100.0% | ██████████ | 31 | 31 | 0 |
 | [ListAuthorizationModelsResponse.php](ListAuthorizationModelsResponse.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
-| [ListObjectsResponse.php](ListObjectsResponse.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
+| [ListObjectsResponse.php](ListObjectsResponse.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
 | [ListStoresResponse.php](ListStoresResponse.php.md) | 100.0% | ██████████ | 20 | 20 | 0 |
 | [ListTupleChangesResponse.php](ListTupleChangesResponse.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
 | [ListUsersResponse.php](ListUsersResponse.php.md) | 100.0% | ██████████ | 26 | 26 | 0 |
 | [ReadAssertionsResponse.php](ReadAssertionsResponse.php.md) | 100.0% | ██████████ | 24 | 24 | 0 |
 | [ReadTuplesResponse.php](ReadTuplesResponse.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
 | [Response.php](Response.php.md) | 100.0% | ██████████ | 7 | 7 | 0 |
-| [StreamedListObjectsResponse.php](StreamedListObjectsResponse.php.md) | 100.0% | ██████████ | 78 | 78 | 0 |
+| [StreamedListObjectsResponse.php](StreamedListObjectsResponse.php.md) | 100.0% | ██████████ | 90 | 90 | 0 |
 | [WriteAssertionsResponse.php](WriteAssertionsResponse.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [WriteTuplesResponse.php](WriteTuplesResponse.php.md) | 100.0% | ██████████ | 27 | 27 | 0 |
 

@@ -2,13 +2,19 @@
 
 # `src/Network/RequestContext.php`
 
-**100.0%** of lines covered: 7 of 7.
+**100.0%** of lines covered: 8 of 8.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Network/RequestContext.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Network/RequestContext.php) at `a1facae`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-16 | no change | 100.0% | [#160 fix: retry refused responses, honor Retry-After and bound result-less streams](https://github.com/evansims/openfga-php/pull/160) |
 
 ## Source
 
@@ -49,89 +55,112 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      32              * encapsulates the request method, target URL, optional body content,
      33              * custom headers, and routing configuration.
      34              *
-     35              * @param RequestMethod         $method     The HTTP method for this request (GET, POST, PUT, DELETE)
-     36              * @param string                $url        The target URL path for the API operation, typically relative to the
-     37              *                                          base API URL
-     38              * @param StreamInterface|null  $body       Optional request body stream containing JSON data for POST/PUT
-     39              *                                          operations
-     40              * @param array<string, string> $headers    Custom HTTP headers to include with the request, merged with default
-     41              *                                          headers
-     42              * @param bool                  $useApiUrl  Whether to prepend the base API URL to the request URL (true for most
-     43              *                                          operations)
-     44              * @param bool                  $resendable Whether the request may be sent again after a transport error, because
-     45              *                                          repeating it has no further effect (true for a check, a read, or an
-     46              *                                          assertion write that replaces; false for anything that creates
-     47              *                                          something or writes tuples)
-     48              */
-     49             public function __construct(
-     50                 private RequestMethod $method,
-     51                 private string $url,
-     52                 private ?StreamInterface $body = null,
-     53                 private array $headers = [],
-     54                 private bool $useApiUrl = true,
-     55                 private bool $resendable = false,
-     56             ) {
-+    57   543x      }
-     58
-     59             /**
-     60              * @inheritDoc
-     61              */
-     62             #[Override]
-     63             public function getBody(): ?StreamInterface
-     64             {
-+    65   446x          return $this->body;
-     66             }
-     67
-     68             /**
-     69              * @inheritDoc
-     70              */
-     71             #[Override]
-     72             public function getHeaders(): array
-     73             {
-+    74   384x          return $this->headers;
-     75             }
-     76
-     77             /**
-     78              * @inheritDoc
-     79              */
-     80             #[Override]
-     81             public function getMethod(): RequestMethod
-     82             {
-+    83   426x          return $this->method;
-     84             }
-     85
-     86             /**
-     87              * @inheritDoc
-     88              */
-     89             #[Override]
-     90             public function getUrl(): string
-     91             {
-+    92   460x          return $this->url;
-     93             }
-     94
-     95             /**
-     96              * Tell whether the request may be sent again after a transport error.
-     97              *
-     98              * A request that is safe to repeat, such as a check or a listing, may be handed
-     99              * to the retry strategy. Anything else is sent once, because the server may have
-    100              * applied the first attempt even though its answer never arrived.
-    101              *
-    102              * @return bool True when the retry strategy may send the request again, false when it is sent once
-    103              */
-    104             public function isResendable(): bool
-    105             {
-+   106   341x          return $this->resendable;
-    107             }
-    108
-    109             /**
-    110              * @inheritDoc
-    111              */
-    112             #[Override]
-    113             public function useApiUrl(): bool
-    114             {
-+   115   386x          return $this->useApiUrl;
-    116             }
-    117         }
+     35              * @param RequestMethod         $method         The HTTP method for this request (GET, POST, PUT, DELETE)
+     36              * @param string                $url            The target URL path for the API operation, typically relative
+     37              *                                              to the base API URL
+     38              * @param StreamInterface|null  $body           Optional request body stream containing JSON data for POST/PUT
+     39              *                                              operations
+     40              * @param array<string, string> $headers        Custom HTTP headers to include with the request, merged with
+     41              *                                              default headers
+     42              * @param bool                  $useApiUrl      Whether to prepend the base API URL to the request URL (true for
+     43              *                                              most operations)
+     44              * @param bool                  $resendable     Whether the request may be sent again after a transport error,
+     45              *                                              because repeating it has no further effect (true for a check, a
+     46              *                                              read, or an assertion write that replaces; false for anything
+     47              *                                              that creates something or writes tuples)
+     48              * @param bool                  $retryResponses Whether the request manager may send the request again after a
+     49              *                                              429, or after a 408, 422, 502, 503 or 504 when it is resendable
+     50              *                                              (false for a chunk of a non-transactional write, which is retried
+     51              *                                              by the write itself)
+     52              */
+     53             public function __construct(
+     54                 private RequestMethod $method,
+     55                 private string $url,
+     56                 private ?StreamInterface $body = null,
+     57                 private array $headers = [],
+     58                 private bool $useApiUrl = true,
+     59                 private bool $resendable = false,
+     60                 private bool $retryResponses = true,
+     61             ) {
++    62   604x      }
+     63
+     64             /**
+     65              * @inheritDoc
+     66              */
+     67             #[Override]
+     68             public function getBody(): ?StreamInterface
+     69             {
++    70   502x          return $this->body;
+     71             }
+     72
+     73             /**
+     74              * @inheritDoc
+     75              */
+     76             #[Override]
+     77             public function getHeaders(): array
+     78             {
++    79   440x          return $this->headers;
+     80             }
+     81
+     82             /**
+     83              * @inheritDoc
+     84              */
+     85             #[Override]
+     86             public function getMethod(): RequestMethod
+     87             {
++    88   482x          return $this->method;
+     89             }
+     90
+     91             /**
+     92              * @inheritDoc
+     93              */
+     94             #[Override]
+     95             public function getUrl(): string
+     96             {
++    97   516x          return $this->url;
+     98             }
+     99
+    100             /**
+    101              * Tell whether the request may be sent again after a transport error.
+    102              *
+    103              * A request that is safe to repeat, such as a check or a listing, may be handed
+    104              * to the retry strategy, and is also sent again after a 408, 422, 502, 503 or 504.
+    105              * Anything else is not sent again after a transport error or those statuses,
+    106              * because the server may have applied the first attempt even though its answer
+    107              * never arrived; it is sent again only after a 429, as retriesResponses() allows.
+    108              *
+    109              * @return bool True when the request may be sent again after a transport error, false when it may not
+    110              */
+    111             public function isResendable(): bool
+    112             {
++   113   397x          return $this->resendable;
+    114             }
+    115
+    116             /**
+    117              * Tell whether a refused or unavailable response may be answered by sending the request again.
+    118              *
+    119              * When the server answers 429, the request manager waits as long as the
+    120              * `Retry-After` header asks, up to 30 seconds, and sends the request again, up to
+    121              * `httpMaxRetries` times. A request that is safe to repeat is also sent again
+    122              * after a 408, 422, 502, 503 or 504. A chunk of a non-transactional write says
+    123              * no, because the write retries each chunk itself.
+    124              *
+    125              * @return bool True when the request manager may retry a refused response, false when it returns the first one
+    126              */
+    127             public function retriesResponses(): bool
+    128             {
++   129   400x          return $this->retryResponses;
+    130             }
+    131
+    132             /**
+    133              * @inheritDoc
+    134              */
+    135             #[Override]
+    136             public function useApiUrl(): bool
+    137             {
++   138   442x          return $this->useApiUrl;
+    139             }
+    140         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 3 of 3.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Network/ParallelTaskExecutor.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Network/ParallelTaskExecutor.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -35,7 +35,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      18             public function __construct(
      19                 private RequestManagerFactory $requestManagerFactory,
      20             ) {
-+    21    31x      }
++    21    32x      }
      22
      23             /**
      24              * Execute tasks with specified parallelism.
@@ -50,9 +50,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      33              */
      34             public function execute(array $tasks, int $maxParallelRequests, bool $stopOnFirstError): array
      35             {
-+    36    29x          $requestManager = $this->requestManagerFactory->createForBatch();
++    36    30x          $requestManager = $this->requestManagerFactory->createForBatch();
      37
-+    38    29x          return $requestManager->executeParallel($tasks, $maxParallelRequests, $stopOnFirstError);
++    38    30x          return $requestManager->executeParallel($tasks, $maxParallelRequests, $stopOnFirstError);
      39             }
      40         }
 ```

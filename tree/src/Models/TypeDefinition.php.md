@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Models/TypeDefinition.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Models/TypeDefinition.php) at `a1facae`
 
 ## Uncovered lines
 
@@ -53,7 +53,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36                 private readonly ?TypeDefinitionRelationsInterface $relations = null,
      37                 private readonly ?MetadataInterface $metadata = null,
      38             ) {
-+    39   535x      }
++    39   536x      }
      40
      41             /**
      42              * @inheritDoc
@@ -61,14 +61,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      44             #[Override]
      45             public static function schema(): SchemaInterface
      46             {
-+    47   856x          return self::$schema ??= new Schema(
-+    48   856x              className: self::class,
-+    49   856x              properties: [
-+    50   856x                  new SchemaProperty(name: 'type', type: 'string', required: true),
-+    51   856x                  new SchemaProperty(name: 'relations', type: 'object', className: TypeDefinitionRelations::class, required: false),
-+    52   856x                  new SchemaProperty(name: 'metadata', type: 'object', className: Metadata::class, required: false),
-+    53   856x              ],
-+    54   856x          );
++    47   872x          return self::$schema ??= new Schema(
++    48   872x              className: self::class,
++    49   872x              properties: [
++    50   872x                  new SchemaProperty(name: 'type', type: 'string', required: true),
++    51   872x                  new SchemaProperty(name: 'relations', type: 'object', className: TypeDefinitionRelations::class, required: false),
++    52   872x                  new SchemaProperty(name: 'metadata', type: 'object', className: Metadata::class, required: false),
++    53   872x              ],
++    54   872x          );
      55             }
      56
      57             /**
@@ -95,7 +95,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      78             #[Override]
      79             public function getType(): string
      80             {
-+    81   403x          return $this->type;
++    81   404x          return $this->type;
      82             }
      83
      84             /**
@@ -104,24 +104,24 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      87             #[Override]
      88             public function jsonSerialize(): array
      89             {
-+    90   189x          $data = [
-+    91   189x              'type' => $this->type,
-+    92   189x          ];
++    90   190x          $data = [
++    91   190x              'type' => $this->type,
++    92   190x          ];
      93
      94                 // Always include relations (even if empty)
-+    95   189x          $relations = $this->relations;
++    95   190x          $relations = $this->relations;
      96
-+    97   189x          if ($relations instanceof TypeDefinitionRelationsInterface && 0 < $relations->count()) {
++    97   190x          if ($relations instanceof TypeDefinitionRelationsInterface && 0 < $relations->count()) {
 +    98   177x              $data['relations'] = $relations->jsonSerialize();
      99                 } else {
-+   100   186x              $data['relations'] = new stdClass; // Empty object for empty relations
++   100   187x              $data['relations'] = new stdClass; // Empty object for empty relations
     101                 }
     102
-+   103   189x          if ($this->metadata instanceof MetadataInterface) {
++   103   190x          if ($this->metadata instanceof MetadataInterface) {
 +   104   181x              $data['metadata'] = $this->metadata->jsonSerialize();
     105                 }
     106
-+   107   189x          return $data;
++   107   190x          return $data;
     108             }
     109         }
 ```
