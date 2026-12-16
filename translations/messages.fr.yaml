@@ -55,6 +55,7 @@ network:
   continuation_token_repeated: "Le serveur a renvoyé un jeton de continuation qu'il avait déjà renvoyé, la liste ne peut donc pas se terminer"
   stream_line_too_large: "Une ligne de la réponse en flux dépasse la limite de %limit% octets"
   stream_stalled: "La réponse en flux s'est arrêtée avant sa fin"
+  stream_no_results: "Le flux a envoyé %count% lignes de suite sans aucun résultat"
 
 response:
   unexpected_type: "Type de réponse inattendu reçu"

@@ -302,6 +302,48 @@ describe('StreamedListObjectsResponse', function (): void {
             });
     });
 
+    test('fails after 100 lines in a row without a result', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $body = str_repeat("{}\n", 100) . '{"result":{"object":"document:1"}}' . "\n";
+        $response = new Response(200, [], $body);
+        $seen = [];
+
+        expect(function () use ($response, $request, &$seen): void {
+            readStreamedObjects($response, $request, $seen);
+        })->toThrow(function (NetworkException $exception) use ($request, $response): void {
+            expect($exception->kind())->toBe(NetworkError::Unexpected);
+            expect($exception->getMessage())->toContain('100');
+            expect($exception->request())->toBe($request);
+            expect($exception->response())->toBe($response);
+        });
+
+        expect($seen)->toBe([]);
+    });
+
+    test('blank lines count towards the limit', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $response = new Response(200, [], str_repeat("\n", 100));
+        $seen = [];
+
+        expect(function () use ($response, $request, &$seen): void {
+            readStreamedObjects($response, $request, $seen);
+        })->toThrow(function (NetworkException $exception): void {
+            expect($exception->kind())->toBe(NetworkError::Unexpected);
+            expect($exception->getMessage())->toContain('100');
+        });
+    });
+
+    test('a result resets the count', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $result = static fn (int $n): string => '{"result":{"object":"document:' . $n . '"}}' . "\n";
+        $body = str_repeat("{}\n", 99) . $result(1) . str_repeat("\n", 99) . $result(2);
+        $seen = [];
+
+        readStreamedObjects(new Response(200, [], $body), $request, $seen);
+
+        expect($seen)->toBe(['document:1', 'document:2']);
+    });
+
     test('a stream that stalls delivers what it read, then fails', function (): void {
         $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
         $body = new ScriptedStream(['{"result":{"object":"document:1"}}' . "\n"], stalls: true);

@@ -55,6 +55,7 @@ network:
   continuation_token_repeated: 'O servidor retornou um token de continuação que já havia retornado, portanto a listagem não pode ser concluída'
   stream_line_too_large: 'Uma linha da resposta transmitida excede o limite de %limit% bytes'
   stream_stalled: 'A resposta transmitida parou antes de terminar'
+  stream_no_results: 'O fluxo enviou %count% linhas seguidas sem nenhum resultado'
 
 response:
   unexpected_type: 'Tipo de resposta inesperado recebido'

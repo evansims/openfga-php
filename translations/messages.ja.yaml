@@ -55,6 +55,7 @@ network:
   continuation_token_repeated: 'サーバーが既に返した継続トークンを再び返したため、一覧を完了できません'
   stream_line_too_large: 'ストリーミングレスポンスの行が上限の%limit%バイトを超えています'
   stream_stalled: 'ストリーミングレスポンスが終了前に停止しました'
+  stream_no_results: 'ストリームが結果なしの行を%count%行連続で送信しました'
 
 response:
   unexpected_type: '予期しないレスポンスタイプを受信しました'

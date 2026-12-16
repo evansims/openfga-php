@@ -55,6 +55,7 @@ network:
   continuation_token_repeated: 'De server gaf een vervolgtoken terug dat hij al eerder had teruggegeven, waardoor de lijst niet kan worden voltooid'
   stream_line_too_large: 'Een regel van het gestreamde antwoord is langer dan de limiet van %limit% bytes'
   stream_stalled: 'Het gestreamde antwoord stopte voordat het was afgelopen'
+  stream_no_results: 'De stream stuurde %count% regels achter elkaar zonder resultaat'
 
 response:
   unexpected_type: 'Onverwacht responstype ontvangen'

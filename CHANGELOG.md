@@ -151,6 +151,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `readTuples()` sends its `consistency`; 1.6.1 dropped it.
 - `readAssertions()` returned `['raw' => '']` for every context, so writing its assertions back erased them. An empty context is sent as `{}`, and a context with numeric keys is read.
 - `BatchCheckSingleResult::getError()` always returned `null`. It returns the server's error for that check as a `CheckError`.
+- `streamedListObjects()` stops after 100 lines in a row without a result instead of reading forever.
 - `ModelService::getLatestModel()` and `cloneModel()` threw an `Error`, and `AssertionService::getAssertionStatistics()` returned a `Failure` with placeholder figures, against the SDK's own repositories. They work now, and `getLatestModel()` and `getAssertionStatistics()` return a `Failure` for a store other than their repository's.
 
 ## [1.6.1] - 2026-12-14

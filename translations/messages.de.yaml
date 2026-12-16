@@ -55,6 +55,7 @@ network:
   continuation_token_repeated: "Der Server hat ein Fortsetzungstoken zurückgegeben, das er bereits zurückgegeben hatte, daher kann die Auflistung nicht abgeschlossen werden"
   stream_line_too_large: "Eine Zeile der gestreamten Antwort ist länger als das Limit von %limit% Bytes"
   stream_stalled: "Die gestreamte Antwort wurde vor ihrem Ende unterbrochen"
+  stream_no_results: "Der Stream hat %count% Zeilen in Folge ohne Ergebnis gesendet"
 
 response:
   unexpected_type: "Unerwarteter Antworttyp erhalten"

@@ -55,6 +55,7 @@ network:
   continuation_token_repeated: '服务器返回了一个之前已返回过的继续令牌，因此无法完成列表'
   stream_line_too_large: '流式响应中的一行超过了 %limit% 字节的限制'
   stream_stalled: '流式响应在结束前停止了'
+  stream_no_results: '流连续发送了 %count% 行，其中没有任何结果'
 
 response:
   unexpected_type: '收到意外的响应类型'
