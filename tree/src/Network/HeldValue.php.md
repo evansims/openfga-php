@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 12 of 12.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Network/HeldValue.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Network/HeldValue.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -70,8 +70,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      53              */
      54             public static function psrClient(SensitiveParameterValue $held): ClientInterface
      55             {
-+    56   403x          if ($held->getValue() instanceof ClientInterface) {
-+    57   402x              return $held->getValue();
++    56   410x          if ($held->getValue() instanceof ClientInterface) {
++    57   409x              return $held->getValue();
      58                 }
      59
 +    60     1x          throw new LogicException('The held value must be a PSR-18 client.');
@@ -88,8 +88,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      71              */
      72             public static function request(SensitiveParameterValue $held): RequestInterface
      73             {
-+    74   334x          if ($held->getValue() instanceof RequestInterface) {
-+    75   333x              return $held->getValue();
++    74   341x          if ($held->getValue() instanceof RequestInterface) {
++    75   340x              return $held->getValue();
      76                 }
      77
 +    78     1x          throw new LogicException('The held value must be a PSR-7 request.');

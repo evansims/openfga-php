@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 16 of 16.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/Tuple.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Models/Tuple.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -61,13 +61,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      44             #[Override]
      45             public static function schema(): SchemaInterface
      46             {
-+    47    23x          return self::$schema ??= new Schema(
-+    48    23x              className: self::class,
-+    49    23x              properties: [
-+    50    23x                  new SchemaProperty(name: 'key', type: 'object', className: TupleKey::class, required: true),
-+    51    23x                  new SchemaProperty(name: 'timestamp', type: 'string', format: 'datetime', required: true),
-+    52    23x              ],
-+    53    23x          );
++    47    25x          return self::$schema ??= new Schema(
++    48    25x              className: self::class,
++    49    25x              properties: [
++    50    25x                  new SchemaProperty(name: 'key', type: 'object', className: TupleKey::class, required: true),
++    51    25x                  new SchemaProperty(name: 'timestamp', type: 'string', format: 'datetime', required: true),
++    52    25x              ],
++    53    25x          );
      54             }
      55
      56             /**

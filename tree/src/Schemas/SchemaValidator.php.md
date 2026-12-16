@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 203 of 203.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Schemas/SchemaValidator.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Schemas/SchemaValidator.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -78,7 +78,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      61              */
      62             public function __construct(?ValidationServiceInterface $validationService = null)
      63             {
-+    64  1211x          $this->validationService = $validationService ?? new ValidationService;
++    64  1235x          $this->validationService = $validationService ?? new ValidationService;
      65             }
      66
      67             /**
@@ -96,10 +96,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      79             #[Override]
      80             public function registerSchema(SchemaInterface $schema): self
      81             {
-+    82   973x          $this->schemas[$schema->getClassName()] = $schema;
-+    83   973x          $this->validationService->registerSchema($schema);
++    82   979x          $this->schemas[$schema->getClassName()] = $schema;
++    83   979x          $this->validationService->registerSchema($schema);
      84
-+    85   973x          return $this;
++    85   979x          return $this;
      86             }
      87
      88             /**
@@ -111,23 +111,23 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      94             #[Override]
      95             public function validateAndTransform(mixed $data, string $className): object
      96             {
-+    97   510x          if (! is_array($data)) {
++    97   513x          if (! is_array($data)) {
 +    98     3x              $context = self::mismatch($className, $className, 'array', $data);
      99
 +   100     3x              throw SerializationError::InvalidItemType->exception(context: $context);
     101                 }
     102
-+   103   507x          if (! isset($this->schemas[$className])) {
++   103   510x          if (! isset($this->schemas[$className])) {
 +   104     2x              throw SerializationError::UndefinedItemType->exception(context: ['className' => $className]);
     105                 }
     106
-+   107   505x          $schema = $this->schemas[$className];
++   107   508x          $schema = $this->schemas[$className];
     108
-+   109   505x          if ($schema instanceof CollectionSchemaInterface) {
++   109   508x          if ($schema instanceof CollectionSchemaInterface) {
     110                     // Check if the collection expects data wrapped in a specific key
-+   111   413x              $wrapperKey = $schema->getWrapperKey();
++   111   416x              $wrapperKey = $schema->getWrapperKey();
     112
-+   113   413x              if (null !== $wrapperKey && array_key_exists($wrapperKey, $data)) {
++   113   416x              if (null !== $wrapperKey && array_key_exists($wrapperKey, $data)) {
 +   114   184x                  if (! is_array($data[$wrapperKey])) {
 +   115     1x                      $context = self::mismatch($wrapperKey, $className, 'array', $data[$wrapperKey]);
     116
@@ -137,72 +137,72 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     120                     }
     121
     122                     // Only convert to list for IndexedCollections, preserve keys for KeyedCollections
-+   123   412x              if (! array_is_list($data) && ! is_subclass_of($className, KeyedCollection::class)) {
++   123   415x              if (! array_is_list($data) && ! is_subclass_of($className, KeyedCollection::class)) {
 +   124    38x                  $data = array_values($data);
     125                     }
     126
-+   127   412x              return $this->validateAndTransformCollection($data, $schema, $className);
++   127   415x              return $this->validateAndTransformCollection($data, $schema, $className);
     128                 }
     129
     130                 /** @var array<string, mixed> $transformedData */
-+   131   504x          $transformedData = [];
++   131   507x          $transformedData = [];
     132
     133                 // Validate against schema
-+   134   504x          foreach ($schema->getProperties() as $schemaProperty) {
-+   135   504x              $name = $schemaProperty->name;
-+   136   504x              $type = $schemaProperty->type;
-+   137   504x              $required = $schemaProperty->required;
-+   138   504x              $format = $schemaProperty->format;
-+   139   504x              $enum = $schemaProperty->enum;
-+   140   504x              $items = $schemaProperty->items;
-+   141   504x              $propClassName = $schemaProperty->className;
++   134   507x          foreach ($schema->getProperties() as $schemaProperty) {
++   135   507x              $name = $schemaProperty->name;
++   136   507x              $type = $schemaProperty->type;
++   137   507x              $required = $schemaProperty->required;
++   138   507x              $format = $schemaProperty->format;
++   139   507x              $enum = $schemaProperty->enum;
++   140   507x              $items = $schemaProperty->items;
++   141   507x              $propClassName = $schemaProperty->className;
     142
     143                     // Handle 'self' type - it's a recursive reference to the same class
-+   144   504x              if ('self' === $type) {
++   144   507x              if ('self' === $type) {
     145                         $type = 'object';
     146                         $propClassName = $className;
     147                     }
     148
     149                     // Check if required property exists
-+   150   504x              if (! isset($data[$name])) {
-+   151   393x                  if ($required) {
++   150   507x              if (! isset($data[$name])) {
++   151   395x                  if ($required) {
 +   152     6x                      $context = self::mismatch($name, $className, $schemaProperty->type, null);
     153
 +   154     6x                      throw SerializationError::InvalidItemType->exception(context: $context);
     155                         }
     156
     157                         /** @var mixed $default */
-+   158   388x                  $default = $schemaProperty->default;
++   158   390x                  $default = $schemaProperty->default;
     159
     160                         // Explicitly assign mixed default value to transformedData array
-+   161   388x                  $this->assignMixed($transformedData, $name, $default);
++   161   390x                  $this->assignMixed($transformedData, $name, $default);
     162
-+   163   388x                  continue;
++   163   390x                  continue;
     164                     }
     165
     166                     /** @var mixed $value */
-+   167   497x              $value = $data[$name];
++   167   500x              $value = $data[$name];
     168
     169                     // Type validation (skip for object types with className as they're handled recursively)
-+   170   497x              if (! ('object' === $type && null !== $propClassName) && ! $this->validateType($value, $type, $format, $enum)) {
++   170   500x              if (! ('object' === $type && null !== $propClassName) && ! $this->validateType($value, $type, $format, $enum)) {
 +   171    20x                  $context = self::mismatch($name, $className, $schemaProperty->type, $value);
     172
 +   173    20x                  throw SerializationError::InvalidItemType->exception(context: $context);
     174                     }
     175
     176                     // Handle nested objects and arrays
-+   177   479x              if ('object' === $type && null !== $propClassName) {
-+   178   423x                  if (! is_array($value)) {
++   177   482x              if ('object' === $type && null !== $propClassName) {
++   178   426x                  if (! is_array($value)) {
 +   179     2x                      $context = self::mismatch($name, $className, $type, $value);
     180
 +   181     2x                      throw SerializationError::InvalidItemType->exception(context: $context);
     182                         }
     183
-+   184   421x                  $transformedData[$name] = $this->validateAndTransform($value, $propClassName);
-+   185   438x              } elseif ('object' === $type && null === $propClassName) {
++   184   424x                  $transformedData[$name] = $this->validateAndTransform($value, $propClassName);
++   185   439x              } elseif ('object' === $type && null === $propClassName) {
     186                         // Plain object without specific class - accept as-is
 +   187   276x                  $this->assignMixed($transformedData, $name, $value);
-+   188   436x              } elseif ('array' === $type && null !== $items) {
++   188   437x              } elseif ('array' === $type && null !== $items) {
 +   189    24x                  $itemType = $items['type'] ?? null;
 +   190    24x                  $itemClassName = $items['className'] ?? null;
     191
@@ -245,17 +245,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   228    14x                  $transformedData[$name] = $transformedArray;
     229                     } else {
     230                         // Ensure the type is one of the expected scalar values (object and array handled above)
-+   231   422x                  $validTypes = ['string', 'integer', 'number', 'boolean', 'null'];
++   231   423x                  $validTypes = ['string', 'integer', 'number', 'boolean', 'null'];
     232
-+   233   422x                  if (! in_array($type, $validTypes, true)) {
++   233   423x                  if (! in_array($type, $validTypes, true)) {
     234                             $type = 'string'; // Default to string for unknown types
     235                         }
-+   236   422x                  $transformedData[$name] = $this->transformValue($value, $type, $format);
++   236   423x                  $transformedData[$name] = $this->transformValue($value, $type, $format);
     237                     }
     238                 }
     239
     240                 // Create data class instance using reflection
-+   241   473x          return $this->createInstance($className, $transformedData);
++   241   476x          return $this->createInstance($className, $transformedData);
     242             }
     243
     244             /**
@@ -301,7 +301,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     284              */
     285             private function assignMixed(array &$array, string $key, mixed $value): void
     286             {
-+   287   438x          $array[$key] = $value;
++   287   441x          $array[$key] = $value;
     288             }
     289
     290             /**
@@ -312,9 +312,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     295              */
     296             private function camelToSnakeCase(string $input): string
     297             {
-+   298   433x          $result = preg_replace('/([a-z])([A-Z])/', '$1_$2', $input);
++   298   436x          $result = preg_replace('/([a-z])([A-Z])/', '$1_$2', $input);
     299
-+   300   433x          return strtolower($result ?? $input);
++   300   436x          return strtolower($result ?? $input);
     301             }
     302
     303             /**
@@ -334,31 +334,31 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     317              */
     318             private function createCollectionInstance(string $className, array $items)
     319             {
-+   320   411x          $reflection = new ReflectionClass($className);
-+   321   411x          $constructor = $reflection->getConstructor();
++   320   414x          $reflection = new ReflectionClass($className);
++   321   414x          $constructor = $reflection->getConstructor();
     322
-+   323   411x          if (null !== $constructor && 1 === $constructor->getNumberOfParameters()) {
-+   324   411x              $parameters = $constructor->getParameters();
++   323   414x          if (null !== $constructor && 1 === $constructor->getNumberOfParameters()) {
++   324   414x              $parameters = $constructor->getParameters();
     325
-+   326   411x              if (! isset($parameters[0])) {
++   326   414x              if (! isset($parameters[0])) {
     327                         throw SerializationError::InvalidItemType->exception(context: ['className' => $className, 'message' => 'Constructor parameter not found']);
     328                     }
-+   329   411x              $param = $parameters[0];
-+   330   411x              $paramType = $param->getType();
++   329   414x              $param = $parameters[0];
++   330   414x              $paramType = $param->getType();
     331
-+   332   411x              if ($paramType instanceof ReflectionNamedType && 'array' === $paramType->getName()) {
++   332   414x              if ($paramType instanceof ReflectionNamedType && 'array' === $paramType->getName()) {
 +   333   295x                  return $reflection->newInstance($items);
     334                     }
     335                 }
     336
-+   337   411x          $instance = $reflection->newInstance();
++   337   414x          $instance = $reflection->newInstance();
     338
-+   339   411x          if ($instance instanceof ArrayAccess) {
++   339   414x          if ($instance instanceof ArrayAccess) {
     340                     /** @var ArrayAccess<int|string, mixed>&T $arrayInstance */
-+   341   411x              $arrayInstance = $instance;
++   341   414x              $arrayInstance = $instance;
     342
     343                     /** @var mixed $item */
-+   344   411x              foreach ($items as $key => $item) {
++   344   414x              foreach ($items as $key => $item) {
 +   345   334x                  $arrayInstance->offsetSet($key, $item);
     346                     }
     347                 } elseif ($reflection->hasMethod('add')) {
@@ -380,7 +380,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     363                     throw SerializationError::CouldNotAddItemsToCollection->exception(context: ['className' => $className]);
     364                 }
     365
-+   366   411x          return $instance;
++   366   414x          return $instance;
     367             }
     368
     369             /**
@@ -400,61 +400,61 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     383              */
     384             private function createInstance(string $className, array $data): object
     385             {
-+   386   473x          $reflection = new ReflectionClass($className);
++   386   476x          $reflection = new ReflectionClass($className);
     387
     388                 // Check if the class has a static fromArray method
-+   389   473x          if ($reflection->hasMethod('fromArray') && $reflection->getMethod('fromArray')->isStatic()) {
++   389   476x          if ($reflection->hasMethod('fromArray') && $reflection->getMethod('fromArray')->isStatic()) {
 +   390    19x              $method = $reflection->getMethod('fromArray');
     391
     392                     /** @var T */
 +   393    19x              return $method->invoke(null, $data);
     394                 }
     395
-+   396   472x          $constructor = $reflection->getConstructor();
++   396   475x          $constructor = $reflection->getConstructor();
     397
     398                 // If there's a constructor, try to use it with named parameters
-+   399   472x          if (null !== $constructor) {
++   399   475x          if (null !== $constructor) {
     400                     /** @var array<string, mixed> $params */
-+   401   433x              $params = [];
++   401   436x              $params = [];
     402
     403                     // Get schema if available to check for parameter mappings
-+   404   433x              $schema = $this->schemas[$className] ?? SchemaRegistry::get($className);
-+   405   433x              $parameterMappings = [];
++   404   436x              $schema = $this->schemas[$className] ?? SchemaRegistry::get($className);
++   405   436x              $parameterMappings = [];
     406
-+   407   433x              if (null !== $schema) {
-+   408   433x                  foreach ($schema->getProperties() as $schemaProperty) {
-+   409   433x                      if (null !== $schemaProperty->parameterName) {
++   407   436x              if (null !== $schema) {
++   408   436x                  foreach ($schema->getProperties() as $schemaProperty) {
++   409   436x                      if (null !== $schemaProperty->parameterName) {
 +   410   305x                          $parameterMappings[$schemaProperty->parameterName] = $schemaProperty->name;
     411                             }
     412                         }
     413                     }
     414
-+   415   433x              foreach ($constructor->getParameters() as $parameter) {
-+   416   433x                  $paramName = $parameter->getName();
-+   417   433x                  $snakeCaseName = $this->camelToSnakeCase($paramName);
++   415   436x              foreach ($constructor->getParameters() as $parameter) {
++   416   436x                  $paramName = $parameter->getName();
++   417   436x                  $snakeCaseName = $this->camelToSnakeCase($paramName);
     418
     419                         // Check if there's a custom mapping for this parameter
-+   420   433x                  $mappedFieldName = $parameterMappings[$paramName] ?? null;
++   420   436x                  $mappedFieldName = $parameterMappings[$paramName] ?? null;
     421
-+   422   433x                  if (null !== $mappedFieldName && array_key_exists($mappedFieldName, $data)) {
++   422   436x                  if (null !== $mappedFieldName && array_key_exists($mappedFieldName, $data)) {
     423                             // Use the mapped field name
     424                             /** @var mixed $transformedValue */
 +   425   305x                      $transformedValue = $this->transformParameterValue($data[$mappedFieldName], $parameter);
     426
     427                             // Assign transformed parameter value to constructor params
 +   428   305x                      $this->assignMixed($params, $paramName, $transformedValue);
-+   429   432x                  } elseif (array_key_exists($paramName, $data)) {
++   429   435x                  } elseif (array_key_exists($paramName, $data)) {
     430                             /** @var mixed $transformedValue */
-+   431   429x                      $transformedValue = $this->transformParameterValue($data[$paramName], $parameter);
++   431   432x                      $transformedValue = $this->transformParameterValue($data[$paramName], $parameter);
     432
     433                             // Assign transformed parameter value to constructor params
-+   434   429x                      $this->assignMixed($params, $paramName, $transformedValue);
-+   435   405x                  } elseif (array_key_exists($snakeCaseName, $data)) {
++   434   432x                      $this->assignMixed($params, $paramName, $transformedValue);
++   435   408x                  } elseif (array_key_exists($snakeCaseName, $data)) {
     436                             /** @var mixed $transformedValue */
-+   437   405x                      $transformedValue = $this->transformParameterValue($data[$snakeCaseName], $parameter);
++   437   408x                      $transformedValue = $this->transformParameterValue($data[$snakeCaseName], $parameter);
     438
     439                             // Assign transformed parameter value to constructor params
-+   440   405x                      $this->assignMixed($params, $paramName, $transformedValue);
++   440   408x                      $this->assignMixed($params, $paramName, $transformedValue);
     441                         } elseif ($parameter->isDefaultValueAvailable()) {
     442                             /** @var mixed $defaultValue */
     443                             $defaultValue = $parameter->getDefaultValue();
@@ -466,7 +466,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     449                         }
     450                     }
     451
-+   452   433x              $instance = $reflection->newInstanceArgs($params);
++   452   436x              $instance = $reflection->newInstanceArgs($params);
     453                 } else {
     454                     // Create instance without constructor
 +   455    40x              $instance = $reflection->newInstanceWithoutConstructor();
@@ -474,17 +474,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     457
     458                 // Set public properties (skip readonly properties)
     459                 /** @var mixed $value */
-+   460   472x          foreach ($data as $name => $value) {
-+   461   472x              if ($reflection->hasProperty($name)) {
-+   462   468x                  $schemaProperty = $reflection->getProperty($name);
++   460   475x          foreach ($data as $name => $value) {
++   461   475x              if ($reflection->hasProperty($name)) {
++   462   471x                  $schemaProperty = $reflection->getProperty($name);
     463
-+   464   468x                  if (! $schemaProperty->isReadOnly()) {
++   464   471x                  if (! $schemaProperty->isReadOnly()) {
 +   465    43x                      $schemaProperty->setValue($instance, $value);
     466                         }
     467                     }
     468                 }
     469
-+   470   472x          return $instance;
++   470   475x          return $instance;
     471             }
     472
     473             /**
@@ -496,13 +496,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     479              */
     480             private function transformParameterValue(mixed $value, ReflectionParameter $parameter): mixed
     481             {
-+   482   433x          $type = $parameter->getType();
++   482   436x          $type = $parameter->getType();
     483
-+   484   433x          if ($type instanceof ReflectionNamedType) {
-+   485   433x              $typeName = $type->getName();
++   484   436x          if ($type instanceof ReflectionNamedType) {
++   485   436x              $typeName = $type->getName();
     486
     487                     // Handle enum types
-+   488   433x              if (enum_exists($typeName) && is_string($value)) {
++   488   436x              if (enum_exists($typeName) && is_string($value)) {
     489                         /** @var class-string<BackedEnum> $enumClass */
 +   490   302x                  $enumClass = $typeName;
     491
@@ -510,12 +510,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     493                     }
     494
     495                     // Handle object types - convert empty arrays to stdClass
-+   496   433x              if ('object' === $typeName && is_array($value)) {
++   496   436x              if ('object' === $typeName && is_array($value)) {
 +   497     8x                  return (object) $value;
     498                     }
     499                 }
     500
-+   501   433x          return $value;
++   501   436x          return $value;
     502             }
     503
     504             /**
@@ -527,7 +527,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     510              */
     511             private function transformStringValue(mixed $value, ?string $format): null | DateTimeImmutable | string
     512             {
-+   513   416x          if ('date' === $format) {
++   513   417x          if ('date' === $format) {
 +   514     1x              if ($value instanceof DateTimeImmutable) {
     515                         return $value;
     516                     }
@@ -543,7 +543,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     526                     return null;
     527                 }
     528
-+   529   415x          if ('datetime' === $format) {
++   529   416x          if ('datetime' === $format) {
 +   530    34x              if ($value instanceof DateTimeImmutable) {
     531                         return $value;
     532                     }
@@ -558,8 +558,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     541                     return null;
     542                 }
     543
-+   544   410x          if (is_string($value)) {
-+   545   410x              return $value;
++   544   411x          if (is_string($value)) {
++   545   411x              return $value;
     546                 }
     547
     548                 if (is_scalar($value) || (is_object($value) && method_exists($value, '__toString'))) {
@@ -579,16 +579,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     562              */
     563             private function transformValue(mixed $value, string $type, ?string $format = null): mixed
     564             {
-+   565   422x          return match ($type) {
++   565   423x          return match ($type) {
 +   566     9x              'integer' => is_int($value) ? $value : (is_numeric($value) ? (int) $value : 0),
 +   567     2x              'number' => is_float($value) ? $value : (is_int($value) ? (float) $value : (float) 0),
 +   568    16x              'boolean' => is_bool($value) ? $value : (bool) $value,
     569                     'array' => is_array($value) ? $value : [],
     570                     'object' => is_object($value) ? $value : (object) (is_array($value) ? $value : []),
     571                     'null' => null,
-+   572   416x              'string' => $this->transformStringValue($value, $format),
-+   573   422x              default => $this->transformStringValue($value, $format),
-+   574   422x          };
++   572   417x              'string' => $this->transformStringValue($value, $format),
++   573   423x              default => $this->transformStringValue($value, $format),
++   574   423x          };
     575             }
     576
     577             /**
@@ -609,20 +609,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     592             private function validateAndTransformCollection(array $data, CollectionSchemaInterface $schema, string $className): object
     593             {
     594                 /** @var array<mixed> $transformedItems */
-+   595   412x          $transformedItems = [];
-+   596   412x          $itemType = $schema->getItemType();
++   595   415x          $transformedItems = [];
++   596   415x          $itemType = $schema->getItemType();
     597
     598                 /** @var class-string<T> $itemType */
     599
     600                 // Check if collection requires items
-+   601   412x          if ($schema->requiresItems() && [] === $data) {
++   601   415x          if ($schema->requiresItems() && [] === $data) {
     602                     throw SerializationError::EmptyCollection->exception();
     603                 }
     604
     605                 // Validate each item in the array
     606                 /** @var array<mixed> $data */
     607                 /** @var mixed $item */
-+   608   412x          foreach ($data as $key => $item) {
++   608   415x          foreach ($data as $key => $item) {
     609                     // Special handling for UsersListUser - API returns strings directly
 +   610   335x              if (UsersListUser::class === $itemType && is_string($item)) {
     611                         $transformedItems[$key] = $this->validateAndTransform(['user' => $item], $itemType);
@@ -635,7 +635,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     618                     }
     619                 }
     620
-+   621   411x          return $this->createCollectionInstance($className, $transformedItems);
++   621   414x          return $this->createCollectionInstance($className, $transformedItems);
     622             }
     623
     624             /**
@@ -651,16 +651,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     634             private function validateType(mixed $value, string $type, ?string $format = null, ?array $enum = null): bool
     635             {
     636                 switch ($type) {
-+   637   456x              case 'string':
-+   638   434x                  if (! is_string($value) && ! $value instanceof DateTimeImmutable) {
++   637   457x              case 'string':
++   638   435x                  if (! is_string($value) && ! $value instanceof DateTimeImmutable) {
 +   639     9x                      return false;
     640                         }
     641
-+   642   428x                  if ('date' === $format) {
++   642   429x                  if ('date' === $format) {
 +   643     3x                      return is_string($value) && false !== DateTimeImmutable::createFromFormat('Y-m-d', $value);
     644                         }
     645
-+   646   425x                  if ('datetime' === $format) {
++   646   426x                  if ('datetime' === $format) {
 +   647    36x                      if (! is_string($value)) {
     648                                 return false;
     649                             }
@@ -674,11 +674,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   657    34x                      return true;
     658                         }
     659
-+   660   418x                  if (null !== $enum) {
++   660   419x                  if (null !== $enum) {
 +   661    38x                      return in_array($value, $enum, true);
     662                         }
     663
-+   664   415x                  return true;
++   664   416x                  return true;
     665
 +   666   323x              case 'integer':
 +   667    13x                  return is_int($value) || (is_string($value) && ctype_digit($value) && $value === (string) (int) $value);

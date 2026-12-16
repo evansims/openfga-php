@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 36 of 36.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Requests/ListObjectsRequest.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Requests/ListObjectsRequest.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -74,26 +74,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      57                 private ?TupleKeysInterface $contextualTuples = null,
      58                 private ?Consistency $consistency = null,
      59             ) {
-+    60    20x          if ('' === $this->store) {
++    60    23x          if ('' === $this->store) {
 +    61     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      62                 }
      63
-+    64    19x          PathSegment::assertStore($this->store);
++    64    22x          PathSegment::assertStore($this->store);
      65
-+    66    18x          if ('' === $this->type) {
++    66    21x          if ('' === $this->type) {
 +    67     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_TYPE_EMPTY)]);
      68                 }
      69
-+    70    17x          if ('' === $this->relation) {
++    70    20x          if ('' === $this->relation) {
 +    71     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_RELATION_EMPTY)]);
      72                 }
      73
-+    74    16x          if ('' === $this->user) {
++    74    19x          if ('' === $this->user) {
 +    75     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_USER_EMPTY)]);
      76                 }
      77
-+    78    15x          if (null !== $this->model && '' === $this->model) {
-+    79     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
++    78    18x          if (null !== $this->model && '' === $this->model) {
++    79     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
      80                 }
      81             }
      82
@@ -130,7 +130,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     113             #[Override]
     114             public function getModel(): ?string
     115             {
-+   116     2x          return $this->model;
++   116     4x          return $this->model;
     117             }
     118
     119             /**
@@ -150,26 +150,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     133             #[Override]
     134             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     135             {
-+   136    11x          $contextualTuples = $this->contextualTuples?->jsonSerialize();
++   136    12x          $contextualTuples = $this->contextualTuples?->jsonSerialize();
     137
-+   138    11x          $body = array_filter([
-+   139    11x              'type' => $this->type,
-+   140    11x              'relation' => $this->relation,
-+   141    11x              'user' => $this->user,
-+   142    11x              'authorization_model_id' => $this->model,
-+   143    11x              'context' => $this->context,
-+   144    11x              'contextual_tuples' => $contextualTuples,
-+   145    11x              'consistency' => $this->consistency?->value,
-+   146    11x          ], static fn ($value): bool => null !== $value && (! is_array($value) || [] !== $value));
++   138    12x          $body = array_filter([
++   139    12x              'type' => $this->type,
++   140    12x              'relation' => $this->relation,
++   141    12x              'user' => $this->user,
++   142    12x              'authorization_model_id' => $this->model,
++   143    12x              'context' => $this->context,
++   144    12x              'contextual_tuples' => $contextualTuples,
++   145    12x              'consistency' => $this->consistency?->value,
++   146    12x          ], static fn ($value): bool => null !== $value && (! is_array($value) || [] !== $value));
     147
-+   148    11x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++   148    12x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
     149
-+   150    11x          return new RequestContext(
-+   151    11x              method: RequestMethod::POST,
-+   152    11x              url: '/stores/' . PathSegment::encode($this->store) . '/list-objects',
-+   153    11x              body: $stream,
-+   154    11x              resendable: true,
-+   155    11x          );
++   150    12x          return new RequestContext(
++   151    12x              method: RequestMethod::POST,
++   152    12x              url: '/stores/' . PathSegment::encode($this->store) . '/list-objects',
++   153    12x              body: $stream,
++   154    12x              resendable: true,
++   155    12x          );
     156             }
     157
     158             /**

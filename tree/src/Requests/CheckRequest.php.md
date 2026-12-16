@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 32 of 32.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Requests/CheckRequest.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Requests/CheckRequest.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -54,34 +54,34 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      37         {
      38             /**
      39              * @param string              $store
-     40              * @param string              $model
+     40              * @param ?string             $model            The authorization model ID, or null for the store's latest model
      41              * @param TupleKeyInterface   $tupleKey
      42              * @param ?bool               $trace
      43              * @param ?object             $context
      44              * @param ?TupleKeysInterface $contextualTuples
      45              * @param ?Consistency        $consistency
      46              *
-     47              * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is empty
+     47              * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is an empty string
      48              * @throws InvalidArgumentException If message translation parameters are invalid
      49              * @throws ReflectionException      If exception location capture fails
      50              */
      51             public function __construct(
      52                 private string $store,
-     53                 private string $model,
+     53                 private ?string $model,
      54                 private TupleKeyInterface $tupleKey,
      55                 private ?bool $trace = null,
      56                 private ?object $context = null,
      57                 private ?TupleKeysInterface $contextualTuples = null,
      58                 private ?Consistency $consistency = null,
      59             ) {
-+    60    28x          if ('' === $this->store) {
++    60    31x          if ('' === $this->store) {
 +    61     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      62                 }
      63
-+    64    27x          PathSegment::assertStore($this->store);
++    64    30x          PathSegment::assertStore($this->store);
      65
-+    66    26x          if ('' === $this->model) {
-+    67     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
++    66    29x          if ('' === $this->model) {
++    67     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
      68                 }
      69             }
      70
@@ -89,9 +89,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      72              * @inheritDoc
      73              */
      74             #[Override]
-     75             public function getAuthorizationModel(): string
+     75             public function getAuthorizationModel(): ?string
      76             {
-+    77     2x          return $this->model;
++    77     4x          return $this->model;
      78             }
      79
      80             /**
@@ -127,29 +127,29 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     110             #[Override]
     111             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     112             {
-+   113    16x          $contextualTuples = $this->contextualTuples?->jsonSerialize();
++   113    17x          $contextualTuples = $this->contextualTuples?->jsonSerialize();
     114
-+   115    16x          $body = array_filter([
-+   116    16x              'tuple_key' => [
-+   117    16x                  'user' => $this->tupleKey->getUser(),
-+   118    16x                  'relation' => $this->tupleKey->getRelation(),
-+   119    16x                  'object' => $this->tupleKey->getObject(),
-+   120    16x              ],
-+   121    16x              'authorization_model_id' => $this->model,
-+   122    16x              'trace' => $this->trace,
-+   123    16x              'context' => $this->context,
-+   124    16x              'consistency' => $this->consistency?->value,
-+   125    16x              'contextual_tuples' => $contextualTuples,
-+   126    16x          ], static fn ($value): bool => null !== $value && (! is_array($value) || [] !== $value));
++   115    17x          $body = array_filter([
++   116    17x              'tuple_key' => [
++   117    17x                  'user' => $this->tupleKey->getUser(),
++   118    17x                  'relation' => $this->tupleKey->getRelation(),
++   119    17x                  'object' => $this->tupleKey->getObject(),
++   120    17x              ],
++   121    17x              'authorization_model_id' => $this->model,
++   122    17x              'trace' => $this->trace,
++   123    17x              'context' => $this->context,
++   124    17x              'consistency' => $this->consistency?->value,
++   125    17x              'contextual_tuples' => $contextualTuples,
++   126    17x          ], static fn ($value): bool => null !== $value && (! is_array($value) || [] !== $value));
     127
-+   128    16x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++   128    17x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
     129
-+   130    16x          return new RequestContext(
-+   131    16x              method: RequestMethod::POST,
-+   132    16x              url: '/stores/' . PathSegment::encode($this->store) . '/check',
-+   133    16x              body: $stream,
-+   134    16x              resendable: true,
-+   135    16x          );
++   130    17x          return new RequestContext(
++   131    17x              method: RequestMethod::POST,
++   132    17x              url: '/stores/' . PathSegment::encode($this->store) . '/check',
++   133    17x              body: $stream,
++   134    17x              resendable: true,
++   135    17x          );
     136             }
     137
     138             /**

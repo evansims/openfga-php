@@ -2,13 +2,19 @@
 
 # `src/Services/AuthorizationService.php`
 
-**100.0%** of lines covered: 96 of 96.
+**100.0%** of lines covered: 97 of 97.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Services/AuthorizationService.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Services/AuthorizationService.php) at `471fa58`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-16 | no change | 100.0% | [#159 feat: request parity with OpenFGA v1.23.1](https://github.com/evansims/openfga-php/pull/159) |
 
 ## Source
 
@@ -64,7 +70,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      47             public function __construct(
      48                 private HttpServiceInterface $httpService,
      49             ) {
-+    50    59x          $this->validator = new SchemaValidator;
++    50    70x          $this->validator = new SchemaValidator;
      51             }
      52
      53             /**
@@ -75,274 +81,277 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      58             #[Override]
      59             public function batchCheck(
      60                 StoreInterface | string $store,
-     61                 AuthorizationModelInterface | string $model,
+     61                 AuthorizationModelInterface | string | null $model,
      62                 BatchCheckItemsInterface $checks,
-     63             ): FailureInterface | SuccessInterface {
-     64                 try {
-+    65    12x              $request = new BatchCheckRequest(
-+    66    12x                  store: $this->getStoreId($store),
-+    67    12x                  model: $this->getModelId($model),
-+    68    12x                  checks: $checks,
-+    69    12x              );
-     70
-+    71    11x              $response = $this->httpService->send($request);
-+    72     6x              $lastRequest = $this->httpService->getLastRequest();
-     73
-+    74     6x              if (! $lastRequest instanceof HttpRequestInterface) {
-     75                         throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
-     76                     }
-     77
-+    78     6x              return new Success(BatchCheckResponse::fromResponse($response, $lastRequest, $this->getValidator()));
-+    79     6x          } catch (Throwable $throwable) {
-+    80     6x              return new Failure($throwable);
-     81                 }
-     82             }
-     83
-     84             /**
-     85              * @inheritDoc
-     86              *
-     87              * @throws Throwable If the request fails
-     88              */
-     89             #[Override]
-     90             public function check(
-     91                 StoreInterface | string $store,
-     92                 AuthorizationModelInterface | string $model,
-     93                 TupleKeyInterface $tupleKey,
-     94                 ?bool $trace = null,
-     95                 ?object $context = null,
-     96                 ?TupleKeysInterface $contextualTuples = null,
-     97                 ?Consistency $consistency = null,
-     98             ): FailureInterface | SuccessInterface {
-     99                 try {
-+   100     9x              $request = new CheckRequest(
-+   101     9x                  store: $this->getStoreId($store),
-+   102     9x                  model: $this->getModelId($model),
-+   103     9x                  tupleKey: $tupleKey,
-+   104     9x                  trace: $trace,
-+   105     9x                  context: $context,
-+   106     9x                  contextualTuples: $contextualTuples,
-+   107     9x                  consistency: $consistency,
-+   108     9x              );
-    109
-+   110     9x              $response = $this->httpService->send($request);
-+   111     4x              $lastRequest = $this->httpService->getLastRequest();
-    112
-+   113     4x              if (! $lastRequest instanceof HttpRequestInterface) {
-+   114     1x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
-    115                     }
-    116
-+   117     3x              return new Success(CheckResponse::fromResponse($response, $lastRequest, $this->getValidator()));
-+   118     7x          } catch (Throwable $throwable) {
-+   119     7x              return new Failure($throwable);
-    120                 }
-    121             }
-    122
-    123             /**
-    124              * @inheritDoc
-    125              *
-    126              * @throws Throwable If the request fails
-    127              */
-    128             #[Override]
-    129             public function expand(
-    130                 StoreInterface | string $store,
-    131                 TupleKeyInterface $tupleKey,
-    132                 AuthorizationModelInterface | string | null $model = null,
-    133                 ?TupleKeysInterface $contextualTuples = null,
-    134                 ?Consistency $consistency = null,
-    135             ): FailureInterface | SuccessInterface {
-    136                 try {
-+   137     5x              $request = new ExpandRequest(
-+   138     5x                  tupleKey: $tupleKey,
-+   139     5x                  contextualTuples: $contextualTuples,
-+   140     5x                  store: $this->getStoreId($store),
-+   141     5x                  model: (null !== $model) ? $this->getModelId($model) : null,
-+   142     5x                  consistency: $consistency,
-+   143     5x              );
-    144
-+   145     5x              $response = $this->httpService->send($request);
-+   146     2x              $lastRequest = $this->httpService->getLastRequest();
-    147
-+   148     2x              if (! $lastRequest instanceof HttpRequestInterface) {
-    149                         throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
-    150                     }
-    151
-+   152     2x              return new Success(ExpandResponse::fromResponse($response, $lastRequest, $this->getValidator()));
-+   153     3x          } catch (Throwable $throwable) {
-+   154     3x              return new Failure($throwable);
-    155                 }
-    156             }
-    157
-    158             /**
-    159              * @inheritDoc
-    160              *
-    161              * @throws Throwable If the request fails
-    162              */
-    163             #[Override]
-    164             public function listObjects(
-    165                 StoreInterface | string $store,
-    166                 AuthorizationModelInterface | string $model,
-    167                 string $type,
-    168                 string $relation,
-    169                 string $user,
-    170                 ?object $context = null,
-    171                 ?TupleKeysInterface $contextualTuples = null,
-    172                 ?Consistency $consistency = null,
-    173             ): FailureInterface | SuccessInterface {
-    174                 try {
-+   175     4x              $request = new ListObjectsRequest(
-+   176     4x                  type: $type,
-+   177     4x                  relation: $relation,
-+   178     4x                  user: $user,
-+   179     4x                  context: $context,
-+   180     4x                  contextualTuples: $contextualTuples,
-+   181     4x                  store: $this->getStoreId($store),
-+   182     4x                  model: $this->getModelId($model),
-+   183     4x                  consistency: $consistency,
-+   184     4x              );
-    185
-+   186     4x              $response = $this->httpService->send($request);
-+   187     1x              $lastRequest = $this->httpService->getLastRequest();
-    188
-+   189     1x              if (! $lastRequest instanceof HttpRequestInterface) {
-    190                         throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
-    191                     }
-    192
-+   193     1x              return new Success(ListObjectsResponse::fromResponse($response, $lastRequest, $this->getValidator()));
-+   194     3x          } catch (Throwable $throwable) {
-+   195     3x              return new Failure($throwable);
-    196                 }
-    197             }
-    198
-    199             /**
-    200              * @inheritDoc
-    201              *
-    202              * @throws Throwable If the request fails
-    203              */
-    204             #[Override]
-    205             public function listUsers(
-    206                 StoreInterface | string $store,
-    207                 AuthorizationModelInterface | string $model,
-    208                 string $object,
-    209                 string $relation,
-    210                 UserTypeFiltersInterface $userFilters,
-    211                 ?object $context = null,
-    212                 ?TupleKeysInterface $contextualTuples = null,
-    213                 ?Consistency $consistency = null,
-    214             ): FailureInterface | SuccessInterface {
-    215                 try {
-+   216     5x              $request = new ListUsersRequest(
-+   217     5x                  object: $object,
-+   218     5x                  relation: $relation,
-+   219     5x                  userFilters: $userFilters,
-+   220     5x                  context: $context,
-+   221     5x                  contextualTuples: $contextualTuples,
-+   222     5x                  store: $this->getStoreId($store),
-+   223     5x                  model: $this->getModelId($model),
-+   224     5x                  consistency: $consistency,
-+   225     5x              );
-    226
-+   227     5x              $response = $this->httpService->send($request);
-+   228     2x              $lastRequest = $this->httpService->getLastRequest();
-    229
-+   230     2x              if (! $lastRequest instanceof HttpRequestInterface) {
-    231                         throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
-    232                     }
-    233
-+   234     2x              return new Success(ListUsersResponse::fromResponse($response, $lastRequest, $this->getValidator()));
-+   235     4x          } catch (Throwable $throwable) {
-+   236     4x              return new Failure($throwable);
-    237                 }
-    238             }
-    239
-    240             /**
-    241              * @inheritDoc
-    242              *
-    243              * @throws Throwable If the request fails
-    244              */
-    245             #[Override]
-    246             public function streamedListObjects(
-    247                 StoreInterface | string $store,
-    248                 AuthorizationModelInterface | string $model,
-    249                 string $type,
-    250                 string $relation,
-    251                 string $user,
-    252                 ?object $context = null,
-    253                 ?TupleKeysInterface $contextualTuples = null,
-    254                 ?Consistency $consistency = null,
-    255             ): FailureInterface | SuccessInterface {
-    256                 try {
-+   257    10x              $request = new StreamedListObjectsRequest(
-+   258    10x                  type: $type,
-+   259    10x                  relation: $relation,
-+   260    10x                  user: $user,
-+   261    10x                  context: $context,
-+   262    10x                  contextualTuples: $contextualTuples,
-+   263    10x                  store: $this->getStoreId($store),
-+   264    10x                  model: $this->getModelId($model),
-+   265    10x                  consistency: $consistency,
-+   266    10x              );
-    267
-+   268    10x              $response = $this->httpService->send($request);
-+   269     6x              $lastRequest = $this->httpService->getLastRequest();
-    270
-+   271     6x              if (! $lastRequest instanceof HttpRequestInterface) {
-    272                         throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
-    273                     }
-    274
-+   275     6x              return new Success(StreamedListObjectsResponse::fromResponse($response, $lastRequest, $this->getValidator()));
-+   276     8x          } catch (Throwable $throwable) {
-+   277     8x              return new Failure($throwable);
-    278                 }
-    279             }
-    280
-    281             /**
-    282              * Get the authorization model ID from a given authorization model.
-    283              *
-    284              * If an instance of AuthorizationModelInterface is provided, the ID will be
-    285              * retrieved from the object using the getId() method. Otherwise, the value
-    286              * will be used as the authorization model ID.
-    287              *
-    288              * @param  AuthorizationModelInterface|string $model The authorization model to get the ID from
-    289              * @return string                             The authorization model ID
-    290              */
-    291             private function getModelId(AuthorizationModelInterface | string $model): string
-    292             {
-+   293    42x          if ($model instanceof AuthorizationModelInterface) {
-+   294     1x              return $model->getId();
-    295                 }
-    296
-+   297    41x          return $model;
-    298             }
+     63                 ?Consistency $consistency = null,
+     64             ): FailureInterface | SuccessInterface {
+     65                 try {
++    66    15x              $request = new BatchCheckRequest(
++    67    15x                  store: $this->getStoreId($store),
++    68    15x                  model: $this->getModelId($model),
++    69    15x                  checks: $checks,
++    70    15x                  consistency: $consistency,
++    71    15x              );
+     72
++    73    13x              $response = $this->httpService->send($request);
++    74     7x              $lastRequest = $this->httpService->getLastRequest();
+     75
++    76     7x              if (! $lastRequest instanceof HttpRequestInterface) {
+     77                         throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
+     78                     }
+     79
++    80     7x              return new Success(BatchCheckResponse::fromResponse($response, $lastRequest, $this->getValidator()));
++    81     8x          } catch (Throwable $throwable) {
++    82     8x              return new Failure($throwable);
+     83                 }
+     84             }
+     85
+     86             /**
+     87              * @inheritDoc
+     88              *
+     89              * @throws Throwable If the request fails
+     90              */
+     91             #[Override]
+     92             public function check(
+     93                 StoreInterface | string $store,
+     94                 AuthorizationModelInterface | string | null $model,
+     95                 TupleKeyInterface $tupleKey,
+     96                 ?bool $trace = null,
+     97                 ?object $context = null,
+     98                 ?TupleKeysInterface $contextualTuples = null,
+     99                 ?Consistency $consistency = null,
+    100             ): FailureInterface | SuccessInterface {
+    101                 try {
++   102    11x              $request = new CheckRequest(
++   103    11x                  store: $this->getStoreId($store),
++   104    11x                  model: $this->getModelId($model),
++   105    11x                  tupleKey: $tupleKey,
++   106    11x                  trace: $trace,
++   107    11x                  context: $context,
++   108    11x                  contextualTuples: $contextualTuples,
++   109    11x                  consistency: $consistency,
++   110    11x              );
+    111
++   112    10x              $response = $this->httpService->send($request);
++   113     4x              $lastRequest = $this->httpService->getLastRequest();
+    114
++   115     4x              if (! $lastRequest instanceof HttpRequestInterface) {
++   116     1x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
+    117                     }
+    118
++   119     3x              return new Success(CheckResponse::fromResponse($response, $lastRequest, $this->getValidator()));
++   120     9x          } catch (Throwable $throwable) {
++   121     9x              return new Failure($throwable);
+    122                 }
+    123             }
+    124
+    125             /**
+    126              * @inheritDoc
+    127              *
+    128              * @throws Throwable If the request fails
+    129              */
+    130             #[Override]
+    131             public function expand(
+    132                 StoreInterface | string $store,
+    133                 TupleKeyInterface $tupleKey,
+    134                 AuthorizationModelInterface | string | null $model = null,
+    135                 ?TupleKeysInterface $contextualTuples = null,
+    136                 ?Consistency $consistency = null,
+    137             ): FailureInterface | SuccessInterface {
+    138                 try {
++   139     5x              $request = new ExpandRequest(
++   140     5x                  tupleKey: $tupleKey,
++   141     5x                  contextualTuples: $contextualTuples,
++   142     5x                  store: $this->getStoreId($store),
++   143     5x                  model: $this->getModelId($model),
++   144     5x                  consistency: $consistency,
++   145     5x              );
+    146
++   147     5x              $response = $this->httpService->send($request);
++   148     2x              $lastRequest = $this->httpService->getLastRequest();
+    149
++   150     2x              if (! $lastRequest instanceof HttpRequestInterface) {
+    151                         throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
+    152                     }
+    153
++   154     2x              return new Success(ExpandResponse::fromResponse($response, $lastRequest, $this->getValidator()));
++   155     3x          } catch (Throwable $throwable) {
++   156     3x              return new Failure($throwable);
+    157                 }
+    158             }
+    159
+    160             /**
+    161              * @inheritDoc
+    162              *
+    163              * @throws Throwable If the request fails
+    164              */
+    165             #[Override]
+    166             public function listObjects(
+    167                 StoreInterface | string $store,
+    168                 AuthorizationModelInterface | string | null $model,
+    169                 string $type,
+    170                 string $relation,
+    171                 string $user,
+    172                 ?object $context = null,
+    173                 ?TupleKeysInterface $contextualTuples = null,
+    174                 ?Consistency $consistency = null,
+    175             ): FailureInterface | SuccessInterface {
+    176                 try {
++   177     6x              $request = new ListObjectsRequest(
++   178     6x                  type: $type,
++   179     6x                  relation: $relation,
++   180     6x                  user: $user,
++   181     6x                  context: $context,
++   182     6x                  contextualTuples: $contextualTuples,
++   183     6x                  store: $this->getStoreId($store),
++   184     6x                  model: $this->getModelId($model),
++   185     6x                  consistency: $consistency,
++   186     6x              );
+    187
++   188     5x              $response = $this->httpService->send($request);
++   189     1x              $lastRequest = $this->httpService->getLastRequest();
+    190
++   191     1x              if (! $lastRequest instanceof HttpRequestInterface) {
+    192                         throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
+    193                     }
+    194
++   195     1x              return new Success(ListObjectsResponse::fromResponse($response, $lastRequest, $this->getValidator()));
++   196     5x          } catch (Throwable $throwable) {
++   197     5x              return new Failure($throwable);
+    198                 }
+    199             }
+    200
+    201             /**
+    202              * @inheritDoc
+    203              *
+    204              * @throws Throwable If the request fails
+    205              */
+    206             #[Override]
+    207             public function listUsers(
+    208                 StoreInterface | string $store,
+    209                 AuthorizationModelInterface | string | null $model,
+    210                 string $object,
+    211                 string $relation,
+    212                 UserTypeFiltersInterface $userFilters,
+    213                 ?object $context = null,
+    214                 ?TupleKeysInterface $contextualTuples = null,
+    215                 ?Consistency $consistency = null,
+    216             ): FailureInterface | SuccessInterface {
+    217                 try {
++   218     7x              $request = new ListUsersRequest(
++   219     7x                  object: $object,
++   220     7x                  relation: $relation,
++   221     7x                  userFilters: $userFilters,
++   222     7x                  context: $context,
++   223     7x                  contextualTuples: $contextualTuples,
++   224     7x                  store: $this->getStoreId($store),
++   225     7x                  model: $this->getModelId($model),
++   226     7x                  consistency: $consistency,
++   227     7x              );
+    228
++   229     6x              $response = $this->httpService->send($request);
++   230     2x              $lastRequest = $this->httpService->getLastRequest();
+    231
++   232     2x              if (! $lastRequest instanceof HttpRequestInterface) {
+    233                         throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
+    234                     }
+    235
++   236     2x              return new Success(ListUsersResponse::fromResponse($response, $lastRequest, $this->getValidator()));
++   237     6x          } catch (Throwable $throwable) {
++   238     6x              return new Failure($throwable);
+    239                 }
+    240             }
+    241
+    242             /**
+    243              * @inheritDoc
+    244              *
+    245              * @throws Throwable If the request fails
+    246              */
+    247             #[Override]
+    248             public function streamedListObjects(
+    249                 StoreInterface | string $store,
+    250                 AuthorizationModelInterface | string | null $model,
+    251                 string $type,
+    252                 string $relation,
+    253                 string $user,
+    254                 ?object $context = null,
+    255                 ?TupleKeysInterface $contextualTuples = null,
+    256                 ?Consistency $consistency = null,
+    257             ): FailureInterface | SuccessInterface {
+    258                 try {
++   259    12x              $request = new StreamedListObjectsRequest(
++   260    12x                  type: $type,
++   261    12x                  relation: $relation,
++   262    12x                  user: $user,
++   263    12x                  context: $context,
++   264    12x                  contextualTuples: $contextualTuples,
++   265    12x                  store: $this->getStoreId($store),
++   266    12x                  model: $this->getModelId($model),
++   267    12x                  consistency: $consistency,
++   268    12x              );
+    269
++   270    11x              $response = $this->httpService->send($request);
++   271     6x              $lastRequest = $this->httpService->getLastRequest();
+    272
++   273     6x              if (! $lastRequest instanceof HttpRequestInterface) {
+    274                         throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
+    275                     }
+    276
++   277     6x              return new Success(StreamedListObjectsResponse::fromResponse($response, $lastRequest, $this->getValidator()));
++   278    10x          } catch (Throwable $throwable) {
++   279    10x              return new Failure($throwable);
+    280                 }
+    281             }
+    282
+    283             /**
+    284              * Get the authorization model ID from a given authorization model.
+    285              *
+    286              * If an instance of AuthorizationModelInterface is provided, the ID will be
+    287              * retrieved from the object using the getId() method. Otherwise, the value
+    288              * will be used as the authorization model ID. Null stays null, so the request
+    289              * omits the model and the server uses the store's latest one.
+    290              *
+    291              * @param  AuthorizationModelInterface|string|null $model The authorization model to get the ID from
+    292              * @return string|null                             The authorization model ID, or null for the store's latest model
+    293              */
+    294             private function getModelId(AuthorizationModelInterface | string | null $model): ?string
+    295             {
++   296    56x          if ($model instanceof AuthorizationModelInterface) {
++   297     6x              return $model->getId();
+    298                 }
     299
-    300             /**
-    301              * Get the store ID from the given store.
-    302              *
-    303              * If the given store is an instance of StoreInterface, the ID will be retrieved
-    304              * from the object using the getId() method. Otherwise, the given value will be
-    305              * used as the store ID.
-    306              *
-    307              * @param  StoreInterface|string $store The store to get the ID from
-    308              * @return string                The store ID
-    309              */
-    310             private function getStoreId(StoreInterface | string $store): string
-    311             {
-+   312    45x          if ($store instanceof StoreInterface) {
-+   313     2x              return $store->getId();
-    314                 }
-    315
-+   316    43x          return $store;
-    317             }
++   300    55x          return $model;
+    301             }
+    302
+    303             /**
+    304              * Get the store ID from the given store.
+    305              *
+    306              * If the given store is an instance of StoreInterface, the ID will be retrieved
+    307              * from the object using the getId() method. Otherwise, the given value will be
+    308              * used as the store ID.
+    309              *
+    310              * @param  StoreInterface|string $store The store to get the ID from
+    311              * @return string                The store ID
+    312              */
+    313             private function getStoreId(StoreInterface | string $store): string
+    314             {
++   315    56x          if ($store instanceof StoreInterface) {
++   316     2x              return $store->getId();
+    317                 }
     318
-    319             /**
-    320              * Get the schema validator instance.
-    321              *
-    322              * @return SchemaValidator The validator instance
-    323              */
-    324             private function getValidator(): SchemaValidator
-    325             {
-+   326    20x          return $this->validator;
-    327             }
-    328         }
++   319    54x          return $store;
+    320             }
+    321
+    322             /**
+    323              * Get the schema validator instance.
+    324              *
+    325              * @return SchemaValidator The validator instance
+    326              */
+    327             private function getValidator(): SchemaValidator
+    328             {
++   329    21x          return $this->validator;
+    330             }
+    331         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

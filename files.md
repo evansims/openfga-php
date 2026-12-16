@@ -1,6 +1,6 @@
 [evansims/openfga-php](README.md) / All files
 
-# All 186 files
+# All 188 files
 
 Most uncovered first.
 
@@ -10,7 +10,7 @@ Most uncovered first.
 | [src/Authentication/ClientCredentialAuthentication.php](tree/src/Authentication/ClientCredentialAuthentication.php.md) | 100.0% | ██████████ | 90 | 90 | 0 |
 | [src/Authentication/PropertyNameUnmangler.php](tree/src/Authentication/PropertyNameUnmangler.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [src/Authentication/TokenAuthentication.php](tree/src/Authentication/TokenAuthentication.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |
-| [src/Client.php](tree/src/Client.php.md) | 100.0% | ██████████ | 416 | 416 | 0 |
+| [src/Client.php](tree/src/Client.php.md) | 100.0% | ██████████ | 422 | 422 | 0 |
 | [src/Context/Context.php](tree/src/Context/Context.php.md) | 100.0% | ██████████ | 33 | 33 | 0 |
 | [src/Dsl/ConditionSyntax.php](tree/src/Dsl/ConditionSyntax.php.md) | 100.0% | ██████████ | 174 | 174 | 0 |
 | [src/Events/AbstractEvent.php](tree/src/Events/AbstractEvent.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
@@ -32,7 +32,7 @@ Most uncovered first.
 | [src/Exceptions/NetworkException.php](tree/src/Exceptions/NetworkException.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [src/Exceptions/SerializationError.php](tree/src/Exceptions/SerializationError.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
 | [src/Exceptions/SerializationException.php](tree/src/Exceptions/SerializationException.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
-| [src/Helpers.php](tree/src/Helpers.php.md) | 100.0% | ██████████ | 231 | 231 | 0 |
+| [src/Helpers.php](tree/src/Helpers.php.md) | 100.0% | ██████████ | 257 | 257 | 0 |
 | [src/Integration/ServiceProvider.php](tree/src/Integration/ServiceProvider.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [src/Language.php](tree/src/Language.php.md) | 100.0% | ██████████ | 56 | 56 | 0 |
 | [src/Messages.php](tree/src/Messages.php.md) | 100.0% | ██████████ | 114 | 114 | 0 |
@@ -123,9 +123,9 @@ Most uncovered first.
 | [src/Observability/TelemetryFactory.php](tree/src/Observability/TelemetryFactory.php.md) | 100.0% | ██████████ | 7 | 7 | 0 |
 | [src/Repositories/HttpAssertionRepository.php](tree/src/Repositories/HttpAssertionRepository.php.md) | 100.0% | ██████████ | 28 | 28 | 0 |
 | [src/Repositories/HttpModelRepository.php](tree/src/Repositories/HttpModelRepository.php.md) | 100.0% | ██████████ | 52 | 52 | 0 |
-| [src/Repositories/HttpStoreRepository.php](tree/src/Repositories/HttpStoreRepository.php.md) | 100.0% | ██████████ | 66 | 66 | 0 |
-| [src/Repositories/HttpTupleRepository.php](tree/src/Repositories/HttpTupleRepository.php.md) | 100.0% | ██████████ | 177 | 177 | 0 |
-| [src/Requests/BatchCheckRequest.php](tree/src/Requests/BatchCheckRequest.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
+| [src/Repositories/HttpStoreRepository.php](tree/src/Repositories/HttpStoreRepository.php.md) | 100.0% | ██████████ | 67 | 67 | 0 |
+| [src/Repositories/HttpTupleRepository.php](tree/src/Repositories/HttpTupleRepository.php.md) | 100.0% | ██████████ | 182 | 182 | 0 |
+| [src/Requests/BatchCheckRequest.php](tree/src/Requests/BatchCheckRequest.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
 | [src/Requests/CheckRequest.php](tree/src/Requests/CheckRequest.php.md) | 100.0% | ██████████ | 32 | 32 | 0 |
 | [src/Requests/CreateAuthorizationModelRequest.php](tree/src/Requests/CreateAuthorizationModelRequest.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
 | [src/Requests/CreateStoreRequest.php](tree/src/Requests/CreateStoreRequest.php.md) | 100.0% | ██████████ | 15 | 15 | 0 |
@@ -135,7 +135,7 @@ Most uncovered first.
 | [src/Requests/GetStoreRequest.php](tree/src/Requests/GetStoreRequest.php.md) | 100.0% | ██████████ | 9 | 9 | 0 |
 | [src/Requests/ListAuthorizationModelsRequest.php](tree/src/Requests/ListAuthorizationModelsRequest.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
 | [src/Requests/ListObjectsRequest.php](tree/src/Requests/ListObjectsRequest.php.md) | 100.0% | ██████████ | 36 | 36 | 0 |
-| [src/Requests/ListStoresRequest.php](tree/src/Requests/ListStoresRequest.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
+| [src/Requests/ListStoresRequest.php](tree/src/Requests/ListStoresRequest.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
 | [src/Requests/ListTupleChangesRequest.php](tree/src/Requests/ListTupleChangesRequest.php.md) | 100.0% | ██████████ | 26 | 26 | 0 |
 | [src/Requests/ListUsersRequest.php](tree/src/Requests/ListUsersRequest.php.md) | 100.0% | ██████████ | 38 | 38 | 0 |
 | [src/Requests/PathSegment.php](tree/src/Requests/PathSegment.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
@@ -143,7 +143,7 @@ Most uncovered first.
 | [src/Requests/ReadTuplesRequest.php](tree/src/Requests/ReadTuplesRequest.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |
 | [src/Requests/StreamedListObjectsRequest.php](tree/src/Requests/StreamedListObjectsRequest.php.md) | 100.0% | ██████████ | 36 | 36 | 0 |
 | [src/Requests/WriteAssertionsRequest.php](tree/src/Requests/WriteAssertionsRequest.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
-| [src/Requests/WriteTuplesRequest.php](tree/src/Requests/WriteTuplesRequest.php.md) | 100.0% | ██████████ | 71 | 71 | 0 |
+| [src/Requests/WriteTuplesRequest.php](tree/src/Requests/WriteTuplesRequest.php.md) | 100.0% | ██████████ | 83 | 83 | 0 |
 | [src/Responses/BatchCheckResponse.php](tree/src/Responses/BatchCheckResponse.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [src/Responses/CheckResponse.php](tree/src/Responses/CheckResponse.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [src/Responses/CreateAuthorizationModelResponse.php](tree/src/Responses/CreateAuthorizationModelResponse.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
@@ -176,7 +176,7 @@ Most uncovered first.
 | [src/Schemas/ValidationService.php](tree/src/Schemas/ValidationService.php.md) | 100.0% | ██████████ | 92 | 92 | 0 |
 | [src/Services/AssertionService.php](tree/src/Services/AssertionService.php.md) | 100.0% | ██████████ | 167 | 167 | 0 |
 | [src/Services/AuthenticationService.php](tree/src/Services/AuthenticationService.php.md) | 100.0% | ██████████ | 80 | 80 | 0 |
-| [src/Services/AuthorizationService.php](tree/src/Services/AuthorizationService.php.md) | 100.0% | ██████████ | 96 | 96 | 0 |
+| [src/Services/AuthorizationService.php](tree/src/Services/AuthorizationService.php.md) | 100.0% | ██████████ | 97 | 97 | 0 |
 | [src/Services/EventAwareTelemetryService.php](tree/src/Services/EventAwareTelemetryService.php.md) | 100.0% | ██████████ | 84 | 84 | 0 |
 | [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) | 100.0% | ██████████ | 111 | 111 | 0 |
 | [src/Services/ModelService.php](tree/src/Services/ModelService.php.md) | 100.0% | ██████████ | 60 | 60 | 0 |
@@ -184,7 +184,7 @@ Most uncovered first.
 | [src/Services/TelemetryService.php](tree/src/Services/TelemetryService.php.md) | 100.0% | ██████████ | 55 | 55 | 0 |
 | [src/Services/TelemetryServiceInterface.php](tree/src/Services/TelemetryServiceInterface.php.md) | 100.0% | ██████████ | 10 | 10 | 0 |
 | [src/Services/TupleFilterService.php](tree/src/Services/TupleFilterService.php.md) | 100.0% | ██████████ | 63 | 63 | 0 |
-| [src/Services/TupleService.php](tree/src/Services/TupleService.php.md) | 100.0% | ██████████ | 197 | 197 | 0 |
+| [src/Services/TupleService.php](tree/src/Services/TupleService.php.md) | 100.0% | ██████████ | 195 | 195 | 0 |
 | [src/Transformer.php](tree/src/Transformer.php.md) | 100.0% | ██████████ | 335 | 335 | 0 |
 | [src/Translation/Translator.php](tree/src/Translation/Translator.php.md) | 100.0% | ██████████ | 73 | 73 | 0 |
 | [src/Translation/YamlParser.php](tree/src/Translation/YamlParser.php.md) | 100.0% | ██████████ | 49 | 49 | 0 |
@@ -192,5 +192,7 @@ Most uncovered first.
 | [src/Models/Collections/ConditionGenericTypes.php](tree/src/Models/Collections/ConditionGenericTypes.php.md) | n/a |  |  |  |  |
 | [src/Models/Collections/RelationReferences.php](tree/src/Models/Collections/RelationReferences.php.md) | n/a |  |  |  |  |
 | [src/Models/Collections/UserTypeFilters.php](tree/src/Models/Collections/UserTypeFilters.php.md) | n/a |  |  |  |  |
+| [src/Models/Enums/OnDuplicateWrites.php](tree/src/Models/Enums/OnDuplicateWrites.php.md) | n/a |  |  |  |  |
+| [src/Models/Enums/OnMissingDeletes.php](tree/src/Models/Enums/OnMissingDeletes.php.md) | n/a |  |  |  |  |
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 111 of 111.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Services/HttpService.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Services/HttpService.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -72,7 +72,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      55                 private readonly ?EventDispatcherInterface $eventDispatcher = null,
      56                 private readonly int $maxResponseBytes = 16_777_216,
      57             ) {
-+    58   394x      }
++    58   399x      }
      59
      60             /**
      61              * @inheritDoc
@@ -80,7 +80,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      63             #[Override]
      64             public function getLastRequest(): ?HttpRequestInterface
      65             {
-+    66   195x          return $this->lastRequest;
++    66   200x          return $this->lastRequest;
      67             }
      68
      69             /**
@@ -104,67 +104,67 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      87             public function send(RequestInterface $request): HttpResponseInterface
      88             {
      89                 // Convert OpenFGA request to HTTP request
-+    90   358x          $httpRequest = $this->requestManager->request($request);
-+    91   298x          $safeRequest = RequestRedactor::request($httpRequest);
-+    92   298x          $this->lastRequest = $safeRequest;
-+    93   298x          $this->lastResponse = null;
++    90   365x          $httpRequest = $this->requestManager->request($request);
++    91   305x          $safeRequest = RequestRedactor::request($httpRequest);
++    92   305x          $this->lastRequest = $safeRequest;
++    93   305x          $this->lastResponse = null;
      94
      95                 // Extract operation context from HTTP request
-+    96   298x          $operation = $this->extractOperation($safeRequest);
-+    97   298x          $storeId = $this->extractStoreId($safeRequest);
-+    98   298x          $modelId = $this->extractModelId($safeRequest);
++    96   305x          $operation = $this->extractOperation($safeRequest);
++    97   305x          $storeId = $this->extractStoreId($safeRequest);
++    98   305x          $modelId = $this->extractModelId($safeRequest);
      99
     100                 // Emit request sent event
-+   101   298x          if ($this->eventDispatcher instanceof EventDispatcherInterface) {
-+   102   256x              $this->eventDispatcher->dispatch(new HttpRequestSentEvent(
-+   103   256x                  request: $safeRequest,
-+   104   256x                  operation: $operation,
-+   105   256x                  storeId: $storeId,
-+   106   256x                  modelId: $modelId,
-+   107   256x              ));
++   101   305x          if ($this->eventDispatcher instanceof EventDispatcherInterface) {
++   102   263x              $this->eventDispatcher->dispatch(new HttpRequestSentEvent(
++   103   263x                  request: $safeRequest,
++   104   263x                  operation: $operation,
++   105   263x                  storeId: $storeId,
++   106   263x                  modelId: $modelId,
++   107   263x              ));
     108                 }
     109
     110                 try {
     111                     // Send the request and get response
-+   112   298x              $httpResponse = $this->requestManager->send($httpRequest);
-+   113   209x              $this->lastResponse = $httpResponse;
++   112   305x              $httpResponse = $this->requestManager->send($httpRequest);
++   113   214x              $this->lastResponse = $httpResponse;
     114
-+   115   209x              if (! $request instanceof StreamedListObjectsRequestInterface || 200 !== $httpResponse->getStatusCode()) {
-+   116   207x                  $httpResponse = $this->limitedResponse($httpResponse, $safeRequest);
-+   117   187x                  $this->lastResponse = $httpResponse;
++   115   214x              if (! $request instanceof StreamedListObjectsRequestInterface || 200 !== $httpResponse->getStatusCode()) {
++   116   212x                  $httpResponse = $this->limitedResponse($httpResponse, $safeRequest);
++   117   192x                  $this->lastResponse = $httpResponse;
     118                     }
     119
     120                     // Emit successful response event
-+   121   189x              if ($this->eventDispatcher instanceof EventDispatcherInterface) {
-+   122   151x                  $this->eventDispatcher->dispatch(new HttpResponseReceivedEvent(
-+   123   151x                      request: $safeRequest,
-+   124   151x                      response: $httpResponse,
-+   125   151x                      operation: $operation,
-+   126   151x                      storeId: $storeId,
-+   127   151x                      modelId: $modelId,
-+   128   151x                  ));
++   121   194x              if ($this->eventDispatcher instanceof EventDispatcherInterface) {
++   122   156x                  $this->eventDispatcher->dispatch(new HttpResponseReceivedEvent(
++   123   156x                      request: $safeRequest,
++   124   156x                      response: $httpResponse,
++   125   156x                      operation: $operation,
++   126   156x                      storeId: $storeId,
++   127   156x                      modelId: $modelId,
++   128   156x                  ));
     129                     }
     130
-+   131   189x              return $httpResponse;
-+   132   112x          } catch (Throwable $throwable) {
++   131   194x              return $httpResponse;
++   132   114x          } catch (Throwable $throwable) {
     133                     // Capture the response from NetworkException if available
-+   134   112x              if ($throwable instanceof NetworkException && $throwable->response() instanceof HttpResponseInterface) {
++   134   114x              if ($throwable instanceof NetworkException && $throwable->response() instanceof HttpResponseInterface) {
 +   135    21x                  $this->lastResponse = $throwable->response();
     136                     }
     137
     138                     // Emit failed response event
-+   139   112x              if ($this->eventDispatcher instanceof EventDispatcherInterface) {
-+   140   107x                  $this->eventDispatcher->dispatch(new HttpResponseReceivedEvent(
-+   141   107x                      request: $safeRequest,
-+   142   107x                      response: $this->lastResponse,
-+   143   107x                      exception: $throwable,
-+   144   107x                      operation: $operation,
-+   145   107x                      storeId: $storeId,
-+   146   107x                      modelId: $modelId,
-+   147   107x                  ));
++   139   114x              if ($this->eventDispatcher instanceof EventDispatcherInterface) {
++   140   109x                  $this->eventDispatcher->dispatch(new HttpResponseReceivedEvent(
++   141   109x                      request: $safeRequest,
++   142   109x                      response: $this->lastResponse,
++   143   109x                      exception: $throwable,
++   144   109x                      operation: $operation,
++   145   109x                      storeId: $storeId,
++   146   109x                      modelId: $modelId,
++   147   109x                  ));
     148                     }
     149
-+   150   112x              throw $throwable;
++   150   114x              throw $throwable;
     151                 }
     152             }
     153
@@ -179,8 +179,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     162              */
     163             private function declaresMoreThanLimit(string $contentLength): bool
     164             {
-+   165   207x          if (1 !== preg_match('/\A[0-9]+\z/', $contentLength)) {
-+   166   197x              return false;
++   165   212x          if (1 !== preg_match('/\A[0-9]+\z/', $contentLength)) {
++   166   202x              return false;
     167                 }
     168
 +   169    10x          $declared = ltrim($contentLength, '0');
@@ -200,16 +200,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     183              */
     184             private function extractModelId(HttpRequestInterface $request): ?string
     185             {
-+   186   298x          $path = (string) $request->getUri();
++   186   305x          $path = (string) $request->getUri();
     187
     188                 // Extract model ID from URL pattern .../authorization-models/{model_id}/...
-+   189   298x          $result = preg_match('/\/authorization-models\/([^\/]+)/', $path, $matches);
++   189   305x          $result = preg_match('/\/authorization-models\/([^\/]+)/', $path, $matches);
     190
-+   191   298x          if (1 === $result && isset($matches[1])) {
++   191   305x          if (1 === $result && isset($matches[1])) {
 +   192     6x              return rawurldecode($matches[1]);
     193                 }
     194
-+   195   294x          return null;
++   195   301x          return null;
     196             }
     197
     198             /**
@@ -219,43 +219,43 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     202              */
     203             private function extractOperation(HttpRequestInterface $request): string
     204             {
-+   205   298x          $path = (string) $request->getUri();
++   205   305x          $path = (string) $request->getUri();
     206
     207                 // Extract operation from URL path
-+   208   298x          if (str_contains($path, '/check')) {
++   208   305x          if (str_contains($path, '/check')) {
 +   209     6x              return 'check';
     210                 }
     211
-+   212   292x          if (str_contains($path, '/batch-check')) {
-+   213    10x              return 'batchCheck';
++   212   299x          if (str_contains($path, '/batch-check')) {
++   213    11x              return 'batchCheck';
     214                 }
     215
-+   216   285x          if (str_contains($path, '/expand')) {
++   216   291x          if (str_contains($path, '/expand')) {
 +   217     3x              return 'expand';
     218                 }
     219
-+   220   282x          if (str_contains($path, '/list-objects')) {
++   220   288x          if (str_contains($path, '/list-objects')) {
 +   221     3x              return 'listObjects';
     222                 }
     223
-+   224   279x          if (str_contains($path, '/list-users')) {
++   224   285x          if (str_contains($path, '/list-users')) {
 +   225     4x              return 'listUsers';
     226                 }
     227
-+   228   275x          if (str_contains($path, '/read')) {
-+   229    21x              return 'readTuples';
++   228   281x          if (str_contains($path, '/read')) {
++   229    22x              return 'readTuples';
     230                 }
     231
-+   232   255x          if (str_contains($path, '/write')) {
-+   233    81x              return 'writeTuples';
++   232   260x          if (str_contains($path, '/write')) {
++   233    85x              return 'writeTuples';
     234                 }
     235
-+   236   174x          if (str_contains($path, '/stores')) {
-+   237   168x              if (str_contains($path, '/authorization-models')) {
++   236   175x          if (str_contains($path, '/stores')) {
++   237   169x              if (str_contains($path, '/authorization-models')) {
 +   238    22x                  return str_contains($path, '/assertions') ? 'assertions' : 'authorizationModels';
     239                     }
     240
-+   241   149x              return 'stores';
++   241   150x              return 'stores';
     242                 }
     243
 +   244     6x          return 'unknown';
@@ -268,16 +268,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     251              */
     252             private function extractStoreId(HttpRequestInterface $request): ?string
     253             {
-+   254   298x          $path = (string) $request->getUri();
++   254   305x          $path = (string) $request->getUri();
     255
     256                 // Extract store ID from URL pattern /stores/{store_id}/...
-+   257   298x          $result = preg_match('/\/stores\/([^\/]+)/', $path, $matches);
++   257   305x          $result = preg_match('/\/stores\/([^\/]+)/', $path, $matches);
     258
-+   259   298x          if (1 === $result && isset($matches[1])) {
-+   260   180x              return rawurldecode($matches[1]);
++   259   305x          if (1 === $result && isset($matches[1])) {
++   260   186x              return rawurldecode($matches[1]);
     261                 }
     262
-+   263   118x          return null;
++   263   119x          return null;
     264             }
     265
     266             /**
@@ -308,22 +308,22 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     291                 HttpResponseInterface $response,
     292                 HttpRequestInterface $request,
     293             ): HttpResponseInterface {
-+   294   207x          if ($this->declaresMoreThanLimit($response->getHeaderLine('Content-Length'))) {
++   294   212x          if ($this->declaresMoreThanLimit($response->getHeaderLine('Content-Length'))) {
 +   295     5x              throw $this->responseTooLarge($request, $response);
     296                 }
     297
     298                 try {
-+   299   202x              [$content, $rewound] = $this->readBody($response);
++   299   207x              [$content, $rewound] = $this->readBody($response);
 +   300     4x          } catch (Throwable $throwable) {
 +   301     4x              throw $this->unreadableBody($request, $response, $throwable::class, $throwable->getMessage());
     302                 }
     303
-+   304   199x          if (strlen($content) > $this->maxResponseBytes) {
++   304   204x          if (strlen($content) > $this->maxResponseBytes) {
 +   305    12x              throw $this->responseTooLarge($request, $response);
     306                 }
     307
-+   308   187x          if ($rewound) {
-+   309   185x              return $response;
++   308   192x          if ($rewound) {
++   309   190x              return $response;
     310                 }
     311
 +   312     2x          return $response->withBody($this->requestManager->getHttpStreamFactory()->createStream($content));
@@ -343,28 +343,28 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     326              */
     327             private function readBody(HttpResponseInterface $response): array
     328             {
-+   329   202x          $body = $response->getBody();
++   329   207x          $body = $response->getBody();
     330
-+   331   202x          if ($body->isSeekable()) {
-+   332   200x              $body->rewind();
++   331   207x          if ($body->isSeekable()) {
++   332   205x              $body->rewind();
     333                 }
     334
-+   335   201x          $content = '';
++   335   206x          $content = '';
     336
-+   337   201x          while (! $body->eof() && strlen($content) <= $this->maxResponseBytes) {
-+   338   184x              $chunk = $body->read(min(8192, $this->maxResponseBytes + 1 - strlen($content)));
++   337   206x          while (! $body->eof() && strlen($content) <= $this->maxResponseBytes) {
++   338   189x              $chunk = $body->read(min(8192, $this->maxResponseBytes + 1 - strlen($content)));
     339
-+   340   183x              if ('' === $chunk) {
++   340   188x              if ('' === $chunk) {
 +   341    11x                  break;
     342                     }
     343
-+   344   174x              $content .= $chunk;
++   344   179x              $content .= $chunk;
     345                 }
     346
-+   347   199x          if (strlen($content) <= $this->maxResponseBytes && $body->isSeekable() && $body->eof()) {
-+   348   185x              $body->rewind();
++   347   204x          if (strlen($content) <= $this->maxResponseBytes && $body->isSeekable() && $body->eof()) {
++   348   190x              $body->rewind();
     349
-+   350   185x              return [$content, true];
++   350   190x              return [$content, true];
     351                 }
     352
 +   353    14x          return [$content, false];

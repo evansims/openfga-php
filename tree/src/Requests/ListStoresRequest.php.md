@@ -2,13 +2,19 @@
 
 # `src/Requests/ListStoresRequest.php`
 
-**100.0%** of lines covered: 14 of 14.
+**100.0%** of lines covered: 16 of 16.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Requests/ListStoresRequest.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Requests/ListStoresRequest.php) at `471fa58`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-16 | no change | 100.0% | [#159 feat: request parity with OpenFGA v1.23.1](https://github.com/evansims/openfga-php/pull/159) |
 
 ## Source
 
@@ -47,58 +53,70 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      30              *
      31              * @param string|null $continuationToken Token for pagination to get the next page of results
      32              * @param int|null    $pageSize          Maximum number of stores to return per page
-     33              *
-     34              * @throws ClientThrowable          If the continuation token is empty (but not null)
-     35              * @throws InvalidArgumentException If message translation parameters are invalid
-     36              * @throws ReflectionException      If exception location capture fails
-     37              */
-     38             public function __construct(
-     39                 private ?string $continuationToken = null,
-     40                 private ?int $pageSize = null,
-     41             ) {
-+    42   186x          if (null !== $this->continuationToken && '' === $this->continuationToken) {
-+    43     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY)]);
-     44                 }
-     45             }
-     46
-     47             /**
-     48              * @inheritDoc
-     49              */
-     50             #[Override]
-     51             public function getContinuationToken(): ?string
-     52             {
-+    53   180x          return $this->continuationToken;
-     54             }
-     55
-     56             /**
-     57              * @inheritDoc
-     58              */
-     59             #[Override]
-     60             public function getPageSize(): ?int
-     61             {
-+    62   180x          return $this->pageSize;
-     63             }
-     64
-     65             /**
-     66              * @inheritDoc
-     67              */
-     68             #[Override]
-     69             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
-     70             {
-+    71   174x          $params = array_filter([
-+    72   174x              'continuation_token' => $this->getContinuationToken(),
-+    73   174x              'page_size' => $this->getPageSize(),
-+    74   174x          ], static fn ($v): bool => null !== $v);
+     33              * @param string|null $name              Return only the stores with exactly this name; '' is sent as it is
+     34              *
+     35              * @throws ClientThrowable          If the continuation token is empty (but not null)
+     36              * @throws InvalidArgumentException If message translation parameters are invalid
+     37              * @throws ReflectionException      If exception location capture fails
+     38              */
+     39             public function __construct(
+     40                 private ?string $continuationToken = null,
+     41                 private ?int $pageSize = null,
+     42                 private ?string $name = null,
+     43             ) {
++    44   188x          if (null !== $this->continuationToken && '' === $this->continuationToken) {
++    45     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY)]);
+     46                 }
+     47             }
+     48
+     49             /**
+     50              * @inheritDoc
+     51              */
+     52             #[Override]
+     53             public function getContinuationToken(): ?string
+     54             {
++    55   182x          return $this->continuationToken;
+     56             }
+     57
+     58             /**
+     59              * @inheritDoc
+     60              */
+     61             #[Override]
+     62             public function getName(): ?string
+     63             {
++    64   178x          return $this->name;
+     65             }
+     66
+     67             /**
+     68              * @inheritDoc
+     69              */
+     70             #[Override]
+     71             public function getPageSize(): ?int
+     72             {
++    73   182x          return $this->pageSize;
+     74             }
      75
-+    76   174x          $query = [] !== $params ? '?' . http_build_query($params) : '';
-     77
-+    78   174x          return new RequestContext(
-+    79   174x              method: RequestMethod::GET,
-+    80   174x              url: '/stores' . $query,
-+    81   174x              resendable: true,
-+    82   174x          );
-     83             }
-     84         }
+     76             /**
+     77              * @inheritDoc
+     78              */
+     79             #[Override]
+     80             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
+     81             {
++    82   176x          $params = array_filter([
++    83   176x              'continuation_token' => $this->getContinuationToken(),
++    84   176x              'page_size' => $this->getPageSize(),
++    85   176x              'name' => $this->getName(),
++    86   176x          ], static fn ($v): bool => null !== $v);
+     87
++    88   176x          $query = [] !== $params ? '?' . http_build_query($params) : '';
+     89
++    90   176x          return new RequestContext(
++    91   176x              method: RequestMethod::GET,
++    92   176x              url: '/stores' . $query,
++    93   176x              resendable: true,
++    94   176x          );
+     95             }
+     96         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

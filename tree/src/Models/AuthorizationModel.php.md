@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/AuthorizationModel.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Models/AuthorizationModel.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -61,7 +61,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      44                 private readonly TypeDefinitionsInterface $typeDefinitions,
      45                 private readonly ?ConditionsInterface $conditions = null,
      46             ) {
-+    47   646x      }
++    47   667x      }
      48
      49             /**
      50              * @inheritDoc
@@ -69,15 +69,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52             #[Override]
      53             public static function schema(): SchemaInterface
      54             {
-+    55   852x          return self::$schema ??= new Schema(
-+    56   852x              className: self::class,
-+    57   852x              properties: [
-+    58   852x                  new SchemaProperty(name: 'id', type: 'string', required: true),
-+    59   852x                  new SchemaProperty(name: 'schema_version', type: 'string', required: true),
-+    60   852x                  new SchemaProperty(name: 'type_definitions', type: 'object', className: TypeDefinitions::class, required: true),
-+    61   852x                  new SchemaProperty(name: 'conditions', type: 'object', className: Conditions::class, required: false),
-+    62   852x              ],
-+    63   852x          );
++    55   856x          return self::$schema ??= new Schema(
++    56   856x              className: self::class,
++    57   856x              properties: [
++    58   856x                  new SchemaProperty(name: 'id', type: 'string', required: true),
++    59   856x                  new SchemaProperty(name: 'schema_version', type: 'string', required: true),
++    60   856x                  new SchemaProperty(name: 'type_definitions', type: 'object', className: TypeDefinitions::class, required: true),
++    61   856x                  new SchemaProperty(name: 'conditions', type: 'object', className: Conditions::class, required: false),
++    62   856x              ],
++    63   856x          );
      64             }
      65
      66             /**
@@ -108,7 +108,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      91             #[Override]
      92             public function getId(): string
      93             {
-+    94    76x          return $this->id;
++    94   101x          return $this->id;
      95             }
      96
      97             /**

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 18 of 18.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Responses/BatchCheckResponse.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Responses/BatchCheckResponse.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -55,7 +55,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      38             public function __construct(
      39                 private readonly array $result = [],
      40             ) {
-+    41    27x      }
++    41    28x      }
      42
      43             /**
      44              * @inheritDoc
@@ -71,16 +71,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      54                 HttpRequestInterface $request,
      55                 SchemaValidatorInterface $validator,
      56             ): static {
-+    57    11x          if (200 === $response->getStatusCode()) {
-+    58    11x              $body = self::parseResponse($response, $request);
++    57    12x          if (200 === $response->getStatusCode()) {
++    58    12x              $body = self::parseResponse($response, $request);
      59
-+    60    11x              $validator->registerSchema(self::schema());
++    60    12x              $validator->registerSchema(self::schema());
      61
-+    62    11x              $result = [];
++    62    12x              $result = [];
      63
-+    64    11x              if (isset($body['result']) && is_array($body['result'])) {
++    64    12x              if (isset($body['result']) && is_array($body['result'])) {
      65                         /** @var mixed $resultData */
-+    66     8x                  foreach ($body['result'] as $correlationId => $resultData) {
++    66     9x                  foreach ($body['result'] as $correlationId => $resultData) {
 +    67     7x                      if (is_string($correlationId) && is_array($resultData)) {
      68                                 /** @var array<string, mixed> $resultData */
 +    69     7x                          $result[$correlationId] = BatchCheckSingleResult::fromArray($resultData);
@@ -88,7 +88,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      71                         }
      72                     }
      73
-+    74    11x              return new self(result: $result);
++    74    12x              return new self(result: $result);
      75                 }
      76
      77                 RequestManager::handleResponseException(
@@ -104,12 +104,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      87              */
      88             public static function schema(): SchemaInterface
      89             {
-+    90    13x          return self::$schema ??= new Schema(
-+    91    13x              className: self::class,
-+    92    13x              properties: [
-+    93    13x                  new SchemaProperty(name: 'result', type: 'object', required: false),
-+    94    13x              ],
-+    95    13x          );
++    90    14x          return self::$schema ??= new Schema(
++    91    14x              className: self::class,
++    92    14x              properties: [
++    93    14x                  new SchemaProperty(name: 'result', type: 'object', required: false),
++    94    14x              ],
++    95    14x          );
      96             }
      97
      98             /**

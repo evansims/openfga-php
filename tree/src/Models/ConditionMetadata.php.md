@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/ConditionMetadata.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Models/ConditionMetadata.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -57,13 +57,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      40             #[Override]
      41             public static function schema(): SchemaInterface
      42             {
-+    43   852x          return self::$schema ??= new Schema(
-+    44   852x              className: self::class,
-+    45   852x              properties: [
-+    46   852x                  new SchemaProperty(name: 'module', type: 'string', required: true),
-+    47   852x                  new SchemaProperty(name: 'source_info', type: 'object', className: SourceInfo::class, required: true),
-+    48   852x              ],
-+    49   852x          );
++    43   856x          return self::$schema ??= new Schema(
++    44   856x              className: self::class,
++    45   856x              properties: [
++    46   856x                  new SchemaProperty(name: 'module', type: 'string', required: true),
++    47   856x                  new SchemaProperty(name: 'source_info', type: 'object', className: SourceInfo::class, required: true),
++    48   856x              ],
++    49   856x          );
      50             }
      51
      52             /**

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 33 of 33.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Context/Context.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Context/Context.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -103,7 +103,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      86                 private readonly ?self $previous = null,
      87                 private readonly int $level = 0,
      88             ) {
-+    89    11x      }
++    89    20x      }
      90
      91             /**
      92              * @inheritDoc
@@ -129,7 +129,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     112             #[Override]
     113             public static function getClient(): ?ClientInterface
     114             {
-+   115     1x          return self::active()?->client;
++   115    10x          return self::active()?->client;
     116             }
     117
     118             /**
@@ -138,7 +138,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     121             #[Override]
     122             public static function getModel(): AuthorizationModelInterface | string | null
     123             {
-+   124     2x          return self::active()?->model;
++   124    16x          return self::active()?->model;
     125             }
     126
     127             /**
@@ -156,7 +156,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     139             #[Override]
     140             public static function getStore(): StoreInterface | string | null
     141             {
-+   142     8x          return self::active()?->store;
++   142    17x          return self::active()?->store;
     143             }
     144
     145             /**
@@ -178,23 +178,23 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     161                 StoreInterface | string | null $store = null,
     162                 AuthorizationModelInterface | string | null $model = null,
     163             ): mixed {
-+   164    11x          $previous = self::active();
-+   165    11x          $context = new self(
-+   166    11x              client: $client ?? $previous?->client,
-+   167    11x              store: $store ?? $previous?->store,
-+   168    11x              model: $model ?? $previous?->model,
-+   169    11x              previous: $previous,
-+   170    11x              level: ($previous->level ?? 0) + 1,
-+   171    11x          );
-+   172    11x          $fiber = Fiber::getCurrent();
++   164    20x          $previous = self::active();
++   165    20x          $context = new self(
++   166    20x              client: $client ?? $previous?->client,
++   167    20x              store: $store ?? $previous?->store,
++   168    20x              model: $model ?? $previous?->model,
++   169    20x              previous: $previous,
++   170    20x              level: ($previous->level ?? 0) + 1,
++   171    20x          );
++   172    20x          $fiber = Fiber::getCurrent();
     173
-+   174    11x          if (! $fiber instanceof Fiber) {
-+   175     5x              self::$current = $context;
++   174    20x          if (! $fiber instanceof Fiber) {
++   175    14x              self::$current = $context;
     176
     177                     try {
-+   178     5x                  return $fn();
++   178    14x                  return $fn();
     179                     } finally {
-+   180     5x                  self::$current = $previous;
++   180    14x                  self::$current = $previous;
     181                     }
     182                 }
     183
@@ -229,10 +229,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     212              */
     213             private static function active(): ?self
     214             {
-+   215    12x          $fiber = Fiber::getCurrent();
++   215    26x          $fiber = Fiber::getCurrent();
     216
-+   217    12x          if (! $fiber instanceof Fiber || ! self::$fibers instanceof WeakMap) {
-+   218     9x              return self::$current;
++   217    26x          if (! $fiber instanceof Fiber || ! self::$fibers instanceof WeakMap) {
++   218    23x              return self::$current;
     219                 }
     220
 +   221    11x          return self::$fibers[$fiber] ?? self::$current;

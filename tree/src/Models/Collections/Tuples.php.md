@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 6 of 6.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/Collections/Tuples.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Models/Collections/Tuples.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -57,12 +57,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      40             #[Override]
      41             public static function schema(): CollectionSchemaInterface
      42             {
-+    43    23x          return self::$schema ??= new CollectionSchema(
-+    44    23x              className: self::class,
-+    45    23x              itemType: /** @var class-string */ self::$itemType,
-+    46    23x              requireItems: false,
-+    47    23x              wrapperKey: 'tuples',
-+    48    23x          );
++    43    25x          return self::$schema ??= new CollectionSchema(
++    44    25x              className: self::class,
++    45    25x              itemType: /** @var class-string */ self::$itemType,
++    46    25x              requireItems: false,
++    47    25x              wrapperKey: 'tuples',
++    48    25x          );
      49             }
      50         }
 ```

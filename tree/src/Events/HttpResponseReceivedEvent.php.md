@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 19 of 19.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Events/HttpResponseReceivedEvent.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Events/HttpResponseReceivedEvent.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -60,19 +60,19 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      43                 private readonly ?string $storeId = null,
      44                 private readonly ?string $modelId = null,
      45             ) {
-+    46   257x          $this->request = RequestRedactor::request($request);
++    46   264x          $this->request = RequestRedactor::request($request);
      47
-+    48   257x          parent::__construct([
-+    49   257x              'method' => $this->request->getMethod(),
-+    50   257x              'uri' => RequestRedactor::url($this->request->getUri()),
-+    51   257x              'operation' => $this->operation,
-+    52   257x              'store_id' => $this->storeId,
-+    53   257x              'model_id' => $this->modelId,
-+    54   257x              'status_code' => $this->response?->getStatusCode(),
-+    55   257x              'response_size' => $this->response?->getBody()->getSize(),
-+    56   257x              'success' => ! $this->exception instanceof Throwable,
-+    57   257x              'error_message' => $this->exception?->getMessage(),
-+    58   257x          ]);
++    48   264x          parent::__construct([
++    49   264x              'method' => $this->request->getMethod(),
++    50   264x              'uri' => RequestRedactor::url($this->request->getUri()),
++    51   264x              'operation' => $this->operation,
++    52   264x              'store_id' => $this->storeId,
++    53   264x              'model_id' => $this->modelId,
++    54   264x              'status_code' => $this->response?->getStatusCode(),
++    55   264x              'response_size' => $this->response?->getBody()->getSize(),
++    56   264x              'success' => ! $this->exception instanceof Throwable,
++    57   264x              'error_message' => $this->exception?->getMessage(),
++    58   264x          ]);
      59             }
      60
      61             /**
@@ -82,7 +82,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      65              */
      66             public function getException(): ?Throwable
      67             {
-+    68   254x          return $this->exception;
++    68   261x          return $this->exception;
      69             }
      70
      71             /**
@@ -92,7 +92,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      75              */
      76             public function getModelId(): ?string
      77             {
-+    78   254x          return $this->modelId;
++    78   261x          return $this->modelId;
      79             }
      80
      81             /**
@@ -102,7 +102,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      85              */
      86             public function getOperation(): string
      87             {
-+    88   254x          return $this->operation;
++    88   261x          return $this->operation;
      89             }
      90
      91             /**
@@ -122,7 +122,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     105              */
     106             public function getResponse(): ?ResponseInterface
     107             {
-+   108   254x          return $this->response;
++   108   261x          return $this->response;
     109             }
     110
     111             /**
@@ -132,7 +132,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     115              */
     116             public function getStoreId(): ?string
     117             {
-+   118   254x          return $this->storeId;
++   118   261x          return $this->storeId;
     119             }
     120
     121             /**

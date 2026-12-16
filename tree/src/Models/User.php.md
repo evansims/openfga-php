@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 50 of 50.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/User.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Models/User.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -58,7 +58,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      41                 private readonly ?TypedWildcardInterface $wildcard = null,
      42                 private readonly ?DifferenceV1Interface $difference = null,
      43             ) {
-+    44    44x      }
++    44    45x      }
      45
      46             /**
      47              * @inheritDoc
@@ -92,8 +92,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      75             #[Override]
      76             public function getObject(): null | UserObjectInterface | string
      77             {
-+    78    20x          if (null === $this->object || is_string($this->object) || $this->object instanceof UserObjectInterface) {
-+    79    11x              return $this->object;
++    78    21x          if (null === $this->object || is_string($this->object) || $this->object instanceof UserObjectInterface) {
++    79    12x              return $this->object;
      80                 }
      81
      82                 // Handle plain object with type and id properties

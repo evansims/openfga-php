@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Exceptions/DefaultMessages.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Exceptions/DefaultMessages.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -125,7 +125,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     108             #[Override]
     109             public static function forClientError(ClientError $error): Messages
     110             {
-+   111   256x          return self::CLIENT_ERROR_MESSAGES[$error->value];
++   111   260x          return self::CLIENT_ERROR_MESSAGES[$error->value];
     112             }
     113
     114             /**
@@ -158,7 +158,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     141             #[Override]
     142             public static function forNetworkError(NetworkError $error): Messages
     143             {
-+   144   361x          return self::NETWORK_ERROR_MESSAGES[$error->value];
++   144   365x          return self::NETWORK_ERROR_MESSAGES[$error->value];
     145             }
     146
     147             /**

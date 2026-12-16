@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 20 of 20.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Responses/ListStoresResponse.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Responses/ListStoresResponse.php) at `471fa58`
 
 ## Uncovered lines
 
@@ -55,7 +55,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      38                 private readonly StoresInterface $stores,
      39                 private readonly ?string $continuationToken = null,
      40             ) {
-+    41    89x      }
++    41    90x      }
      42
      43             /**
      44              * @inheritDoc
@@ -71,14 +71,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      54                 HttpRequestInterface $request,
      55                 SchemaValidatorInterface $validator,
      56             ): ListStoresResponseInterface {
-+    57    68x          if (200 === $response->getStatusCode()) {
-+    58    66x              $data = self::parseResponse($response, $request);
++    57    69x          if (200 === $response->getStatusCode()) {
++    58    67x              $data = self::parseResponse($response, $request);
      59
-+    60    65x              $validator->registerSchema(Store::schema());
-+    61    65x              $validator->registerSchema(Stores::schema());
-+    62    65x              $validator->registerSchema(self::schema());
++    60    66x              $validator->registerSchema(Store::schema());
++    61    66x              $validator->registerSchema(Stores::schema());
++    62    66x              $validator->registerSchema(self::schema());
      63
-+    64    65x              return $validator->validateAndTransform($data, self::class);
++    64    66x              return $validator->validateAndTransform($data, self::class);
      65                 }
      66
 +    67     3x          RequestManager::handleResponseException(
@@ -93,13 +93,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      76             #[Override]
      77             public static function schema(): SchemaInterface
      78             {
-+    79    67x          return self::$schema ??= new Schema(
-+    80    67x              className: self::class,
-+    81    67x              properties: [
-+    82    67x                  new SchemaProperty(name: 'stores', type: 'object', className: Stores::class, required: true),
-+    83    67x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
-+    84    67x              ],
-+    85    67x          );
++    79    68x          return self::$schema ??= new Schema(
++    80    68x              className: self::class,
++    81    68x              properties: [
++    82    68x                  new SchemaProperty(name: 'stores', type: 'object', className: Stores::class, required: true),
++    83    68x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
++    84    68x              ],
++    85    68x          );
      86             }
      87
      88             /**
