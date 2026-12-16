@@ -60,6 +60,7 @@ Most code needs no change. Check these first; each is detailed below.
 - The model is optional on `check()`, `batchCheck()`, `listObjects()`, `streamedListObjects()`, and `listUsers()`, and on the `allowed()`, `checks()`, `objects()`, and `users()` helpers. Pass `null`, or set no model in `context()`, and the server uses the store's latest model; the helpers no longer fail without one. An empty model ID still fails with `ClientError::Validation`.
 - The model is optional on `writeTuples()`, on `TupleService`'s `write()`, `delete()`, `deleteBatch()`, and `writeBatch()`, and on the `write()`, `delete()`, `writes()`, `grant()`, and `revoke()` helpers. Without one, the server uses the store's latest model. An empty model ID still fails with `ClientError::Validation`.
 - `onDuplicateWrites` and `onMissingDeletes` on `writeTuples()` and `TupleService::writeBatch()`, `onDuplicateWrites` on `TupleService::write()` and the `write()` and `grant()` helpers, `onMissingDeletes` on `TupleService::delete()` and `deleteBatch()` and the `delete()` and `revoke()` helpers, and both on `writes()`. The new `OnDuplicateWrites::IGNORE` skips a tuple already stored with the same condition (one with a different condition still fails), and `OnMissingDeletes::IGNORE` skips a tuple that is already gone; every chunk of a non-transactional write carries the setting.
+- Concurrent chunk writes. A non-transactional `writeTuples()` or `writes()` with `maxParallelRequests` above 1 sends up to that many chunks at once when the PSR-18 client also implements HTTPlug's `HttpAsyncClient`, such as Guzzle 7 with `php-http/guzzle7-adapter`, or Symfony's `HttplugClient` with `guzzlehttp/promises`. A chunk refused with 409, 429, or 5xx goes out again in a later group, and chunks that succeeded are not resent. Results stay in chunk order, and `getLastRequest()` and `getLastResponse()` hold the last chunk's. With any other client, chunks are sent one after another. See [Sending chunks concurrently](docs/Features/Concurrency.md#sending-chunks-concurrently).
 
 ### Changed
 
@@ -156,6 +157,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `BatchCheckSingleResult::getError()` always returned `null`. It returns the server's error for that check as a `CheckError`.
 - `streamedListObjects()` stops after 100 lines in a row without a result instead of reading forever.
 - `ModelService::getLatestModel()` and `cloneModel()` threw an `Error`, and `AssertionService::getAssertionStatistics()` returned a `Failure` with placeholder figures, against the SDK's own repositories. They work now, and `getLatestModel()` and `getAssertionStatistics()` return a `Failure` for a store other than their repository's.
+- `maxParallelRequests` had no effect: every chunk of a non-transactional write was sent one after another. With an HTTP client that can send asynchronously, it now sends chunks concurrently (see Added).
 
 ## [1.6.1] - 2026-12-14
 

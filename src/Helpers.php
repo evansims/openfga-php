@@ -178,6 +178,12 @@ function check(
  * chunk is never sent again after a connection failure, because the server may
  * already have applied it.
  *
+ * `maxParallelRequests` sends up to that many chunks at once only when the
+ * PSR-18 client also implements HTTPlug's `HttpAsyncClient`, such as Guzzle 7
+ * with `php-http/guzzle7-adapter`, or Symfony's `HttplugClient` with
+ * `guzzlehttp/promises`. With any other client, chunks are sent one after
+ * another. Results are reported in chunk order either way.
+ *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
  * Without a model here or in the context, the server uses the store's latest model.
@@ -190,7 +196,8 @@ function check(
  * @param TupleKeysInterface|null                 $deletes             Collection of tuples to delete, identified by
  *                                                                     user, relation and object; a condition on them
  *                                                                     is not sent
- * @param int                                     $maxParallelRequests Maximum concurrent requests (default: 1)
+ * @param int                                     $maxParallelRequests Chunks sent at once when the HTTP client can send
+ *                                                                     asynchronously (default: 1)
  * @param int                                     $maxTuplesPerChunk   Maximum tuples per chunk (default: 100)
  * @param int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
  * @param float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
