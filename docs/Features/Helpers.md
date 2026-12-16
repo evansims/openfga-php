@@ -92,17 +92,21 @@ $tuple = tuple(
 );
 ```
 
-With conditions:
+To make the relationship conditional, pass a `RelationshipCondition` that names a condition from your [model](../Essentials/Models.md#conditions-in-the-dsl). Its `context` holds the values stored with the tuple; you supply the rest when you check:
 
 ```php
-use OpenFGA\Models\Condition;
+use OpenFGA\Models\RelationshipCondition;
+
 use function OpenFGA\tuple;
 
 $tuple = tuple(
     user: 'user:anne',
     relation: 'viewer',
     object: 'document:budget',
-    condition: new Condition(name: 'in_office_hours', expression: /* ... */),
+    condition: new RelationshipCondition(
+        name: 'in_office_hours',
+        context: ['timezone' => 'Europe/Paris', 'start_hour' => 9, 'end_hour' => 18],
+    ),
 );
 ```
 

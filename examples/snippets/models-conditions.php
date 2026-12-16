@@ -13,22 +13,29 @@ $client = new Client(
 $storeId = $_ENV['FGA_STORE_ID'];
 
 // example: conditions
-// Creating a model with conditional types
 $modelWithConditions = <<<'DSL'
-        model
-            schema 1.1
+    model
+      schema 1.1
 
-        type user
+    type user
 
-        type document
-            relations
-            define owner: [user]
-            define viewer: [user] or owner
-            define editor: [user] or owner
+    type document
+      relations
+        define owner: [user]
+        define editor: [user with business_hours] or owner
+        define viewer: [user with valid_ip] or editor
+
+    condition business_hours(current_time: timestamp, timezone: string, start_hour: int, end_hour: int) {
+      current_time.getHours(timezone) >= start_hour && current_time.getHours(timezone) < end_hour
+    }
+
+    condition valid_ip(user_ip: ipaddress, office_network: string) {
+      user_ip.in_cidr(office_network)
+    }
     DSL;
 
-// Create model with conditions
 $authorizationModel = dsl($modelWithConditions, $client);
 $modelId = model($authorizationModel, $client, $storeId);
 
 echo "Created model with conditional type: {$modelId}\n";
+// end-example: conditions
