@@ -106,11 +106,16 @@ final class Client implements ClientInterface
      *                                                                    502, 503 or 504 and after a transport error.
      *                                                                    Transport and response retries share this
      *                                                                    budget. Each response retry waits as long as
-     *                                                                    Retry-After asks, up to 30 seconds.
-     *                                                                    createStore(), createAuthorizationModel() and
+     *                                                                    a readable Retry-After asks, or else as the
+     *                                                                    retry strategy's getRetryDelay() says, up to
+     *                                                                    30 seconds. createStore(),
+     *                                                                    createAuthorizationModel() and a transactional
      *                                                                    writeTuples() are sent again only after a 429,
      *                                                                    because the server may already have applied
-     *                                                                    them.
+     *                                                                    them. A non-transactional writeTuples() sends
+     *                                                                    each chunk once here and retries it itself
+     *                                                                    after a 409, 429 or 5xx, up to its own
+     *                                                                    maxRetries.
      * @param HttpClientInterface|null             $httpClient            Optional PSR-18 HTTP client to use for requests; will use autodiscovery and use the first available if not specified
      * @param ResponseFactoryInterface|null        $httpResponseFactory   Optional PSR-17 HTTP response factory to use for requests; will use autodiscovery and use the first available if not specified
      * @param StreamFactoryInterface|null          $httpStreamFactory     Optional PSR-17 HTTP stream factory to use for requests; will use autodiscovery and use the first available if not specified

@@ -14,7 +14,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **Your own implementations** of `ClientInterface`, `TupleServiceInterface`, `AuthorizationServiceInterface`, `StoreServiceInterface`, `AssertionServiceInterface`, `BatchCheckSingleResultInterface`, the condition collections, the request interfaces (`BatchCheckRequestInterface`, `CheckRequestInterface`, `ListStoresRequestInterface`, `ListUsersRequestInterface`, `WriteTuplesRequestInterface`), or the repository interfaces need the changes under Changed, Extending the SDK.
 - **No model:** helpers called without a model, and with none set by `context()`, act on the store's latest model, where 1.6.1's `allowed()` returned `false` and the others failed. So do `TupleService::write()`, `delete()`, and `deleteBatch()` called without `model`; 1.6.1's did nothing.
 - **Serialization:** a `Client` given an HTTP client, a `RequestManager`, and a `PsrHttpClient` can no longer be serialized.
-- **Throttling:** a call refused with 429, or a read refused with 408, 422, 502, 503, or 504, failed at once in 1.6.1. It now waits and tries again, and can take up to `httpMaxRetries` × 30 seconds (90 seconds by default) before it fails. Set `httpMaxRetries: 0` to fail at once; that also turns off transport retries.
+- **Throttling:** a call refused with 429, or a request that is safe to repeat refused with 408, 422, 502, 503, or 504, failed at once in 1.6.1. It now waits and tries again, and can take up to `httpMaxRetries` × 30 seconds (90 seconds by default) before it fails. Set `httpMaxRetries: 0` to fail at once; that also turns off transport retries.
 
 ### Security
 
@@ -123,7 +123,7 @@ Most code needs no change. Check these first; each is detailed below.
 
 - `Client` no longer keeps a service object for every store ID it has seen, so a long-running process that touches many stores does not grow.
 - The SBOM attached to a release lists only the packages `composer require evansims/openfga-php` installs, built with a locked CycloneDX plugin.
-- The contract tests use the API spec OpenFGA v1.23.1 is built from. A workflow fails, weekly and on a pull request that changes the pinned server or the spec, if the committed spec stops matching it.
+- The contract tests use the API spec OpenFGA v1.23.1 is built from. A workflow fails if the committed spec stops matching it. It runs weekly, on a pull request that changes the pinned server, and on one that changes the spec.
 
 ### Fixed
 
