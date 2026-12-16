@@ -225,9 +225,16 @@ describe('Pipeline', function (): void {
             ->toContain("\npermissions: {}\n")
             ->not->toContain('actions/checkout@')
             ->not->toMatch('/^\s+(?:- )?run:/m');
-        expect(pipelineFile('.github/workflows/test-unit.yml'))
+        $tests = pipelineFile('.github/workflows/test-unit.yml');
+        preg_match_all('/uses: evansims\/coverlint(?:\/publish)?@([0-9a-f]{40})/', $tests . $publish, $pins);
+
+        expect($tests)
+            ->toStartWith("name: \"Test: Unit\"\n")
             ->toContain("min-line: 90\n          record: true\n")
+            ->toContain('cancel-in-progress: ${{ github.event_name == ' . "'pull_request' }}\n")
             ->not->toContain('contents: write');
+        expect($pins[1])->toHaveCount(2);
+        expect(array_unique($pins[1]))->toHaveCount(1);
     });
 
     it('pins every integration image by digest', function (): void {
