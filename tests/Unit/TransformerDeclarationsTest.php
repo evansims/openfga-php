@@ -11,6 +11,8 @@ use OpenFGA\Schemas\{AuthorizationModelSchemas, SchemaValidator};
 use OpenFGA\Translation\Translator;
 use RuntimeException;
 
+use function sprintf;
+
 function declarationsDslRead(string $dsl): AuthorizationModelInterface
 {
     return Transformer::fromDsl($dsl, AuthorizationModelSchemas::register(new SchemaValidator));
@@ -216,6 +218,139 @@ test('a model with hyphens, dots and slashes in its names is written as it was r
 
     expect(Transformer::toDsl(declarationsDslRead($dsl)))->toBe($dsl);
 });
+
+test('refuses a keyword the grammar reads as its own token as a type or relation name', function (
+    string $keyword,
+    string $line,
+    Messages $message,
+    string $quoted,
+): void {
+    $dsl = "model\n  schema 1.1\n\ntype user\n\ntype document\n  relations\n    define r: [user]\n"
+        . sprintf($line, $keyword);
+    $parameter = Messages::DSL_UNRECOGNIZED_LINE === $message ? 'line' : 'term';
+
+    expect(declarationsDslError($dsl))
+        ->toBe(Translator::trans($message, [$parameter => sprintf($quoted, $keyword)]));
+})->with(['and', 'or', 'from', 'with', 'define', 'relations', 'condition', 'in', 'true', 'false', 'null'])->with([
+    'a type name' => ['type %s', Messages::DSL_UNRECOGNIZED_LINE, 'type %s'],
+    'a relation name' => ['    define %s: [user]', Messages::DSL_UNRECOGNIZED_LINE, 'define %s: [user]'],
+    'a rewrite term' => ['    define v: %s', Messages::DSL_UNRECOGNIZED_TERM, '%s'],
+    'a tupleset' => ['    define v: r from %s', Messages::DSL_UNRECOGNIZED_TERM, 'r from %s'],
+    'a relation read through a tupleset' => ['    define v: %s from r', Messages::DSL_UNRECOGNIZED_TERM, '%s from r'],
+    'a restriction type' => ['    define v: [%s]', Messages::DSL_UNRECOGNIZED_TERM, '%s'],
+    'a restriction relation' => ['    define v: [user#%s]', Messages::DSL_UNRECOGNIZED_TERM, 'user#%s'],
+    'a restriction wildcard' => ['    define v: [%s:*]', Messages::DSL_UNRECOGNIZED_TERM, '%s:*'],
+]);
+
+test('reads a keyword the grammar admits as an identifier as a type or relation name', function (
+    string $keyword,
+): void {
+    $model = declarationsDslRead(implode("\n", [
+        'model',
+        '  schema 1.1',
+        '',
+        'type user',
+        '',
+        "type {$keyword}",
+        '  relations',
+        "    define {$keyword}: [user, {$keyword}#{$keyword}, {$keyword}:*]",
+        "    define v: {$keyword} or {$keyword} from {$keyword}",
+    ]));
+    $type = $model->getTypeDefinitions()->get(1);
+
+    expect($type->getType())->toBe($keyword);
+    expect($type->getRelations()->has($keyword))->toBeTrue();
+    expect(Transformer::toDsl($model))->toContain("define v: {$keyword} or {$keyword} from {$keyword}");
+})->with(['model', 'schema', 'type', 'relation', 'module', 'extend', 'and-x', 'or.team', 'within', 'nullable']);
+
+test('refuses a keyword as the condition name after with', function (string $keyword): void {
+    $dsl = "model\n  schema 1.1\n\ntype user\n\ntype document\n  relations\n    define v: [user with {$keyword}]";
+
+    expect(declarationsDslError($dsl))
+        ->toBe(Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => "user with {$keyword}"]));
+})->with([
+    'and', 'or', 'from', 'with', 'define', 'relations', 'condition', 'in', 'true', 'false', 'null',
+    'model', 'schema', 'type', 'relation', 'module', 'extend',
+]);
+
+test('reads a parameter type word as the condition name after with, as the grammar does', function (): void {
+    $model = declarationsDslRead("model\n  schema 1.1\n\ntype user\n\ntype document\n  relations\n"
+        . '    define v: [user with int, user:* with map]');
+    $types = $model->getTypeDefinitions()->get(1)->getMetadata()->getRelations()->get('v')
+        ->getDirectlyRelatedUserTypes();
+
+    expect([$types->get(0)->getCondition(), $types->get(1)->getCondition()])->toBe(['int', 'map']);
+});
+
+test('ignores a leading UTF-8 byte order mark', function (): void {
+    $dsl = "model\n  schema 1.1\n\ntype user\n\ntype document\n  relations\n    define viewer: [user]";
+
+    expect(declarationsDslSerialized(declarationsDslRead("\xEF\xBB\xBF" . $dsl)))
+        ->toEqual(declarationsDslSerialized(declarationsDslRead($dsl)));
+});
+
+test('a carriage return, a line feed or both end a line', function (string $break): void {
+    $lines = ['model', '  schema 1.1', '', 'type user', '', 'type document', '  relations'];
+    $lines[] = '    define viewer: [user]';
+    $condition = ['', 'condition c(x: int) {', '  x > 1', '}'];
+
+    expect(declarationsDslSerialized(declarationsDslRead(implode($break, [...$lines, ...$condition]))))
+        ->toEqual(declarationsDslSerialized(declarationsDslRead(implode("\n", [...$lines, ...$condition]))));
+    expect(declarationsDslError(implode($break, ['model', 'typ user', 'type document'])))
+        ->toBe(declarationsDslLine('typ user'));
+})->with(['a carriage return' => ["\r"], 'both' => ["\r\n"], 'a mix' => ["\r\n\r"]]);
+
+test('a form feed separates words as a space does', function (): void {
+    $fed = declarationsDslRead(implode("\n", [
+        "model\f",
+        "  schema\f1.1",
+        '',
+        "type\fuser",
+        '',
+        "type\fdocument\f# files",
+        '  relations',
+        "    define\fparent\f:\f[document]",
+        "    define\fviewer:\f[user\fwith\fc]\for\fviewer\ffrom\fparent",
+        "\fcondition c(x: int) { x > 1 }",
+    ]));
+    $spaced = declarationsDslRead(implode("\n", [
+        'model',
+        '  schema 1.1',
+        '',
+        'type user',
+        '',
+        'type document',
+        '  relations',
+        '    define parent: [document]',
+        '    define viewer: [user with c] or viewer from parent',
+        'condition c(x: int) { x > 1 }',
+    ]));
+
+    expect(declarationsDslSerialized($fed))->toEqual(declarationsDslSerialized($spaced));
+});
+
+test('refuses a control byte other than a tab or a form feed in a name', function (
+    string $line,
+    Messages $message,
+    string $quoted,
+): void {
+    $dsl = "model\n  schema 1.1\n\ntype user\n\ntype document\n  relations\n    define r: [user]\n" . $line;
+    $parameter = Messages::DSL_UNRECOGNIZED_LINE === $message ? 'line' : 'term';
+
+    expect(declarationsDslError($dsl))->toBe(Translator::trans($message, [$parameter => $quoted]));
+})->with([
+    'a NUL after a type name' => ["type a\0", Messages::DSL_UNRECOGNIZED_LINE, "type a\0"],
+    'a vertical tab after a type name' => ["type a\x0B", Messages::DSL_UNRECOGNIZED_LINE, "type a\x0B"],
+    'a vertical tab before a type line' => ["\x0Btype a", Messages::DSL_UNRECOGNIZED_LINE, "\x0Btype a"],
+    'a NUL in a type restriction' => ["    define v: [a\0]", Messages::DSL_UNRECOGNIZED_TERM, "a\0"],
+    'a NUL after a rewrite term' => ["    define v: r\0", Messages::DSL_UNRECOGNIZED_TERM, "r\0"],
+    'a vertical tab before a rewrite term' => ["    define v: (\x0Br)", Messages::DSL_UNRECOGNIZED_TERM, "\x0Br"],
+]);
+
+test('refuses a model or schema line after the first type', function (string $line): void {
+    expect(declarationsDslError("model\n  schema 1.1\n\ntype user\n  {$line}\n\ntype document"))
+        ->toBe(declarationsDslLine($line));
+})->with(['model', 'schema 1.0', 'schema 1.1']);
 
 test('the unrecognised line error names every form a line can take', function (): void {
     expect(Translator::trans(Messages::DSL_UNRECOGNIZED_LINE, ['line' => 'typ user'], Language::English))

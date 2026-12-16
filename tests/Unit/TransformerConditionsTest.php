@@ -395,14 +395,13 @@ test('refuses a type restriction of any other form', function (string $restricti
     'with c' => ['with c', 'with c'],
     'user<NBSP>with c' => ["user\xA0with c", "user\xA0with c"],
     'user,with c' => ['user,with c', 'with c'],
-    'user<FF>with<FF>c' => ["user\fwith\fc", "user\fwith\fc"],
     'us*er' => ['us*er', 'us*er'],
     'us<NUL>er' => ["us\x00er", "us\x00er"],
     'us<US>er' => ["us\x1Fer", "us\x1Fer"],
     'us<DEL>er with c' => ["us\x7Fer with c", "us\x7Fer with c"],
 ]);
 
-test('reads a hyphenated type name, the word with as a name, and a wildcard in a type restriction', function (): void {
+test('reads a hyphenated type name, a wildcard and form feeds around with in a type restriction', function (): void {
     $read = static fn (string $restriction): RelationReference => conditionsDslRestriction(conditionsDslRead(
         str_replace('[user with c]', '[' . $restriction . ']', conditionsDslHeader()),
     ));
@@ -422,15 +421,22 @@ test('reads a hyphenated type name, the word with as a name, and a wildcard in a
     expect([$wildcard->getType(), $wildcard->getCondition()])->toBe(['my-group', 'c']);
     expect($wildcard->getWildcard())->not->toBeNull();
 
-    $with = $read('with with with');
+    $fed = $read("user\fwith\fc");
 
-    expect([$with->getType(), $with->getRelation(), $with->getCondition()])->toBe(['with', null, 'with']);
+    expect([$fed->getType(), $fed->getRelation(), $fed->getCondition()])->toBe(['user', null, 'c']);
 
     $public = $read('user:*');
 
     expect([$public->getType(), $public->getCondition()])->toBe(['user', '']);
     expect($public->getWildcard())->not->toBeNull();
 });
+
+test('refuses the word with as a type or condition name in a type restriction', function (string $restriction): void {
+    $dsl = str_replace('[user with c]', '[' . $restriction . ']', conditionsDslHeader());
+
+    expect(conditionsDslError($dsl))
+        ->toBe(Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => $restriction]));
+})->with(['with with with', 'with with c', 'user with with']);
 
 test('a type restriction with a byte above 0x7F is refused the same in every locale', function (): void {
     $documents = [

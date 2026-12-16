@@ -59,11 +59,14 @@ interface AuthorizationModelInterface extends ModelInterface
      * and `//` comments, and drops a "#" comment outside a string or a `//` comment. Some models are written by the
      * same rules as any other but have no DSL that parsing reads back as the same model. Parsing refuses the text for a
      * type or relation name that is not a name as the OpenFGA CLI reads one (a letter or "_", then letters, digits, "_"
-     * or "-", or then runs of letters, digits and "_" joined by single ".", "/" or "-"), such as `-x` or `a..b`, which
-     * the server accepts; for a parameter type the DSL cannot express, such as TypeName::ANY or a list without a
-     * generic type (`any`, `list`); and for a parameter name, or a condition name in a block or after `with`, that is
-     * not an identifier (a letter or "_", then letters, digits, "_" or "-"). Parsing also trims an expression's leading
-     * and trailing whitespace, so an expression written with any reads back without it.
+     * or "-", or then runs of letters, digits and "_" joined by single ".", "/" or "-"), such as `-x` or `a..b`, or
+     * that is a keyword of the CLI's own (and, condition, define, false, from, in, null, or, relations, true, with),
+     * all of which the server accepts; for a parameter type the DSL cannot express, such as TypeName::ANY or a list
+     * without a generic type (`any`, `list`); for a parameter name, or a condition name in a block or after `with`,
+     * that is not an identifier (a letter or "_", then letters, digits, "_" or "-"); for a condition name in a block
+     * that is a parameter type word, such as `int`; and for a condition name after `with` that is one of those keywords
+     * or model, schema, type, relation, module or extend. Parsing also trims an expression's leading and trailing
+     * whitespace, so an expression written with any reads back without it.
      *
      * This format is particularly valuable for:
      * - Documentation and code reviews

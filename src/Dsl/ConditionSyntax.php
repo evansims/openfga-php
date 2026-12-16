@@ -39,9 +39,13 @@ final class ConditionSyntax
     public const string WHITESPACE = " \t\n\v\f\r";
 
     /**
-     * A block's header from its first byte: the keyword, spaces or tabs, the name, which group 1 captures, and "(".
+     * A block's header from its first byte: the keyword, blanks, the name, which group 1 captures, and "(".
+     *
+     * Blanks are spaces, tabs and form feeds. The name is not a parameter type word, such as `int` or `map`, which
+     * the grammar's lexer reads as a type there.
      */
-    private const string HEADER_PATTERN = '/condition[ \t]+(' . self::IDENTIFIER . ')[ \t]*\(/A';
+    private const string HEADER_PATTERN = '/condition[ \t\f]+((?!(?:list|map|' . self::PARAMETER_TYPES
+        . ')(?![A-Za-z0-9_-]))' . self::IDENTIFIER . ')[ \t\f]*\(/A';
 
     /**
      * The whitespace bytes other than the line break, which may begin a line before its text.
@@ -49,9 +53,10 @@ final class ConditionSyntax
     private const string INDENT = " \t\v\f\r";
 
     /**
-     * A line, trimmed, that starts the condition section: the keyword, then a space, a tab, a "(" or its end.
+     * A line, trimmed, that starts the condition section: the keyword, then a space, a tab, a form feed, a "(" or its
+     * end.
      */
-    private const string KEYWORD_PATTERN = '/^condition(?:[ \t(]|$)/D';
+    private const string KEYWORD_PATTERN = '/^condition(?:[ \t\f(]|$)/D';
 
     /**
      * A condition parameter: its name, which group 1 captures, then its type, a list or map of a type or a type.
@@ -84,14 +89,14 @@ final class ConditionSyntax
      * Read the condition section of a DSL document into the conditions the API takes, keyed by name.
      *
      * Between blocks only whitespace and "#" comments, which run to the end of the line, may appear. Each block is
-     * `condition`, spaces or tabs, a name (a letter or "_", then letters, digits, "_" or "-"), "(", the parameter
-     * list up to the first ")" outside a line that starts with "#", then "{", the expression and the "}" that closes
-     * it; whitespace and "#" comments may come between ")" and "{", and another block may follow on the same line. A
-     * line of the parameter list that starts with "#" is dropped. The expression's braces are counted outside CEL
-     * string literals and `//` comments. Outside a string or a `//` comment, "#" starts a comment to the end of the
-     * line, which is dropped with the spaces before it, and a line of only a comment is dropped whole; `//` comments
-     * are kept for the server. The expression is the rest, trimmed. The scan takes time in proportion to the length
-     * of the section.
+     * `condition`, spaces, tabs or form feeds, a name (a letter or "_", then letters, digits, "_" or "-", other than a
+     * parameter type word such as `int` or `map`), "(", the parameter list up to the first ")" outside a line that
+     * starts with "#", then "{", the expression and the "}" that closes it; whitespace and "#" comments may come
+     * between ")" and "{", and another block may follow on the same line. A line of the parameter list that starts with
+     * "#" is dropped. The expression's braces are counted outside CEL string literals and `//` comments. Outside a
+     * string or a `//` comment, "#" starts a comment to the end of the line, which is dropped with the spaces before
+     * it, and a line of only a comment is dropped whole; `//` comments are kept for the server. The expression is the
+     * rest, trimmed. The scan takes time in proportion to the length of the section.
      *
      * @param string $section The DSL from the first line that starts the section (for example
      *                        `condition in_region(region: string) {\n  region == "us"\n}`)

@@ -218,6 +218,20 @@ test('refuses a block with a bad header', function (string $block, string $line)
     ],
 ]);
 
+test('refuses a parameter type word as the name in a block header', function (string $name): void {
+    expect(conditionSyntaxRefusal("condition {$name}(x: int) { x > 1 }"))
+        ->toBe(conditionSyntaxInvalid("condition {$name}(x: int) { x > 1 }"));
+})->with(['bool', 'string', 'int', 'uint', 'double', 'duration', 'timestamp', 'ipaddress', 'list', 'map']);
+
+test('a keyword or a longer word may name a condition in a block header', function (string $name): void {
+    expect(ConditionSyntax::read("condition {$name}(x: int) { x > 1 }"))->toHaveKey($name);
+})->with(['and', 'with', 'model', 'type', 'integer', 'map-x', 'list_of']);
+
+test('a form feed may separate a block header\'s keyword and name', function (): void {
+    expect(ConditionSyntax::startsSection("condition\fc(x: int) {"))->toBeTrue();
+    expect(ConditionSyntax::read("condition\fc\f(x: int) { x > 1 }"))->toHaveKey('c');
+});
+
 test('refuses a trailing comment inside the parameter list', function (): void {
     expect(conditionSyntaxRefusal("condition c(\n  x: int # why\n) {\n  x > 1\n}"))
         ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION_PARAMETER, [

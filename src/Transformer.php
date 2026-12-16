@@ -50,16 +50,44 @@ final class Transformer implements TransformerInterface
     private const string AND_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'and' . self::WHITESPACE_RUN . '/iA';
 
     /**
+     * The bytes that separate words on a line, as the grammar's WHITESPACE does: space, tab and form feed.
+     */
+    private const string BLANK = " \t\f";
+
+    /**
      * The anchored exclusion operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
      */
     private const string BUT_NOT_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'but'
         . self::WHITESPACE_RUN . 'not' . self::WHITESPACE_RUN . '/iA';
 
     /**
-     * A line that defines a relation: `define`, spaces or tabs, the name, which group 1 captures, ":" with optional
-     * spaces or tabs around it, and the expression, which group 2 captures.
+     * The UTF-8 byte order mark, which fromDsl() ignores at the start of its input.
      */
-    private const string DEFINE_PATTERN = '/^define[ \t]+(' . self::NAME . ')[ \t]*:[ \t]*(.+)$/D';
+    private const string BYTE_ORDER_MARK = "\xEF\xBB\xBF";
+
+    /**
+     * A condition name after `with`, the grammar's IDENTIFIER: a condition name that is no keyword of the lexer.
+     */
+    private const string CONDITION_NAME = '(?!(?:' . self::RESERVED_WORDS . '|' . self::IDENTIFIER_KEYWORDS
+        . ')(?![A-Za-z0-9_-]))' . ConditionSyntax::IDENTIFIER;
+
+    /**
+     * A line that defines a relation: `define`, blanks, the name, which group 1 captures, ":" with optional blanks
+     * around it, and the expression, which group 2 captures.
+     */
+    private const string DEFINE_PATTERN = '/^define[' . self::BLANK . ']+(' . self::NAME . ')[' . self::BLANK . ']*:['
+        . self::BLANK . ']*(.+)$/D';
+
+    /**
+     * The keywords of the lexer that the grammar's identifier rule admits as a type or relation name, but that its
+     * conditionName rule (IDENTIFIER alone) does not admit as a condition name.
+     */
+    private const string IDENTIFIER_KEYWORDS = 'extend|model|module|relation|schema|type';
+
+    /**
+     * The line breaks of the grammar's NEWLINE: a carriage return and line feed, a carriage return or a line feed.
+     */
+    private const string LINE_BREAK_PATTERN = '/\r\n|\r|\n/';
 
     /**
      * The largest DSL input, in bytes, that fromDsl() parses.
@@ -75,9 +103,11 @@ final class Transformer implements TransformerInterface
      * A type or relation name as the OpenFGA CLI grammar reads one (its extended_identifier), in ASCII ranges.
      *
      * The name is a letter or "_", then letters, digits, "_" or "-" (the grammar's IDENTIFIER), or then runs of
-     * letters, digits and "_" joined by single ".", "/" or "-" (its EXTENDED_IDENTIFIER).
+     * letters, digits and "_" joined by single ".", "/" or "-" (its EXTENDED_IDENTIFIER). It is not one of the
+     * RESERVED_WORDS, which the lexer reads as keywords that the identifier rule does not admit.
      */
-    private const string NAME = '[A-Za-z_](?:[A-Za-z0-9_-]*+|[A-Za-z0-9_]*+(?:[.\/-][A-Za-z0-9_]++)*+)';
+    private const string NAME = '(?!(?:' . self::RESERVED_WORDS . ')(?![A-Za-z0-9_.\/-]))'
+        . '[A-Za-z_](?:[A-Za-z0-9_-]*+|[A-Za-z0-9_]*+(?:[.\/-][A-Za-z0-9_]++)*+)';
 
     /**
      * A rewrite term or a type restriction that is one name (viewer, user), which group 1 captures.
@@ -95,9 +125,15 @@ final class Transformer implements TransformerInterface
     private const string OR_PATTERN = '/(*NO_START_OPT)' . self::WHITESPACE_RUN . 'or' . self::WHITESPACE_RUN . '/iA';
 
     /**
-     * The condition at the end of a type restriction: spaces or tabs, `with`, spaces or tabs and a condition name.
+     * The words the lexer reads as keywords, in its default mode, that the grammar's identifier rule does not admit.
      */
-    private const string RESTRICTION_CONDITION_PATTERN = '/[ \t]with[ \t]+(' . ConditionSyntax::IDENTIFIER . ')$/D';
+    private const string RESERVED_WORDS = 'and|condition|define|false|from|in|null|or|relations|true|with';
+
+    /**
+     * The condition at the end of a type restriction: a blank, `with`, blanks and a condition name.
+     */
+    private const string RESTRICTION_CONDITION_PATTERN = '/[' . self::BLANK . ']with[' . self::BLANK . ']+('
+        . self::CONDITION_NAME . ')$/D';
 
     /**
      * A type restriction naming a type's wildcard (user:*), which group 1 captures.
@@ -105,24 +141,25 @@ final class Transformer implements TransformerInterface
     private const string RESTRICTION_WILDCARD_PATTERN = '/^(' . self::NAME . '):\*$/D';
 
     /**
-     * A line that sets the schema version: `schema`, spaces or tabs, and the version, which group 1 captures.
+     * A line that sets the schema version: `schema`, blanks, and the version, which group 1 captures.
      */
-    private const string SCHEMA_PATTERN = '/^schema[ \t]+(.+)$/D';
+    private const string SCHEMA_PATTERN = '/^schema[' . self::BLANK . ']+(.+)$/D';
 
     /**
-     * A line with a trailing comment, which starts at a space or a tab then "#"; group 1 captures the text before it.
+     * A line with a trailing comment, which starts at a blank then "#"; group 1 captures the text before it.
      */
-    private const string TRAILING_COMMENT_PATTERN = '/^(.*?)[ \t]#/';
+    private const string TRAILING_COMMENT_PATTERN = '/^(.*?)[' . self::BLANK . ']#/';
 
     /**
      * A rewrite term reading a relation through another (viewer from parent), which groups 1 and 2 capture.
      */
-    private const string TUPLE_TO_USERSET_PATTERN = '/^(' . self::NAME . ')[ \t]+from[ \t]+(' . self::NAME . ')$/D';
+    private const string TUPLE_TO_USERSET_PATTERN = '/^(' . self::NAME . ')[' . self::BLANK . ']+from['
+        . self::BLANK . ']+(' . self::NAME . ')$/D';
 
     /**
-     * A line that declares a type: `type`, spaces or tabs, and the name, which group 1 captures.
+     * A line that declares a type: `type`, blanks, and the name, which group 1 captures.
      */
-    private const string TYPE_PATTERN = '/^type[ \t]+(' . self::NAME . ')$/D';
+    private const string TYPE_PATTERN = '/^type[' . self::BLANK . ']+(' . self::NAME . ')$/D';
 
     /**
      * A run of whitespace bytes, the same in every locale, as the operator patterns match it.
@@ -140,7 +177,11 @@ final class Transformer implements TransformerInterface
     {
         self::assertWithinLimits($dsl);
 
-        $lines = preg_split('/\r?\n/', $dsl);
+        if (str_starts_with($dsl, self::BYTE_ORDER_MARK)) {
+            $dsl = substr($dsl, strlen(self::BYTE_ORDER_MARK));
+        }
+
+        $lines = preg_split(self::LINE_BREAK_PATTERN, $dsl);
         $schemaVersion = SchemaVersion::V1_1;
         $typeDefinitions = [];
 
@@ -164,7 +205,7 @@ final class Transformer implements TransformerInterface
         }
 
         foreach ($lines as $line) {
-            $line = trim($line);
+            $line = trim($line, self::BLANK);
 
             if ('' === $line || str_starts_with($line, '#')) {
                 continue;
@@ -172,11 +213,11 @@ final class Transformer implements TransformerInterface
 
             $declaration = self::withoutTrailingComment($line);
 
-            if ('model' === $declaration) {
+            if (null === $currentType && 'model' === $declaration) {
                 continue;
             }
 
-            if (1 === preg_match(self::SCHEMA_PATTERN, $declaration, $m)) {
+            if (null === $currentType && 1 === preg_match(self::SCHEMA_PATTERN, $declaration, $m)) {
                 $schemaVersion = SchemaVersion::tryFrom($m[1]) ?? self::refuseLine($line);
 
                 continue;
@@ -302,7 +343,7 @@ final class Transformer implements TransformerInterface
         for ($i = 0; $i < $length; ++$i) {
             $char = $dsl[$i];
 
-            if ("\n" === $char) {
+            if ("\n" === $char || "\r" === $char) {
                 $depth = 0;
             } elseif (')' === $char) {
                 $depth = max(0, $depth - 1);
@@ -379,7 +420,7 @@ final class Transformer implements TransformerInterface
     private static function parseExclusionExpression(string $expr): array
     {
         // Check for "but not" pattern using regular expression for flexible spacing and case-insensitive matching
-        $butNotParts = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, self::BUT_NOT_PATTERN));
+        $butNotParts = self::trimEach(self::splitRespectingParenthesesWithRegex($expr, self::BUT_NOT_PATTERN));
 
         if (1 < count($butNotParts)) {
             // Process multiple "but not" operations from left to right
@@ -388,7 +429,7 @@ final class Transformer implements TransformerInterface
 
             for ($i = 1; $i < $counter; ++$i) {
                 // Handle the subtract part - strip parentheses if present
-                $subtractExpr = trim($butNotParts[$i]);
+                $subtractExpr = trim($butNotParts[$i], self::BLANK);
 
                 if (str_starts_with($subtractExpr, '(') && str_ends_with($subtractExpr, ')')) {
                     $subtractExpr = substr($subtractExpr, 1, -1);
@@ -457,7 +498,7 @@ final class Transformer implements TransformerInterface
      */
     private static function parseIntersectionExpression(string $expr): array
     {
-        $andTerms = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, self::AND_PATTERN));
+        $andTerms = self::trimEach(self::splitRespectingParenthesesWithRegex($expr, self::AND_PATTERN));
 
         if (1 === count($andTerms)) {
             return self::parseExclusionExpression($andTerms[0]);
@@ -489,7 +530,7 @@ final class Transformer implements TransformerInterface
      */
     private static function parseSingleTermWithMetadata(string $term): array
     {
-        $term = trim($term);
+        $term = trim($term, self::BLANK);
         $directlyRelatedUserTypes = [];
 
         // Handle parentheses - parse as a grouped expression
@@ -518,7 +559,7 @@ final class Transformer implements TransformerInterface
 
         // Handle direct type assignments: [user] or [user, organization#member]
         if (1 === preg_match('/^\[(.+)\]$/', $term, $m)) {
-            $types = array_map('trim', explode(',', $m[1]));
+            $types = self::trimEach(explode(',', $m[1]));
 
             foreach ($types as $type) {
                 $directlyRelatedUserTypes[] = self::parseTypeRestriction($type);
@@ -565,7 +606,8 @@ final class Transformer implements TransformerInterface
      *
      * A restriction is exactly a type, a type's wildcard or a type's relation, optionally followed by `with` and the
      * name of a condition: `user`, `user:* with non_expired_grant`, `group#member with in_region`. A type or
-     * relation name is a NAME, written in ASCII ranges so it reads the same in every locale.
+     * relation name is a NAME and a condition name a CONDITION_NAME, both in ASCII ranges, so they read the same in
+     * every locale.
      *
      * @param string $restriction The restriction, trimmed (for example 'user with in_region')
      *
@@ -581,7 +623,7 @@ final class Transformer implements TransformerInterface
         $condition = '';
 
         if (1 === preg_match(self::RESTRICTION_CONDITION_PATTERN, $restriction, $c)) {
-            $base = rtrim(substr($restriction, 0, strlen($restriction) - strlen($c[0])), " \t");
+            $base = rtrim(substr($restriction, 0, strlen($restriction) - strlen($c[0])), self::BLANK);
             $condition = $c[1];
         }
 
@@ -615,7 +657,7 @@ final class Transformer implements TransformerInterface
      */
     private static function parseUnionExpression(string $expr): array
     {
-        $orTerms = array_map('trim', self::splitRespectingParenthesesWithRegex($expr, self::OR_PATTERN));
+        $orTerms = self::trimEach(self::splitRespectingParenthesesWithRegex($expr, self::OR_PATTERN));
 
         if (1 === count($orTerms)) {
             return self::parseIntersectionExpression($orTerms[0]);
@@ -895,9 +937,20 @@ final class Transformer implements TransformerInterface
     }
 
     /**
-     * Remove a trailing comment, a space or a tab then "#" and the rest of the line, and the spaces and tabs before it.
+     * Trim the blanks, spaces, tabs and form feeds, from both ends of each part, and no other byte.
      *
-     * A "#" with no space or tab before it, as in group#member, does not start a comment.
+     * @param  array<int, string> $parts The parts of an expression or a restriction list (for example [' viewer '])
+     * @return list<string>       The parts, trimmed (for example ['viewer'])
+     */
+    private static function trimEach(array $parts): array
+    {
+        return array_values(array_map(static fn (string $part): string => trim($part, self::BLANK), $parts));
+    }
+
+    /**
+     * Remove a trailing comment, a blank then "#" and the rest of the line, and the blanks before it.
+     *
+     * A "#" with no blank before it, as in group#member, does not start a comment.
      *
      * @param  string $line The line, trimmed (for example 'type user # people')
      * @return string The line without its trailing comment (for example 'type user')
@@ -908,6 +961,6 @@ final class Transformer implements TransformerInterface
             return $line;
         }
 
-        return rtrim($m[1], " \t");
+        return rtrim($m[1], self::BLANK);
     }
 }
