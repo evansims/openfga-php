@@ -64,15 +64,15 @@ interface TupleServiceInterface
      *
      * Revoke one relationship, such as removing anne as a reader of a document. The tuple is
      * deleted in a transactional write against the model you pass, or against the store's latest
-     * model when you pass none. Without `$confirmExists`
-     * this costs one request, and the server fails the call when the tuple does not exist.
+     * model when you pass none. Without `$confirmExists` this costs one request, and the server
+     * fails the call when the tuple does not exist.
      *
      * With `$confirmExists`, the service first checks the tuple with `exists()`, one more read,
      * and returns a ClientError::Validation failure without deleting anything when it is missing.
      * The check is not atomic with the delete: another writer can still remove the tuple between
      * the two requests, and the delete then fails as it would without the check.
      *
-     * With `$onMissingDeletes` set to OnMissingDeletes::Ignore, the server skips a tuple that does
+     * With `$onMissingDeletes` set to OnMissingDeletes::IGNORE, the server skips a tuple that does
      * not exist instead of failing, so the delete is safe to repeat. `$confirmExists` still reads
      * first and fails when the tuple is missing, so leave it off when you ignore missing tuples.
      *
@@ -139,7 +139,7 @@ interface TupleServiceInterface
      * ClientError::Validation before anything is deleted; without it, the tuple goes to the server
      * as it is.
      *
-     * With `$onMissingDeletes` set to OnMissingDeletes::Ignore, the server skips tuples that do not
+     * With `$onMissingDeletes` set to OnMissingDeletes::IGNORE, the server skips tuples that do not
      * exist instead of failing, so the batch is safe to repeat. `$confirmExists` still reads first
      * and fails at the first missing tuple, so leave it off when you ignore missing tuples.
      *
@@ -301,7 +301,7 @@ interface TupleServiceInterface
      * in one transactional request against the model you pass, and the server validates it
      * against that model, or against the store's latest model when you pass none. The server
      * fails the call when the tuple already exists. With `$onDuplicateWrites` as
-     * OnDuplicateWrites::Ignore, it skips a tuple already stored with the same condition; one
+     * OnDuplicateWrites::IGNORE, it skips a tuple already stored with the same condition; one
      * stored with a different condition still fails.
      *
      * An empty model ID, or an empty user, relation or object, fails with ClientError::Validation

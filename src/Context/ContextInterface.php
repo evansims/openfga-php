@@ -70,6 +70,9 @@ interface ContextInterface
     /**
      * Execute a callable within a new ambient context.
      *
+     * Inside a context that sets a model, passing `null` as a helper's model does not select the
+     * store's latest model; pass the model ID explicitly.
+     *
      * @template T
      *
      * @param callable(): T                           $fn     The callable to execute within the context

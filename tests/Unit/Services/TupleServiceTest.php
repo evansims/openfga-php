@@ -864,6 +864,7 @@ describe('TupleService', function (): void {
             'empty string' => [false],
             'model with an empty ID' => [true],
         ]);
+
         it('handles empty batch', function (): void {
             $emptyTupleKeys = new TupleKeys([]);
 
@@ -895,7 +896,7 @@ describe('TupleService', function (): void {
 
             $result = $this->service->writeBatch($this->store, $this->model, $batch, null, true);
 
-            expect(101)->toBe($batch->count());
+            expect($batch->count())->toBe(101);
             expect($result)->toBe($this->written);
         });
 
@@ -1009,8 +1010,8 @@ describe('TupleService', function (): void {
 
             expect($result)->toBe($this->written);
         })->with([
-            'ignore' => [OnDuplicateWrites::Ignore],
-            'error' => [OnDuplicateWrites::Error],
+            'ignore' => [OnDuplicateWrites::IGNORE],
+            'error' => [OnDuplicateWrites::ERROR],
             'null' => [null],
         ]);
 
@@ -1040,8 +1041,8 @@ describe('TupleService', function (): void {
 
             expect($result)->toBe($this->written);
         })->with([
-            'ignore' => [OnMissingDeletes::Ignore],
-            'error' => [OnMissingDeletes::Error],
+            'ignore' => [OnMissingDeletes::IGNORE],
+            'error' => [OnMissingDeletes::ERROR],
             'null' => [null],
         ]);
 
@@ -1055,7 +1056,7 @@ describe('TupleService', function (): void {
                     $this->identicalTo($this->tupleKeys),
                     true,
                     $this->anything(),
-                    OnMissingDeletes::Ignore,
+                    OnMissingDeletes::IGNORE,
                 )
                 ->willReturn($this->written);
 
@@ -1063,7 +1064,7 @@ describe('TupleService', function (): void {
                 'store-123',
                 $this->tupleKeys,
                 model: 'model-123',
-                onMissingDeletes: OnMissingDeletes::Ignore,
+                onMissingDeletes: OnMissingDeletes::IGNORE,
             );
 
             expect($result)->toBe($this->written);
@@ -1080,8 +1081,8 @@ describe('TupleService', function (): void {
                     $this->identicalTo($this->tupleKeys),
                     true,
                     $this->anything(),
-                    OnDuplicateWrites::Ignore,
-                    OnMissingDeletes::Ignore,
+                    OnDuplicateWrites::IGNORE,
+                    OnMissingDeletes::IGNORE,
                 )
                 ->willReturn($this->written);
 
@@ -1090,8 +1091,8 @@ describe('TupleService', function (): void {
                 'model-123',
                 writes: $this->tupleKeys,
                 deletes: $this->tupleKeys,
-                onDuplicateWrites: OnDuplicateWrites::Ignore,
-                onMissingDeletes: OnMissingDeletes::Ignore,
+                onDuplicateWrites: OnDuplicateWrites::IGNORE,
+                onMissingDeletes: OnMissingDeletes::IGNORE,
             );
 
             expect($result)->toBe($this->written);

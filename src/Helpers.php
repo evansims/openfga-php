@@ -490,7 +490,7 @@ function err(Throwable $error): FailureInterface
  * @example Simple non-transactional write for resilience
  * write($tuples, $client, $store, $model, transactional: false);
  * @example Granting access again without failing when it is already stored with the same condition
- * write(tuple('user:anne', 'reader', 'document:budget'), onDuplicateWrites: OnDuplicateWrites::Ignore);
+ * write(tuple('user:anne', 'reader', 'document:budget'), onDuplicateWrites: OnDuplicateWrites::IGNORE);
  *
  * @see https://openfga.dev/docs/getting-started/update-tuples Working with relationship tuples
  */
@@ -627,7 +627,7 @@ function grant(
  * @example Simple non-transactional delete for resilience
  * delete($tuples, $client, $store, $model, transactional: false);
  * @example Removing access that may already be gone
- * delete(tuple('user:anne', 'reader', 'document:budget'), onMissingDeletes: OnMissingDeletes::Ignore);
+ * delete(tuple('user:anne', 'reader', 'document:budget'), onMissingDeletes: OnMissingDeletes::IGNORE);
  *
  * @see https://openfga.dev/docs/getting-started/update-tuples Working with relationship tuples
  */
@@ -1217,7 +1217,7 @@ function models(
  *                                                           tuple is sent without its condition, so put the values a
  *                                                           condition needs in its context
  *
- * @throws ClientException          If required parameters are missing and not available in context
+ * @throws ClientException          If the client or store is missing and not available in context
  * @throws ClientThrowable          If batch item validation fails
  * @throws InvalidArgumentException If check specification is invalid
  * @throws ReflectionException      If schema reflection fails
@@ -1519,6 +1519,9 @@ function trans(Messages $message, array $parameters = [], ?Language $language = 
  * that can be used implicitly by other helper functions within the callable.
  * Contexts support inheritance - child contexts automatically inherit values
  * from their parent context unless explicitly overridden.
+ *
+ * Inside a context that sets a model, passing `null` as a helper's model does not select the
+ * store's latest model; pass the model ID explicitly.
  *
  * @param callable                                $fn     The callable to execute within the context
  * @param ?ClientInterface                        $client Optional client for the context

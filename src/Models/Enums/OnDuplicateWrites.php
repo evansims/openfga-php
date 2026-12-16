@@ -23,7 +23,7 @@ enum OnDuplicateWrites: string
      * This is the server's default, so the SDK sends nothing for it. Use it when
      * a duplicate means your application lost track of what it stored.
      */
-    case Error = 'error';
+    case ERROR = 'error';
 
     /**
      * Skip a tuple already stored with the same condition and write the rest.
@@ -31,5 +31,5 @@ enum OnDuplicateWrites: string
      * One stored with a different condition still fails the write. Use it to make
      * a replayed write safe to repeat.
      */
-    case Ignore = 'ignore';
+    case IGNORE = 'ignore';
 }

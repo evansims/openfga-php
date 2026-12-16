@@ -782,9 +782,9 @@ interface ClientInterface
      * ID fails with ClientError::Validation and sends nothing.
      *
      * The server fails a write of a tuple that already exists and a delete of a
-     * tuple that does not. `onDuplicateWrites: OnDuplicateWrites::Ignore` skips a
+     * tuple that does not. `onDuplicateWrites: OnDuplicateWrites::IGNORE` skips a
      * tuple already stored with the same condition; one stored with a different
-     * condition still fails. `onMissingDeletes: OnMissingDeletes::Ignore` skips a
+     * condition still fails. `onMissingDeletes: OnMissingDeletes::IGNORE` skips a
      * tuple that does not exist. Every chunk of a non-transactional write carries
      * the same settings.
      *
@@ -871,8 +871,8 @@ interface ClientInterface
      *     store: 'store-id',
      *     writes: $writes,
      *     deletes: $deletes,
-     *     onDuplicateWrites: OnDuplicateWrites::Ignore,
-     *     onMissingDeletes: OnMissingDeletes::Ignore,
+     *     onDuplicateWrites: OnDuplicateWrites::IGNORE,
+     *     onMissingDeletes: OnMissingDeletes::IGNORE,
      * );
      */
     public function writeTuples(

@@ -1121,8 +1121,8 @@ type document
             store: 'store-1',
             writes: new TupleKeys([new TupleKey('user:anne', 'viewer', 'document:1')]),
             deletes: new TupleKeys([new TupleKey('user:bob', 'viewer', 'document:1')]),
-            onDuplicateWrites: OnDuplicateWrites::Ignore,
-            onMissingDeletes: OnMissingDeletes::Ignore,
+            onDuplicateWrites: OnDuplicateWrites::IGNORE,
+            onMissingDeletes: OnMissingDeletes::IGNORE,
         );
 
         $body = json_decode((string) $http->requests[0]->getBody(), true);
@@ -1130,5 +1130,28 @@ type document
         expect($result->succeeded())->toBeTrue();
         expect($body['writes']['on_duplicate'])->toBe('ignore');
         expect($body['deletes']['on_missing'])->toBe('ignore');
+    });
+
+    test('writeTuples sends a transactional write that fits once exact duplicates are removed', function (): void {
+        $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}'));
+        $keys = [];
+
+        for ($i = 0; 99 > $i; ++$i) {
+            $keys[] = new TupleKey("user:user{$i}", 'viewer', 'document:1');
+        }
+
+        $keys[] = new TupleKey('user:user0', 'viewer', 'document:1');
+        $keys[] = new TupleKey('user:user1', 'viewer', 'document:1');
+
+        $result = $http->client()->writeTuples(
+            store: 'store-1',
+            model: 'model-1',
+            writes: new TupleKeys($keys),
+            transactional: true,
+        );
+
+        expect($result->succeeded())->toBeTrue();
+        expect($http->requests)->toHaveCount(1);
+        expect(json_decode((string) $http->requests[0]->getBody(), true)['writes']['tuple_keys'])->toHaveCount(99);
     });
 });

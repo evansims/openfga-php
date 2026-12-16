@@ -21,12 +21,12 @@ enum OnMissingDeletes: string
      * This is the server's default, so the SDK sends nothing for it. Use it when
      * a missing tuple means your application lost track of what it stored.
      */
-    case Error = 'error';
+    case ERROR = 'error';
 
     /**
      * Skip a tuple that does not exist and delete the rest.
      *
      * Use it to make a delete safe to repeat.
      */
-    case Ignore = 'ignore';
+    case IGNORE = 'ignore';
 }

@@ -357,7 +357,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
      * Build the `deletes` body: the tuples without their conditions, and `on_missing` when missing tuples are ignored.
      *
      * The server's default fails a delete of a missing tuple, so `on_missing` is sent only for
-     * OnMissingDeletes::Ignore.
+     * OnMissingDeletes::IGNORE.
      *
      * @param  TupleKeysInterface   $tuples The tuples to delete
      * @return array<string, mixed> The `deletes` body
@@ -366,8 +366,8 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
     {
         $body = self::withoutConditions($tuples);
 
-        if (OnMissingDeletes::Ignore === $this->onMissingDeletes) {
-            $body['on_missing'] = OnMissingDeletes::Ignore->value;
+        if (OnMissingDeletes::IGNORE === $this->onMissingDeletes) {
+            $body['on_missing'] = OnMissingDeletes::IGNORE->value;
         }
 
         return $body;
@@ -377,7 +377,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
      * Build the `writes` body: the tuples, and `on_duplicate` when identical stored tuples are ignored.
      *
      * The server's default fails a write of a tuple that already exists, so `on_duplicate` is sent
-     * only for OnDuplicateWrites::Ignore.
+     * only for OnDuplicateWrites::IGNORE.
      *
      * @param  TupleKeysInterface       $tuples The tuples to write
      * @return array<int|string, mixed> The `writes` body
@@ -386,8 +386,8 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
     {
         $body = $tuples->jsonSerialize();
 
-        if (OnDuplicateWrites::Ignore === $this->onDuplicateWrites) {
-            $body['on_duplicate'] = OnDuplicateWrites::Ignore->value;
+        if (OnDuplicateWrites::IGNORE === $this->onDuplicateWrites) {
+            $body['on_duplicate'] = OnDuplicateWrites::IGNORE->value;
         }
 
         return $body;

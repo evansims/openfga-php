@@ -1042,28 +1042,28 @@ describe('HttpTupleRepository', function (): void {
                     $this->store,
                     $this->model,
                     $tuples,
-                    onDuplicateWrites: OnDuplicateWrites::Ignore,
+                    onDuplicateWrites: OnDuplicateWrites::IGNORE,
                 ),
                 'delete' => $this->repository->delete(
                     $this->store,
                     $this->model,
                     $tuples,
-                    onMissingDeletes: OnMissingDeletes::Ignore,
+                    onMissingDeletes: OnMissingDeletes::IGNORE,
                 ),
                 'writeAndDelete' => $this->repository->writeAndDelete(
                     $this->store,
                     $this->model,
                     writes: $tuples,
                     deletes: new TupleKeys([new TupleKey('user:bob', 'reader', 'document:budget-2024')]),
-                    onDuplicateWrites: OnDuplicateWrites::Ignore,
-                    onMissingDeletes: OnMissingDeletes::Ignore,
+                    onDuplicateWrites: OnDuplicateWrites::IGNORE,
+                    onMissingDeletes: OnMissingDeletes::IGNORE,
                 ),
             };
 
             expect($result)->toBeInstanceOf(Success::class);
             expect($sent)->toBeInstanceOf(WriteTuplesRequest::class);
-            expect($sent->getOnDuplicateWrites())->toBe('delete' === $method ? null : OnDuplicateWrites::Ignore);
-            expect($sent->getOnMissingDeletes())->toBe('write' === $method ? null : OnMissingDeletes::Ignore);
+            expect($sent->getOnDuplicateWrites())->toBe('delete' === $method ? null : OnDuplicateWrites::IGNORE);
+            expect($sent->getOnMissingDeletes())->toBe('write' === $method ? null : OnMissingDeletes::IGNORE);
         })->with(['write', 'delete', 'writeAndDelete']);
 
         test('sends no conflict options when none are given', function (): void {

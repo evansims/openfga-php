@@ -137,7 +137,7 @@ describe('Tuple Management', function (): void {
             store: $this->storeId,
             model: $this->modelId,
             writes: $tuple,
-            onDuplicateWrites: OnDuplicateWrites::Ignore,
+            onDuplicateWrites: OnDuplicateWrites::IGNORE,
         );
 
         expect($rejected->failed())->toBeTrue();
@@ -152,7 +152,7 @@ describe('Tuple Management', function (): void {
             store: $this->storeId,
             model: $this->modelId,
             deletes: $tuple,
-            onMissingDeletes: OnMissingDeletes::Ignore,
+            onMissingDeletes: OnMissingDeletes::IGNORE,
         );
 
         expect($rejected->failed())->toBeTrue();

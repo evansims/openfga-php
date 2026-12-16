@@ -430,8 +430,8 @@ describe('WriteTuplesRequest', function (): void {
         expect($request->getOnDuplicateWrites())->toBe($option);
         expect($body['writes'])->toBe($sent ? ['tuple_keys' => $keys, 'on_duplicate' => 'ignore'] : ['tuple_keys' => $keys]);
     })->with([
-        'ignore' => [OnDuplicateWrites::Ignore, true],
-        'error' => [OnDuplicateWrites::Error, false],
+        'ignore' => [OnDuplicateWrites::IGNORE, true],
+        'error' => [OnDuplicateWrites::ERROR, false],
         'null' => [null, false],
     ]);
 
@@ -449,8 +449,8 @@ describe('WriteTuplesRequest', function (): void {
         expect($request->getOnMissingDeletes())->toBe($option);
         expect($body['deletes'])->toBe($sent ? ['tuple_keys' => $keys, 'on_missing' => 'ignore'] : ['tuple_keys' => $keys]);
     })->with([
-        'ignore' => [OnMissingDeletes::Ignore, true],
-        'error' => [OnMissingDeletes::Error, false],
+        'ignore' => [OnMissingDeletes::IGNORE, true],
+        'error' => [OnMissingDeletes::ERROR, false],
         'null' => [null, false],
     ]);
 
@@ -463,8 +463,8 @@ describe('WriteTuplesRequest', function (): void {
                 range(1, 250),
             )),
             transactional: false,
-            onDuplicateWrites: OnDuplicateWrites::Ignore,
-            onMissingDeletes: OnMissingDeletes::Ignore,
+            onDuplicateWrites: OnDuplicateWrites::IGNORE,
+            onMissingDeletes: OnMissingDeletes::IGNORE,
         );
 
         $chunks = $request->chunk(100);
@@ -474,8 +474,8 @@ describe('WriteTuplesRequest', function (): void {
         foreach ($chunks as $chunk) {
             $body = json_decode((string) $chunk->getRequest(new Psr17Factory)->getBody(), true);
 
-            expect($chunk->getOnDuplicateWrites())->toBe(OnDuplicateWrites::Ignore);
-            expect($chunk->getOnMissingDeletes())->toBe(OnMissingDeletes::Ignore);
+            expect($chunk->getOnDuplicateWrites())->toBe(OnDuplicateWrites::IGNORE);
+            expect($chunk->getOnMissingDeletes())->toBe(OnMissingDeletes::IGNORE);
             expect($body['writes']['on_duplicate'])->toBe('ignore');
         }
     });
@@ -485,7 +485,7 @@ describe('WriteTuplesRequest', function (): void {
             store: 'store-id',
             model: 'model-id',
             writes: new TupleKeys([new TupleKey('user:anne', 'reader', 'document:budget-2024')]),
-            onMissingDeletes: OnMissingDeletes::Ignore,
+            onMissingDeletes: OnMissingDeletes::IGNORE,
         );
 
         $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);

@@ -294,7 +294,7 @@ describe('Helpers write and delete functions', function (): void {
         $isTheTuple = static fn (mixed $tuples): bool => $tuples instanceof TupleKeys
             && 1 === $tuples->count()
             && 'user:anne' === $tuples[0]->getUser();
-        $grants = 'write' === $helper || 'grant' === $helper || 'writes' === $helper;
+        $isWrite = 'write' === $helper || 'grant' === $helper || 'writes' === $helper;
 
         $this->mockClient
             ->expects(test()->once())
@@ -302,8 +302,8 @@ describe('Helpers write and delete functions', function (): void {
             ->with(
                 $this->equalTo('store-latest'),
                 $this->isNull(),
-                $grants ? $this->callback($isTheTuple) : $this->isNull(),
-                $grants ? $this->isNull() : $this->callback($isTheTuple),
+                $isWrite ? $this->callback($isTheTuple) : $this->isNull(),
+                $isWrite ? $this->isNull() : $this->callback($isTheTuple),
             )
             ->willReturn(new Success($this->mockResponse));
 
@@ -320,8 +320,8 @@ describe('Helpers write and delete functions', function (): void {
 
     test('write helpers pass the conflict options to writeTuples()', function (string $helper): void {
         $tuple = tuple('user:anne', 'reader', 'document:1');
-        $duplicates = 'delete' === $helper || 'revoke' === $helper ? null : OnDuplicateWrites::Ignore;
-        $missing = 'write' === $helper || 'grant' === $helper ? null : OnMissingDeletes::Ignore;
+        $duplicates = 'delete' === $helper || 'revoke' === $helper ? null : OnDuplicateWrites::IGNORE;
+        $missing = 'write' === $helper || 'grant' === $helper ? null : OnMissingDeletes::IGNORE;
 
         $this->mockClient
             ->expects(test()->once())
@@ -343,17 +343,17 @@ describe('Helpers write and delete functions', function (): void {
             ->willReturn(new Success($this->mockResponse));
 
         match ($helper) {
-            'write' => write($tuple, $this->mockClient, 'store-id', onDuplicateWrites: OnDuplicateWrites::Ignore),
-            'grant' => grant($tuple, $this->mockClient, 'store-id', onDuplicateWrites: OnDuplicateWrites::Ignore),
-            'delete' => delete($tuple, $this->mockClient, 'store-id', onMissingDeletes: OnMissingDeletes::Ignore),
-            'revoke' => revoke($tuple, $this->mockClient, 'store-id', onMissingDeletes: OnMissingDeletes::Ignore),
+            'write' => write($tuple, $this->mockClient, 'store-id', onDuplicateWrites: OnDuplicateWrites::IGNORE),
+            'grant' => grant($tuple, $this->mockClient, 'store-id', onDuplicateWrites: OnDuplicateWrites::IGNORE),
+            'delete' => delete($tuple, $this->mockClient, 'store-id', onMissingDeletes: OnMissingDeletes::IGNORE),
+            'revoke' => revoke($tuple, $this->mockClient, 'store-id', onMissingDeletes: OnMissingDeletes::IGNORE),
             'writes' => writes(
                 $this->mockClient,
                 'store-id',
                 writes: tuples($tuple),
                 deletes: tuples(tuple('user:bob', 'reader', 'document:1')),
-                onDuplicateWrites: OnDuplicateWrites::Ignore,
-                onMissingDeletes: OnMissingDeletes::Ignore,
+                onDuplicateWrites: OnDuplicateWrites::IGNORE,
+                onMissingDeletes: OnMissingDeletes::IGNORE,
             ),
         };
     })->with(['write', 'grant', 'delete', 'revoke', 'writes']);
