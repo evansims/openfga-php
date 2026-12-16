@@ -219,7 +219,11 @@ final class BatchCheckItem implements BatchCheckItemInterface
     public function jsonSerialize(): array
     {
         return array_filter([
-            'tuple_key' => $this->tupleKey->jsonSerialize(),
+            'tuple_key' => [
+                'user' => $this->tupleKey->getUser(),
+                'relation' => $this->tupleKey->getRelation(),
+                'object' => $this->tupleKey->getObject(),
+            ],
             'correlation_id' => $this->correlationId,
             'contextual_tuples' => $this->contextualTuples?->jsonSerialize(),
             'context' => $this->context,

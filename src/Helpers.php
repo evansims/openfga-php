@@ -16,6 +16,7 @@ use OpenFGA\Models\{
     BatchCheckItemInterface,
     RelationshipConditionInterface,
     StoreInterface,
+    TupleChangeInterface,
     TupleKey,
     TupleKeyInterface,
     UserObjectInterface,
@@ -24,7 +25,6 @@ use OpenFGA\Models\{
 };
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, UserTypeFilters, UserTypeFiltersInterface};
 use OpenFGA\Models\Enums\Consistency;
-use OpenFGA\Models\TupleChangeInterface;
 use OpenFGA\Network\ContinuationTokens;
 use OpenFGA\Responses\{WriteTuplesResponse, WriteTuplesResponseInterface};
 use OpenFGA\Results\{Failure, FailureInterface, ResultInterface, Success, SuccessInterface};

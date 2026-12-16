@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Requests;
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface};
 use OpenFGA\Models\Enums\Consistency;
-use OpenFGA\Models\{TupleKey, TupleKeyInterface};
+use OpenFGA\Models\{RelationshipCondition, TupleKey, TupleKeyInterface};
 use OpenFGA\Network\RequestMethod;
 use OpenFGA\Requests\ExpandRequest;
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
@@ -50,8 +51,8 @@ describe('ExpandRequest', function (): void {
 
     test('generates correct request context with minimal parameters', function (): void {
         $tupleKey = test()->createMock(TupleKeyInterface::class);
-        $tupleKey->method('jsonSerialize')
-            ->willReturn(['user' => 'user:1', 'relation' => 'viewer', 'object' => 'doc:1']);
+        $tupleKey->method('getRelation')->willReturn('viewer');
+        $tupleKey->method('getObject')->willReturn('doc:1');
 
         $stream = test()->createMock(StreamInterface::class);
 
@@ -59,7 +60,7 @@ describe('ExpandRequest', function (): void {
         $streamFactory->expects(test()->once())
             ->method('createStream')
             ->with(json_encode([
-                'tuple_key' => ['user' => 'user:1', 'relation' => 'viewer', 'object' => 'doc:1'],
+                'tuple_key' => ['relation' => 'viewer', 'object' => 'doc:1'],
             ]))
             ->willReturn($stream);
 
@@ -77,8 +78,8 @@ describe('ExpandRequest', function (): void {
 
     test('generates correct request context with all parameters', function (): void {
         $tupleKey = test()->createMock(TupleKeyInterface::class);
-        $tupleKey->method('jsonSerialize')
-            ->willReturn(['user' => 'user:1', 'relation' => 'viewer', 'object' => 'doc:1']);
+        $tupleKey->method('getRelation')->willReturn('viewer');
+        $tupleKey->method('getObject')->willReturn('doc:1');
 
         $contextualTuples = test()->createMock(TupleKeysInterface::class);
         $contextualTuples->method('jsonSerialize')
@@ -90,7 +91,7 @@ describe('ExpandRequest', function (): void {
         $streamFactory->expects(test()->once())
             ->method('createStream')
             ->with(json_encode([
-                'tuple_key' => ['user' => 'user:1', 'relation' => 'viewer', 'object' => 'doc:1'],
+                'tuple_key' => ['relation' => 'viewer', 'object' => 'doc:1'],
                 'authorization_model_id' => 'test-model',
                 'consistency' => 'HIGHER_CONSISTENCY',
                 'contextual_tuples' => [['user' => 'user:2', 'relation' => 'editor', 'object' => 'doc:1']],
@@ -114,8 +115,8 @@ describe('ExpandRequest', function (): void {
 
     test('filters out null values from request body', function (): void {
         $tupleKey = test()->createMock(TupleKeyInterface::class);
-        $tupleKey->method('jsonSerialize')
-            ->willReturn(['user' => 'user:1', 'relation' => 'viewer', 'object' => 'doc:1']);
+        $tupleKey->method('getRelation')->willReturn('viewer');
+        $tupleKey->method('getObject')->willReturn('doc:1');
 
         $stream = test()->createMock(StreamInterface::class);
 
@@ -123,7 +124,7 @@ describe('ExpandRequest', function (): void {
         $streamFactory->expects(test()->once())
             ->method('createStream')
             ->with(json_encode([
-                'tuple_key' => ['user' => 'user:1', 'relation' => 'viewer', 'object' => 'doc:1'],
+                'tuple_key' => ['relation' => 'viewer', 'object' => 'doc:1'],
             ]))
             ->willReturn($stream);
 
@@ -144,8 +145,8 @@ describe('ExpandRequest', function (): void {
 
     test('handles different consistency values', function (): void {
         $tupleKey = test()->createMock(TupleKeyInterface::class);
-        $tupleKey->method('jsonSerialize')
-            ->willReturn(['user' => 'user:1', 'relation' => 'viewer', 'object' => 'doc:1']);
+        $tupleKey->method('getRelation')->willReturn('viewer');
+        $tupleKey->method('getObject')->willReturn('doc:1');
 
         $stream = test()->createMock(StreamInterface::class);
 
@@ -156,7 +157,7 @@ describe('ExpandRequest', function (): void {
             ->method('createStream')
             ->willReturnCallback(function (string $json) use ($stream): StreamInterface {
                 $data = json_decode($json, true);
-                expect($data['tuple_key'])->toBe(['user' => 'user:1', 'relation' => 'viewer', 'object' => 'doc:1']);
+                expect($data['tuple_key'])->toBe(['relation' => 'viewer', 'object' => 'doc:1']);
                 expect($data['consistency'])->toBeIn(['HIGHER_CONSISTENCY', 'MINIMIZE_LATENCY', 'UNSPECIFIED']);
 
                 return $stream;
@@ -211,5 +212,20 @@ describe('ExpandRequest', function (): void {
         // Empty contextual_tuples is included but with empty tuple_keys array
         expect($capturedBody)->toHaveKey('contextual_tuples');
         expect($capturedBody['contextual_tuples'])->toBe(['tuple_keys' => []]);
+    });
+
+    test('sends the tuple key by its relation and object alone', function (): void {
+        $condition = new RelationshipCondition('in_region', ['region' => 'us']);
+        $request = new ExpandRequest(
+            store: 'test-store',
+            tupleKey: new TupleKey('user:anne', 'viewer', 'document:1', $condition),
+            contextualTuples: new TupleKeys([new TupleKey('user:bob', 'viewer', 'document:1', $condition)]),
+        );
+
+        $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
+
+        expect($body['tuple_key'])->toBe(['relation' => 'viewer', 'object' => 'document:1']);
+        expect($body['contextual_tuples']['tuple_keys'][0]['condition'])
+            ->toBe(['name' => 'in_region', 'context' => ['region' => 'us']]);
     });
 });

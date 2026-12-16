@@ -8,7 +8,7 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Models\Collections\TupleKeys;
 use OpenFGA\Models\Enums\Consistency;
-use OpenFGA\Models\TupleKey;
+use OpenFGA\Models\{RelationshipCondition, TupleKey};
 use OpenFGA\Network\RequestMethod;
 use OpenFGA\Requests\{CheckRequest, CheckRequestInterface};
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
@@ -318,5 +318,21 @@ describe('CheckRequest', function (): void {
         );
 
         expect((string) $request->getRequest(new Psr17Factory)->getBody())->toContain('"context":{"region":"us"}');
+    });
+
+    test('sends the tuple key by its user, relation and object alone', function (): void {
+        $condition = new RelationshipCondition('in_region', ['region' => 'us']);
+        $request = new CheckRequest(
+            store: 'test-store',
+            model: 'model-id',
+            tupleKey: new TupleKey('user:anne', 'viewer', 'document:1', $condition),
+            contextualTuples: new TupleKeys([new TupleKey('user:bob', 'viewer', 'document:1', $condition)]),
+        );
+
+        $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
+
+        expect($body['tuple_key'])->toBe(['user' => 'user:anne', 'relation' => 'viewer', 'object' => 'document:1']);
+        expect($body['contextual_tuples']['tuple_keys'][0]['condition'])
+            ->toBe(['name' => 'in_region', 'context' => ['region' => 'us']]);
     });
 });

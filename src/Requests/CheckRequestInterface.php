@@ -84,6 +84,8 @@ interface CheckRequestInterface extends RequestInterface
      *
      * This defines the specific relationship (user, object, relation) to evaluate for authorization.
      * For example, checking if "user:alice" has "can_view" permission on "document:readme."
+     * The tuple is sent by its user, relation and object; a condition on it is not sent, because
+     * the API does not take one. Pass the values a condition needs as the check's context.
      *
      * @return TupleKeyInterface The relationship tuple specifying what permission to check
      */

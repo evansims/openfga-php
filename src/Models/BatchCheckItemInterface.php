@@ -54,6 +54,8 @@ interface BatchCheckItemInterface extends ModelInterface
      * Get the tuple key to be checked.
      *
      * This defines the user, relation, and object for the authorization check.
+     * The tuple is sent by its user, relation and object; a condition on it is not sent,
+     * because the API does not take one. Pass the values a condition needs as the context.
      *
      * @return TupleKeyInterface The tuple key for this check
      */

@@ -11,8 +11,8 @@ use Override;
  *
  * A conditional relationship holds only while a condition of the authorization model evaluates to true.
  * The tuple names that condition and may store part of its context, such as the regions a grant allows,
- * which OpenFGA combines with the context of each check. Use it whenever you write, read or delete a
- * conditional tuple: it is the shape the API takes and returns for a tuple's condition.
+ * which OpenFGA combines with the context of each check. Use it to write a conditional tuple: it is the
+ * shape the API takes for a tuple's condition when you write the tuple, and returns when you read it.
  *
  * @see https://openfga.dev/docs/modeling/conditions OpenFGA Conditions Documentation
  * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write Writing relationship tuples

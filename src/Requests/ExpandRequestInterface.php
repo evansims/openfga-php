@@ -86,7 +86,8 @@ interface ExpandRequestInterface extends RequestInterface
      * Specifies the starting point for the relationship expansion. This defines
      * the object and relation for which the authorization graph should be expanded.
      * The expansion will show all users and user sets that have the specified
-     * relation to the specified object.
+     * relation to the specified object. Only the relation and object are sent,
+     * because the API takes no user or condition for an expansion.
      *
      * @return TupleKeyInterface The relationship tuple specifying what to expand (object and relation)
      */

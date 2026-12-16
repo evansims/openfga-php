@@ -167,6 +167,36 @@ describe('TupleFilterService', function (): void {
             expect($filteredWrites->count())->toBe(1); // duplicates merged
         })->with('tuple conditions');
 
+        test('counts two tuples that differ only in the context of their condition as two', function (
+            Closure $condition,
+        ): void {
+            $writes = new TupleKeys([
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'us'])),
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'eu'])),
+            ]);
+
+            [$filteredWrites, ] = $this->service->filterDuplicates($writes, null);
+
+            expect($filteredWrites->count())->toBe(2);
+        })->with('tuple conditions');
+
+        test('counts a Condition and a RelationshipCondition with the same name and context as one', function (): void {
+            $writes = new TupleKeys([
+                new TupleKey('user:anne', 'reader', 'document:1', new Condition(
+                    name: 'in_region',
+                    expression: 'region in allowed',
+                    context: ['region' => 'us'],
+                )),
+                new TupleKey('user:anne', 'reader', 'document:1', new RelationshipCondition('in_region', [
+                    'region' => 'us',
+                ])),
+            ]);
+
+            [$filteredWrites, ] = $this->service->filterDuplicates($writes, null);
+
+            expect($filteredWrites->count())->toBe(1);
+        });
+
         test('handles null values in tuple properties', function (): void {
             // TupleKey constructor requires non-null values, but the service should handle edge cases gracefully
             $tuple1 = new TupleKey('user:anne', 'reader', 'document:1');

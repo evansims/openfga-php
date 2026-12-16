@@ -33,13 +33,13 @@ use Override;
  * evaluates a conditional relationship, it passes the current context
  * parameters to the condition expression for evaluation.
  *
- * A tuple refers to a condition by name, so use `RelationshipCondition` on a tuple, such as
- * `tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', ['allowed' => ['us']]))`.
- * A `Condition` given to a tuple still works: the tuple sends only its name and context.
- *
  * This enables sophisticated authorization patterns like "allow read access
  * to documents during business hours" or "grant edit permissions only to
  * users in the same department as the resource owner."
+ *
+ * A tuple refers to a condition by name, so use `RelationshipCondition` on a tuple, such as
+ * `tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', ['allowed' => ['us']]))`.
+ * A `Condition` given to a tuple still works: the tuple sends only its name and context.
  *
  * @see https://openfga.dev/docs/modeling/conditions OpenFGA Conditions Documentation
  * @see https://openfga.dev/docs/concepts#what-is-a-condition Condition Concepts

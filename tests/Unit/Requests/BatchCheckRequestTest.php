@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Requests;
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Exceptions\ClientException;
-use OpenFGA\Models\{BatchCheckItem};
-use OpenFGA\Models\Collections\BatchCheckItems;
+use OpenFGA\Models\{BatchCheckItem, RelationshipCondition};
+use OpenFGA\Models\Collections\{BatchCheckItems, TupleKeys};
 use OpenFGA\Network\{RequestContext, RequestMethod};
 use OpenFGA\Requests\BatchCheckRequest;
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
@@ -76,6 +77,25 @@ it('builds correct request body content', function (): void {
         ->willReturn(test()->createMock(StreamInterface::class));
 
     $request->getRequest($streamFactory);
+});
+
+it('sends the tuple key of each check by its user, relation and object alone', function (): void {
+    $condition = new RelationshipCondition('in_region', ['region' => 'us']);
+    $items = new BatchCheckItems([
+        new BatchCheckItem(
+            tupleKey: tuple('user:anne', 'viewer', 'document:1', $condition),
+            correlationId: 'check-1',
+            contextualTuples: new TupleKeys([tuple('user:bob', 'viewer', 'document:1', $condition)]),
+        ),
+    ]);
+
+    $request = new BatchCheckRequest(store: 'test-store-id', model: 'test-model-id', checks: $items);
+    $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
+
+    expect($body['checks'][0]['tuple_key'])
+        ->toBe(['user' => 'user:anne', 'relation' => 'viewer', 'object' => 'document:1']);
+    expect($body['checks'][0]['contextual_tuples']['tuple_keys'][0]['condition'])
+        ->toBe(['name' => 'in_region', 'context' => ['region' => 'us']]);
 });
 
 it('throws exception for empty store ID', function (): void {

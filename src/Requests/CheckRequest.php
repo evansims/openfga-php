@@ -113,7 +113,11 @@ final readonly class CheckRequest implements CheckRequestInterface
         $contextualTuples = $this->contextualTuples?->jsonSerialize();
 
         $body = array_filter([
-            'tuple_key' => $this->tupleKey->jsonSerialize(),
+            'tuple_key' => [
+                'user' => $this->tupleKey->getUser(),
+                'relation' => $this->tupleKey->getRelation(),
+                'object' => $this->tupleKey->getObject(),
+            ],
             'authorization_model_id' => $this->model,
             'trace' => $this->trace,
             'context' => $this->context,

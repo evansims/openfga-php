@@ -610,4 +610,23 @@ describe('Assertion Model', function (): void {
         'decoded JSON' => [static fn (Assertion $assertion): array => json_decode(json_encode($assertion), true)],
         'jsonSerialize()' => [static fn (Assertion $assertion): array => $assertion->jsonSerialize()],
     ]);
+
+    test('keeps a RelationshipCondition given inside a contextual tuple array', function (): void {
+        $condition = new RelationshipCondition('in_region', ['allowed' => ['us']]);
+
+        $assertion = Assertion::fromArray([
+            'tuple_key' => ['user' => 'user:anne', 'relation' => 'viewer', 'object' => 'document:roadmap'],
+            'expectation' => true,
+            'contextual_tuples' => [
+                [
+                    'user' => 'user:anne',
+                    'relation' => 'viewer',
+                    'object' => 'document:roadmap',
+                    'condition' => $condition,
+                ],
+            ],
+        ]);
+
+        expect($assertion->getContextualTuples()->toArray()[0]->getCondition())->toBe($condition);
+    });
 });

@@ -15,31 +15,36 @@ use OpenFGA\Models\{
     Condition,
     ConditionParameter,
     RelationshipCondition,
+    Tuple,
     TupleChange,
     TupleChangeInterface,
     TupleKey,
     TupleKeyInterface,
+    User,
+    UserTypeFilter,
 };
 use OpenFGA\Models\Collections\{
     ConditionParameters,
     Conditions,
     TupleChanges,
     TupleKeys,
+    TupleKeysInterface,
     Tuples,
-    TypeDefinitions
+    TypeDefinitions,
+    UserTypeFilters,
+    UserTypeFiltersInterface,
+    Users,
 };
-use OpenFGA\Models\Collections\{TupleKeysInterface, UserTypeFiltersInterface, Users};
-use OpenFGA\Models\Collections\UserTypeFilters;
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion, TupleOperation, TypeName};
-use OpenFGA\Models\Tuple;
-use OpenFGA\Models\{User, UserTypeFilter};
 use OpenFGA\Responses\{
     CheckResponseInterface,
     CreateAuthorizationModelResponseInterface,
     CreateStoreResponseInterface,
-    WriteTuplesResponseInterface
+    ListTupleChangesResponseInterface,
+    ListUsersResponseInterface,
+    ReadTuplesResponseInterface,
+    WriteTuplesResponseInterface,
 };
-use OpenFGA\Responses\{ListTupleChangesResponseInterface, ListUsersResponseInterface, ReadTuplesResponseInterface};
 use OpenFGA\Results\{Failure, Success};
 use RuntimeException;
 use Throwable;

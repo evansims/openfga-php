@@ -324,7 +324,7 @@ it('keeps the conditions of its tuple keys from an array', function (Relationshi
     'RelationshipCondition' => [fn () => new RelationshipCondition('in_region', ['region' => 'us'])],
 ]);
 
-it('keeps the conditions of its tuple keys when read from its own JSON', function (Closure $read): void {
+it('keeps the conditions of its contextual tuples when read from its own JSON', function (Closure $read): void {
     $item = new BatchCheckItem(
         tupleKey: tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', [
             'allowed' => ['us'],
@@ -338,8 +338,8 @@ it('keeps the conditions of its tuple keys when read from its own JSON', functio
     $copy = BatchCheckItem::fromArray($read($item));
     $contextual = $copy->getContextualTuples()->first();
 
-    expect($copy->getTupleKey()->getCondition()->getName())->toBe('in_region');
-    expect($copy->getTupleKey()->getCondition()->getContext())->toBe(['allowed' => ['us']]);
+    expect($copy->getTupleKey()->getUser())->toBe('user:anne');
+    expect($copy->getTupleKey()->getCondition())->toBeNull();
     expect($contextual->getUser())->toBe('user:bob');
     expect($contextual->getCondition()->getName())->toBe('in_region');
     expect($contextual->getCondition()->getContext())->toBe([]);
