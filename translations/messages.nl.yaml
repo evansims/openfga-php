@@ -15,6 +15,10 @@ dsl:
   invalid_computed_userset_relation: 'Berekende gebruikersset relatie kan niet leeg zijn.'
   input_too_large: 'DSL-invoer is groter dan de limiet van %limit% bytes'
   nesting_too_deep: 'DSL-expressie nest haakjes dieper dan de limiet van %limit% niveaus'
+  invalid_condition: 'Voorwaardeblok kan niet worden gelezen. Schrijf het als "condition name(parameter: type) { expression }", na elke typedefinitie, met niets dan een opmerking na de sluitende accolade, en zonder een regel erin die begint met het woord "condition": %condition%'
+  invalid_condition_parameter: 'Voorwaarde %condition% heeft een ongeldige parameter "%parameter%". Schrijf elke parameter als "name: type", waarbij type bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> of list<type> is.'
+  duplicate_condition: 'Voorwaarde %condition% is meer dan eens gedefinieerd.'
+  duplicate_condition_parameter: 'Voorwaarde %condition% definieert de parameter %parameter% meer dan eens.'
 
 assertions:
   empty_collection: 'Assertieverzameling kan niet leeg zijn'
@@ -98,6 +102,7 @@ model:
   type_definitions_empty: 'Typedefinities kunnen niet leeg zijn'
   clone_source_not_found: 'Bronmodel niet gevonden voor kloning'
   duplicate_type: 'Dubbele typedefinitie gevonden: %type%'
+  condition_parameter_name_required: "Een conditieparameter heeft een naam nodig. Gebruik de parameternamen als sleutels van de array, bijvoorbeeld ['region' => new ConditionParameter(TypeName::STRING)]."
 
 collection:
   undefined_item_type: 'Ongedefinieerd itemtype voor %class%. Definieer de $itemType eigenschap of overschrijf de constructor.'

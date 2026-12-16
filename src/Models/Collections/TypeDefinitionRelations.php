@@ -34,7 +34,6 @@ final class TypeDefinitionRelations extends KeyedCollection implements TypeDefin
             className: self::class,
             itemType: /** @var class-string */ self::$itemType,
             requireItems: false,
-            wrapperKey: 'relations',
         );
     }
 }

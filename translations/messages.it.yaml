@@ -15,6 +15,10 @@ dsl:
   invalid_computed_userset_relation: "La relazione del set di utenti calcolato non può essere vuota."
   input_too_large: "L'input DSL supera il limite di %limit% byte"
   nesting_too_deep: "L'espressione DSL annida le parentesi oltre il limite di %limit% livelli"
+  invalid_condition: 'Impossibile leggere il blocco di condizione. Scrivilo nella forma "condition name(parameter: type) { expression }", dopo tutte le definizioni di tipo, con al più un commento dopo la parentesi graffa di chiusura e senza righe al suo interno che inizino con la parola "condition": %condition%'
+  invalid_condition_parameter: 'La condizione %condition% ha un parametro non valido "%parameter%". Scrivi ciascuno come "name: type", dove type è bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> o list<type>.'
+  duplicate_condition: 'La condizione %condition% è definita più di una volta.'
+  duplicate_condition_parameter: 'La condizione %condition% definisce il parametro %parameter% più di una volta.'
 
 assertions:
   empty_collection: 'La collezione di asserzioni non può essere vuota'
@@ -98,6 +102,7 @@ model:
   type_definitions_empty: 'Le definizioni di tipo non possono essere vuote'
   clone_source_not_found: 'Modello sorgente non trovato per la clonazione'
   duplicate_type: 'Definizione di tipo duplicata trovata: %type%'
+  condition_parameter_name_required: "Un parametro di condizione deve avere un nome. Usa i nomi dei parametri come chiavi dell'array, ad esempio ['region' => new ConditionParameter(TypeName::STRING)]."
 
 collection:
   undefined_item_type: 'Tipo di elemento non definito per %class%. Definire la proprietà $itemType o sovrascrivere il costruttore.'

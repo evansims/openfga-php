@@ -61,6 +61,10 @@ final class BatchCheckItem implements BatchCheckItemInterface
     /**
      * @inheritDoc
      *
+     * The checked tuple's condition is never sent, so a condition on it that cannot be read, such as one without a
+     * name, is ignored and the tuple is read without it; a readable one is kept. A contextual tuple whose user,
+     * relation, object or condition cannot be read is skipped.
+     *
      * @param array<string, mixed> $data
      *
      * @throws ClientThrowable          If the batch check item creation fails
@@ -76,16 +80,12 @@ final class BatchCheckItem implements BatchCheckItemInterface
 
         $tupleKeyData = $data['tuple_key'];
 
+        $condition = RelationshipConditionReader::from($tupleKeyData['condition'] ?? null);
+
         if (! is_string($tupleKeyData['user'] ?? null)
             || ! is_string($tupleKeyData['relation'] ?? null)
             || ! is_string($tupleKeyData['object'] ?? null)) {
             throw new InvalidArgumentException('Invalid tuple key data structure');
-        }
-
-        $condition = null;
-
-        if (isset($tupleKeyData['condition']) && $tupleKeyData['condition'] instanceof ConditionInterface) {
-            $condition = $tupleKeyData['condition'];
         }
 
         $user = $tupleKeyData['user'] ?? throw new InvalidArgumentException('Missing user in tuple key data');
@@ -98,7 +98,7 @@ final class BatchCheckItem implements BatchCheckItemInterface
             user: $user,
             relation: $relation,
             object: $object,
-            condition: $condition,
+            condition: false === $condition ? null : $condition,
         );
 
         if (! isset($data['correlation_id']) || ! is_string($data['correlation_id'])) {
@@ -121,30 +121,21 @@ final class BatchCheckItem implements BatchCheckItemInterface
 
             /** @var mixed $tupleArray */
             foreach ($tuplesArray as $tupleArray) {
-                if (is_array($tupleArray)
-                    && is_string($tupleArray['user'] ?? null)
-                    && is_string($tupleArray['relation'] ?? null)
-                    && is_string($tupleArray['object'] ?? null)) {
-                    /** @var array<string, mixed> $tupleArray */
-                    $tupleCondition = null;
+                if (! is_array($tupleArray)) {
+                    continue;
+                }
 
-                    if (isset($tupleArray['condition']) && $tupleArray['condition'] instanceof ConditionInterface) {
-                        $tupleCondition = $tupleArray['condition'];
-                    }
+                $tupleCondition = RelationshipConditionReader::from($tupleArray['condition'] ?? null);
 
-                    /** @var string $tupleUser */
-                    $tupleUser = $tupleArray['user'] ?? '';
-
-                    /** @var string $tupleRelation */
-                    $tupleRelation = $tupleArray['relation'] ?? '';
-
-                    /** @var string $tupleObject */
-                    $tupleObject = $tupleArray['object'] ?? '';
-
+                if (isset($tupleArray['user'], $tupleArray['relation'], $tupleArray['object'])
+                    && is_string($tupleArray['user'])
+                    && is_string($tupleArray['relation'])
+                    && is_string($tupleArray['object'])
+                    && false !== $tupleCondition) {
                     $tuples->add(new TupleKey(
-                        user: $tupleUser,
-                        relation: $tupleRelation,
-                        object: $tupleObject,
+                        user: $tupleArray['user'],
+                        relation: $tupleArray['relation'],
+                        object: $tupleArray['object'],
                         condition: $tupleCondition,
                     ));
                 }
@@ -230,7 +221,11 @@ final class BatchCheckItem implements BatchCheckItemInterface
     public function jsonSerialize(): array
     {
         return array_filter([
-            'tuple_key' => $this->tupleKey->jsonSerialize(),
+            'tuple_key' => [
+                'user' => $this->tupleKey->getUser(),
+                'relation' => $this->tupleKey->getRelation(),
+                'object' => $this->tupleKey->getObject(),
+            ],
             'correlation_id' => $this->correlationId,
             'contextual_tuples' => $this->contextualTuples?->jsonSerialize(),
             'context' => $this->context,

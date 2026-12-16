@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit;
 
+use OpenFGA\Exceptions\SerializationException;
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, Condition, ConditionMetadata, ConditionParameter, DifferenceV1, Metadata, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, TupleToUsersetV1, TypeDefinition, UserTypeFilter, Userset};
 use OpenFGA\Models\Collections\{ConditionParameters, Conditions, RelationMetadataCollection, RelationReferences, TypeDefinitionRelations, TypeDefinitions, UserTypeFilters, Usersets};
 use OpenFGA\Models\Enums\SchemaVersion;
@@ -809,15 +810,15 @@ describe('TransformerComprehensive', function (): void {
         });
 
         test('does not read anything else as public access', function (string $entry): void {
-            $model = Transformer::fromDsl(($this->dsl)("[user, {$entry}]"), $this->validator);
-            $types = ($this->viewerTypes)($model);
+            $message = null;
 
-            expect($types)->toHaveCount(2);
-            expect($types[1]->getType())->toBe($entry);
-
-            foreach ($types as $type) {
-                expect($type->getWildcard())->toBeNull();
+            try {
+                Transformer::fromDsl(($this->dsl)("[user, {$entry}]"), $this->validator);
+            } catch (SerializationException $exception) {
+                $message = $exception->context()['message'];
             }
+
+            expect($message)->toBe('Unrecognized DSL term: ' . $entry);
         })->with(['organization#member:*', 'user:', ':*', 'user:**']);
     });
 });

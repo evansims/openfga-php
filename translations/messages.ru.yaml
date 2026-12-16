@@ -15,6 +15,10 @@ dsl:
   invalid_computed_userset_relation: 'Отношение вычисленного набора пользователей не может быть пустым.'
   input_too_large: 'Ввод DSL превышает ограничение в %limit% байт'
   nesting_too_deep: 'Выражение DSL вкладывает скобки глубже ограничения в %limit% уровней'
+  invalid_condition: 'Не удаётся прочитать блок условия. Запишите его в виде "condition name(parameter: type) { expression }" после всех определений типов, без чего-либо, кроме комментария, после закрывающей фигурной скобки и без строк внутри блока, начинающихся со слова "condition": %condition%'
+  invalid_condition_parameter: 'Условие %condition% содержит недопустимый параметр "%parameter%". Записывайте каждый параметр как "name: type", где type — bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> или list<type>.'
+  duplicate_condition: 'Условие %condition% определено более одного раза.'
+  duplicate_condition_parameter: 'Условие %condition% определяет параметр %parameter% более одного раза.'
 
 assertions:
   empty_collection: 'Коллекция утверждений не может быть пустой'
@@ -98,6 +102,7 @@ model:
   type_definitions_empty: 'Определения типов не могут быть пустыми'
   clone_source_not_found: 'Исходная модель для клонирования не найдена'
   duplicate_type: 'Найдено дублирующееся определение типа: %type%'
+  condition_parameter_name_required: "Параметру условия нужно имя. Используйте имена параметров как ключи массива, например ['region' => new ConditionParameter(TypeName::STRING)]."
 
 collection:
   undefined_item_type: 'Неопределенный тип элемента для %class%. Определите свойство $itemType или переопределите конструктор.'

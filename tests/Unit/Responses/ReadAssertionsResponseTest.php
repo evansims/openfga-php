@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Responses;
 
 use OpenFGA\Exceptions\NetworkException;
-use OpenFGA\Models\{Assertion, AssertionTupleKey};
+use OpenFGA\Models\{Assertion, AssertionTupleKey, RelationshipCondition};
 use OpenFGA\Models\Collections\Assertions;
 use OpenFGA\Responses\{ReadAssertionsResponse, ReadAssertionsResponseInterface};
 use OpenFGA\Schemas\{SchemaInterface, SchemaValidator};
@@ -352,6 +352,32 @@ describe('ReadAssertionsResponse', function (): void {
             $result = ReadAssertionsResponse::fromResponse($httpResponse, $request, new SchemaValidator);
 
             expect($result->getAssertions()->first()->getContext())->toBe($context);
+        });
+
+        test('a contextual tuple with a condition is read', function (): void {
+            $tuple = static fn (string $user, string $condition): string => '{"user":"' . $user . '",'
+                . '"relation":"viewer","object":"document:1","condition":' . $condition . '}';
+            $body = '{"assertions":[{"tuple_key":{"user":"user:anne","relation":"viewer","object":"document:1"},'
+                . '"expectation":true,"context":{"region":"us"},"contextual_tuples":['
+                . $tuple('user:anne', '{"name":"in_region","context":{}}') . ','
+                . $tuple('user:bob', '{"name":"in_region","context":{"0":"us","1":"ca"}}') . ','
+                . $tuple('user:carol', 'null')
+                . ']}],"authorization_model_id":"model-123"}';
+            $request = test()->createMock(RequestInterface::class);
+
+            $read = ReadAssertionsResponse::fromResponse(new SimpleResponse(200, $body), $request, new SchemaValidator);
+            $assertion = $read->getAssertions()->first();
+            $keys = $assertion->getContextualTuples()->toArray();
+
+            expect($assertion->getContext())->toBe(['region' => 'us']);
+            expect($keys)->toHaveCount(3);
+            expect($keys[0]->getCondition())->toBeInstanceOf(RelationshipCondition::class);
+            expect($keys[0]->getCondition()->getName())->toBe('in_region');
+            expect($keys[0]->getCondition()->getContext())->toBe([]);
+            expect(json_encode($keys[0]))->toContain('"condition":{"name":"in_region","context":{}}');
+            expect($keys[1]->getCondition()->getContext())->toBe(['us', 'ca']);
+            expect(json_encode($keys[1]))->toContain('"condition":{"name":"in_region","context":{"0":"us","1":"ca"}}');
+            expect($keys[2]->getCondition())->toBeNull();
         });
     });
 });

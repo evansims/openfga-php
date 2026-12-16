@@ -10,8 +10,8 @@ use LogicException;
 use OpenFGA\Authentication\AuthenticationInterface;
 use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface, HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent, OperationStartedEvent};
 use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, ConfigurationException};
-use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, DifferenceV1, Metadata, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, StoreInterface, TupleKeyInterface, TupleToUsersetV1, TypeDefinition, Userset};
-use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, Conditions, ConditionsInterface, RelationMetadataCollection, RelationReferences, TupleKeysInterface, TypeDefinitionRelations, TypeDefinitions, TypeDefinitionsInterface, UserTypeFiltersInterface, Usersets};
+use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, Condition, ConditionMetadata, ConditionParameter, DifferenceV1, Metadata, ObjectRelation, RelationMetadata, RelationReference, SourceInfo, StoreInterface, TupleKeyInterface, TupleToUsersetV1, TypeDefinition, Userset};
+use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, ConditionGenericTypes, ConditionParameters, Conditions, ConditionsInterface, RelationMetadataCollection, RelationReferences, TupleKeysInterface, TypeDefinitionRelations, TypeDefinitions, TypeDefinitionsInterface, UserTypeFiltersInterface, Usersets};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
 use OpenFGA\Network\{HeldValue, HttpUrl, RequestManager, RequestRedactor, RetryStrategyInterface};
 use OpenFGA\Observability\{TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
@@ -1230,6 +1230,11 @@ final class Client implements ClientInterface
                 ->registerSchema(RelationReferences::schema())
                 ->registerSchema(RelationReference::schema())
                 ->registerSchema(SourceInfo::schema())
+                ->registerSchema(ConditionMetadata::schema())
+                ->registerSchema(ConditionParameter::schema())
+                ->registerSchema(ConditionGenericTypes::schema())
+                ->registerSchema(ConditionParameters::schema())
+                ->registerSchema(Condition::schema())
                 ->registerSchema(Conditions::schema())
                 ->registerSchema(RelationMetadataCollection::schema());
 

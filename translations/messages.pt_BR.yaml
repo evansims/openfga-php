@@ -15,6 +15,10 @@ dsl:
   invalid_computed_userset_relation: "Relação do conjunto de usuários computado não pode estar vazia."
   input_too_large: 'A entrada DSL é maior que o limite de %limit% bytes'
   nesting_too_deep: 'A expressão DSL aninha parênteses além do limite de %limit% níveis'
+  invalid_condition: 'Não é possível ler o bloco de condição. Escreva-o como "condition name(parameter: type) { expression }", depois de todas as definições de tipo, sem nada além de um comentário após a chave de fechamento e sem nenhuma linha dentro dele que comece com a palavra "condition": %condition%'
+  invalid_condition_parameter: 'A condição %condition% tem um parâmetro inválido "%parameter%". Escreva cada um como "name: type", em que type é bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> ou list<type>.'
+  duplicate_condition: 'A condição %condition% está definida mais de uma vez.'
+  duplicate_condition_parameter: 'A condição %condition% define o parâmetro %parameter% mais de uma vez.'
 
 assertions:
   empty_collection: 'Coleção de assertions não pode estar vazia'
@@ -98,6 +102,7 @@ model:
   type_definitions_empty: 'Definições de tipo não podem estar vazias'
   clone_source_not_found: 'Modelo fonte não encontrado para clonagem'
   duplicate_type: 'Definição de tipo duplicada encontrada: %type%'
+  condition_parameter_name_required: "Um parâmetro de condição precisa de um nome. Use os nomes dos parâmetros como chaves do array, por exemplo ['region' => new ConditionParameter(TypeName::STRING)]."
 
 collection:
   undefined_item_type: 'Tipo de item indefinido para %class%. Defina a propriedade $itemType ou sobrescreva o construtor.'

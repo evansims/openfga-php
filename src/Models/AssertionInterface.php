@@ -6,6 +6,7 @@ namespace OpenFGA\Models;
 
 use OpenFGA\Models\Collections\TupleKeysInterface;
 use Override;
+use stdClass;
 
 /**
  * Represents an assertion used to test authorization model correctness.
@@ -70,7 +71,7 @@ interface AssertionInterface extends ModelInterface
      *     tuple_key: array{user: string, relation: string, object: string},
      *     expectation: bool,
      *     contextual_tuples?: array<array-key, mixed>,
-     *     context?: array<array-key, mixed>
+     *     context?: array<array-key, mixed>|stdClass
      * }
      */
     #[Override]

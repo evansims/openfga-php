@@ -6,8 +6,8 @@ namespace OpenFGA\Responses;
 
 use InvalidArgumentException;
 use OpenFGA\Exceptions\{NetworkException, SerializationException};
-use OpenFGA\Models\Collections\{ConditionParameters, Tuples, TuplesInterface};
-use OpenFGA\Models\{Condition, ConditionMetadata, Tuple, TupleKey};
+use OpenFGA\Models\Collections\{Tuples, TuplesInterface};
+use OpenFGA\Models\{RelationshipCondition, Tuple, TupleKey};
 use OpenFGA\Network\RequestManager;
 use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty, SchemaValidatorInterface};
 use Override;
@@ -56,9 +56,7 @@ final class ReadTuplesResponse extends Response implements ReadTuplesResponseInt
         if (200 === $response->getStatusCode()) {
             $data = self::parseResponse($response, $request);
 
-            $validator->registerSchema(ConditionMetadata::schema());
-            $validator->registerSchema(ConditionParameters::schema());
-            $validator->registerSchema(Condition::schema());
+            $validator->registerSchema(RelationshipCondition::schema());
             $validator->registerSchema(TupleKey::schema());
             $validator->registerSchema(Tuple::schema());
             $validator->registerSchema(Tuples::schema());

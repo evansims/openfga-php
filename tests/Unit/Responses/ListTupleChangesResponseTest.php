@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use OpenFGA\Exceptions\NetworkException;
 use OpenFGA\Models\Collections\TupleChanges;
 use OpenFGA\Models\Enums\TupleOperation;
-use OpenFGA\Models\{TupleChange, TupleKey};
+use OpenFGA\Models\{RelationshipCondition, TupleChange, TupleKey};
 use OpenFGA\Responses\{ListTupleChangesResponse, ListTupleChangesResponseInterface};
 use OpenFGA\Schemas\{SchemaInterface, SchemaValidator};
 use OpenFGA\Tests\Support\Responses\SimpleResponse;
@@ -118,6 +118,34 @@ describe('ListTupleChangesResponse', function (): void {
         $response = new ListTupleChangesResponse($changes, '');
 
         expect($response->getContinuationToken())->toBe('');
+    });
+
+    test('a tuple change with a condition is read', function (): void {
+        $change = static fn (string $user, string $condition): string => '{"tuple_key":{"user":"' . $user . '",'
+            . '"relation":"viewer","object":"document:1","condition":' . $condition . '},'
+            . '"operation":"TUPLE_OPERATION_WRITE","timestamp":"2026-01-01T00:00:00Z"}';
+        $body = '{"changes":['
+            . $change('user:anne', '{"name":"in_region","context":{}}') . ','
+            . $change('user:bob', '{"name":"in_region","context":{"0":"us","1":"ca"}}') . ','
+            . $change('user:carol', 'null')
+            . '],"continuation_token":""}';
+        $request = test()->createMock(RequestInterface::class);
+
+        $read = ListTupleChangesResponse::fromResponse(new SimpleResponse(200, $body), $request, new SchemaValidator);
+        $keys = [];
+
+        foreach ($read->getChanges() as $tupleChange) {
+            $keys[] = $tupleChange->getTupleKey();
+        }
+
+        expect($keys)->toHaveCount(3);
+        expect($keys[0]->getCondition())->toBeInstanceOf(RelationshipCondition::class);
+        expect($keys[0]->getCondition()->getName())->toBe('in_region');
+        expect($keys[0]->getCondition()->getContext())->toBe([]);
+        expect(json_encode($keys[0]))->toContain('"condition":{"name":"in_region","context":{}}');
+        expect($keys[1]->getCondition()->getContext())->toBe(['us', 'ca']);
+        expect(json_encode($keys[1]))->toContain('"condition":{"name":"in_region","context":{"0":"us","1":"ca"}}');
+        expect($keys[2]->getCondition())->toBeNull();
     });
 
     test('fromResponse handles error responses with non-200 status', function (): void {

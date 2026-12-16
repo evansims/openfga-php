@@ -159,7 +159,7 @@ describe('Tuple Model', function (): void {
                 name: 'inRegion',
                 expression: 'true',
                 parameters: new ConditionParameters([
-                    new ConditionParameter(typeName: TypeName::STRING),
+                    'region' => new ConditionParameter(typeName: TypeName::STRING),
                 ]),
             ),
         );

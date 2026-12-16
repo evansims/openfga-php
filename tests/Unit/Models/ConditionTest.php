@@ -34,7 +34,7 @@ describe('Condition Model', function (): void {
     test('constructs with parameters', function (): void {
         $param1 = new ConditionParameter(typeName: TypeName::STRING);
         $param2 = new ConditionParameter(typeName: TypeName::STRING);
-        $parameters = new ConditionParameters([$param1, $param2]);
+        $parameters = new ConditionParameters(['region' => $param1, 'user_id' => $param2]);
 
         $condition = new Condition(
             name: 'inRegion',
@@ -99,7 +99,7 @@ describe('Condition Model', function (): void {
 
     test('serializes to JSON with all fields', function (): void {
         $param = new ConditionParameter(typeName: TypeName::STRING);
-        $parameters = new ConditionParameters([$param]);
+        $parameters = new ConditionParameters(['region' => $param]);
 
         $sourceInfo = new SourceInfo(file: 'conditions.fga');
         $metadata = new ConditionMetadata(module: 'default', sourceInfo: $sourceInfo);
@@ -231,5 +231,15 @@ params.verified == true';
 
         expect($condition->getParameters())->toBe($parameters);
         expect($condition->getParameters()->isEmpty())->toBe(true);
+    });
+
+    test('a condition without parameters is sent with an empty parameters object', function (): void {
+        $condition = new Condition(
+            name: 'always',
+            expression: 'true',
+            parameters: new ConditionParameters([]),
+        );
+
+        expect(json_encode($condition))->toBe('{"name":"always","expression":"true","parameters":{}}');
     });
 });

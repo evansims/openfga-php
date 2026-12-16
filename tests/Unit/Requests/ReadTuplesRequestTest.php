@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Requests;
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Messages;
-use OpenFGA\Models\{ConditionInterface, TupleKey};
 use OpenFGA\Models\Enums\Consistency;
+use OpenFGA\Models\{RelationshipCondition, TupleKey};
 use OpenFGA\Network\RequestMethod;
 use OpenFGA\Requests\{ReadTuplesRequest, ReadTuplesRequestInterface};
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
@@ -155,9 +156,8 @@ describe('ReadTuplesRequest', function (): void {
         );
     })->throws(ClientException::class, trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY));
 
-    test('handles tuple key with condition', function (): void {
-        $condition = $this->createMock(ConditionInterface::class);
-        $condition->method('jsonSerialize')->willReturn(['name' => 'in_department']);
+    test('a tuple key filter is sent without its condition', function (): void {
+        $condition = new RelationshipCondition('in_department');
 
         $tupleKey = new TupleKey(
             user: 'user:diana',
@@ -186,7 +186,6 @@ describe('ReadTuplesRequest', function (): void {
             'user' => 'user:diana',
             'relation' => 'can_approve',
             'object' => 'purchase_order:12345',
-            'condition' => ['name' => 'in_department'],
         ]);
     });
 
@@ -215,4 +214,10 @@ describe('ReadTuplesRequest', function (): void {
     test('throws when store is empty', function (): void {
         new ReadTuplesRequest(store: '', tupleKey: new TupleKey('user:test', 'reader', 'doc:1'));
     })->throws(ClientException::class);
+
+    test('a request given only a store sends an empty object', function (): void {
+        $request = new ReadTuplesRequest(store: 'test-store', tupleKey: new TupleKey('', '', ''));
+
+        expect((string) $request->getRequest(new Psr17Factory)->getBody())->toBe('{}');
+    });
 });

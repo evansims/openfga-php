@@ -105,6 +105,10 @@ enum Messages: string
 
     case CONSISTENCY_UNSPECIFIED_DESCRIPTION = 'consistency.unspecified.description';
 
+    case DSL_DUPLICATE_CONDITION = 'dsl.duplicate_condition';
+
+    case DSL_DUPLICATE_CONDITION_PARAMETER = 'dsl.duplicate_condition_parameter';
+
     case DSL_INPUT_EMPTY = 'dsl.input_empty';
 
     case DSL_INPUT_TOO_LARGE = 'dsl.input_too_large';
@@ -112,6 +116,10 @@ enum Messages: string
     case DSL_INVALID_COMPUTED_USERSET = 'dsl.invalid_computed_userset';
 
     case DSL_INVALID_COMPUTED_USERSET_RELATION = 'dsl.invalid_computed_userset_relation';
+
+    case DSL_INVALID_CONDITION = 'dsl.invalid_condition';
+
+    case DSL_INVALID_CONDITION_PARAMETER = 'dsl.invalid_condition_parameter';
 
     case DSL_NESTING_TOO_DEEP = 'dsl.nesting_too_deep';
 
@@ -147,6 +155,8 @@ enum Messages: string
     case JWT_TOKEN_EXPIRED = 'auth.jwt.token_expired';
 
     case JWT_TOKEN_NOT_YET_VALID = 'auth.jwt.token_not_yet_valid';
+
+    case MODEL_CONDITION_PARAMETER_NAME_REQUIRED = 'model.condition_parameter_name_required';
 
     case MODEL_DUPLICATE_TYPE = 'model.duplicate_type';
 
@@ -318,7 +328,11 @@ enum Messages: string
      *         'dsl.invalid_computed_userset',
      *         'dsl.invalid_computed_userset_relation',
      *         'dsl.input_too_large',
-     *         'dsl.nesting_too_deep'
+     *         'dsl.nesting_too_deep',
+     *         'dsl.invalid_condition',
+     *         'dsl.invalid_condition_parameter',
+     *         'dsl.duplicate_condition',
+     *         'dsl.duplicate_condition_parameter'
      *     },
      *     auth: list{
      *         'auth.invalid_response_format',
@@ -359,7 +373,8 @@ enum Messages: string
      *         'model.typed_wildcard_type_empty',
      *         'model.source_info_file_empty',
      *         'model.leaf_missing_content',
-     *         'model.store_mismatch'
+     *         'model.store_mismatch',
+     *         'model.condition_parameter_name_required'
      *     },
      *     collection: list{
      *         'collection.undefined_item_type',
@@ -424,6 +439,10 @@ enum Messages: string
                 self::DSL_INVALID_COMPUTED_USERSET_RELATION->value,
                 self::DSL_INPUT_TOO_LARGE->value,
                 self::DSL_NESTING_TOO_DEEP->value,
+                self::DSL_INVALID_CONDITION->value,
+                self::DSL_INVALID_CONDITION_PARAMETER->value,
+                self::DSL_DUPLICATE_CONDITION->value,
+                self::DSL_DUPLICATE_CONDITION_PARAMETER->value,
             ],
             'auth' => [
                 self::AUTH_INVALID_RESPONSE_FORMAT->value,
@@ -465,6 +484,7 @@ enum Messages: string
                 self::MODEL_SOURCE_INFO_FILE_EMPTY->value,
                 self::MODEL_LEAF_MISSING_CONTENT->value,
                 self::MODEL_STORE_MISMATCH->value,
+                self::MODEL_CONDITION_PARAMETER_NAME_REQUIRED->value,
             ],
             'collection' => [
                 self::COLLECTION_UNDEFINED_ITEM_TYPE->value,

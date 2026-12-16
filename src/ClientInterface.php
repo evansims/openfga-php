@@ -44,7 +44,8 @@ interface ClientInterface
      *
      * @param StoreInterface|string              $store  The store to check against
      * @param AuthorizationModelInterface|string $model  The authorization model to use
-     * @param BatchCheckItemsInterface           $checks The batch check items
+     * @param BatchCheckItemsInterface           $checks The batch check items; each item's tuple is sent without its
+     *                                                   condition, so put the values a condition needs in its context
      *
      * @throws InvalidArgumentException If request validation fails
      * @throws ClientThrowable          If the request cannot be built or sent
@@ -98,7 +99,8 @@ interface ClientInterface
      *
      * @param  StoreInterface|string              $store            The store to check against
      * @param  AuthorizationModelInterface|string $model            The authorization model to use
-     * @param  TupleKeyInterface                  $tuple            The relationship to check
+     * @param  TupleKeyInterface                  $tuple            The relationship to check; a condition on it is
+     *                                                              not sent, so put its values in `$context`
      * @param  bool|null                          $trace            Whether to include a trace in the response
      * @param  object|null                        $context          Additional context for the check
      * @param  TupleKeysInterface|null            $contextualTuples Additional tuples for contextual evaluation
@@ -318,7 +320,8 @@ interface ClientInterface
      * Expands a relationship tuple to show all users that have the relationship.
      *
      * @param  StoreInterface|string                   $store            The store containing the tuple
-     * @param  TupleKeyInterface                       $tuple            The tuple to expand
+     * @param  TupleKeyInterface                       $tuple            The tuple to expand; only its relation and
+     *                                                                   object are sent
      * @param  AuthorizationModelInterface|string|null $model            The authorization model to use
      * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
      * @param  Consistency|null                        $consistency      Override the default consistency level
@@ -647,7 +650,8 @@ interface ClientInterface
      * Reads relationship tuples from a store with optional filtering and pagination.
      *
      * @param StoreInterface|string $store             The store to read from
-     * @param ?TupleKeyInterface    $tuple             Filter tuples by this key (return all if null)
+     * @param ?TupleKeyInterface    $tuple             Filter tuples by this key (return all if null); a condition
+     *                                                 on it is not sent
      * @param string|null           $continuationToken Token for pagination
      * @param positive-int|null     $pageSize          Maximum number of tuples to return
      * @param Consistency|null      $consistency       Override the default consistency level
@@ -764,7 +768,8 @@ interface ClientInterface
      * @param  StoreInterface|string              $store               The store to modify
      * @param  AuthorizationModelInterface|string $model               The authorization model to use
      * @param  TupleKeysInterface|null            $writes              Tuples to write (create or update)
-     * @param  TupleKeysInterface|null            $deletes             Tuples to delete
+     * @param  TupleKeysInterface|null            $deletes             Tuples to delete, identified by user, relation
+     *                                                                 and object; a condition on them is not sent
      * @param  bool                               $transactional       Whether to use transactional mode (default: true)
      * @param  int                                $maxParallelRequests Maximum concurrent requests (non-transactional only, default: 1)
      * @param  int                                $maxTuplesPerChunk   Maximum tuples per chunk (non-transactional only, default: 100)

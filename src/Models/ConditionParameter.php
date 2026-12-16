@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Models;
 
-use OpenFGA\Models\Collections\{ConditionParameters, ConditionParametersInterface};
+use OpenFGA\Models\Collections\{ConditionGenericTypes, ConditionGenericTypesInterface};
 use OpenFGA\Models\Enums\TypeName;
 use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
 use Override;
@@ -14,11 +14,14 @@ use Override;
  *
  * ConditionParameter defines the type structure for parameters used in
  * attribute-based access control conditions. It specifies the data type
- * (string, int, list, map, etc.) and any generic type parameters for
- * complex types like collections.
+ * (string, int, list, map, etc.) and, for a list or a map, the generic type
+ * of its elements.
  *
  * Use this when defining the expected parameter types for conditions
- * in your authorization model.
+ * in your authorization model. The parameter's name is the key you give it
+ * in ConditionParameters.
+ *
+ * @see https://openfga.dev/docs/modeling/conditions OpenFGA Conditions
  */
 final class ConditionParameter implements ConditionParameterInterface
 {
@@ -27,12 +30,15 @@ final class ConditionParameter implements ConditionParameterInterface
     private static ?SchemaInterface $schema = null;
 
     /**
-     * @param TypeName                     $typeName
-     * @param ConditionParametersInterface $genericTypes
+     * Create the type of a condition parameter, or of an element of a list or a map.
+     *
+     * @param TypeName                            $typeName     The parameter's type (for example TypeName::LIST)
+     * @param ConditionGenericTypesInterface|null $genericTypes The generic types of a list or map, in order
+     *                                                          (for example `string` for a `list<string>`)
      */
     public function __construct(
         private readonly TypeName $typeName,
-        private readonly ?ConditionParametersInterface $genericTypes = null,
+        private readonly ?ConditionGenericTypesInterface $genericTypes = null,
     ) {
     }
 
@@ -45,8 +51,18 @@ final class ConditionParameter implements ConditionParameterInterface
         return self::$schema ??= new Schema(
             className: self::class,
             properties: [
-                new SchemaProperty(name: 'type_name', type: 'object', className: TypeName::class, required: true),
-                new SchemaProperty(name: 'generic_types', type: 'object', className: ConditionParameters::class, required: false),
+                new SchemaProperty(
+                    name: 'type_name',
+                    type: 'string',
+                    required: true,
+                    enum: array_map(static fn (TypeName $type): string => $type->value, TypeName::cases()),
+                ),
+                new SchemaProperty(
+                    name: 'generic_types',
+                    type: 'object',
+                    className: ConditionGenericTypes::class,
+                    required: false,
+                ),
             ],
         );
     }
@@ -55,7 +71,7 @@ final class ConditionParameter implements ConditionParameterInterface
      * @inheritDoc
      */
     #[Override]
-    public function getGenericTypes(): ?ConditionParametersInterface
+    public function getGenericTypes(): ?ConditionGenericTypesInterface
     {
         return $this->genericTypes;
     }

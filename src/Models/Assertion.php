@@ -12,6 +12,7 @@ use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
 use OpenFGA\Translation\Translator;
 use Override;
 use ReflectionException;
+use stdClass;
 
 use function is_array;
 use function is_string;
@@ -39,7 +40,10 @@ final class Assertion implements AssertionInterface
      * @param AssertionTupleKeyInterface $tupleKey         The tuple key defining what authorization question to test (user, relation, object)
      * @param bool                       $expectation      Whether the authorization check should return true (granted) or false (denied)
      * @param TupleKeysInterface|null    $contextualTuples Optional temporary tuples that exist only for this assertion evaluation
-     * @param array<string, mixed>|null  $context          Optional context data for evaluating ABAC conditions during the assertion
+     * @param array<string, mixed>|null  $context          Optional context data for evaluating ABAC conditions,
+     *                                                     for example `['region' => 'us']`. It is always sent as
+     *                                                     a JSON object; an empty object nested inside a context
+     *                                                     value still reads back as `[]`
      */
     public function __construct(
         private readonly AssertionTupleKeyInterface $tupleKey,
@@ -52,16 +56,27 @@ final class Assertion implements AssertionInterface
     /**
      * Create an Assertion from array data.
      *
+     * The context may be an array, the `stdClass` that `jsonSerialize()` writes for an empty or list context,
+     * or a JSON string that decodes to an array. A string that does not is kept under a `raw` key, and any
+     * other value under a `value` key.
+     *
+     * A contextual tuple is a tuple key object or an array with string `user`, `relation` and `object` keys
+     * and an optional `condition`: a condition object, or the array `jsonSerialize()` writes for one, such as
+     * `['name' => 'in_region', 'context' => ['allowed' => ['us']]]`. A contextual tuple whose user, relation,
+     * object or condition cannot be read, such as a condition without a name, is skipped.
+     *
      * @param array{
      *     tuple_key: array{user?: string, relation?: string, object?: string}|AssertionTupleKeyInterface,
      *     expectation: bool,
-     *     contextual_tuples?: array<array{user: string, relation: string, object: string, condition?: array<string, mixed>|null}|TupleKeyInterface>|null,
+     *     contextual_tuples?: array<array<string, mixed>|TupleKeyInterface>|null,
      *     context?: mixed
      * } $data
      *
      * @throws ClientThrowable          If the tuple_key is not a valid AssertionTupleKeyInterface
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
+     *
+     * @return self The assertion the data describes
      */
     public static function fromArray(array $data): self
     {
@@ -77,15 +92,13 @@ final class Assertion implements AssertionInterface
                 $tuplesArray = $tuplesArray['tuple_keys'];
             }
 
+            /** @var mixed $tupleArray */
             foreach ($tuplesArray as $tupleArray) {
                 // Handle both cases: already-transformed TupleKey objects or raw arrays
                 if ($tupleArray instanceof TupleKeyInterface) {
                     $tupleKeys[] = $tupleArray;
                 } elseif (is_array($tupleArray) && isset($tupleArray['user'], $tupleArray['relation'], $tupleArray['object'])) {
-                    // Skip tuples with conditions since we don't have the Condition::fromArray method
-                    if (isset($tupleArray['condition']) && is_array($tupleArray['condition'])) {
-                        continue;
-                    }
+                    $condition = RelationshipConditionReader::from($tupleArray['condition'] ?? null);
 
                     /** @var mixed $user */
                     $user = $tupleArray['user'];
@@ -96,12 +109,12 @@ final class Assertion implements AssertionInterface
                     /** @var mixed $object */
                     $object = $tupleArray['object'];
 
-                    if (is_string($user) && is_string($relation) && is_string($object)) {
+                    if (false !== $condition && is_string($user) && is_string($relation) && is_string($object)) {
                         $tupleKeys[] = new TupleKey(
                             user: $user,
                             relation: $relation,
                             object: $object,
-                            condition: null,
+                            condition: $condition,
                         );
                     }
                 }
@@ -138,6 +151,8 @@ final class Assertion implements AssertionInterface
             } elseif (is_array($contextData)) {
                 // Ensure array keys are strings
                 $context = self::normalizeArrayKeys($contextData);
+            } elseif ($contextData instanceof stdClass) {
+                $context = self::normalizeArrayKeys((array) $contextData);
             } else {
                 // If context is neither string, array, nor null, convert to array
                 $context = ['value' => $contextData];
@@ -164,7 +179,7 @@ final class Assertion implements AssertionInterface
                 new SchemaProperty(name: 'tuple_key', type: 'object', className: AssertionTupleKey::class, required: true),
                 new SchemaProperty(name: 'expectation', type: 'boolean', required: true),
                 new SchemaProperty(name: 'contextual_tuples', type: 'array', items: ['type' => 'object', 'className' => TupleKey::class], required: false),
-                new SchemaProperty(name: 'context', type: 'object', required: false),
+                new SchemaProperty(name: 'context', type: 'object', format: 'map', required: false),
             ],
         );
     }
@@ -225,7 +240,7 @@ final class Assertion implements AssertionInterface
         }
 
         if (null !== $this->context) {
-            $data['context'] = $this->context;
+            $data['context'] = JsonObject::from($this->context);
         }
 
         return $data;

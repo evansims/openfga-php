@@ -36,7 +36,8 @@ interface WriteTuplesRequestInterface extends RequestInterface
      * Returns a collection of relationship tuples that should be removed from
      * the authorization store. Each tuple represents a permission or relationship
      * that will be revoked. The deletion is atomic with any write operations
-     * specified in the same request.
+     * specified in the same request. Each tuple is sent by its user, relation
+     * and object; a condition on it is not sent, because the API does not take one.
      *
      * @return TupleKeysInterface|null Collection of relationship tuples to remove, or null if no deletions are requested
      */

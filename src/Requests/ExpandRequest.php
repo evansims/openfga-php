@@ -96,7 +96,10 @@ final readonly class ExpandRequest implements ExpandRequestInterface
         $contextualTuples = $this->contextualTuples?->jsonSerialize();
 
         $body = array_filter([
-            'tuple_key' => $this->tupleKey->jsonSerialize(),
+            'tuple_key' => [
+                'relation' => $this->tupleKey->getRelation(),
+                'object' => $this->tupleKey->getObject(),
+            ],
             'authorization_model_id' => $this->model,
             'consistency' => $this->consistency?->value,
             'contextual_tuples' => $contextualTuples,

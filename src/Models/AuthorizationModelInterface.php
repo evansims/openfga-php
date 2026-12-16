@@ -7,6 +7,7 @@ namespace OpenFGA\Models;
 use OpenFGA\Models\Collections\{ConditionsInterface, TypeDefinitionsInterface};
 use OpenFGA\Models\Enums\SchemaVersion;
 use Override;
+use stdClass;
 
 /**
  * Represents an OpenFGA authorization model that defines permission structures.
@@ -49,9 +50,16 @@ interface AuthorizationModelInterface extends ModelInterface
      *
      * The DSL representation includes:
      * - Type definitions with their relations and inheritance rules
-     * - Condition expressions and parameters
      * - Human-readable relation definitions and computed permissions
-     * - Comments and formatting that enhance comprehension
+     * - The condition each type restriction names, such as `[user with in_region]`
+     * - The conditions, ordered by name, with their parameters and expressions
+     *
+     * Some models are written by the same rules as any other but have no DSL that parsing reads back as the same
+     * model. Parsing refuses the text for a parameter type the DSL cannot express, such as TypeName::ANY or a list
+     * without a generic type (`any`, `list`); a parameter name, or a condition name in a block or after `with`,
+     * that is not an identifier (a letter or "_", then letters, digits, "_" or "-"); and an expression with a line
+     * that begins with the word `condition` followed by a space, a tab, "(" or the end of the line. It drops a line
+     * of an expression that begins with "#" as a comment.
      *
      * This format is particularly valuable for:
      * - Documentation and code reviews
@@ -149,7 +157,8 @@ interface AuthorizationModelInterface extends ModelInterface
      * by the OpenFGA API. The serialization includes:
      * - Model identification and versioning information
      * - Complete type definitions with relations and metadata
-     * - Optional conditions with expressions and parameters
+     * - The conditions, keyed by name, with their expressions and parameters; a model without
+     *   conditions has no `conditions` key, since the API takes them as an object
      * - All nested structures properly formatted for JSON transmission
      *
      * The resulting structure is suitable for creating new authorization models,
@@ -161,7 +170,12 @@ interface AuthorizationModelInterface extends ModelInterface
      *     id: string,
      *     schema_version: string,
      *     type_definitions: array<int, array{type: string, relations?: array<string, mixed>, metadata?: array<string, mixed>}>,
-     *     conditions?: array<int, array{name: string, expression: string, parameters?: array<string, mixed>, metadata?: array<string, mixed>}>
+     *     conditions?: array<string, array{
+     *         name: string,
+     *         expression: string,
+     *         parameters?: array<string, mixed>|stdClass,
+     *         metadata?: array<string, mixed>
+     *     }>
      * } Complete authorization model data formatted for JSON encoding with API-compatible structure
      */
     #[Override]

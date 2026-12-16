@@ -12,6 +12,7 @@ use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
 use OpenFGA\Transformer;
 use Override;
 use ReflectionException;
+use stdClass;
 
 /**
  * Defines the authorization rules and relationships for your application.
@@ -117,12 +118,30 @@ final class AuthorizationModel implements AuthorizationModelInterface
     #[Override]
     public function jsonSerialize(): array
     {
-        /** @var array{conditions?: array<int, array{expression: string, metadata?: array<string, mixed>, name: string, parameters?: array<string, mixed>}>, id: string, schema_version: string, type_definitions: array<int, array{metadata?: array<string, mixed>, relations?: array<string, mixed>, type: string}>} */
+        /**
+         * @var array{
+         *     conditions?: array<string, array{
+         *         expression: string,
+         *         metadata?: array<string, mixed>,
+         *         name: string,
+         *         parameters?: array<string, mixed>|stdClass
+         *     }>,
+         *     id: string,
+         *     schema_version: string,
+         *     type_definitions: array<int, array{
+         *         metadata?: array<string, mixed>,
+         *         relations?: array<string, mixed>,
+         *         type: string
+         *     }>
+         * }
+         */
         return array_filter([
             'id' => $this->id,
             'schema_version' => $this->schemaVersion->value,
             'type_definitions' => $this->typeDefinitions->jsonSerialize(),
-            'conditions' => $this->conditions?->jsonSerialize(),
+            'conditions' => null === $this->conditions || 0 === $this->conditions->count()
+                ? null
+                : $this->conditions->jsonSerialize(),
         ], static fn ($value): bool => null !== $value);
     }
 }

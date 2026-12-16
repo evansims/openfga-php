@@ -15,6 +15,10 @@ dsl:
   invalid_computed_userset_relation: "Computed userset relation cannot be empty."
   input_too_large: 'DSL input is larger than the limit of %limit% bytes'
   nesting_too_deep: 'DSL expression nests parentheses deeper than the limit of %limit% levels'
+  invalid_condition: 'Condition block cannot be read. Write it as "condition name(parameter: type) { expression }", after every type definition, with nothing but a comment after its closing brace, and with no line inside it that begins with the word "condition": %condition%'
+  invalid_condition_parameter: 'Condition %condition% has an invalid parameter "%parameter%". Write each as "name: type", where type is bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> or list<type>.'
+  duplicate_condition: 'Condition %condition% is defined more than once.'
+  duplicate_condition_parameter: 'Condition %condition% defines the parameter %parameter% more than once.'
 
 assertions:
   empty_collection: 'Assertions collection cannot be empty'
@@ -98,6 +102,7 @@ model:
   type_definitions_empty: 'Type definitions cannot be empty'
   clone_source_not_found: 'Source model not found for cloning'
   duplicate_type: 'Duplicate type definition found: %type%'
+  condition_parameter_name_required: "A condition parameter needs a name. Key the array by parameter name, for example ['region' => new ConditionParameter(TypeName::STRING)]."
 
 collection:
   undefined_item_type: 'Undefined item type for %class%. Define the $itemType property or override the constructor.'

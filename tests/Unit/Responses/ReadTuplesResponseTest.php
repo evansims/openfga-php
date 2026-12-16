@@ -7,8 +7,7 @@ namespace OpenFGA\Tests\Unit\Responses;
 use DateTimeImmutable;
 use OpenFGA\Exceptions\NetworkException;
 use OpenFGA\Models\Collections\Tuples;
-use OpenFGA\Models\ConditionInterface;
-use OpenFGA\Models\{Tuple, TupleKey};
+use OpenFGA\Models\{ConditionInterface, RelationshipCondition, Tuple, TupleKey};
 use OpenFGA\Responses\{ReadTuplesResponse, ReadTuplesResponseInterface};
 use OpenFGA\Schemas\{SchemaInterface, SchemaValidator};
 use OpenFGA\Tests\Support\Responses\SimpleResponse;
@@ -163,6 +162,34 @@ describe('ReadTuplesResponse', function (): void {
 
         expect($tupleArray[0]->getTimestamp()->format('Y-m-d H:i:s.u'))->toBe('2024-01-01 10:00:00.123456');
         expect($tupleArray[1]->getTimestamp()->format('Y-m-d H:i:s.u'))->toBe('2024-01-01 10:00:00.654321');
+    });
+
+    test('a tuple with a condition is read', function (): void {
+        $body = '{"tuples":['
+            . '{"key":{"user":"user:anne","relation":"viewer","object":"document:1",'
+            . '"condition":{"name":"in_region","context":{}}},"timestamp":"2026-01-01T00:00:00Z"},'
+            . '{"key":{"user":"user:bob","relation":"viewer","object":"document:1",'
+            . '"condition":{"name":"in_region","context":{"allowed":["us"]}}},"timestamp":"2026-01-01T00:00:00Z"},'
+            . '{"key":{"user":"user:carol","relation":"editor","object":"document:1",'
+            . '"condition":null},"timestamp":"2026-01-01T00:00:00Z"}],'
+            . '"continuation_token":""}';
+        $request = test()->createMock(RequestInterface::class);
+
+        $read = ReadTuplesResponse::fromResponse(new SimpleResponse(200, $body), $request, new SchemaValidator);
+        $keys = [];
+
+        foreach ($read->getTuples() as $tuple) {
+            $keys[] = $tuple->getKey();
+        }
+
+        expect($keys)->toHaveCount(3);
+        expect($keys[0]->getCondition())->toBeInstanceOf(RelationshipCondition::class);
+        expect($keys[0]->getCondition()->getName())->toBe('in_region');
+        expect($keys[0]->getCondition()->getContext())->toBe([]);
+        expect(json_encode($keys[0]))->toContain('"condition":{"name":"in_region","context":{}}');
+        expect($keys[1]->getCondition()->getName())->toBe('in_region');
+        expect($keys[1]->getCondition()->getContext())->toBe(['allowed' => ['us']]);
+        expect($keys[2]->getCondition())->toBeNull();
     });
 
     test('fromResponse handles error responses with non-200 status', function (): void {

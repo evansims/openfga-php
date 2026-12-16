@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Models;
 
+use Closure;
 use Exception;
 use InvalidArgumentException;
 use OpenFGA\Exceptions\ClientException;
-use OpenFGA\Models\{BatchCheckItem};
+use OpenFGA\Models\{BatchCheckItem, Condition, RelationshipCondition, RelationshipConditionInterface};
+use OpenFGA\Models\Collections\TupleKeys;
 use OpenFGA\Schemas\SchemaInterface;
 
 use function OpenFGA\{tuple, tuples};
@@ -294,6 +296,123 @@ it('handles invalid contextual tuples gracefully when creating from array', func
     expect($item->getContextualTuples()->count())->toBe(1); // Only valid tuple added
 });
 
+it('keeps the conditions of its tuple keys from an array', function (RelationshipConditionInterface $condition): void {
+    $item = BatchCheckItem::fromArray([
+        'tuple_key' => [
+            'user' => 'user:alice',
+            'relation' => 'reader',
+            'object' => 'document:budget',
+            'condition' => $condition,
+        ],
+        'correlation_id' => 'test-correlation-id',
+        'contextual_tuples' => [
+            [
+                'user' => 'user:bob',
+                'relation' => 'writer',
+                'object' => 'document:budget',
+                'condition' => $condition,
+            ],
+        ],
+    ]);
+
+    expect($item->getTupleKey()->getCondition())->toBe($condition);
+    expect($item->getContextualTuples()->first()->getCondition())->toBe($condition);
+})->with([
+    'Condition' => [fn () => new Condition(name: 'in_region', expression: 'region == "us"', context: [
+        'region' => 'us',
+    ])],
+    'RelationshipCondition' => [fn () => new RelationshipCondition('in_region', ['region' => 'us'])],
+]);
+
+it('keeps the conditions of its contextual tuples when read from its own JSON', function (Closure $read): void {
+    $item = new BatchCheckItem(
+        tupleKey: tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', [
+            'allowed' => ['us'],
+        ])),
+        correlationId: 'check-1',
+        contextualTuples: new TupleKeys([
+            tuple('user:bob', 'viewer', 'document:1', new RelationshipCondition('in_region', [])),
+        ]),
+    );
+
+    $copy = BatchCheckItem::fromArray($read($item));
+    $contextual = $copy->getContextualTuples()->first();
+
+    expect($copy->getTupleKey()->getUser())->toBe('user:anne');
+    expect($copy->getTupleKey()->getCondition())->toBeNull();
+    expect($contextual->getUser())->toBe('user:bob');
+    expect($contextual->getCondition()->getName())->toBe('in_region');
+    expect($contextual->getCondition()->getContext())->toBe([]);
+})->with([
+    'decoded JSON' => [static fn (BatchCheckItem $item): array => json_decode(json_encode($item), true)],
+    'jsonSerialize()' => [static fn (BatchCheckItem $item): array => $item->jsonSerialize()],
+]);
+
+it('keeps a condition given as an array on the checked tuple key', function (): void {
+    $item = BatchCheckItem::fromArray([
+        'tuple_key' => [
+            'user' => 'user:anne',
+            'relation' => 'viewer',
+            'object' => 'document:1',
+            'condition' => ['name' => 'in_region', 'context' => ['allowed' => ['us']]],
+        ],
+        'correlation_id' => 'check-1',
+    ]);
+
+    $condition = $item->getTupleKey()->getCondition();
+
+    expect($condition->getName())->toBe('in_region');
+    expect($condition->getContext())->toBe(['allowed' => ['us']]);
+});
+
+it('reads a checked tuple key whose condition cannot be read without a condition', function (mixed $condition): void {
+    $item = BatchCheckItem::fromArray([
+        'tuple_key' => [
+            'user' => 'user:anne',
+            'relation' => 'viewer',
+            'object' => 'document:1',
+            'condition' => $condition,
+        ],
+        'correlation_id' => 'check-1',
+    ]);
+
+    expect($item->getTupleKey()->getUser())->toBe('user:anne');
+    expect($item->getTupleKey()->getRelation())->toBe('viewer');
+    expect($item->getTupleKey()->getObject())->toBe('document:1');
+    expect($item->getTupleKey()->getCondition())->toBeNull();
+})->with([
+    'a condition without a name' => [['context' => ['region' => 'us']]],
+    'a condition name alone' => ['in_region'],
+    'a context that is a string' => [['name' => 'in_region', 'context' => 'us']],
+]);
+
+it('refuses a checked tuple key whose user is not a string, whatever its condition', function (): void {
+    expect(fn () => BatchCheckItem::fromArray([
+        'tuple_key' => [
+            'user' => 42,
+            'relation' => 'viewer',
+            'object' => 'document:1',
+            'condition' => ['name' => 'in_region'],
+        ],
+        'correlation_id' => 'check-1',
+    ]))->toThrow(InvalidArgumentException::class, 'Invalid tuple key data structure');
+});
+
+it('skips a contextual tuple whose condition has no name', function (): void {
+    $item = BatchCheckItem::fromArray([
+        'tuple_key' => ['user' => 'user:anne', 'relation' => 'viewer', 'object' => 'document:1'],
+        'correlation_id' => 'check-1',
+        'contextual_tuples' => [
+            ['user' => 'user:bob', 'relation' => 'viewer', 'object' => 'document:1', 'condition' => ['context' => []]],
+            ['user' => 'user:dan', 'relation' => 'viewer', 'object' => 'document:1', 'condition' => 'in_region'],
+            ['user' => 'user:carol', 'relation' => 'viewer', 'object' => 'document:1'],
+        ],
+    ]);
+
+    expect($item->getContextualTuples()->count())->toBe(1);
+    expect($item->getContextualTuples()->first()->getUser())->toBe('user:carol');
+});
+
 it('has valid schema', function (): void {
     $schema = BatchCheckItem::schema();
 
@@ -327,4 +446,24 @@ it('round-trip serialization works correctly', function (): void {
     expect($reconstructed->getContextualTuples())->not->toBeNull();
     expect($reconstructed->getContextualTuples()->count())->toBe($original->getContextualTuples()->count());
     expect($reconstructed->getContext())->toBe($original->getContext());
+});
+
+test('an empty context is sent as an empty object', function (): void {
+    $item = new BatchCheckItem(
+        tupleKey: tuple('user:anne', 'viewer', 'document:1'),
+        correlationId: 'check-1',
+        context: (object) [],
+    );
+
+    expect(json_encode($item))->toContain('"context":{}');
+});
+
+test('a keyed context is sent unchanged', function (): void {
+    $item = new BatchCheckItem(
+        tupleKey: tuple('user:anne', 'viewer', 'document:1'),
+        correlationId: 'check-1',
+        context: (object) ['region' => 'us'],
+    );
+
+    expect(json_encode($item))->toContain('"context":{"region":"us"}');
 });

@@ -8,7 +8,7 @@ use InvalidArgumentException;
 use JsonException;
 use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\Models\Collections\{TupleChanges, TupleChangesInterface};
-use OpenFGA\Models\{TupleChange, TupleKey};
+use OpenFGA\Models\{RelationshipCondition, TupleChange, TupleKey};
 use OpenFGA\Network\RequestManager;
 use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty, SchemaValidatorInterface};
 use Override;
@@ -58,6 +58,7 @@ final class ListTupleChangesResponse extends Response implements ListTupleChange
         if (200 === $response->getStatusCode()) {
             $data = self::parseResponse($response, $request);
 
+            $validator->registerSchema(RelationshipCondition::schema());
             $validator->registerSchema(TupleKey::schema());
             $validator->registerSchema(TupleChange::schema());
             $validator->registerSchema(TupleChanges::schema());

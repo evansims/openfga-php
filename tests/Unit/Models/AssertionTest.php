@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Models;
 
-use OpenFGA\Models\{Assertion, AssertionInterface, AssertionTupleKey, TupleKey};
+use Closure;
+use OpenFGA\Models\{Assertion, AssertionInterface, AssertionTupleKey, RelationshipCondition, TupleKey};
 use OpenFGA\Models\Collections\TupleKeys;
-use OpenFGA\Schemas\SchemaInterface;
+use OpenFGA\Schemas\{SchemaInterface, SchemaValidator};
 
 describe('Assertion Model', function (): void {
     test('implements AssertionInterface', function (): void {
@@ -379,7 +380,7 @@ describe('Assertion Model', function (): void {
         expect($assertion->getContextualTuples()->toArray()[1]->getUser())->toBe('user:new');
     });
 
-    test('skips contextual tuples with conditions', function (): void {
+    test('skips contextual tuples whose condition has no name', function (): void {
         $data = [
             'tuple_key' => [
                 'user' => 'user:anne',
@@ -395,6 +396,12 @@ describe('Assertion Model', function (): void {
                     'condition' => ['context' => ['ip_address' => '192.168.1.1']],
                 ],
                 [
+                    'user' => 'user:dan',
+                    'relation' => 'editor',
+                    'object' => 'document:roadmap',
+                    'condition' => 'in_region',
+                ],
+                [
                     'user' => 'user:charlie',
                     'relation' => 'viewer',
                     'object' => 'document:roadmap',
@@ -404,7 +411,6 @@ describe('Assertion Model', function (): void {
 
         $assertion = Assertion::fromArray($data);
 
-        // Only the tuple without condition should be included
         expect($assertion->getContextualTuples()->count())->toBe(1);
         expect($assertion->getContextualTuples()->first()->getUser())->toBe('user:charlie');
     });
@@ -517,5 +523,110 @@ describe('Assertion Model', function (): void {
         $assertion = Assertion::fromArray($data);
 
         expect($assertion->getContextualTuples())->toBeNull();
+    });
+
+    test('an empty context is sent as an empty object', function (): void {
+        $assertion = new Assertion(
+            tupleKey: new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'),
+            expectation: true,
+            context: [],
+        );
+
+        expect(json_encode($assertion))->toContain('"context":{}');
+    });
+
+    test('a null context is not sent', function (): void {
+        $assertion = new Assertion(
+            tupleKey: new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'),
+            expectation: true,
+            context: null,
+        );
+
+        expect($assertion->jsonSerialize())->not->toHaveKey('context');
+    });
+
+    test('a keyed context is sent unchanged', function (): void {
+        $assertion = new Assertion(
+            tupleKey: new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'),
+            expectation: true,
+            context: ['region' => 'us'],
+        );
+
+        expect($assertion->jsonSerialize()['context'])->toBe(['region' => 'us']);
+    });
+
+    test('a context with only numeric keys is read', function (array $context): void {
+        $data = [
+            'tuple_key' => ['user' => 'user:anne', 'relation' => 'viewer', 'object' => 'document:roadmap'],
+            'expectation' => true,
+            'context' => $context,
+        ];
+        $validator = (new SchemaValidator)
+            ->registerSchema(AssertionTupleKey::schema())
+            ->registerSchema(Assertion::schema());
+
+        expect($validator->validateAndTransform($data, Assertion::class)->getContext())->toBe($context);
+        expect(Assertion::fromArray($data)->getContext())->toBe($context);
+    })->with([
+        'numeric keys' => [[1 => 'a', 2 => 'b']],
+        'empty' => [[]],
+    ]);
+
+    test('an assertion read from its own JSON keeps its context', function (array $context, array $expected): void {
+        $assertion = new Assertion(
+            tupleKey: new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'),
+            expectation: true,
+            context: $context,
+        );
+
+        expect(Assertion::fromArray($assertion->jsonSerialize())->getContext())->toBe($expected);
+    })->with([
+        'empty' => [[], []],
+        'list' => [['a', 'b'], [0 => 'a', 1 => 'b']],
+    ]);
+
+    test('an assertion read from its own JSON keeps the conditions of its contextual tuples', function (
+        Closure $read,
+    ): void {
+        $assertion = new Assertion(
+            tupleKey: new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'),
+            expectation: true,
+            contextualTuples: new TupleKeys([
+                new TupleKey('user:anne', 'viewer', 'document:roadmap', new RelationshipCondition('in_region', [
+                    'allowed' => ['us'],
+                ])),
+                new TupleKey('user:bob', 'viewer', 'document:roadmap', new RelationshipCondition('in_region', [])),
+            ]),
+        );
+
+        $keys = Assertion::fromArray($read($assertion))->getContextualTuples()->toArray();
+
+        expect($keys)->toHaveCount(2);
+        expect($keys[0]->getCondition()->getName())->toBe('in_region');
+        expect($keys[0]->getCondition()->getContext())->toBe(['allowed' => ['us']]);
+        expect($keys[1]->getCondition()->getName())->toBe('in_region');
+        expect($keys[1]->getCondition()->getContext())->toBe([]);
+    })->with([
+        'decoded JSON' => [static fn (Assertion $assertion): array => json_decode(json_encode($assertion), true)],
+        'jsonSerialize()' => [static fn (Assertion $assertion): array => $assertion->jsonSerialize()],
+    ]);
+
+    test('keeps a RelationshipCondition given inside a contextual tuple array', function (): void {
+        $condition = new RelationshipCondition('in_region', ['allowed' => ['us']]);
+
+        $assertion = Assertion::fromArray([
+            'tuple_key' => ['user' => 'user:anne', 'relation' => 'viewer', 'object' => 'document:roadmap'],
+            'expectation' => true,
+            'contextual_tuples' => [
+                [
+                    'user' => 'user:anne',
+                    'relation' => 'viewer',
+                    'object' => 'document:roadmap',
+                    'condition' => $condition,
+                ],
+            ],
+        ]);
+
+        expect($assertion->getContextualTuples()->toArray()[0]->getCondition())->toBe($condition);
     });
 });

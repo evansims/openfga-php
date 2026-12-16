@@ -4,11 +4,25 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Services;
 
+use Closure;
 use JsonSerializable;
 use OpenFGA\Models\Collections\TupleKeys;
-use OpenFGA\Models\Condition;
-use OpenFGA\Models\{ConditionInterface, TupleKey};
+use OpenFGA\Models\{Condition, RelationshipCondition, RelationshipConditionInterface, TupleKey};
 use OpenFGA\Services\TupleFilterService;
+
+dataset('tuple conditions', [
+    'Condition' => [static fn (string $name, ?array $context = null): RelationshipConditionInterface => new Condition(
+        name: $name,
+        expression: 'true',
+        context: $context,
+    )],
+    'RelationshipCondition' => [
+        static fn (string $name, ?array $context = null): RelationshipConditionInterface => new RelationshipCondition(
+            $name,
+            $context,
+        ),
+    ],
+]);
 
 describe('TupleFilterService', function (): void {
     beforeEach(function (): void {
@@ -124,14 +138,9 @@ describe('TupleFilterService', function (): void {
             expect($users)->toBe(['user:first', 'user:second', 'user:third']);
         });
 
-        test('handles tuples with conditions correctly', function (): void {
-            $condition1 = test()->createMock(ConditionInterface::class);
-            $condition1->method('getName')->willReturn('cond1');
-            $condition1->method('getContext')->willReturn(null);
-
-            $condition2 = test()->createMock(ConditionInterface::class);
-            $condition2->method('getName')->willReturn('cond2');
-            $condition2->method('getContext')->willReturn(null);
+        test('handles tuples with conditions correctly', function (Closure $condition): void {
+            $condition1 = $condition('cond1');
+            $condition2 = $condition('cond2');
 
             $tuple1 = new TupleKey('user:anne', 'reader', 'document:1', $condition1);
             $tuple2 = new TupleKey('user:anne', 'reader', 'document:1', $condition2); // same but different condition
@@ -142,17 +151,11 @@ describe('TupleFilterService', function (): void {
             [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates($writes, null);
 
             expect($filteredWrites->count())->toBe(2); // two unique tuples (different conditions)
-        });
+        })->with('tuple conditions');
 
-        test('deduplicates tuples with equivalent conditions', function (): void {
-            $condition1 = new Condition(
-                name: 'inRegion',
-                expression: 'params.region == "us"',
-            );
-            $condition2 = new Condition(
-                name: 'inRegion',
-                expression: 'params.region == "us"',
-            );
+        test('deduplicates tuples with equivalent conditions', function (Closure $condition): void {
+            $condition1 = $condition('inRegion');
+            $condition2 = $condition('inRegion');
 
             $tuple1 = new TupleKey('user:anne', 'reader', 'document:1', $condition1);
             $tuple2 = new TupleKey('user:anne', 'reader', 'document:1', $condition2); // same contents
@@ -162,7 +165,130 @@ describe('TupleFilterService', function (): void {
             [$filteredWrites, ] = $this->service->filterDuplicates($writes, null);
 
             expect($filteredWrites->count())->toBe(1); // duplicates merged
+        })->with('tuple conditions');
+
+        test('counts two tuples that differ only in the context of their condition as two', function (
+            Closure $condition,
+        ): void {
+            $writes = new TupleKeys([
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'us'])),
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'eu'])),
+            ]);
+
+            [$filteredWrites, ] = $this->service->filterDuplicates($writes, null);
+
+            expect($filteredWrites->count())->toBe(2);
+        })->with('tuple conditions');
+
+        test('counts a Condition and a RelationshipCondition with the same name and context as one', function (): void {
+            $writes = new TupleKeys([
+                new TupleKey('user:anne', 'reader', 'document:1', new Condition(
+                    name: 'in_region',
+                    expression: 'region in allowed',
+                    context: ['region' => 'us'],
+                )),
+                new TupleKey('user:anne', 'reader', 'document:1', new RelationshipCondition('in_region', [
+                    'region' => 'us',
+                ])),
+            ]);
+
+            [$filteredWrites, ] = $this->service->filterDuplicates($writes, null);
+
+            expect($filteredWrites->count())->toBe(1);
         });
+
+        test('sends two deletes of one tuple that differ only in their condition once', function (
+            Closure $condition,
+        ): void {
+            $first = new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'us']));
+            $deletes = new TupleKeys([
+                $first,
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('non_expired_grant')),
+            ]);
+
+            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates(null, $deletes);
+
+            expect($filteredWrites)->toBeNull();
+            expect($filteredDeletes->count())->toBe(1);
+            expect($filteredDeletes->first())->toBe($first);
+        })->with('tuple conditions');
+
+        test('sends a delete with a condition and one without of one tuple once', function (Closure $condition): void {
+            $first = new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region'));
+            $deletes = new TupleKeys([$first, new TupleKey('user:anne', 'reader', 'document:1')]);
+
+            [, $filteredDeletes] = $this->service->filterDuplicates(null, $deletes);
+
+            expect($filteredDeletes->count())->toBe(1);
+            expect($filteredDeletes->first())->toBe($first);
+        })->with('tuple conditions');
+
+        test('keeps two writes of one tuple that differ only in their condition', function (Closure $condition): void {
+            $writes = new TupleKeys([
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region')),
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('non_expired_grant')),
+            ]);
+            $deletes = new TupleKeys([new TupleKey('user:bob', 'reader', 'document:1')]);
+
+            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates($writes, $deletes);
+
+            expect($filteredWrites->count())->toBe(2);
+            expect($filteredDeletes->count())->toBe(1);
+        })->with('tuple conditions');
+
+        test('removes a write that a delete with the same condition cancels', function (Closure $condition): void {
+            $writes = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region'))]);
+            $deletes = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region'))]);
+
+            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates($writes, $deletes);
+
+            expect($filteredWrites)->toBeNull();
+            expect($filteredDeletes->count())->toBe(1);
+        })->with('tuple conditions');
+
+        test('a duplicate delete that is not sent still cancels a write with its condition', function (
+            Closure $condition,
+        ): void {
+            $us = new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'us']));
+            $fr = new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'fr']));
+
+            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates(
+                new TupleKeys([$us]),
+                new TupleKeys([$fr, $us]),
+            );
+
+            expect($filteredWrites)->toBeNull();
+            expect($filteredDeletes->count())->toBe(1);
+            expect($filteredDeletes->first())->toBe($fr);
+        })->with('tuple conditions');
+
+        test('a delete that is sent cancels a write with its condition when a duplicate follows it', function (
+            Closure $condition,
+        ): void {
+            $us = new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'us']));
+            $fr = new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region', ['region' => 'fr']));
+
+            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates(
+                new TupleKeys([$us]),
+                new TupleKeys([$us, $fr]),
+            );
+
+            expect($filteredWrites)->toBeNull();
+            expect($filteredDeletes->count())->toBe(1);
+            expect($filteredDeletes->first())->toBe($us);
+        })->with('tuple conditions');
+
+        test('keeps a write and a delete of one tuple with different conditions', function (Closure $condition): void {
+            $writes = new TupleKeys([new TupleKey('user:anne', 'reader', 'document:1', $condition('in_region'))]);
+            $deletes = new TupleKeys([
+                new TupleKey('user:anne', 'reader', 'document:1', $condition('non_expired_grant')),
+            ]);
+
+            [$filteredWrites, $filteredDeletes] = $this->service->filterDuplicates($writes, $deletes);
+
+            expect($filteredWrites->count())->toBe(1);
+            expect($filteredDeletes->count())->toBe(1);
+        })->with('tuple conditions');
 
         test('handles null values in tuple properties', function (): void {
             // TupleKey constructor requires non-null values, but the service should handle edge cases gracefully
@@ -218,11 +344,12 @@ describe('TupleFilterService', function (): void {
             expect($deleteUsers)->toContain('user:2', 'user:5', 'user:4');
         });
 
-        test('handles conditions with nested context arrays having different key orders', function (): void {
+        test('handles conditions with nested context arrays having different key orders', function (
+            Closure $condition,
+        ): void {
             // Create conditions with same data but different nested key orders
-            $condition1 = new Condition(
+            $condition1 = $condition(
                 name: 'hasAccess',
-                expression: 'params.user.role == "admin"',
                 context: [
                     'user' => [
                         'id' => 'user123',
@@ -239,9 +366,8 @@ describe('TupleFilterService', function (): void {
                 ],
             );
 
-            $condition2 = new Condition(
+            $condition2 = $condition(
                 name: 'hasAccess',
-                expression: 'params.user.role == "admin"',
                 context: [
                     'resource' => [
                         'level' => 'confidential',
@@ -266,7 +392,7 @@ describe('TupleFilterService', function (): void {
             [$filteredWrites,] = $this->service->filterDuplicates($writes, null);
 
             expect($filteredWrites->count())->toBe(1); // Should deduplicate despite different key orders
-        });
+        })->with('tuple conditions');
 
         test('correctly handles empty filtered collections', function (): void {
             // Create a scenario where filtering results in empty collections
@@ -285,16 +411,14 @@ describe('TupleFilterService', function (): void {
             expect($filteredDeletes->count())->toBe(1);
         });
 
-        test('handles conditions with empty context arrays', function (): void {
-            $condition1 = new Condition(
+        test('handles conditions with empty context arrays', function (Closure $condition): void {
+            $condition1 = $condition(
                 name: 'alwaysTrue',
-                expression: 'true',
                 context: [],
             );
 
-            $condition2 = new Condition(
+            $condition2 = $condition(
                 name: 'alwaysTrue',
-                expression: 'true',
                 context: null,
             );
 
@@ -307,12 +431,11 @@ describe('TupleFilterService', function (): void {
 
             // Should treat both as the same since empty array and null context are equivalent
             expect($filteredWrites->count())->toBe(1);
-        });
+        })->with('tuple conditions');
 
-        test('handles deeply nested arrays with recursive sorting', function (): void {
-            $condition1 = new Condition(
+        test('handles deeply nested arrays with recursive sorting', function (Closure $condition): void {
+            $condition1 = $condition(
                 name: 'complexCondition',
-                expression: 'params.user.roles[0] == "admin"',
                 context: [
                     'user' => [
                         'profile' => [
@@ -330,9 +453,8 @@ describe('TupleFilterService', function (): void {
                 ],
             );
 
-            $condition2 = new Condition(
+            $condition2 = $condition(
                 name: 'complexCondition',
-                expression: 'params.user.roles[0] == "admin"',
                 context: [
                     'user' => [
                         'roles' => ['admin', 'user'],
@@ -359,13 +481,12 @@ describe('TupleFilterService', function (): void {
 
             // Should be deduplicated because recursive sorting makes contexts equivalent
             expect($filteredWrites->count())->toBe(1);
-        });
+        })->with('tuple conditions');
 
-        test('handles tuples with binary or special data in context', function (): void {
+        test('handles tuples with binary or special data in context', function (Closure $condition): void {
             // Create conditions with data that might be challenging for JSON encoding
-            $condition1 = new Condition(
+            $condition1 = $condition(
                 name: 'binaryCondition',
-                expression: 'params.data == "test"',
                 context: [
                     'data' => 'test',
                     'metadata' => [
@@ -376,9 +497,8 @@ describe('TupleFilterService', function (): void {
                 ],
             );
 
-            $condition2 = new Condition(
+            $condition2 = $condition(
                 name: 'binaryCondition',
-                expression: 'params.data == "test"',
                 context: [
                     'metadata' => [
                         'numbers' => [1, 2, 3, PHP_INT_MAX],
@@ -398,7 +518,7 @@ describe('TupleFilterService', function (): void {
 
             // Should be deduplicated even with special characters and large numbers
             expect($filteredWrites->count())->toBe(1);
-        });
+        })->with('tuple conditions');
 
         test('correctly handles empty string values without null coercion issues', function (): void {
             // Test that tuples with actual empty strings are handled correctly
@@ -434,7 +554,7 @@ describe('TupleFilterService', function (): void {
             ]);
         });
 
-        test('handles contexts with JsonSerializable objects', function (): void {
+        test('handles contexts with JsonSerializable objects', function (Closure $condition): void {
             // Create a mock JsonSerializable object for testing
             $mockJsonSerializable = new class implements JsonSerializable {
                 public function jsonSerialize(): array
@@ -451,18 +571,16 @@ describe('TupleFilterService', function (): void {
             };
 
             // Create conditions with JsonSerializable objects that should normalize to the same value
-            $condition1 = new Condition(
+            $condition1 = $condition(
                 name: 'hasPermission',
-                expression: 'params.user.type == "user"',
                 context: [
                     'user' => $mockJsonSerializable,
                     'other' => 'data',
                 ],
             );
 
-            $condition2 = new Condition(
+            $condition2 = $condition(
                 name: 'hasPermission',
-                expression: 'params.user.type == "user"',
                 context: [
                     'other' => 'data',
                     'user' => [
@@ -486,6 +604,6 @@ describe('TupleFilterService', function (): void {
             // Should be deduplicated because the JsonSerializable object gets normalized
             // to the same structure as condition2 after recursive sorting
             expect($filteredWrites->count())->toBe(1);
-        });
+        })->with('tuple conditions');
     });
 });

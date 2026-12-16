@@ -6,7 +6,7 @@ namespace OpenFGA\Tests\Unit\Requests;
 
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Models\Collections\TupleKeys;
-use OpenFGA\Models\{ConditionInterface, TupleKey};
+use OpenFGA\Models\{RelationshipCondition, TupleKey};
 use OpenFGA\Network\RequestMethod;
 use OpenFGA\Requests\{WriteTuplesRequest, WriteTuplesRequestInterface};
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
@@ -252,8 +252,7 @@ describe('WriteTuplesRequest', function (): void {
     });
 
     test('handles tuple keys with conditions', function (): void {
-        $condition = $this->createMock(ConditionInterface::class);
-        $condition->method('jsonSerialize')->willReturn(['name' => 'amount_under_limit']);
+        $condition = new RelationshipCondition('amount_under_limit');
 
         $writes = new TupleKeys(
             new TupleKey(
@@ -286,6 +285,38 @@ describe('WriteTuplesRequest', function (): void {
             'relation' => 'can_approve',
             'object' => 'expense:12345',
             'condition' => ['name' => 'amount_under_limit'],
+        ]);
+    });
+
+    test('deletes are sent without their condition and writes with it', function (): void {
+        $request = new WriteTuplesRequest(
+            store: 'store-id',
+            model: 'model-id',
+            writes: new TupleKeys([
+                new TupleKey('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', [
+                    'allowed' => ['us'],
+                ])),
+            ]),
+            deletes: new TupleKeys([
+                new TupleKey('user:bob', 'viewer', 'document:1', new RelationshipCondition('in_region')),
+            ]),
+        );
+
+        $capturedBody = null;
+        $this->streamFactory->expects($this->once())
+            ->method('createStream')
+            ->with($this->callback(function ($body) use (&$capturedBody) {
+                $capturedBody = json_decode($body, true);
+
+                return true;
+            }));
+
+        $request->getRequest($this->streamFactory);
+
+        expect($capturedBody['writes']['tuple_keys'][0]['condition'])
+            ->toBe(['name' => 'in_region', 'context' => ['allowed' => ['us']]]);
+        expect($capturedBody['deletes']['tuple_keys'])->toBe([
+            ['user' => 'user:bob', 'relation' => 'viewer', 'object' => 'document:1'],
         ]);
     });
 

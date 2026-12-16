@@ -6,7 +6,7 @@ namespace OpenFGA\Tests\Unit\Schemas;
 
 use DateTimeImmutable;
 use OpenFGA\Exceptions\SerializationException;
-use OpenFGA\Schemas\{SchemaBuilder, SchemaRegistry, SchemaValidator};
+use OpenFGA\Schemas\{Schema, SchemaBuilder, SchemaProperty, SchemaRegistry, SchemaValidator};
 use OpenFGA\Tests\Support\Schema\{
     Address,
     ArrayContainer,
@@ -1032,4 +1032,22 @@ describe('SchemaValidator', function (): void {
             }
         });
     });
+
+    test('a map property accepts an array whose keys are all integers', function (): void {
+        $this->validator->registerSchema(new Schema(FlexibleTestObject::class, [
+            new SchemaProperty(name: 'data', type: 'object', format: 'map'),
+        ]));
+
+        $result = $this->validator->validateAndTransform(['data' => [1 => 'a', 2 => 'b']], FlexibleTestObject::class);
+
+        expect($result->data)->toBe([1 => 'a', 2 => 'b']);
+    });
+
+    test('an object property without a format refuses an array whose keys are all integers', function (): void {
+        $this->validator->registerSchema(new Schema(FlexibleTestObject::class, [
+            new SchemaProperty(name: 'data', type: 'object'),
+        ]));
+
+        $this->validator->validateAndTransform(['data' => [1 => 'a', 2 => 'b']], FlexibleTestObject::class);
+    })->throws(SerializationException::class);
 });

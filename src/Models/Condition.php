@@ -115,7 +115,7 @@ final class Condition implements ConditionInterface
         return array_filter([
             'name' => $this->name,
             'expression' => $this->expression,
-            'parameters' => $this->parameters?->jsonSerialize(),
+            'parameters' => null === $this->parameters ? null : JsonObject::from($this->parameters->jsonSerialize()),
             'metadata' => $this->metadata?->jsonSerialize(),
             'context' => $this->context,
         ], static fn ($value): bool => null !== $value);

@@ -15,6 +15,10 @@ dsl:
   invalid_computed_userset_relation: 'Hesaplanmış kullanıcı kümesi ilişkisi boş olamaz.'
   input_too_large: 'DSL girişi %limit% bayt sınırından büyük'
   nesting_too_deep: 'DSL ifadesi parantezleri %limit% düzey sınırından daha derine iç içe yerleştiriyor'
+  invalid_condition: 'Koşul bloğu okunamıyor. Bunu "condition name(parameter: type) { expression }" biçiminde, tüm tür tanımlarından sonra, kapanış süslü parantezinden sonra yalnızca bir yorum olacak şekilde ve içinde "condition" sözcüğüyle başlayan bir satır olmadan yazın: %condition%'
+  invalid_condition_parameter: '%condition% koşulunda geçersiz bir "%parameter%" parametresi var. Her birini "name: type" biçiminde yazın; type bool, string, int, uint, double, duration, timestamp, ipaddress, map<type> veya list<type> olmalıdır.'
+  duplicate_condition: '%condition% koşulu birden fazla kez tanımlanmış.'
+  duplicate_condition_parameter: '%condition% koşulu %parameter% parametresini birden fazla kez tanımlıyor.'
 
 assertions:
   empty_collection: 'Onaylama koleksiyonu boş olamaz'
@@ -98,6 +102,7 @@ model:
   type_definitions_empty: 'Tür tanımları boş olamaz'
   clone_source_not_found: 'Klonlama için kaynak model bulunamadı'
   duplicate_type: 'Yinelenen tür tanımı bulundu: %type%'
+  condition_parameter_name_required: "Bir koşul parametresinin adı olmalıdır. Dizinin anahtarı olarak parametre adlarını kullanın, örneğin ['region' => new ConditionParameter(TypeName::STRING)]."
 
 collection:
   undefined_item_type: '%class% için tanımlanmamış öğe türü. $itemType özelliğini tanımlayın veya yapıcıyı geçersiz kılın.'
