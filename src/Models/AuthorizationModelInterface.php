@@ -67,7 +67,9 @@ interface AuthorizationModelInterface extends ModelInterface
      * that is not an identifier (a letter or "_", then letters, digits, "_" or "-"); for a parameter name, or a
      * condition name in a block, that is a parameter type word, such as `int`; and for a condition name after `with`
      * that is one of those keywords or model, schema, type, relation, module or extend. Parsing also trims an
-     * expression's leading and trailing whitespace, so an expression written with any reads back without it.
+     * expression's leading and trailing whitespace, so an expression written with any reads back without it. A
+     * direct assignment is written where it occurs, so one that is not the first term of a relation is written as in
+     * `viewer or [user]`: parsing reads it back, but the OpenFGA CLI requires a direct assignment to come first.
      *
      * This format is particularly valuable for:
      * - Documentation and code reviews

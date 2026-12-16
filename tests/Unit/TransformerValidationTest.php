@@ -192,7 +192,7 @@ describe('TransformerValidation', function (): void {
 
         // This should fail during parsing because () is not a valid expression
         Transformer::fromDsl($dsl, $this->validator);
-    })->throws(SerializationException::class, trans(Messages::DSL_INPUT_EMPTY));
+    })->throws(SerializationException::class, trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => '()']));
 
     test('validates parentheses in tuple-to-userset expressions - valid case', function (): void {
         $dsl = <<<'DSL'

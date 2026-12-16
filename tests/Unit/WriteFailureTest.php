@@ -11,7 +11,7 @@ use OpenFGA\Results\FailureInterface;
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
 use RuntimeException;
 
-use function OpenFGA\{trans, tuple, tuples, writes};
+use function OpenFGA\{trans, tuple, tuples, write, writes};
 
 test('a rejected transactional write is a Failure', function (int $status): void {
     $http = new RecordingHttpClient(fn () => RecordingHttpClient::json($status, '{"code":"error","message":"rejected"}'));
@@ -101,3 +101,58 @@ test('writing one tuple twice with different conditions is a Failure that sends 
     ]));
     expect($http->requests)->toBe([]);
 });
+
+test('a non-transactional write of one tuple with two conditions is a Failure that sends nothing', function (): void {
+    $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}'));
+
+    $result = $http->client()->writeTuples(
+        store: 'store-id',
+        model: 'model-id',
+        writes: tuples(
+            tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', ['allowed' => ['fr']])),
+            tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', ['allowed' => ['us']])),
+        ),
+        transactional: false,
+        maxTuplesPerChunk: 1,
+    );
+
+    expect($result)->toBeInstanceOf(FailureInterface::class);
+    expect($result->err())->toBeInstanceOf(ClientException::class);
+    expect($result->err()->kind())->toBe(ClientError::Validation);
+    expect($result->err()->getMessage())->toBe(trans(Messages::TUPLE_WRITTEN_TWICE, [
+        'user' => 'user:anne',
+        'relation' => 'viewer',
+        'object' => 'document:1',
+    ]));
+    expect($http->requests)->toBe([]);
+});
+
+test('write() and writes() refuse one tuple written twice with different conditions and send nothing', function (
+    callable $send,
+): void {
+    $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}'));
+    $tuples = tuples(
+        tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', ['allowed' => ['fr']])),
+        tuple('user:anne', 'viewer', 'document:1'),
+    );
+
+    try {
+        $send($http->client(), $tuples);
+    } catch (ClientException $exception) {
+        expect($exception->kind())->toBe(ClientError::Validation);
+        expect($exception->getMessage())->toBe(trans(Messages::TUPLE_WRITTEN_TWICE, [
+            'user' => 'user:anne',
+            'relation' => 'viewer',
+            'object' => 'document:1',
+        ]));
+        expect($http->requests)->toBe([]);
+
+        return;
+    }
+
+    throw new RuntimeException('the write was not refused');
+})->with([
+    'write()' => [fn ($client, $tuples) => write($tuples, $client, 'store-id', 'model-id')],
+    'write() non-transactional' => [fn ($client, $tuples) => write($tuples, $client, 'store-id', 'model-id', false)],
+    'writes()' => [fn ($client, $tuples) => writes($client, 'store-id', 'model-id', writes: $tuples)],
+]);

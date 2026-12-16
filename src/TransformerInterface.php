@@ -69,7 +69,9 @@ interface TransformerInterface
      *
      * In an expression `but not` binds tighter than `and`, and `and` tighter than `or`, and a run of `but not` is
      * read from the left, so `a but not b but not c` is `(a but not b) but not c`. Parentheses group a term only when
-     * the "(" at its start is closed by the ")" at its end: `(a) or (b)` is two terms, and `(a) (b)` is refused.
+     * the "(" at its start is closed by the ")" at its end: `(a) or (b)` is two terms, and `(a) (b)` and `()` are
+     * refused. A direct assignment is read wherever it stands, as in `viewer or [user]`, though the OpenFGA CLI reads
+     * one only as the first term of a relation.
      *
      * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
      *
@@ -96,7 +98,9 @@ interface TransformerInterface
      *
      * An operand that is itself a union, intersection or difference is written in parentheses, so each parenthesis
      * level holds one kind of operator and a `but not` at most once, as the OpenFGA CLI reads:
-     * `a but not (b but not c)`, `(a or b) and c`, `a or (b or c)`. The model's conditions follow the type
+     * `a but not (b but not c)`, `(a or b) and c`, `a or (b or c)`. A direct assignment is written where it occurs,
+     * so one that is not the first term of a relation is written as in `viewer or [user]`: fromDsl() reads it back,
+     * but the OpenFGA CLI requires a direct assignment to come first. The model's conditions follow the type
      * definitions as `condition` blocks, ordered by name, each with its parameters ordered by name.
      *
      * Some models are written by the same rules as any other but have no DSL that fromDsl() reads back as the same

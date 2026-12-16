@@ -670,8 +670,9 @@ describe('TransformerComprehensive', function (): void {
             expect($documentType)->not->toBeNull();
             expect($documentType->getRelations()->has('viewer'))->toBeTrue();
 
-            // DSL output should not contain comments
             ($this->roundTrips)($model);
+
+            // DSL output should not contain comments
 
             $resultDsl = Transformer::toDsl($model);
             expect($resultDsl)->not->toContain('#');
@@ -790,6 +791,8 @@ describe('TransformerComprehensive', function (): void {
             $model = Transformer::fromDsl(($this->dsl)('[user, user:*, organization#member]'), $this->validator);
 
             expect(Transformer::toDsl($model))->toContain('[user, user:*, organization#member]');
+
+            ($this->roundTrips)($model);
         });
 
         test('writes a wildcard reference from a model it did not parse', function (): void {

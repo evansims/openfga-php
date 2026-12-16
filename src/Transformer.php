@@ -528,7 +528,7 @@ final class Transformer implements TransformerInterface
 
         $grouped = self::withoutEnclosingParentheses($term);
 
-        if ($grouped !== $term) {
+        if ($grouped !== $term && '' !== trim($grouped, self::BLANK)) {
             return self::parseUnionExpression($grouped);
         }
 
