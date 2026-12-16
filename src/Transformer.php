@@ -52,7 +52,7 @@ final class Transformer implements TransformerInterface
     /**
      * The bytes that separate words on a line, as the grammar's WHITESPACE does: space, tab and form feed.
      */
-    private const string BLANK = " \t\f";
+    private const string BLANK = ConditionSyntax::BLANK;
 
     /**
      * The anchored exclusion operator; (*NO_START_OPT) keeps each attempt from scanning the rest of the input.
@@ -162,9 +162,9 @@ final class Transformer implements TransformerInterface
     private const string TYPE_PATTERN = '/^type[' . self::BLANK . ']+(' . self::NAME . ')$/D';
 
     /**
-     * A run of whitespace bytes, the same in every locale, as the operator patterns match it.
+     * A run of blanks (spaces, tabs and form feeds), the same in every locale, as the operator patterns match it.
      */
-    private const string WHITESPACE_RUN = '[' . ConditionSyntax::WHITESPACE . ']+';
+    private const string WHITESPACE_RUN = '[' . self::BLANK . ']+';
 
     /**
      * @inheritDoc
@@ -181,8 +181,9 @@ final class Transformer implements TransformerInterface
             $dsl = substr($dsl, strlen(self::BYTE_ORDER_MARK));
         }
 
-        $lines = preg_split(self::LINE_BREAK_PATTERN, $dsl);
-        $schemaVersion = SchemaVersion::V1_1;
+        $lines = preg_split(self::LINE_BREAK_PATTERN, $dsl, -1, PREG_SPLIT_OFFSET_CAPTURE);
+        $model = false;
+        $schemaVersion = null;
         $typeDefinitions = [];
 
         $currentType = null;
@@ -195,16 +196,16 @@ final class Transformer implements TransformerInterface
 
         $section = '';
 
-        foreach ($lines as $index => $line) {
+        foreach ($lines as $index => [$line, $offset]) {
             if (ConditionSyntax::startsSection($line)) {
-                $section = implode("\n", array_slice($lines, $index));
+                $section = substr($dsl, $offset);
                 $lines = array_slice($lines, 0, $index);
 
                 break;
             }
         }
 
-        foreach ($lines as $line) {
+        foreach ($lines as [$line]) {
             $line = trim($line, self::BLANK);
 
             if ('' === $line || str_starts_with($line, '#')) {
@@ -213,11 +214,14 @@ final class Transformer implements TransformerInterface
 
             $declaration = self::withoutTrailingComment($line);
 
-            if (null === $currentType && 'model' === $declaration) {
+            if (null === $currentType && ! $model && 'model' === $declaration) {
+                $model = true;
+
                 continue;
             }
 
-            if (null === $currentType && 1 === preg_match(self::SCHEMA_PATTERN, $declaration, $m)) {
+            if (null === $currentType && null === $schemaVersion
+                && 1 === preg_match(self::SCHEMA_PATTERN, $declaration, $m)) {
                 $schemaVersion = SchemaVersion::tryFrom($m[1]) ?? self::refuseLine($line);
 
                 continue;
@@ -253,7 +257,7 @@ final class Transformer implements TransformerInterface
 
         $data = [
             'id' => uniqid('model_', true),
-            'schema_version' => $schemaVersion->value,
+            'schema_version' => ($schemaVersion ?? SchemaVersion::V1_1)->value,
             'type_definitions' => $typeDefinitions,
             'conditions' => ConditionSyntax::read($section),
         ];
@@ -929,11 +933,11 @@ final class Transformer implements TransformerInterface
      */
     private static function startsWhitespaceRun(string $str, int $offset): bool
     {
-        if (! str_contains(ConditionSyntax::WHITESPACE, $str[$offset])) {
+        if (! str_contains(self::BLANK, $str[$offset])) {
             return false;
         }
 
-        return 0 === $offset || ! str_contains(ConditionSyntax::WHITESPACE, $str[$offset - 1]);
+        return 0 === $offset || ! str_contains(self::BLANK, $str[$offset - 1]);
     }
 
     /**

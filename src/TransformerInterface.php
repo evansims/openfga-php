@@ -35,12 +35,12 @@ interface TransformerInterface
      *
      * A leading UTF-8 byte order mark is ignored, and a line ends at a carriage return, a line feed or both. Each line
      * before the condition blocks is blank, a comment (its text starts with "#"), `model` or `schema 1.1` (or
-     * `schema 1.0`) before the first `type` line, `type name`, or, after a `type` line, `relations` or
-     * `define name: expression`. Words are separated by blanks (spaces, tabs or form feeds), which are optional around
-     * the ":" of a `define` line. A line is trimmed of blanks only, so another control byte in a name is refused. A
-     * trailing comment, a blank then "#" and the rest of the line, is dropped; a "#" with no blank before it, as in
-     * `group#member`, is not a comment. Any other line, such as `typ user`, `module m` or `extend type user`, is
-     * refused with an error that quotes it.
+     * `schema 1.0`), each at most once and before the first `type` line, `type name`, or, after a `type` line,
+     * `relations` or `define name: expression`. Words are separated by blanks (spaces, tabs or form feeds, on every PHP
+     * version), which are optional around the ":" of a `define` line. A line is trimmed of blanks only, so another
+     * control byte in a name is refused. A trailing comment, a blank then "#" and the rest of the line, is dropped; a
+     * "#" with no blank before it, as in `group#member`, is not a comment. Any other line, such as `typ user`,
+     * `module m` or `extend type user`, is refused with an error that quotes it.
      *
      * A type or relation name, on a `type` or `define` line, in a rewrite term (`viewer`, `viewer from parent`,
      * `group#member`) or in a type restriction, is a name as the OpenFGA CLI reads one: a letter or "_", then letters,
@@ -54,15 +54,17 @@ interface TransformerInterface
      * `condition` blocks define the conditions, such as `condition in_region(region: string) { region == "us" }`. They
      * start at the first line that begins with the word `condition` and come after every type definition: between and
      * after them only whitespace and "#" comments may appear, so a type definition after a block is refused. A block's
-     * name is not a parameter type word, such as `int` or `map`. A block may span lines, and the next may start on the
-     * line where one ends. A parameter's type is bool, string, int, uint, double, duration, timestamp, ipaddress, or a
-     * list or map of one of them (`list<string>`), and a condition may have no parameters (`condition c() { true }`). A
-     * comment line inside the parameter list, or between it and "{", is dropped; a trailing comment inside the
-     * parameter list is refused. The expression runs to the "}" that closes its "{", counting braces outside CEL string
-     * literals and `//` comments, so a brace, a "#" or the word `condition` inside a string stays part of it. Outside a
-     * string or a `//` comment, "#" starts a comment to the end of the line, which is dropped; `//` comments are sent
-     * to the server. An unterminated string or brace, and a restriction or a `condition` header of any other form, are
-     * refused. The condition expressions are not checked here; the server checks them when you create the model.
+     * name and its parameters' names are not parameter type words, such as `int` or `map`. The blocks are read from the
+     * bytes of the input as they are, so a carriage return inside a triple-quoted string stays in the expression. A
+     * block may span lines, and the next may start on the line where one ends. A parameter's type is bool, string, int,
+     * uint, double, duration, timestamp, ipaddress, or a list or map of one of them (`list<string>`), and a condition
+     * may have no parameters (`condition c() { true }`). A comment line inside the parameter list, or between it and
+     * "{", is dropped; a trailing comment inside the parameter list is refused. The expression runs to the "}" that
+     * closes its "{", counting braces outside CEL string literals and `//` comments, so a brace, a "#" or the word
+     * `condition` inside a string stays part of it. Outside a string or a `//` comment, "#" starts a comment to the end
+     * of the line, which is dropped; `//` comments are sent to the server. An unterminated string or brace, and a
+     * restriction or a `condition` header of any other form, are refused. The condition expressions are not checked
+     * here; the server checks them when you create the model.
      *
      * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
      *
@@ -93,10 +95,10 @@ interface TransformerInterface
      * OpenFGA CLI reads one, such as `-x` or `a..b`, or that is a keyword, such as `and` or `in`, all of which the
      * server accepts; for a parameter type the DSL cannot express, such as TypeName::ANY or a list without a generic
      * type (`any`, `list`); for a parameter name, or a condition name in a block or after `with`, that is not an
-     * identifier (a letter or "_", then letters, digits, "_" or "-"); for a condition name in a block that is a
-     * parameter type word, such as `int`; and for a condition name after `with` that is a keyword, such as `with` or
-     * `model`. fromDsl() also trims an expression's leading and trailing whitespace, so an expression written with any
-     * reads back without it.
+     * identifier (a letter or "_", then letters, digits, "_" or "-"); for a parameter name, or a condition name in a
+     * block, that is a parameter type word, such as `int`; and for a condition name after `with` that is a keyword,
+     * such as `with` or `model`. fromDsl() also trims an expression's leading and trailing whitespace, so an expression
+     * written with any reads back without it.
      *
      * @param AuthorizationModelInterface $model The authorization model to convert to DSL format
      *

@@ -63,10 +63,10 @@ interface AuthorizationModelInterface extends ModelInterface
      * that is a keyword of the CLI's own (and, condition, define, false, from, in, null, or, relations, true, with),
      * all of which the server accepts; for a parameter type the DSL cannot express, such as TypeName::ANY or a list
      * without a generic type (`any`, `list`); for a parameter name, or a condition name in a block or after `with`,
-     * that is not an identifier (a letter or "_", then letters, digits, "_" or "-"); for a condition name in a block
-     * that is a parameter type word, such as `int`; and for a condition name after `with` that is one of those keywords
-     * or model, schema, type, relation, module or extend. Parsing also trims an expression's leading and trailing
-     * whitespace, so an expression written with any reads back without it.
+     * that is not an identifier (a letter or "_", then letters, digits, "_" or "-"); for a parameter name, or a
+     * condition name in a block, that is a parameter type word, such as `int`; and for a condition name after `with`
+     * that is one of those keywords or model, schema, type, relation, module or extend. Parsing also trims an
+     * expression's leading and trailing whitespace, so an expression written with any reads back without it.
      *
      * This format is particularly valuable for:
      * - Documentation and code reviews

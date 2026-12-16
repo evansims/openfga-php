@@ -352,6 +352,33 @@ test('refuses a model or schema line after the first type', function (string $li
         ->toBe(declarationsDslLine($line));
 })->with(['model', 'schema 1.0', 'schema 1.1']);
 
+test('a carriage return inside a triple-quoted condition string reaches the condition unchanged', function (
+    string $break,
+): void {
+    $lines = ['model', '  schema 1.1', '', 'type user', '', 'type document', '  relations'];
+    $lines = [...$lines, '    define viewer: [user with c]', '', 'condition c(x: string) {'];
+    $lines = [...$lines, "  x == \"\"\"a\rb\"\"\"", '}'];
+    $model = declarationsDslRead(implode($break, $lines));
+
+    expect($model->getConditions()->get(0)->getExpression())->toBe("x == \"\"\"a\rb\"\"\"");
+})->with(['a line feed' => ["\n"], 'a carriage return and line feed' => ["\r\n"]]);
+
+test('refuses a second model or schema line before the first type', function (string $dsl, string $line): void {
+    expect(declarationsDslError($dsl))->toBe(declarationsDslLine($line));
+})->with([
+    'model' => ["model\nmodel\n  schema 1.1\n\ntype user", 'model'],
+    'schema' => ["model\n  schema 1.1\n  schema 1.0\n\ntype user", 'schema 1.0'],
+]);
+
+test('a vertical tab is not whitespace', function (): void {
+    $header = "model\n  schema 1.1\n\ntype user\n\ntype document\n  relations\n    define a: [user]\n";
+
+    expect(declarationsDslError($header . "    define v: a\x0Bor\x0Ba"))
+        ->toBe(Translator::trans(Messages::DSL_UNRECOGNIZED_TERM, ['term' => "a\x0Bor\x0Ba"]));
+    expect(declarationsDslError($header . "\x0Bcondition c(x: int) { x > 1 }"))
+        ->toBe(declarationsDslLine("\x0Bcondition c(x: int) { x > 1 }"));
+});
+
 test('the unrecognised line error names every form a line can take', function (): void {
     expect(Translator::trans(Messages::DSL_UNRECOGNIZED_LINE, ['line' => 'typ user'], Language::English))
         ->toBe('This line is not valid DSL: typ user. Each line must be blank, a comment, "model", "schema 1.1", '

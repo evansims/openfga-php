@@ -70,6 +70,9 @@ test(
     'a capitalised keyword' => ['Condition c(x: int) {', false],
     'a longer word' => ['conditions', false],
     'a type line' => ['type user', false],
+    'the keyword after a form feed' => ["\fcondition c", true],
+    'the keyword after a vertical tab' => ["\x0Bcondition c", false],
+    'the keyword before a vertical tab' => ["condition\x0Bc", false],
 ]);
 
 test('reads a closing brace inside a string literal', function (string $block, string $expression): void {
@@ -230,6 +233,48 @@ test('a keyword or a longer word may name a condition in a block header', functi
 test('a form feed may separate a block header\'s keyword and name', function (): void {
     expect(ConditionSyntax::startsSection("condition\fc(x: int) {"))->toBeTrue();
     expect(ConditionSyntax::read("condition\fc\f(x: int) { x > 1 }"))->toHaveKey('c');
+});
+
+test('a carriage return, alone or before a line feed, ends a line and a comment', function (string $break): void {
+    $section = implode($break, [
+        'condition c(',
+        '  # see (a)',
+        '  x: int',
+        ') {',
+        '  x > 1 # why',
+        '  # note',
+        '  // keep {',
+        '  && x < 5',
+        '}',
+        '# after',
+        'condition d() { true }',
+    ]);
+    $conditions = ConditionSyntax::read($section);
+
+    expect($conditions['c']['expression'])->toBe("x > 1{$break}  // keep {{$break}  && x < 5");
+    expect($conditions['c']['parameters'])->toBe(['x' => ['type_name' => 'TYPE_NAME_INT']]);
+    expect($conditions)->toHaveKey('d');
+})->with(['a carriage return' => ["\r"], 'a carriage return and line feed' => ["\r\n"]]);
+
+test('a refusal quotes the line up to a carriage return', function (): void {
+    expect(conditionSyntaxRefusal("condition c(x: int) {\r  x > 1\r} x > 2\rcondition d() { true }"))
+        ->toBe(conditionSyntaxInvalid('} x > 2'));
+    expect(conditionSyntaxRefusal("condition c(x: string) {\r  x == \"a\r}"))
+        ->toBe(conditionSyntaxInvalid('condition c(x: string) {'));
+});
+
+test('refuses a parameter type word as a parameter name', function (string $name): void {
+    expect(conditionSyntaxRefusal("condition c({$name}: string) { true }"))
+        ->toBe(Translator::trans(Messages::DSL_INVALID_CONDITION_PARAMETER, [
+            'condition' => 'c',
+            'parameter' => "{$name}: string",
+        ]));
+})->with(['bool', 'string', 'int', 'uint', 'double', 'duration', 'timestamp', 'ipaddress', 'list', 'map']);
+
+test('a keyword or a longer word may name a parameter', function (): void {
+    $conditions = ConditionSyntax::read('condition c(and: int, integer: int, map_x: string, list-y: bool) { true }');
+
+    expect(array_keys($conditions['c']['parameters']))->toBe(['and', 'integer', 'map_x', 'list-y']);
 });
 
 test('refuses a trailing comment inside the parameter list', function (): void {

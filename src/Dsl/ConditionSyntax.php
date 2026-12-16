@@ -29,39 +29,44 @@ use function strlen;
 final class ConditionSyntax
 {
     /**
+     * The bytes that separate words on a line, as the grammar's WHITESPACE does: space, tab and form feed.
+     */
+    public const string BLANK = " \t\f";
+
+    /**
      * A condition or parameter name: a letter or "_", then letters, digits, "_" or "-", in ASCII ranges.
      */
     public const string IDENTIFIER = '[A-Za-z_][A-Za-z0-9_-]*';
 
     /**
-     * The whitespace bytes, the same in every locale.
+     * A condition or parameter name as the grammar's CONDITION_DEF lexer mode reads one: an IDENTIFIER that is not a
+     * parameter type word, such as `int` or `map`, which that mode reads as a type.
      */
-    public const string WHITESPACE = " \t\n\v\f\r";
+    private const string DEFINITION_NAME = '(?!(?:list|map|' . self::PARAMETER_TYPES . ')(?![A-Za-z0-9_-]))'
+        . self::IDENTIFIER;
 
     /**
      * A block's header from its first byte: the keyword, blanks, the name, which group 1 captures, and "(".
-     *
-     * Blanks are spaces, tabs and form feeds. The name is not a parameter type word, such as `int` or `map`, which
-     * the grammar's lexer reads as a type there.
      */
-    private const string HEADER_PATTERN = '/condition[ \t\f]+((?!(?:list|map|' . self::PARAMETER_TYPES
-        . ')(?![A-Za-z0-9_-]))' . self::IDENTIFIER . ')[ \t\f]*\(/A';
-
-    /**
-     * The whitespace bytes other than the line break, which may begin a line before its text.
-     */
-    private const string INDENT = " \t\v\f\r";
+    private const string HEADER_PATTERN = '/condition[' . self::BLANK . ']+(' . self::DEFINITION_NAME . ')['
+        . self::BLANK . ']*\(/A';
 
     /**
      * A line, trimmed, that starts the condition section: the keyword, then a space, a tab, a form feed, a "(" or its
      * end.
      */
-    private const string KEYWORD_PATTERN = '/^condition(?:[ \t\f(]|$)/D';
+    private const string KEYWORD_PATTERN = '/^condition(?:[' . self::BLANK . '(]|$)/D';
 
     /**
-     * A condition parameter: its name, which group 1 captures, then its type, a list or map of a type or a type.
+     * The bytes that end a line, as the grammar's NEWLINE does: a carriage return, a line feed, or both.
      */
-    private const string PARAMETER_PATTERN = '/^(' . self::IDENTIFIER . ')[' . self::WHITESPACE . ']*:['
+    private const string LINE_BREAKS = "\r\n";
+
+    /**
+     * A condition parameter: its name, which group 1 captures and which is not a parameter type word, then its type,
+     * a list or map of a type or a type.
+     */
+    private const string PARAMETER_PATTERN = '/^(' . self::DEFINITION_NAME . ')[' . self::WHITESPACE . ']*:['
         . self::WHITESPACE . ']*((?:list|map)<(?:' . self::PARAMETER_TYPES . ')>|(?:'
         . self::PARAMETER_TYPES . '))$/D';
 
@@ -81,6 +86,11 @@ final class ConditionSyntax
     private const string TYPE_NAME_PREFIX = 'TYPE_NAME_';
 
     /**
+     * Whitespace as the grammar reads it between and inside blocks: its blanks and its line breaks.
+     */
+    private const string WHITESPACE = self::BLANK . self::LINE_BREAKS;
+
+    /**
      * The bytes a CEL identifier may hold; a string prefix after one of them is part of that identifier.
      */
     private const string WORD_BYTES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_';
@@ -88,15 +98,16 @@ final class ConditionSyntax
     /**
      * Read the condition section of a DSL document into the conditions the API takes, keyed by name.
      *
-     * Between blocks only whitespace and "#" comments, which run to the end of the line, may appear. Each block is
-     * `condition`, spaces, tabs or form feeds, a name (a letter or "_", then letters, digits, "_" or "-", other than a
-     * parameter type word such as `int` or `map`), "(", the parameter list up to the first ")" outside a line that
-     * starts with "#", then "{", the expression and the "}" that closes it; whitespace and "#" comments may come
+     * A line ends at a carriage return, a line feed or both. Between blocks only whitespace and "#" comments, which run
+     * to the end of the line, may appear. Each block is `condition`, spaces, tabs or form feeds, a name (a letter or
+     * "_", then letters, digits, "_" or "-", other than a parameter type word such as `int` or `map`), "(", the
+     * parameter list up to the first ")" outside a line that starts with "#", whose parameter names are not parameter
+     * type words either, then "{", the expression and the "}" that closes it; whitespace and "#" comments may come
      * between ")" and "{", and another block may follow on the same line. A line of the parameter list that starts with
      * "#" is dropped. The expression's braces are counted outside CEL string literals and `//` comments. Outside a
      * string or a `//` comment, "#" starts a comment to the end of the line, which is dropped with the spaces before
-     * it, and a line of only a comment is dropped whole; `//` comments are kept for the server. The expression is the
-     * rest, trimmed. The scan takes time in proportion to the length of the section.
+     * it, and a line of only a comment is dropped whole; `//` comments, which run to the end of the line, are kept for
+     * the server. The expression is the rest, trimmed. The scan takes time in proportion to the length of the section.
      *
      * @param string $section The DSL from the first line that starts the section (for example
      *                        `condition in_region(region: string) {\n  region == "us"\n}`)
@@ -132,15 +143,16 @@ final class ConditionSyntax
     /**
      * Check whether a line of DSL starts the condition section.
      *
-     * The section starts at the first line that, trimmed, begins with `condition` followed by a space, a tab, "(" or
-     * the end of the line. A line such as `Condition` or `conditions` does not start it.
+     * The section starts at the first line that, trimmed of spaces, tabs and form feeds, begins with `condition`
+     * followed by one of those, "(" or the end of the line. A line such as `Condition`, `conditions` or one that
+     * starts with a vertical tab does not start it.
      *
      * @param  string $line One line of DSL (for example 'condition in_region(region: string) {')
      * @return bool   True if the line starts the condition section
      */
     public static function startsSection(string $line): bool
     {
-        return 1 === preg_match(self::KEYWORD_PATTERN, trim($line));
+        return 1 === preg_match(self::KEYWORD_PATTERN, trim($line, self::BLANK));
     }
 
     /**
@@ -204,16 +216,15 @@ final class ConditionSyntax
         $offset = $open;
 
         while ($offset < $length) {
-            $text = $offset + strspn($section, self::INDENT, $offset);
+            $text = $offset + strspn($section, self::BLANK, $offset);
 
             if ('#' === ($section[$text] ?? '')) {
-                $newline = strpos($section, "\n", $text);
-                $offset = false === $newline ? $length : $newline + 1;
+                $offset = $text + strcspn($section, self::LINE_BREAKS, $text);
 
                 continue;
             }
 
-            $end = $offset + strcspn($section, ")\n", $offset);
+            $end = $offset + strcspn($section, ')' . self::LINE_BREAKS, $offset);
 
             if (')' === ($section[$end] ?? '')) {
                 return $end;
@@ -254,10 +265,10 @@ final class ConditionSyntax
     /**
      * Parse a condition's parameter list into the map of parameter types the API takes, keyed by parameter name.
      *
-     * Parameters are separated by commas, each written `name: type`, where the type is one of bool, string, int,
-     * uint, double, duration, timestamp and ipaddress, or a list or map of one of them (for example list<string>).
-     * Text of only whitespace is a condition without parameters; an empty declaration, such as the one a leading or
-     * trailing comma leaves, is refused.
+     * Parameters are separated by commas, each written `name: type`, where the name is an identifier that is not a
+     * parameter type word, where the type is one of bool, string, int, uint, double, duration, timestamp and ipaddress,
+     * or a list or map of one of them (for example list<string>). Text of only whitespace is a condition without
+     * parameters; an empty declaration, such as the one a leading or trailing comma leaves, is refused.
      *
      * @param string $condition The condition's name, for error messages (for example 'in_region')
      * @param string $text      The text between the parentheses (for example 'allowed: list<string>, region: string')
@@ -347,7 +358,9 @@ final class ConditionSyntax
         [$expression, $end] = self::readExpression($section, $start, $brace + 1);
         $lines = [];
 
-        foreach (explode("\n", substr($section, $open, $close - $open)) as $line) {
+        $list = str_replace(["\r\n", "\r"], "\n", substr($section, $open, $close - $open));
+
+        foreach (explode("\n", $list) as $line) {
             if (! str_starts_with(trim($line, self::WHITESPACE), '#')) {
                 $lines[] = $line;
             }
@@ -405,24 +418,26 @@ final class ConditionSyntax
             } elseif ('/' === $byte && '/' !== ($section[$offset + 1] ?? '')) {
                 ++$offset;
             } else {
-                $newline = strpos($section, "\n", $offset);
+                $lineEnd = $offset + strcspn($section, self::LINE_BREAKS, $offset);
 
-                if (false === $newline) {
+                if ($lineEnd >= $length) {
                     self::refuse($section, $block);
                 }
 
                 if ('#' === $byte) {
                     $end = $offset;
 
-                    while ($end > $kept && (' ' === $section[$end - 1] || "\t" === $section[$end - 1])) {
+                    while ($end > $kept && str_contains(self::BLANK, $section[$end - 1])) {
                         --$end;
                     }
 
                     $expression .= substr($section, $kept, $end - $kept);
-                    $kept = "\n" === $section[$end - 1] ? $newline + 1 : $newline;
+                    $kept = str_contains(self::LINE_BREAKS, $section[$end - 1])
+                        ? $lineEnd + ("\r\n" === substr($section, $lineEnd, 2) ? 2 : 1)
+                        : $lineEnd;
                 }
 
-                $offset = $newline;
+                $offset = $lineEnd;
             }
         }
     }
@@ -439,17 +454,16 @@ final class ConditionSyntax
      */
     private static function refuse(string $section, int $offset): never
     {
-        $newline = strrpos(substr($section, 0, $offset), "\n");
-        $start = false === $newline ? 0 : $newline + 1;
-        $end = strpos($section, "\n", $offset);
-        $line = substr($section, $start, (false === $end ? strlen($section) : $end) - $start);
+        $start = $offset - strcspn(strrev(substr($section, 0, $offset)), self::LINE_BREAKS);
+        $end = $offset + strcspn($section, self::LINE_BREAKS, $offset);
+        $line = substr($section, $start, $end - $start);
         $message = Translator::trans(Messages::DSL_INVALID_CONDITION, ['condition' => trim($line, self::WHITESPACE)]);
 
         throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
     }
 
     /**
-     * Skip whitespace and "#" comments, each of which runs to the end of its line.
+     * Skip blanks, line breaks and "#" comments, each of which runs to a carriage return or a line feed.
      *
      * @param  string $section The condition section
      * @param  int    $offset  The byte offset to start from
@@ -466,8 +480,7 @@ final class ConditionSyntax
                 return $offset;
             }
 
-            $newline = strpos($section, "\n", $offset);
-            $offset = false === $newline ? $length : $newline;
+            $offset += strcspn($section, self::LINE_BREAKS, $offset);
         }
 
         return $offset;
