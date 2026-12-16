@@ -7,7 +7,7 @@ namespace OpenFGA\Tests\Unit\Requests;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Messages;
-use OpenFGA\Models\{ConditionInterface, TupleKey};
+use OpenFGA\Models\{RelationshipCondition, TupleKey};
 use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Network\RequestMethod;
 use OpenFGA\Requests\{ReadTuplesRequest, ReadTuplesRequestInterface};
@@ -157,8 +157,7 @@ describe('ReadTuplesRequest', function (): void {
     })->throws(ClientException::class, trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY));
 
     test('handles tuple key with condition', function (): void {
-        $condition = $this->createMock(ConditionInterface::class);
-        $condition->method('jsonSerialize')->willReturn(['name' => 'in_department']);
+        $condition = new RelationshipCondition('in_department');
 
         $tupleKey = new TupleKey(
             user: 'user:diana',

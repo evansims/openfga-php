@@ -18,7 +18,7 @@ use ReflectionException;
  * A TupleKey is the fundamental unit of authorization in OpenFGA, representing
  * a specific relationship like "user:anne is reader of document:budget."
  * It consists of three parts: user (who), relation (what type of access),
- * and object (what resource), optionally with conditions for attribute-based access.
+ * and object (what resource), optionally with a condition for attribute-based access.
  *
  * Use this when creating, querying, or managing specific relationships in your
  * authorization system.
@@ -30,10 +30,11 @@ final class TupleKey implements TupleKeyInterface
     private static ?SchemaInterface $schema = null;
 
     /**
-     * @param string                  $user      The user associated with the tuple key
-     * @param string                  $relation  The relation associated with the tuple key
-     * @param string                  $object    The object associated with the tuple key
-     * @param ConditionInterface|null $condition Optional condition for the tuple key
+     * @param string                              $user      The user associated with the tuple key
+     * @param string                              $relation  The relation associated with the tuple key
+     * @param string                              $object    The object associated with the tuple key
+     * @param RelationshipConditionInterface|null $condition Optional condition for the tuple key, such as
+     *                                                       `new RelationshipCondition('in_region')`
      *
      * @throws ClientException          If the user or object identifier format is invalid
      * @throws InvalidArgumentException If translation parameters are invalid
@@ -43,7 +44,7 @@ final class TupleKey implements TupleKeyInterface
         private readonly string $user,
         private readonly string $relation,
         private readonly string $object,
-        private readonly ?ConditionInterface $condition = null,
+        private readonly ?RelationshipConditionInterface $condition = null,
     ) {
         // Validate that identifiers don't contain internal whitespace
         // We check for whitespace between non-whitespace characters, not leading/trailing
@@ -68,7 +69,12 @@ final class TupleKey implements TupleKeyInterface
                 new SchemaProperty(name: 'user', type: 'string', required: true),
                 new SchemaProperty(name: 'relation', type: 'string', required: true),
                 new SchemaProperty(name: 'object', type: 'string', required: true),
-                new SchemaProperty(name: 'condition', type: 'object', className: Condition::class, required: false),
+                new SchemaProperty(
+                    name: 'condition',
+                    type: 'object',
+                    className: RelationshipCondition::class,
+                    required: false,
+                ),
             ],
         );
     }
@@ -77,7 +83,7 @@ final class TupleKey implements TupleKeyInterface
      * @inheritDoc
      */
     #[Override]
-    public function getCondition(): ?ConditionInterface
+    public function getCondition(): ?RelationshipConditionInterface
     {
         return $this->condition;
     }
@@ -115,11 +121,15 @@ final class TupleKey implements TupleKeyInterface
     #[Override]
     public function jsonSerialize(): array
     {
+        $condition = null === $this->condition
+            ? null
+            : new RelationshipCondition($this->condition->getName(), $this->condition->getContext());
+
         return array_filter([
             'user' => $this->user,
             'relation' => $this->relation,
             'object' => $this->object,
-            'condition' => $this->condition?->jsonSerialize(),
+            'condition' => $condition?->jsonSerialize(),
         ], static fn ($value): bool => null !== $value);
     }
 }

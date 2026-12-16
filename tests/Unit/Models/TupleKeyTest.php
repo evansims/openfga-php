@@ -6,9 +6,11 @@ namespace OpenFGA\Tests\Unit\Models;
 
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Models\Collections\ConditionParameters;
-use OpenFGA\Models\{Condition, ConditionParameter, TupleKey, TupleKeyInterface};
+use OpenFGA\Models\{Condition, ConditionParameter, RelationshipCondition, TupleKey, TupleKeyInterface};
 use OpenFGA\Models\Enums\TypeName;
 use OpenFGA\Schemas\SchemaInterface;
+
+use function OpenFGA\tuple;
 
 describe('TupleKey Model', function (): void {
     test('implements TupleKeyInterface', function (): void {
@@ -84,8 +86,34 @@ describe('TupleKey Model', function (): void {
         $json = $tupleKey->jsonSerialize();
 
         expect($json)->toHaveKeys(['user', 'relation', 'object', 'condition']);
-        expect($json['condition'])->toBe($condition->jsonSerialize());
+        expect($json['condition'])->toBe(['name' => 'inRegion']);
     });
+
+    test('a Condition written for 1.6.1 still works on a tuple and is sent without an expression', function (): void {
+        $key = tuple('user:anne', 'viewer', 'document:1', new Condition(
+            name: 'in_region',
+            expression: '',
+            context: ['allowed' => ['us']],
+        ));
+
+        expect($key->jsonSerialize()['condition'])->toBe(['name' => 'in_region', 'context' => ['allowed' => ['us']]]);
+    });
+
+    test('constructs with a RelationshipCondition', function (): void {
+        $condition = new RelationshipCondition('in_region', ['allowed' => ['us']]);
+
+        expect((new TupleKey('user:anne', 'viewer', 'document:1', $condition))->getCondition())->toBe($condition);
+    });
+
+    test('a condition\'s context is always sent as an object', function (array $context, string $json): void {
+        $key = new TupleKey('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', $context));
+
+        expect(json_encode($key))->toContain('"condition":{"name":"in_region","context":' . $json . '}');
+    })->with([
+        'empty' => [[], '{}'],
+        'numeric keys' => [['us', 'ca'], '{"0":"us","1":"ca"}'],
+        'named keys' => [['allowed' => ['us']], '{"allowed":["us"]}'],
+    ]);
 
     test('handles wildcard users', function (): void {
         $tupleKey = new TupleKey(
@@ -152,6 +180,7 @@ describe('TupleKey Model', function (): void {
         $conditionProp = $properties['condition'];
         expect($conditionProp->name)->toBe('condition');
         expect($conditionProp->type)->toBe('object');
+        expect($conditionProp->className)->toBe(RelationshipCondition::class);
         expect($conditionProp->required)->toBe(false);
     });
 

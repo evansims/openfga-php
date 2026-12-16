@@ -9,7 +9,17 @@ use Exception;
 use InvalidArgumentException;
 use OpenFGA\{ClientInterface, Language};
 use OpenFGA\Exceptions\{ClientError, ClientException, NetworkError};
-use OpenFGA\Models\{AuthorizationModelInterface, BatchCheckItem, Condition, ConditionParameter, TupleChange, TupleChangeInterface, TupleKey, TupleKeyInterface};
+use OpenFGA\Models\{
+    AuthorizationModelInterface,
+    BatchCheckItem,
+    Condition,
+    ConditionParameter,
+    RelationshipCondition,
+    TupleChange,
+    TupleChangeInterface,
+    TupleKey,
+    TupleKeyInterface,
+};
 use OpenFGA\Models\Collections\{
     ConditionParameters,
     Conditions,
@@ -102,6 +112,16 @@ describe('Helper Functions', function (): void {
 
             expect($tupleKey)->toBeInstanceOf(TupleKey::class);
             expect($tupleKey->getCondition())->toBe($condition);
+        });
+
+        test('creates TupleKey with a RelationshipCondition', function (): void {
+            $condition = new RelationshipCondition('in_region', ['allowed' => ['us']]);
+
+            $tupleKey = tuple('user:anne', 'viewer', 'document:roadmap', $condition);
+
+            expect($tupleKey->getCondition())->toBe($condition);
+            expect($tupleKey->jsonSerialize()['condition'])
+                ->toBe(['name' => 'in_region', 'context' => ['allowed' => ['us']]]);
         });
 
         test('handles different user formats', function (): void {
@@ -431,6 +451,20 @@ describe('Helper Functions', function (): void {
             expect($batchCheckItem->getTupleKey()->getObject())->toBe('document:regional');
             expect($batchCheckItem->getTupleKey()->getCondition())->toBe($condition);
             expect($batchCheckItem->getCorrelationId())->toBe('conditional-check');
+        });
+
+        test('creates BatchCheckItem with individual parameters and a RelationshipCondition', function (): void {
+            $condition = new RelationshipCondition('in_region', ['allowed' => ['us']]);
+
+            $batchCheckItem = check(
+                'conditional-check',
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:regional',
+                condition: $condition,
+            );
+
+            expect($batchCheckItem->getTupleKey()->getCondition())->toBe($condition);
         });
     });
 
@@ -1643,6 +1677,36 @@ condition condition1(region: string) {
                 ->willReturn(new Success($response));
 
             $result = allowed(user: 'user:bob', relation: 'editor', object: 'document:regional', condition: $condition, client: $client, store: $storeId, model: $modelId);
+
+            expect($result)->toBe(true);
+        });
+
+        test('works with individual parameters and a RelationshipCondition', function (): void {
+            $condition = new RelationshipCondition('in_region', ['allowed' => ['us']]);
+
+            $response = test()->createMock(CheckResponseInterface::class);
+            $response->method('getAllowed')->willReturn(true);
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('check')
+                ->with(
+                    $this->equalTo('store-condition'),
+                    $this->equalTo('model-condition'),
+                    $this->callback(fn ($tupleKey) => $tupleKey instanceof TupleKeyInterface
+                            && $tupleKey->getCondition() === $condition),
+                )
+                ->willReturn(new Success($response));
+
+            $result = allowed(
+                user: 'user:bob',
+                relation: 'editor',
+                object: 'document:regional',
+                condition: $condition,
+                client: $client,
+                store: 'store-condition',
+                model: 'model-condition',
+            );
 
             expect($result)->toBe(true);
         });

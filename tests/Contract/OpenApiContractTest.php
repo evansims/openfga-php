@@ -22,6 +22,7 @@ use OpenFGA\Models\{
     ObjectRelation,
     RelationMetadata,
     RelationReference,
+    RelationshipCondition,
     SourceInfo,
     Store,
     Tuple,
@@ -463,6 +464,43 @@ describe('OpenAPI Contract Validation', function (): void {
         expect($properties)->toHaveKey('metadata');
     });
 
+    test('RelationshipCondition model OpenAPI schema', function (): void {
+        $openApiSchema = $this->openApiSpec['definitions']['RelationshipCondition'] ?? null;
+        expect($openApiSchema)->not->toBeNull();
+
+        $openApiRequired = $openApiSchema['required'] ?? [];
+        expect($openApiRequired)->toBe(['name']);
+
+        $properties = $openApiSchema['properties'] ?? [];
+        $schemaProperties = RelationshipCondition::schema()->getProperties();
+        expect(array_keys($properties))->toEqualCanonicalizing(array_keys($schemaProperties));
+
+        foreach ($schemaProperties as $name => $property) {
+            expect($property->type)->toBe($properties[$name]['type']);
+            expect($property->required)->toBe(in_array($name, $openApiRequired, true));
+        }
+
+        $this->validator->registerSchema(RelationshipCondition::schema());
+        $condition = $this->validator->validateAndTransform(
+            ['name' => 'in_region', 'context' => ['region' => 'us']],
+            RelationshipCondition::class,
+        );
+        $serialized = $condition->jsonSerialize();
+
+        foreach ($openApiRequired as $field) {
+            expect($serialized)->toHaveKey($field);
+        }
+
+        expect(array_diff(array_keys($serialized), array_keys($properties)))->toBe([]);
+    });
+
+    test('TupleKey condition maps to RelationshipCondition', function (): void {
+        $openApiCondition = $this->openApiSpec['definitions']['TupleKey']['properties']['condition'] ?? null;
+        expect($openApiCondition)->toBe(['$ref' => '#/definitions/RelationshipCondition']);
+
+        expect(TupleKey::schema()->getProperties()['condition']->className)->toBe(RelationshipCondition::class);
+    });
+
     test('ConditionMetadata model OpenAPI schema', function (): void {
         $openApiSchema = $this->openApiSpec['definitions']['ConditionMetadata'] ?? null;
         expect($openApiSchema)->not->toBeNull();
@@ -712,6 +750,7 @@ describe('OpenAPI Contract Validation', function (): void {
             ObjectRelation::class => ObjectRelation::OPENAPI_MODEL,
             RelationMetadata::class => RelationMetadata::OPENAPI_MODEL,
             RelationReference::class => RelationReference::OPENAPI_MODEL,
+            RelationshipCondition::class => RelationshipCondition::OPENAPI_MODEL,
             SourceInfo::class => SourceInfo::OPENAPI_MODEL,
             Store::class => Store::OPENAPI_MODEL,
             Tuple::class => Tuple::OPENAPI_MODEL,

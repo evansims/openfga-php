@@ -6,7 +6,7 @@ namespace OpenFGA\Responses;
 
 use InvalidArgumentException;
 use OpenFGA\Exceptions\{NetworkException, SerializationException};
-use OpenFGA\Models\{Assertion, AssertionTupleKey, TupleKey};
+use OpenFGA\Models\{Assertion, AssertionTupleKey, RelationshipCondition, TupleKey};
 use OpenFGA\Models\Collections\{Assertions, AssertionsInterface, TupleKeys};
 use OpenFGA\Network\RequestManager;
 use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty, SchemaValidatorInterface};
@@ -58,6 +58,7 @@ final class ReadAssertionsResponse extends Response implements ReadAssertionsRes
 
             // Register all required schemas
             $validator->registerSchema(AssertionTupleKey::schema());
+            $validator->registerSchema(RelationshipCondition::schema());
             $validator->registerSchema(TupleKey::schema());
             $validator->registerSchema(TupleKeys::schema());
             $validator->registerSchema(Assertion::schema());

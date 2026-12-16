@@ -6,7 +6,7 @@ namespace OpenFGA\Services;
 
 use JsonException;
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface};
-use OpenFGA\Models\{ConditionInterface, TupleKeyInterface};
+use OpenFGA\Models\{RelationshipConditionInterface, TupleKeyInterface};
 use Override;
 
 use function is_array;
@@ -114,7 +114,7 @@ final class TupleFilterService implements TupleFilterServiceInterface
 
         $condition = $tuple->getCondition();
 
-        if ($condition instanceof ConditionInterface) {
+        if ($condition instanceof RelationshipConditionInterface) {
             $keyData['cond_name'] = $condition->getName();
             $context = $condition->getContext();
 

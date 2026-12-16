@@ -6,7 +6,7 @@ namespace OpenFGA\Tests\Unit\Requests;
 
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Models\Collections\TupleKeys;
-use OpenFGA\Models\{ConditionInterface, TupleKey};
+use OpenFGA\Models\{RelationshipCondition, TupleKey};
 use OpenFGA\Network\RequestMethod;
 use OpenFGA\Requests\{WriteTuplesRequest, WriteTuplesRequestInterface};
 use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
@@ -252,8 +252,7 @@ describe('WriteTuplesRequest', function (): void {
     });
 
     test('handles tuple keys with conditions', function (): void {
-        $condition = $this->createMock(ConditionInterface::class);
-        $condition->method('jsonSerialize')->willReturn(['name' => 'amount_under_limit']);
+        $condition = new RelationshipCondition('amount_under_limit');
 
         $writes = new TupleKeys(
             new TupleKey(

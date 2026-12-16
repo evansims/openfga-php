@@ -7,7 +7,7 @@ namespace OpenFGA\Tests\Unit\Models;
 use Exception;
 use InvalidArgumentException;
 use OpenFGA\Exceptions\ClientException;
-use OpenFGA\Models\{BatchCheckItem};
+use OpenFGA\Models\{BatchCheckItem, Condition, RelationshipCondition, RelationshipConditionInterface};
 use OpenFGA\Schemas\SchemaInterface;
 
 use function OpenFGA\{tuple, tuples};
@@ -293,6 +293,34 @@ it('handles invalid contextual tuples gracefully when creating from array', func
     expect($item->getContextualTuples())->not->toBeNull();
     expect($item->getContextualTuples()->count())->toBe(1); // Only valid tuple added
 });
+
+it('keeps the conditions of its tuple keys from an array', function (RelationshipConditionInterface $condition): void {
+    $item = BatchCheckItem::fromArray([
+        'tuple_key' => [
+            'user' => 'user:alice',
+            'relation' => 'reader',
+            'object' => 'document:budget',
+            'condition' => $condition,
+        ],
+        'correlation_id' => 'test-correlation-id',
+        'contextual_tuples' => [
+            [
+                'user' => 'user:bob',
+                'relation' => 'writer',
+                'object' => 'document:budget',
+                'condition' => $condition,
+            ],
+        ],
+    ]);
+
+    expect($item->getTupleKey()->getCondition())->toBe($condition);
+    expect($item->getContextualTuples()->first()->getCondition())->toBe($condition);
+})->with([
+    'Condition' => [fn () => new Condition(name: 'in_region', expression: 'region == "us"', context: [
+        'region' => 'us',
+    ])],
+    'RelationshipCondition' => [fn () => new RelationshipCondition('in_region', ['region' => 'us'])],
+]);
 
 it('has valid schema', function (): void {
     $schema = BatchCheckItem::schema();

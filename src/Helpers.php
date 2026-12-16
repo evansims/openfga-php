@@ -10,7 +10,18 @@ use Generator;
 use InvalidArgumentException;
 use OpenFGA\Context\Context;
 use OpenFGA\Exceptions\{ClientError, ClientException, ClientThrowable, NetworkException};
-use OpenFGA\Models\{AuthorizationModelInterface, BatchCheckItem, BatchCheckItemInterface, ConditionInterface, StoreInterface, TupleKey, TupleKeyInterface, UserObjectInterface, UserTypeFilter, UserTypeFilterInterface};
+use OpenFGA\Models\{
+    AuthorizationModelInterface,
+    BatchCheckItem,
+    BatchCheckItemInterface,
+    RelationshipConditionInterface,
+    StoreInterface,
+    TupleKey,
+    TupleKeyInterface,
+    UserObjectInterface,
+    UserTypeFilter,
+    UserTypeFilterInterface,
+};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, UserTypeFilters, UserTypeFiltersInterface};
 use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Models\TupleChangeInterface;
@@ -34,10 +45,18 @@ use function is_string;
  * users and objects. This helper provides a convenient way to create these relationships
  * with optional conditional logic.
  *
- * @param string                  $user      The user identifier (for example, 'user:alice', 'team:administrator')
- * @param string                  $relation  The relationship type (for example, 'viewer', 'owner', 'member')
- * @param string                  $object    The object identifier (for example, 'document:1', 'folder:shared')
- * @param ConditionInterface|null $condition Optional condition for contextual permissions
+ * To make the relationship conditional, pass a `RelationshipCondition` naming a condition of the
+ * authorization model, with any context to store with the tuple:
+ * `tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', ['allowed' => ['us']]))`.
+ *
+ * @param string                              $user      The user identifier (for example, 'user:alice',
+ *                                                       'team:administrator')
+ * @param string                              $relation  The relationship type (for example, 'viewer', 'owner',
+ *                                                       'member')
+ * @param string                              $object    The object identifier (for example, 'document:1',
+ *                                                       'folder:shared')
+ * @param RelationshipConditionInterface|null $condition Optional condition the relationship is written with,
+ *                                                       for example `new RelationshipCondition('in_region')`
  *
  * @throws ClientException          If the user or object identifier format is invalid
  * @throws InvalidArgumentException If translation parameters are invalid
@@ -47,8 +66,12 @@ use function is_string;
  *
  * @see https://openfga.dev/docs/getting-started/update-tuples Working with relationship tuples
  */
-function tuple(string $user, string $relation, string $object, ?ConditionInterface $condition = null): TupleKeyInterface
-{
+function tuple(
+    string $user,
+    string $relation,
+    string $object,
+    ?RelationshipConditionInterface $condition = null,
+): TupleKeyInterface {
     return new TupleKey($user, $relation, $object, $condition);
 }
 
@@ -84,14 +107,16 @@ function tuples(TupleKey ...$tuples): TupleKeysInterface
  *
  * You can pass either a TupleKey object or individual user, relation, and object parameters:
  *
- * @param ?string             $correlation      Optional unique identifier for this check (max 36 chars, alphanumeric + hyphens)
- * @param ?TupleKeyInterface  $tuple            Optional pre-built tuple key to check
- * @param ?string             $user             Optional user identifier (required if $tuple not provided)
- * @param ?string             $relation         Optional relation (required if $tuple not provided)
- * @param ?string             $object           Optional object identifier (required if $tuple not provided)
- * @param ?ConditionInterface $condition        Optional condition for the tuple
- * @param ?TupleKeysInterface $contextualTuples Optional contextual tuples for this check
- * @param ?object             $context          Optional context object for this check
+ * @param ?string                         $correlation      Optional unique identifier for this check (max 36 chars,
+ *                                                          alphanumeric + hyphens)
+ * @param ?TupleKeyInterface              $tuple            Optional pre-built tuple key to check
+ * @param ?string                         $user             Optional user identifier (required if $tuple not provided)
+ * @param ?string                         $relation         Optional relation (required if $tuple not provided)
+ * @param ?string                         $object           Optional object identifier (required if $tuple not provided)
+ * @param ?RelationshipConditionInterface $condition        Optional condition for the tuple, such as
+ *                                                          `new RelationshipCondition('in_region')`
+ * @param ?TupleKeysInterface             $contextualTuples Optional contextual tuples for this check
+ * @param ?object                         $context          Optional context object for this check
  *
  * @throws ClientThrowable          If the correlation ID is invalid
  * @throws InvalidArgumentException If neither tuple nor user/relation/object parameters are provided
@@ -114,7 +139,7 @@ function check(
     ?string $user = null,
     ?string $relation = null,
     ?string $object = null,
-    ?ConditionInterface $condition = null,
+    ?RelationshipConditionInterface $condition = null,
     ?TupleKeysInterface $contextualTuples = null,
     ?object $context = null,
 ): BatchCheckItemInterface {
@@ -850,7 +875,8 @@ function changes(
  * @param  ?string                                 $user             Optional user identifier (required if $tuple not provided)
  * @param  ?string                                 $relation         Optional relation (required if $tuple not provided)
  * @param  ?string                                 $object           Optional object identifier (required if $tuple not provided)
- * @param  ?ConditionInterface                     $condition        Optional condition for the tuple
+ * @param  ?RelationshipConditionInterface         $condition        Optional condition for the tuple, such as
+ *                                                                   `new RelationshipCondition('in_region')`
  * @param  ?ClientInterface                        $client           The OpenFGA client (optional if in context)
  * @param  StoreInterface|string|null              $store            The store to use (optional if in context)
  * @param  AuthorizationModelInterface|string|null $model            The authorization model to use (optional if in context)
@@ -878,7 +904,7 @@ function allowed(
     ?string $user = null,
     ?string $relation = null,
     ?string $object = null,
-    ?ConditionInterface $condition = null,
+    ?RelationshipConditionInterface $condition = null,
     ?ClientInterface $client = null,
     StoreInterface | string | null $store = null,
     AuthorizationModelInterface | string | null $model = null,

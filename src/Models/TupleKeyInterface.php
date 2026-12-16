@@ -47,9 +47,15 @@ interface TupleKeyInterface extends ModelInterface
      * based on runtime context, such as time of day, resource attributes, or other factors.
      * When a condition is present, the relationship is only valid when the condition evaluates to true.
      *
-     * @return ConditionInterface|null The condition that must be satisfied for this relationship to be valid, or null for an unconditional relationship
+     * Write a tuple's condition as a `RelationshipCondition`, such as
+     * `new RelationshipCondition('in_region', ['allowed' => ['us']])`: the name of a condition in the
+     * authorization model and the context stored with the tuple. A tuple read from the server holds a
+     * `RelationshipCondition`; a tuple you built returns the condition you gave it.
+     *
+     * @return RelationshipConditionInterface|null The condition the relationship is written with, or null if it
+     *                                             has none
      */
-    public function getCondition(): ?ConditionInterface;
+    public function getCondition(): ?RelationshipConditionInterface;
 
     /**
      * Get the object in this relationship tuple.
@@ -89,7 +95,9 @@ interface TupleKeyInterface extends ModelInterface
      *
      * This method prepares the tuple key data for API requests or storage, ensuring all
      * components (user, relation, object, and optional condition) are properly formatted
-     * according to the OpenFGA API specification.
+     * according to the OpenFGA API specification. The condition is written as its name and,
+     * when it has one, its context as a JSON object, whatever class it is, so a `Condition`
+     * is sent without its expression or parameters.
      *
      * @return array<string, mixed> The serialized tuple key data ready for JSON encoding
      */

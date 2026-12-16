@@ -84,7 +84,7 @@ final class BatchCheckItem implements BatchCheckItemInterface
 
         $condition = null;
 
-        if (isset($tupleKeyData['condition']) && $tupleKeyData['condition'] instanceof ConditionInterface) {
+        if (($tupleKeyData['condition'] ?? null) instanceof RelationshipConditionInterface) {
             $condition = $tupleKeyData['condition'];
         }
 
@@ -128,7 +128,7 @@ final class BatchCheckItem implements BatchCheckItemInterface
                     /** @var array<string, mixed> $tupleArray */
                     $tupleCondition = null;
 
-                    if (isset($tupleArray['condition']) && $tupleArray['condition'] instanceof ConditionInterface) {
+                    if (($tupleArray['condition'] ?? null) instanceof RelationshipConditionInterface) {
                         $tupleCondition = $tupleArray['condition'];
                     }
 

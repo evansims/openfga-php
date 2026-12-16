@@ -33,6 +33,10 @@ use Override;
  * evaluates a conditional relationship, it passes the current context
  * parameters to the condition expression for evaluation.
  *
+ * A tuple refers to a condition by name, so use `RelationshipCondition` on a tuple, such as
+ * `tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('in_region', ['allowed' => ['us']]))`.
+ * A `Condition` given to a tuple still works: the tuple sends only its name and context.
+ *
  * This enables sophisticated authorization patterns like "allow read access
  * to documents during business hours" or "grant edit permissions only to
  * users in the same department as the resource owner."
@@ -41,7 +45,7 @@ use Override;
  * @see https://openfga.dev/docs/concepts#what-is-a-condition Condition Concepts
  * @see https://openfga.dev/docs/configuration-language#conditions DSL Condition Syntax
  */
-interface ConditionInterface extends ModelInterface
+interface ConditionInterface extends RelationshipConditionInterface
 {
     /**
      * Get the context for the condition.
@@ -51,6 +55,7 @@ interface ConditionInterface extends ModelInterface
      *
      * @return array<string, mixed>|null the context data, or null if not provided
      */
+    #[Override]
     public function getContext(): ?array;
 
     /**
@@ -82,6 +87,7 @@ interface ConditionInterface extends ModelInterface
      *
      * @return string The unique name identifying this condition
      */
+    #[Override]
     public function getName(): string;
 
     /**
