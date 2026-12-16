@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Models\Collections;
 
 use OpenFGA\Exceptions\{ClientError, ClientException};
-use OpenFGA\Messages;
+use OpenFGA\{Language, Messages};
 use OpenFGA\Models\Collections\{ConditionGenericTypes, ConditionParameters, ConditionParametersInterface};
 use OpenFGA\Models\ConditionParameter;
 use OpenFGA\Models\Enums\TypeName;
@@ -216,6 +216,8 @@ describe('ConditionParameters Collection', function (): void {
         expect($thrown)->toBeInstanceOf(ClientException::class);
         expect($thrown->kind())->toBe(ClientError::Validation);
         expect($thrown->context()['message'])->toBe(trans(Messages::MODEL_CONDITION_PARAMETER_NAME_REQUIRED));
+        expect(trans(Messages::MODEL_CONDITION_PARAMETER_NAME_REQUIRED, [], Language::English))
+            ->toContain('needs a name');
         expect(fn () => new ConditionParameters([]))->not->toThrow(ClientException::class);
     });
 
@@ -233,5 +235,46 @@ describe('ConditionParameters Collection', function (): void {
 
         expect($thrown)->toBeInstanceOf(ClientException::class);
         expect($thrown->context()['message'])->toBe(trans(Messages::MODEL_CONDITION_PARAMETER_NAME_REQUIRED));
+    });
+
+    test('add() refuses a numeric parameter name', function (string $name): void {
+        $collection = new ConditionParameters([]);
+        $thrown = null;
+
+        try {
+            $collection->add($name, new ConditionParameter(TypeName::STRING));
+        } catch (ClientException $exception) {
+            $thrown = $exception;
+        }
+
+        expect($thrown)->toBeInstanceOf(ClientException::class);
+        expect($thrown->kind())->toBe(ClientError::Validation);
+        expect($thrown->context()['message'])->toBe(trans(Messages::MODEL_CONDITION_PARAMETER_NAME_REQUIRED));
+        expect($collection->isEmpty())->toBeTrue();
+    })->with(['1', '0']);
+
+    test('setting a parameter under a numeric name is refused', function (string $name): void {
+        $collection = new ConditionParameters([]);
+        $thrown = null;
+
+        try {
+            $collection[$name] = new ConditionParameter(TypeName::STRING);
+        } catch (ClientException $exception) {
+            $thrown = $exception;
+        }
+
+        expect($thrown)->toBeInstanceOf(ClientException::class);
+        expect($thrown->kind())->toBe(ClientError::Validation);
+        expect($thrown->context()['message'])->toBe(trans(Messages::MODEL_CONDITION_PARAMETER_NAME_REQUIRED));
+        expect($collection->isEmpty())->toBeTrue();
+    })->with(['1', '0']);
+
+    test('a parameter name that only looks numeric is kept', function (): void {
+        $parameter = new ConditionParameter(TypeName::STRING);
+        $collection = new ConditionParameters([]);
+        $collection->add('01', $parameter);
+        $collection['1.5'] = $parameter;
+
+        expect(array_keys($collection->jsonSerialize()))->toBe(['01', '1.5']);
     });
 });

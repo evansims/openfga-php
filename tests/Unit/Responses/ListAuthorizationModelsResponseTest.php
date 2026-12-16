@@ -232,4 +232,21 @@ describe('ListAuthorizationModelsResponse', function (): void {
             expect($conditions->first()->getParameters()->get('flag')->getTypeName())->toBe(TypeName::BOOL);
         });
     });
+
+    test('a type with a relation named relations is read', function (): void {
+        $model = '{"id":"01JRELATIONS000000000000000","schema_version":"1.1","type_definitions":['
+            . '{"type":"user"},{"type":"document","relations":{"relations":{"this":{}},"viewer":{"this":{}}},'
+            . '"metadata":{"relations":{"relations":{"module":""},"viewer":{"module":""}}}}]}';
+        $response = new SimpleResponse(200, '{"authorization_models":[' . $model . ']}');
+        $request = test()->createMock(RequestInterface::class);
+
+        $read = ListAuthorizationModelsResponse::fromResponse($response, $request, new SchemaValidator)
+            ->getModels()
+            ->first();
+        $document = $read->getTypeDefinitions()->get(1);
+
+        expect($document->getType())->toBe('document');
+        expect(array_keys($document->getRelations()->toArray()))->toBe(['relations', 'viewer']);
+        expect(array_keys($document->getMetadata()->getRelations()->toArray()))->toBe(['relations', 'viewer']);
+    });
 });

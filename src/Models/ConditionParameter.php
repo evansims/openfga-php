@@ -30,6 +30,8 @@ final class ConditionParameter implements ConditionParameterInterface
     private static ?SchemaInterface $schema = null;
 
     /**
+     * Create the type of a condition parameter, or of an element of a list or a map.
+     *
      * @param TypeName                            $typeName     The parameter's type (for example TypeName::LIST)
      * @param ConditionGenericTypesInterface|null $genericTypes The generic types of a list or map, in order
      *                                                          (for example `string` for a `list<string>`)
@@ -49,7 +51,12 @@ final class ConditionParameter implements ConditionParameterInterface
         return self::$schema ??= new Schema(
             className: self::class,
             properties: [
-                new SchemaProperty(name: 'type_name', type: 'string', required: true),
+                new SchemaProperty(
+                    name: 'type_name',
+                    type: 'string',
+                    required: true,
+                    enum: array_map(static fn (TypeName $type): string => $type->value, TypeName::cases()),
+                ),
                 new SchemaProperty(
                     name: 'generic_types',
                     type: 'object',

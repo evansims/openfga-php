@@ -24,7 +24,7 @@ describe('ConditionGenericTypes Collection', function (): void {
         expect($types->get(0))->toBe($element);
     });
 
-    test('holds the key and value types of a map in order', function (): void {
+    test('holds several generic types in the order given', function (): void {
         $key = new ConditionParameter(TypeName::STRING);
         $value = new ConditionParameter(TypeName::INT);
         $types = new ConditionGenericTypes([$key, $value]);

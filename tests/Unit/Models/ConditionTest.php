@@ -232,4 +232,14 @@ params.verified == true';
         expect($condition->getParameters())->toBe($parameters);
         expect($condition->getParameters()->isEmpty())->toBe(true);
     });
+
+    test('a condition without parameters is sent with an empty parameters object', function (): void {
+        $condition = new Condition(
+            name: 'always',
+            expression: 'true',
+            parameters: new ConditionParameters([]),
+        );
+
+        expect(json_encode($condition))->toBe('{"name":"always","expression":"true","parameters":{}}');
+    });
 });

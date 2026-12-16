@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Models;
 
+use OpenFGA\Exceptions\SerializationException;
 use OpenFGA\Models\Collections\ConditionGenericTypes;
 use OpenFGA\Models\{ConditionParameter, ConditionParameterInterface};
 use OpenFGA\Models\Enums\TypeName;
-use OpenFGA\Schemas\SchemaInterface;
+use OpenFGA\Schemas\{SchemaInterface, SchemaValidator};
 
 describe('ConditionParameter Model', function (): void {
     test('implements ConditionParameterInterface', function (): void {
@@ -148,6 +149,14 @@ describe('ConditionParameter Model', function (): void {
         expect($genericList->getTypeName())->toBe(TypeName::LIST);
         expect($genericList->getGenericTypes()->count())->toBe(1);
     });
+
+    test('an unknown type name read from a server is a serialization error', function (): void {
+        $validator = (new SchemaValidator)
+            ->registerSchema(ConditionParameter::schema())
+            ->registerSchema(ConditionGenericTypes::schema());
+
+        $validator->validateAndTransform(['type_name' => 'TYPE_NAME_FOO'], ConditionParameter::class);
+    })->throws(SerializationException::class);
 
     test('empty generic types collection', function (): void {
         $genericTypes = new ConditionGenericTypes([]);

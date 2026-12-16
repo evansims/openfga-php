@@ -9,6 +9,7 @@ use OpenFGA\Exceptions\{ClientError, ClientThrowable};
 use OpenFGA\Messages;
 use OpenFGA\Models\{ConditionParameter, ConditionParameterInterface, ModelInterface};
 use OpenFGA\Translation\Translator;
+use Override;
 use ReflectionException;
 
 use function is_string;
@@ -51,13 +52,63 @@ final class ConditionParameters extends KeyedCollection implements ConditionPara
     public function __construct(array $items)
     {
         foreach (array_keys($items) as $name) {
-            if (! is_string($name)) {
-                $message = Translator::trans(Messages::MODEL_CONDITION_PARAMETER_NAME_REQUIRED);
-
-                throw ClientError::Validation->exception(context: ['message' => $message]);
-            }
+            self::assertName($name);
         }
 
         parent::__construct($items);
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * A name PHP would store as an integer key, such as `'1'`, is refused like a missing name.
+     *
+     * @throws ClientThrowable          If the name is not a parameter name, or the item is not a condition parameter
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     */
+    #[Override]
+    public function add(string $key, ModelInterface $item): static
+    {
+        self::assertName($key);
+
+        return parent::add($key, $item);
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * An offset that is not a parameter name, such as `'1'` or none at all, is refused like a missing name.
+     *
+     * @throws ClientThrowable          If the offset is not a parameter name, or the value is not a condition parameter
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     */
+    #[Override]
+    public function offsetSet(mixed $offset, mixed $value): void
+    {
+        self::assertName($offset);
+
+        parent::offsetSet($offset, $value);
+    }
+
+    /**
+     * Refuse anything but a name PHP keeps as a string key, because the API needs every parameter's name.
+     *
+     * @param mixed $name The key given for a parameter (for example `'region'`)
+     *
+     * @throws ClientThrowable          If the key is not a string, or PHP would store it as an integer (such as `'1'`)
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     */
+    private static function assertName(mixed $name): void
+    {
+        if (is_string($name) && (string) (int) $name !== $name) {
+            return;
+        }
+
+        $message = Translator::trans(Messages::MODEL_CONDITION_PARAMETER_NAME_REQUIRED);
+
+        throw ClientError::Validation->exception(context: ['message' => $message]);
     }
 }
