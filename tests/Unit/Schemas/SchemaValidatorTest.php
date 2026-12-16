@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Schemas;
 
 use DateTimeImmutable;
-use OpenFGA\Exceptions\SerializationException;
-use OpenFGA\Schemas\{Schema, SchemaBuilder, SchemaProperty, SchemaRegistry, SchemaValidator};
+use OpenFGA\Exceptions\{SerializationError, SerializationException};
+use OpenFGA\Models\TupleKey;
+use OpenFGA\Schemas\{CollectionSchema, Schema, SchemaBuilder, SchemaProperty, SchemaRegistry, SchemaValidator};
+use OpenFGA\Tests\Support\Collections\TestIndexedCollection;
 use OpenFGA\Tests\Support\Schema\{
     Address,
     ArrayContainer,
@@ -25,6 +27,9 @@ use OpenFGA\Tests\Support\Schema\{
     User,
 };
 use ReflectionClass;
+use RuntimeException;
+
+use function sprintf;
 
 describe('SchemaValidator', function (): void {
     beforeEach(function (): void {
@@ -1050,4 +1055,141 @@ describe('SchemaValidator', function (): void {
 
         $this->validator->validateAndTransform(['data' => [1 => 'a', 2 => 'b']], FlexibleTestObject::class);
     })->throws(SerializationException::class);
+
+    describe('InvalidItemType messages', function (): void {
+        beforeEach(function (): void {
+            $this->messageOf = static function (callable $read): string {
+                try {
+                    $read();
+                } catch (SerializationException $exception) {
+                    expect($exception->kind())->toBe(SerializationError::InvalidItemType);
+                    expect($exception->getMessage())->not->toContain('%');
+
+                    return $exception->getMessage();
+                }
+
+                throw new RuntimeException('The read did not fail.');
+            };
+        });
+
+        test('a value that is not an array names the class it was read as', function (): void {
+            $this->validator->registerSchema(new Schema(TestObject::class, [
+                new SchemaProperty(name: 'name', type: 'string'),
+            ]));
+
+            $message = ($this->messageOf)(fn () => $this->validator->validateAndTransform('text', TestObject::class));
+
+            expect($message)->toBe(sprintf(
+                'Invalid item type for %1$s in %1$s: expected array, got string',
+                TestObject::class,
+            ));
+        });
+
+        test('a wrapped collection that is not an array names its key and the collection', function (): void {
+            $this->validator->registerSchema(TupleKey::schema());
+            $this->validator->registerSchema(
+                new CollectionSchema(TestIndexedCollection::class, TupleKey::class, wrapperKey: 'tuple_keys'),
+            );
+
+            $message = ($this->messageOf)(fn () => $this->validator->validateAndTransform(
+                ['tuple_keys' => 'text'],
+                TestIndexedCollection::class,
+            ));
+
+            expect($message)->toBe(
+                'Invalid item type for tuple_keys in ' . TestIndexedCollection::class . ': expected array, got string',
+            );
+        });
+
+        test('a collection item that is not an array names its key and the collection', function (): void {
+            $this->validator->registerSchema(TupleKey::schema());
+            $this->validator->registerSchema(new CollectionSchema(TestIndexedCollection::class, TupleKey::class));
+
+            $message = ($this->messageOf)(fn () => $this->validator->validateAndTransform(
+                [['user' => 'user:anne', 'relation' => 'viewer', 'object' => 'document:1'], 7],
+                TestIndexedCollection::class,
+            ));
+
+            expect($message)->toBe(
+                'Invalid item type for [1] in ' . TestIndexedCollection::class . ': expected array, got int',
+            );
+        });
+
+        test('a property of the wrong type names the property and the class', function (): void {
+            $this->validator->registerSchema(new Schema(TestObject::class, [
+                new SchemaProperty(name: 'name', type: 'string', required: true),
+            ]));
+
+            $message = ($this->messageOf)(
+                fn () => $this->validator->validateAndTransform(['name' => 42], TestObject::class),
+            );
+
+            expect($message)->toBe('Invalid item type for name in ' . TestObject::class . ': expected string, got int');
+        });
+
+        test('an object property that is not an array names the property and the class', function (): void {
+            $this->validator->registerSchema(new Schema(FlexibleTestObject::class, [
+                new SchemaProperty(name: 'value', type: 'object', className: NestedChild::class),
+            ]));
+
+            $message = ($this->messageOf)(
+                fn () => $this->validator->validateAndTransform(['value' => 'text'], FlexibleTestObject::class),
+            );
+
+            expect($message)->toBe(
+                'Invalid item type for value in ' . FlexibleTestObject::class . ': expected object, got string',
+            );
+        });
+
+        test('an object in a list that is not an array names its index and the class', function (): void {
+            $this->validator->registerSchema(new Schema(NestedChild::class, [
+                new SchemaProperty(name: 'name', type: 'string', required: true),
+            ]));
+            $this->validator->registerSchema(new Schema(FlexibleTestObject::class, [
+                new SchemaProperty(
+                    name: 'data',
+                    type: 'array',
+                    items: ['type' => 'object', 'className' => NestedChild::class],
+                ),
+            ]));
+
+            $message = ($this->messageOf)(fn () => $this->validator->validateAndTransform(
+                ['data' => [['name' => 'first'], 'text']],
+                FlexibleTestObject::class,
+            ));
+
+            expect($message)->toBe(
+                'Invalid item type for data[1] in ' . FlexibleTestObject::class . ': expected array, got string',
+            );
+        });
+
+        test('a list item of the wrong type names its index and the class', function (): void {
+            $this->validator->registerSchema(new Schema(FlexibleTestObject::class, [
+                new SchemaProperty(name: 'data', type: 'array', items: ['type' => 'string']),
+            ]));
+
+            $message = ($this->messageOf)(fn () => $this->validator->validateAndTransform(
+                ['data' => ['first', 2]],
+                FlexibleTestObject::class,
+            ));
+
+            expect($message)->toBe(
+                'Invalid item type for data[1] in ' . FlexibleTestObject::class . ': expected string, got int',
+            );
+        });
+
+        test('a missing required property names the property and the class', function (): void {
+            $this->validator->registerSchema(new Schema(TestObject::class, [
+                new SchemaProperty(name: 'name', type: 'string', required: true),
+                new SchemaProperty(name: 'age', type: 'integer', required: true),
+            ]));
+
+            $message = ($this->messageOf)(
+                fn () => $this->validator->validateAndTransform(['name' => 'anne'], TestObject::class),
+            );
+
+            expect($message)
+                ->toBe('Invalid item type for age in ' . TestObject::class . ': expected integer, got null');
+        });
+    });
 });

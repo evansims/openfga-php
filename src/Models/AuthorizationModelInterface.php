@@ -169,7 +169,11 @@ interface AuthorizationModelInterface extends ModelInterface
      * @return array{
      *     id: string,
      *     schema_version: string,
-     *     type_definitions: array<int, array{type: string, relations?: array<string, mixed>, metadata?: array<string, mixed>}>,
+     *     type_definitions: array<int, array{
+     *         type: string,
+     *         relations: array<string, mixed>|stdClass,
+     *         metadata?: array<string, mixed>
+     *     }>,
      *     conditions?: array<string, array{
      *         name: string,
      *         expression: string,

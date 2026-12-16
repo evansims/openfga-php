@@ -15,6 +15,7 @@ use OpenFGA\Models\AuthorizationModel;
 use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, Conditions, TupleKeys, TypeDefinitions, UserTypeFilters};
 use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
 use OpenFGA\Results\{Failure, ResultInterface};
+use OpenFGA\Schemas\SchemaValidator;
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
 use ReflectionObject;
 use RuntimeException;
@@ -1031,6 +1032,29 @@ type document
 
         expect($result)->toBeInstanceOf(ResultInterface::class);
     });
+    test('dsl() reads a conditional model with a schema validator of your own', function (): void {
+        $client = new Client(url: 'https://api.example.com', schemaValidator: new SchemaValidator);
+        $dsl = <<<'DSL'
+            model
+              schema 1.1
+
+            type user
+
+            type document
+              relations
+                define viewer: [user with in_region]
+
+            condition in_region(region: string) {
+              region == "us"
+            }
+            DSL;
+
+        $result = $client->dsl($dsl);
+
+        expect($result->succeeded())->toBeTrue();
+        expect($result->unwrap()->getConditions()->first()->getExpression())->toBe('region == "us"');
+    });
+
     test('keeps no per-store state between calls', function (): void {
         $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"tuples":[],"authorization_models":[],"assertions":[]}'));
         $client = $http->client();

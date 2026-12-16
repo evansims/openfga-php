@@ -9,7 +9,7 @@ use OpenFGA\Exceptions\{ClientThrowable, SerializationError};
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, ConditionInterface, ConditionParameterInterface, DifferenceV1Interface, ObjectRelationInterface, RelationMetadataInterface, TupleToUsersetV1Interface, UsersetInterface};
 use OpenFGA\Models\Collections\{ConditionsInterface, RelationMetadataCollection, RelationReferencesInterface, TypeDefinitionRelationsInterface, UsersetsInterface};
 use OpenFGA\Models\Enums\SchemaVersion;
-use OpenFGA\Schemas\SchemaValidatorInterface;
+use OpenFGA\Schemas\{AuthorizationModelSchemas, SchemaValidatorInterface};
 use OpenFGA\Translation\Translator;
 use Override;
 use ReflectionException;
@@ -221,7 +221,7 @@ final class Transformer implements TransformerInterface
             'conditions' => self::parseConditionBlocks($conditionBlocks),
         ];
 
-        return $validator->validateAndTransform($data, AuthorizationModel::class);
+        return AuthorizationModelSchemas::register($validator)->validateAndTransform($data, AuthorizationModel::class);
     }
 
     /**

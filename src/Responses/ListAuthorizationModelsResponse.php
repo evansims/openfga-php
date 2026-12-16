@@ -6,37 +6,9 @@ namespace OpenFGA\Responses;
 
 use InvalidArgumentException;
 use OpenFGA\Exceptions\{NetworkException, SerializationException};
-use OpenFGA\Models\{
-    AuthorizationModel,
-    Condition,
-    ConditionMetadata,
-    ConditionParameter,
-    DifferenceV1,
-    Metadata,
-    Node,
-    ObjectRelation,
-    RelationMetadata,
-    RelationReference,
-    SourceInfo,
-    TupleToUsersetV1,
-    TypeDefinition,
-    Userset,
-};
-use OpenFGA\Models\Collections\{
-    AuthorizationModels,
-    AuthorizationModelsInterface,
-    ConditionGenericTypes,
-    ConditionParameters,
-    Conditions,
-    Nodes,
-    RelationMetadataCollection,
-    RelationReferences,
-    TypeDefinitionRelations,
-    TypeDefinitions,
-    Usersets,
-};
+use OpenFGA\Models\Collections\{AuthorizationModels, AuthorizationModelsInterface};
 use OpenFGA\Network\RequestManager;
-use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty, SchemaValidatorInterface};
+use OpenFGA\Schemas\{AuthorizationModelSchemas, Schema, SchemaInterface, SchemaProperty, SchemaValidatorInterface};
 use Override;
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
 use ReflectionException;
@@ -83,31 +55,7 @@ final class ListAuthorizationModelsResponse extends Response implements ListAuth
         if (200 === $response->getStatusCode()) {
             $data = self::parseResponse($response, $request);
 
-            // Register all necessary schemas for AuthorizationModel
-            $validator->registerSchema(Node::schema());
-            $validator->registerSchema(Nodes::schema());
-            $validator->registerSchema(Userset::schema());
-            $validator->registerSchema(Usersets::schema());
-            $validator->registerSchema(ObjectRelation::schema());
-            $validator->registerSchema(TupleToUsersetV1::schema());
-            $validator->registerSchema(DifferenceV1::schema());
-            $validator->registerSchema(RelationReference::schema());
-            $validator->registerSchema(RelationReferences::schema());
-            $validator->registerSchema(RelationMetadata::schema());
-            $validator->registerSchema(RelationMetadataCollection::schema());
-            $validator->registerSchema(Metadata::schema());
-            $validator->registerSchema(TypeDefinitionRelations::schema());
-            $validator->registerSchema(TypeDefinition::schema());
-            $validator->registerSchema(TypeDefinitions::schema());
-            $validator->registerSchema(SourceInfo::schema());
-            $validator->registerSchema(ConditionMetadata::schema());
-            $validator->registerSchema(ConditionParameter::schema());
-            $validator->registerSchema(ConditionGenericTypes::schema());
-            $validator->registerSchema(ConditionParameters::schema());
-            $validator->registerSchema(Condition::schema());
-            $validator->registerSchema(Conditions::schema());
-            $validator->registerSchema(AuthorizationModel::schema());
-            $validator->registerSchema(AuthorizationModels::schema());
+            AuthorizationModelSchemas::register($validator);
             $validator->registerSchema(self::schema());
 
             return $validator->validateAndTransform($data, self::class);

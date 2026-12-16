@@ -37,13 +37,16 @@ final class Assertion implements AssertionInterface
     /**
      * Create a new assertion to test authorization model correctness.
      *
-     * @param AssertionTupleKeyInterface $tupleKey         The tuple key defining what authorization question to test (user, relation, object)
-     * @param bool                       $expectation      Whether the authorization check should return true (granted) or false (denied)
-     * @param TupleKeysInterface|null    $contextualTuples Optional temporary tuples that exist only for this assertion evaluation
-     * @param array<string, mixed>|null  $context          Optional context data for evaluating ABAC conditions,
-     *                                                     for example `['region' => 'us']`. It is always sent as
-     *                                                     a JSON object; an empty object nested inside a context
-     *                                                     value still reads back as `[]`
+     * @param AssertionTupleKeyInterface   $tupleKey         The tuple key defining what authorization question to test
+     *                                                       (user, relation, object)
+     * @param bool                         $expectation      Whether the authorization check should return true
+     *                                                       (granted) or false (denied)
+     * @param TupleKeysInterface|null      $contextualTuples Optional temporary tuples that exist only for this
+     *                                                       assertion evaluation
+     * @param array<array-key, mixed>|null $context          Optional context data for evaluating ABAC conditions,
+     *                                                       for example `['region' => 'us']`. It is always sent as
+     *                                                       a JSON object; an empty object nested inside a context
+     *                                                       value still reads back as `[]`
      */
     public function __construct(
         private readonly AssertionTupleKeyInterface $tupleKey,
@@ -264,11 +267,10 @@ final class Assertion implements AssertionInterface
      * Normalize array keys to strings while preserving values.
      *
      * @param  array<array-key, mixed> $input
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      */
     private static function normalizeArrayKeys(array $input): array
     {
-        /** @var array<string, mixed> $result */
         $result = [];
 
         /** @var mixed $value */

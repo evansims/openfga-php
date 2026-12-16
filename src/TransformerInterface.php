@@ -47,8 +47,12 @@ interface TransformerInterface
      *
      * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
      *
+     * The validator reads the parsed model. This method first registers on it every schema a model needs, so a
+     * validator of your own, even a bare `new SchemaValidator`, reads conditions and every kind of relation.
+     *
      * @param string                   $dsl       The DSL string containing the authorization model definition
-     * @param SchemaValidatorInterface $validator Schema validator for validating the parsed model structure
+     * @param SchemaValidatorInterface $validator Schema validator that reads the parsed model; the schemas a model
+     *                                            needs are registered on it first
      *
      * @throws InvalidArgumentException If the DSL input is invalid
      * @throws ClientThrowable          If the DSL syntax is invalid or cannot be parsed

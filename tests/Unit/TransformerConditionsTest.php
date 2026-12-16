@@ -213,6 +213,13 @@ test('reads a condition on each kind of type restriction', function (): void {
     expect($editor->get(0)->getCondition())->toBeEmpty();
 });
 
+test('fromDsl() reads a conditional model with a bare schema validator', function (): void {
+    $model = Transformer::fromDsl(conditionsDslCanonical(), new SchemaValidator);
+
+    expect($model->getConditions()->first()->getName())->toBe('in_region');
+    expect(Transformer::toDsl($model))->toBe(conditionsDslCanonical());
+});
+
 test('reads condition blocks', function (): void {
     $model = conditionsDslRead(conditionsDslCanonical());
 
