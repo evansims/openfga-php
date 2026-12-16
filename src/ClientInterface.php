@@ -10,7 +10,7 @@ use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\{AssertionsInterface, ConditionsInterface, TupleKeysInterface, TypeDefinitionsInterface, UserTypeFiltersInterface};
 use OpenFGA\Models\Collections\BatchCheckItemsInterface;
-use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Results\{FailureInterface, SuccessInterface};
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
 
@@ -781,6 +781,12 @@ interface ClientInterface
      * Without a model, the server uses the store's latest model. An empty model
      * ID fails with ClientError::Validation and sends nothing.
      *
+     * The server fails a write of a tuple that already exists and a delete of a
+     * tuple that does not. Pass `onDuplicateWrites: OnDuplicateWrites::Ignore` or
+     * `onMissingDeletes: OnMissingDeletes::Ignore` to skip those tuples instead,
+     * which makes a write safe to repeat. Every chunk of a non-transactional
+     * write carries the same setting.
+     *
      * @param  StoreInterface|string                   $store               The store to modify
      * @param  AuthorizationModelInterface|string|null $model               The authorization model to use; null for
      *                                                                      the store's latest model
@@ -793,6 +799,12 @@ interface ClientInterface
      * @param  int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
      * @param  float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
      * @param  bool                                    $stopOnFirstError    Stop on first error (non-transactional only, default: false)
+     * @param  OnDuplicateWrites|null                  $onDuplicateWrites   How the server treats a write of a tuple that
+     *                                                                      already exists; null or Error fails, Ignore
+     *                                                                      skips it
+     * @param  OnMissingDeletes|null                   $onMissingDeletes    How the server treats a delete of a tuple that
+     *                                                                      does not exist; null or Error fails, Ignore
+     *                                                                      skips it
      * @return FailureInterface|SuccessInterface       Success contains WriteTuplesResponseInterface, Failure contains Throwable
      *
      * @example Transactional write (all-or-nothing)
@@ -853,6 +865,14 @@ interface ClientInterface
      *     writes: $writes,
      *     deletes: $deletes
      * );
+     * @example Replaying a sync that may have partly reached the server
+     * $client->writeTuples(
+     *     store: 'store-id',
+     *     writes: $writes,
+     *     deletes: $deletes,
+     *     onDuplicateWrites: OnDuplicateWrites::Ignore,
+     *     onMissingDeletes: OnMissingDeletes::Ignore,
+     * );
      */
     public function writeTuples(
         StoreInterface | string $store,
@@ -865,5 +885,7 @@ interface ClientInterface
         int $maxRetries = 0,
         float $retryDelaySeconds = 1.0,
         bool $stopOnFirstError = false,
+        ?OnDuplicateWrites $onDuplicateWrites = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface;
 }

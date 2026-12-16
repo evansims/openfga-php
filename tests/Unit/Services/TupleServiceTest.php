@@ -10,7 +10,7 @@ use OpenFGA\{Language, Messages};
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, Store, StoreInterface, Tuple, TupleKey};
 use OpenFGA\Models\Collections\{TupleChanges, Tuples};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, TypeDefinitions};
-use OpenFGA\Models\Enums\SchemaVersion;
+use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Network\ContinuationTokens;
 use OpenFGA\Repositories\TupleRepositoryInterface;
 use OpenFGA\Responses\{ListTupleChangesResponse, ReadTuplesResponse, WriteTuplesResponse};
@@ -978,6 +978,116 @@ describe('TupleService', function (): void {
 
             $result = $this->service->listChanges($this->store);
             expect($result)->toBeInstanceOf(Success::class);
+        });
+    });
+
+    describe('conflict options', function (): void {
+        it('passes onDuplicateWrites from write() to the repository', function (?OnDuplicateWrites $option): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('write')
+                ->with(
+                    $this->callback($this->isStore),
+                    $this->callback($this->isModel),
+                    $this->anything(),
+                    true,
+                    $this->anything(),
+                    $this->identicalTo($option),
+                )
+                ->willReturn($this->written);
+
+            $result = $this->service->write(
+                'store-123',
+                'user:anne',
+                'reader',
+                'document:budget-2024',
+                'model-123',
+                $option,
+            );
+
+            expect($result)->toBe($this->written);
+        })->with([
+            'ignore' => [OnDuplicateWrites::Ignore],
+            'error' => [OnDuplicateWrites::Error],
+            'null' => [null],
+        ]);
+
+        it('passes onMissingDeletes from delete() to the repository', function (?OnMissingDeletes $option): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('delete')
+                ->with(
+                    $this->callback($this->isStore),
+                    $this->callback($this->isModel),
+                    $this->anything(),
+                    true,
+                    $this->anything(),
+                    $this->identicalTo($option),
+                )
+                ->willReturn($this->written);
+
+            $result = $this->service->delete(
+                'store-123',
+                'user:anne',
+                'reader',
+                'document:budget-2024',
+                false,
+                'model-123',
+                $option,
+            );
+
+            expect($result)->toBe($this->written);
+        })->with([
+            'ignore' => [OnMissingDeletes::Ignore],
+            'error' => [OnMissingDeletes::Error],
+            'null' => [null],
+        ]);
+
+        it('passes both options from writeBatch() to the repository', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('writeAndDelete')
+                ->with(
+                    $this->callback($this->isStore),
+                    $this->callback($this->isModel),
+                    $this->identicalTo($this->tupleKeys),
+                    $this->identicalTo($this->tupleKeys),
+                    true,
+                    $this->anything(),
+                    OnDuplicateWrites::Ignore,
+                    OnMissingDeletes::Ignore,
+                )
+                ->willReturn($this->written);
+
+            $result = $this->service->writeBatch(
+                'store-123',
+                'model-123',
+                writes: $this->tupleKeys,
+                deletes: $this->tupleKeys,
+                onDuplicateWrites: OnDuplicateWrites::Ignore,
+                onMissingDeletes: OnMissingDeletes::Ignore,
+            );
+
+            expect($result)->toBe($this->written);
+        });
+
+        it('passes no options from writeBatch() when none are given', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('writeAndDelete')
+                ->with(
+                    $this->anything(),
+                    $this->anything(),
+                    $this->anything(),
+                    $this->anything(),
+                    $this->anything(),
+                    $this->anything(),
+                    $this->isNull(),
+                    $this->isNull(),
+                )
+                ->willReturn($this->written);
+
+            $this->service->writeBatch('store-123', writes: $this->tupleKeys);
         });
     });
 });

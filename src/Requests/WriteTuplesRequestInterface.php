@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Requests;
 
 use OpenFGA\Models\Collections\TupleKeysInterface;
+use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes};
 use OpenFGA\Models\TupleKeyInterface;
 
 /**
@@ -77,6 +78,30 @@ interface WriteTuplesRequestInterface extends RequestInterface
      *                     latest model
      */
     public function getModel(): ?string;
+
+    /**
+     * Get how the server treats a write of a tuple that already exists.
+     *
+     * With OnDuplicateWrites::Ignore, the request sends `on_duplicate: ignore` with its writes, so
+     * a tuple already in the store is skipped instead of failing the request. Error and null send
+     * nothing, and the server keeps its default of failing. Every chunk of a non-transactional
+     * request carries the same setting.
+     *
+     * @return OnDuplicateWrites|null The setting, or null for the server's default
+     */
+    public function getOnDuplicateWrites(): ?OnDuplicateWrites;
+
+    /**
+     * Get how the server treats a delete of a tuple that does not exist.
+     *
+     * With OnMissingDeletes::Ignore, the request sends `on_missing: ignore` with its deletes, so
+     * a tuple missing from the store is skipped instead of failing the request. Error and null send
+     * nothing, and the server keeps its default of failing. Every chunk of a non-transactional
+     * request carries the same setting.
+     *
+     * @return OnMissingDeletes|null The setting, or null for the server's default
+     */
+    public function getOnMissingDeletes(): ?OnMissingDeletes;
 
     /**
      * Get the retry delay in seconds for non-transactional mode.

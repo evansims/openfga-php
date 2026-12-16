@@ -7,7 +7,7 @@ namespace OpenFGA\Services;
 use DateTimeImmutable;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\{TupleKeysInterface};
-use OpenFGA\Models\Enums\Consistency;
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes};
 use OpenFGA\Results\{FailureInterface, SuccessInterface};
 
 /**
@@ -72,6 +72,10 @@ interface TupleServiceInterface
      * The check is not atomic with the delete: another writer can still remove the tuple between
      * the two requests, and the delete then fails as it would without the check.
      *
+     * With `$onMissingDeletes` set to OnMissingDeletes::Ignore, the server skips a tuple that does
+     * not exist instead of failing, so the delete is safe to repeat. `$confirmExists` still reads
+     * first and fails when the tuple is missing, so leave it off when you ignore missing tuples.
+     *
      * An empty model ID, or an empty user, relation or object, fails with ClientError::Validation
      * and sends nothing.
      *
@@ -86,13 +90,15 @@ interface TupleServiceInterface
      * );
      * ```
      *
-     * @param  StoreInterface|string                   $store         The store, or its ID
-     * @param  string                                  $user          The user identifier (for example 'user:anne')
-     * @param  string                                  $relation      The relation (for example 'reader')
-     * @param  string                                  $object        The object (for example 'document:budget-2024')
-     * @param  bool                                    $confirmExists Read the tuple first and fail if it is missing
-     * @param  AuthorizationModelInterface|string|null $model         The authorization model, or its ID; null for
-     *                                                                the store's latest model
+     * @param  StoreInterface|string                   $store            The store, or its ID
+     * @param  string                                  $user             The user identifier (for example 'user:anne')
+     * @param  string                                  $relation         The relation (for example 'reader')
+     * @param  string                                  $object           The object (for example 'document:budget-2024')
+     * @param  bool                                    $confirmExists    Read the tuple first and fail if it is missing
+     * @param  AuthorizationModelInterface|string|null $model            The authorization model, or its ID; null for
+     *                                                                   the store's latest model
+     * @param  OnMissingDeletes|null                   $onMissingDeletes How the server treats the tuple when it does
+     *                                                                   not exist; null or Error fails, Ignore skips it
      * @return FailureInterface|SuccessInterface       Success with the WriteTuplesResponse, or Failure
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write
@@ -104,6 +110,7 @@ interface TupleServiceInterface
         string $object,
         bool $confirmExists = false,
         AuthorizationModelInterface | string | null $model = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface;
 
     /**
@@ -286,7 +293,8 @@ interface TupleServiceInterface
      * Grant one relationship, such as making anne a reader of a document. The tuple is written
      * in one transactional request against the model you pass, and the server validates it
      * against that model, or against the store's latest model when you pass none. The server
-     * fails the call when the tuple already exists.
+     * fails the call when the tuple already exists, unless you pass `$onDuplicateWrites` as
+     * OnDuplicateWrites::Ignore, which makes the write safe to repeat.
      *
      * An empty model ID, or an empty user, relation or object, fails with ClientError::Validation
      * and sends nothing.
@@ -297,12 +305,15 @@ interface TupleServiceInterface
      *     ->unwrap();
      * ```
      *
-     * @param  StoreInterface|string                   $store    The store to write to, or its ID
-     * @param  string                                  $user     The user identifier (for example 'user:anne')
-     * @param  string                                  $relation The relation (for example 'reader', 'writer')
-     * @param  string                                  $object   The object (for example 'document:budget-2024')
-     * @param  AuthorizationModelInterface|string|null $model    The authorization model, or its ID; null for the
-     *                                                           store's latest model
+     * @param  StoreInterface|string                   $store             The store to write to, or its ID
+     * @param  string                                  $user              The user identifier (for example 'user:anne')
+     * @param  string                                  $relation          The relation (for example 'reader', 'writer')
+     * @param  string                                  $object            The object (for example 'document:budget-2024')
+     * @param  AuthorizationModelInterface|string|null $model             The authorization model, or its ID; null for the
+     *                                                                    store's latest model
+     * @param  OnDuplicateWrites|null                  $onDuplicateWrites How the server treats the tuple when it
+     *                                                                    already exists; null or Error fails, Ignore
+     *                                                                    skips it
      * @return FailureInterface|SuccessInterface       Success with the WriteTuplesResponse, or Failure
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Tuples/Write
@@ -313,6 +324,7 @@ interface TupleServiceInterface
         string $relation,
         string $object,
         AuthorizationModelInterface | string | null $model = null,
+        ?OnDuplicateWrites $onDuplicateWrites = null,
     ): FailureInterface | SuccessInterface;
 
     /**
@@ -335,6 +347,12 @@ interface TupleServiceInterface
      * @param  int                                     $maxRetries          Maximum retries (default: 0)
      * @param  float                                   $retryDelaySeconds   Retry delay in seconds (default: 1.0)
      * @param  bool                                    $stopOnFirstError    Whether to stop on first error (default: false)
+     * @param  OnDuplicateWrites|null                  $onDuplicateWrites   How the server treats a write of a tuple
+     *                                                                      that already exists; null or Error fails,
+     *                                                                      Ignore skips it
+     * @param  OnMissingDeletes|null                   $onMissingDeletes    How the server treats a delete of a tuple
+     *                                                                      that does not exist; null or Error fails,
+     *                                                                      Ignore skips it
      * @return FailureInterface|SuccessInterface       Success if all written, or Failure with error details
      */
     public function writeBatch(
@@ -348,5 +366,7 @@ interface TupleServiceInterface
         int $maxRetries = 0,
         float $retryDelaySeconds = 1.0,
         bool $stopOnFirstError = false,
+        ?OnDuplicateWrites $onDuplicateWrites = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface;
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Integration;
 
 use OpenFGA\Client;
-use OpenFGA\Models\Enums\Consistency;
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes};
 
 use function OpenFGA\{tuple, tuples};
 use function sprintf;
@@ -125,6 +125,38 @@ describe('Tuple Management', function (): void {
         expect($read->getTuples()->count())->toBe(1);
         expect($read->getTuples()->first()->getKey()->getUser())->toBe('user:anne');
         expect($read->getTuples()->first()->getKey()->getRelation())->toBe('reader');
+    });
+
+    test('writes an existing tuple again only when duplicates are ignored', function (): void {
+        $tuple = tuples(tuple('user:anne', 'reader', 'document:roadmap'));
+
+        $this->client->writeTuples(store: $this->storeId, model: $this->modelId, writes: $tuple)->rethrow();
+
+        $rejected = $this->client->writeTuples(store: $this->storeId, model: $this->modelId, writes: $tuple);
+        $ignored = $this->client->writeTuples(
+            store: $this->storeId,
+            model: $this->modelId,
+            writes: $tuple,
+            onDuplicateWrites: OnDuplicateWrites::Ignore,
+        );
+
+        expect($rejected->failed())->toBeTrue();
+        expect($ignored->succeeded())->toBeTrue();
+    });
+
+    test('deletes a missing tuple only when missing deletes are ignored', function (): void {
+        $tuple = tuples(tuple('user:anne', 'reader', 'document:roadmap'));
+
+        $rejected = $this->client->writeTuples(store: $this->storeId, model: $this->modelId, deletes: $tuple);
+        $ignored = $this->client->writeTuples(
+            store: $this->storeId,
+            model: $this->modelId,
+            deletes: $tuple,
+            onMissingDeletes: OnMissingDeletes::Ignore,
+        );
+
+        expect($rejected->failed())->toBeTrue();
+        expect($ignored->succeeded())->toBeTrue();
     });
 
     test('deletes relationship tuples', function (): void {

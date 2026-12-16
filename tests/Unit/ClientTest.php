@@ -13,7 +13,7 @@ use OpenFGA\Language;
 use OpenFGA\Models\{Assertion, AssertionTupleKey, BatchCheckItem, Store, TupleKey};
 use OpenFGA\Models\AuthorizationModel;
 use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, Conditions, TupleKeys, TypeDefinitions, UserTypeFilters};
-use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Results\{Failure, ResultInterface};
 use OpenFGA\Schemas\SchemaValidator;
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
@@ -1112,5 +1112,23 @@ type document
 
         expect($result->succeeded())->toBeTrue();
         expect($http->requests[0]->getUri()->getQuery())->toBe('page_size=5&name=acme');
+    });
+
+    test('writeTuples sends the conflict options', function (): void {
+        $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}'));
+
+        $result = $http->client()->writeTuples(
+            store: 'store-1',
+            writes: new TupleKeys([new TupleKey('user:anne', 'viewer', 'document:1')]),
+            deletes: new TupleKeys([new TupleKey('user:bob', 'viewer', 'document:1')]),
+            onDuplicateWrites: OnDuplicateWrites::Ignore,
+            onMissingDeletes: OnMissingDeletes::Ignore,
+        );
+
+        $body = json_decode((string) $http->requests[0]->getBody(), true);
+
+        expect($result->succeeded())->toBeTrue();
+        expect($body['writes']['on_duplicate'])->toBe('ignore');
+        expect($body['deletes']['on_missing'])->toBe('ignore');
     });
 });

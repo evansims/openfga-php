@@ -12,7 +12,7 @@ use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface, HttpRequestSentEv
 use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, ConfigurationException};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, ConditionsInterface, TupleKeysInterface, TypeDefinitionsInterface, UserTypeFiltersInterface};
-use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Network\{HeldValue, HttpUrl, RequestManager, RequestRedactor, RetryStrategyInterface};
 use OpenFGA\Observability\{TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
 use OpenFGA\Repositories\{HttpAssertionRepository, HttpModelRepository, HttpStoreRepository, HttpTupleRepository, StoreRepositoryInterface, TupleRepositoryInterface};
@@ -842,6 +842,8 @@ final class Client implements ClientInterface
         int $maxRetries = 0,
         float $retryDelaySeconds = 1.0,
         bool $stopOnFirstError = false,
+        ?OnDuplicateWrites $onDuplicateWrites = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface {
         return $this->runCall(function () use (
             $store,
@@ -854,6 +856,8 @@ final class Client implements ClientInterface
             $maxRetries,
             $retryDelaySeconds,
             $stopOnFirstError,
+            $onDuplicateWrites,
+            $onMissingDeletes,
         ) {
             $tupleService = $this->getTupleService();
 
@@ -868,6 +872,8 @@ final class Client implements ClientInterface
                 maxRetries: $maxRetries,
                 retryDelaySeconds: $retryDelaySeconds,
                 stopOnFirstError: $stopOnFirstError,
+                onDuplicateWrites: $onDuplicateWrites,
+                onMissingDeletes: $onMissingDeletes,
             );
         });
     }

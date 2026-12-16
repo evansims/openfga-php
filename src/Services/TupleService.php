@@ -14,7 +14,7 @@ use OpenFGA\Models\{AuthorizationModel, Store, TupleKey, TupleKeyInterface};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
 use OpenFGA\Models\Collections\{Conditions, TypeDefinitions};
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, Tuples};
-use OpenFGA\Models\Enums\{Consistency, SchemaVersion};
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Network\ContinuationTokens;
 use OpenFGA\Repositories\TupleRepositoryInterface;
 use OpenFGA\Responses\{ReadTuplesResponseInterface, WriteTuplesResponse};
@@ -69,16 +69,18 @@ final readonly class TupleService implements TupleServiceInterface
         string $object,
         bool $confirmExists = false,
         AuthorizationModelInterface | string | null $model = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface {
         try {
             $this->assertTupleParts($user, $relation, $object);
 
-            return $this->deleteBatch(
+            return $this->deleteTuples(
                 store: $store,
                 tupleKeys: new TupleKeys([new TupleKey($user, $relation, $object)]),
                 transactional: true,
                 confirmExists: $confirmExists,
                 model: $model,
+                onMissingDeletes: $onMissingDeletes,
             );
         } catch (Throwable $throwable) {
             return new Failure($throwable);
@@ -100,52 +102,7 @@ final readonly class TupleService implements TupleServiceInterface
         bool $confirmExists = false,
         AuthorizationModelInterface | string | null $model = null,
     ): FailureInterface | SuccessInterface {
-        try {
-            if ($transactional && 100 < $tupleKeys->count()) {
-                $message = Translator::trans(
-                    Messages::REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED,
-                    ['count' => $tupleKeys->count()],
-                    $this->language,
-                );
-
-                throw ClientError::Validation->exception(context: ['message' => $message]);
-            }
-
-            $storeObj = $this->resolveStore($store);
-            $modelObj = $this->resolveModel($model);
-
-            if ($confirmExists) {
-                foreach ($tupleKeys as $tupleKey) {
-                    $user = $tupleKey->getUser();
-                    $relation = $tupleKey->getRelation();
-                    $object = $tupleKey->getObject();
-                    $exists = $this->exists($storeObj, $user, $relation, $object);
-
-                    if ($exists instanceof FailureInterface) {
-                        return $exists;
-                    }
-
-                    if (true !== $exists->val()) {
-                        $message = Translator::trans(
-                            Messages::TUPLE_NOT_FOUND,
-                            ['user' => $user, 'relation' => $relation, 'object' => $object],
-                            $this->language,
-                        );
-
-                        throw ClientError::Validation->exception(context: ['message' => $message]);
-                    }
-                }
-            }
-
-            return $this->tupleRepository->delete(
-                store: $storeObj,
-                model: $modelObj,
-                tuples: $tupleKeys,
-                transactional: $transactional,
-            );
-        } catch (Throwable $throwable) {
-            return new Failure($throwable);
-        }
+        return $this->deleteTuples($store, $tupleKeys, $transactional, $confirmExists, $model);
     }
 
     /**
@@ -359,6 +316,7 @@ final readonly class TupleService implements TupleServiceInterface
         string $relation,
         string $object,
         AuthorizationModelInterface | string | null $model = null,
+        ?OnDuplicateWrites $onDuplicateWrites = null,
     ): FailureInterface | SuccessInterface {
         try {
             $this->assertTupleParts($user, $relation, $object);
@@ -368,6 +326,7 @@ final readonly class TupleService implements TupleServiceInterface
                 model: $this->resolveModel($model),
                 tuples: new TupleKeys([new TupleKey($user, $relation, $object)]),
                 transactional: true,
+                onDuplicateWrites: $onDuplicateWrites,
             );
         } catch (Throwable $throwable) {
             return new Failure($throwable);
@@ -393,6 +352,8 @@ final readonly class TupleService implements TupleServiceInterface
         int $maxRetries = 0,
         float $retryDelaySeconds = 1.0,
         bool $stopOnFirstError = false,
+        ?OnDuplicateWrites $onDuplicateWrites = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface {
         try {
             // Handle empty operations - check if there are any operations to perform
@@ -442,6 +403,8 @@ final readonly class TupleService implements TupleServiceInterface
                     'retryDelaySeconds' => $retryDelaySeconds,
                     'stopOnFirstError' => $stopOnFirstError,
                 ],
+                onDuplicateWrites: $onDuplicateWrites,
+                onMissingDeletes: $onMissingDeletes,
             );
         } catch (Throwable $throwable) {
             return new Failure($throwable);
@@ -472,6 +435,80 @@ final readonly class TupleService implements TupleServiceInterface
             $message = Translator::trans($empty, [], $this->language);
 
             throw ClientError::Validation->exception(context: ['message' => $message]);
+        }
+    }
+
+    /**
+     * Delete a collection of tuples, reading each one first when asked.
+     *
+     * The shared work of `delete()` and `deleteBatch()`: a transactional collection over 100 tuples
+     * fails before anything is sent, `$confirmExists` reads each tuple and fails at the first missing
+     * one, and the rest goes to the repository's delete.
+     *
+     * @param  StoreInterface|string                   $store            The store, or its ID
+     * @param  TupleKeysInterface                      $tupleKeys        The tuples to delete
+     * @param  bool                                    $transactional    Delete all or none
+     * @param  bool                                    $confirmExists    Read each tuple first; fail if one is missing
+     * @param  AuthorizationModelInterface|string|null $model            The authorization model, or its ID; null for
+     *                                                                   the store's latest model
+     * @param  OnMissingDeletes|null                   $onMissingDeletes How the server treats a tuple that does not
+     *                                                                   exist; null or Error fails, Ignore skips it
+     * @return FailureInterface|SuccessInterface       Success with the WriteTuplesResponse, or Failure
+     */
+    private function deleteTuples(
+        StoreInterface | string $store,
+        TupleKeysInterface $tupleKeys,
+        bool $transactional,
+        bool $confirmExists,
+        AuthorizationModelInterface | string | null $model,
+        ?OnMissingDeletes $onMissingDeletes = null,
+    ): FailureInterface | SuccessInterface {
+        try {
+            if ($transactional && 100 < $tupleKeys->count()) {
+                $message = Translator::trans(
+                    Messages::REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED,
+                    ['count' => $tupleKeys->count()],
+                    $this->language,
+                );
+
+                throw ClientError::Validation->exception(context: ['message' => $message]);
+            }
+
+            $storeObj = $this->resolveStore($store);
+            $modelObj = $this->resolveModel($model);
+
+            if ($confirmExists) {
+                foreach ($tupleKeys as $tupleKey) {
+                    $user = $tupleKey->getUser();
+                    $relation = $tupleKey->getRelation();
+                    $object = $tupleKey->getObject();
+                    $exists = $this->exists($storeObj, $user, $relation, $object);
+
+                    if ($exists instanceof FailureInterface) {
+                        return $exists;
+                    }
+
+                    if (true !== $exists->val()) {
+                        $message = Translator::trans(
+                            Messages::TUPLE_NOT_FOUND,
+                            ['user' => $user, 'relation' => $relation, 'object' => $object],
+                            $this->language,
+                        );
+
+                        throw ClientError::Validation->exception(context: ['message' => $message]);
+                    }
+                }
+            }
+
+            return $this->tupleRepository->delete(
+                store: $storeObj,
+                model: $modelObj,
+                tuples: $tupleKeys,
+                transactional: $transactional,
+                onMissingDeletes: $onMissingDeletes,
+            );
+        } catch (Throwable $throwable) {
+            return new Failure($throwable);
         }
     }
 

@@ -6,6 +6,7 @@ namespace OpenFGA\Tests\Unit;
 
 use OpenFGA\{ClientInterface};
 use OpenFGA\Models\Collections\TupleKeys;
+use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes};
 use OpenFGA\Responses\WriteTuplesResponse;
 use OpenFGA\Results\{Failure, Success};
 use RuntimeException;
@@ -316,4 +317,44 @@ describe('Helpers write and delete functions', function (): void {
 
         context($call, client: $this->mockClient, store: 'store-latest');
     })->with(['write', 'delete', 'grant', 'revoke', 'writes']);
+
+    test('write helpers pass the conflict options to writeTuples()', function (string $helper): void {
+        $tuple = tuple('user:anne', 'reader', 'document:1');
+        $duplicates = 'delete' === $helper || 'revoke' === $helper ? null : OnDuplicateWrites::Ignore;
+        $missing = 'write' === $helper || 'grant' === $helper ? null : OnMissingDeletes::Ignore;
+
+        $this->mockClient
+            ->expects(test()->once())
+            ->method('writeTuples')
+            ->with(
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->identicalTo($duplicates),
+                $this->identicalTo($missing),
+            )
+            ->willReturn(new Success($this->mockResponse));
+
+        match ($helper) {
+            'write' => write($tuple, $this->mockClient, 'store-id', onDuplicateWrites: OnDuplicateWrites::Ignore),
+            'grant' => grant($tuple, $this->mockClient, 'store-id', onDuplicateWrites: OnDuplicateWrites::Ignore),
+            'delete' => delete($tuple, $this->mockClient, 'store-id', onMissingDeletes: OnMissingDeletes::Ignore),
+            'revoke' => revoke($tuple, $this->mockClient, 'store-id', onMissingDeletes: OnMissingDeletes::Ignore),
+            'writes' => writes(
+                $this->mockClient,
+                'store-id',
+                writes: tuples($tuple),
+                deletes: tuples(tuple('user:bob', 'reader', 'document:1')),
+                onDuplicateWrites: OnDuplicateWrites::Ignore,
+                onMissingDeletes: OnMissingDeletes::Ignore,
+            ),
+        };
+    })->with(['write', 'grant', 'delete', 'revoke', 'writes']);
 });

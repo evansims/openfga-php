@@ -24,7 +24,7 @@ use OpenFGA\Models\{
     UserTypeFilterInterface,
 };
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface, UserTypeFilters, UserTypeFiltersInterface};
-use OpenFGA\Models\Enums\Consistency;
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes};
 use OpenFGA\Network\ContinuationTokens;
 use OpenFGA\Responses\{WriteTuplesResponse, WriteTuplesResponseInterface};
 use OpenFGA\Results\{Failure, FailureInterface, ResultInterface, Success, SuccessInterface};
@@ -194,6 +194,12 @@ function check(
  * @param int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
  * @param float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
  * @param bool                                    $stopOnFirstError    Stop processing remaining chunks on first error (default: false)
+ * @param OnDuplicateWrites|null                  $onDuplicateWrites   How the server treats a write of a tuple that
+ *                                                                     already exists; null or Error fails, Ignore
+ *                                                                     skips it
+ * @param OnMissingDeletes|null                   $onMissingDeletes    How the server treats a delete of a tuple that
+ *                                                                     does not exist; null or Error fails, Ignore
+ *                                                                     skips it
  *
  * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the batch operation fails completely
@@ -231,6 +237,8 @@ function writes(
     int $maxRetries = 0,
     float $retryDelaySeconds = 1.0,
     bool $stopOnFirstError = false,
+    ?OnDuplicateWrites $onDuplicateWrites = null,
+    ?OnMissingDeletes $onMissingDeletes = null,
 ): WriteTuplesResponseInterface {
     // Fall back to context if parameters not provided
     $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
@@ -249,6 +257,8 @@ function writes(
         maxRetries: $maxRetries,
         retryDelaySeconds: $retryDelaySeconds,
         stopOnFirstError: $stopOnFirstError,
+        onDuplicateWrites: $onDuplicateWrites,
+        onMissingDeletes: $onMissingDeletes,
     )->unwrap();
 }
 
@@ -453,12 +463,14 @@ function err(Throwable $error): FailureInterface
  * ambient values for client, store, and model.
  * Without a model here or in the context, the server uses the store's latest model.
  *
- * @param TupleKeyInterface|TupleKeysInterface    $tuples        The tuple(s) to write
- * @param ?ClientInterface                        $client        The OpenFGA client (optional if in context)
- * @param StoreInterface|string|null              $store         The store to write to (optional if in context)
- * @param AuthorizationModelInterface|string|null $model         The authorization model to use (optional; null
- *                                                               for the store's latest model)
- * @param bool                                    $transactional Whether to use transactional mode (default: true)
+ * @param TupleKeyInterface|TupleKeysInterface    $tuples            The tuple(s) to write
+ * @param ?ClientInterface                        $client            The OpenFGA client (optional if in context)
+ * @param StoreInterface|string|null              $store             The store to write to (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model             The authorization model to use (optional; null
+ *                                                                   for the store's latest model)
+ * @param bool                                    $transactional     Whether to use transactional mode (default: true)
+ * @param OnDuplicateWrites|null                  $onDuplicateWrites How the server treats a tuple that already exists;
+ *                                                                   null or Error fails, Ignore skips it
  *
  * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the write operation fails, including any failed chunk of a non-transactional write
@@ -476,6 +488,8 @@ function err(Throwable $error): FailureInterface
  * }, client: $client, store: $store, model: $model);
  * @example Simple non-transactional write for resilience
  * write($tuples, $client, $store, $model, transactional: false);
+ * @example Granting access again without failing when it already exists
+ * write(tuple('user:anne', 'reader', 'document:budget'), onDuplicateWrites: OnDuplicateWrites::Ignore);
  *
  * @see https://openfga.dev/docs/getting-started/update-tuples Working with relationship tuples
  */
@@ -485,6 +499,7 @@ function write(
     StoreInterface | string | null $store = null,
     AuthorizationModelInterface | string | null $model = null,
     bool $transactional = true,
+    ?OnDuplicateWrites $onDuplicateWrites = null,
 ): void {
     // Fall back to context if parameters not provided
     $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
@@ -500,6 +515,7 @@ function write(
         model: $model,
         writes: $tuples,
         transactional: $transactional,
+        onDuplicateWrites: $onDuplicateWrites,
     )->success(static function (mixed $response): void {
         if ($response instanceof WriteTuplesResponseInterface) {
             $response->throwOnFailure();
@@ -521,12 +537,14 @@ function write(
  * ambient values for client, store, and model.
  * Without a model here or in the context, the server uses the store's latest model.
  *
- * @param TupleKeyInterface|TupleKeysInterface    $tuples        The permission(s) to grant
- * @param ?ClientInterface                        $client        The OpenFGA client (optional if in context)
- * @param StoreInterface|string|null              $store         The store to grant permissions in (optional if in context)
- * @param AuthorizationModelInterface|string|null $model         The authorization model to use (optional; null
- *                                                               for the store's latest model)
- * @param bool                                    $transactional Whether to use transactional mode (default: true)
+ * @param TupleKeyInterface|TupleKeysInterface    $tuples            The permission(s) to grant
+ * @param ?ClientInterface                        $client            The OpenFGA client (optional if in context)
+ * @param StoreInterface|string|null              $store             The store to grant permissions in (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model             The authorization model to use (optional; null
+ *                                                                   for the store's latest model)
+ * @param bool                                    $transactional     Whether to use transactional mode (default: true)
+ * @param OnDuplicateWrites|null                  $onDuplicateWrites How the server treats a permission that already
+ *                                                                   exists; null or Error fails, Ignore skips it
  *
  * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the grant operation fails
@@ -557,6 +575,7 @@ function grant(
     StoreInterface | string | null $store = null,
     AuthorizationModelInterface | string | null $model = null,
     bool $transactional = true,
+    ?OnDuplicateWrites $onDuplicateWrites = null,
 ): void {
     write(
         tuples: $tuples,
@@ -564,6 +583,7 @@ function grant(
         store: $store,
         model: $model,
         transactional: $transactional,
+        onDuplicateWrites: $onDuplicateWrites,
     );
 }
 
@@ -578,13 +598,15 @@ function grant(
  * ambient values for client, store, and model.
  * Without a model here or in the context, the server uses the store's latest model.
  *
- * @param TupleKeyInterface|TupleKeysInterface    $tuples        The tuple(s) to delete, identified by user, relation
- *                                                               and object; a condition on them is not sent
- * @param ?ClientInterface                        $client        The OpenFGA client (optional if in context)
- * @param StoreInterface|string|null              $store         The store to delete from (optional if in context)
- * @param AuthorizationModelInterface|string|null $model         The authorization model to use (optional; null
- *                                                               for the store's latest model)
- * @param bool                                    $transactional Whether to use transactional mode (default: true)
+ * @param TupleKeyInterface|TupleKeysInterface    $tuples           The tuple(s) to delete, identified by user, relation
+ *                                                                  and object; a condition on them is not sent
+ * @param ?ClientInterface                        $client           The OpenFGA client (optional if in context)
+ * @param StoreInterface|string|null              $store            The store to delete from (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model            The authorization model to use (optional; null
+ *                                                                  for the store's latest model)
+ * @param bool                                    $transactional    Whether to use transactional mode (default: true)
+ * @param OnMissingDeletes|null                   $onMissingDeletes How the server treats a tuple that does not exist;
+ *                                                                  null or Error fails, Ignore skips it
  *
  * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the delete operation fails, including any failed chunk of a non-transactional delete
@@ -602,6 +624,8 @@ function grant(
  * }, client: $client, store: $store, model: $model);
  * @example Simple non-transactional delete for resilience
  * delete($tuples, $client, $store, $model, transactional: false);
+ * @example Removing access that may already be gone
+ * delete(tuple('user:anne', 'reader', 'document:budget'), onMissingDeletes: OnMissingDeletes::Ignore);
  *
  * @see https://openfga.dev/docs/getting-started/update-tuples Working with relationship tuples
  */
@@ -611,6 +635,7 @@ function delete(
     StoreInterface | string | null $store = null,
     AuthorizationModelInterface | string | null $model = null,
     bool $transactional = true,
+    ?OnMissingDeletes $onMissingDeletes = null,
 ): void {
     // Fall back to context if parameters not provided
     $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
@@ -626,6 +651,7 @@ function delete(
         model: $model,
         deletes: $tuples,
         transactional: $transactional,
+        onMissingDeletes: $onMissingDeletes,
     )->success(static function (mixed $response): void {
         if ($response instanceof WriteTuplesResponseInterface) {
             $response->throwOnFailure();
@@ -647,13 +673,15 @@ function delete(
  * ambient values for client, store, and model.
  * Without a model here or in the context, the server uses the store's latest model.
  *
- * @param TupleKeyInterface|TupleKeysInterface    $tuples        The permission(s) to revoke, identified by user,
- *                                                               relation and object; a condition on them is not sent
- * @param ?ClientInterface                        $client        The OpenFGA client (optional if in context)
- * @param StoreInterface|string|null              $store         The store to revoke permissions from (optional if in context)
- * @param AuthorizationModelInterface|string|null $model         The authorization model to use (optional; null
- *                                                               for the store's latest model)
- * @param bool                                    $transactional Whether to use transactional mode (default: true)
+ * @param TupleKeyInterface|TupleKeysInterface    $tuples           The permission(s) to revoke, identified by user,
+ *                                                                  relation and object; a condition on them is not sent
+ * @param ?ClientInterface                        $client           The OpenFGA client (optional if in context)
+ * @param StoreInterface|string|null              $store            The store to revoke permissions from (optional if in context)
+ * @param AuthorizationModelInterface|string|null $model            The authorization model to use (optional; null
+ *                                                                  for the store's latest model)
+ * @param bool                                    $transactional    Whether to use transactional mode (default: true)
+ * @param OnMissingDeletes|null                   $onMissingDeletes How the server treats a permission that does not
+ *                                                                  exist; null or Error fails, Ignore skips it
  *
  * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the revoke operation fails
@@ -684,6 +712,7 @@ function revoke(
     StoreInterface | string | null $store = null,
     AuthorizationModelInterface | string | null $model = null,
     bool $transactional = true,
+    ?OnMissingDeletes $onMissingDeletes = null,
 ): void {
     delete(
         tuples: $tuples,
@@ -691,6 +720,7 @@ function revoke(
         store: $store,
         model: $model,
         transactional: $transactional,
+        onMissingDeletes: $onMissingDeletes,
     );
 }
 

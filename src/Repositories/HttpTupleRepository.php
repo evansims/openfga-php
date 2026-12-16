@@ -10,7 +10,7 @@ use OpenFGA\Exceptions\{AuthenticationException, ClientError, ClientThrowable};
 use OpenFGA\Messages;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\TupleKeysInterface;
-use OpenFGA\Models\Enums\Consistency;
+use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes};
 use OpenFGA\Network\ChunkRetry;
 use OpenFGA\Requests\{ListTupleChangesRequest, ReadTuplesRequest, WriteTuplesRequest};
 use OpenFGA\Responses\{ListTupleChangesResponse, ReadTuplesResponse, WriteTuplesResponse};
@@ -68,6 +68,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
         TupleKeysInterface $tuples,
         bool $transactional = true,
         array $options = [],
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface {
         /** @var array{maxParallelRequests?: int, maxTuplesPerChunk?: int, maxRetries?: int, retryDelaySeconds?: float, stopOnFirstError?: bool} $options */
         try {
@@ -102,6 +103,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
                 maxRetries: $options['maxRetries'] ?? 0,
                 retryDelaySeconds: $options['retryDelaySeconds'] ?? 1.0,
                 stopOnFirstError: $options['stopOnFirstError'] ?? false,
+                onMissingDeletes: $onMissingDeletes,
             );
 
             // Process the request
@@ -203,6 +205,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
         TupleKeysInterface $tuples,
         bool $transactional = true,
         array $options = [],
+        ?OnDuplicateWrites $onDuplicateWrites = null,
     ): FailureInterface | SuccessInterface {
         /** @var array{maxParallelRequests?: int, maxTuplesPerChunk?: int, maxRetries?: int, retryDelaySeconds?: float, stopOnFirstError?: bool} $options */
         try {
@@ -237,6 +240,7 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
                 maxRetries: $options['maxRetries'] ?? 0,
                 retryDelaySeconds: $options['retryDelaySeconds'] ?? 1.0,
                 stopOnFirstError: $options['stopOnFirstError'] ?? false,
+                onDuplicateWrites: $onDuplicateWrites,
             );
 
             // Process the request
@@ -249,13 +253,17 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
     /**
      * Write and delete tuples in a single operation.
      *
-     * @param  StoreInterface                    $store         The store to operate on
-     * @param  AuthorizationModelInterface|null  $model         The authorization model to validate against, or null
-     *                                                          for the store's latest model
-     * @param  TupleKeysInterface|null           $writes        Tuples to write (optional)
-     * @param  TupleKeysInterface|null           $deletes       Tuples to delete (optional)
-     * @param  bool                              $transactional Whether to use transactional mode
-     * @param  array<string, mixed>              $options       Additional options for non-transactional mode
+     * @param  StoreInterface                    $store             The store to operate on
+     * @param  AuthorizationModelInterface|null  $model             The authorization model to validate against, or null
+     *                                                              for the store's latest model
+     * @param  TupleKeysInterface|null           $writes            Tuples to write (optional)
+     * @param  TupleKeysInterface|null           $deletes           Tuples to delete (optional)
+     * @param  bool                              $transactional     Whether to use transactional mode
+     * @param  array<string, mixed>              $options           Additional options for non-transactional mode
+     * @param  OnDuplicateWrites|null            $onDuplicateWrites How the server treats a write of a tuple that
+     *                                                              already exists; null or Error fails, Ignore skips it
+     * @param  OnMissingDeletes|null             $onMissingDeletes  How the server treats a delete of a tuple that
+     *                                                              does not exist; null or Error fails, Ignore skips it
      * @return FailureInterface|SuccessInterface Result of the operation
      */
     #[Override]
@@ -266,6 +274,8 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
         ?TupleKeysInterface $deletes = null,
         bool $transactional = true,
         array $options = [],
+        ?OnDuplicateWrites $onDuplicateWrites = null,
+        ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface {
         /** @var array{maxParallelRequests?: int, maxTuplesPerChunk?: int, maxRetries?: int, retryDelaySeconds?: float, stopOnFirstError?: bool} $options */
         try {
@@ -304,6 +314,8 @@ final readonly class HttpTupleRepository implements TupleRepositoryInterface
                 maxRetries: $options['maxRetries'] ?? 0,
                 retryDelaySeconds: $options['retryDelaySeconds'] ?? 1.0,
                 stopOnFirstError: $options['stopOnFirstError'] ?? false,
+                onDuplicateWrites: $onDuplicateWrites,
+                onMissingDeletes: $onMissingDeletes,
             );
 
             // Process the request
