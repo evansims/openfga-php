@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Integration;
 
 use OpenFGA\Client;
+use OpenFGA\Models\{Assertion, AssertionTupleKey};
 use OpenFGA\Models\Collections\{
+    Assertions,
     ConditionParameters,
     Conditions,
     RelationMetadataCollection,
@@ -15,6 +17,8 @@ use OpenFGA\Models\Collections\{
 };
 use OpenFGA\Models\{Condition, Metadata, RelationMetadata, RelationReference, TypeDefinition, Userset};
 use stdClass;
+
+use function OpenFGA\tuple;
 
 describe('A condition without parameters', function (): void {
     beforeEach(function (): void {
@@ -71,5 +75,111 @@ describe('A condition without parameters', function (): void {
         )->rethrow()->unwrap()->getModel();
 
         expect($recreated)->toBeString()->not->toBeEmpty();
+    });
+});
+
+describe('Contexts and request bodies keep their JSON shape', function (): void {
+    beforeEach(function (): void {
+        $this->client = new Client(url: getOpenFgaUrl());
+
+        $this->storeId = $this->client->createStore(name: 'context-shape-test-' . bin2hex(random_bytes(5)))
+            ->rethrow()
+            ->unwrap()
+            ->getId();
+
+        $dsl = <<<'DSL'
+            model
+              schema 1.1
+
+            type user
+
+            type document
+              relations
+                define viewer: [user]
+            DSL;
+
+        $model = $this->client->dsl($dsl)->rethrow()->unwrap();
+
+        $this->modelId = $this->client->createAuthorizationModel(
+            store: $this->storeId,
+            typeDefinitions: $model->getTypeDefinitions(),
+        )->rethrow()->unwrap()->getModel();
+
+        $this->assertionWith = static fn (array $context): Assertion => new Assertion(
+            tupleKey: new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'),
+            expectation: false,
+            context: $context,
+        );
+    });
+
+    afterEach(function (): void {
+        if (isset($this->storeId)) {
+            $this->client->deleteStore(store: $this->storeId);
+        }
+    });
+
+    test('readTuples() given only a store succeeds', function (): void {
+        $result = $this->client->readTuples(store: $this->storeId);
+
+        expect($result->succeeded())->toBeTrue();
+        expect($result->unwrap()->getTuples())->toHaveCount(0);
+    });
+
+    test('an assertion with an empty context is read and written back', function (): void {
+        $written = $this->client->writeAssertions(
+            store: $this->storeId,
+            model: $this->modelId,
+            assertions: new Assertions([($this->assertionWith)([])]),
+        );
+
+        expect($written->succeeded())->toBeTrue();
+
+        $read = $this->client->readAssertions(store: $this->storeId, model: $this->modelId);
+
+        expect($read->succeeded())->toBeTrue();
+
+        $rewritten = $this->client->writeAssertions(
+            store: $this->storeId,
+            model: $this->modelId,
+            assertions: $read->unwrap()->getAssertions(),
+        );
+
+        expect($rewritten->succeeded())->toBeTrue();
+    });
+
+    test('an assertion whose context has only numeric keys is read', function (): void {
+        $this->client->writeAssertions(
+            store: $this->storeId,
+            model: $this->modelId,
+            assertions: new Assertions([($this->assertionWith)([1 => 'a', 2 => 'b'])]),
+        )->rethrow();
+
+        $read = $this->client->readAssertions(store: $this->storeId, model: $this->modelId);
+
+        expect($read->succeeded())->toBeTrue();
+
+        $assertions = $read->unwrap()->getAssertions();
+
+        expect(array_values($assertions->first()->getContext()))->toEqualCanonicalizing(['a', 'b']);
+
+        $rewritten = $this->client->writeAssertions(
+            store: $this->storeId,
+            model: $this->modelId,
+            assertions: $assertions,
+        );
+
+        expect($rewritten->succeeded())->toBeTrue();
+    });
+
+    test('check() with an empty context succeeds', function (): void {
+        $result = $this->client->check(
+            store: $this->storeId,
+            model: $this->modelId,
+            tuple: tuple('user:anne', 'viewer', 'document:roadmap'),
+            context: new stdClass,
+        );
+
+        expect($result->succeeded())->toBeTrue();
+        expect($result->unwrap()->getAllowed())->toBeFalse();
     });
 });

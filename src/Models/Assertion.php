@@ -39,7 +39,10 @@ final class Assertion implements AssertionInterface
      * @param AssertionTupleKeyInterface $tupleKey         The tuple key defining what authorization question to test (user, relation, object)
      * @param bool                       $expectation      Whether the authorization check should return true (granted) or false (denied)
      * @param TupleKeysInterface|null    $contextualTuples Optional temporary tuples that exist only for this assertion evaluation
-     * @param array<string, mixed>|null  $context          Optional context data for evaluating ABAC conditions during the assertion
+     * @param array<string, mixed>|null  $context          Optional context data for evaluating ABAC conditions,
+     *                                                     for example `['region' => 'us']`. It is always sent as
+     *                                                     a JSON object; an empty object nested inside a context
+     *                                                     value still reads back as `[]`
      */
     public function __construct(
         private readonly AssertionTupleKeyInterface $tupleKey,
@@ -62,6 +65,8 @@ final class Assertion implements AssertionInterface
      * @throws ClientThrowable          If the tuple_key is not a valid AssertionTupleKeyInterface
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
+     *
+     * @return self The assertion the data describes
      */
     public static function fromArray(array $data): self
     {
@@ -164,7 +169,7 @@ final class Assertion implements AssertionInterface
                 new SchemaProperty(name: 'tuple_key', type: 'object', className: AssertionTupleKey::class, required: true),
                 new SchemaProperty(name: 'expectation', type: 'boolean', required: true),
                 new SchemaProperty(name: 'contextual_tuples', type: 'array', items: ['type' => 'object', 'className' => TupleKey::class], required: false),
-                new SchemaProperty(name: 'context', type: 'object', required: false),
+                new SchemaProperty(name: 'context', type: 'object', format: 'map', required: false),
             ],
         );
     }
@@ -225,7 +230,7 @@ final class Assertion implements AssertionInterface
         }
 
         if (null !== $this->context) {
-            $data['context'] = $this->context;
+            $data['context'] = JsonObject::from($this->context);
         }
 
         return $data;

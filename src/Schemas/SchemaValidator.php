@@ -602,7 +602,8 @@ final class SchemaValidator implements SchemaValidatorInterface
      *
      * @param  mixed              $value  The value to validate
      * @param  string             $type   The expected type (string, integer, boolean, etc.)
-     * @param  string|null        $format Optional format constraint for string types
+     * @param  string|null        $format Optional format constraint: 'date' or 'datetime' for a string, or 'map'
+     *                                    for an object whose keys may all be integers (such as `{"1": "a"}`)
      * @param  array<string>|null $enum   Optional array of allowed values for enumeration validation
      * @return bool               True if the value matches the expected type and constraints, false otherwise
      */
@@ -659,6 +660,10 @@ final class SchemaValidator implements SchemaValidatorInterface
                 // Accept arrays as objects (PHP's json_decode converts JSON objects to arrays)
                 // Empty objects {} in JSON become empty arrays [] in PHP
                 if (is_array($value)) {
+                    if ('map' === $format) {
+                        return true;
+                    }
+
                     // Empty array is valid for empty object
                     if ([] === $value) {
                         return true;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Requests;
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Messages;
 use OpenFGA\Models\{ConditionInterface, TupleKey};
@@ -215,4 +216,10 @@ describe('ReadTuplesRequest', function (): void {
     test('throws when store is empty', function (): void {
         new ReadTuplesRequest(store: '', tupleKey: new TupleKey('user:test', 'reader', 'doc:1'));
     })->throws(ClientException::class);
+
+    test('a request given only a store sends an empty object', function (): void {
+        $request = new ReadTuplesRequest(store: 'test-store', tupleKey: new TupleKey('', '', ''));
+
+        expect((string) $request->getRequest(new Psr17Factory)->getBody())->toBe('{}');
+    });
 });

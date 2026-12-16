@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Requests;
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Models\Collections\TupleKeys;
 use OpenFGA\Models\Enums\Consistency;
@@ -212,5 +213,29 @@ describe('StreamedListObjectsRequest', function (): void {
             ->willReturn(test()->createMock(StreamInterface::class));
 
         $request->getRequest($streamFactory);
+    });
+
+    test('an empty context is sent as an empty object', function (): void {
+        $request = new StreamedListObjectsRequest(
+            store: 'test-store',
+            type: 'document',
+            relation: 'viewer',
+            user: 'user:anne',
+            context: (object) [],
+        );
+
+        expect((string) $request->getRequest(new Psr17Factory)->getBody())->toContain('"context":{}');
+    });
+
+    test('a keyed context is sent unchanged', function (): void {
+        $request = new StreamedListObjectsRequest(
+            store: 'test-store',
+            type: 'document',
+            relation: 'viewer',
+            user: 'user:anne',
+            context: (object) ['region' => 'us'],
+        );
+
+        expect((string) $request->getRequest(new Psr17Factory)->getBody())->toContain('"context":{"region":"us"}');
     });
 });

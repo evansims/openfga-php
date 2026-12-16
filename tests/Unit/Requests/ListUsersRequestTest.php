@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Requests;
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Models\Collections\{TupleKeys, UserTypeFilters};
 use OpenFGA\Models\Enums\Consistency;
@@ -249,4 +250,30 @@ describe('ListUsersRequest', function (): void {
     test('throws when relation is empty', function (): void {
         new ListUsersRequest(store: 'store', model: 'model', object: 'object', relation: '', userFilters: new UserTypeFilters);
     })->throws(ClientException::class);
+
+    test('an empty context is sent as an empty object', function (): void {
+        $request = new ListUsersRequest(
+            store: 'test-store',
+            model: 'model-id',
+            object: 'document:1',
+            relation: 'viewer',
+            userFilters: new UserTypeFilters([new UserTypeFilter('user')]),
+            context: (object) [],
+        );
+
+        expect((string) $request->getRequest(new Psr17Factory)->getBody())->toContain('"context":{}');
+    });
+
+    test('a keyed context is sent unchanged', function (): void {
+        $request = new ListUsersRequest(
+            store: 'test-store',
+            model: 'model-id',
+            object: 'document:1',
+            relation: 'viewer',
+            userFilters: new UserTypeFilters([new UserTypeFilter('user')]),
+            context: (object) ['region' => 'us'],
+        );
+
+        expect((string) $request->getRequest(new Psr17Factory)->getBody())->toContain('"context":{"region":"us"}');
+    });
 });

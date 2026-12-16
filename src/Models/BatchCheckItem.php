@@ -180,7 +180,7 @@ final class BatchCheckItem implements BatchCheckItemInterface
                 new SchemaProperty(name: 'tuple_key', type: 'object', required: true),
                 new SchemaProperty(name: 'correlation_id', type: 'string', required: true),
                 new SchemaProperty(name: 'contextual_tuples', type: 'array', required: false),
-                new SchemaProperty(name: 'context', type: 'object', required: false),
+                new SchemaProperty(name: 'context', type: 'object', format: 'map', required: false),
             ],
         );
     }

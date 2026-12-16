@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Requests;
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Models\Collections\TupleKeys;
 use OpenFGA\Models\Enums\Consistency;
@@ -295,5 +296,27 @@ describe('CheckRequest', function (): void {
             'relation' => 'member',
             'object' => 'group:engineering',
         ]);
+    });
+
+    test('an empty context is sent as an empty object', function (): void {
+        $request = new CheckRequest(
+            store: 'test-store',
+            model: 'model-id',
+            tupleKey: new TupleKey('user:anne', 'viewer', 'document:1'),
+            context: (object) [],
+        );
+
+        expect((string) $request->getRequest(new Psr17Factory)->getBody())->toContain('"context":{}');
+    });
+
+    test('a keyed context is sent unchanged', function (): void {
+        $request = new CheckRequest(
+            store: 'test-store',
+            model: 'model-id',
+            tupleKey: new TupleKey('user:anne', 'viewer', 'document:1'),
+            context: (object) ['region' => 'us'],
+        );
+
+        expect((string) $request->getRequest(new Psr17Factory)->getBody())->toContain('"context":{"region":"us"}');
     });
 });

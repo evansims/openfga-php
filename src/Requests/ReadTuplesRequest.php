@@ -11,7 +11,7 @@ use JsonException;
 use OpenFGA\Exceptions\{ClientError, ClientThrowable};
 use OpenFGA\Messages;
 use OpenFGA\Models\Enums\Consistency;
-use OpenFGA\Models\TupleKeyInterface;
+use OpenFGA\Models\{JsonObject, TupleKeyInterface};
 use OpenFGA\Network\{RequestContext, RequestMethod};
 use OpenFGA\Translation\Translator;
 use Override;
@@ -115,7 +115,7 @@ final readonly class ReadTuplesRequest implements ReadTuplesRequestInterface
             'continuation_token' => $this->continuationToken,
         ], static fn ($value): bool => null !== $value);
 
-        $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
+        $stream = $streamFactory->createStream(json_encode(JsonObject::from($body), JSON_THROW_ON_ERROR));
 
         return new RequestContext(
             method: RequestMethod::POST,

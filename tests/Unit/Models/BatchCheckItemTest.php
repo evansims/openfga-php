@@ -327,4 +327,24 @@ it('round-trip serialization works correctly', function (): void {
     expect($reconstructed->getContextualTuples())->not->toBeNull();
     expect($reconstructed->getContextualTuples()->count())->toBe($original->getContextualTuples()->count());
     expect($reconstructed->getContext())->toBe($original->getContext());
+
+    test('an empty context is sent as an empty object', function (): void {
+        $item = new BatchCheckItem(
+            tupleKey: tuple('user:anne', 'viewer', 'document:1'),
+            correlationId: 'check-1',
+            context: (object) [],
+        );
+
+        expect(json_encode($item))->toContain('"context":{}');
+    });
+
+    test('a keyed context is sent unchanged', function (): void {
+        $item = new BatchCheckItem(
+            tupleKey: tuple('user:anne', 'viewer', 'document:1'),
+            correlationId: 'check-1',
+            context: (object) ['region' => 'us'],
+        );
+
+        expect(json_encode($item))->toContain('"context":{"region":"us"}');
+    });
 });

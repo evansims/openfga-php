@@ -6,7 +6,7 @@ namespace OpenFGA\Tests\Unit\Models;
 
 use OpenFGA\Models\{Assertion, AssertionInterface, AssertionTupleKey, TupleKey};
 use OpenFGA\Models\Collections\TupleKeys;
-use OpenFGA\Schemas\SchemaInterface;
+use OpenFGA\Schemas\{SchemaInterface, SchemaValidator};
 
 describe('Assertion Model', function (): void {
     test('implements AssertionInterface', function (): void {
@@ -518,4 +518,51 @@ describe('Assertion Model', function (): void {
 
         expect($assertion->getContextualTuples())->toBeNull();
     });
+
+    test('an empty context is sent as an empty object', function (): void {
+        $assertion = new Assertion(
+            tupleKey: new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'),
+            expectation: true,
+            context: [],
+        );
+
+        expect(json_encode($assertion))->toContain('"context":{}');
+    });
+
+    test('a null context is not sent', function (): void {
+        $assertion = new Assertion(
+            tupleKey: new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'),
+            expectation: true,
+            context: null,
+        );
+
+        expect($assertion->jsonSerialize())->not->toHaveKey('context');
+    });
+
+    test('a keyed context is sent unchanged', function (): void {
+        $assertion = new Assertion(
+            tupleKey: new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'),
+            expectation: true,
+            context: ['region' => 'us'],
+        );
+
+        expect($assertion->jsonSerialize()['context'])->toBe(['region' => 'us']);
+    });
+
+    test('a context with only numeric keys is read', function (array $context): void {
+        $data = [
+            'tuple_key' => ['user' => 'user:anne', 'relation' => 'viewer', 'object' => 'document:roadmap'],
+            'expectation' => true,
+            'context' => $context,
+        ];
+        $validator = (new SchemaValidator)
+            ->registerSchema(AssertionTupleKey::schema())
+            ->registerSchema(Assertion::schema());
+
+        expect($validator->validateAndTransform($data, Assertion::class)->getContext())->toBe($context);
+        expect(Assertion::fromArray($data)->getContext())->toBe($context);
+    })->with([
+        'numeric keys' => [[1 => 'a', 2 => 'b']],
+        'empty' => [[]],
+    ]);
 });
