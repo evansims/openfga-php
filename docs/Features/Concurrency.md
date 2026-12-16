@@ -48,7 +48,7 @@ Fine-tune bulk write behavior for your specific needs:
 When your HTTP client can send asynchronously, a write of 1,000 tuples in chunks of 50 takes roughly the time of 4 round trips with `maxParallelRequests: 5`, instead of 20. Two clients work out of the box:
 
 - Guzzle 7 through `php-http/guzzle7-adapter` (`Http\Adapter\Guzzle7\Client`)
-- Symfony's `HttplugClient`, which needs `php-http/httplug` and `guzzlehttp/promises` to send asynchronously. Without `guzzlehttp/promises` it still works, but sends chunks one after another
+- Symfony's `HttplugClient`, which needs `php-http/httplug` and `guzzlehttp/promises` to send asynchronously. Without `guzzlehttp/promises` it still works, but sends each group's requests one at a time: chunks still go in groups of `maxParallelRequests`, and `stopOnFirstError` is checked between groups
 
 Give the client to `Client`, then write as usual:
 
@@ -101,6 +101,8 @@ A few things behave differently from a write sent one chunk at a time:
 Transactional writes always send a single request, so `maxParallelRequests` doesn't apply to them.
 
 ## Parallel processing patterns
+
+The examples in the rest of this guide assume `$client` was built with an async HTTP client, as in [Sending chunks concurrently](#sending-chunks-concurrently); with any other client, `maxParallelRequests` changes nothing.
 
 ### Optimal parallelism levels
 

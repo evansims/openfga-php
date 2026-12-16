@@ -18,7 +18,7 @@ $client = new Client(
 
 $grants = [];
 
-for ($employee = 1; 200 >= $employee; ++$employee) {
+foreach (range(1, 200) as $employee) {
     $grants[] = tuple("user:employee-{$employee}", 'viewer', 'document:handbook');
 }
 

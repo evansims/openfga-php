@@ -10,7 +10,7 @@ This directory contains example code for the OpenFGA PHP SDK.
 ## Advanced Examples
 
 - [Duplicate Filtering](duplicate-filtering/example.php) - Demonstrates automatic duplicate tuple filtering and delete precedence.
-- [Non-Transactional Writes](non-transactional-writes/example.php) - Shows Fiber-based parallel batch processing for high-performance operations.
+- [Non-Transactional Writes](non-transactional-writes/example.php) - Writes a batch of tuples in chunks, one at a time and then several at once through an async HTTP client.
 - [Event-Driven Telemetry](event-driven-telemetry/example.php) - Custom event listeners for observability without tight coupling.
 - [Observability](observability/example.php) - OpenTelemetry integration for production monitoring and tracing.
 
