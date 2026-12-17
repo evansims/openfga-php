@@ -23,7 +23,7 @@ declare(strict_types=1);
  *
  * Exit codes:
  *   0 - No issues found
- *   1 - Style issues found
+ *   1 - Style issues found (warnings and errors both fail; .vale.ini hides suggestions)
  *   2 - Vale not found or configuration error
  */
 
@@ -195,11 +195,9 @@ final class ValeLinter
             return 0;
         }
 
-        // Process and display results
         $this->displayResults($filteredOutput);
-        
-        // Return original return code since we're just filtering display
-        return $returnCode;
+
+        return max($returnCode, 1);
     }
 
     /**
@@ -295,34 +293,12 @@ final class ValeLinter
      */
     private function displayResults(array $output): void
     {
-        $errors = 0;
-        $warnings = 0;
-        $suggestions = 0;
-        
         foreach ($output as $line) {
             echo $line . "\n";
-            
-            // Count issue types
-            if (str_contains($line, ':error:')) {
-                $errors++;
-            } elseif (str_contains($line, ':warning:')) {
-                $warnings++;
-            } elseif (str_contains($line, ':suggestion:')) {
-                $suggestions++;
-            }
         }
-        
-        echo "\n📊 Summary:\n";
-        if ($errors > 0) {
-            echo "   ❌ Errors: $errors\n";
-        }
-        if ($warnings > 0) {
-            echo "   ⚠️  Warnings: $warnings\n";
-        }
-        if ($suggestions > 0) {
-            echo "   💡 Suggestions: $suggestions\n";
-        }
-        
+
+        echo "\n❌ Findings: " . count($output) . "\n";
+
         echo "\n💡 Tip: Run 'vale --help' for more options and configuration details.\n";
     }
 }

@@ -6,6 +6,7 @@ namespace OpenFGA\Tests\Tools;
 
 use const INI_SCANNER_RAW;
 use const JSON_THROW_ON_ERROR;
+use const PHP_BINARY;
 
 use FilesystemIterator;
 use OpenFGA\Tools\Release\TagRelease;
@@ -16,26 +17,40 @@ use function array_column;
 use function array_filter;
 use function array_unique;
 use function array_values;
+use function bin2hex;
+use function chmod;
 use function count;
 use function dirname;
+use function escapeshellarg;
 use function explode;
+use function fclose;
 use function file_get_contents;
+use function file_put_contents;
+use function getenv;
 use function implode;
 use function json_decode;
 use function ltrim;
+use function mkdir;
 use function parse_ini_file;
 use function preg_match;
 use function preg_match_all;
+use function proc_close;
+use function proc_open;
+use function random_bytes;
 use function restore_error_handler;
+use function rmdir;
 use function scandir;
 use function set_error_handler;
 use function sort;
 use function str_ends_with;
+use function stream_get_contents;
 use function strlen;
 use function strstr;
 use function substr;
 use function substr_count;
+use function sys_get_temp_dir;
 use function trim;
+use function unlink;
 
 require_once __DIR__ . '/../../tools/release/load.php';
 
@@ -119,6 +134,37 @@ function pipelineSteps(string $path): array
     }
 
     return $steps;
+}
+
+function runDocsLintWithVale(string $valeOutput): array
+{
+    $bin = sys_get_temp_dir() . '/docs-lint-vale-' . bin2hex(random_bytes(4));
+    mkdir($bin);
+    file_put_contents(
+        $bin . '/vale',
+        "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'vale version 3.31.0'; exit 0; fi\nprintf '%s' "
+        . escapeshellarg($valeOutput) . "\nexit 0\n",
+    );
+    chmod($bin . '/vale', 0o755);
+
+    try {
+        $process = proc_open(
+            [PHP_BINARY, 'tools/docs-lint.php', 'README.md'],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes,
+            dirname(__DIR__, 2),
+            ['PATH' => $bin . ':' . getenv('PATH')],
+        );
+        $stdout = stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $exitCode = proc_close($process);
+    } finally {
+        unlink($bin . '/vale');
+        rmdir($bin);
+    }
+
+    return [$exitCode, $stdout];
 }
 
 describe('Pipeline', function (): void {
@@ -376,5 +422,29 @@ describe('Pipeline', function (): void {
             ->toContain('sha256sum -c')
             ->toContain("run: composer docs\n")
             ->not->toContain('--external');
+    });
+
+    it('fails the documentation check when Vale reports a warning', function (): void {
+        [$exitCode, $output] = runDocsLintWithVale(
+            "README.md:1:3:Google.Headings:'A Heading In Title Case' should use sentence-style capitalization.\n",
+        );
+
+        expect($exitCode)->toBe(1);
+        expect($output)->toContain("'A Heading In Title Case'")->toContain('Findings: 1');
+    });
+
+    it('passes the documentation check when every Vale finding is a known false positive', function (): void {
+        [$exitCode] = runDocsLintWithVale(
+            "README.md:1:3:Google.Headings:'OpenFGA PHP SDK' should use sentence-style capitalization.\n",
+        );
+
+        expect($exitCode)->toBe(0);
+    });
+
+    it('passes the documentation check when Vale reports nothing', function (): void {
+        [$exitCode, $output] = runDocsLintWithVale('');
+
+        expect($exitCode)->toBe(0);
+        expect($output)->toContain('No documentation style issues found');
     });
 });
