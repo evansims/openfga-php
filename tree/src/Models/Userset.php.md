@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 32 of 32.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/Userset.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Models/Userset.php) at `36b4158`
 
 ## Uncovered lines
 
@@ -67,17 +67,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      50             #[Override]
      51             public static function schema(): SchemaInterface
      52             {
-+    53   985x          return self::$schema ??= new Schema(
-+    54   985x              className: self::class,
-+    55   985x              properties: [
-+    56   985x                  new SchemaProperty(name: 'this', type: 'object', required: false, parameterName: 'direct'),
-+    57   985x                  new SchemaProperty(name: 'computedUserset', type: 'object', className: ObjectRelation::class, required: false),
-+    58   985x                  new SchemaProperty(name: 'tupleToUserset', type: 'object', className: TupleToUsersetV1::class, required: false),
-+    59   985x                  new SchemaProperty(name: 'union', type: 'object', className: Usersets::class, required: false),
-+    60   985x                  new SchemaProperty(name: 'intersection', type: 'object', className: Usersets::class, required: false),
-+    61   985x                  new SchemaProperty(name: 'difference', type: 'object', className: DifferenceV1::class, required: false),
-+    62   985x              ],
-+    63   985x          );
++    53   989x          return self::$schema ??= new Schema(
++    54   989x              className: self::class,
++    55   989x              properties: [
++    56   989x                  new SchemaProperty(name: 'this', type: 'object', required: false, parameterName: 'direct'),
++    57   989x                  new SchemaProperty(name: 'computedUserset', type: 'object', className: ObjectRelation::class, required: false),
++    58   989x                  new SchemaProperty(name: 'tupleToUserset', type: 'object', className: TupleToUsersetV1::class, required: false),
++    59   989x                  new SchemaProperty(name: 'union', type: 'object', className: Usersets::class, required: false),
++    60   989x                  new SchemaProperty(name: 'intersection', type: 'object', className: Usersets::class, required: false),
++    61   989x                  new SchemaProperty(name: 'difference', type: 'object', className: DifferenceV1::class, required: false),
++    62   989x              ],
++    63   989x          );
      64             }
      65
      66             /**

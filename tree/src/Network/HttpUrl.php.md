@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Network/HttpUrl.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Network/HttpUrl.php) at `36b4158`
 
 ## Uncovered lines
 
@@ -62,22 +62,22 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45              */
      46             public static function parse(#[SensitiveParameter] string $url): ?array
      47             {
-+    48   624x          if (1 === preg_match('/[\x00-\x20\x7F]/', $url)) {
++    48   628x          if (1 === preg_match('/[\x00-\x20\x7F]/', $url)) {
 +    49    17x              return null;
      50                 }
      51
-+    52   610x          $parts = parse_url($url);
++    52   614x          $parts = parse_url($url);
      53
      54                 if (
-+    55   610x              ! is_array($parts)
-+    56   610x              || ! isset($parts['scheme'], $parts['host'])
-+    57   610x              || ! in_array(strtolower($parts['scheme']), ['http', 'https'], true)
-+    58   610x              || '' === $parts['host']
++    55   614x              ! is_array($parts)
++    56   614x              || ! isset($parts['scheme'], $parts['host'])
++    57   614x              || ! in_array(strtolower($parts['scheme']), ['http', 'https'], true)
++    58   614x              || '' === $parts['host']
      59                 ) {
 +    60    21x              return null;
      61                 }
      62
-+    63   592x          return $parts;
++    63   596x          return $parts;
      64             }
      65
      66             /**

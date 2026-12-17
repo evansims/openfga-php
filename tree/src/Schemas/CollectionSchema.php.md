@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Schemas/CollectionSchema.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Schemas/CollectionSchema.php) at `36b4158`
 
 ## Uncovered lines
 
@@ -72,7 +72,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      55             #[Override]
      56             public function getClassName(): string
      57             {
-+    58  1052x          return $this->className;
++    58  1056x          return $this->className;
      59             }
      60
      61             /**

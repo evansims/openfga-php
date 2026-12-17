@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 9 of 9.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/GetStoreRequest.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Requests/GetStoreRequest.php) at `36b4158`
 
 ## Uncovered lines
 
@@ -54,11 +54,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      37             public function __construct(
      38                 private string $store,
      39             ) {
-+    40    30x          if ('' === $this->store) {
++    40    34x          if ('' === $this->store) {
 +    41     4x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      42                 }
      43
-+    44    26x          PathSegment::assertStore($this->store);
++    44    30x          PathSegment::assertStore($this->store);
      45             }
      46
      47             /**
@@ -67,11 +67,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      50             #[Override]
      51             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      52             {
-+    53    20x          return new RequestContext(
-+    54    20x              method: RequestMethod::GET,
-+    55    20x              url: '/stores/' . PathSegment::encode($this->store),
-+    56    20x              resendable: true,
-+    57    20x          );
++    53    24x          return new RequestContext(
++    54    24x              method: RequestMethod::GET,
++    55    24x              url: '/stores/' . PathSegment::encode($this->store),
++    56    24x              resendable: true,
++    57    24x          );
      58             }
      59
      60             /**

@@ -2,7 +2,7 @@
 
 # `src/Services/`
 
-**100.0%** covered: 1,043 of 1,043.
+**100.0%** covered: 1,045 of 1,045.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
@@ -12,7 +12,7 @@
 | [EventAwareTelemetryService.php](EventAwareTelemetryService.php.md) | 100.0% | ██████████ | 83 | 83 | 0 |
 | [HttpService.php](HttpService.php.md) | 100.0% | ██████████ | 141 | 141 | 0 |
 | [ModelService.php](ModelService.php.md) | 100.0% | ██████████ | 60 | 60 | 0 |
-| [StoreService.php](StoreService.php.md) | 100.0% | ██████████ | 92 | 92 | 0 |
+| [StoreService.php](StoreService.php.md) | 100.0% | ██████████ | 94 | 94 | 0 |
 | [TelemetryService.php](TelemetryService.php.md) | 100.0% | ██████████ | 55 | 55 | 0 |
 | [TelemetryServiceInterface.php](TelemetryServiceInterface.php.md) | 100.0% | ██████████ | 10 | 10 | 0 |
 | [TupleFilterService.php](TupleFilterService.php.md) | 100.0% | ██████████ | 63 | 63 | 0 |

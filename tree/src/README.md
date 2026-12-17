@@ -2,7 +2,7 @@
 
 # `src/`
 
-**100.0%** covered: 7,724 of 7,724.
+**100.0%** covered: 7,726 of 7,726.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
@@ -21,7 +21,7 @@
 | [Responses/](Responses/README.md) | 100.0% | ██████████ | 445 | 445 | 0 |
 | [Results/](Results/README.md) | 100.0% | ██████████ | 37 | 37 | 0 |
 | [Schemas/](Schemas/README.md) | 100.0% | ██████████ | 411 | 411 | 0 |
-| [Services/](Services/README.md) | 100.0% | ██████████ | 1,043 | 1,043 | 0 |
+| [Services/](Services/README.md) | 100.0% | ██████████ | 1,045 | 1,045 | 0 |
 | [Translation/](Translation/README.md) | 100.0% | ██████████ | 123 | 123 | 0 |
 | [Client.php](Client.php.md) | 100.0% | ██████████ | 454 | 454 | 0 |
 | [Helpers.php](Helpers.php.md) | 100.0% | ██████████ | 281 | 281 | 0 |

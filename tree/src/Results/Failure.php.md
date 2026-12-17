@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Results/Failure.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Results/Failure.php) at `36b4158`
 
 ## Uncovered lines
 
@@ -45,7 +45,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      28              */
      29             public function __construct(private readonly Throwable $error)
      30             {
-+    31   579x      }
++    31   589x      }
      32
      33             /**
      34              * @inheritDoc
@@ -53,7 +53,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36             #[Override]
      37             public function err(): Throwable
      38             {
-+    39   517x          return $this->error;
++    39   527x          return $this->error;
      40             }
      41
      42             /**
@@ -85,10 +85,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      68             public function recover(callable $fn): ResultInterface
      69             {
      70                 /** @var mixed $result */
-+    71    27x          $result = $fn($this->err());
++    71    37x          $result = $fn($this->err());
      72
-+    73    27x          if ($result instanceof ResultInterface) {
-+    74    26x              return $result;
++    73    37x          if ($result instanceof ResultInterface) {
++    74    36x              return $result;
      75                 }
      76
 +    77     1x          return new Success($result);

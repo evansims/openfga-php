@@ -211,7 +211,7 @@ Most uncovered first.
 | [src/Services/EventAwareTelemetryService.php](tree/src/Services/EventAwareTelemetryService.php.md) | 100.0% | ██████████ | 83 | 83 | 0 |
 | [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) | 100.0% | ██████████ | 141 | 141 | 0 |
 | [src/Services/ModelService.php](tree/src/Services/ModelService.php.md) | 100.0% | ██████████ | 60 | 60 | 0 |
-| [src/Services/StoreService.php](tree/src/Services/StoreService.php.md) | 100.0% | ██████████ | 92 | 92 | 0 |
+| [src/Services/StoreService.php](tree/src/Services/StoreService.php.md) | 100.0% | ██████████ | 94 | 94 | 0 |
 | [src/Services/TelemetryService.php](tree/src/Services/TelemetryService.php.md) | 100.0% | ██████████ | 55 | 55 | 0 |
 | [src/Services/TelemetryServiceInterface.php](tree/src/Services/TelemetryServiceInterface.php.md) | 100.0% | ██████████ | 10 | 10 | 0 |
 | [src/Services/TupleFilterService.php](tree/src/Services/TupleFilterService.php.md) | 100.0% | ██████████ | 63 | 63 | 0 |

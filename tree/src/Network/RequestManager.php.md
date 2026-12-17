@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 295 of 295.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Network/RequestManager.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Network/RequestManager.php) at `36b4158`
 
 ## Uncovered lines
 
@@ -192,21 +192,21 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     165                 private readonly ?AuthenticationServiceInterface $authenticationService = null,
     166                 ?float $maxRetryAfterWait = null,
     167             ) {
-+   168   651x          $this->authorizationHeader = null === $authorizationHeader
-+   169   593x              ? null
++   168   655x          $this->authorizationHeader = null === $authorizationHeader
++   169   597x              ? null
 +   170    59x              : new SensitiveParameterValue($authorizationHeader);
-+   171   651x          $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
-+   172   651x          $this->httpClientWrapper = null === $httpClientWrapper ? null : new SensitiveParameterValue($httpClientWrapper);
-+   173   651x          $this->retryStrategy = $retryStrategy ?? new ExponentialBackoffRetryStrategy($this->maxRetries);
-+   174   651x          $this->concurrentExecutor = $concurrentExecutor ?? new FiberConcurrentExecutor;
-+   175   651x          $this->resendable = new SensitiveParameterValue(new WeakMap);
-+   176   651x          $this->responsesNotRetried = new SensitiveParameterValue(new WeakMap);
-+   177   651x          $this->serviceAuthorized = new SensitiveParameterValue(new WeakMap);
-+   178   651x          $this->maxRetryAfterWaitMs = match (true) {
-+   179   651x              null === $maxRetryAfterWait => null,
++   171   655x          $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
++   172   655x          $this->httpClientWrapper = null === $httpClientWrapper ? null : new SensitiveParameterValue($httpClientWrapper);
++   173   655x          $this->retryStrategy = $retryStrategy ?? new ExponentialBackoffRetryStrategy($this->maxRetries);
++   174   655x          $this->concurrentExecutor = $concurrentExecutor ?? new FiberConcurrentExecutor;
++   175   655x          $this->resendable = new SensitiveParameterValue(new WeakMap);
++   176   655x          $this->responsesNotRetried = new SensitiveParameterValue(new WeakMap);
++   177   655x          $this->serviceAuthorized = new SensitiveParameterValue(new WeakMap);
++   178   655x          $this->maxRetryAfterWaitMs = match (true) {
++   179   655x              null === $maxRetryAfterWait => null,
 +   180    12x              is_nan($maxRetryAfterWait), 0.0 > $maxRetryAfterWait => 0.0,
 +   181    10x              default => $maxRetryAfterWait * 1000.0,
-+   182   651x          };
++   182   655x          };
     183             }
     184
     185             /**
@@ -244,23 +244,23 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     217                 ResponseInterface $response,
     218                 ?RequestInterface $request = null,
     219             ): never {
-+   220   225x          $handles = [
-+   221   225x              400 => NetworkError::Invalid,
-+   222   225x              401 => NetworkError::Unauthenticated,
-+   223   225x              403 => NetworkError::Forbidden,
-+   224   225x              404 => NetworkError::UndefinedEndpoint,
-+   225   225x              409 => NetworkError::Conflict,
-+   226   225x              422 => NetworkError::Timeout,
-+   227   225x              500 => NetworkError::Server,
-+   228   225x          ];
++   220   229x          $handles = [
++   221   229x              400 => NetworkError::Invalid,
++   222   229x              401 => NetworkError::Unauthenticated,
++   223   229x              403 => NetworkError::Forbidden,
++   224   229x              404 => NetworkError::UndefinedEndpoint,
++   225   229x              409 => NetworkError::Conflict,
++   226   229x              422 => NetworkError::Timeout,
++   227   229x              500 => NetworkError::Server,
++   228   229x          ];
     229
-+   230   225x          $status = $response->getStatusCode();
-+   231   225x          $kind = $handles[$status] ?? NetworkError::Unexpected;
-+   232   225x          $fallback = isset($handles[$status])
-+   233   173x              ? 'Unknown error'
++   230   229x          $status = $response->getStatusCode();
++   231   229x          $kind = $handles[$status] ?? NetworkError::Unexpected;
++   232   229x          $fallback = isset($handles[$status])
++   233   177x              ? 'Unknown error'
 +   234    55x              : Translator::trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => $status]);
     235
-+   236   225x          throw $kind->exception(request: $request, response: $response, context: self::parseError($response, $fallback));
++   236   229x          throw $kind->exception(request: $request, response: $response, context: self::parseError($response, $fallback));
     237             }
     238
     239             /**
@@ -280,13 +280,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     253              */
     254             public function executeParallel(array $tasks, int $maxParallelRequests, bool $stopOnFirstError): array
     255             {
-+   256   516x          if ([] === $tasks) {
++   256   520x          if ([] === $tasks) {
 +   257     1x              return [];
     258                 }
     259
     260                 // If no parallelism requested or only one task, execute sequentially
-+   261   515x          if (1 >= $maxParallelRequests || 1 === count($tasks) || ! $this->concurrentExecutor->supportsConcurrency()) {
-+   262   507x              return $this->executeSequential($tasks, $stopOnFirstError);
++   261   519x          if (1 >= $maxParallelRequests || 1 === count($tasks) || ! $this->concurrentExecutor->supportsConcurrency()) {
++   262   511x              return $this->executeSequential($tasks, $stopOnFirstError);
     263                 }
     264
     265                 // Use the concurrent executor for parallel execution
@@ -313,9 +313,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     286             #[Override]
     287             public function getHttpClient(): ClientInterface
     288             {
-+   289   542x          $httpClient = $this->httpClient();
++   289   546x          $httpClient = $this->httpClient();
     290
-+   291   542x          if (! $httpClient instanceof ClientInterface) {
++   291   546x          if (! $httpClient instanceof ClientInterface) {
 +   292    46x              $httpClient = Discover::httpClient();
     293
 +   294    46x              if (null === $httpClient) {
@@ -325,7 +325,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   298    41x              $this->httpClient = new SensitiveParameterValue($httpClient);
     299                 }
     300
-+   301   537x          return $httpClient;
++   301   541x          return $httpClient;
     302             }
     303
     304             /**
@@ -337,7 +337,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     310             #[Override]
     311             public function getHttpRequestFactory(): RequestFactoryInterface
     312             {
-+   313   542x          if (! $this->httpRequestFactory instanceof RequestFactoryInterface) {
++   313   546x          if (! $this->httpRequestFactory instanceof RequestFactoryInterface) {
 +   314    44x              $httpRequestFactory = Discover::httpRequestFactory();
     315
 +   316    44x              if (null === $httpRequestFactory) {
@@ -347,7 +347,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   320    44x              $this->httpRequestFactory = $httpRequestFactory;
     321                 }
     322
-+   323   542x          return $this->httpRequestFactory;
++   323   546x          return $this->httpRequestFactory;
     324             }
     325
     326             /**
@@ -381,7 +381,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     354             #[Override]
     355             public function getHttpStreamFactory(): StreamFactoryInterface
     356             {
-+   357   569x          if (! $this->httpStreamFactory instanceof StreamFactoryInterface) {
++   357   573x          if (! $this->httpStreamFactory instanceof StreamFactoryInterface) {
 +   358    44x              $httpStreamFactory = Discover::httpStreamFactory();
     359
 +   360    44x              if (null === $httpStreamFactory) {
@@ -391,7 +391,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   364    44x              $this->httpStreamFactory = $httpStreamFactory;
     365                 }
     366
-+   367   569x          return $this->httpStreamFactory;
++   367   573x          return $this->httpStreamFactory;
     368             }
     369
     370             /**
@@ -406,72 +406,72 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     379             #[Override]
     380             public function request(ClientRequestInterface $request): RequestInterface
     381             {
-+   382   568x          $context = $request->getRequest($this->getHttpStreamFactory());
++   382   572x          $context = $request->getRequest($this->getHttpStreamFactory());
     383
-+   384   568x          $method = $context->getMethod();
-+   385   568x          $uri = $context->getUrl();
-+   386   568x          $headers = $context->getHeaders();
-+   387   568x          $body = $context->getBody();
++   384   572x          $method = $context->getMethod();
++   385   572x          $uri = $context->getUrl();
++   386   572x          $headers = $context->getHeaders();
++   387   572x          $body = $context->getBody();
     388
-+   389   568x          if ($context->useApiUrl()) {
-+   390   567x              $uri = $this->url . '/' . trim($uri, '/');
++   389   572x          if ($context->useApiUrl()) {
++   390   571x              $uri = $this->url . '/' . trim($uri, '/');
     391                 }
     392
-+   393   568x          $headers['User-Agent'] = sprintf('openfga-sdk php/%s', Client::VERSION);
-+   394   568x          $headers['Content-Type'] ??= 'application/json';
++   393   572x          $headers['User-Agent'] = sprintf('openfga-sdk php/%s', Client::VERSION);
++   394   572x          $headers['Content-Type'] ??= 'application/json';
     395
     396                 // Try to get authorization header from authentication service first, then fall back to static header
-+   397   568x          $authHeader = null;
++   397   572x          $authHeader = null;
     398
-+   399   568x          if ($this->authenticationService instanceof AuthenticationServiceInterface) {
-+   400   461x              $authHeader = $this->authenticationService->getAuthorizationHeader(
-+   401   461x                  $this->getHttpStreamFactory(),
-+   402   461x                  $this->sendAuthenticationRequest(...),
-+   403   461x              );
++   399   572x          if ($this->authenticationService instanceof AuthenticationServiceInterface) {
++   400   465x              $authHeader = $this->authenticationService->getAuthorizationHeader(
++   401   465x                  $this->getHttpStreamFactory(),
++   402   465x                  $this->sendAuthenticationRequest(...),
++   403   465x              );
     404                 }
     405
-+   406   509x          $fromService = null !== $authHeader;
-+   407   509x          $authHeader ??= $this->authorizationHeader();
++   406   513x          $fromService = null !== $authHeader;
++   407   513x          $authHeader ??= $this->authorizationHeader();
     408
-+   409   509x          $built = $this->getHttpRequestFactory()->createRequest(
-+   410   509x              method: $method->value,
-+   411   509x              uri: $uri,
-+   412   509x          );
++   409   513x          $built = $this->getHttpRequestFactory()->createRequest(
++   410   513x              method: $method->value,
++   411   513x              uri: $uri,
++   412   513x          );
     413
-+   414   509x          foreach ($headers as $name => $value) {
-+   415   509x              if (0 === strcasecmp($name, 'Authorization')) {
++   414   513x          foreach ($headers as $name => $value) {
++   415   513x              if (0 === strcasecmp($name, 'Authorization')) {
 +   416     6x                  $authHeader ??= $value;
     417
 +   418     6x                  continue;
     419                     }
     420
-+   421   509x              $built = $built->withHeader($name, $value);
++   421   513x              $built = $built->withHeader($name, $value);
     422                 }
     423
-+   424   509x          if (null !== $authHeader) {
++   424   513x          if (null !== $authHeader) {
 +   425   124x              $built = self::withAuthorization($built, $authHeader);
     426                 }
     427
-+   428   504x          if ($body instanceof StreamInterface) {
++   428   508x          if ($body instanceof StreamInterface) {
 +   429   248x              $built = $built->withBody($body);
     430                 }
     431
-+   432   504x          if ($context->isResendable()) {
-+   433   371x              $resendable = $this->resendable();
-+   434   371x              $resendable[$built] = true;
++   432   508x          if ($context->isResendable()) {
++   433   375x              $resendable = $this->resendable();
++   434   375x              $resendable[$built] = true;
     435                 }
     436
-+   437   504x          if (! $context->retriesResponses()) {
++   437   508x          if (! $context->retriesResponses()) {
 +   438    80x              $responsesNotRetried = $this->responsesNotRetried();
 +   439    80x              $responsesNotRetried[$built] = true;
     440                 }
     441
-+   442   504x          if ($fromService) {
++   442   508x          if ($fromService) {
 +   443    84x              $serviceAuthorized = $this->serviceAuthorized();
 +   444    84x              $serviceAuthorized[$built] = true;
     445                 }
     446
-+   447   504x          return $built;
++   447   508x          return $built;
     448             }
     449
     450             /**
@@ -485,13 +485,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     458             #[Override]
     459             public function send(#[SensitiveParameter] RequestInterface $request): ResponseInterface
     460             {
-+   461   473x          return $this->sendPrepared(
-+   462   473x              RequestRedactor::request($request),
-+   463   473x              new SensitiveParameterValue($request),
-+   464   473x              $this->resendable()->offsetExists($request),
-+   465   473x              ! $this->responsesNotRetried()->offsetExists($request),
-+   466   473x              $this->serviceAuthorized()->offsetExists($request),
-+   467   473x          );
++   461   477x          return $this->sendPrepared(
++   462   477x              RequestRedactor::request($request),
++   463   477x              new SensitiveParameterValue($request),
++   464   477x              $this->resendable()->offsetExists($request),
++   465   477x              ! $this->responsesNotRetried()->offsetExists($request),
++   466   477x              $this->serviceAuthorized()->offsetExists($request),
++   467   477x          );
     468             }
     469
     470             /**
@@ -604,35 +604,35 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     577              */
     578             private static function parseError(ResponseInterface $response, string $fallback): array
     579             {
-+   580   225x          $body = trim((string) $response->getBody());
++   580   229x          $body = trim((string) $response->getBody());
     581
-+   582   225x          if ('' === $body) {
++   582   229x          if ('' === $body) {
 +   583    13x              return ['error' => $fallback];
     584                 }
     585
     586                 try {
     587                     /** @var mixed $decoded */
-+   588   212x              $decoded = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
++   588   216x              $decoded = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
 +   589     5x          } catch (JsonException) {
 +   590     5x              return ['error' => ErrorText::cut($body)];
     591                 }
     592
-+   593   207x          if (is_string($decoded)) {
++   593   211x          if (is_string($decoded)) {
 +   594     3x              return ['error' => ErrorText::cut($decoded)];
     595                 }
     596
-+   597   204x          if (! is_array($decoded)) {
++   597   208x          if (! is_array($decoded)) {
 +   598     2x              return ['error' => ErrorText::cut($body)];
     599                 }
     600
-+   601   202x          $message = isset($decoded['message']) && is_string($decoded['message']) ? $decoded['message'] : $body;
-+   602   202x          $error = ['error' => ErrorText::cut($message)];
++   601   206x          $message = isset($decoded['message']) && is_string($decoded['message']) ? $decoded['message'] : $body;
++   602   206x          $error = ['error' => ErrorText::cut($message)];
     603
-+   604   202x          if (isset($decoded['code']) && is_string($decoded['code'])) {
-+   605   167x              $error['code'] = ErrorText::cut($decoded['code']);
++   604   206x          if (isset($decoded['code']) && is_string($decoded['code'])) {
++   605   171x              $error['code'] = ErrorText::cut($decoded['code']);
     606                 }
     607
-+   608   202x          return $error;
++   608   206x          return $error;
     609             }
     610
     611             /**
@@ -686,7 +686,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     659              */
     660             private function authorizationHeader(): ?string
     661             {
-+   662   423x          return null === $this->authorizationHeader ? null : HeldValue::string($this->authorizationHeader);
++   662   427x          return null === $this->authorizationHeader ? null : HeldValue::string($this->authorizationHeader);
     663             }
     664
     665             /**
@@ -746,13 +746,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     719              */
     720             private function executeRequest(RequestInterface $safe, SensitiveParameterValue $real): ResponseInterface
     721             {
-+   722   503x          $span = $this->telemetry?->startHttpRequest($safe);
++   722   507x          $span = $this->telemetry?->startHttpRequest($safe);
     723
     724                 try {
-+   725   503x              $response = $this->getHttpClientWrapper()->send(HeldValue::request($real));
-+   726   395x              $this->telemetry?->endHttpRequest($span, $response);
++   725   507x              $response = $this->getHttpClientWrapper()->send(HeldValue::request($real));
++   726   399x              $this->telemetry?->endHttpRequest($span, $response);
     727
-+   728   395x              return $response;
++   728   399x              return $response;
 +   729   118x          } catch (Throwable $throwable) {
 +   730   118x              $failure = $this->requestFailure($safe, $throwable::class, $throwable->getMessage());
     731
@@ -771,16 +771,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     744              */
     745             private function executeSequential(array $tasks, bool $stopOnFirstError): array
     746             {
-+   747   507x          $results = [];
++   747   511x          $results = [];
     748
-+   749   507x          foreach ($tasks as $task) {
++   749   511x          foreach ($tasks as $task) {
     750                     try {
-+   751   507x                  $result = $task();
-+   752   507x                  $results[] = $result;
++   751   511x                  $result = $task();
++   752   511x                  $results[] = $result;
     753
     754                         // Stop if we encounter an error and stopOnFirstError is enabled
-+   755   507x                  if ($stopOnFirstError && $result instanceof FailureInterface) {
-+   756   507x                      break;
++   755   511x                  if ($stopOnFirstError && $result instanceof FailureInterface) {
++   756   511x                      break;
     757                         }
     758                     } catch (Throwable $throwable) {
     759                         $results[] = new Failure($throwable);
@@ -791,7 +791,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     764                     }
     765                 }
     766
-+   767   507x          return $results;
++   767   511x          return $results;
     768             }
     769
     770             /**
@@ -854,15 +854,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     827                 bool $retryResponses,
     828                 bool $refreshAuthorization,
     829             ): ResponseInterface {
-+   830   503x          $sends = 0;
-+   831   503x          $waited = 0;
++   830   507x          $sends = 0;
++   831   507x          $waited = 0;
     832
     833                 try {
-+   834   503x              while (true) {
-+   835   503x                  $response = $this->transmit($safe, $real, $resendable, $sends);
++   834   507x              while (true) {
++   835   507x                  $response = $this->transmit($safe, $real, $resendable, $sends);
     836
-+   837   395x                  if ($sends > $this->maxRetries || ! $retryResponses || ! self::isRefused($response, $resendable)) {
-+   838   386x                      return $response;
++   837   399x                  if ($sends > $this->maxRetries || ! $retryResponses || ! self::isRefused($response, $resendable)) {
++   838   390x                      return $response;
     839                         }
     840
 +   841    54x                  $wait = RetryAfter::milliseconds($response)
@@ -900,14 +900,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     873              */
     874             private function getHttpClientWrapper(): HttpClientInterface
     875             {
-+   876   541x          $wrapper = $this->httpClientWrapper();
++   876   545x          $wrapper = $this->httpClientWrapper();
     877
-+   878   541x          if (! $wrapper instanceof HttpClientInterface) {
-+   879   541x              $wrapper = new PsrHttpClient($this->getHttpClient());
-+   880   536x              $this->httpClientWrapper = new SensitiveParameterValue($wrapper);
++   878   545x          if (! $wrapper instanceof HttpClientInterface) {
++   879   545x              $wrapper = new PsrHttpClient($this->getHttpClient());
++   880   540x              $this->httpClientWrapper = new SensitiveParameterValue($wrapper);
     881                 }
     882
-+   883   536x          return $wrapper;
++   883   540x          return $wrapper;
     884             }
     885
     886             /**
@@ -919,7 +919,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     892              */
     893             private function httpClient(): ?ClientInterface
     894             {
-+   895   542x          return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
++   895   546x          return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
     896             }
     897
     898             /**
@@ -931,7 +931,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     904              */
     905             private function httpClientWrapper(): ?HttpClientInterface
     906             {
-+   907   541x          return null === $this->httpClientWrapper ? null : HeldValue::httpClient($this->httpClientWrapper);
++   907   545x          return null === $this->httpClientWrapper ? null : HeldValue::httpClient($this->httpClientWrapper);
     908             }
     909
     910             /**
@@ -997,8 +997,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     970              */
     971             private function resendable(): WeakMap
     972             {
-+   973   487x          if ($this->resendable->getValue() instanceof WeakMap) {
-+   974   487x              return $this->resendable->getValue();
++   973   491x          if ($this->resendable->getValue() instanceof WeakMap) {
++   974   491x              return $this->resendable->getValue();
     975                 }
     976
     977                 throw new LogicException('The resendable requests must be held in a WeakMap.');
@@ -1014,8 +1014,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     987              */
     988             private function responsesNotRetried(): WeakMap
     989             {
-+   990   488x          if ($this->responsesNotRetried->getValue() instanceof WeakMap) {
-+   991   488x              return $this->responsesNotRetried->getValue();
++   990   492x          if ($this->responsesNotRetried->getValue() instanceof WeakMap) {
++   991   492x              return $this->responsesNotRetried->getValue();
     992                 }
     993
     994                 throw new LogicException('The requests whose responses are not retried must be held in a WeakMap.');
@@ -1098,46 +1098,46 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1071                 bool $retryResponses,
    1072                 bool $refreshAuthorization,
    1073             ): ResponseInterface {
-+  1074   507x          $this->getHttpClientWrapper();
++  1074   511x          $this->getHttpClientWrapper();
    1075
-+  1076   503x          $task = function () use (
-+  1077   503x              $safe,
-+  1078   503x              $real,
-+  1079   503x              $resendable,
-+  1080   503x              $retryResponses,
-+  1081   503x              $refreshAuthorization,
-+  1082   503x          ): FailureInterface | SuccessInterface {
++  1076   507x          $task = function () use (
++  1077   507x              $safe,
++  1078   507x              $real,
++  1079   507x              $resendable,
++  1080   507x              $retryResponses,
++  1081   507x              $refreshAuthorization,
++  1082   507x          ): FailureInterface | SuccessInterface {
    1083                     try {
-+  1084   503x                  $response = $this->executeSingleRequest(
-+  1085   503x                      $safe,
-+  1086   503x                      $real,
-+  1087   503x                      $resendable,
-+  1088   503x                      $retryResponses,
-+  1089   503x                      $refreshAuthorization,
-+  1090   503x                  );
++  1084   507x                  $response = $this->executeSingleRequest(
++  1085   507x                      $safe,
++  1086   507x                      $real,
++  1087   507x                      $resendable,
++  1088   507x                      $retryResponses,
++  1089   507x                      $refreshAuthorization,
++  1090   507x                  );
    1091
-+  1092   395x                  return new Success($response);
++  1092   399x                  return new Success($response);
 +  1093   110x              } catch (Throwable $throwable) {
 +  1094   110x                  return new Failure($throwable);
    1095                     }
-+  1096   503x          };
++  1096   507x          };
    1097
-+  1098   503x          $results = $this->executeParallel([$task], 1, true);
++  1098   507x          $results = $this->executeParallel([$task], 1, true);
    1099
-+  1100   503x          if (! isset($results[0])) {
++  1100   507x          if (! isset($results[0])) {
    1101                     $context = ['message' => 'No result returned from request execution'];
    1102
    1103                     throw new NetworkException(kind: NetworkError::Unexpected, context: $context);
    1104                 }
    1105
-+  1106   503x          $result = $results[0];
++  1106   507x          $result = $results[0];
    1107
-+  1108   503x          if ($result instanceof FailureInterface) {
++  1108   507x          if ($result instanceof FailureInterface) {
 +  1109   110x              throw $result->err();
    1110                 }
    1111
    1112                 /** @var ResponseInterface */
-+  1113   395x          return $result->unwrap();
++  1113   399x          return $result->unwrap();
    1114             }
    1115
    1116             /**
@@ -1150,8 +1150,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1123              */
    1124             private function serviceAuthorized(): WeakMap
    1125             {
-+  1126   478x          if ($this->serviceAuthorized->getValue() instanceof WeakMap) {
-+  1127   478x              return $this->serviceAuthorized->getValue();
++  1126   482x          if ($this->serviceAuthorized->getValue() instanceof WeakMap) {
++  1127   482x              return $this->serviceAuthorized->getValue();
    1128                 }
    1129
    1130                 throw new LogicException('The requests that carry the service header must be held in a WeakMap.');
@@ -1184,12 +1184,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1157                 bool $resendable,
    1158                 int &$sends,
    1159             ): ResponseInterface {
-+  1160   503x          $retriesLeft = $this->maxRetries - $sends;
++  1160   507x          $retriesLeft = $this->maxRetries - $sends;
    1161
-+  1162   503x          if (0 >= $retriesLeft || ! $resendable) {
-+  1163   389x              ++$sends;
++  1162   507x          if (0 >= $retriesLeft || ! $resendable) {
++  1163   393x              ++$sends;
    1164
-+  1165   389x              return $this->executeRequest($safe, $real);
++  1165   393x              return $this->executeRequest($safe, $real);
    1166                 }
    1167
 +  1168   134x          $calls = 0;

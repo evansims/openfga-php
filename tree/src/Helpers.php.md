@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 281 of 281.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Helpers.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Helpers.php) at `36b4158`
 
 ## Uncovered lines
 
@@ -1586,7 +1586,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1562          */
    1563         function trans(Messages $message, array $parameters = [], ?Language $language = null): string
    1564         {
-+  1565    85x      return Translator::trans($message, $parameters, $language);
++  1565    87x      return Translator::trans($message, $parameters, $language);
    1566         }
    1567
    1568         // ==============================================================================

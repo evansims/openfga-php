@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 5 of 5.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Exceptions/ExceptionTrait.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Exceptions/ExceptionTrait.php) at `36b4158`
 
 ## Uncovered lines
 
@@ -48,7 +48,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      31              */
      32             public function context(): array
      33             {
-+    34   561x          return $this->context;
++    34   569x          return $this->context;
      35             }
      36
      37             /**
@@ -56,7 +56,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      39              */
      40             public function kind(): ClientError | AuthenticationError | ConfigurationError | NetworkError | SerializationError
      41             {
-+    42   471x          return $this->kind;
++    42   489x          return $this->kind;
      43             }
      44
      45             /**
@@ -64,7 +64,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      47              */
      48             public function previous(): ?Throwable
      49             {
-+    50    12x          return $this->previous;
++    50    14x          return $this->previous;
      51             }
      52
      53             /**
@@ -72,7 +72,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      55              */
      56             public function request(): ?RequestInterface
      57             {
-+    58   163x          return $this->request;
++    58   167x          return $this->request;
      59             }
      60
      61             /**
@@ -80,7 +80,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      63              */
      64             public function response(): ?ResponseInterface
      65             {
-+    66   307x          return $this->response;
++    66   312x          return $this->response;
      67             }
      68         }
 ```

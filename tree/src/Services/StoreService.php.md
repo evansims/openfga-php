@@ -2,13 +2,19 @@
 
 # `src/Services/StoreService.php`
 
-**100.0%** of lines covered: 92 of 92.
+**100.0%** of lines covered: 94 of 94.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Services/StoreService.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Services/StoreService.php) at `36b4158`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-17 | no change | 100.0% | [#168 fix: keep the server's details when a store is not found](https://github.com/evansims/openfga-php/pull/168) |
 
 ## Source
 
@@ -24,7 +30,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
       7         use const FNM_CASEFOLD;
       8
       9         use InvalidArgumentException;
-     10         use OpenFGA\Exceptions\{ClientError, ClientThrowable, NetworkError};
+     10         use OpenFGA\Exceptions\{ClientError, ClientThrowable, NetworkError, NetworkException};
      11         use OpenFGA\Messages;
      12         use OpenFGA\Models\Collections\Stores;
      13         use OpenFGA\Models\Store;
@@ -40,303 +46,310 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      23         use function fnmatch;
      24         use function mb_strlen;
      25         use function sprintf;
-     26         use function str_contains;
-     27         use function trim;
-     28
-     29         /**
-     30          * Service implementation for high-level store operations.
-     31          *
-     32          * This service provides business-focused abstractions over the StoreRepository,
-     33          * adding validation, convenience methods, and enhanced error messages. It handles
-     34          * common store management patterns while maintaining consistency with the SDK's
-     35          * Result pattern for error handling.
-     36          *
-     37          * The service is designed to simplify store operations for application developers
-     38          * by providing intuitive methods that handle edge cases and provide clear feedback.
-     39          *
-     40          * @see StoreServiceInterface For the complete API specification
-     41          * @see https://openfga.dev/docs/api#/Stores Store management documentation
-     42          */
-     43         final readonly class StoreService implements StoreServiceInterface
-     44         {
-     45             /**
-     46              * Maximum allowed length for store names.
-     47              */
-     48             private const int MAX_STORE_NAME_LENGTH = 256;
-     49
-     50             /**
-     51              * Create a new store service instance.
-     52              *
-     53              * @param StoreRepositoryInterface $storeRepository The repository for store operations
-     54              */
-     55             public function __construct(
-     56                 private StoreRepositoryInterface $storeRepository,
-     57             ) {
-+    58   253x      }
-     59
-     60             /**
-     61              * @inheritDoc
-     62              *
-     63              * @throws ClientThrowable          If validation or serialization errors occur
-     64              * @throws InvalidArgumentException If message translation parameters are invalid
-     65              * @throws ReflectionException      If exception location capture fails
-     66              * @throws Throwable                If result unwrapping fails
-     67              */
-     68             #[Override]
-     69             public function createStore(string $name): FailureInterface | SuccessInterface
-     70             {
-+    71    11x          $name = trim($name);
-     72
-     73                 // Validate store name
-+    74    11x          if ('' === $name) {
-+    75     1x              return new Failure(
-+    76     1x                  ClientError::Validation->exception(
-+    77     1x                      context: ['message' => Translator::trans(Messages::STORE_NAME_REQUIRED)],
-+    78     1x                  ),
-+    79     1x              );
-     80                 }
-     81
-+    82    10x          if (self::MAX_STORE_NAME_LENGTH < mb_strlen($name)) {
-+    83     1x              return new Failure(
-+    84     1x                  ClientError::Validation->exception(
-+    85     1x                      context: [
-+    86     1x                          'message' => sprintf(
-+    87     1x                              Translator::trans(Messages::STORE_NAME_TOO_LONG),
-+    88     1x                              self::MAX_STORE_NAME_LENGTH,
-+    89     1x                              mb_strlen($name),
-+    90     1x                          ),
-+    91     1x                      ],
-+    92     1x                  ),
-+    93     1x              );
-     94                 }
-     95
-+    96     9x          $result = $this->storeRepository->create($name);
-     97
-+    98     9x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
-     99             }
+     26         use function trim;
+     27
+     28         /**
+     29          * Service implementation for high-level store operations.
+     30          *
+     31          * This service provides business-focused abstractions over the StoreRepository,
+     32          * adding validation, convenience methods, and enhanced error messages. It handles
+     33          * common store management patterns while maintaining consistency with the SDK's
+     34          * Result pattern for error handling.
+     35          *
+     36          * The service is designed to simplify store operations for application developers
+     37          * by providing intuitive methods that handle edge cases and provide clear feedback.
+     38          *
+     39          * @see StoreServiceInterface For the complete API specification
+     40          * @see https://openfga.dev/docs/api#/Stores Store management documentation
+     41          */
+     42         final readonly class StoreService implements StoreServiceInterface
+     43         {
+     44             /**
+     45              * Maximum allowed length for store names.
+     46              */
+     47             private const int MAX_STORE_NAME_LENGTH = 256;
+     48
+     49             /**
+     50              * The error code the server sends with a 404 for a store that does not exist; any other 404,
+     51              * such as one from a wrong base URL or a proxy, is not a missing store.
+     52              */
+     53             private const string STORE_NOT_FOUND_CODE = 'store_id_not_found';
+     54
+     55             /**
+     56              * Create a new store service instance.
+     57              *
+     58              * @param StoreRepositoryInterface $storeRepository The repository for store operations
+     59              */
+     60             public function __construct(
+     61                 private StoreRepositoryInterface $storeRepository,
+     62             ) {
++    63   263x      }
+     64
+     65             /**
+     66              * @inheritDoc
+     67              *
+     68              * @throws ClientThrowable          If validation or serialization errors occur
+     69              * @throws InvalidArgumentException If message translation parameters are invalid
+     70              * @throws ReflectionException      If exception location capture fails
+     71              * @throws Throwable                If result unwrapping fails
+     72              */
+     73             #[Override]
+     74             public function createStore(string $name): FailureInterface | SuccessInterface
+     75             {
++    76    11x          $name = trim($name);
+     77
+     78                 // Validate store name
++    79    11x          if ('' === $name) {
++    80     1x              return new Failure(
++    81     1x                  ClientError::Validation->exception(
++    82     1x                      context: ['message' => Translator::trans(Messages::STORE_NAME_REQUIRED)],
++    83     1x                  ),
++    84     1x              );
+     85                 }
+     86
++    87    10x          if (self::MAX_STORE_NAME_LENGTH < mb_strlen($name)) {
++    88     1x              return new Failure(
++    89     1x                  ClientError::Validation->exception(
++    90     1x                      context: [
++    91     1x                          'message' => sprintf(
++    92     1x                              Translator::trans(Messages::STORE_NAME_TOO_LONG),
++    93     1x                              self::MAX_STORE_NAME_LENGTH,
++    94     1x                              mb_strlen($name),
++    95     1x                          ),
++    96     1x                      ],
++    97     1x                  ),
++    98     1x              );
+     99                 }
     100
-    101             /**
-    102              * @inheritDoc
-    103              *
-    104              * @throws ClientThrowable          If validation or serialization errors occur
-    105              * @throws InvalidArgumentException If message translation parameters are invalid
-    106              * @throws ReflectionException      If exception location capture fails
-    107              * @throws Throwable                If result unwrapping fails
-    108              */
-    109             #[Override]
-    110             public function deleteStore(string $storeId, bool $confirmExists = true): FailureInterface | SuccessInterface
-    111             {
-+   112     7x          if ($confirmExists) {
-+   113     6x              $findResult = $this->findStore($storeId);
-    114
-+   115     6x              if ($findResult instanceof FailureInterface) {
-+   116     5x                  return $findResult;
-    117                     }
-    118                 }
++   101     9x          $result = $this->storeRepository->create($name);
+    102
++   103     9x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
+    104             }
+    105
+    106             /**
+    107              * @inheritDoc
+    108              *
+    109              * @throws ClientThrowable          If validation or serialization errors occur
+    110              * @throws InvalidArgumentException If message translation parameters are invalid
+    111              * @throws ReflectionException      If exception location capture fails
+    112              * @throws Throwable                If result unwrapping fails
+    113              */
+    114             #[Override]
+    115             public function deleteStore(string $storeId, bool $confirmExists = true): FailureInterface | SuccessInterface
+    116             {
++   117     8x          if ($confirmExists) {
++   118     7x              $findResult = $this->findStore($storeId);
     119
-+   120     2x          $result = $this->storeRepository->delete($storeId);
-    121
-+   122     2x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
-    123             }
++   120     7x              if ($findResult instanceof FailureInterface) {
++   121     6x                  return $findResult;
+    122                     }
+    123                 }
     124
-    125             /**
-    126              * @inheritDoc
-    127              *
-    128              * @throws ClientThrowable          If validation or serialization errors occur
-    129              * @throws InvalidArgumentException If message translation parameters are invalid
-    130              * @throws ReflectionException      If exception location capture fails
-    131              * @throws Throwable                If result unwrapping fails
-    132              */
-    133             #[Override]
-    134             public function findStore(string $storeId): FailureInterface | SuccessInterface
-    135             {
-+   136    24x          $result = $this->storeRepository->get($storeId);
-    137
-+   138    24x          $finalResult = $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
-    139
-+   140    24x          $recoveredResult = $finalResult->recover(static function (Throwable $error): Failure {
-    141                     // Enhance error messages for common cases
-+   142    22x              $message = $error->getMessage();
-    143
-+   144    22x              if (str_contains($message, '404') || str_contains($message, 'not found')) {
-+   145     2x                  return new Failure(
-+   146     2x                      NetworkError::UndefinedEndpoint->exception(
-+   147     2x                          context: [
-+   148     2x                              'message' => sprintf(
-+   149     2x                                  Translator::trans(Messages::STORE_NOT_FOUND),
-+   150     2x                                  'with the specified ID',
-+   151     2x                              ),
-+   152     2x                          ],
-+   153     2x                      ),
-+   154     2x                  );
-    155                     }
-    156
-+   157    20x              return new Failure($error);
-+   158    24x          });
-    159
-+   160    24x          return $recoveredResult instanceof FailureInterface || $recoveredResult instanceof SuccessInterface ? $recoveredResult : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
-    161             }
-    162
-    163             /**
-    164              * @inheritDoc
-    165              *
-    166              * @throws ClientThrowable          If validation or serialization errors occur
-    167              * @throws InvalidArgumentException If message translation parameters are invalid
-    168              * @throws ReflectionException      If exception location capture fails
-    169              * @throws Throwable                If result unwrapping fails
-    170              */
-    171             #[Override]
-    172             public function findStoresByName(string $pattern, ?int $maxItems = null): FailureInterface | SuccessInterface
-    173             {
-+   174     3x          $listResult = $this->listAllStores();
-    175
-+   176     3x          if ($listResult instanceof FailureInterface) {
-    177                     return $listResult;
-    178                 }
-    179
-+   180     3x          $stores = $listResult->unwrap();
-    181
-+   182     3x          if (! $stores instanceof Stores) {
-    183                     return new Failure(
-    184                         ClientError::Serialization->exception(
-    185                             context: ['message' => Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE)],
-    186                         ),
-    187                     );
-    188                 }
-    189
-+   190     3x          $matchingStores = new Stores;
-+   191     3x          $itemsFound = 0;
-    192
-+   193     3x          foreach ($stores as $store) {
-    194                     // Use fnmatch for wildcard pattern matching
-+   195     3x              if (fnmatch($pattern, $store->getName(), FNM_CASEFOLD)) {
-+   196     3x                  if (null !== $maxItems && $itemsFound >= $maxItems) {
-+   197     1x                      break;
-    198                         }
++   125     2x          $result = $this->storeRepository->delete($storeId);
+    126
++   127     2x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
+    128             }
+    129
+    130             /**
+    131              * @inheritDoc
+    132              *
+    133              * @throws ClientThrowable          If validation or serialization errors occur
+    134              * @throws InvalidArgumentException If message translation parameters are invalid
+    135              * @throws ReflectionException      If exception location capture fails
+    136              * @throws Throwable                If result unwrapping fails
+    137              */
+    138             #[Override]
+    139             public function findStore(string $storeId): FailureInterface | SuccessInterface
+    140             {
++   141    34x          $result = $this->storeRepository->get($storeId);
+    142
++   143    34x          $finalResult = $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
+    144
++   145    34x          $recoveredResult = $finalResult->recover(static function (Throwable $error) use ($storeId): Failure {
+    146                     if (
++   147    32x                  ! $error instanceof NetworkException
++   148    32x                  || NetworkError::UndefinedEndpoint !== $error->kind()
++   149    32x                  || self::STORE_NOT_FOUND_CODE !== ($error->context()['code'] ?? null)
+    150                     ) {
++   151    28x                  return new Failure($error);
+    152                     }
+    153
++   154     4x              return new Failure(
++   155     4x                  NetworkError::UndefinedEndpoint->exception(
++   156     4x                      request: $error->request(),
++   157     4x                      response: $error->response(),
++   158     4x                      context: [
++   159     4x                          ...$error->context(),
++   160     4x                          'message' => sprintf(Translator::trans(Messages::STORE_NOT_FOUND), $storeId),
++   161     4x                      ],
++   162     4x                      prev: $error,
++   163     4x                  ),
++   164     4x              );
++   165    34x          });
+    166
++   167    34x          return $recoveredResult instanceof FailureInterface || $recoveredResult instanceof SuccessInterface ? $recoveredResult : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
+    168             }
+    169
+    170             /**
+    171              * @inheritDoc
+    172              *
+    173              * @throws ClientThrowable          If validation or serialization errors occur
+    174              * @throws InvalidArgumentException If message translation parameters are invalid
+    175              * @throws ReflectionException      If exception location capture fails
+    176              * @throws Throwable                If result unwrapping fails
+    177              */
+    178             #[Override]
+    179             public function findStoresByName(string $pattern, ?int $maxItems = null): FailureInterface | SuccessInterface
+    180             {
++   181     3x          $listResult = $this->listAllStores();
+    182
++   183     3x          if ($listResult instanceof FailureInterface) {
+    184                     return $listResult;
+    185                 }
+    186
++   187     3x          $stores = $listResult->unwrap();
+    188
++   189     3x          if (! $stores instanceof Stores) {
+    190                     return new Failure(
+    191                         ClientError::Serialization->exception(
+    192                             context: ['message' => Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE)],
+    193                         ),
+    194                     );
+    195                 }
+    196
++   197     3x          $matchingStores = new Stores;
++   198     3x          $itemsFound = 0;
     199
-+   200     3x                  $matchingStores->add($store);
-+   201     3x                  ++$itemsFound;
-    202                     }
-    203                 }
-    204
-+   205     3x          return new Success($matchingStores);
-    206             }
-    207
-    208             /**
-    209              * @inheritDoc
-    210              *
-    211              * @throws ClientThrowable          If validation or serialization errors occur
-    212              * @throws InvalidArgumentException If message translation parameters are invalid
-    213              * @throws ReflectionException      If exception location capture fails
-    214              * @throws Throwable                If result unwrapping fails
-    215              */
-    216             #[Override]
-    217             public function getOrCreateStore(string $name): FailureInterface | SuccessInterface
-    218             {
-+   219     2x          $name = trim($name);
-    220
-    221                 // First, try to find an existing store with this name
-+   222     2x          $listResult = $this->listAllStores();
-    223
-+   224     2x          if ($listResult instanceof FailureInterface) {
-    225                     return $listResult;
-    226                 }
++   200     3x          foreach ($stores as $store) {
+    201                     // Use fnmatch for wildcard pattern matching
++   202     3x              if (fnmatch($pattern, $store->getName(), FNM_CASEFOLD)) {
++   203     3x                  if (null !== $maxItems && $itemsFound >= $maxItems) {
++   204     1x                      break;
+    205                         }
+    206
++   207     3x                  $matchingStores->add($store);
++   208     3x                  ++$itemsFound;
+    209                     }
+    210                 }
+    211
++   212     3x          return new Success($matchingStores);
+    213             }
+    214
+    215             /**
+    216              * @inheritDoc
+    217              *
+    218              * @throws ClientThrowable          If validation or serialization errors occur
+    219              * @throws InvalidArgumentException If message translation parameters are invalid
+    220              * @throws ReflectionException      If exception location capture fails
+    221              * @throws Throwable                If result unwrapping fails
+    222              */
+    223             #[Override]
+    224             public function getOrCreateStore(string $name): FailureInterface | SuccessInterface
+    225             {
++   226     2x          $name = trim($name);
     227
-+   228     2x          $stores = $listResult->unwrap();
-    229
-+   230     2x          if (! $stores instanceof Stores) {
-    231                     return new Failure(
-    232                         ClientError::Serialization->exception(
-    233                             context: ['message' => Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE)],
-    234                         ),
-    235                     );
-    236                 }
-    237
-    238                 // Look for a store with the exact name
-+   239     2x          foreach ($stores as $store) {
-+   240     2x              if ($store->getName() === $name) {
-+   241     1x                  return new Success($store);
-    242                     }
+    228                 // First, try to find an existing store with this name
++   229     2x          $listResult = $this->listAllStores();
+    230
++   231     2x          if ($listResult instanceof FailureInterface) {
+    232                     return $listResult;
+    233                 }
+    234
++   235     2x          $stores = $listResult->unwrap();
+    236
++   237     2x          if (! $stores instanceof Stores) {
+    238                     return new Failure(
+    239                         ClientError::Serialization->exception(
+    240                             context: ['message' => Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE)],
+    241                         ),
+    242                     );
     243                 }
     244
-    245                 // No existing store found, create a new one
-+   246     1x          return $this->createStore($name);
-    247             }
-    248
-    249             /**
-    250              * @inheritDoc
-    251              *
-    252              * @throws ClientThrowable          If validation or serialization errors occur
-    253              * @throws InvalidArgumentException If message translation parameters are invalid
-    254              * @throws ReflectionException      If exception location capture fails
-    255              * @throws Throwable                If result unwrapping fails
-    256              */
-    257             #[Override]
-    258             public function listAllStores(?int $maxItems = null): FailureInterface | SuccessInterface
-    259             {
-+   260    16x          $allStores = new Stores;
-+   261    16x          $continuationToken = null;
-+   262    16x          $itemsRetrieved = 0;
-+   263    16x          $tokens = new ContinuationTokens;
-    264
-+   265    16x          while (true) {
-+   266    16x              $result = $this->storeRepository->list($continuationToken);
-    267
-+   268    16x              if ($result instanceof FailureInterface) {
-    269                         return $result;
-    270                     }
+    245                 // Look for a store with the exact name
++   246     2x          foreach ($stores as $store) {
++   247     2x              if ($store->getName() === $name) {
++   248     1x                  return new Success($store);
+    249                     }
+    250                 }
+    251
+    252                 // No existing store found, create a new one
++   253     1x          return $this->createStore($name);
+    254             }
+    255
+    256             /**
+    257              * @inheritDoc
+    258              *
+    259              * @throws ClientThrowable          If validation or serialization errors occur
+    260              * @throws InvalidArgumentException If message translation parameters are invalid
+    261              * @throws ReflectionException      If exception location capture fails
+    262              * @throws Throwable                If result unwrapping fails
+    263              */
+    264             #[Override]
+    265             public function listAllStores(?int $maxItems = null): FailureInterface | SuccessInterface
+    266             {
++   267    16x          $allStores = new Stores;
++   268    16x          $continuationToken = null;
++   269    16x          $itemsRetrieved = 0;
++   270    16x          $tokens = new ContinuationTokens;
     271
-+   272    16x              $response = $result->unwrap();
-    273
-+   274    16x              if (! $response instanceof ListStoresResponse) {
-    275                         return new Failure(
-    276                             ClientError::Serialization->exception(
-    277                                 context: ['message' => Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE)],
-    278                             ),
-    279                         );
-    280                     }
-    281
-+   282    16x              foreach ($response->getStores() as $store) {
-+   283    15x                  if (null !== $maxItems && $itemsRetrieved >= $maxItems) {
-+   284     1x                      return new Success($allStores);
-    285                         }
-    286
-+   287    15x                  $allStores->add($store);
-+   288    15x                  ++$itemsRetrieved;
-    289                     }
-    290
-+   291    15x              $continuationToken = $response->getContinuationToken();
-    292
-+   293    15x              if (null === $continuationToken || '' === $continuationToken) {
-+   294    10x                  break;
-    295                     }
-    296
-+   297     7x              if (null !== $maxItems && $itemsRetrieved >= $maxItems) {
-+   298     2x                  break;
-    299                     }
-    300
-+   301     6x              if ($tokens->repeated($continuationToken)) {
-+   302     3x                  return new Failure(ContinuationTokens::repeatedTokenException());
-    303                     }
-    304                 }
-    305
-+   306    12x          return new Success($allStores);
-    307             }
-    308
-    309             /**
-    310              * @inheritDoc
-    311              */
-    312             #[Override]
-    313             public function listStores(
-    314                 ?string $continuationToken = null,
-    315                 ?int $pageSize = null,
-    316                 ?string $name = null,
-    317             ): FailureInterface | SuccessInterface {
-+   318   204x          $result = $this->storeRepository->list($continuationToken, $pageSize, $name);
-    319
-+   320   204x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
-    321             }
-    322         }
++   272    16x          while (true) {
++   273    16x              $result = $this->storeRepository->list($continuationToken);
+    274
++   275    16x              if ($result instanceof FailureInterface) {
+    276                         return $result;
+    277                     }
+    278
++   279    16x              $response = $result->unwrap();
+    280
++   281    16x              if (! $response instanceof ListStoresResponse) {
+    282                         return new Failure(
+    283                             ClientError::Serialization->exception(
+    284                                 context: ['message' => Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE)],
+    285                             ),
+    286                         );
+    287                     }
+    288
++   289    16x              foreach ($response->getStores() as $store) {
++   290    15x                  if (null !== $maxItems && $itemsRetrieved >= $maxItems) {
++   291     1x                      return new Success($allStores);
+    292                         }
+    293
++   294    15x                  $allStores->add($store);
++   295    15x                  ++$itemsRetrieved;
+    296                     }
+    297
++   298    15x              $continuationToken = $response->getContinuationToken();
+    299
++   300    15x              if (null === $continuationToken || '' === $continuationToken) {
++   301    10x                  break;
+    302                     }
+    303
++   304     7x              if (null !== $maxItems && $itemsRetrieved >= $maxItems) {
++   305     2x                  break;
+    306                     }
+    307
++   308     6x              if ($tokens->repeated($continuationToken)) {
++   309     3x                  return new Failure(ContinuationTokens::repeatedTokenException());
+    310                     }
+    311                 }
+    312
++   313    12x          return new Success($allStores);
+    314             }
+    315
+    316             /**
+    317              * @inheritDoc
+    318              */
+    319             #[Override]
+    320             public function listStores(
+    321                 ?string $continuationToken = null,
+    322                 ?int $pageSize = null,
+    323                 ?string $name = null,
+    324             ): FailureInterface | SuccessInterface {
++   325   204x          $result = $this->storeRepository->list($continuationToken, $pageSize, $name);
+    326
++   327   204x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
+    328             }
+    329         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

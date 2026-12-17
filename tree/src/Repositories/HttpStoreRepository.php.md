@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 67 of 67.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Repositories/HttpStoreRepository.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Repositories/HttpStoreRepository.php) at `36b4158`
 
 ## Uncovered lines
 
@@ -80,7 +80,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      57                 private HttpServiceInterface $httpService,
      58                 private SchemaValidatorInterface $validator,
      59             ) {
-+    60   253x      }
++    60   257x      }
      61
      62             /**
      63              * @inheritDoc
@@ -162,26 +162,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     139             public function get(string $storeId): ResultInterface
     140             {
     141                 try {
-+   142    24x              $request = new GetStoreRequest(store: $storeId);
++   142    28x              $request = new GetStoreRequest(store: $storeId);
     143
-+   144    21x              $response = $this->httpService->send($request);
++   144    25x              $response = $this->httpService->send($request);
     145
-+   146    14x              $lastRequest = $this->httpService->getLastRequest();
++   146    18x              $lastRequest = $this->httpService->getLastRequest();
     147
-+   148    14x              if (! $lastRequest instanceof RequestInterface) {
++   148    18x              if (! $lastRequest instanceof RequestInterface) {
 +   149     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request']);
     150                     }
     151
-+   152    13x              $getResponse = GetStoreResponse::fromResponse(
-+   153    13x                  $response,
-+   154    13x                  $lastRequest,
-+   155    13x                  $this->validator,
-+   156    13x              );
++   152    17x              $getResponse = GetStoreResponse::fromResponse(
++   153    17x                  $response,
++   154    17x                  $lastRequest,
++   155    17x                  $this->validator,
++   156    17x              );
     157
     158                     // Return the full response object which contains the store data
 +   159     1x              return new Success($getResponse);
-+   160    23x          } catch (Throwable $throwable) {
-+   161    23x              return new Failure($throwable);
++   160    27x          } catch (Throwable $throwable) {
++   161    27x              return new Failure($throwable);
     162                 }
     163             }
     164

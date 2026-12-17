@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/AuthorizationModel.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Models/AuthorizationModel.php) at `36b4158`
 
 ## Uncovered lines
 
@@ -69,15 +69,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52             #[Override]
      53             public static function schema(): SchemaInterface
      54             {
-+    55   979x          return self::$schema ??= new Schema(
-+    56   979x              className: self::class,
-+    57   979x              properties: [
-+    58   979x                  new SchemaProperty(name: 'id', type: 'string', required: true),
-+    59   979x                  new SchemaProperty(name: 'schema_version', type: 'string', required: true),
-+    60   979x                  new SchemaProperty(name: 'type_definitions', type: 'object', className: TypeDefinitions::class, required: true),
-+    61   979x                  new SchemaProperty(name: 'conditions', type: 'object', className: Conditions::class, required: false),
-+    62   979x              ],
-+    63   979x          );
++    55   983x          return self::$schema ??= new Schema(
++    56   983x              className: self::class,
++    57   983x              properties: [
++    58   983x                  new SchemaProperty(name: 'id', type: 'string', required: true),
++    59   983x                  new SchemaProperty(name: 'schema_version', type: 'string', required: true),
++    60   983x                  new SchemaProperty(name: 'type_definitions', type: 'object', className: TypeDefinitions::class, required: true),
++    61   983x                  new SchemaProperty(name: 'conditions', type: 'object', className: Conditions::class, required: false),
++    62   983x              ],
++    63   983x          );
      64             }
      65
      66             /**
