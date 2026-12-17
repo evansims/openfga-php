@@ -82,7 +82,7 @@ write(
 $authZen = $client->authZen();
 ```
 
-`$client->authZen()` returns the same AuthZEN client every time. It shares the client's HTTP client, authentication, retries, and language, and `$client->getLastRequest()` shows its requests like any other call. Once you call it, the client holds the AuthZEN client and can no longer be serialized.
+Each call to `$client->authZen()` returns a new AuthZEN client that holds no state of its own. It sends through the client's HTTP client, authentication, retries, and language, and `$client->getLastRequest()` shows its requests like any other call, so you can call `$client->authZen()` wherever you need it or keep one in a variable, as here.
 
 ## Checking one access question
 

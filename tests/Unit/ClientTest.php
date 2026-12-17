@@ -39,11 +39,19 @@ describe('Client', function (): void {
         expect($client)->toBeInstanceOf(ClientInterface::class);
     });
 
-    test('authZen() returns the same AuthZEN client every time', function (): void {
+    test('authZen() returns an AuthZEN client on each call', function (): void {
         $client = new Client('https://api.example.com');
 
         expect($client->authZen())->toBeInstanceOf(AuthZenInterface::class);
-        expect($client->authZen())->toBe($client->authZen());
+        expect($client->authZen())->toBeInstanceOf(AuthZenInterface::class);
+    });
+
+    test('a client without an HTTP client can still be serialized after authZen()', function (): void {
+        $client = new Client('https://api.example.com');
+
+        $client->authZen();
+
+        expect(unserialize(serialize($client)))->toBeInstanceOf(Client::class);
     });
 
     test('authZen() builds neither the HTTP service nor the schema validator', function (): void {

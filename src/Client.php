@@ -76,11 +76,6 @@ final class Client implements ClientInterface
     private readonly ?SensitiveParameterValue $httpClient;
 
     /**
-     * The AuthZEN calls, created on first use.
-     */
-    private ?AuthZenInterface $authZen = null;
-
-    /**
      * The request the HTTP service held as its last when the most recent call began, or null.
      *
      * An HTTP service of your own may report the request with its real headers, so it is
@@ -244,7 +239,7 @@ final class Client implements ClientInterface
     #[Override]
     public function authZen(): AuthZenInterface
     {
-        return $this->authZen ??= new AuthZen(
+        return new AuthZen(
             getHttpService: $this->getHttpService(...),
             getSchemaValidator: $this->getSchemaValidator(...),
             runCall: $this->runCall(...),

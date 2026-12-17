@@ -40,9 +40,7 @@ interface ClientInterface
      * and `getLastRequest()` reports their requests as for any other call. The AuthZEN endpoints must be enabled on
      * the OpenFGA server.
      *
-     * Once you call it, the client holds the AuthZEN client and can no longer be serialized.
-     *
-     * @return AuthZenInterface The same AuthZEN client every time
+     * @return AuthZenInterface A new AuthZEN client on each call, holding no state of its own
      *
      * @example Checking access the AuthZEN way
      * $allowed = $client->authZen()->evaluate(

@@ -73,7 +73,7 @@ final readonly class ResourceSearchRequest implements ResourceSearchRequestInter
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
         }
 
-        PageRequest::assertLimit($this->pageLimit);
+        Paging::assertLimit($this->pageLimit);
     }
 
     /**
@@ -146,7 +146,7 @@ final readonly class ResourceSearchRequest implements ResourceSearchRequestInter
             'action' => $this->action->jsonSerialize(),
             'resource' => $this->resource->jsonSerialize(),
             'context' => $this->context,
-            'page' => PageRequest::body($this->pageToken, $this->pageLimit),
+            'page' => Paging::body($this->pageToken, $this->pageLimit),
         ], static fn ($value): bool => null !== $value);
 
         return new RequestContext(

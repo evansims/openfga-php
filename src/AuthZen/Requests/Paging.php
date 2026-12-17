@@ -20,7 +20,7 @@ use ReflectionException;
  *
  * @experimental Experimental in OpenFGA; may change in a minor release.
  */
-final class PageRequest
+final class Paging
 {
     private const int MAX_LIMIT = 1000;
 
