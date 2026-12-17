@@ -14,7 +14,10 @@ require_once __DIR__ . '/../../../tools/wiki/load.php';
 /**
  * Lists the destinations MarkdownLinks finds in a page, and the page with each one replaced by its position.
  *
- * @param  string                                              $markdown The page, such as '[Store](Store.md)'
+ * @param string $markdown The page, such as '[Store](Store.md)'
+ *
+ * @throws RuntimeException When the links of a line cannot be read
+ *
  * @return array{destinations: list<string>, replaced: string} Each destination as written, in order, and the page
  *                                                             with them replaced by link-1, link-2 and so on
  */
