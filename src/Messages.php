@@ -68,6 +68,8 @@ enum Messages: string
 
     case CLIENT_ERROR_VALIDATION = 'exception.client.validation';
 
+    case CLIENT_URL_REQUIRED = 'client.url_required';
+
     case COLLECTION_INVALID_ITEM_INSTANCE = 'collection.invalid_item_instance';
 
     case COLLECTION_INVALID_ITEM_TYPE_INTERFACE = 'collection.invalid_item_type_interface';

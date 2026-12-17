@@ -3,6 +3,7 @@
 
 client:
   no_last_request_found: 'Son istek bulunamadı'
+  url_required: 'URL gereklidir. OpenFGA sunucunuzun URL adresini iletin, örneğin http://localhost:8080.'
 
 dsl:
   parse_failed: 'DSL girişi ayrıştırılamadı'

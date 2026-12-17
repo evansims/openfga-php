@@ -152,9 +152,9 @@ final class Client implements ClientInterface
      *                                                                    beyond httpMaxRetries and the 30-second cap on
      *                                                                    each wait; 0 turns off response retries.
      *
-     * @throws ConfigurationException   If the URL is not an http or https URL with a host, or it carries user info,
-     *                                  a query, a fragment, whitespace or a control character
-     * @throws InvalidArgumentException If the URL or language parameter is empty
+     * @throws ConfigurationException   If the URL is empty, is not an http or https URL with a host, or it carries
+     *                                  user info, a query, a fragment, whitespace or a control character
+     * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      *
      * @see https://openfga.dev/docs/getting-started/setup-sdk-client Client configuration guide
@@ -187,7 +187,7 @@ final class Client implements ClientInterface
         private readonly ?float $httpMaxRetryAfterWait = null,
     ) {
         if ('' === $url) {
-            throw new InvalidArgumentException('URL is required and cannot be empty');
+            throw ConfigurationError::InvalidUrl->exception(context: ['message' => Translator::trans(Messages::CLIENT_URL_REQUIRED)]);
         }
 
         if (! self::isValidUrl($url)) {

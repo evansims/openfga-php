@@ -352,4 +352,15 @@ describe('Messages', function (): void {
             ->not->toContain('%limit%')
             ->not->toBe(Translator::trans(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID, ['limit' => 1001], Language::English));
     })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
+
+    test('the URL required message reads as given', function (): void {
+        expect(Translator::trans(Messages::CLIENT_URL_REQUIRED, [], Language::English))
+            ->toBe('URL is required. Pass the URL of your OpenFGA server, for example http://localhost:8080.');
+    });
+
+    test('the URL required message is translated into every language', function (Language $language): void {
+        expect(Translator::trans(Messages::CLIENT_URL_REQUIRED, [], $language))
+            ->toContain('http://localhost:8080')
+            ->not->toBe(Translator::trans(Messages::CLIENT_URL_REQUIRED, [], Language::English));
+    })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
 });

@@ -3,6 +3,7 @@
 
 client:
   no_last_request_found: 'Ingen senaste förfrågan hittades'
+  url_required: 'URL krävs. Ange URL:en till din OpenFGA-server, till exempel http://localhost:8080.'
 
 dsl:
   parse_failed: 'Misslyckades med att tolka DSL-inmatning'

@@ -19,6 +19,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **Concurrent writes:** if you already pass an HTTPlug async client (Guzzle 7 through `php-http/guzzle7-adapter`, or Symfony's `HttplugClient`) and set `maxParallelRequests` above 1, that many chunk requests are now in flight at once. That puts more load on the server and can bring more 429 responses, and `writeTuples(maxRetries:)` still defaults to 0, so a refused chunk fails unless you raise it.
 - **Continuation tokens:** `getContinuationToken()` returns `null` on the last page of `listStores()`, `readTuples()`, `listAuthorizationModels()`, and `listTupleChanges()`, where 1.6.1 returned `''`. `listAuthorizationModels(continuationToken: '')` fails with `ClientError::Validation`; 1.6.1 sent it and got the first page again, so a paging loop never ended.
 - **Server errors:** a `NetworkException` holds the server's message in `context()['error']` and its error code, such as `validation_error`, in `context()['code']`. The `'%error%'` key is gone, with no alias; it held the whole JSON body. For a status the SDK doesn't map, such as 429 or 503, `error` now holds the server's message instead of the unexpected-status text.
+- **Empty URL:** `new Client(url: '')` throws `ConfigurationException` (`ConfigurationError::InvalidUrl`) with a translated message, like any other invalid URL. Code that catches `InvalidArgumentException` for a missing URL must catch `ConfigurationException`.
 
 ### Security
 
@@ -93,7 +94,7 @@ Most code needs no change. Check these first; each is detailed below.
 #### Errors
 
 - What the HTTP client throws when sending, or a response body throws while being read, becomes a `NetworkException` (`NetworkError::Request`) without `getPrevious()`. The original class and message, cut to 8 KiB, are in `context()` under `exception` and `message`. A `NetworkException` thrown by your retry strategy is returned as it is.
-- `new Client()` throws `ConfigurationException` (`ConfigurationError::InvalidUrl`) for a URL that is not `http` or `https`, has no host, or carries user info, a query, a fragment, whitespace, or a control character, a trailing newline from an environment variable included.
+- `new Client()` throws `ConfigurationException` (`ConfigurationError::InvalidUrl`) for a URL that is not `http` or `https`, has no host, or carries user info, a query, a fragment, whitespace, or a control character, a trailing newline from an environment variable included, and for an empty URL, where 1.6.1 threw an untranslated `InvalidArgumentException`.
 - `SchemaValidator::validateAndTransform()` and `ValidationService::validate()` throw at the first missing property, naming it, where 1.6.1 listed them under `context()['errors']`. `ValidationService` passes a property's exception through unwrapped and accepts a list for a `map` property. In `context()`, the type found is `actual_type` in both; `ValidationService` called it `actual`, and `SchemaValidator` no longer sets `type`, `format`, or `value`.
 - `read()`, `changes()`, and `models()` throw, and `StoreService::listAllStores()`, `findStoresByName()`, and `getOrCreateStore()` return a `Failure`, when the server repeats a continuation token. 1.6.1 stopped early, repeated a page, or looped.
 - `getLastRequest()` and `getLastResponse()` describe the most recent call, and return `null` when it sent nothing or got no response. 1.6.1 went on showing an earlier call.
@@ -137,6 +138,7 @@ Most code needs no change. Check these first; each is detailed below.
 
 - The helper functions (`store()`, `allowed()`, `write()`, and the rest) are autoloaded again for installed packages. Since 1.5.0 they were only loaded in development, so `use function OpenFGA\...` failed with a "Call to undefined function" error.
 - The SDK now installs alongside PSR-7 implementations of `psr/http-message` 2, such as `guzzlehttp/psr7` 3, which Laravel 13 ships.
+- French and Italian messages with an apostrophe, such as `L'ID`, show one apostrophe instead of two.
 
 #### Conditions
 

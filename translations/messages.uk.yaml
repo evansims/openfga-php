@@ -3,6 +3,7 @@
 
 client:
   no_last_request_found: 'Останній запит не знайдено'
+  url_required: 'Потрібно вказати URL. Передайте URL вашого сервера OpenFGA, наприклад http://localhost:8080.'
 
 dsl:
   parse_failed: 'Не вдалося розібрати введення DSL'

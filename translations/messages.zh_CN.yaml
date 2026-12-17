@@ -3,6 +3,7 @@
 
 client:
   no_last_request_found: '未找到最后的请求'
+  url_required: '必须提供 URL。请传入 OpenFGA 服务器的 URL，例如 http://localhost:8080。'
 
 dsl:
   parse_failed: '解析DSL输入失败'

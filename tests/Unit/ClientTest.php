@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit;
 
 use DateTimeImmutable;
-use InvalidArgumentException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAuthentication};
 use OpenFGA\AuthZen\AuthZenInterface;
@@ -94,8 +93,12 @@ describe('Client', function (): void {
         expect($result->err()->getMessage())->toBe($check->err()->getMessage());
     });
 
-    test('Client constructor requires non-empty URL', function (): void {
-        expect(fn () => new Client(''))->toThrow(InvalidArgumentException::class, 'URL is required and cannot be empty');
+    test('Client constructor refuses an empty URL with a configuration error', function (): void {
+        expect(fn () => new Client(''))->toThrow(function (ConfigurationException $exception): void {
+            expect($exception->kind())->toBe(ConfigurationError::InvalidUrl);
+            expect($exception->getMessage())->toBe(trans(Messages::CLIENT_URL_REQUIRED));
+            expect($exception->getMessage())->not->toContain('[redacted]');
+        });
     });
 
     test('accepts http and https base URLs', function (string $url): void {

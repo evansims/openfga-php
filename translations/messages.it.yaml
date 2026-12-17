@@ -3,6 +3,7 @@
 
 client:
   no_last_request_found: 'Nessuna ultima richiesta trovata'
+  url_required: 'L''URL è obbligatorio. Passa l''URL del tuo server OpenFGA, ad esempio http://localhost:8080.'
 
 dsl:
   parse_failed: 'Impossibile analizzare l''input DSL'
