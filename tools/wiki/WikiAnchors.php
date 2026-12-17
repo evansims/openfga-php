@@ -6,7 +6,6 @@ namespace OpenFGA\Tools\Wiki;
 
 use const ENT_HTML5;
 use const ENT_QUOTES;
-use const PREG_SET_ORDER;
 
 use function array_keys;
 use function array_values;
@@ -69,10 +68,11 @@ final class WikiAnchors
                 continue;
             }
 
-            preg_match_all(self::HTML_HEADING, $prose[$index], $tags, PREG_SET_ORDER);
+            preg_match_all(self::HTML_HEADING, $prose[$index], $tags);
+            [, , $contents] = $tags;
 
-            foreach ($tags as $tag) {
-                $headings[] = $tag[2];
+            foreach ($contents as $content) {
+                $headings[] = $content;
             }
         }
 
@@ -97,10 +97,11 @@ final class WikiAnchors
         }
 
         foreach ($prose as $line) {
-            preg_match_all(self::HTML_ANCHOR, $line, $matches, PREG_SET_ORDER);
+            preg_match_all(self::HTML_ANCHOR, $line, $matches);
+            [, , $names] = $matches;
 
-            foreach ($matches as $match) {
-                $anchors[$match[2]] = true;
+            foreach ($names as $name) {
+                $anchors[$name] = true;
             }
         }
 
@@ -150,17 +151,29 @@ final class WikiAnchors
 
         $text = (string) preg_replace_callback(
             MarkdownLinks::CODE_SPAN,
-            static fn (array $span): string => $keep(self::codeText($span[0], strlen($span[1]))),
+            static function (array $span) use ($keep): string {
+                [$code, $ticks] = $span;
+
+                return $keep(self::codeText($code, strlen($ticks)));
+            },
             $markdown,
         );
         $text = (string) preg_replace_callback(
             self::AUTOLINK,
-            static fn (array $autolink): string => $keep($autolink[1]),
+            static function (array $autolink) use ($keep): string {
+                [, $target] = $autolink;
+
+                return $keep($target);
+            },
             $text,
         );
         $text = (string) preg_replace_callback(
             self::ESCAPE,
-            static fn (array $escape): string => $keep($escape[1]),
+            static function (array $escape) use ($keep): string {
+                [, $character] = $escape;
+
+                return $keep($character);
+            },
             $text,
         );
         $text = (string) preg_replace('/!\[[^\]]*\]\([^)]*\)/', '', $text);
