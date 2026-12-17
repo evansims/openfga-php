@@ -1,4 +1,4 @@
-{"schema":1,"sha":"9cd33421db7ca730475623e5d04e005fe2a49a4e","at":"2026-12-17T08:27:53Z","files":[
+{"schema":1,"sha":"12897fd0d599f066eb4551cf913e92e71111294b","at":"2026-12-17T17:36:56Z","files":[
 {"path":"src/AuthZen/AuthZen.php","report_path":"AuthZen/AuthZen.php","kind":"lines","line":[103,103],"page":{"sha":"3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693","inputs":"9c1d26809fb3a575dbf292eb6c7c92b6c795052bfcc0c75cb011c470b87ecd9e"}},
 {"path":"src/AuthZen/Models/Action.php","report_path":"AuthZen/Models/Action.php","kind":"lines","line":[14,14],"page":{"sha":"ce7156f901bbe67b6e38e62557bc5abd44cbb4e1","inputs":"8c64a901b815843a3c4be3a93fa662b20fc69267ff557a8a9505900d605892a7"}},
 {"path":"src/AuthZen/Models/Collections/Actions.php","report_path":"AuthZen/Models/Collections/Actions.php","kind":"lines","line":[5,5],"page":{"sha":"6b05b0c9bc98adc36c0397a55ae741ee5c1a706e","inputs":"02b200b19c6d72f9e1a052cb60a738c4cdf4ea40dc3deea85931f4c8b36d33ac"}},
@@ -56,8 +56,8 @@
 {"path":"src/Exceptions/SerializationException.php","report_path":"Exceptions/SerializationException.php","kind":"lines","line":[6,6],"page":{"sha":"6b05b0c9bc98adc36c0397a55ae741ee5c1a706e","inputs":"4b98ba101adc25c04917e5440068b19b03af27603b9b1f875b0e9f0f86ee950e"}},
 {"path":"src/Helpers.php","report_path":"Helpers.php","kind":"lines","line":[281,281],"page":{"sha":"ce7156f901bbe67b6e38e62557bc5abd44cbb4e1","inputs":"97fcf741c0102b3450491824708884710a0ae615b1b865582941def3cfa94a0a"}},
 {"path":"src/Integration/ServiceProvider.php","report_path":"Integration/ServiceProvider.php","kind":"lines","line":[18,18],"page":{"sha":"47f619851a81dd98518e4abc1a22f4f1133487a9","inputs":"f852f8bcda765d95e4608d51c12cb14b66c21a836e386606c08c0d60c3ff9c66"}},
-{"path":"src/Language.php","report_path":"Language.php","kind":"lines","line":[56,56],"page":{"sha":"36b41588429b6af8d07943855eab7631f2f965bc","inputs":"9842fccc50883f58812245c160901488168e7480a33d25801a7a6f5309d0c5b0"}},
-{"path":"src/Messages.php","report_path":"Messages.php","kind":"lines","line":[115,115],"page":{"sha":"ce7156f901bbe67b6e38e62557bc5abd44cbb4e1","inputs":"70f0bf6c9986df29f1552ef9df5bb497ec71452df896d22cb431980c5635886d"}},
+{"path":"src/Language.php","report_path":"Language.php","kind":"lines","line":[56,56],"page":{"sha":"12897fd0d599f066eb4551cf913e92e71111294b","inputs":"02d17625d1b9b4328d61a24aa88e558bcb3da749d2c05afe5fdfbc566d0bd7c8"}},
+{"path":"src/Messages.php","report_path":"Messages.php","kind":"lines","line":[115,115],"page":{"sha":"12897fd0d599f066eb4551cf913e92e71111294b","inputs":"9aa686e4869ceb83c50313113b48d45eb7a7d04b56e43aa9c5f083de8fcc17f4"}},
 {"path":"src/Models/Assertion.php","report_path":"Models/Assertion.php","kind":"lines","line":[74,74],"page":{"sha":"3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693","inputs":"7f9d1c9de4909d4da34ecabc901961da33f20943b1127ff9d47f55a01584a5bf"}},
 {"path":"src/Models/AssertionTupleKey.php","report_path":"Models/AssertionTupleKey.php","kind":"lines","line":[17,17],"page":{"sha":"3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693","inputs":"307cd2623d42a9a27a37812765d5ccda35e481588eaf528483f4c1df19eac9de"}},
 {"path":"src/Models/AuthorizationModel.php","report_path":"Models/AuthorizationModel.php","kind":"lines","line":[22,22],"page":{"sha":"36b41588429b6af8d07943855eab7631f2f965bc","inputs":"95c019d640cdc253ed7c4b259f9b68f8914f63290c69fa40ff09c746c8290e7c"}},
@@ -217,6 +217,6 @@
 {"path":"src/Services/TupleFilterService.php","report_path":"Services/TupleFilterService.php","kind":"lines","line":[63,63],"page":{"sha":"3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693","inputs":"7b75793541f2e0ae0b77489f15948e8f1ac274ac68cd1e5a8eff909158a56312"}},
 {"path":"src/Services/TupleService.php","report_path":"Services/TupleService.php","kind":"lines","line":[195,195],"page":{"sha":"3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693","inputs":"bc49117271bc7e35b2c77a080e0751d332a19b6d5b09640c0194f70f714e2ea0"}},
 {"path":"src/Transformer.php","report_path":"Transformer.php","kind":"lines","line":[335,335],"page":{"sha":"3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693","inputs":"f0699e6fe45a7447935730b23af067855e1a8b8cdd0c02a477e6e13d0b3fdf45"}},
-{"path":"src/Translation/Translator.php","report_path":"Translation/Translator.php","kind":"lines","line":[73,73],"page":{"sha":"ce7156f901bbe67b6e38e62557bc5abd44cbb4e1","inputs":"457905befcf2ef7bec91c0a2cb601a1eab9d369a8864fe66d490559501acc82b"}},
-{"path":"src/Translation/YamlParser.php","report_path":"Translation/YamlParser.php","kind":"lines","line":[50,50],"page":{"sha":"fda6cb8374d10eaa686b6d60144d0c384d4210df","inputs":"98fc620efc222a346b41a97bf4bcf73ef6dd06834611d908c44af2b91b735150"}}
+{"path":"src/Translation/Translator.php","report_path":"Translation/Translator.php","kind":"lines","line":[75,75],"page":{"sha":"12897fd0d599f066eb4551cf913e92e71111294b","inputs":"c1ce55270c662fcf431fc908276ec04590ff84100592eb9f2eb47cc3ffcfed78"}},
+{"path":"src/Translation/YamlParser.php","report_path":"Translation/YamlParser.php","kind":"lines","line":[50,50],"page":{"sha":"12897fd0d599f066eb4551cf913e92e71111294b","inputs":"80bff101b136fa073178741cdeafb78b2d32c58e81efb4c3073c967d535bb4b4"}}
 ]}

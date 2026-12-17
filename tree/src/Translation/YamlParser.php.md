@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 50 of 50.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Translation/YamlParser.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/12897fd0d599f066eb4551cf913e92e71111294b/src/Translation/YamlParser.php) at `12897fd`
 
 ## Uncovered lines
 
@@ -68,17 +68,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45              */
      46             public static function parseFile(string $filename): array
      47             {
-+    48    90x          if (! file_exists($filename)) {
++    48  1802x          if (! file_exists($filename)) {
 +    49     1x              throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_FILE_DOES_NOT_EXIST, ['filename' => $filename])]);
      50                 }
      51
-+    52    89x          $content = file_get_contents($filename);
++    52  1802x          $content = file_get_contents($filename);
      53
-+    54    89x          if (false === $content) {
++    54  1802x          if (false === $content) {
      55                     throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_CANNOT_READ_FILE, ['filename' => $filename])]);
      56                 }
      57
-+    58    89x          return self::parseString($content);
++    58  1802x          return self::parseString($content);
      59             }
      60
      61             /**
@@ -98,71 +98,71 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      75              */
      76             public static function parseString(string $yamlString): array
      77             {
-+    78   108x          $lines = explode("\n", $yamlString);
++    78  1819x          $lines = explode("\n", $yamlString);
      79
      80                 /** @var array<string, mixed> $result */
-+    81   108x          $result = [];
++    81  1819x          $result = [];
      82
      83                 /** @var array<array<string, mixed>> $stack */
-+    84   108x          $stack = [&$result];
-+    85   108x          $indentStack = [0];
++    84  1819x          $stack = [&$result];
++    85  1819x          $indentStack = [0];
      86
-+    87   108x          foreach ($lines as $lineNumber => $line) {
-+    88   108x              $trimmedLine = trim($line);
++    87  1819x          foreach ($lines as $lineNumber => $line) {
++    88  1819x              $trimmedLine = trim($line);
      89
      90                     // Skip empty lines and comments
-+    91   108x              if ('' === $trimmedLine) {
-+    92    92x                  continue;
++    91  1819x              if ('' === $trimmedLine) {
++    92  1805x                  continue;
      93                     }
      94
-+    95   106x              if (str_starts_with($trimmedLine, '#')) {
-+    96    90x                  continue;
++    95  1817x              if (str_starts_with($trimmedLine, '#')) {
++    96  1803x                  continue;
      97                     }
      98
      99                     // Calculate indentation
-+   100   106x              $indent = strlen($line) - strlen(ltrim($line));
++   100  1817x              $indent = strlen($line) - strlen(ltrim($line));
     101
     102                     // Handle indentation changes
-+   103   106x              while (1 < count($indentStack) && $indent <= $indentStack[count($indentStack) - 1]) {
-+   104    94x                  array_pop($stack);
-+   105    94x                  array_pop($indentStack);
++   103  1817x              while (1 < count($indentStack) && $indent <= $indentStack[count($indentStack) - 1]) {
++   104  1807x                  array_pop($stack);
++   105  1807x                  array_pop($indentStack);
     106                     }
     107
     108                     // Parse the line
-+   109   106x              if (! str_contains($trimmedLine, ':')) {
++   109  1817x              if (! str_contains($trimmedLine, ':')) {
 +   110     3x                  throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_INVALID_SYNTAX_MISSING_COLON, ['line_number' => $lineNumber + 1])]);
     111                     }
     112
-+   113   106x              $parts = explode(':', $trimmedLine, 2);
++   113  1817x              $parts = explode(':', $trimmedLine, 2);
     114
-+   115   106x              [$key, $value] = $parts;
-+   116   106x              $key = trim($key);
-+   117   106x              $value = trim($value);
++   115  1817x              [$key, $value] = $parts;
++   116  1817x              $key = trim($key);
++   117  1817x              $value = trim($value);
     118
-+   119   106x              if ('' === $key) {
++   119  1817x              if ('' === $key) {
 +   120     1x                  throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_INVALID_SYNTAX_EMPTY_KEY, ['line_number' => $lineNumber + 1])]);
     121                     }
     122
-+   123   105x              if (0 === count($stack)) {
++   123  1817x              if (0 === count($stack)) {
     124                         throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_INVALID_STRUCTURE, ['line_number' => $lineNumber + 1])]);
     125                     }
     126
-+   127   105x              $currentLevel = &$stack[count($stack) - 1];
++   127  1817x              $currentLevel = &$stack[count($stack) - 1];
     128
-+   129   105x              if ('' === $value) {
++   129  1817x              if ('' === $value) {
     130                         // This is a parent key for nested values
     131                         /** @var array<string, mixed> $newArray */
-+   132    94x                  $newArray = [];
-+   133    94x                  $currentLevel[$key] = $newArray;
-+   134    94x                  $stack[] = &$currentLevel[$key];
-+   135    94x                  $indentStack[] = $indent;
++   132  1807x                  $newArray = [];
++   133  1807x                  $currentLevel[$key] = $newArray;
++   134  1807x                  $stack[] = &$currentLevel[$key];
++   135  1807x                  $indentStack[] = $indent;
     136                     } else {
     137                         // This is a key-value pair
-+   138   105x                  $currentLevel[$key] = self::parseValue($value);
++   138  1817x                  $currentLevel[$key] = self::parseValue($value);
     139                     }
     140                 }
     141
-+   142   106x          return $result;
++   142  1819x          return $result;
     143             }
     144
     145             /**
@@ -173,15 +173,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     150              */
     151             private static function parseValue(string $value): mixed
     152             {
-+   153   105x          $value = trim($value);
++   153  1817x          $value = trim($value);
     154
     155                 // Handle quoted strings
-+   156   105x          if (str_starts_with($value, "'") && str_ends_with($value, "'")) {
-+   157    91x              return str_replace("''", "'", substr($value, 1, -1));
++   156  1817x          if (str_starts_with($value, "'") && str_ends_with($value, "'")) {
++   157  1804x              return str_replace("''", "'", substr($value, 1, -1));
     158                 }
     159
-+   160   105x          if (str_starts_with($value, '"') && str_ends_with($value, '"')) {
-+   161    96x              return substr($value, 1, -1);
++   160  1817x          if (str_starts_with($value, '"') && str_ends_with($value, '"')) {
++   161  1809x              return substr($value, 1, -1);
     162                 }
     163
     164                 // Handle boolean values

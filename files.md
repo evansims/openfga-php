@@ -217,7 +217,7 @@ Most uncovered first.
 | [src/Services/TupleFilterService.php](tree/src/Services/TupleFilterService.php.md) | 100.0% | ██████████ | 63 | 63 | 0 |
 | [src/Services/TupleService.php](tree/src/Services/TupleService.php.md) | 100.0% | ██████████ | 195 | 195 | 0 |
 | [src/Transformer.php](tree/src/Transformer.php.md) | 100.0% | ██████████ | 335 | 335 | 0 |
-| [src/Translation/Translator.php](tree/src/Translation/Translator.php.md) | 100.0% | ██████████ | 73 | 73 | 0 |
+| [src/Translation/Translator.php](tree/src/Translation/Translator.php.md) | 100.0% | ██████████ | 75 | 75 | 0 |
 | [src/Translation/YamlParser.php](tree/src/Translation/YamlParser.php.md) | 100.0% | ██████████ | 50 | 50 | 0 |
 | [src/AuthZen/Models/Enums/EvaluationsSemantic.php](tree/src/AuthZen/Models/Enums/EvaluationsSemantic.php.md) | n/a |  |  |  |  |
 | [src/Models/Collections/Computeds.php](tree/src/Models/Collections/Computeds.php.md) | n/a |  |  |  |  |

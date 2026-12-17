@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 56 of 56.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Language.php) at `36b4158`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/12897fd0d599f066eb4551cf913e92e71111294b/src/Language.php) at `12897fd`
 
 ## Uncovered lines
 
@@ -117,7 +117,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     100              */
     101             public static function default(): self
     102             {
-+   103     8x          return self::English;
++   103  5631x          return self::English;
     104             }
     105
     106             /**
@@ -132,11 +132,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     115             public static function fromLocale(string $locale): ?self
     116             {
     117                 // Normalize locale separators to underscore
-+   118    12x          $normalizedLocale = str_replace('-', '_', $locale);
++   118    14x          $normalizedLocale = str_replace('-', '_', $locale);
     119
-+   120    12x          foreach (self::cases() as $case) {
-+   121    12x              if ($case->value === $normalizedLocale) {
-+   122     9x                  return $case;
++   120    14x          foreach (self::cases() as $case) {
++   121    14x              if ($case->value === $normalizedLocale) {
++   122    11x                  return $case;
     123                     }
     124                 }
     125
@@ -240,7 +240,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     223              */
     224             public function locale(): string
     225             {
-+   226   181x          return $this->value;
++   226  5631x          return $this->value;
     227             }
     228
     229             /**
