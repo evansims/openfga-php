@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 174 of 174.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Dsl/ConditionSyntax.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Dsl/ConditionSyntax.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -174,11 +174,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     157              */
     158             public static function read(string $section): array
     159             {
-+   160   392x          $conditions = [];
-+   161   392x          $length = strlen($section);
-+   162   392x          $offset = self::skipComments($section, 0);
++   160   393x          $conditions = [];
++   161   393x          $length = strlen($section);
++   162   393x          $offset = self::skipComments($section, 0);
     163
-+   164   392x          while ($offset < $length) {
++   164   393x          while ($offset < $length) {
 +   165   139x              [$condition, $offset] = self::readBlock($section, $offset);
     166
 +   167    77x              if (isset($conditions[$condition['name']])) {
@@ -191,7 +191,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   174    77x              $offset = self::skipComments($section, $offset);
     175                 }
     176
-+   177   321x          return $conditions;
++   177   322x          return $conditions;
     178             }
     179
     180             /**
@@ -206,7 +206,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     189              */
     190             public static function startsSection(string $line): bool
     191             {
-+   192   520x          return 1 === preg_match(self::KEYWORD_PATTERN, trim($line, self::BLANK));
++   192   521x          return 1 === preg_match(self::KEYWORD_PATTERN, trim($line, self::BLANK));
     193             }
     194
     195             /**
@@ -553,9 +553,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     536              */
     537             private static function skipComments(string $section, int $offset): int
     538             {
-+   539   392x          $length = strlen($section);
++   539   393x          $length = strlen($section);
     540
-+   541   392x          while ($offset < $length) {
++   541   393x          while ($offset < $length) {
 +   542   140x              $offset += strspn($section, self::WHITESPACE, $offset);
     543
 +   544   140x              if ('#' !== ($section[$offset] ?? '')) {
@@ -565,7 +565,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   548     9x              $offset += strcspn($section, self::LINE_BREAKS, $offset);
     549                 }
     550
-+   551   320x          return $offset;
++   551   321x          return $offset;
     552             }
     553
     554             /**

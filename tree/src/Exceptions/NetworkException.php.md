@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 6 of 6.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Exceptions/NetworkException.php) at `2395472`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Exceptions/NetworkException.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -62,18 +62,18 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45                 private readonly ?Throwable $previous = null,
      46             ) {
      47                 /** @var string $message */
-+    48   607x          $message = $context['message'] ?? '';
++    48   638x          $message = $context['message'] ?? '';
      49
      50                 // If no message was provided, use the default message for this error kind
-+    51   607x          if ('' === $message) {
++    51   638x          if ('' === $message) {
      52                     // Remove 'message' from context to avoid circular reference
-+    53   414x              $parameters = $context;
-+    54   414x              unset($parameters['message']);
++    53   442x              $parameters = $context;
++    54   442x              unset($parameters['message']);
      55
-+    56   414x              $message = Translator::trans(DefaultMessages::forNetworkError($kind), $parameters);
++    56   442x              $message = Translator::trans(DefaultMessages::forNetworkError($kind), $parameters);
      57                 }
      58
-+    59   607x          parent::__construct($message, 0, $previous);
++    59   638x          parent::__construct($message, 0, $previous);
      60             }
      61         }
 ```

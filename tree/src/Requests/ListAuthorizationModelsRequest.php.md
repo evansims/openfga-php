@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 16 of 16.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Requests/ListAuthorizationModelsRequest.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/ListAuthorizationModelsRequest.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -58,11 +58,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      41                 private ?string $continuationToken = null,
      42                 private ?int $pageSize = null,
      43             ) {
-+    44    29x          if ('' === $this->store) {
++    44    30x          if ('' === $this->store) {
 +    45     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      46                 }
      47
-+    48    28x          PathSegment::assertStore($this->store);
++    48    29x          PathSegment::assertStore($this->store);
      49             }
      50
      51             /**
@@ -71,7 +71,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      54             #[Override]
      55             public function getContinuationToken(): ?string
      56             {
-+    57    25x          return $this->continuationToken;
++    57    26x          return $this->continuationToken;
      58             }
      59
      60             /**
@@ -80,7 +80,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      63             #[Override]
      64             public function getPageSize(): ?int
      65             {
-+    66    25x          return $this->pageSize;
++    66    26x          return $this->pageSize;
      67             }
      68
      69             /**
@@ -89,18 +89,18 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      72             #[Override]
      73             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      74             {
-+    75    23x          $params = array_filter([
-+    76    23x              'continuation_token' => $this->getContinuationToken(),
-+    77    23x              'page_size' => $this->getPageSize(),
-+    78    23x          ], static fn ($v): bool => null !== $v);
++    75    24x          $params = array_filter([
++    76    24x              'continuation_token' => $this->getContinuationToken(),
++    77    24x              'page_size' => $this->getPageSize(),
++    78    24x          ], static fn ($v): bool => null !== $v);
      79
-+    80    23x          $query = [] !== $params ? '?' . http_build_query($params) : '';
++    80    24x          $query = [] !== $params ? '?' . http_build_query($params) : '';
      81
-+    82    23x          return new RequestContext(
-+    83    23x              method: RequestMethod::GET,
-+    84    23x              url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models' . $query,
-+    85    23x              resendable: true,
-+    86    23x          );
++    82    24x          return new RequestContext(
++    83    24x              method: RequestMethod::GET,
++    84    24x              url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models' . $query,
++    85    24x              resendable: true,
++    86    24x          );
      87             }
      88
      89             /**

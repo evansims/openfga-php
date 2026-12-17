@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 90 of 90.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Responses/StreamedListObjectsResponse.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Responses/StreamedListObjectsResponse.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -91,7 +91,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      68             public function __construct(
      69                 private string $object,
      70             ) {
-+    71    25x      }
++    71    27x      }
      72
      73             /**
      74              * @inheritDoc
@@ -110,14 +110,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      87                 HttpRequestInterface $request,
      88                 SchemaValidatorInterface $validator,
      89             ): Generator {
-+    90    43x          if (200 !== $response->getStatusCode()) {
-+    91     8x              RequestManager::handleResponseException(
-+    92     8x                  response: $response,
-+    93     8x                  request: $request,
-+    94     8x              );
++    90    46x          if (200 !== $response->getStatusCode()) {
++    91     9x              RequestManager::handleResponseException(
++    92     9x                  response: $response,
++    93     9x                  request: $request,
++    94     9x              );
      95                 }
      96
-+    97    35x          return self::stream($response, $request);
++    97    37x          return self::stream($response, $request);
      98             }
      99
     100             /**
@@ -126,7 +126,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     103             #[Override]
     104             public function getObject(): string
     105             {
-+   106    24x          return $this->object;
++   106    25x          return $this->object;
     107             }
     108
     109             /**
@@ -151,14 +151,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     128              */
     129             private static function decodeLine(string $line, HttpRequestInterface $request, HttpResponseInterface $response): ?self
     130             {
-+   131    32x          $line = trim($line);
++   131    34x          $line = trim($line);
     132
-+   133    32x          if ('' === $line) {
-+   134    12x              return null;
++   133    34x          if ('' === $line) {
++   134    14x              return null;
     135                 }
     136
     137                 try {
-+   138    30x              $data = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
++   138    32x              $data = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
 +   139     2x          } catch (JsonException $jsonException) {
 +   140     2x              $failure = SerializationError::Response->exception(
 +   141     2x                  request: $request,
@@ -170,11 +170,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   147     2x              throw $failure;
     148                 }
     149
-+   150    29x          if (! is_array($data)) {
++   150    31x          if (! is_array($data)) {
     151                     return null;
     152                 }
     153
-+   154    29x          if (array_key_exists('error', $data)) {
++   154    31x          if (array_key_exists('error', $data)) {
 +   155     8x              $error = is_array($data['error']) ? $data['error'] : [];
 +   156     8x              $message = '';
 +   157     8x              $code = null;
@@ -192,8 +192,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   169     8x              throw NetworkError::Unexpected->exception(request: $request, response: $response, context: $context);
     170                 }
     171
-+   172    25x          if (isset($data['result']) && is_array($data['result']) && isset($data['result']['object']) && is_string($data['result']['object'])) {
-+   173    24x              return new self($data['result']['object']);
++   172    27x          if (isset($data['result']) && is_array($data['result']) && isset($data['result']['object']) && is_string($data['result']['object'])) {
++   173    26x              return new self($data['result']['object']);
     174                 }
     175
 +   176     3x          return null;
@@ -243,21 +243,21 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     220                 HttpResponseInterface $response,
     221             ): ?string {
     222                 try {
-+   223    35x              if ($body->eof()) {
-+   224    12x                  return null;
++   223    37x              if ($body->eof()) {
++   224    14x                  return null;
     225                     }
     226
-+   227    34x              $chunk = $body->read(1024);
-+   228    34x              $timedOut = '' === $chunk && true === $body->getMetadata('timed_out');
++   227    36x              $chunk = $body->read(1024);
++   228    36x              $timedOut = '' === $chunk && true === $body->getMetadata('timed_out');
 +   229     5x          } catch (Throwable $throwable) {
 +   230     5x              throw self::unreadable($request, $response, $throwable::class, $throwable->getMessage());
     231                 }
     232
-+   233    34x          if ($timedOut) {
++   233    36x          if ($timedOut) {
 +   234     1x              throw self::stalled($request, $response);
     235                 }
     236
-+   237    34x          return $chunk;
++   237    36x          return $chunk;
     238             }
     239
     240             /**
@@ -298,14 +298,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     275              */
     276             private static function stream(HttpResponseInterface $response, HttpRequestInterface $request): Generator
     277             {
-+   278    35x          $body = $response->getBody();
-+   279    35x          $buffer = '';
-+   280    35x          $searched = 0;
-+   281    35x          $emptyReads = 0;
-+   282    35x          $linesWithoutResult = 0;
++   278    37x          $body = $response->getBody();
++   279    37x          $buffer = '';
++   280    37x          $searched = 0;
++   281    37x          $emptyReads = 0;
++   282    37x          $linesWithoutResult = 0;
     283
-+   284    35x          while (null !== ($chunk = self::nextChunk($body, $request, $response))) {
-+   285    34x              if ('' === $chunk) {
++   284    37x          while (null !== ($chunk = self::nextChunk($body, $request, $response))) {
++   285    36x              if ('' === $chunk) {
 +   286     4x                  ++$emptyReads;
     287
 +   288     4x                  if (self::MAX_EMPTY_READS <= $emptyReads) {
@@ -315,24 +315,24 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   292     4x                  continue;
     293                     }
     294
-+   295    34x              $emptyReads = 0;
-+   296    34x              $buffer .= $chunk;
++   295    36x              $emptyReads = 0;
++   296    36x              $buffer .= $chunk;
     297
-+   298    34x              while (false !== ($pos = strpos($buffer, "\n", $searched))) {
-+   299    32x                  if (self::MAX_LINE_BYTES < $pos) {
++   298    36x              while (false !== ($pos = strpos($buffer, "\n", $searched))) {
++   299    34x                  if (self::MAX_LINE_BYTES < $pos) {
 +   300     2x                      throw self::lineTooLong($request, $response);
     301                         }
     302
-+   303    31x                  $item = self::decodeLine(substr($buffer, 0, $pos), $request, $response);
-+   304    26x                  $buffer = substr($buffer, $pos + 1);
-+   305    26x                  $searched = 0;
++   303    33x                  $item = self::decodeLine(substr($buffer, 0, $pos), $request, $response);
++   304    28x                  $buffer = substr($buffer, $pos + 1);
++   305    28x                  $searched = 0;
     306
-+   307    26x                  if ($item instanceof self) {
-+   308    24x                      $linesWithoutResult = 0;
++   307    28x                  if ($item instanceof self) {
++   308    26x                      $linesWithoutResult = 0;
     309
-+   310    24x                      yield $item;
++   310    26x                      yield $item;
     311
-+   312    24x                      continue;
++   312    26x                      continue;
     313                         }
     314
 +   315     5x                  ++$linesWithoutResult;
@@ -342,16 +342,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     319                         }
     320                     }
     321
-+   322    26x              $searched = strlen($buffer);
++   322    28x              $searched = strlen($buffer);
     323
-+   324    26x              if (self::MAX_LINE_BYTES < $searched) {
++   324    28x              if (self::MAX_LINE_BYTES < $searched) {
 +   325     2x                  throw self::lineTooLong($request, $response);
     326                     }
     327                 }
     328
-+   329    12x          $item = self::decodeLine($buffer, $request, $response);
++   329    14x          $item = self::decodeLine($buffer, $request, $response);
     330
-+   331    11x          if ($item instanceof self) {
++   331    13x          if ($item instanceof self) {
     332                     yield $item;
     333                 }
     334             }

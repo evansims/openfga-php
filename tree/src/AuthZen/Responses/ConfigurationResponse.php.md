@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 36 of 36.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/AuthZen/Responses/ConfigurationResponse.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/AuthZen/Responses/ConfigurationResponse.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -88,7 +88,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      65                 HttpRequestInterface $request,
      66                 SchemaValidatorInterface $validator,
      67             ): ConfigurationResponseInterface {
-+    68    10x          if (200 === $response->getStatusCode()) {
++    68    11x          if (200 === $response->getStatusCode()) {
 +    69     8x              $data = self::parseResponse($response, $request);
      70
 +    71     8x              $validator->registerSchema(self::schema());
@@ -96,10 +96,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +    73     8x              return $validator->validateAndTransform($data, self::class);
      74                 }
      75
-+    76     2x          RequestManager::handleResponseException(
-+    77     2x              response: $response,
-+    78     2x              request: $request,
-+    79     2x          );
++    76     3x          RequestManager::handleResponseException(
++    77     3x              response: $response,
++    78     3x              request: $request,
++    79     3x          );
      80             }
      81
      82             /**

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 80 of 80.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Services/AuthenticationService.php) at `2395472`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Services/AuthenticationService.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -67,7 +67,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      50                 private ?AuthenticationInterface $authentication = null,
      51                 private ?TelemetryServiceInterface $telemetryService = null,
      52             ) {
-+    53   467x      }
++    53   515x      }
      54
      55             /**
      56              * @inheritDoc
@@ -77,8 +77,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      60                 StreamFactoryInterface $streamFactory,
      61                 ?callable $requestSender = null,
      62             ): ?string {
-+    63   433x          if (! $this->authentication instanceof AuthenticationInterface) {
-+    64   269x              return null;
++    63   480x          if (! $this->authentication instanceof AuthenticationInterface) {
++    64   316x              return null;
      65                 }
      66
 +    67   164x          $authentication = $this->authentication;

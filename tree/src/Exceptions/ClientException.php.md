@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 6 of 6.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Exceptions/ClientException.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Exceptions/ClientException.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -62,10 +62,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45                 private readonly ?Throwable $previous = null,
      46             ) {
      47                 /** @var string $message */
-+    48   556x          $message = $context['message'] ?? '';
++    48   558x          $message = $context['message'] ?? '';
      49
      50                 // If no message was provided, use the default message for this error kind
-+    51   556x          if ('' === $message) {
++    51   558x          if ('' === $message) {
      52                     // Remove 'message' from context to avoid circular reference
 +    53   258x              $parameters = $context;
 +    54   258x              unset($parameters['message']);
@@ -73,7 +73,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +    56   258x              $message = Translator::trans(DefaultMessages::forClientError($kind), $parameters);
      57                 }
      58
-+    59   556x          parent::__construct($message, 0, $previous);
++    59   558x          parent::__construct($message, 0, $previous);
      60             }
      61         }
 ```

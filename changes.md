@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-17 05:00 | [#166 fix: record operation telemetry and export correct span status](https://github.com/evansims/openfga-php/pull/166) | 97.8% | ▲ 0.2 | 2 added: [src/AuthZen/AuthZen.php](tree/src/AuthZen/AuthZen.php.md) no change, [src/Client.php](tree/src/Client.php.md) no change, [src/Events/OperationCompletedEvent.php](tree/src/Events/OperationCompletedEvent.php.md) no change and 7 more |
 | 2026-12-17 03:40 | [#165 fix: autoload the helpers and accept psr/http-message 2](https://github.com/evansims/openfga-php/pull/165) | 97.6% | no change |  |
 | 2026-12-17 02:01 | [#164 feat: cap maxParallelRequests and add httpMaxRetryAfterWait](https://github.com/evansims/openfga-php/pull/164) | 97.6% | no change | [src/Client.php](tree/src/Client.php.md) no change, [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) no change |
 | 2026-12-17 01:53 | [#163 chore: check the docs, run the examples and stop docs:update publishing](https://github.com/evansims/openfga-php/pull/163) | 97.6% | no change |  |

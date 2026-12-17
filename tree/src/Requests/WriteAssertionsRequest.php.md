@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 17 of 17.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Requests/WriteAssertionsRequest.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/WriteAssertionsRequest.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -62,17 +62,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45                 private string $store,
      46                 private string $model,
      47             ) {
-+    48    19x          if ('' === $this->store) {
++    48    20x          if ('' === $this->store) {
 +    49     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      50                 }
      51
-+    52    18x          PathSegment::assertStore($this->store);
++    52    19x          PathSegment::assertStore($this->store);
      53
-+    54    17x          if ('' === $this->model) {
++    54    18x          if ('' === $this->model) {
 +    55     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
      56                 }
      57
-+    58    16x          PathSegment::assertModel($this->model);
++    58    17x          PathSegment::assertModel($this->model);
      59             }
      60
      61             /**
@@ -101,16 +101,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      84             #[Override]
      85             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      86             {
-+    87     8x          $body = ['assertions' => $this->assertions->jsonSerialize()];
++    87    10x          $body = ['assertions' => $this->assertions->jsonSerialize()];
      88
-+    89     8x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++    89    10x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
      90
-+    91     8x          return new RequestContext(
-+    92     8x              method: RequestMethod::PUT,
-+    93     8x              url: '/stores/' . PathSegment::encode($this->store) . '/assertions/' . PathSegment::encode($this->model),
-+    94     8x              body: $stream,
-+    95     8x              resendable: true,
-+    96     8x          );
++    91    10x          return new RequestContext(
++    92    10x              method: RequestMethod::PUT,
++    93    10x              url: '/stores/' . PathSegment::encode($this->store) . '/assertions/' . PathSegment::encode($this->model),
++    94    10x              body: $stream,
++    95    10x              resendable: true,
++    96    10x          );
      97             }
      98
      99             /**

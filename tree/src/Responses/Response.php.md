@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 7 of 7.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Responses/Response.php) at `2395472`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Responses/Response.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -65,18 +65,18 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48                 HttpRequestInterface $request,
      49             ): array {
      50                 try {
-+    51   250x              $json = (string) $response->getBody();
-+    52   250x              $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
++    51   267x              $json = (string) $response->getBody();
++    52   267x              $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
 +    53     7x          } catch (Exception $exception) {
      54                     // Handle unparseable response
 +    55     7x              throw SerializationError::Response->exception(request: $request, response: $response, prev: $exception);
      56                 }
      57
-+    58   243x          if (! is_array($data)) {
++    58   260x          if (! is_array($data)) {
 +    59     1x              return [];
      60                 }
      61
-+    62   242x          return $data;
++    62   259x          return $data;
      63             }
      64         }
 ```

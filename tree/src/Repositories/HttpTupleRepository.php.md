@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 258 of 258.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Repositories/HttpTupleRepository.php) at `2395472`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Repositories/HttpTupleRepository.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -87,7 +87,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      62                 private TupleFilterServiceInterface $tupleFilterService,
      63                 private SchemaValidatorInterface $validator,
      64             ) {
-+    65   170x      }
++    65   175x      }
      66
      67             /**
      68              * @inheritDoc
@@ -157,31 +157,31 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     132             ): FailureInterface | SuccessInterface {
     133                 try {
     134                     // Normalize page size
-+   135    17x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
++   135    18x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
     136
-+   137    17x              $request = new ListTupleChangesRequest(
-+   138    17x                  store: $store->getId(),
-+   139    17x                  continuationToken: $continuationToken,
-+   140    17x                  pageSize: $pageSize,
-+   141    17x                  type: $type,
-+   142    17x                  startTime: $startTime,
-+   143    17x              );
++   137    18x              $request = new ListTupleChangesRequest(
++   138    18x                  store: $store->getId(),
++   139    18x                  continuationToken: $continuationToken,
++   140    18x                  pageSize: $pageSize,
++   141    18x                  type: $type,
++   142    18x                  startTime: $startTime,
++   143    18x              );
     144
-+   145    17x              $response = $this->httpService->send($request);
++   145    18x              $response = $this->httpService->send($request);
     146
-+   147    12x              $lastRequest = $this->httpService->getLastRequest();
++   147    13x              $lastRequest = $this->httpService->getLastRequest();
     148
-+   149    12x              if (! $lastRequest instanceof RequestInterface) {
++   149    13x              if (! $lastRequest instanceof RequestInterface) {
 +   150     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request'], );
     151                     }
     152
-+   153    11x              return new Success(ListTupleChangesResponse::fromResponse(
-+   154    11x                  $response,
-+   155    11x                  $lastRequest,
-+   156    11x                  $this->validator,
-+   157    11x              ));
-+   158     7x          } catch (Throwable $throwable) {
-+   159     7x              return new Failure($throwable);
++   153    12x              return new Success(ListTupleChangesResponse::fromResponse(
++   154    12x                  $response,
++   155    12x                  $lastRequest,
++   156    12x                  $this->validator,
++   157    12x              ));
++   158     8x          } catch (Throwable $throwable) {
++   159     8x              return new Failure($throwable);
     160                 }
     161             }
     162
@@ -198,31 +198,31 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     173             ): FailureInterface | SuccessInterface {
     174                 try {
     175                     // Normalize page size
-+   176    31x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
++   176    34x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
     177
-+   178    31x              $request = new ReadTuplesRequest(
-+   179    31x                  tupleKey: $filter,
-+   180    31x                  store: $store->getId(),
-+   181    31x                  continuationToken: $continuationToken,
-+   182    31x                  pageSize: $pageSize,
-+   183    31x                  consistency: $consistency,
-+   184    31x              );
++   178    34x              $request = new ReadTuplesRequest(
++   179    34x                  tupleKey: $filter,
++   180    34x                  store: $store->getId(),
++   181    34x                  continuationToken: $continuationToken,
++   182    34x                  pageSize: $pageSize,
++   183    34x                  consistency: $consistency,
++   184    34x              );
     185
-+   186    30x              $response = $this->httpService->send($request);
++   186    33x              $response = $this->httpService->send($request);
     187
-+   188    25x              $lastRequest = $this->httpService->getLastRequest();
++   188    28x              $lastRequest = $this->httpService->getLastRequest();
     189
-+   190    25x              if (! $lastRequest instanceof RequestInterface) {
++   190    28x              if (! $lastRequest instanceof RequestInterface) {
 +   191     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request'], );
     192                     }
     193
-+   194    24x              return new Success(ReadTuplesResponse::fromResponse(
-+   195    24x                  $response,
-+   196    24x                  $lastRequest,
-+   197    24x                  $this->validator,
-+   198    24x              ));
-+   199     9x          } catch (Throwable $throwable) {
-+   200     9x              return new Failure($throwable);
++   194    27x              return new Success(ReadTuplesResponse::fromResponse(
++   195    27x                  $response,
++   196    27x                  $lastRequest,
++   197    27x                  $this->validator,
++   198    27x              ));
++   199    12x          } catch (Throwable $throwable) {
++   200    12x              return new Failure($throwable);
     201                 }
     202             }
     203
@@ -312,14 +312,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     287                 /** @var array{maxParallelRequests?: int, maxTuplesPerChunk?: int, maxRetries?: int, retryDelaySeconds?: float, stopOnFirstError?: bool} $options */
     288                 try {
     289                     // Filter duplicates
-+   290    72x              [$filteredWrites, $filteredDeletes] = $this->tupleFilterService->filterDuplicates($writes, $deletes);
++   290    73x              [$filteredWrites, $filteredDeletes] = $this->tupleFilterService->filterDuplicates($writes, $deletes);
     291
     292                     // Check if we have any operations
-+   293    66x              $writeCount = $filteredWrites?->count() ?? 0;
-+   294    66x              $deleteCount = $filteredDeletes?->count() ?? 0;
-+   295    66x              $totalOperations = $writeCount + $deleteCount;
++   293    67x              $writeCount = $filteredWrites?->count() ?? 0;
++   294    67x              $deleteCount = $filteredDeletes?->count() ?? 0;
++   295    67x              $totalOperations = $writeCount + $deleteCount;
     296
-+   297    66x              if (0 === $totalOperations) {
++   297    67x              if (0 === $totalOperations) {
     298                         return new Success(new WriteTuplesResponse(
     299                             transactional: $transactional,
     300                             totalOperations: 0,
@@ -330,28 +330,28 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     305                     }
     306
     307                     // Validate transactional limit
-+   308    66x              if ($transactional && self::MAX_TRANSACTIONAL_OPERATIONS < $totalOperations) {
++   308    67x              if ($transactional && self::MAX_TRANSACTIONAL_OPERATIONS < $totalOperations) {
 +   309     3x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED, ['count' => $totalOperations], ), ]);
     310                     }
     311
     312                     // Create write request with both writes and deletes
-+   313    63x              $request = new WriteTuplesRequest(
-+   314    63x                  store: $store->getId(),
-+   315    63x                  model: $model?->getId(),
-+   316    63x                  writes: $filteredWrites,
-+   317    63x                  deletes: $filteredDeletes,
-+   318    63x                  transactional: $transactional,
-+   319    63x                  maxParallelRequests: $options['maxParallelRequests'] ?? 1,
-+   320    63x                  maxTuplesPerChunk: $options['maxTuplesPerChunk'] ?? 100,
-+   321    63x                  maxRetries: $options['maxRetries'] ?? 0,
-+   322    63x                  retryDelaySeconds: $options['retryDelaySeconds'] ?? 1.0,
-+   323    63x                  stopOnFirstError: $options['stopOnFirstError'] ?? false,
-+   324    63x                  onDuplicateWrites: $onDuplicateWrites,
-+   325    63x                  onMissingDeletes: $onMissingDeletes,
-+   326    63x              );
++   313    64x              $request = new WriteTuplesRequest(
++   314    64x                  store: $store->getId(),
++   315    64x                  model: $model?->getId(),
++   316    64x                  writes: $filteredWrites,
++   317    64x                  deletes: $filteredDeletes,
++   318    64x                  transactional: $transactional,
++   319    64x                  maxParallelRequests: $options['maxParallelRequests'] ?? 1,
++   320    64x                  maxTuplesPerChunk: $options['maxTuplesPerChunk'] ?? 100,
++   321    64x                  maxRetries: $options['maxRetries'] ?? 0,
++   322    64x                  retryDelaySeconds: $options['retryDelaySeconds'] ?? 1.0,
++   323    64x                  stopOnFirstError: $options['stopOnFirstError'] ?? false,
++   324    64x                  onDuplicateWrites: $onDuplicateWrites,
++   325    64x                  onMissingDeletes: $onMissingDeletes,
++   326    64x              );
     327
     328                     // Process the request
-+   329    63x              return $this->processWriteRequest($request);
++   329    64x              return $this->processWriteRequest($request);
 +   330     9x          } catch (Throwable $throwable) {
 +   331     9x              return new Failure($throwable);
     332                 }
@@ -663,7 +663,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     638             private function processWriteRequest(WriteTuplesRequest $request): FailureInterface | SuccessInterface
     639             {
     640                 // Handle empty requests
-+   641    96x          if ($request->isEmpty()) {
++   641    97x          if ($request->isEmpty()) {
     642                     return new Success(new WriteTuplesResponse(
     643                         transactional: $request->isTransactional(),
     644                         totalOperations: 0,
@@ -674,23 +674,23 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     649                 }
     650
     651                 // Transactional mode - single request
-+   652    96x          if ($request->isTransactional()) {
++   652    97x          if ($request->isTransactional()) {
     653                     try {
-+   654    35x                  $response = $this->httpService->send($request);
++   654    36x                  $response = $this->httpService->send($request);
     655
-+   656    27x                  $lastRequest = $this->httpService->getLastRequest();
++   656    28x                  $lastRequest = $this->httpService->getLastRequest();
     657
-+   658    27x                  if (! $lastRequest instanceof RequestInterface) {
++   658    28x                  if (! $lastRequest instanceof RequestInterface) {
     659                             throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request'], );
     660                         }
     661
-+   662    27x                  return new Success(WriteTuplesResponse::fromResponse(
-+   663    27x                      $response,
-+   664    27x                      $lastRequest,
-+   665    27x                      $this->validator,
-+   666    27x                  ));
-+   667    17x              } catch (Throwable $throwable) {
-+   668    17x                  return new Failure($throwable);
++   662    28x                  return new Success(WriteTuplesResponse::fromResponse(
++   663    28x                      $response,
++   664    28x                      $lastRequest,
++   665    28x                      $this->validator,
++   666    28x                  ));
++   667    18x              } catch (Throwable $throwable) {
++   668    18x                  return new Failure($throwable);
     669                     }
     670                 }
     671

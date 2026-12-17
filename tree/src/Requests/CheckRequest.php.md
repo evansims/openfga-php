@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 32 of 32.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Requests/CheckRequest.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/CheckRequest.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -74,13 +74,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      57                 private ?TupleKeysInterface $contextualTuples = null,
      58                 private ?Consistency $consistency = null,
      59             ) {
-+    60    34x          if ('' === $this->store) {
++    60    37x          if ('' === $this->store) {
 +    61     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      62                 }
      63
-+    64    33x          PathSegment::assertStore($this->store);
++    64    36x          PathSegment::assertStore($this->store);
      65
-+    66    32x          if ('' === $this->model) {
++    66    35x          if ('' === $this->model) {
 +    67     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
      68                 }
      69             }
@@ -127,29 +127,29 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     110             #[Override]
     111             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     112             {
-+   113    20x          $contextualTuples = $this->contextualTuples?->jsonSerialize();
++   113    23x          $contextualTuples = $this->contextualTuples?->jsonSerialize();
     114
-+   115    20x          $body = array_filter([
-+   116    20x              'tuple_key' => [
-+   117    20x                  'user' => $this->tupleKey->getUser(),
-+   118    20x                  'relation' => $this->tupleKey->getRelation(),
-+   119    20x                  'object' => $this->tupleKey->getObject(),
-+   120    20x              ],
-+   121    20x              'authorization_model_id' => $this->model,
-+   122    20x              'trace' => $this->trace,
-+   123    20x              'context' => $this->context,
-+   124    20x              'consistency' => $this->consistency?->value,
-+   125    20x              'contextual_tuples' => $contextualTuples,
-+   126    20x          ], static fn ($value): bool => null !== $value && (! is_array($value) || [] !== $value));
++   115    23x          $body = array_filter([
++   116    23x              'tuple_key' => [
++   117    23x                  'user' => $this->tupleKey->getUser(),
++   118    23x                  'relation' => $this->tupleKey->getRelation(),
++   119    23x                  'object' => $this->tupleKey->getObject(),
++   120    23x              ],
++   121    23x              'authorization_model_id' => $this->model,
++   122    23x              'trace' => $this->trace,
++   123    23x              'context' => $this->context,
++   124    23x              'consistency' => $this->consistency?->value,
++   125    23x              'contextual_tuples' => $contextualTuples,
++   126    23x          ], static fn ($value): bool => null !== $value && (! is_array($value) || [] !== $value));
     127
-+   128    20x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++   128    23x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
     129
-+   130    20x          return new RequestContext(
-+   131    20x              method: RequestMethod::POST,
-+   132    20x              url: '/stores/' . PathSegment::encode($this->store) . '/check',
-+   133    20x              body: $stream,
-+   134    20x              resendable: true,
-+   135    20x          );
++   130    23x          return new RequestContext(
++   131    23x              method: RequestMethod::POST,
++   132    23x              url: '/stores/' . PathSegment::encode($this->store) . '/check',
++   133    23x              body: $stream,
++   134    23x              resendable: true,
++   135    23x          );
     136             }
     137
     138             /**

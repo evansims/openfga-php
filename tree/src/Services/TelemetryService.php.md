@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 55 of 55.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Services/TelemetryService.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Services/TelemetryService.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -48,7 +48,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      31             public function __construct(
      32                 private TelemetryInterface $telemetry,
      33             ) {
-+    34    15x      }
++    34    16x      }
      35
      36             /**
      37              * @inheritDoc
@@ -133,7 +133,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     116                 AuthorizationModelInterface | string | null $model = null,
     117                 array $attributes = [],
     118             ): void {
-+   119     3x          $this->telemetry->recordOperationMetrics($operation, $duration, $store, $model, $attributes);
++   119     4x          $this->telemetry->recordOperationMetrics($operation, $duration, $store, $model, $attributes);
     120             }
     121
     122             /**
@@ -144,29 +144,29 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     127                 TelemetryContext $context,
     128                 mixed $result = null,
     129             ): void {
-+   130     1x          $duration = $context->getDuration();
++   130     2x          $duration = $context->getDuration();
     131
     132                 // End the operation span with success details
     133                 /** @var array<string, mixed> $successAttributes */
-+   134     1x          $successAttributes = array_merge($context->attributes, [
-+   135     1x              'result_type' => null !== $result ? get_debug_type($result) : null,
-+   136     1x          ]);
++   134     2x          $successAttributes = array_merge($context->attributes, [
++   135     2x              'result_type' => null !== $result ? get_debug_type($result) : null,
++   136     2x          ]);
     137
-+   138     1x          $this->telemetry->endOperation(
-+   139     1x              $context->span,
-+   140     1x              true,
-+   141     1x              null,
-+   142     1x              $successAttributes,
-+   143     1x          );
++   138     2x          $this->telemetry->endOperation(
++   139     2x              $context->span,
++   140     2x              true,
++   141     2x              null,
++   142     2x              $successAttributes,
++   143     2x          );
     144
     145                 // Record operation metrics
-+   146     1x          $this->recordOperationMetrics(
-+   147     1x              $context->operation,
-+   148     1x              $duration,
-+   149     1x              $context->store,
-+   150     1x              $context->model,
-+   151     1x              $context->attributes,
-+   152     1x          );
++   146     2x          $this->recordOperationMetrics(
++   147     2x              $context->operation,
++   148     2x              $duration,
++   149     2x              $context->store,
++   150     2x              $context->model,
++   151     2x              $context->attributes,
++   152     2x          );
     153             }
     154
     155             /**
@@ -179,17 +179,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     162                 AuthorizationModelInterface | string | null $model = null,
     163                 array $attributes = [],
     164             ): TelemetryContext {
-+   165     2x          $startTime = microtime(true);
-+   166     2x          $span = $this->telemetry->startOperation($operation, $store, $model, $attributes);
++   165     3x          $startTime = microtime(true);
++   166     3x          $span = $this->telemetry->startOperation($operation, $store, $model, $attributes);
     167
-+   168     2x          return new TelemetryContext(
-+   169     2x              operation: $operation,
-+   170     2x              store: $store,
-+   171     2x              model: $model,
-+   172     2x              startTime: $startTime,
-+   173     2x              span: $span,
-+   174     2x              attributes: $attributes,
-+   175     2x          );
++   168     3x          return new TelemetryContext(
++   169     3x              operation: $operation,
++   170     3x              store: $store,
++   171     3x              model: $model,
++   172     3x              startTime: $startTime,
++   173     3x              span: $span,
++   174     3x              attributes: $attributes,
++   175     3x          );
     176             }
     177         }
 ```

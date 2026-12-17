@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 60 of 60.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Services/ModelService.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Services/ModelService.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -60,7 +60,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      43                 private ModelRepositoryInterface $modelRepository,
      44                 private Language $language = Language::English,
      45             ) {
-+    46    52x      }
++    46    55x      }
      47
      48             /**
      49              * @inheritDoc
@@ -105,10 +105,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      88                 SchemaVersion $schemaVersion = SchemaVersion::V1_1,
      89             ): FailureInterface | SuccessInterface {
      90                 // Validate type definitions first
-+    91    10x          $validationResult = $this->validateModel($typeDefinitions, $schemaVersion);
++    91    11x          $validationResult = $this->validateModel($typeDefinitions, $schemaVersion);
      92
-+    93    10x          if ($validationResult instanceof FailureInterface) {
-+    94     5x              return $validationResult;
++    93    11x          if ($validationResult instanceof FailureInterface) {
++    94     6x              return $validationResult;
      95                 }
      96
      97                 // Delegate to repository for actual creation
@@ -123,7 +123,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     106                 string $modelId,
     107             ): FailureInterface | SuccessInterface {
     108                 // Delegate to repository for actual retrieval
-+   109     6x          return $this->modelRepository->get($modelId);
++   109     7x          return $this->modelRepository->get($modelId);
     110             }
     111
     112             /**
@@ -192,7 +192,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     175             ): FailureInterface | SuccessInterface {
     176                 // For now, delegate to repository with basic pagination
     177                 // TODO: Implement enhanced pagination handling
-+   178    15x          return $this->modelRepository->list(pageSize: $pageSize, continuationToken: $continuationToken);
++   178    16x          return $this->modelRepository->list(pageSize: $pageSize, continuationToken: $continuationToken);
     179             }
     180
     181             /**
@@ -205,8 +205,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     188             ): FailureInterface | SuccessInterface {
     189                 try {
     190                     // Basic validation
-+   191    14x              if (0 === $typeDefinitions->count()) {
-+   192     5x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_TYPE_DEFINITIONS_EMPTY, [], $this->language), ]);
++   191    15x              if (0 === $typeDefinitions->count()) {
++   192     6x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_TYPE_DEFINITIONS_EMPTY, [], $this->language), ]);
     193                     }
     194
     195                     // Check for duplicate type names
@@ -225,8 +225,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     208                     // For now, we'll rely on the server validation when creating
     209
 +   210     7x              return new Success(true);
-+   211     7x          } catch (Throwable $throwable) {
-+   212     7x              return new Failure($throwable);
++   211     8x          } catch (Throwable $throwable) {
++   212     8x              return new Failure($throwable);
     213                 }
     214             }
     215         }

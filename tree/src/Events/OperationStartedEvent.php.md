@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Events/OperationStartedEvent.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Events/OperationStartedEvent.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -40,12 +40,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      23                 private readonly ?string $modelId = null,
      24                 private readonly array $context = [],
      25             ) {
-+    26     8x          parent::__construct([
-+    27     8x              'operation' => $this->operation,
-+    28     8x              'store_id' => $this->storeId,
-+    29     8x              'model_id' => $this->modelId,
-+    30     8x              'context' => $this->context,
-+    31     8x          ]);
++    26   548x          parent::__construct([
++    27   548x              'operation' => $this->operation,
++    28   548x              'store_id' => $this->storeId,
++    29   548x              'model_id' => $this->modelId,
++    30   548x              'context' => $this->context,
++    31   548x          ]);
      32             }
      33
      34             /**
@@ -53,7 +53,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36              */
      37             public function getContext(): array
      38             {
-+    39     2x          return $this->context;
++    39     1x          return $this->context;
      40             }
      41
      42             /**
@@ -63,7 +63,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      46              */
      47             public function getModelId(): ?string
      48             {
-+    49     6x          return $this->modelId;
++    49     7x          return $this->modelId;
      50             }
      51
      52             /**
@@ -83,7 +83,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      66              */
      67             public function getStoreId(): ?string
      68             {
-+    69     5x          return $this->storeId;
++    69     6x          return $this->storeId;
      70             }
      71         }
 ```

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 13 of 13.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Requests/ReadAssertionsRequest.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/ReadAssertionsRequest.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -56,17 +56,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      39                 private string $store,
      40                 private string $model,
      41             ) {
-+    42    25x          if ('' === $this->store) {
++    42    28x          if ('' === $this->store) {
 +    43     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      44                 }
      45
-+    46    24x          PathSegment::assertStore($this->store);
++    46    27x          PathSegment::assertStore($this->store);
      47
-+    48    23x          if ('' === $this->model) {
++    48    26x          if ('' === $this->model) {
 +    49     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
      50                 }
      51
-+    52    22x          PathSegment::assertModel($this->model);
++    52    25x          PathSegment::assertModel($this->model);
      53             }
      54
      55             /**
@@ -84,11 +84,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      67             #[Override]
      68             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      69             {
-+    70    16x          return new RequestContext(
-+    71    16x              method: RequestMethod::GET,
-+    72    16x              url: '/stores/' . PathSegment::encode($this->store) . '/assertions/' . PathSegment::encode($this->model),
-+    73    16x              resendable: true,
-+    74    16x          );
++    70    20x          return new RequestContext(
++    71    20x              method: RequestMethod::GET,
++    72    20x              url: '/stores/' . PathSegment::encode($this->store) . '/assertions/' . PathSegment::encode($this->model),
++    73    20x              resendable: true,
++    74    20x          );
      75             }
      76
      77             /**

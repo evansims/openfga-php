@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Responses/BatchCheckResponse.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Responses/BatchCheckResponse.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -77,7 +77,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      54                 HttpRequestInterface $request,
      55                 SchemaValidatorInterface $validator,
      56             ): static {
-+    57    13x          if (200 === $response->getStatusCode()) {
++    57    14x          if (200 === $response->getStatusCode()) {
 +    58    12x              $body = self::parseResponse($response, $request);
      59
 +    60    12x              $validator->registerSchema(self::schema());
@@ -97,10 +97,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +    74    12x              return new self(result: $result);
      75                 }
      76
-+    77     1x          RequestManager::handleResponseException(
-+    78     1x              response: $response,
-+    79     1x              request: $request,
-+    80     1x          );
++    77     2x          RequestManager::handleResponseException(
++    78     2x              response: $response,
++    79     2x              request: $request,
++    80     2x          );
      81             }
      82
      83             /**

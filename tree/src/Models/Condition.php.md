@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 23 of 23.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Models/Condition.php) at `2395472`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Models/Condition.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -64,16 +64,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      47             #[Override]
      48             public static function schema(): SchemaInterface
      49             {
-+    50   934x          return self::$schema ??= new Schema(
-+    51   934x              className: self::class,
-+    52   934x              properties: [
-+    53   934x                  new SchemaProperty(name: 'name', type: 'string', required: true),
-+    54   934x                  new SchemaProperty(name: 'expression', type: 'string', required: true),
-+    55   934x                  new SchemaProperty(name: 'parameters', type: 'object', className: ConditionParameters::class, required: false),
-+    56   934x                  new SchemaProperty(name: 'metadata', type: 'object', className: ConditionMetadata::class, required: false),
-+    57   934x                  new SchemaProperty(name: 'context', type: 'object', required: false),
-+    58   934x              ],
-+    59   934x          );
++    50   976x          return self::$schema ??= new Schema(
++    51   976x              className: self::class,
++    52   976x              properties: [
++    53   976x                  new SchemaProperty(name: 'name', type: 'string', required: true),
++    54   976x                  new SchemaProperty(name: 'expression', type: 'string', required: true),
++    55   976x                  new SchemaProperty(name: 'parameters', type: 'object', className: ConditionParameters::class, required: false),
++    56   976x                  new SchemaProperty(name: 'metadata', type: 'object', className: ConditionMetadata::class, required: false),
++    57   976x                  new SchemaProperty(name: 'context', type: 'object', required: false),
++    58   976x              ],
++    59   976x          );
      60             }
      61
      62             /**

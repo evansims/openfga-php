@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Models/TupleToUsersetV1.php) at `2395472`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Models/TupleToUsersetV1.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -56,13 +56,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      39             #[Override]
      40             public static function schema(): SchemaInterface
      41             {
-+    42   940x          return self::$schema ??= new Schema(
-+    43   940x              className: self::class,
-+    44   940x              properties: [
-+    45   940x                  new SchemaProperty(name: 'tupleset', type: 'object', className: ObjectRelation::class, required: true),
-+    46   940x                  new SchemaProperty(name: 'computedUserset', type: 'object', className: ObjectRelation::class, required: true),
-+    47   940x              ],
-+    48   940x          );
++    42   982x          return self::$schema ??= new Schema(
++    43   982x              className: self::class,
++    44   982x              properties: [
++    45   982x                  new SchemaProperty(name: 'tupleset', type: 'object', className: ObjectRelation::class, required: true),
++    46   982x                  new SchemaProperty(name: 'computedUserset', type: 'object', className: ObjectRelation::class, required: true),
++    47   982x              ],
++    48   982x          );
      49             }
      50
      51             /**

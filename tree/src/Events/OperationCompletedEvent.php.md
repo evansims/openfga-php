@@ -2,13 +2,19 @@
 
 # `src/Events/OperationCompletedEvent.php`
 
-**100.0%** of lines covered: 16 of 16.
+**100.0%** of lines covered: 15 of 15.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Events/OperationCompletedEvent.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Events/OperationCompletedEvent.php) at `3e3e6b4`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-17 | no change | 100.0% | [#166 fix: record operation telemetry and export correct span status](https://github.com/evansims/openfga-php/pull/166) |
 
 ## Source
 
@@ -50,15 +56,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      33                 private readonly array $context = [],
      34                 private readonly mixed $result = null,
      35             ) {
-+    36     7x          parent::__construct([
-+    37     7x              'operation' => $this->operation,
-+    38     7x              'success' => $this->success,
-+    39     7x              'store_id' => $this->storeId,
-+    40     7x              'model_id' => $this->modelId,
-+    41     7x              'context' => $this->context,
-+    42     7x              'error_message' => $this->exception?->getMessage(),
-+    43     7x              'result_type' => is_object($this->result) ? $this->result::class : null,
-+    44     7x          ]);
++    36   544x          parent::__construct([
++    37   544x              'operation' => $this->operation,
++    38   544x              'success' => $this->success,
++    39   544x              'store_id' => $this->storeId,
++    40   544x              'model_id' => $this->modelId,
++    41   544x              'context' => $this->context,
++    42   544x              'error_message' => $this->exception?->getMessage(),
++    43   544x              'result_type' => is_object($this->result) ? $this->result::class : null,
++    44   544x          ]);
      45             }
      46
      47             /**
@@ -66,7 +72,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      49              */
      50             public function getContext(): array
      51             {
-+    52     1x          return $this->context;
+     52                 return $this->context;
      53             }
      54
      55             /**
@@ -76,7 +82,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      59              */
      60             public function getException(): ?Throwable
      61             {
-+    62     3x          return $this->exception;
++    62     2x          return $this->exception;
      63             }
      64
      65             /**
@@ -86,7 +92,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      69              */
      70             public function getModelId(): ?string
      71             {
-+    72     3x          return $this->modelId;
++    72     4x          return $this->modelId;
      73             }
      74
      75             /**
@@ -116,7 +122,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      99              */
     100             public function getStoreId(): ?string
     101             {
-+   102     3x          return $this->storeId;
++   102     4x          return $this->storeId;
     103             }
     104
     105             /**
@@ -126,7 +132,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     109              */
     110             public function isSuccessful(): bool
     111             {
-+   112     3x          return $this->success;
++   112    21x          return $this->success;
     113             }
     114         }
 ```

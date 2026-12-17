@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 21 of 21.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/AuthZen/Models/EvaluationItem.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/AuthZen/Models/EvaluationItem.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -64,7 +64,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      41                 private readonly ?ResourceInterface $resource = null,
      42                 private readonly ?object $context = null,
      43             ) {
-+    44    25x      }
++    44    26x      }
      45
      46             /**
      47              * @inheritDoc
@@ -137,14 +137,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     114             #[Override]
     115             public function jsonSerialize(): array | stdClass
     116             {
-+   117    19x          $item = array_filter([
-+   118    19x              'subject' => $this->subject?->jsonSerialize(),
-+   119    19x              'action' => $this->action?->jsonSerialize(),
-+   120    19x              'resource' => $this->resource?->jsonSerialize(),
-+   121    19x              'context' => $this->context,
-+   122    19x          ], static fn ($value): bool => null !== $value);
++   117    20x          $item = array_filter([
++   118    20x              'subject' => $this->subject?->jsonSerialize(),
++   119    20x              'action' => $this->action?->jsonSerialize(),
++   120    20x              'resource' => $this->resource?->jsonSerialize(),
++   121    20x              'context' => $this->context,
++   122    20x          ], static fn ($value): bool => null !== $value);
     123
-+   124    19x          return [] === $item ? new stdClass : $item;
++   124    20x          return [] === $item ? new stdClass : $item;
     125             }
     126         }
 ```

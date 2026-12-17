@@ -2,13 +2,19 @@
 
 # `src/Observability/TelemetryEventListener.php`
 
-**100.0%** of lines covered: 38 of 38.
+**100.0%** of lines covered: 25 of 25.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Observability/TelemetryEventListener.php) at `2395472`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Observability/TelemetryEventListener.php) at `3e3e6b4`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-17 | no change | 100.0% | [#166 fix: record operation telemetry and export correct span status](https://github.com/evansims/openfga-php/pull/166) |
 
 ## Source
 
@@ -39,7 +45,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      22             public function __construct(
      23                 private ?TelemetryInterface $telemetry,
      24             ) {
-+    25   440x      }
++    25   514x      }
      26
      27             /**
      28              * @inheritDoc
@@ -49,15 +55,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      32             #[Override]
      33             public function onHttpRequestSent(HttpRequestSentEvent $event): void
      34             {
-+    35   348x          $request = $event->getRequest();
-+    36   348x          $this->telemetry?->recordSpan('http.request.sent', [
-+    37   348x              'http.method' => $request->getMethod(),
-+    38   348x              'http.url' => RequestRedactor::url($request->getUri()),
-+    39   348x              'http.request.body.size' => $request->getBody()->getSize(),
-+    40   348x              'openfga.operation' => $event->getOperation(),
-+    41   348x              'openfga.store_id' => $event->getStoreId(),
-+    42   348x              'openfga.model_id' => $event->getModelId(),
-+    43   348x          ]);
++    35   395x          $request = $event->getRequest();
++    36   395x          $this->telemetry?->recordSpan('http.request.sent', [
++    37   395x              'http.method' => $request->getMethod(),
++    38   395x              'http.url' => RequestRedactor::url($request->getUri()),
++    39   395x              'http.request.body.size' => $request->getBody()->getSize(),
++    40   395x              'openfga.operation' => $event->getOperation(),
++    41   395x              'openfga.store_id' => $event->getStoreId(),
++    42   395x              'openfga.model_id' => $event->getModelId(),
++    43   395x          ]);
      44             }
      45
      46             /**
@@ -66,62 +72,53 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      49             #[Override]
      50             public function onHttpResponseReceived(HttpResponseReceivedEvent $event): void
      51             {
-+    52   346x          $response = $event->getResponse();
-+    53   346x          $attributes = [
-+    54   346x              'openfga.operation' => $event->getOperation(),
-+    55   346x              'openfga.store_id' => $event->getStoreId(),
-+    56   346x              'openfga.model_id' => $event->getModelId(),
-+    57   346x          ];
++    52   392x          $response = $event->getResponse();
++    53   392x          $attributes = [
++    54   392x              'openfga.operation' => $event->getOperation(),
++    55   392x              'openfga.store_id' => $event->getStoreId(),
++    56   392x              'openfga.model_id' => $event->getModelId(),
++    57   392x          ];
      58
-+    59   346x          if ($response instanceof ResponseInterface) {
-+    60   257x              $attributes['http.status_code'] = $response->getStatusCode();
-+    61   257x              $attributes['http.response.body.size'] = $response->getBody()->getSize();
++    59   392x          if ($response instanceof ResponseInterface) {
++    60   303x              $attributes['http.status_code'] = $response->getStatusCode();
++    61   303x              $attributes['http.response.body.size'] = $response->getBody()->getSize();
      62                 }
      63
-+    64   346x          if ($event->getException() instanceof Throwable) {
-+    65   110x              $attributes['exception.type'] = $event->getException()::class;
-+    66   110x              $attributes['exception.message'] = $event->getException()->getMessage();
++    64   392x          if ($event->getException() instanceof Throwable) {
++    65   111x              $attributes['exception.type'] = $event->getException()::class;
++    66   111x              $attributes['exception.message'] = $event->getException()->getMessage();
      67                 }
      68
-+    69   346x          $this->telemetry?->recordSpan('http.response.received', $attributes);
++    69   392x          $this->telemetry?->recordSpan('http.response.received', $attributes);
      70             }
      71
      72             /**
-     73              * @inheritDoc
-     74              */
-     75             #[Override]
-     76             public function onOperationCompleted(OperationCompletedEvent $event): void
-     77             {
-+    78     1x          $attributes = [
-+    79     1x              'openfga.operation' => $event->getOperation(),
-+    80     1x              'openfga.operation.success' => $event->isSuccessful(),
-+    81     1x              'openfga.store_id' => $event->getStoreId(),
-+    82     1x              'openfga.model_id' => $event->getModelId(),
-+    83     1x              'openfga.context' => $event->getContext(),
-+    84     1x          ];
+     73              * Record nothing for the end of an operation.
+     74              *
+     75              * The `openfga.{operation}` span that TelemetryInterface::startOperation() starts, and
+     76              * TelemetryInterface::endOperation() ends, covers the operation, so the SDK's listener
+     77              * records no span of its own for this event.
+     78              *
+     79              * @param OperationCompletedEvent $event The operation completed event
+     80              */
+     81             #[Override]
+     82             public function onOperationCompleted(OperationCompletedEvent $event): void
+     83             {
++    84   509x      }
      85
-+    86     1x          if ($event->getException() instanceof Throwable) {
-     87                     $attributes['exception.type'] = $event->getException()::class;
-     88                     $attributes['exception.message'] = $event->getException()->getMessage();
-     89                 }
-     90
-+    91     1x          $this->telemetry?->recordSpan('openfga.operation.completed', $attributes);
-     92             }
-     93
-     94             /**
-     95              * @inheritDoc
-     96              */
-     97             #[Override]
-     98             public function onOperationStarted(OperationStartedEvent $event): void
-     99             {
-+   100     1x          $this->telemetry?->recordSpan('openfga.operation.started', [
-+   101     1x              'openfga.operation' => $event->getOperation(),
-+   102     1x              'openfga.store_id' => $event->getStoreId(),
-+   103     1x              'openfga.model_id' => $event->getModelId(),
-+   104     1x              'openfga.context' => $event->getContext(),
-+   105     1x          ]);
-    106             }
-    107         }
+     86             /**
+     87              * Record nothing for the start of an operation.
+     88              *
+     89              * The `openfga.{operation}` span that TelemetryInterface::startOperation() starts covers
+     90              * the operation, so the SDK's listener records no span of its own for this event.
+     91              *
+     92              * @param OperationStartedEvent $event The operation started event
+     93              */
+     94             #[Override]
+     95             public function onOperationStarted(OperationStartedEvent $event): void
+     96             {
++    97   509x      }
+     98         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

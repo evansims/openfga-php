@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 18 of 18.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Responses/CheckResponse.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Responses/CheckResponse.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -53,7 +53,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36                 private readonly ?bool $allowed = null,
      37                 private readonly ?string $resolution = null,
      38             ) {
-+    39     6x      }
++    39     8x      }
      40
      41             /**
      42              * @inheritDoc
@@ -69,18 +69,18 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52                 HttpRequestInterface $request,
      53                 SchemaValidatorInterface $validator,
      54             ): CheckResponseInterface {
-+    55     7x          if (200 === $response->getStatusCode()) {
-+    56     3x              $data = self::parseResponse($response, $request);
++    55    10x          if (200 === $response->getStatusCode()) {
++    56     5x              $data = self::parseResponse($response, $request);
      57
-+    58     3x              $validator->registerSchema(self::schema());
++    58     5x              $validator->registerSchema(self::schema());
      59
-+    60     3x              return $validator->validateAndTransform($data, self::class);
++    60     5x              return $validator->validateAndTransform($data, self::class);
      61                 }
      62
-+    63     4x          RequestManager::handleResponseException(
-+    64     4x              response: $response,
-+    65     4x              request: $request,
-+    66     4x          );
++    63     5x          RequestManager::handleResponseException(
++    64     5x              response: $response,
++    65     5x              request: $request,
++    66     5x          );
      67             }
      68
      69             /**
@@ -89,13 +89,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      72             #[Override]
      73             public static function schema(): SchemaInterface
      74             {
-+    75     5x          return self::$schema ??= new Schema(
-+    76     5x              className: self::class,
-+    77     5x              properties: [
-+    78     5x                  new SchemaProperty(name: 'allowed', type: 'boolean', required: false),
-+    79     5x                  new SchemaProperty(name: 'resolution', type: 'string', required: false),
-+    80     5x              ],
-+    81     5x          );
++    75     7x          return self::$schema ??= new Schema(
++    76     7x              className: self::class,
++    77     7x              properties: [
++    78     7x                  new SchemaProperty(name: 'allowed', type: 'boolean', required: false),
++    79     7x                  new SchemaProperty(name: 'resolution', type: 'string', required: false),
++    80     7x              ],
++    81     7x          );
      82             }
      83
      84             /**

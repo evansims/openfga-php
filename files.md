@@ -1,12 +1,12 @@
 [evansims/openfga-php](README.md) / All files
 
-# All 217 files
+# All 219 files
 
 Most uncovered first.
 
 | File | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
-| [src/AuthZen/AuthZen.php](tree/src/AuthZen/AuthZen.php.md) | 100.0% | ██████████ | 80 | 80 | 0 |
+| [src/AuthZen/AuthZen.php](tree/src/AuthZen/AuthZen.php.md) | 100.0% | ██████████ | 103 | 103 | 0 |
 | [src/AuthZen/Models/Action.php](tree/src/AuthZen/Models/Action.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [src/AuthZen/Models/Collections/Actions.php](tree/src/AuthZen/Models/Collections/Actions.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
 | [src/AuthZen/Models/Collections/EvaluationItems.php](tree/src/AuthZen/Models/Collections/EvaluationItems.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
@@ -37,14 +37,14 @@ Most uncovered first.
 | [src/Authentication/ClientCredentialAuthentication.php](tree/src/Authentication/ClientCredentialAuthentication.php.md) | 100.0% | ██████████ | 90 | 90 | 0 |
 | [src/Authentication/PropertyNameUnmangler.php](tree/src/Authentication/PropertyNameUnmangler.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [src/Authentication/TokenAuthentication.php](tree/src/Authentication/TokenAuthentication.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |
-| [src/Client.php](tree/src/Client.php.md) | 100.0% | ██████████ | 429 | 429 | 0 |
+| [src/Client.php](tree/src/Client.php.md) | 100.0% | ██████████ | 454 | 454 | 0 |
 | [src/Context/Context.php](tree/src/Context/Context.php.md) | 100.0% | ██████████ | 33 | 33 | 0 |
 | [src/Dsl/ConditionSyntax.php](tree/src/Dsl/ConditionSyntax.php.md) | 100.0% | ██████████ | 174 | 174 | 0 |
 | [src/Events/AbstractEvent.php](tree/src/Events/AbstractEvent.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
 | [src/Events/EventDispatcher.php](tree/src/Events/EventDispatcher.php.md) | 100.0% | ██████████ | 13 | 13 | 0 |
 | [src/Events/HttpRequestSentEvent.php](tree/src/Events/HttpRequestSentEvent.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [src/Events/HttpResponseReceivedEvent.php](tree/src/Events/HttpResponseReceivedEvent.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
-| [src/Events/OperationCompletedEvent.php](tree/src/Events/OperationCompletedEvent.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
+| [src/Events/OperationCompletedEvent.php](tree/src/Events/OperationCompletedEvent.php.md) | 100.0% | ██████████ | 15 | 15 | 0 |
 | [src/Events/OperationStartedEvent.php](tree/src/Events/OperationStartedEvent.php.md) | 100.0% | ██████████ | 10 | 10 | 0 |
 | [src/Exceptions/AuthenticationError.php](tree/src/Exceptions/AuthenticationError.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
 | [src/Exceptions/AuthenticationException.php](tree/src/Exceptions/AuthenticationException.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
@@ -139,15 +139,17 @@ Most uncovered first.
 | [src/Network/ParallelTaskExecutor.php](tree/src/Network/ParallelTaskExecutor.php.md) | 100.0% | ██████████ | 3 | 3 | 0 |
 | [src/Network/PsrHttpClient.php](tree/src/Network/PsrHttpClient.php.md) | 100.0% | ██████████ | 31 | 31 | 0 |
 | [src/Network/RequestContext.php](tree/src/Network/RequestContext.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
-| [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) | 100.0% | ██████████ | 261 | 261 | 0 |
+| [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) | 100.0% | ██████████ | 285 | 285 | 0 |
 | [src/Network/RequestManagerFactory.php](tree/src/Network/RequestManagerFactory.php.md) | 100.0% | ██████████ | 47 | 47 | 0 |
 | [src/Network/RequestMethod.php](tree/src/Network/RequestMethod.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
 | [src/Network/RequestRedactor.php](tree/src/Network/RequestRedactor.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
 | [src/Network/RetryAfter.php](tree/src/Network/RetryAfter.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [src/Network/RetryHandler.php](tree/src/Network/RetryHandler.php.md) | 100.0% | ██████████ | 2 | 2 | 0 |
 | [src/Network/SimpleConcurrentExecutor.php](tree/src/Network/SimpleConcurrentExecutor.php.md) | 100.0% | ██████████ | 11 | 11 | 0 |
-| [src/Observability/OpenTelemetryProvider.php](tree/src/Observability/OpenTelemetryProvider.php.md) | 100.0% | ██████████ | 238 | 238 | 0 |
-| [src/Observability/TelemetryEventListener.php](tree/src/Observability/TelemetryEventListener.php.md) | 100.0% | ██████████ | 38 | 38 | 0 |
+| [src/Observability/OpenTelemetryProvider.php](tree/src/Observability/OpenTelemetryProvider.php.md) | 100.0% | ██████████ | 266 | 266 | 0 |
+| [src/Observability/OperationRecorder.php](tree/src/Observability/OperationRecorder.php.md) | 100.0% | ██████████ | 35 | 35 | 0 |
+| [src/Observability/TelemetryEventDispatcher.php](tree/src/Observability/TelemetryEventDispatcher.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
+| [src/Observability/TelemetryEventListener.php](tree/src/Observability/TelemetryEventListener.php.md) | 100.0% | ██████████ | 25 | 25 | 0 |
 | [src/Observability/TelemetryFactory.php](tree/src/Observability/TelemetryFactory.php.md) | 100.0% | ██████████ | 7 | 7 | 0 |
 | [src/Repositories/HttpAssertionRepository.php](tree/src/Repositories/HttpAssertionRepository.php.md) | 100.0% | ██████████ | 33 | 33 | 0 |
 | [src/Repositories/HttpModelRepository.php](tree/src/Repositories/HttpModelRepository.php.md) | 100.0% | ██████████ | 52 | 52 | 0 |
@@ -205,8 +207,8 @@ Most uncovered first.
 | [src/Services/AssertionService.php](tree/src/Services/AssertionService.php.md) | 100.0% | ██████████ | 167 | 167 | 0 |
 | [src/Services/AuthenticationService.php](tree/src/Services/AuthenticationService.php.md) | 100.0% | ██████████ | 80 | 80 | 0 |
 | [src/Services/AuthorizationService.php](tree/src/Services/AuthorizationService.php.md) | 100.0% | ██████████ | 97 | 97 | 0 |
-| [src/Services/EventAwareTelemetryService.php](tree/src/Services/EventAwareTelemetryService.php.md) | 100.0% | ██████████ | 84 | 84 | 0 |
-| [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) | 100.0% | ██████████ | 149 | 149 | 0 |
+| [src/Services/EventAwareTelemetryService.php](tree/src/Services/EventAwareTelemetryService.php.md) | 100.0% | ██████████ | 83 | 83 | 0 |
+| [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) | 100.0% | ██████████ | 141 | 141 | 0 |
 | [src/Services/ModelService.php](tree/src/Services/ModelService.php.md) | 100.0% | ██████████ | 60 | 60 | 0 |
 | [src/Services/StoreService.php](tree/src/Services/StoreService.php.md) | 100.0% | ██████████ | 92 | 92 | 0 |
 | [src/Services/TelemetryService.php](tree/src/Services/TelemetryService.php.md) | 100.0% | ██████████ | 55 | 55 | 0 |

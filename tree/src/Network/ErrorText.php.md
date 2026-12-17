@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 6 of 6.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Network/ErrorText.php) at `2395472`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Network/ErrorText.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -52,8 +52,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      35              */
      36             public static function cut(string $text): string
      37             {
-+    38   276x          if (self::MAX_BYTES >= strlen($text)) {
-+    39   262x              return $text;
++    38   306x          if (self::MAX_BYTES >= strlen($text)) {
++    39   292x              return $text;
      40                 }
      41
 +    42    16x          $end = self::MAX_BYTES;

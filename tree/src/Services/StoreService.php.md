@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 92 of 92.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Services/StoreService.php) at `2395472`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Services/StoreService.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -72,7 +72,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      55             public function __construct(
      56                 private StoreRepositoryInterface $storeRepository,
      57             ) {
-+    58   228x      }
++    58   251x      }
      59
      60             /**
      61              * @inheritDoc
@@ -85,10 +85,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      68             #[Override]
      69             public function createStore(string $name): FailureInterface | SuccessInterface
      70             {
-+    71    10x          $name = trim($name);
++    71    11x          $name = trim($name);
      72
      73                 // Validate store name
-+    74    10x          if ('' === $name) {
++    74    11x          if ('' === $name) {
 +    75     1x              return new Failure(
 +    76     1x                  ClientError::Validation->exception(
 +    77     1x                      context: ['message' => Translator::trans(Messages::STORE_NAME_REQUIRED)],
@@ -96,7 +96,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +    79     1x              );
      80                 }
      81
-+    82     9x          if (self::MAX_STORE_NAME_LENGTH < mb_strlen($name)) {
++    82    10x          if (self::MAX_STORE_NAME_LENGTH < mb_strlen($name)) {
 +    83     1x              return new Failure(
 +    84     1x                  ClientError::Validation->exception(
 +    85     1x                      context: [
@@ -110,9 +110,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +    93     1x              );
      94                 }
      95
-+    96     8x          $result = $this->storeRepository->create($name);
++    96     9x          $result = $this->storeRepository->create($name);
      97
-+    98     8x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
++    98     9x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
      99             }
     100
     101             /**
@@ -126,11 +126,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     109             #[Override]
     110             public function deleteStore(string $storeId, bool $confirmExists = true): FailureInterface | SuccessInterface
     111             {
-+   112     6x          if ($confirmExists) {
-+   113     5x              $findResult = $this->findStore($storeId);
++   112     7x          if ($confirmExists) {
++   113     6x              $findResult = $this->findStore($storeId);
     114
-+   115     5x              if ($findResult instanceof FailureInterface) {
-+   116     4x                  return $findResult;
++   115     6x              if ($findResult instanceof FailureInterface) {
++   116     5x                  return $findResult;
     117                     }
     118                 }
     119
@@ -150,15 +150,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     133             #[Override]
     134             public function findStore(string $storeId): FailureInterface | SuccessInterface
     135             {
-+   136    22x          $result = $this->storeRepository->get($storeId);
++   136    24x          $result = $this->storeRepository->get($storeId);
     137
-+   138    22x          $finalResult = $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
++   138    24x          $finalResult = $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
     139
-+   140    22x          $recoveredResult = $finalResult->recover(static function (Throwable $error): Failure {
++   140    24x          $recoveredResult = $finalResult->recover(static function (Throwable $error): Failure {
     141                     // Enhance error messages for common cases
-+   142    20x              $message = $error->getMessage();
++   142    22x              $message = $error->getMessage();
     143
-+   144    20x              if (str_contains($message, '404') || str_contains($message, 'not found')) {
++   144    22x              if (str_contains($message, '404') || str_contains($message, 'not found')) {
 +   145     2x                  return new Failure(
 +   146     2x                      NetworkError::UndefinedEndpoint->exception(
 +   147     2x                          context: [
@@ -171,10 +171,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   154     2x                  );
     155                     }
     156
-+   157    18x              return new Failure($error);
-+   158    22x          });
++   157    20x              return new Failure($error);
++   158    24x          });
     159
-+   160    22x          return $recoveredResult instanceof FailureInterface || $recoveredResult instanceof SuccessInterface ? $recoveredResult : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
++   160    24x          return $recoveredResult instanceof FailureInterface || $recoveredResult instanceof SuccessInterface ? $recoveredResult : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
     161             }
     162
     163             /**
@@ -332,9 +332,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     315                 ?int $pageSize = null,
     316                 ?string $name = null,
     317             ): FailureInterface | SuccessInterface {
-+   318   182x          $result = $this->storeRepository->list($continuationToken, $pageSize, $name);
++   318   202x          $result = $this->storeRepository->list($continuationToken, $pageSize, $name);
     319
-+   320   182x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
++   320   202x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
     321             }
     322         }
 ```

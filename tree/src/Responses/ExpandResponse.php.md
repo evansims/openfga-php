@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 34 of 34.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Responses/ExpandResponse.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Responses/ExpandResponse.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -69,7 +69,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52                 SchemaValidatorInterface $validator,
      53             ): ExpandResponseInterface {
      54                 // Handle successful responses
-+    55    12x          if (200 === $response->getStatusCode()) {
++    55    13x          if (200 === $response->getStatusCode()) {
 +    56     6x              $data = self::parseResponse($response, $request);
      57
      58                     // Register all schemas needed for UsersetTree
@@ -97,10 +97,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      80                 }
      81
      82                 // Handle network errors
-+    83     6x          RequestManager::handleResponseException(
-+    84     6x              response: $response,
-+    85     6x              request: $request,
-+    86     6x          );
++    83     7x          RequestManager::handleResponseException(
++    84     7x              response: $response,
++    85     7x              request: $request,
++    86     7x          );
      87             }
      88
      89             /**

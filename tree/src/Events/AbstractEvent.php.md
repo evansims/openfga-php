@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 8 of 8.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Events/AbstractEvent.php) at `2395472`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Events/AbstractEvent.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -46,8 +46,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      29             public function __construct(
      30                 private readonly array $payload = [],
      31             ) {
-+    32   389x          $this->eventId = uniqid('event_', true);
-+    33   389x          $this->occurredAt = new DateTimeImmutable;
++    32   595x          $this->eventId = uniqid('event_', true);
++    33   595x          $this->occurredAt = new DateTimeImmutable;
      34             }
      35
      36             /**
@@ -65,7 +65,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48             #[Override]
      49             public function getEventType(): string
      50             {
-+    51   357x          return static::class;
++    51   563x          return static::class;
      52             }
      53
      54             /**
@@ -92,7 +92,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      75             #[Override]
      76             public function isPropagationStopped(): bool
      77             {
-+    78   359x          return $this->propagationStopped;
++    78    61x          return $this->propagationStopped;
      79             }
      80
      81             /**
@@ -101,7 +101,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      84             #[Override]
      85             public function stopPropagation(): void
      86             {
-+    87     2x          $this->propagationStopped = true;
++    87     3x          $this->propagationStopped = true;
      88             }
      89         }
 ```

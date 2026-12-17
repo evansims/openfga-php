@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 6 of 6.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Responses/WriteAssertionsResponse.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Responses/WriteAssertionsResponse.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -51,14 +51,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      34                 HttpRequestInterface $request,
      35                 SchemaValidatorInterface $validator,
      36             ): WriteAssertionsResponseInterface {
-+    37    12x          if (204 === $response->getStatusCode()) {
++    37    13x          if (204 === $response->getStatusCode()) {
 +    38     4x              return new self;
      39                 }
      40
-+    41     8x          RequestManager::handleResponseException(
-+    42     8x              response: $response,
-+    43     8x              request: $request,
-+    44     8x          );
++    41     9x          RequestManager::handleResponseException(
++    42     9x              response: $response,
++    43     9x              request: $request,
++    44     9x          );
      45             }
      46         }
 ```

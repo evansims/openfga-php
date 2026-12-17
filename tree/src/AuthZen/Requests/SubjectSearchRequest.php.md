@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 29 of 29.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/AuthZen/Requests/SubjectSearchRequest.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/AuthZen/Requests/SubjectSearchRequest.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -85,17 +85,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      62                 private ?int $pageLimit = null,
      63                 private ?string $model = null,
      64             ) {
-+    65    31x          if ('' === $this->store) {
++    65    32x          if ('' === $this->store) {
 +    66     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      67                 }
      68
-+    69    29x          PathSegment::assertStore($this->store);
++    69    30x          PathSegment::assertStore($this->store);
      70
-+    71    28x          if ('' === $this->model) {
++    71    29x          if ('' === $this->model) {
 +    72     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
      73                 }
      74
-+    75    26x          Paging::assertLimit($this->pageLimit);
++    75    27x          Paging::assertLimit($this->pageLimit);
      76             }
      77
      78             /**
@@ -163,22 +163,22 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     140             #[Override]
     141             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     142             {
-+   143    17x          $body = array_filter([
-+   144    17x              'resource' => $this->resource->jsonSerialize(),
-+   145    17x              'action' => $this->action->jsonSerialize(),
-+   146    17x              'subject' => $this->subject->jsonSerialize(),
-+   147    17x              'context' => $this->context,
-+   148    17x              'page' => Paging::body($this->pageToken, $this->pageLimit),
-+   149    17x          ], static fn ($value): bool => null !== $value);
++   143    18x          $body = array_filter([
++   144    18x              'resource' => $this->resource->jsonSerialize(),
++   145    18x              'action' => $this->action->jsonSerialize(),
++   146    18x              'subject' => $this->subject->jsonSerialize(),
++   147    18x              'context' => $this->context,
++   148    18x              'page' => Paging::body($this->pageToken, $this->pageLimit),
++   149    18x          ], static fn ($value): bool => null !== $value);
     150
-+   151    17x          return new RequestContext(
-+   152    17x              method: RequestMethod::POST,
-+   153    17x              url: '/stores/' . PathSegment::encode($this->store) . '/access/v1/search/subject',
-+   154    17x              body: $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR)),
-+   155    17x              headers: null === $this->model ? [] : ['Openfga-Authorization-Model-Id' => $this->model],
-+   156    17x              useApiUrl: true,
-+   157    17x              resendable: true,
-+   158    17x          );
++   151    18x          return new RequestContext(
++   152    18x              method: RequestMethod::POST,
++   153    18x              url: '/stores/' . PathSegment::encode($this->store) . '/access/v1/search/subject',
++   154    18x              body: $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR)),
++   155    18x              headers: null === $this->model ? [] : ['Openfga-Authorization-Model-Id' => $this->model],
++   156    18x              useApiUrl: true,
++   157    18x              resendable: true,
++   158    18x          );
     159             }
     160
     161             /**

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 24 of 24.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Models/ConditionParameter.php) at `2395472`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Models/ConditionParameter.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -65,23 +65,23 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48             #[Override]
      49             public static function schema(): SchemaInterface
      50             {
-+    51   935x          return self::$schema ??= new Schema(
-+    52   935x              className: self::class,
-+    53   935x              properties: [
-+    54   935x                  new SchemaProperty(
-+    55   935x                      name: 'type_name',
-+    56   935x                      type: 'string',
-+    57   935x                      required: true,
-+    58   935x                      enum: array_map(static fn (TypeName $type): string => $type->value, TypeName::cases()),
-+    59   935x                  ),
-+    60   935x                  new SchemaProperty(
-+    61   935x                      name: 'generic_types',
-+    62   935x                      type: 'object',
-+    63   935x                      className: ConditionGenericTypes::class,
-+    64   935x                      required: false,
-+    65   935x                  ),
-+    66   935x              ],
-+    67   935x          );
++    51   977x          return self::$schema ??= new Schema(
++    52   977x              className: self::class,
++    53   977x              properties: [
++    54   977x                  new SchemaProperty(
++    55   977x                      name: 'type_name',
++    56   977x                      type: 'string',
++    57   977x                      required: true,
++    58   977x                      enum: array_map(static fn (TypeName $type): string => $type->value, TypeName::cases()),
++    59   977x                  ),
++    60   977x                  new SchemaProperty(
++    61   977x                      name: 'generic_types',
++    62   977x                      type: 'object',
++    63   977x                      className: ConditionGenericTypes::class,
++    64   977x                      required: false,
++    65   977x                  ),
++    66   977x              ],
++    67   977x          );
      68             }
      69
      70             /**

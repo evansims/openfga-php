@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 167 of 167.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Services/AssertionService.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Services/AssertionService.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -96,7 +96,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      79                 private ?string $storeId = null,
      80                 private ?ModelRepositoryInterface $modelRepository = null,
      81             ) {
-+    82    64x      }
++    82    68x      }
      83
      84             /**
      85              * @inheritDoc
@@ -122,26 +122,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     105                 ?AssertionsInterface $assertions = null,
     106             ): FailureInterface | SuccessInterface {
     107                 try {
-+   108    31x              $authorizationService = $this->authorizationService;
++   108    32x              $authorizationService = $this->authorizationService;
     109
-+   110    31x              if (! $authorizationService instanceof AuthorizationServiceInterface) {
++   110    32x              if (! $authorizationService instanceof AuthorizationServiceInterface) {
 +   111     3x                  $message = Translator::trans(Messages::SERVICE_AUTHORIZATION_NOT_AVAILABLE, [], $this->language);
     112
 +   113     3x                  throw ClientError::Configuration->exception(context: ['message' => $message]);
     114                     }
     115
-+   116    28x              $storeId = $this->storeId;
++   116    29x              $storeId = $this->storeId;
     117
-+   118    28x              if (null === $storeId || '' === $storeId) {
++   118    29x              if (null === $storeId || '' === $storeId) {
 +   119     4x                  $message = Translator::trans(Messages::REQUEST_STORE_ID_EMPTY, [], $this->language);
     120
 +   121     4x                  throw ClientError::Validation->exception(context: ['message' => $message]);
     122                     }
     123
-+   124    24x              $toRun = $assertions ?? $this->storedAssertions($authorizationModelId);
++   124    25x              $toRun = $assertions ?? $this->storedAssertions($authorizationModelId);
     125
-+   126    23x              if ($toRun instanceof FailureInterface) {
-+   127     2x                  return $toRun;
++   126    24x              if ($toRun instanceof FailureInterface) {
++   127     3x                  return $toRun;
     128                     }
     129
 +   130    21x              if (0 === $toRun->count()) {
@@ -223,9 +223,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     206                 string $authorizationModelId,
     207             ): FailureInterface | SuccessInterface {
     208                 try {
-+   209    17x              $storeId = is_string($store) ? $store : $store->getId();
++   209    18x              $storeId = is_string($store) ? $store : $store->getId();
     210
-+   211    17x              if (null !== $this->storeId && $this->storeId !== $storeId) {
++   211    18x              if (null !== $this->storeId && $this->storeId !== $storeId) {
 +   212     1x                  $message = Translator::trans(
 +   213     1x                      Messages::MODEL_STORE_MISMATCH,
 +   214     1x                      ['expected' => $this->storeId, 'actual' => $storeId],
@@ -235,10 +235,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   218     1x                  throw ClientError::Validation->exception(context: ['message' => $message]);
     219                     }
     220
-+   221    16x              $assertions = $this->storedAssertions($authorizationModelId);
++   221    17x              $assertions = $this->storedAssertions($authorizationModelId);
     222
-+   223    15x              if ($assertions instanceof FailureInterface) {
-+   224     1x                  return $assertions;
++   223    16x              if ($assertions instanceof FailureInterface) {
++   224     2x                  return $assertions;
     225                     }
     226
 +   227    14x              $types = [];
@@ -305,7 +305,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     288             ): FailureInterface | SuccessInterface {
     289                 try {
     290                     // Delegate to repository for actual retrieval
-+   291     6x              return $this->assertionRepository->read($authorizationModelId);
++   291     7x              return $this->assertionRepository->read($authorizationModelId);
     292                 } catch (Throwable $throwable) {
     293                     return new Failure($throwable);
     294                 }
@@ -321,16 +321,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     304             ): Failure | Success | SuccessInterface {
     305                 try {
     306                     // Basic validation
-+   307     8x              if (0 === $assertions->count()) {
++   307     9x              if (0 === $assertions->count()) {
 +   308     3x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::ASSERTIONS_EMPTY_COLLECTION, [], $this->language), ]);
     309                     }
     310
     311                     // Validate each assertion
-+   312     5x              foreach ($assertions as $assertion) {
++   312     6x              foreach ($assertions as $assertion) {
     313                         // Check that assertion has required components
-+   314     5x                  $tupleKey = $assertion->getTupleKey();
++   314     6x                  $tupleKey = $assertion->getTupleKey();
     315
-+   316     5x                  if ('' === $tupleKey->getUser() || '' === $tupleKey->getRelation() || '' === $tupleKey->getObject()) {
++   316     6x                  if ('' === $tupleKey->getUser() || '' === $tupleKey->getRelation() || '' === $tupleKey->getObject()) {
 +   317     1x                      throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::ASSERTIONS_INVALID_TUPLE_KEY, [], $this->language), ]);
     318                         }
     319
@@ -340,7 +340,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     323                         // - Check expectation is boolean
     324                     }
     325
-+   326     4x              return new Success(true);
++   326     5x              return new Success(true);
 +   327     4x          } catch (Throwable $throwable) {
 +   328     4x              return new Failure($throwable);
     329                 }
@@ -356,14 +356,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     339             ): FailureInterface | SuccessInterface {
     340                 try {
     341                     // Validate assertions first
-+   342     5x              $validationResult = $this->validateAssertions($assertions, $authorizationModelId);
++   342     6x              $validationResult = $this->validateAssertions($assertions, $authorizationModelId);
     343
-+   344     5x              if ($validationResult instanceof FailureInterface) {
++   344     6x              if ($validationResult instanceof FailureInterface) {
 +   345     2x                  return $validationResult;
     346                     }
     347
     348                     // Delegate to repository for actual write
-+   349     3x              return $this->assertionRepository->write($authorizationModelId, $assertions);
++   349     4x              return $this->assertionRepository->write($authorizationModelId, $assertions);
     350                 } catch (Throwable $throwable) {
     351                     return new Failure($throwable);
     352                 }
@@ -520,10 +520,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     503              */
     504             private function storedAssertions(string $authorizationModelId): AssertionsInterface | FailureInterface
     505             {
-+   506    26x          $result = $this->assertionRepository->read($authorizationModelId);
++   506    28x          $result = $this->assertionRepository->read($authorizationModelId);
     507
-+   508    26x          if ($result instanceof FailureInterface) {
-+   509     3x              return $result;
++   508    28x          if ($result instanceof FailureInterface) {
++   509     5x              return $result;
     510                 }
     511
 +   512    23x          $response = $result->val();

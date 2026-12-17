@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 3 of 3.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Exceptions/ClientError.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Exceptions/ClientError.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -118,10 +118,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     101                 array $context = [],
     102                 ?Throwable $prev = null,
     103             ): ClientException {
-+   104   531x          $exception = new ClientException($this, $request, $response, $context, $prev);
-+   105   531x          self::captureThrowLocation($exception);
++   104   533x          $exception = new ClientException($this, $request, $response, $context, $prev);
++   105   533x          self::captureThrowLocation($exception);
     106
-+   107   531x          return $exception;
++   107   533x          return $exception;
     108             }
     109         }
 ```

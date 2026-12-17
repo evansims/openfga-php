@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/AuthZen/Requests/ConfigurationRequest.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/AuthZen/Requests/ConfigurationRequest.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -61,11 +61,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      38             public function __construct(
      39                 private string $store,
      40             ) {
-+    41    13x          if ('' === $this->store) {
++    41    14x          if ('' === $this->store) {
 +    42     3x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      43                 }
      44
-+    45    10x          PathSegment::assertStore($this->store);
++    45    11x          PathSegment::assertStore($this->store);
      46             }
      47
      48             /**
@@ -76,12 +76,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      53             #[Override]
      54             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      55             {
-+    56     8x          return new RequestContext(
-+    57     8x              method: RequestMethod::GET,
-+    58     8x              url: '/.well-known/authzen-configuration/' . PathSegment::encode($this->store),
-+    59     8x              useApiUrl: true,
-+    60     8x              resendable: true,
-+    61     8x          );
++    56     9x          return new RequestContext(
++    57     9x              method: RequestMethod::GET,
++    58     9x              url: '/.well-known/authzen-configuration/' . PathSegment::encode($this->store),
++    59     9x              useApiUrl: true,
++    60     9x              resendable: true,
++    61     9x          );
      62             }
      63
      64             /**

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 68 of 68.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Models/Collections/KeyedCollection.php) at `2395472`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Models/Collections/KeyedCollection.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -81,27 +81,27 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      64              */
      65             public function __construct(array $items)
      66             {
-+    67   552x          $reflection = new ReflectionClass(static::class);
-+    68   552x          $property = $reflection->getProperty('itemType');
++    67   553x          $reflection = new ReflectionClass(static::class);
++    68   553x          $property = $reflection->getProperty('itemType');
      69
-+    70   552x          if (! $property->isInitialized()) {
++    70   553x          if (! $property->isInitialized()) {
 +    71     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_UNDEFINED_ITEM_TYPE, ['class' => static::class])]);
      72                 }
      73
-+    74   551x          if (! is_a(static::$itemType, ModelInterface::class, true)) {
++    74   552x          if (! is_a(static::$itemType, ModelInterface::class, true)) {
 +    75     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_INVALID_ITEM_TYPE_INTERFACE, ['interface' => ModelInterface::class, 'given' => static::$itemType])]);
      76                 }
      77
-+    78   550x          $isAssoc = ! array_is_list($items);
++    78   551x          $isAssoc = ! array_is_list($items);
      79
-+    80   550x          if ($isAssoc) {
++    80   551x          if ($isAssoc) {
      81                     // For associative arrays, use the provided keys
 +    82   490x              foreach ($items as $key => $item) {
 +    83   490x                  $this->add((string) $key, $item);
      84                     }
      85                 } else {
      86                     // For numeric arrays, use numeric indices as strings
-+    87   325x              foreach ($items as $index => $item) {
++    87   326x              foreach ($items as $index => $item) {
 +    88     2x                  $this->add((string) $index, $item);
      89                     }
      90                 }
@@ -117,8 +117,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     100             #[Override]
     101             public static function schema(): CollectionSchemaInterface
     102             {
-+   103   936x          if (isset(self::$cachedSchemas[static::class])) {
-+   104   932x              return self::$cachedSchemas[static::class];
++   103   978x          if (isset(self::$cachedSchemas[static::class])) {
++   104   974x              return self::$cachedSchemas[static::class];
     105                 }
     106
 +   107     4x          $reflection = new ReflectionClass(static::class);

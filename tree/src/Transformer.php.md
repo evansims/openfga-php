@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 335 of 335.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Transformer.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Transformer.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -197,30 +197,30 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     180             #[Override]
     181             public static function fromDsl(string $dsl, SchemaValidatorInterface $validator): AuthorizationModelInterface
     182             {
-+   183   512x          self::assertWithinLimits($dsl);
++   183   513x          self::assertWithinLimits($dsl);
     184
-+   185   508x          if (str_starts_with($dsl, self::BYTE_ORDER_MARK)) {
++   185   509x          if (str_starts_with($dsl, self::BYTE_ORDER_MARK)) {
 +   186     1x              $dsl = substr($dsl, strlen(self::BYTE_ORDER_MARK));
     187                 }
     188
-+   189   508x          $lines = preg_split(ConditionSyntax::LINE_BREAK_PATTERN, $dsl, -1, PREG_SPLIT_OFFSET_CAPTURE);
-+   190   508x          $model = false;
-+   191   508x          $schemaVersion = null;
-+   192   508x          $typeDefinitions = [];
++   189   509x          $lines = preg_split(ConditionSyntax::LINE_BREAK_PATTERN, $dsl, -1, PREG_SPLIT_OFFSET_CAPTURE);
++   190   509x          $model = false;
++   191   509x          $schemaVersion = null;
++   192   509x          $typeDefinitions = [];
     193
-+   194   508x          $currentType = null;
-+   195   508x          $relations = [];
-+   196   508x          $relationMetadata = [];
-+   197   508x          $declaredTypes = [];
++   194   509x          $currentType = null;
++   195   509x          $relations = [];
++   196   509x          $relationMetadata = [];
++   197   509x          $declaredTypes = [];
     198
-+   199   508x          if (! is_array($lines)) {
++   199   509x          if (! is_array($lines)) {
     200                     throw SerializationError::InvalidItemType->exception(context: ['message' => Translator::trans(Messages::DSL_PARSE_FAILED)]);
     201                 }
     202
-+   203   508x          $section = '';
++   203   509x          $section = '';
     204
-+   205   508x          foreach ($lines as $index => [$line, $offset]) {
-+   206   508x              if (ConditionSyntax::startsSection($line)) {
++   205   509x          foreach ($lines as $index => [$line, $offset]) {
++   206   509x              if (ConditionSyntax::startsSection($line)) {
 +   207    47x                  $section = substr($dsl, $offset);
 +   208    47x                  $lines = array_slice($lines, 0, $index);
     209
@@ -228,43 +228,43 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     211                     }
     212                 }
     213
-+   214   508x          foreach ($lines as [$line]) {
-+   215   508x              $line = trim($line, self::BLANK);
++   214   509x          foreach ($lines as [$line]) {
++   215   509x              $line = trim($line, self::BLANK);
     216
-+   217   508x              if ('' === $line || str_starts_with($line, '#')) {
-+   218   486x                  continue;
++   217   509x              if ('' === $line || str_starts_with($line, '#')) {
++   218   487x                  continue;
     219                     }
     220
-+   221   508x              $declaration = self::withoutTrailingComment($line);
++   221   509x              $declaration = self::withoutTrailingComment($line);
     222
-+   223   508x              if (null === $currentType && ! $model && null === $schemaVersion && 'model' === $declaration) {
-+   224   483x                  $model = true;
++   223   509x              if (null === $currentType && ! $model && null === $schemaVersion && 'model' === $declaration) {
++   224   484x                  $model = true;
     225
-+   226   483x                  continue;
++   226   484x                  continue;
     227                     }
     228
-+   229   508x              if (null === $currentType && null === $schemaVersion
-+   230   508x                  && 1 === preg_match(self::SCHEMA_PATTERN, $declaration, $m)) {
-+   231   483x                  $schemaVersion = SchemaVersion::tryFrom($m[1]) ?? self::refuseLine($line);
++   229   509x              if (null === $currentType && null === $schemaVersion
++   230   509x                  && 1 === preg_match(self::SCHEMA_PATTERN, $declaration, $m)) {
++   231   484x                  $schemaVersion = SchemaVersion::tryFrom($m[1]) ?? self::refuseLine($line);
     232
-+   233   482x                  continue;
++   233   483x                  continue;
     234                     }
     235
-+   236   504x              if (1 === preg_match(self::TYPE_PATTERN, $declaration, $m)) {
-+   237   486x                  if (isset($declaredTypes[$m[1]])) {
++   236   505x              if (1 === preg_match(self::TYPE_PATTERN, $declaration, $m)) {
++   237   487x                  if (isset($declaredTypes[$m[1]])) {
 +   238     3x                      self::refuse(Messages::DSL_DUPLICATE_TYPE, ['type' => $m[1]]);
     239                         }
     240
-+   241   486x                  $declaredTypes[$m[1]] = true;
++   241   487x                  $declaredTypes[$m[1]] = true;
     242
-+   243   486x                  if (null !== $currentType) {
++   243   487x                  if (null !== $currentType) {
 +   244   469x                      $typeDefinitions[] = self::buildTypeDefinition($currentType, $relations, $relationMetadata);
 +   245   469x                      $relations = [];
 +   246   469x                      $relationMetadata = [];
     247                         }
-+   248   486x                  $currentType = $m[1];
++   248   487x                  $currentType = $m[1];
     249
-+   250   486x                  continue;
++   250   487x                  continue;
     251                     }
     252
 +   253   489x              if (null !== $currentType && 'relations' === $declaration) {
@@ -284,18 +284,18 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   267   415x              $relationMetadata[$m[1]] = $parseResult['metadata'];
     268                 }
     269
-+   270   299x          if (null !== $currentType) {
-+   271   296x              $typeDefinitions[] = self::buildTypeDefinition($currentType, $relations, $relationMetadata);
++   270   300x          if (null !== $currentType) {
++   271   297x              $typeDefinitions[] = self::buildTypeDefinition($currentType, $relations, $relationMetadata);
     272                 }
     273
-+   274   299x          $data = [
-+   275   299x              'id' => uniqid('model_', true),
-+   276   299x              'schema_version' => ($schemaVersion ?? SchemaVersion::V1_1)->value,
-+   277   299x              'type_definitions' => $typeDefinitions,
-+   278   299x              'conditions' => ConditionSyntax::read($section),
-+   279   299x          ];
++   274   300x          $data = [
++   275   300x              'id' => uniqid('model_', true),
++   276   300x              'schema_version' => ($schemaVersion ?? SchemaVersion::V1_1)->value,
++   277   300x              'type_definitions' => $typeDefinitions,
++   278   300x              'conditions' => ConditionSyntax::read($section),
++   279   300x          ];
     280
-+   281   277x          return AuthorizationModelSchemas::register($validator)->validateAndTransform($data, AuthorizationModel::class);
++   281   278x          return AuthorizationModelSchemas::register($validator)->validateAndTransform($data, AuthorizationModel::class);
     282             }
     283
     284             /**
@@ -367,24 +367,24 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     350              */
     351             private static function assertWithinLimits(string $dsl): void
     352             {
-+   353   512x          $length = strlen($dsl);
++   353   513x          $length = strlen($dsl);
     354
-+   355   512x          if (self::MAX_DSL_BYTES < $length) {
++   355   513x          if (self::MAX_DSL_BYTES < $length) {
 +   356     1x              $message = Translator::trans(Messages::DSL_INPUT_TOO_LARGE, ['limit' => self::MAX_DSL_BYTES]);
     357
 +   358     1x              throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
     359                 }
     360
-+   361   511x          $depth = 0;
++   361   512x          $depth = 0;
     362
-+   363   511x          for ($i = 0; $i < $length; ++$i) {
-+   364   511x              $char = $dsl[$i];
++   363   512x          for ($i = 0; $i < $length; ++$i) {
++   364   512x              $char = $dsl[$i];
     365
-+   366   511x              if (str_contains(ConditionSyntax::LINE_BREAKS, $char)) {
-+   367   508x                  $depth = 0;
-+   368   511x              } elseif (')' === $char) {
++   366   512x              if (str_contains(ConditionSyntax::LINE_BREAKS, $char)) {
++   367   509x                  $depth = 0;
++   368   512x              } elseif (')' === $char) {
 +   369   233x                  $depth = max(0, $depth - 1);
-+   370   511x              } elseif ('(' === $char && self::MAX_NESTING_DEPTH < ++$depth) {
++   370   512x              } elseif ('(' === $char && self::MAX_NESTING_DEPTH < ++$depth) {
 +   371     3x                  $message = Translator::trans(Messages::DSL_NESTING_TOO_DEEP, ['limit' => self::MAX_NESTING_DEPTH]);
     372
 +   373     3x                  throw SerializationError::InvalidItemType->exception(context: ['message' => $message]);
@@ -402,23 +402,23 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     385              */
     386             private static function buildTypeDefinition(string $type, array $relations, array $relationMetadata): array
     387             {
-+   388   476x          $typeDefinition = [
-+   389   476x              'type' => $type,
-+   390   476x              'relations' => $relations,
-+   391   476x          ];
++   388   477x          $typeDefinition = [
++   389   477x              'type' => $type,
++   390   477x              'relations' => $relations,
++   391   477x          ];
     392
     393                 // Build metadata if there are relations
-+   394   476x          if ([] !== $relationMetadata) {
++   394   477x          if ([] !== $relationMetadata) {
 +   395   288x              $typeDefinition['metadata'] = [
 +   396   288x                  'relations' => $relationMetadata,
 +   397   288x                  'module' => '',
 +   398   288x                  'source_info' => null,
 +   399   288x              ];
     400                 } else {
-+   401   473x              $typeDefinition['metadata'] = null;
++   401   474x              $typeDefinition['metadata'] = null;
     402                 }
     403
-+   404   476x          return $typeDefinition;
++   404   477x          return $typeDefinition;
     405             }
     406
     407             /**
@@ -1046,8 +1046,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1029              */
    1030             private static function withoutTrailingComment(string $line): string
    1031             {
-+  1032   508x          if (1 !== preg_match(self::TRAILING_COMMENT_PATTERN, $line, $m)) {
-+  1033   508x              return $line;
++  1032   509x          if (1 !== preg_match(self::TRAILING_COMMENT_PATTERN, $line, $m)) {
++  1033   509x              return $line;
    1034                 }
    1035
 +  1036     5x          return rtrim($m[1], self::BLANK);

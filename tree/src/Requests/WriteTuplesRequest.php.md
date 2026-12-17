@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 84 of 84.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Requests/WriteTuplesRequest.php) at `2395472`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/WriteTuplesRequest.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -106,23 +106,23 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      82                 private ?OnDuplicateWrites $onDuplicateWrites = null,
      83                 private ?OnMissingDeletes $onMissingDeletes = null,
      84             ) {
-+    85   171x          if ('' === $this->store) {
++    85   172x          if ('' === $this->store) {
 +    86     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      87                 }
      88
-+    89   170x          PathSegment::assertStore($this->store);
++    89   171x          PathSegment::assertStore($this->store);
      90
-+    91   169x          if ('' === $this->model) {
++    91   170x          if ('' === $this->model) {
 +    92     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
      93                 }
      94
      95                 // Normalize parameters during initialization
-+    96   168x          $this->maxParallelRequests = max(1, min($maxParallelRequests, self::MAX_PARALLEL_REQUESTS));
-+    97   168x          $this->maxTuplesPerChunk = max(1, min($maxTuplesPerChunk, 100));
-+    98   168x          $this->maxRetries = ChunkRetry::retries($maxRetries);
-+    99   168x          $this->retryDelaySeconds = is_nan($retryDelaySeconds)
++    96   169x          $this->maxParallelRequests = max(1, min($maxParallelRequests, self::MAX_PARALLEL_REQUESTS));
++    97   169x          $this->maxTuplesPerChunk = max(1, min($maxTuplesPerChunk, 100));
++    98   169x          $this->maxRetries = ChunkRetry::retries($maxRetries);
++    99   169x          $this->retryDelaySeconds = is_nan($retryDelaySeconds)
 +   100     1x              ? 0.0
-+   101   167x              : min(ChunkRetry::MAX_DELAY_SECONDS, max(0.0, $retryDelaySeconds));
++   101   168x              : min(ChunkRetry::MAX_DELAY_SECONDS, max(0.0, $retryDelaySeconds));
     102             }
     103
     104             /**
@@ -275,20 +275,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     251             #[Override]
     252             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     253             {
-+   254   132x          $body = array_filter([
-+   255   132x              'authorization_model_id' => $this->model,
-+   256   132x              'writes' => null === $this->writes ? null : $this->writesBody($this->writes),
-+   257   132x              'deletes' => null === $this->deletes ? null : $this->deletesBody($this->deletes),
-+   258   132x          ], static fn ($value): bool => null !== $value);
++   254   133x          $body = array_filter([
++   255   133x              'authorization_model_id' => $this->model,
++   256   133x              'writes' => null === $this->writes ? null : $this->writesBody($this->writes),
++   257   133x              'deletes' => null === $this->deletes ? null : $this->deletesBody($this->deletes),
++   258   133x          ], static fn ($value): bool => null !== $value);
     259
-+   260   132x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++   260   133x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
     261
-+   262   132x          return new RequestContext(
-+   263   132x              method: RequestMethod::POST,
-+   264   132x              url: '/stores/' . PathSegment::encode($this->store) . '/write',
-+   265   132x              body: $stream,
-+   266   132x              retryResponses: $this->isTransactional(),
-+   267   132x          );
++   262   133x          return new RequestContext(
++   263   133x              method: RequestMethod::POST,
++   264   133x              url: '/stores/' . PathSegment::encode($this->store) . '/write',
++   265   133x              body: $stream,
++   266   133x              retryResponses: $this->isTransactional(),
++   267   133x          );
     268             }
     269
     270             /**
@@ -325,10 +325,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     301              */
     302             public function getTotalOperations(): int
     303             {
-+   304   136x          $writeCount = $this->writes?->count() ?? 0;
-+   305   136x          $deleteCount = $this->deletes?->count() ?? 0;
++   304   137x          $writeCount = $this->writes?->count() ?? 0;
++   305   137x          $deleteCount = $this->deletes?->count() ?? 0;
     306
-+   307   136x          return $writeCount + $deleteCount;
++   307   137x          return $writeCount + $deleteCount;
     308             }
     309
     310             /**
@@ -347,7 +347,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     323              */
     324             public function isEmpty(): bool
     325             {
-+   326   136x          return 0 === $this->getTotalOperations();
++   326   137x          return 0 === $this->getTotalOperations();
     327             }
     328
     329             /**
@@ -356,7 +356,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     332             #[Override]
     333             public function isTransactional(): bool
     334             {
-+   335   152x          return $this->transactional;
++   335   153x          return $this->transactional;
     336             }
     337
     338             /**
@@ -411,13 +411,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     387              */
     388             private function writesBody(TupleKeysInterface $tuples): array
     389             {
-+   390   119x          $body = $tuples->jsonSerialize();
++   390   120x          $body = $tuples->jsonSerialize();
     391
-+   392   119x          if (OnDuplicateWrites::IGNORE === $this->onDuplicateWrites) {
++   392   120x          if (OnDuplicateWrites::IGNORE === $this->onDuplicateWrites) {
 +   393     3x              $body['on_duplicate'] = OnDuplicateWrites::IGNORE->value;
     394                 }
     395
-+   396   119x          return $body;
++   396   120x          return $body;
     397             }
     398         }
 ```

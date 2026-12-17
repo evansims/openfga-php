@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 15 of 15.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Requests/CreateStoreRequest.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/CreateStoreRequest.php) at `3e3e6b4`
 
 ## Uncovered lines
 
@@ -57,7 +57,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      40             public function __construct(
      41                 private string $name,
      42             ) {
-+    43    16x          if ('' === $this->name) {
++    43    17x          if ('' === $this->name) {
 +    44     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_NAME_EMPTY)]);
      45                 }
      46             }
@@ -68,7 +68,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      51             #[Override]
      52             public function getName(): string
      53             {
-+    54    10x          return $this->name;
++    54    11x          return $this->name;
      55             }
      56
      57             /**
@@ -79,20 +79,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      62             #[Override]
      63             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      64             {
-+    65     7x          $body = [
-+    66     7x              'name' => $this->getName(),
-+    67     7x          ];
++    65     8x          $body = [
++    66     8x              'name' => $this->getName(),
++    67     8x          ];
      68
-+    69     7x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++    69     8x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
      70
-+    71     7x          return new RequestContext(
-+    72     7x              method: RequestMethod::POST,
-+    73     7x              url: '/stores/',
-+    74     7x              body: $stream,
-+    75     7x              headers: [
-+    76     7x                  'Content-Type' => 'application/json',
-+    77     7x              ],
-+    78     7x          );
++    71     8x          return new RequestContext(
++    72     8x              method: RequestMethod::POST,
++    73     8x              url: '/stores/',
++    74     8x              body: $stream,
++    75     8x              headers: [
++    76     8x                  'Content-Type' => 'application/json',
++    77     8x              ],
++    78     8x          );
      79             }
      80         }
 ```
