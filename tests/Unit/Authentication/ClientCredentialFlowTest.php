@@ -18,9 +18,15 @@ use function OpenFGA\{tuple, tuples};
 
 function clientCredentialFlowHttp(?Closure $token = null): RecordingHttpClient
 {
-    $token ??= static fn (): ResponseInterface => RecordingHttpClient::json(200, '{"access_token":"tok-1","expires_in":3600,"token_type":"Bearer"}');
+    $token ??= static fn (): ResponseInterface => RecordingHttpClient::json(
+        200,
+        '{"access_token":"tok-1","expires_in":3600,"token_type":"Bearer"}',
+    );
 
-    return new RecordingHttpClient(static fn (RequestInterface $request, int $n): ResponseInterface => 'fga.example.test' === $request->getUri()->getHost()
+    return new RecordingHttpClient(static fn (
+        RequestInterface $request,
+        int $n,
+    ): ResponseInterface => 'fga.example.test' === $request->getUri()->getHost()
         ? RecordingHttpClient::json(200, '{"stores":[],"continuation_token":""}')
         : $token($request, $n));
 }
@@ -53,7 +59,14 @@ test('fetches a token with a form-encoded request and sends it as a Bearer heade
     expect($token->getHeaderLine('Accept'))->toBe('application/json');
     expect($token->hasHeader('Authorization'))->toBeFalse();
     parse_str((string) $token->getBody(), $form);
-    expect($form)->toBe(['grant_type' => 'client_credentials', 'client_id' => 'id', 'client_secret' => 's3cr3t&=', 'audience' => 'https://api.example']);
+    expect($form)->toBe(
+        [
+            'grant_type' => 'client_credentials',
+            'client_id' => 'id',
+            'client_secret' => 's3cr3t&=',
+            'audience' => 'https://api.example',
+        ],
+    );
     expect($api->getHeaderLine('Authorization'))->toBe('Bearer tok-1');
 });
 
@@ -84,7 +97,10 @@ test('builds the token URL from the issuer', function (string $issuer, string $u
     ['issuer.example.test', 'https://issuer.example.test/oauth/token'],
     ['issuer.example.test:8443/custom', 'https://issuer.example.test:8443/custom'],
     ['https://issuer.example.test/oauth/token', 'https://issuer.example.test/oauth/token'],
-    ['https://issuer.example.test/realms/acme/protocol/openid-connect/token', 'https://issuer.example.test/realms/acme/protocol/openid-connect/token'],
+    [
+        'https://issuer.example.test/realms/acme/protocol/openid-connect/token',
+        'https://issuer.example.test/realms/acme/protocol/openid-connect/token',
+    ],
     ['https://issuer.example.test/oauth/token?tenant=acme', 'https://issuer.example.test/oauth/token?tenant=acme'],
     ['http://127.0.0.1:8090/default/token', 'http://127.0.0.1:8090/default/token'],
     ['http://mock_oauth:8080/default/token', 'http://mock_oauth:8080/default/token'],
@@ -102,7 +118,15 @@ test('an invalid issuer fails the call and sends nothing', function (string $iss
     expect($result->err())->toBeInstanceOf(AuthenticationException::class);
     expect($result->err()->kind())->toBe(AuthenticationError::TokenRequestFailed);
     expect($http->requests)->toBe([]);
-})->with(['ftp://issuer.example.test', 'javascript:alert(1)', 'https://', "issuer.example.test\r\nX-Injected: 1", 'not a url']);
+})->with(
+    [
+        'ftp://issuer.example.test',
+        'javascript:alert(1)',
+        'https://',
+        "issuer.example.test\r\nX-Injected: 1",
+        'not a url',
+    ],
+);
 
 test('an issuer with credentials fails the call and sends nothing', function (string $issuer): void {
     $http = clientCredentialFlowHttp();
@@ -134,7 +158,12 @@ test('a blank credential fails the call and sends nothing', function (string $fi
 ]);
 
 test('an issuer error fails the call and never reaches the API', function (int $status): void {
-    $http = clientCredentialFlowHttp(static fn (): ResponseInterface => RecordingHttpClient::json($status, '{"error":"invalid_client","access_token":"leaked","expires_in":3600}'));
+    $http = clientCredentialFlowHttp(
+        static fn (): ResponseInterface => RecordingHttpClient::json(
+            $status,
+            '{"error":"invalid_client","access_token":"leaked","expires_in":3600}',
+        ),
+    );
     $error = $http->client(clientCredentialFlowStrategy())->listStores()->err();
 
     expect($error)->toBeInstanceOf(AuthenticationException::class);
@@ -147,7 +176,9 @@ test('an issuer error fails the call and never reaches the API', function (int $
 })->with([400, 401, 403, 500]);
 
 test('an unreachable issuer fails the call', function (): void {
-    $http = clientCredentialFlowHttp(static fn (): ResponseInterface => throw new RuntimeException('connection refused'));
+    $http = clientCredentialFlowHttp(
+        static fn (): ResponseInterface => throw new RuntimeException('connection refused'),
+    );
     $error = $http->client(clientCredentialFlowStrategy())->listStores()->err();
 
     expect($error)->toBeInstanceOf(AuthenticationException::class);
@@ -166,19 +197,54 @@ test('an unusable token response fails the call', function (string $body): void 
     expect($error->response())->toBeNull();
     expect($error->getPrevious())->toBeNull();
     expect($http->requests)->toHaveCount(1);
-})->with(['', 'not json', '<html>502</html>', '[]', '{}', '{"access_token":"t"}', '{"access_token":123,"expires_in":3600}', '{"access_token":"t","expires_in":"soon"}', '{"access_token":"t","expires_in":0}', '{"access_token":"t","expires_in":-5}', '{"access_token":"","expires_in":3600}', '{"access_token":"   ","expires_in":3600}']);
+})->with(
+    [
+        '',
+        'not json',
+        '<html>502</html>',
+        '[]',
+        '{}',
+        '{"access_token":"t"}',
+        '{"access_token":123,"expires_in":3600}',
+        '{"access_token":"t","expires_in":"soon"}',
+        '{"access_token":"t","expires_in":0}',
+        '{"access_token":"t","expires_in":-5}',
+        '{"access_token":"","expires_in":3600}',
+        '{"access_token":"   ","expires_in":3600}',
+    ],
+);
 
 test('accepts a token it cannot read', function (string $token): void {
-    $http = clientCredentialFlowHttp(static fn (): ResponseInterface => RecordingHttpClient::json(200, json_encode(['access_token' => $token, 'expires_in' => 3600])));
+    $http = clientCredentialFlowHttp(
+        static fn (): ResponseInterface => RecordingHttpClient::json(
+            200,
+            json_encode(['access_token' => $token, 'expires_in' => 3600]),
+        ),
+    );
     $http->client(clientCredentialFlowStrategy())->listStores()->unwrap();
 
     expect($http->requests[1]->getHeaderLine('Authorization'))->toBe('Bearer ' . $token);
 })->with([
     'opaque' => ['opaque-token'],
     'three opaque segments' => ['a.b.c'],
-    'JWT from another issuer' => [clientCredentialFlowJwt(['alg' => 'RS256', 'typ' => 'JWT'], ['iss' => 'https://other.example/', 'aud' => 'something-else'])],
-    'at+jwt' => [clientCredentialFlowJwt(['alg' => 'RS256', 'typ' => 'at+jwt'], ['iss' => 'https://issuer.example.test/', 'aud' => 'https://api.example'])],
-    'no typ' => [clientCredentialFlowJwt(['alg' => 'RS256', 'kid' => 'k1'], ['iss' => 'https://issuer.example.test/', 'aud' => 'https://api.example'])],
+    'JWT from another issuer' => [
+        clientCredentialFlowJwt(
+            ['alg' => 'RS256', 'typ' => 'JWT'],
+            ['iss' => 'https://other.example/', 'aud' => 'something-else'],
+        ),
+    ],
+    'at+jwt' => [
+        clientCredentialFlowJwt(
+            ['alg' => 'RS256', 'typ' => 'at+jwt'],
+            ['iss' => 'https://issuer.example.test/', 'aud' => 'https://api.example'],
+        ),
+    ],
+    'no typ' => [
+        clientCredentialFlowJwt(
+            ['alg' => 'RS256', 'kid' => 'k1'],
+            ['iss' => 'https://issuer.example.test/', 'aud' => 'https://api.example'],
+        ),
+    ],
 ]);
 
 test('the token request stays out of getLastRequest() and the events', function (): void {
@@ -242,11 +308,17 @@ test('asks the issuer again after a failed token request', function (): void {
 });
 
 test('a write stops when authentication fails', function (): void {
-    $http = clientCredentialFlowHttp(static fn (): ResponseInterface => RecordingHttpClient::json(500, '{"error":"server_error"}'));
+    $http = clientCredentialFlowHttp(
+        static fn (): ResponseInterface => RecordingHttpClient::json(500, '{"error":"server_error"}'),
+    );
     $result = $http->client(clientCredentialFlowStrategy())->writeTuples(
         store: 'store-id',
         model: 'model-id',
-        writes: tuples(tuple('user:a', 'viewer', 'document:1'), tuple('user:b', 'viewer', 'document:1'), tuple('user:c', 'viewer', 'document:1')),
+        writes: tuples(
+            tuple('user:a', 'viewer', 'document:1'),
+            tuple('user:b', 'viewer', 'document:1'),
+            tuple('user:c', 'viewer', 'document:1'),
+        ),
         transactional: false,
         maxTuplesPerChunk: 1,
     );

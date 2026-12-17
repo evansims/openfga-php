@@ -55,8 +55,11 @@ final class MockTelemetry implements TelemetryInterface
     {
     }
 
-    public function endHttpRequest(object | null $span, ?ResponseInterface $response = null, ?Throwable $exception = null): void
-    {
+    public function endHttpRequest(
+        object | null $span,
+        ?ResponseInterface $response = null,
+        ?Throwable $exception = null,
+    ): void {
         $this->failIf(__FUNCTION__);
 
         if ($exception instanceof Throwable) {
@@ -64,8 +67,12 @@ final class MockTelemetry implements TelemetryInterface
         }
     }
 
-    public function endOperation(object | null $span, bool $success, ?Throwable $exception = null, array $attributes = []): void
-    {
+    public function endOperation(
+        object | null $span,
+        bool $success,
+        ?Throwable $exception = null,
+        array $attributes = [],
+    ): void {
         $this->failIf(__FUNCTION__);
 
         if ($span instanceof stdClass && isset($span->index, $this->operations[$span->index])) {
@@ -73,8 +80,12 @@ final class MockTelemetry implements TelemetryInterface
         }
     }
 
-    public function recordAuthenticationEvent(string $event, bool $success, float $duration, array $attributes = []): void
-    {
+    public function recordAuthenticationEvent(
+        string $event,
+        bool $success,
+        float $duration,
+        array $attributes = [],
+    ): void {
         $this->failIf(__FUNCTION__);
 
         $this->authenticationEvents[] = ['event' => $event, 'success' => $success, 'attributes' => $attributes];
@@ -85,15 +96,25 @@ final class MockTelemetry implements TelemetryInterface
         $this->failIf(__FUNCTION__);
     }
 
-    public function recordOperationMetrics(string $operation, float $duration, $store, $model = null, array $attributes = []): void
-    {
+    public function recordOperationMetrics(
+        string $operation,
+        float $duration,
+        $store,
+        $model = null,
+        array $attributes = [],
+    ): void {
         $this->failIf(__FUNCTION__);
 
         $this->metrics[] = $operation;
     }
 
-    public function recordRetryAttempt(string $endpoint, int $attempt, int $delayMs, string $outcome, ?Throwable $exception = null): void
-    {
+    public function recordRetryAttempt(
+        string $endpoint,
+        int $attempt,
+        int $delayMs,
+        string $outcome,
+        ?Throwable $exception = null,
+    ): void {
         $this->failIf(__FUNCTION__);
 
         $this->retries[] = [

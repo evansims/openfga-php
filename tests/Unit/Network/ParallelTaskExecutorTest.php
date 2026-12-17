@@ -12,11 +12,11 @@ beforeEach(function (): void {
     $this->factory = new RequestManagerFactory(
         url: 'https://api.example.com',
         authorizationHeader: null,
-        httpClient: $this->createMock(PsrHttpClientInterface::class),
-        httpStreamFactory: $this->createMock(StreamFactoryInterface::class),
-        httpRequestFactory: $this->createMock(RequestFactoryInterface::class),
-        httpResponseFactory: $this->createMock(ResponseFactoryInterface::class),
-        telemetry: $this->createMock(TelemetryInterface::class),
+        httpClient: $this->createStub(PsrHttpClientInterface::class),
+        httpStreamFactory: $this->createStub(StreamFactoryInterface::class),
+        httpRequestFactory: $this->createStub(RequestFactoryInterface::class),
+        httpResponseFactory: $this->createStub(ResponseFactoryInterface::class),
+        telemetry: $this->createStub(TelemetryInterface::class),
     );
 
     $this->executor = new ParallelTaskExecutor($this->factory);

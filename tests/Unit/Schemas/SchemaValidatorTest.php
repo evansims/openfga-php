@@ -460,8 +460,12 @@ describe('SchemaValidator', function (): void {
 
         $this->validator->registerSchema($schema);
 
-        expect($this->validator->validateAndTransform(['age' => '42', 'name' => 'test'], TestObject::class)->age)->toBe(42);
-        expect($this->validator->validateAndTransform(['age' => 42, 'name' => 'test'], TestObject::class)->age)->toBe(42);
+        expect($this->validator->validateAndTransform(['age' => '42', 'name' => 'test'], TestObject::class)->age)->toBe(
+            42,
+        );
+        expect($this->validator->validateAndTransform(['age' => 42, 'name' => 'test'], TestObject::class)->age)->toBe(
+            42,
+        );
     });
 
     test('throws exception for float value when integer expected in existing properties', function (): void {
@@ -664,7 +668,9 @@ describe('SchemaValidator', function (): void {
 
         $this->validator->registerSchema($schema);
 
-        expect($this->validator->validateAndTransform(['name' => 'test', 'age' => 25], TestObject::class)->name)->toBe('test');
+        expect($this->validator->validateAndTransform(['name' => 'test', 'age' => 25], TestObject::class)->name)->toBe(
+            'test',
+        );
     });
 
     test('enforces string type - rejects integer', function (): void {
@@ -973,7 +979,10 @@ describe('SchemaValidator', function (): void {
             $this->validator->registerSchema($schema);
 
             // Test valid datetime formats
-            $result1 = $this->validator->validateAndTransform(['dateTimeField' => '2023-01-01T10:00:00Z'], Event::class);
+            $result1 = $this->validator->validateAndTransform(
+                ['dateTimeField' => '2023-01-01T10:00:00Z'],
+                Event::class,
+            );
             expect($result1->dateTimeField)->toBeInstanceOf(DateTimeImmutable::class);
 
             // Test invalid datetime (should fail)
@@ -991,11 +1000,17 @@ describe('SchemaValidator', function (): void {
             $this->validator->registerSchema($schema);
 
             // Test various value types on mixed property
-            $result1 = $this->validator->validateAndTransform(['value' => 42.5, 'data' => 'test'], FlexibleTestObject::class);
+            $result1 = $this->validator->validateAndTransform(
+                ['value' => 42.5, 'data' => 'test'],
+                FlexibleTestObject::class,
+            );
             expect($result1->value)->toBe(42.5);
             expect($result1->data)->toBe('test');
 
-            $result2 = $this->validator->validateAndTransform(['value' => 123, 'data' => 'test'], FlexibleTestObject::class);
+            $result2 = $this->validator->validateAndTransform(
+                ['value' => 123, 'data' => 'test'],
+                FlexibleTestObject::class,
+            );
             expect($result2)->toBeInstanceOf(FlexibleTestObject::class);
         });
 

@@ -102,7 +102,7 @@ describe('ExponentialBackoffRetryStrategy', function (): void {
         });
 
         test('identifies PSR network exceptions as retryable', function (): void {
-            $mockRequest = test()->createMock(RequestInterface::class);
+            $mockRequest = $this->createStub(RequestInterface::class);
             $exception = new class($mockRequest) extends Exception implements NetworkExceptionInterface {
                 public function __construct(private $request)
                 {
@@ -119,7 +119,7 @@ describe('ExponentialBackoffRetryStrategy', function (): void {
         });
 
         test('identifies specific HTTP status codes as retryable', function (): void {
-            $mockResponse = test()->createMock(ResponseInterface::class);
+            $mockResponse = $this->createStub(ResponseInterface::class);
 
             // Test retryable status codes
             $retryableCodes = [408, 429, 502, 503, 504];
@@ -133,7 +133,7 @@ describe('ExponentialBackoffRetryStrategy', function (): void {
         });
 
         test('identifies non-retryable status codes', function (): void {
-            $mockResponse = test()->createMock(ResponseInterface::class);
+            $mockResponse = $this->createStub(ResponseInterface::class);
             $mockResponse->method('getStatusCode')->willReturn(404);
 
             $exception = NetworkError::UndefinedEndpoint->exception(response: $mockResponse);

@@ -807,7 +807,11 @@ describe('OpenAPI Contract Validation', function (): void {
         ];
 
         foreach ($modelsWithOpenApiModel as $openApiModel) {
-            if (in_array($openApiModel, ['BatchTupleOperation', 'BatchTupleResult', 'NodeUnion', 'UserObject', 'UsersListUser'], true)) {
+            if (in_array(
+                $openApiModel,
+                ['BatchTupleOperation', 'BatchTupleResult', 'NodeUnion', 'UserObject', 'UsersListUser'],
+                true,
+            )) {
                 continue;
             }
 

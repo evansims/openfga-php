@@ -17,7 +17,7 @@ describe('ValidationService', function (): void {
     describe('validate()', function (): void {
         test('validates data against registered schema', function (): void {
             // Create a test schema
-            $schema = test()->createMock(SchemaInterface::class);
+            $schema = $this->createStub(SchemaInterface::class);
             $schema->method('getClassName')->willReturn('TestClass');
 
             $property1 = new SchemaProperty(
@@ -54,7 +54,7 @@ describe('ValidationService', function (): void {
         })->throws(SerializationException::class, 'Item type is not defined for UnknownClass');
 
         test('throws exception for missing required properties', function (): void {
-            $schema = test()->createMock(SchemaInterface::class);
+            $schema = $this->createStub(SchemaInterface::class);
             $schema->method('getClassName')->willReturn('TestClass');
 
             $property = new SchemaProperty(
@@ -71,7 +71,7 @@ describe('ValidationService', function (): void {
 
         test('validates nested objects', function (): void {
             // Parent schema
-            $parentSchema = test()->createMock(SchemaInterface::class);
+            $parentSchema = $this->createStub(SchemaInterface::class);
             $parentSchema->method('getClassName')->willReturn('ParentClass');
 
             $nestedProperty = new SchemaProperty(
@@ -84,7 +84,7 @@ describe('ValidationService', function (): void {
             $parentSchema->method('getProperties')->willReturn([$nestedProperty]);
 
             // Child schema
-            $childSchema = test()->createMock(SchemaInterface::class);
+            $childSchema = $this->createStub(SchemaInterface::class);
             $childSchema->method('getClassName')->willReturn('ChildClass');
 
             $childProperty = new SchemaProperty(
@@ -110,7 +110,7 @@ describe('ValidationService', function (): void {
 
         test('validates arrays of objects', function (): void {
             // Schema with array property
-            $schema = test()->createMock(SchemaInterface::class);
+            $schema = $this->createStub(SchemaInterface::class);
             $schema->method('getClassName')->willReturn('TestClass');
 
             $arrayProperty = new SchemaProperty(
@@ -123,7 +123,7 @@ describe('ValidationService', function (): void {
             $schema->method('getProperties')->willReturn([$arrayProperty]);
 
             // Item schema
-            $itemSchema = test()->createMock(SchemaInterface::class);
+            $itemSchema = $this->createStub(SchemaInterface::class);
             $itemSchema->method('getClassName')->willReturn('ItemClass');
 
             $itemProperty = new SchemaProperty(
@@ -292,7 +292,7 @@ describe('ValidationService', function (): void {
 
     describe('registerSchema()', function (): void {
         test('registers a schema', function (): void {
-            $schema = test()->createMock(SchemaInterface::class);
+            $schema = $this->createStub(SchemaInterface::class);
             $schema->method('getClassName')->willReturn('TestClass');
 
             $result = $this->service->registerSchema($schema);
@@ -302,10 +302,10 @@ describe('ValidationService', function (): void {
         });
 
         test('allows method chaining', function (): void {
-            $schema1 = test()->createMock(SchemaInterface::class);
+            $schema1 = $this->createStub(SchemaInterface::class);
             $schema1->method('getClassName')->willReturn('Class1');
 
-            $schema2 = test()->createMock(SchemaInterface::class);
+            $schema2 = $this->createStub(SchemaInterface::class);
             $schema2->method('getClassName')->willReturn('Class2');
 
             $this->service
@@ -319,7 +319,7 @@ describe('ValidationService', function (): void {
 
     describe('hasSchema()', function (): void {
         test('returns true for registered schema', function (): void {
-            $schema = test()->createMock(SchemaInterface::class);
+            $schema = $this->createStub(SchemaInterface::class);
             $schema->method('getClassName')->willReturn('TestClass');
 
             $this->service->registerSchema($schema);

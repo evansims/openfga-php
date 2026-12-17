@@ -14,7 +14,7 @@ use Psr\Http\Message\RequestInterface;
 
 describe('ResourceSearchResponse', function (): void {
     beforeEach(function (): void {
-        $this->request = $this->createMock(RequestInterface::class);
+        $this->request = $this->createStub(RequestInterface::class);
         $this->results = '[{"type":"document","id":"roadmap"},'
             . '{"type":"document","id":"budget","properties":{"owner":"anne"}}]';
     });

@@ -21,7 +21,10 @@ describe('ObjectRelation Model', function (): void {
     });
 
     test('constructor throws for missing relation when object is provided', function (): void {
-        expect(fn () => new ObjectRelation(object: 'document:1'))->toThrow(InvalidArgumentException::class, 'Relation cannot be empty.');
+        expect(fn () => new ObjectRelation(object: 'document:1'))->toThrow(
+            InvalidArgumentException::class,
+            'Relation cannot be empty.',
+        );
     });
 
     test('constructor throws for null relation', function (): void {
@@ -159,10 +162,19 @@ describe('ObjectRelation Model', function (): void {
     });
 
     test('constructor throws for empty relation string', function (): void {
-        expect(fn () => new ObjectRelation(relation: ''))->toThrow(InvalidArgumentException::class, 'Relation cannot be empty.');
-        expect(fn () => new ObjectRelation(object: 'any_object', relation: ''))->toThrow(InvalidArgumentException::class, 'Relation cannot be empty.');
+        expect(fn () => new ObjectRelation(relation: ''))->toThrow(
+            InvalidArgumentException::class,
+            'Relation cannot be empty.',
+        );
+        expect(fn () => new ObjectRelation(object: 'any_object', relation: ''))->toThrow(
+            InvalidArgumentException::class,
+            'Relation cannot be empty.',
+        );
         // Test with empty object string as well to ensure it's specifically the relation causing the issue
-        expect(fn () => new ObjectRelation(object: '', relation: ''))->toThrow(InvalidArgumentException::class, 'Relation cannot be empty.');
+        expect(fn () => new ObjectRelation(object: '', relation: ''))->toThrow(
+            InvalidArgumentException::class,
+            'Relation cannot be empty.',
+        );
     });
 
     test('preserves whitespace', function (): void {

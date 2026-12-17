@@ -58,7 +58,13 @@ describe('StdConsole', function (): void {
     });
 
     it('declines without reading when there is no terminal and says why', function (): void {
-        expect(($this->ask)("y\n", false))->toBe(['confirmed' => false, 'read' => 0, 'written' => 'Tag v1.6.1? No terminal is available to answer on, so the answer is no.' . PHP_EOL]);
+        expect(($this->ask)("y\n", false))->toBe(
+            [
+                'confirmed' => false,
+                'read' => 0,
+                'written' => 'Tag v1.6.1? No terminal is available to answer on, so the answer is no.' . PHP_EOL,
+            ],
+        );
     });
 
     it('accepts y and yes in any case', function (): void {

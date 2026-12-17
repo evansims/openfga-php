@@ -211,7 +211,9 @@ describe('Snippet Coverage Report', function (): void {
             }
 
             // Validate no syntax errors
-            $lintOutput = shell_exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($file->getPathname()) . ' 2>&1');
+            $lintOutput = shell_exec(
+                escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($file->getPathname()) . ' 2>&1',
+            );
 
             if (! str_contains($lintOutput, 'No syntax errors detected')) {
                 $inconsistencies[] = "{$filename}: PHP syntax error";

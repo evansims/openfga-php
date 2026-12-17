@@ -66,17 +66,17 @@ describe('CheckResponse', function (): void {
     test('creates response from successful HTTP response', function (): void {
         $responseData = ['allowed' => true, 'resolution' => 'conditional'];
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('__toString')
             ->willReturn(json_encode($responseData));
 
-        $httpResponse = test()->createMock(ResponseInterface::class);
+        $httpResponse = $this->createStub(ResponseInterface::class);
         $httpResponse->method('getStatusCode')
             ->willReturn(200);
         $httpResponse->method('getBody')
             ->willReturn($stream);
 
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
 
         // Use a real SchemaValidator instance
         $validator = new SchemaValidator;
@@ -89,17 +89,17 @@ describe('CheckResponse', function (): void {
     });
 
     test('handles non-200 status codes', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('__toString')
             ->willReturn('{"error": "Not Found"}');
 
-        $httpResponse = test()->createMock(ResponseInterface::class);
+        $httpResponse = $this->createStub(ResponseInterface::class);
         $httpResponse->method('getStatusCode')
             ->willReturn(404);
         $httpResponse->method('getBody')
             ->willReturn($stream);
 
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
 
         $validator = new SchemaValidator;
 

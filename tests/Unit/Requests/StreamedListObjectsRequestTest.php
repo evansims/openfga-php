@@ -100,7 +100,13 @@ describe('StreamedListObjectsRequest', function (): void {
     });
 
     test('omits the model when it is null', function (): void {
-        $request = new StreamedListObjectsRequest(store: 'store-123', type: 'document', relation: 'reader', user: 'user:anne', model: null);
+        $request = new StreamedListObjectsRequest(
+            store: 'store-123',
+            type: 'document',
+            relation: 'reader',
+            user: 'user:anne',
+            model: null,
+        );
         $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
 
         expect($request->getModel())->toBeNull();
@@ -108,7 +114,15 @@ describe('StreamedListObjectsRequest', function (): void {
     });
 
     test('still refuses an empty model', function (): void {
-        expect(fn () => new StreamedListObjectsRequest(store: 'store-123', type: 'document', relation: 'reader', user: 'user:anne', model: ''))
+        expect(
+            fn () => new StreamedListObjectsRequest(
+                store: 'store-123',
+                type: 'document',
+                relation: 'reader',
+                user: 'user:anne',
+                model: '',
+            ),
+        )
             ->toThrow(function (ClientException $exception): void {
                 expect($exception->kind())->toBe(ClientError::Validation);
                 expect($exception->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
@@ -133,7 +147,7 @@ describe('StreamedListObjectsRequest', function (): void {
             consistency: Consistency::MINIMIZE_LATENCY,
         );
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
             ->method('createStream')
@@ -171,7 +185,7 @@ describe('StreamedListObjectsRequest', function (): void {
 
                 return true;
             }))
-            ->willReturn(test()->createMock(StreamInterface::class));
+            ->willReturn($this->createStub(StreamInterface::class));
 
         $request->getRequest($streamFactory);
     });
@@ -219,7 +233,7 @@ describe('StreamedListObjectsRequest', function (): void {
 
                 return true;
             }))
-            ->willReturn(test()->createMock(StreamInterface::class));
+            ->willReturn($this->createStub(StreamInterface::class));
 
         $request->getRequest($streamFactory);
     });

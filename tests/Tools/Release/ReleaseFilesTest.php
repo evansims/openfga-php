@@ -56,15 +56,25 @@ describe('ReleaseFiles', function (): void {
     });
 
     it('refuses to release an empty, absent or already released section', function (): void {
-        expect(fn () => ReleaseFiles::releaseUnreleased($this->emptyUnreleased, '1.6.1', '2026-12-15'))->toThrow(RuntimeException::class);
-        expect(fn () => ReleaseFiles::releaseUnreleased($this->noUnreleased, '1.6.1', '2026-12-15'))->toThrow(RuntimeException::class);
-        expect(fn () => ReleaseFiles::releaseUnreleased($this->changelog, '1.6.0', '2026-12-15'))->toThrow(RuntimeException::class);
+        expect(fn () => ReleaseFiles::releaseUnreleased($this->emptyUnreleased, '1.6.1', '2026-12-15'))->toThrow(
+            RuntimeException::class,
+        );
+        expect(fn () => ReleaseFiles::releaseUnreleased($this->noUnreleased, '1.6.1', '2026-12-15'))->toThrow(
+            RuntimeException::class,
+        );
+        expect(fn () => ReleaseFiles::releaseUnreleased($this->changelog, '1.6.0', '2026-12-15'))->toThrow(
+            RuntimeException::class,
+        );
     });
 
     it('returns the date and notes of an exactly matching version section', function (): void {
-        expect(ReleaseFiles::releaseNotes($this->changelog, '1.6.10'))->toBe(['date' => '2026-01-01', 'notes' => '- Ten']);
+        expect(ReleaseFiles::releaseNotes($this->changelog, '1.6.10'))->toBe(
+            ['date' => '2026-01-01', 'notes' => '- Ten'],
+        );
         expect(ReleaseFiles::releaseNotes($this->changelog, '1.6.0'))->toBe(['date' => '2025-07-07', 'notes' => '- B']);
-        expect(ReleaseFiles::releaseNotes($this->changelog, '1.4.0'))->toBe(['date' => 'June 14, 2025', 'notes' => '- Old']);
+        expect(ReleaseFiles::releaseNotes($this->changelog, '1.4.0'))->toBe(
+            ['date' => 'June 14, 2025', 'notes' => '- Old'],
+        );
     });
 
     it('returns no release notes for a version without its own heading', function (): void {

@@ -277,7 +277,15 @@ describe('Helpers write and delete functions', function (): void {
                 errors: [new RuntimeException('chunk 2 failed')],
             )));
 
-        expect(fn () => ('OpenFGA\\' . $helper)(tuple('user:anne', 'reader', 'document:1'), $this->mockClient, 'store-id', 'model-id', transactional: false))->toThrow(RuntimeException::class, 'chunk 2 failed');
+        expect(
+            fn () => ('OpenFGA\\' . $helper)(
+                tuple('user:anne', 'reader', 'document:1'),
+                $this->mockClient,
+                'store-id',
+                'model-id',
+                transactional: false,
+            ),
+        )->toThrow(RuntimeException::class, 'chunk 2 failed');
     })->with(['write', 'delete']);
 
     test('grant() and revoke() throw when writeTuples() returns a Failure', function (string $helper): void {
@@ -286,7 +294,14 @@ describe('Helpers write and delete functions', function (): void {
             ->method('writeTuples')
             ->willReturn(new Failure(new RuntimeException('rejected')));
 
-        expect(fn () => ('OpenFGA\\' . $helper)(tuple('user:anne', 'reader', 'document:1'), $this->mockClient, 'store-id', 'model-id'))->toThrow(RuntimeException::class, 'rejected');
+        expect(
+            fn () => ('OpenFGA\\' . $helper)(
+                tuple('user:anne', 'reader', 'document:1'),
+                $this->mockClient,
+                'store-id',
+                'model-id',
+            ),
+        )->toThrow(RuntimeException::class, 'rejected');
     })->with(['grant', 'revoke']);
 
     test('write inside a context without a model writes against the latest model', function (string $helper): void {

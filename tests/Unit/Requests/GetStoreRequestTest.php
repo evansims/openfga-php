@@ -18,7 +18,7 @@ describe('GetStoreRequest', function (): void {
     });
 
     test('generates correct request context', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $request = new GetStoreRequest(store: 'my-store');
         $context = $request->getRequest($streamFactory);
@@ -30,7 +30,7 @@ describe('GetStoreRequest', function (): void {
     });
 
     test('handles store IDs with special characters', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $storeId = 'store-123-with-special_chars';
         $request = new GetStoreRequest(store: $storeId);

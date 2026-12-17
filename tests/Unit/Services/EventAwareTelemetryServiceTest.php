@@ -33,18 +33,29 @@ beforeEach(function (): void {
 });
 
 it('implements TelemetryServiceInterface', function (): void {
+    $this->mockTelemetry->expects($this->never())->method($this->anything());
+    $this->mockEventDispatcher->expects($this->never())->method($this->anything());
+
     expect($this->service)->toBeInstanceOf(TelemetryServiceInterface::class);
 });
 
 it('constructs with telemetry and event dispatcher', function (): void {
+    $this->mockTelemetry->expects($this->never())->method($this->anything());
+    $this->mockEventDispatcher->expects($this->never())->method($this->anything());
+
     expect($this->service)->toBeInstanceOf(EventAwareTelemetryService::class);
 });
 
 it('constructs with telemetry only', function (): void {
+    $this->mockTelemetry->expects($this->never())->method($this->anything());
+    $this->mockEventDispatcher->expects($this->never())->method($this->anything());
+
     expect($this->serviceWithoutDispatcher)->toBeInstanceOf(EventAwareTelemetryService::class);
 });
 
 it('records authentication event', function (): void {
+    $this->mockEventDispatcher->expects($this->never())->method($this->anything());
+
     $event = 'token_request';
     $success = true;
     $duration = 0.5;
@@ -59,6 +70,8 @@ it('records authentication event', function (): void {
 });
 
 it('records authentication event without attributes', function (): void {
+    $this->mockEventDispatcher->expects($this->never())->method($this->anything());
+
     $event = 'token_renewal';
     $success = false;
     $duration = 2.0;
@@ -103,6 +116,8 @@ it('records failure with event dispatcher', function (): void {
 });
 
 it('records failure without event dispatcher', function (): void {
+    $this->mockEventDispatcher->expects($this->never())->method($this->anything());
+
     $this->mockTelemetry
         ->expects($this->once())
         ->method('endOperation')
@@ -137,6 +152,8 @@ it('records failure without result', function (): void {
 });
 
 it('records HTTP request', function (): void {
+    $this->mockEventDispatcher->expects($this->never())->method($this->anything());
+
     $this->mockTelemetry
         ->expects($this->once())
         ->method('startHttpRequest')
@@ -152,6 +169,8 @@ it('records HTTP request', function (): void {
 });
 
 it('records HTTP request with minimal parameters', function (): void {
+    $this->mockEventDispatcher->expects($this->never())->method($this->anything());
+
     $this->mockTelemetry
         ->expects($this->once())
         ->method('startHttpRequest')
@@ -167,6 +186,8 @@ it('records HTTP request with minimal parameters', function (): void {
 });
 
 it('records operation metrics', function (): void {
+    $this->mockEventDispatcher->expects($this->never())->method($this->anything());
+
     $operation = 'check';
     $duration = 1.5;
     $attributes = ['user_count' => 100];
@@ -180,6 +201,8 @@ it('records operation metrics', function (): void {
 });
 
 it('records operation metrics with string store and model', function (): void {
+    $this->mockEventDispatcher->expects($this->never())->method($this->anything());
+
     $operation = 'write';
     $duration = 0.8;
     $storeId = 'store-string';
@@ -194,6 +217,8 @@ it('records operation metrics with string store and model', function (): void {
 });
 
 it('records operation metrics without model and attributes', function (): void {
+    $this->mockEventDispatcher->expects($this->never())->method($this->anything());
+
     $operation = 'list';
     $duration = 0.3;
 
@@ -235,6 +260,8 @@ it('records success with event dispatcher', function (): void {
 });
 
 it('records success without event dispatcher', function (): void {
+    $this->mockEventDispatcher->expects($this->never())->method($this->anything());
+
     $this->mockTelemetry
         ->expects($this->once())
         ->method('endOperation')
@@ -298,6 +325,8 @@ it('starts operation with event dispatcher', function (): void {
 });
 
 it('starts operation without event dispatcher', function (): void {
+    $this->mockEventDispatcher->expects($this->never())->method($this->anything());
+
     $operation = 'read';
 
     $this->mockTelemetry
@@ -338,6 +367,8 @@ it('starts operation with string store and model', function (): void {
 });
 
 it('extracts store ID from store object', function (): void {
+    $this->mockTelemetry->expects($this->once())->method('startOperation');
+
     $operation = 'test';
 
     $this->mockEventDispatcher
@@ -349,6 +380,8 @@ it('extracts store ID from store object', function (): void {
 });
 
 it('extracts store ID from string', function (): void {
+    $this->mockTelemetry->expects($this->once())->method('startOperation');
+
     $operation = 'test';
     $storeId = 'direct-store-id';
 
@@ -361,6 +394,8 @@ it('extracts store ID from string', function (): void {
 });
 
 it('extracts model ID from model object', function (): void {
+    $this->mockTelemetry->expects($this->once())->method('startOperation');
+
     $operation = 'test';
 
     $this->mockEventDispatcher
@@ -372,6 +407,8 @@ it('extracts model ID from model object', function (): void {
 });
 
 it('extracts model ID from string', function (): void {
+    $this->mockTelemetry->expects($this->once())->method('startOperation');
+
     $operation = 'test';
     $modelId = 'direct-model-id';
 
@@ -384,6 +421,8 @@ it('extracts model ID from string', function (): void {
 });
 
 it('extracts null model ID from null', function (): void {
+    $this->mockTelemetry->expects($this->once())->method('startOperation');
+
     $operation = 'test';
 
     $this->mockEventDispatcher
@@ -395,6 +434,8 @@ it('extracts null model ID from null', function (): void {
 });
 
 it('calls telemetry recordOperationMetrics in recordFailure', function (): void {
+    $this->mockEventDispatcher->expects($this->once())->method('dispatch');
+
     $this->mockTelemetry
         ->expects($this->once())
         ->method('recordOperationMetrics')
@@ -414,6 +455,8 @@ it('calls telemetry recordOperationMetrics in recordFailure', function (): void 
 });
 
 it('calls telemetry recordOperationMetrics in recordSuccess', function (): void {
+    $this->mockEventDispatcher->expects($this->once())->method('dispatch');
+
     $this->mockTelemetry
         ->expects($this->once())
         ->method('recordOperationMetrics')

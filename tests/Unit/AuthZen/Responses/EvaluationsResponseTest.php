@@ -14,7 +14,7 @@ use Psr\Http\Message\RequestInterface;
 
 describe('EvaluationsResponse', function (): void {
     beforeEach(function (): void {
-        $this->request = $this->createMock(RequestInterface::class);
+        $this->request = $this->createStub(RequestInterface::class);
     });
 
     test('implements EvaluationsResponseInterface', function (): void {

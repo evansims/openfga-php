@@ -149,7 +149,10 @@ test('splitting single-letter words takes time in proportion to the input', func
 
 test('operators match the same whitespace in every locale', function (): void {
     $expressions = ['editor or owner', "editor\xA0or owner", "editor \xA0or owner", "editor or\xA0 owner"];
-    $documents = array_map(static fn (string $expression): string => base64_encode(limitsDslModel($expression)), $expressions);
+    $documents = array_map(
+        static fn (string $expression): string => base64_encode(limitsDslModel($expression)),
+        $expressions,
+    );
     $before = preg_match('/\s/', "\xA0");
 
     $command = implode(' ', array_map(escapeshellarg(...), [

@@ -62,15 +62,18 @@ describe('ExpandResponse', function (): void {
 
     test('fromResponse handles error responses with non-200 status', function (): void {
         $httpResponse = new SimpleResponse(400, json_encode(['code' => 'invalid_request', 'message' => 'Bad request']));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ExpandResponse::fromResponse($httpResponse, $request, $validator);
     })->throws(NetworkException::class);
 
     test('fromResponse handles 401 unauthorized', function (): void {
-        $httpResponse = new SimpleResponse(401, json_encode(['code' => 'unauthenticated', 'message' => 'Invalid credentials']));
-        $request = test()->createMock(RequestInterface::class);
+        $httpResponse = new SimpleResponse(
+            401,
+            json_encode(['code' => 'unauthenticated', 'message' => 'Invalid credentials']),
+        );
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ExpandResponse::fromResponse($httpResponse, $request, $validator);
@@ -78,7 +81,7 @@ describe('ExpandResponse', function (): void {
 
     test('fromResponse handles 403 forbidden', function (): void {
         $httpResponse = new SimpleResponse(403, json_encode(['code' => 'forbidden', 'message' => 'Access denied']));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ExpandResponse::fromResponse($httpResponse, $request, $validator);
@@ -86,7 +89,7 @@ describe('ExpandResponse', function (): void {
 
     test('fromResponse handles 500 internal server error', function (): void {
         $httpResponse = new SimpleResponse(500, json_encode(['code' => 'internal_error', 'message' => 'Server error']));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ExpandResponse::fromResponse($httpResponse, $request, $validator);
@@ -94,7 +97,7 @@ describe('ExpandResponse', function (): void {
 
     test('fromResponse handles network timeout', function (): void {
         $httpResponse = new SimpleResponse(504, json_encode(['code' => 'timeout', 'message' => 'Gateway timeout']));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ExpandResponse::fromResponse($httpResponse, $request, $validator);
@@ -110,7 +113,7 @@ describe('ExpandResponse', function (): void {
         ];
 
         $httpResponse = new SimpleResponse(200, json_encode($responseData));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $response = ExpandResponse::fromResponse($httpResponse, $request, $validator);
@@ -123,7 +126,7 @@ describe('ExpandResponse', function (): void {
         $responseData = ['tree' => null];
 
         $httpResponse = new SimpleResponse(200, json_encode($responseData));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $response = ExpandResponse::fromResponse($httpResponse, $request, $validator);
@@ -136,7 +139,7 @@ describe('ExpandResponse', function (): void {
         $responseData = ['tree' => null];
 
         $httpResponse = new SimpleResponse(200, json_encode($responseData));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         // Verify schemas are registered during processing
@@ -148,7 +151,7 @@ describe('ExpandResponse', function (): void {
 
     test('fromResponse handles malformed JSON response', function (): void {
         $httpResponse = new SimpleResponse(200, 'invalid json');
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ExpandResponse::fromResponse($httpResponse, $request, $validator);

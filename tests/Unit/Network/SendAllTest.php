@@ -19,7 +19,10 @@ use RuntimeException;
 
 describe('RequestManager::sendAll()', function (): void {
     beforeEach(function (): void {
-        $this->manager = static function (ClientInterface $httpClient, ?SpanRecordingTelemetry $telemetry = null): RequestManager {
+        $this->manager = static function (
+            ClientInterface $httpClient,
+            ?SpanRecordingTelemetry $telemetry = null,
+        ): RequestManager {
             $factory = new Psr17Factory;
 
             return new RequestManager(
@@ -41,12 +44,21 @@ describe('RequestManager::sendAll()', function (): void {
     });
 
     test('the request manager sends concurrently only through an async PSR-18 client', function (): void {
-        $async = new AsyncHttpClient(fn (RequestInterface $request, int $number): ResponseInterface => new Response(200));
-        $wrapper = test()->createMock(HttpClientInterface::class);
+        $async = new AsyncHttpClient(
+            fn (RequestInterface $request, int $number): ResponseInterface => new Response(200),
+        );
+        $wrapper = $this->createStub(HttpClientInterface::class);
 
         expect(($this->manager)($async)->sendsConcurrently())->toBeTrue();
         expect(($this->manager)(new MockClient)->sendsConcurrently())->toBeFalse();
-        expect((new RequestManager(url: 'https://fga.example.test', maxRetries: 0, httpClient: $async, httpClientWrapper: $wrapper))->sendsConcurrently())
+        expect(
+            (new RequestManager(
+                url: 'https://fga.example.test',
+                maxRetries: 0,
+                httpClient: $async,
+                httpClientWrapper: $wrapper,
+            ))->sendsConcurrently(),
+        )
             ->toBeFalse();
     });
 
@@ -108,8 +120,10 @@ describe('RequestManager::sendAll()', function (): void {
         expect($error->context()['message'])->toContain('connection refused');
         expect($error->request()->getHeaderLine('Authorization'))->toBe('[redacted]');
         expect($error->getMessage())->not->toContain('SECRET-VALUE');
-        expect(print_r($error, true))->not->toContain('SECRET-VALUE');
-        expect(json_encode($error->getTrace(), JSON_PARTIAL_OUTPUT_ON_ERROR))->not->toContain('SECRET-VALUE');
+        expect(leakingDumpers([
+            'print_r' => print_r($error, true),
+            'trace' => (string) json_encode($error->getTrace(), JSON_PARTIAL_OUTPUT_ON_ERROR),
+        ]))->toBe([]);
     });
 
     test('each request gets its own telemetry span', function (): void {
@@ -147,7 +161,9 @@ describe('RequestManager::sendAll()', function (): void {
 
     test('a telemetry provider that throws fails only its own request', function (): void {
         $telemetry = new SpanRecordingTelemetry(throwOn: ['start 2', 'end 3']);
-        $async = new AsyncHttpClient(fn (RequestInterface $request, int $number): ResponseInterface => new Response(200));
+        $async = new AsyncHttpClient(
+            fn (RequestInterface $request, int $number): ResponseInterface => new Response(200),
+        );
         $manager = ($this->manager)($async, $telemetry);
 
         $results = $manager->sendAll(($this->requests)($manager, 3));
@@ -167,7 +183,9 @@ describe('RequestManager::sendAll()', function (): void {
     });
 
     test('an empty list sends nothing', function (): void {
-        $async = new AsyncHttpClient(fn (RequestInterface $request, int $number): ResponseInterface => new Response(200));
+        $async = new AsyncHttpClient(
+            fn (RequestInterface $request, int $number): ResponseInterface => new Response(200),
+        );
 
         expect(($this->manager)($async)->sendAll([]))->toBe([]);
         expect($async->log->getArrayCopy())->toBe([]);

@@ -102,7 +102,7 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('processes streaming response successfully', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         // Create streaming data with multiple objects
@@ -114,7 +114,7 @@ describe('StreamedListObjectsResponse', function (): void {
         ]);
 
         $stream = new SimpleStream($streamData);
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn($stream);
 
@@ -137,7 +137,7 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('handles empty lines in stream', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $streamData = implode("\n", [
@@ -149,7 +149,7 @@ describe('StreamedListObjectsResponse', function (): void {
         ]);
 
         $stream = new SimpleStream($streamData);
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn($stream);
 
@@ -169,7 +169,7 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('throws SerializationException for invalid JSON', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $streamData = implode("\n", [
@@ -179,7 +179,7 @@ describe('StreamedListObjectsResponse', function (): void {
         ]);
 
         $stream = new SimpleStream($streamData);
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn($stream);
 
@@ -193,7 +193,7 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('skips lines without result.object structure', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $streamData = implode("\n", [
@@ -205,7 +205,7 @@ describe('StreamedListObjectsResponse', function (): void {
         ]);
 
         $stream = new SimpleStream($streamData);
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn($stream);
 
@@ -225,11 +225,11 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('throws when the stream carries an error frame', function (string $body): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $stream = new SimpleStream($body);
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn($stream);
 
@@ -244,16 +244,20 @@ describe('StreamedListObjectsResponse', function (): void {
         expect($seen)->toBe(['document:1']);
     })->with([
         'string code' => ['{"result":{"object":"document:1"}}' . "\n" . '{"error":{"code":"internal_error","message":"deadline exceeded"}}' . "\n"],
-        'integer code' => ['{"result":{"object":"document:1"}}' . "\n" . '{"error":{"code":4,"message":"deadline exceeded"}}' . "\n"],
-        'no trailing newline' => ['{"result":{"object":"document:1"}}' . "\n" . '{"error":{"code":4,"message":"deadline exceeded"}}'],
+        'integer code' => [
+            '{"result":{"object":"document:1"}}' . "\n" . '{"error":{"code":4,"message":"deadline exceeded"}}' . "\n",
+        ],
+        'no trailing newline' => [
+            '{"result":{"object":"document:1"}}' . "\n" . '{"error":{"code":4,"message":"deadline exceeded"}}',
+        ],
     ]);
 
     test('throws for an error frame without a message', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $stream = new SimpleStream('{"error":{"code":4}}' . "\n");
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn($stream);
 
@@ -265,10 +269,10 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('handles network errors (404)', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(404);
 
         expect(fn () => StreamedListObjectsResponse::fromResponse($response, $request, $validator))
@@ -278,10 +282,10 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('handles server errors (500)', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(500);
 
         expect(fn () => StreamedListObjectsResponse::fromResponse($response, $request, $validator))
@@ -470,7 +474,7 @@ describe('StreamedListObjectsResponse', function (): void {
     test('a body whose metadata throws while streaming fails with an SDK error', function (): void {
         $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
         $reads = ['{"result":{"object":"document:1"}}' . "\n"];
-        $body = test()->createMock(StreamInterface::class);
+        $body = $this->createStub(StreamInterface::class);
         $body->method('eof')->willReturn(false);
         $body->method('read')->willReturnCallback(static function () use (&$reads): string {
             return array_shift($reads) ?? '';
@@ -517,7 +521,7 @@ describe('StreamedListObjectsResponse', function (): void {
         $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
         $reads = ['{"result":{"object":"document:1"}}' . "\n"];
         $emptyReads = 0;
-        $body = test()->createMock(StreamInterface::class);
+        $body = $this->createStub(StreamInterface::class);
         $body->method('eof')->willReturn(false);
         $body->method('read')->willReturnCallback(static function () use (&$reads, &$emptyReads): string {
             $chunk = array_shift($reads) ?? '';
@@ -545,7 +549,7 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('a line over the limit names the line limit', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $response = new Response(200, [], new SimpleStream(str_repeat('a', 2_097_152)));
         $seen = [];
 
@@ -563,13 +567,13 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('processes single object correctly', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $streamData = '{"result":{"object":"document:single"}}' . "\n";
 
         $stream = new SimpleStream($streamData);
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn($stream);
 
@@ -585,11 +589,11 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('handles empty stream', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $stream = new SimpleStream('');
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn($stream);
 
@@ -605,11 +609,11 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('throws when a line passes 1 MiB without a newline', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $stream = new SimpleStream(str_repeat('a', 2_097_152));
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn($stream);
 
@@ -626,7 +630,7 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('yields every object of a long stream in order', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $expected = [];
@@ -637,7 +641,7 @@ describe('StreamedListObjectsResponse', function (): void {
             $streamData .= '{"result":{"object":"document:' . $i . '"}}' . "\n";
         }
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn(new SimpleStream($streamData));
 
@@ -651,7 +655,7 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('accepts a line of exactly 1 MiB', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $prefix = '{"result":{"object":"';
@@ -659,7 +663,7 @@ describe('StreamedListObjectsResponse', function (): void {
         $object = 'document:' . str_repeat('a', 1_048_576 - strlen($prefix) - strlen($suffix) - 9);
         $line = $prefix . $object . $suffix;
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn(new SimpleStream($line . "\n"));
 
@@ -674,10 +678,10 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('rejects a line longer than 1 MiB that is followed by a newline', function (string $before, int $yielded): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn(new SimpleStream($before . streamedResultLine(1_048_577) . "\n"));
 
@@ -699,12 +703,12 @@ describe('StreamedListObjectsResponse', function (): void {
     ]);
 
     test('cuts the message of an error frame to 8 KiB', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $frame = '{"error":{"code":"internal_error","message":"' . str_repeat('é', 9_000) . '"}}' . "\n";
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn(new SimpleStream($frame));
 
@@ -721,12 +725,12 @@ describe('StreamedListObjectsResponse', function (): void {
     });
 
     test('cuts a string error code of an error frame to 8 KiB and keeps an integer code', function (string $code, callable $check): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         $frame = '{"error":{"code":' . $code . ',"message":"deadline exceeded"}}' . "\n";
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn(new SimpleStream($frame));
 
@@ -748,10 +752,10 @@ describe('StreamedListObjectsResponse', function (): void {
     ]);
 
     test('cuts an undecodable line to 8 KiB in the exception context', function (): void {
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn(new SimpleStream(str_repeat('x', 20_000) . "\n"));
 

@@ -304,7 +304,9 @@ describe('Translator', function (): void {
             Translator::reset();
 
             expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('No last request found');
-            expect(Translator::transKey(Messages::NO_LAST_REQUEST_FOUND->key(), [], 'aa'))->toBe('No last request found');
+            expect(Translator::transKey(Messages::NO_LAST_REQUEST_FOUND->key(), [], 'aa'))->toBe(
+                'No last request found',
+            );
             expect(Translator::has(Messages::NO_LAST_REQUEST_FOUND, 'aa'))->toBeFalse();
         } finally {
             unlink($malformedPath);

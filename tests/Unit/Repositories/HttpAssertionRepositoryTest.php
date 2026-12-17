@@ -17,7 +17,7 @@ use RuntimeException;
 describe('HttpAssertionRepository', function (): void {
     beforeEach(function (): void {
         $this->httpService = test()->createMock(HttpServiceInterface::class);
-        $this->validator = test()->createMock(SchemaValidatorInterface::class);
+        $this->validator = $this->createStub(SchemaValidatorInterface::class);
         $this->storeId = 'store-123';
 
         $this->repository = new HttpAssertionRepository(
@@ -29,6 +29,8 @@ describe('HttpAssertionRepository', function (): void {
 
     describe('constructor', function (): void {
         test('creates repository with dependencies', function (): void {
+            $this->httpService->expects($this->never())->method($this->anything());
+
             expect($this->repository)->toBeInstanceOf(HttpAssertionRepository::class);
         });
     });
@@ -51,7 +53,7 @@ describe('HttpAssertionRepository', function (): void {
 
         test('returns failure when no request is available', function (): void {
             $modelId = 'model-456';
-            $response = test()->createMock(ResponseInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -72,7 +74,7 @@ describe('HttpAssertionRepository', function (): void {
 
         test('sends correct request for read operation', function (): void {
             $modelId = 'model-456';
-            $response = test()->createMock(ResponseInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -91,7 +93,7 @@ describe('HttpAssertionRepository', function (): void {
     describe('write', function (): void {
         test('returns failure when HTTP service fails', function (): void {
             $modelId = 'model-456';
-            $assertions = test()->createMock(AssertionsInterface::class);
+            $assertions = $this->createStub(AssertionsInterface::class);
             $exception = new RuntimeException('HTTP error');
 
             $this->httpService
@@ -107,8 +109,8 @@ describe('HttpAssertionRepository', function (): void {
 
         test('returns failure when no request is available', function (): void {
             $modelId = 'model-456';
-            $assertions = test()->createMock(AssertionsInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
+            $assertions = $this->createStub(AssertionsInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -135,7 +137,7 @@ describe('HttpAssertionRepository', function (): void {
                     true,
                 ),
             ]);
-            $response = test()->createMock(ResponseInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -176,7 +178,7 @@ describe('HttpAssertionRepository', function (): void {
 
         test('validates store ID is used in requests', function (): void {
             $modelId = 'model-456';
-            $assertions = test()->createMock(AssertionsInterface::class);
+            $assertions = $this->createStub(AssertionsInterface::class);
 
             $this->httpService
                 ->expects(test()->once())

@@ -381,7 +381,10 @@ function staticHeaderManager(#[SensitiveParameter] ?string $authorizationHeader)
 }
 
 test('the request-sent payload redacts credential headers', function (string $name): void {
-    $request = (new Psr17Factory)->createRequest('POST', 'https://fga.example.test/stores/s/check')->withHeader($name, 'SECRET-VALUE')->withHeader('Content-Type', 'application/json');
+    $request = (new Psr17Factory)->createRequest(
+        'POST',
+        'https://fga.example.test/stores/s/check',
+    )->withHeader($name, 'SECRET-VALUE')->withHeader('Content-Type', 'application/json');
     $event = new HttpRequestSentEvent($request, 'check');
 
     expect(json_encode($event->getPayload()))->not->toContain('SECRET-VALUE');
@@ -402,10 +405,14 @@ test('event payloads show the URI without its query string', function (string $e
 test('requests the SDK hands back carry no credential', function (int $status): void {
     $handedBack = [];
     $dispatcher = new EventDispatcher;
-    $dispatcher->addListener(HttpRequestSentEvent::class, function (HttpRequestSentEvent $event) use (&$handedBack): void {
+    $dispatcher->addListener(HttpRequestSentEvent::class, function (HttpRequestSentEvent $event) use (
+        &$handedBack,
+    ): void {
         $handedBack[] = $event->getRequest();
     });
-    $dispatcher->addListener(HttpResponseReceivedEvent::class, function (HttpResponseReceivedEvent $event) use (&$handedBack): void {
+    $dispatcher->addListener(HttpResponseReceivedEvent::class, function (HttpResponseReceivedEvent $event) use (
+        &$handedBack,
+    ): void {
         $handedBack[] = $event->getRequest();
     });
     $http = new RecordingHttpClient(fn () => RecordingHttpClient::json($status, '{"stores":[]}'));
@@ -615,7 +622,12 @@ test('a token request reaches the retry strategy and telemetry without its body'
     $http = new RecordingHttpClient(fn (RequestInterface $request) => 'issuer.example.test' === $request->getUri()->getHost()
         ? RecordingHttpClient::json(200, '{"access_token":"t","expires_in":3600}')
         : RecordingHttpClient::json(200, '{"stores":[]}'));
-    $client = $http->client(new ClientCredentialAuthentication('id', 'SECRET-VALUE', 'aud', 'https://issuer.example.test'), [
+    $client = $http->client(new ClientCredentialAuthentication(
+        'id',
+        'SECRET-VALUE',
+        'aud',
+        'https://issuer.example.test',
+    ), [
         'httpMaxRetries' => 1,
         'retryStrategy' => $strategy,
         'telemetry' => $telemetry,
@@ -673,11 +685,15 @@ test('dumping an authentication object does not print its secret', function (obj
     fn () => new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'https://user:SECRET-VALUE@auth.example'),
     function (): ClientCredentialAuthentication {
         $authentication = new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'iss');
-        $authentication->handleAuthenticationResponse(RecordingHttpClient::json(200, '{"access_token":"SECRET-VALUE","expires_in":3600}'));
+        $authentication->handleAuthenticationResponse(
+            RecordingHttpClient::json(200, '{"access_token":"SECRET-VALUE","expires_in":3600}'),
+        );
 
         return $authentication;
     },
-    fn () => (new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}')))->client(new TokenAuthentication('SECRET-VALUE')),
+    fn () => (new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}')))->client(
+        new TokenAuthentication('SECRET-VALUE'),
+    ),
 ]);
 
 test('var_dump() and print_r() name a token object of your own by its class only', function (): void {
@@ -735,7 +751,9 @@ test('getToken() and __toString() still return the token', function (): void {
 });
 
 test('secret parameters are marked sensitive', function (string $class, string $method, string $parameter): void {
-    expect((new ReflectionParameter([$class, $method], $parameter))->getAttributes(SensitiveParameter::class))->not->toBeEmpty();
+    expect(
+        (new ReflectionParameter([$class, $method], $parameter))->getAttributes(SensitiveParameter::class),
+    )->not->toBeEmpty();
 })->with([
     [ClientCredentialAuthentication::class, '__construct', 'clientSecret'],
     [ClientCredentialAuthentication::class, 'tokenUrl', 'issuer'],
@@ -763,7 +781,10 @@ test('dumping a client credentials strategy does not print the issuer credential
 
     expect($dump)->not->toContain('pw')->not->toContain('p/w')->toContain('[issuer] => ' . $shown . "\n");
 })->with([
-    'whitespace before the scheme' => [' https://user:pw@issuer.example.test/x', 'https://[redacted]@issuer.example.test/x'],
+    'whitespace before the scheme' => [
+        ' https://user:pw@issuer.example.test/x',
+        'https://[redacted]@issuer.example.test/x',
+    ],
     'slash in the password' => ['https://user:p/w@host', 'https://[redacted]@host'],
     'no scheme before the authority' => ['//user:pw@host', '[redacted]@host'],
     'no credentials' => [" https://issuer.example.test/x\f", 'https://issuer.example.test/x'],
@@ -771,7 +792,9 @@ test('dumping a client credentials strategy does not print the issuer credential
 
 test('an issuer rejected for its credentials keeps them out of the stack trace', function (): void {
     $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}'));
-    $error = $http->client(new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'https://user:pw@issuer.example.test'))->listStores()->err();
+    $error = $http->client(
+        new ClientCredentialAuthentication('id', 'client-secret', 'aud', 'https://user:pw@issuer.example.test'),
+    )->listStores()->err();
 
     expect($error)->toBeInstanceOf(AuthenticationException::class);
     expect($error->getTraceAsString())->not->toContain('user:pw');

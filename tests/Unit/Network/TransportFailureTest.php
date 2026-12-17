@@ -19,10 +19,15 @@ use Throwable;
 use TypeError;
 
 test('a transport failure carries nothing from the HTTP client', function (int $retries): void {
-    $http = new RecordingHttpClient(fn (RequestInterface $request) => throw new TransportException($request, 'connection refused'));
+    $http = new RecordingHttpClient(
+        fn (RequestInterface $request) => throw new TransportException($request, 'connection refused'),
+    );
     $client = $http->client(new TokenAuthentication('SECRET-VALUE'), [
         'httpMaxRetries' => $retries,
-        'retryStrategy' => 0 === $retries ? null : new ExponentialBackoffRetryStrategy(maxRetries: $retries, initialDelayMs: 0),
+        'retryStrategy' => 0 === $retries ? null : new ExponentialBackoffRetryStrategy(
+            maxRetries: $retries,
+            initialDelayMs: 0,
+        ),
     ]);
 
     $error = $client->listStores()->err();
@@ -37,8 +42,10 @@ test('a transport failure carries nothing from the HTTP client', function (int $
     expect($error->context()['exception'])->toBe(TransportException::class);
     expect($error->context()['message'])->toContain('connection refused');
     expect($error->request()->getHeaderLine('Authorization'))->toBe('[redacted]');
-    expect(print_r($error, true))->not->toContain('SECRET-VALUE');
-    expect(json_encode($error->getTrace(), JSON_PARTIAL_OUTPUT_ON_ERROR))->not->toContain('SECRET-VALUE');
+    expect(leakingDumpers([
+        'print_r' => print_r($error, true),
+        'trace' => (string) json_encode($error->getTrace(), JSON_PARTIAL_OUTPUT_ON_ERROR),
+    ]))->toBe([]);
 })->with([0, 2]);
 
 test('a failure that is not a PSR-18 transport exception is still not retried', function (): void {
@@ -60,7 +67,9 @@ test('a failure that is not a PSR-18 transport exception is still not retried', 
 test('the retry strategy and telemetry receive the SDK exception for a transport failure', function (int $retries): void {
     $strategy = new RecordingRetryStrategy;
     $telemetry = new MockTelemetry;
-    $http = new RecordingHttpClient(fn (RequestInterface $request) => throw new TransportException($request, 'connection refused'));
+    $http = new RecordingHttpClient(
+        fn (RequestInterface $request) => throw new TransportException($request, 'connection refused'),
+    );
     $client = $http->client(new TokenAuthentication('SECRET-VALUE'), [
         'httpMaxRetries' => $retries,
         'retryStrategy' => $strategy,
@@ -82,7 +91,7 @@ test('the retry strategy and telemetry receive the SDK exception for a transport
         expect($exception->kind())->toBe(NetworkError::Request);
         expect($exception->getPrevious())->toBeNull();
         expect($exception->context()['exception'])->toBe(TransportException::class);
-        expect(print_r($exception, true))->not->toContain('SECRET-VALUE');
+        expect(leakingDumpers(['print_r' => print_r($exception, true)]))->toBe([]);
     }
 
     expect($error)->toBe($telemetry->httpExceptions[0]);
@@ -91,10 +100,14 @@ test('the retry strategy and telemetry receive the SDK exception for a transport
 test('the failed response event carries no HTTP client exception', function (): void {
     $events = [];
     $dispatcher = new EventDispatcher;
-    $dispatcher->addListener(HttpResponseReceivedEvent::class, function (HttpResponseReceivedEvent $event) use (&$events): void {
+    $dispatcher->addListener(HttpResponseReceivedEvent::class, function (HttpResponseReceivedEvent $event) use (
+        &$events,
+    ): void {
         $events[] = $event;
     });
-    $http = new RecordingHttpClient(fn (RequestInterface $request) => throw new TransportException($request, 'connection refused'));
+    $http = new RecordingHttpClient(
+        fn (RequestInterface $request) => throw new TransportException($request, 'connection refused'),
+    );
     $client = $http->client(new TokenAuthentication('SECRET-VALUE'), ['eventDispatcher' => $dispatcher]);
 
     expect($client->listStores()->failed())->toBeTrue();
@@ -107,7 +120,7 @@ test('the failed response event carries no HTTP client exception', function (): 
 
     expect($exception)->toBeInstanceOf(NetworkException::class);
     expect($exception->getPrevious())->toBeNull();
-    expect(print_r($exception, true))->not->toContain('SECRET-VALUE');
+    expect(leakingDumpers(['print_r' => print_r($exception, true)]))->toBe([]);
 });
 
 dataset('client throwables', [
@@ -118,8 +131,11 @@ dataset('client throwables', [
     'a TypeError' => [TypeError::class],
 ]);
 
-function transportFailureFor(string $class, RequestInterface $request, string $message = 'connection refused'): Throwable
-{
+function transportFailureFor(
+    string $class,
+    RequestInterface $request,
+    string $message = 'connection refused',
+): Throwable {
     return match ($class) {
         TransportException::class => new TransportException($request, $message),
         RejectedRequestException::class => new RejectedRequestException($request, $message),
@@ -186,7 +202,12 @@ test('whatever the HTTP client throws for the token request reaches the retry st
     $http = new RecordingHttpClient(function (RequestInterface $request) use ($class, &$thrown): never {
         throw $thrown[] = transportFailureFor($class, $request);
     });
-    $client = $http->client(new ClientCredentialAuthentication('id', 'SECRET-VALUE', 'aud', 'https://issuer.example.test'), [
+    $client = $http->client(new ClientCredentialAuthentication(
+        'id',
+        'SECRET-VALUE',
+        'aud',
+        'https://issuer.example.test',
+    ), [
         'httpMaxRetries' => $retries,
         'retryStrategy' => $strategy,
         'telemetry' => $telemetry,
@@ -240,7 +261,9 @@ test('the default retry strategy retries the same client failures as before', fu
 ]);
 
 test('a long message from the HTTP client is cut to 8 KiB', function (): void {
-    $http = new RecordingHttpClient(fn (RequestInterface $request) => throw new TransportException($request, str_repeat('x', 20_000)));
+    $http = new RecordingHttpClient(
+        fn (RequestInterface $request) => throw new TransportException($request, str_repeat('x', 20_000)),
+    );
 
     $error = $http->client()->listStores()->err();
 

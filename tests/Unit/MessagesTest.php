@@ -43,9 +43,15 @@ describe('Messages', function (): void {
 
     test('Messages enum has all required config error message cases', function (): void {
         expect(Messages::CONFIG_ERROR_HTTP_CLIENT_MISSING->value)->toBe('exception.config.http_client_missing');
-        expect(Messages::CONFIG_ERROR_HTTP_REQUEST_FACTORY_MISSING->value)->toBe('exception.config.http_request_factory_missing');
-        expect(Messages::CONFIG_ERROR_HTTP_RESPONSE_FACTORY_MISSING->value)->toBe('exception.config.http_response_factory_missing');
-        expect(Messages::CONFIG_ERROR_HTTP_STREAM_FACTORY_MISSING->value)->toBe('exception.config.http_stream_factory_missing');
+        expect(Messages::CONFIG_ERROR_HTTP_REQUEST_FACTORY_MISSING->value)->toBe(
+            'exception.config.http_request_factory_missing',
+        );
+        expect(Messages::CONFIG_ERROR_HTTP_RESPONSE_FACTORY_MISSING->value)->toBe(
+            'exception.config.http_response_factory_missing',
+        );
+        expect(Messages::CONFIG_ERROR_HTTP_STREAM_FACTORY_MISSING->value)->toBe(
+            'exception.config.http_stream_factory_missing',
+        );
     });
 
     test('Messages enum has all required DSL message cases', function (): void {
@@ -150,12 +156,20 @@ describe('Messages', function (): void {
     });
 
     test('Messages enum has all required serialization error message cases', function (): void {
-        expect(Messages::SERIALIZATION_ERROR_COULD_NOT_ADD_ITEMS->value)->toBe('exception.serialization.could_not_add_items_to_collection');
+        expect(Messages::SERIALIZATION_ERROR_COULD_NOT_ADD_ITEMS->value)->toBe(
+            'exception.serialization.could_not_add_items_to_collection',
+        );
         expect(Messages::SERIALIZATION_ERROR_EMPTY_COLLECTION->value)->toBe('exception.serialization.empty_collection');
-        expect(Messages::SERIALIZATION_ERROR_INVALID_ITEM_TYPE->value)->toBe('exception.serialization.invalid_item_type');
-        expect(Messages::SERIALIZATION_ERROR_MISSING_REQUIRED_PARAM->value)->toBe('exception.serialization.missing_required_constructor_parameter');
+        expect(Messages::SERIALIZATION_ERROR_INVALID_ITEM_TYPE->value)->toBe(
+            'exception.serialization.invalid_item_type',
+        );
+        expect(Messages::SERIALIZATION_ERROR_MISSING_REQUIRED_PARAM->value)->toBe(
+            'exception.serialization.missing_required_constructor_parameter',
+        );
         expect(Messages::SERIALIZATION_ERROR_RESPONSE->value)->toBe('exception.serialization.response');
-        expect(Messages::SERIALIZATION_ERROR_UNDEFINED_ITEM_TYPE->value)->toBe('exception.serialization.undefined_item_type');
+        expect(Messages::SERIALIZATION_ERROR_UNDEFINED_ITEM_TYPE->value)->toBe(
+            'exception.serialization.undefined_item_type',
+        );
     });
 
     test('key() method returns correct value', function (): void {
@@ -350,8 +364,14 @@ describe('Messages', function (): void {
             ->toContain('1001')
             ->toContain('1000')
             ->not->toContain('%limit%')
-            ->not->toBe(Translator::trans(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID, ['limit' => 1001], Language::English));
-    })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
+            ->not->toBe(
+                Translator::trans(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID, ['limit' => 1001], Language::English),
+            );
+    })->with(
+        array_values(
+            array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language),
+        ),
+    );
 
     test('the URL required message reads as given', function (): void {
         expect(Translator::trans(Messages::CLIENT_URL_REQUIRED, [], Language::English))
@@ -362,7 +382,11 @@ describe('Messages', function (): void {
         expect(Translator::trans(Messages::CLIENT_URL_REQUIRED, [], $language))
             ->toContain('http://localhost:8080')
             ->not->toBe(Translator::trans(Messages::CLIENT_URL_REQUIRED, [], Language::English));
-    })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
+    })->with(
+        array_values(
+            array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language),
+        ),
+    );
 
     test('the helper client missing message reads as given', function (): void {
         expect(Translator::trans(Messages::HELPER_CLIENT_MISSING, [], Language::English))
@@ -374,17 +398,39 @@ describe('Messages', function (): void {
             ->toContain('$client')
             ->toContain('context()')
             ->not->toBe(Translator::trans(Messages::HELPER_CLIENT_MISSING, [], Language::English));
-    })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
+    })->with(
+        array_values(
+            array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language),
+        ),
+    );
 
     test('the duplicate correlation ID message reads as given', function (): void {
-        expect(Translator::trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => 'anne-check'], Language::English))
+        expect(
+            Translator::trans(
+                Messages::INVALID_CORRELATION_ID_DUPLICATE,
+                ['correlationId' => 'anne-check'],
+                Language::English,
+            ),
+        )
             ->toBe('Correlation ID "anne-check" is used by two different checks in one batch. Give each check its own correlation ID.');
     });
 
     test('the duplicate correlation ID message is translated into every language', function (Language $language): void {
-        expect(Translator::trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => 'anne-check'], $language))
+        expect(
+            Translator::trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => 'anne-check'], $language),
+        )
             ->toContain('anne-check')
             ->not->toContain('%correlationId%')
-            ->not->toBe(Translator::trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => 'anne-check'], Language::English));
-    })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
+            ->not->toBe(
+                Translator::trans(
+                    Messages::INVALID_CORRELATION_ID_DUPLICATE,
+                    ['correlationId' => 'anne-check'],
+                    Language::English,
+                ),
+            );
+    })->with(
+        array_values(
+            array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language),
+        ),
+    );
 });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Responses;
 
+use Nyholm\Psr7\Request;
 use OpenFGA\Exceptions\NetworkException;
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, TypeDefinition};
 use OpenFGA\Models\Collections\TypeDefinitions;
@@ -17,7 +18,7 @@ describe('GetAuthorizationModelResponse', function (): void {
     beforeEach(function (): void {
         $this->read = static function (string $model): AuthorizationModelInterface {
             $response = new SimpleResponse(200, '{"authorization_model":' . $model . '}');
-            $request = test()->createMock(RequestInterface::class);
+            $request = new Request('GET', 'https://fga.example.test/stores');
 
             return GetAuthorizationModelResponse::fromResponse($response, $request, new SchemaValidator)->getModel();
         };
@@ -70,7 +71,7 @@ describe('GetAuthorizationModelResponse', function (): void {
     });
 
     test('handles model with conditions', function (): void {
-        $model = $this->createMock(AuthorizationModelInterface::class);
+        $model = $this->createStub(AuthorizationModelInterface::class);
 
         $response = new GetAuthorizationModelResponse($model);
 
@@ -79,15 +80,18 @@ describe('GetAuthorizationModelResponse', function (): void {
 
     test('fromResponse handles error responses with non-200 status', function (): void {
         $httpResponse = new SimpleResponse(400, json_encode(['code' => 'invalid_request', 'message' => 'Bad request']));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         GetAuthorizationModelResponse::fromResponse($httpResponse, $request, $validator);
     })->throws(NetworkException::class);
 
     test('fromResponse handles 404 not found', function (): void {
-        $httpResponse = new SimpleResponse(404, json_encode(['code' => 'authorization_model_not_found', 'message' => 'Authorization model not found']));
-        $request = test()->createMock(RequestInterface::class);
+        $httpResponse = new SimpleResponse(
+            404,
+            json_encode(['code' => 'authorization_model_not_found', 'message' => 'Authorization model not found']),
+        );
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         GetAuthorizationModelResponse::fromResponse($httpResponse, $request, $validator);
@@ -95,7 +99,7 @@ describe('GetAuthorizationModelResponse', function (): void {
 
     test('fromResponse handles 500 internal server error', function (): void {
         $httpResponse = new SimpleResponse(500, json_encode(['code' => 'internal_error', 'message' => 'Server error']));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         GetAuthorizationModelResponse::fromResponse($httpResponse, $request, $validator);

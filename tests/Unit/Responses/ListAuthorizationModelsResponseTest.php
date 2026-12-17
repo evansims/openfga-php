@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Responses;
 
+use Nyholm\Psr7\Request;
 use OpenFGA\Exceptions\NetworkException;
 use OpenFGA\Models\{AuthorizationModel, AuthorizationModelInterface, TypeDefinition};
 use OpenFGA\Models\Collections\{AuthorizationModels, TypeDefinitions};
@@ -19,7 +20,7 @@ describe('ListAuthorizationModelsResponse', function (): void {
     beforeEach(function (): void {
         $this->read = static function (string $model): AuthorizationModelInterface {
             $response = new SimpleResponse(200, '{"authorization_models":[' . $model . ']}');
-            $request = test()->createMock(RequestInterface::class);
+            $request = new Request('GET', 'https://fga.example.test/stores');
 
             return ListAuthorizationModelsResponse::fromResponse($response, $request, new SchemaValidator)
                 ->getModels()
@@ -147,23 +148,29 @@ describe('ListAuthorizationModelsResponse', function (): void {
 
     test('fromResponse handles error responses with non-200 status', function (): void {
         $httpResponse = new SimpleResponse(400, json_encode(['code' => 'invalid_request', 'message' => 'Bad request']));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ListAuthorizationModelsResponse::fromResponse($httpResponse, $request, $validator);
     })->throws(NetworkException::class);
 
     test('fromResponse handles 401 unauthorized error', function (): void {
-        $httpResponse = new SimpleResponse(401, json_encode(['code' => 'unauthenticated', 'message' => 'Unauthorized']));
-        $request = test()->createMock(RequestInterface::class);
+        $httpResponse = new SimpleResponse(
+            401,
+            json_encode(['code' => 'unauthenticated', 'message' => 'Unauthorized']),
+        );
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ListAuthorizationModelsResponse::fromResponse($httpResponse, $request, $validator);
     })->throws(NetworkException::class);
 
     test('fromResponse handles 500 internal server error', function (): void {
-        $httpResponse = new SimpleResponse(500, json_encode(['code' => 'internal_error', 'message' => 'Internal server error']));
-        $request = test()->createMock(RequestInterface::class);
+        $httpResponse = new SimpleResponse(
+            500,
+            json_encode(['code' => 'internal_error', 'message' => 'Internal server error']),
+        );
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ListAuthorizationModelsResponse::fromResponse($httpResponse, $request, $validator);

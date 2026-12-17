@@ -113,9 +113,14 @@ describe('Documentation Snippets', function (): void {
             }
         }
 
-        $readingEnv = array_filter($files, static fn (string $path): bool => str_contains(file_get_contents($path), '$_ENV'));
+        $readingEnv = array_filter(
+            $files,
+            static fn (string $path): bool => str_contains(file_get_contents($path), '$_ENV'),
+        );
 
-        expect(array_map(static fn (string $path): string => substr($path, strlen($root) + 1), array_values($readingEnv)))->toBe([]);
+        expect(
+            array_map(static fn (string $path): string => substr($path, strlen($root) + 1), array_values($readingEnv)),
+        )->toBe([]);
     });
 
     test('snippet file references in markdown are valid', function (): void {
@@ -243,70 +248,5 @@ describe('Documentation Snippets', function (): void {
         }
 
         expect($inconsistencies)->toBeEmpty();
-    });
-
-    test('all unique code examples in docs have corresponding snippet files', function (): void {
-        $docsDir = __DIR__ . '/../../docs';
-        $snippetsDir = __DIR__ . '/../../examples/snippets';
-        $suggestions = [];
-
-        // Function to analyze code blocks
-        $analyzeCodeBlocks = function (string $filepath) use (&$suggestions): void {
-            $content = file_get_contents($filepath);
-            $filename = basename($filepath);
-
-            // Extract PHP code blocks
-            preg_match_all('/```php\n(.*?)\n```/s', $content, $matches);
-
-            foreach ($matches[1] as $index => $codeBlock) {
-                // Skip very short blocks
-                if (50 > strlen(trim($codeBlock))) {
-                    continue;
-                }
-
-                // Look for characteristic patterns that might warrant a snippet file
-                if (str_contains($codeBlock, 'new Client(')
-                    && str_contains($codeBlock, '->')
-                    && ! str_contains($content, 'examples/snippets/')) {
-                    // Try to identify what this code demonstrates
-                    $demonstrates = 'unknown';
-
-                    if (str_contains($codeBlock, 'check(')) $demonstrates = 'authorization check';
-
-                    if (str_contains($codeBlock, 'writeTuples(')) $demonstrates = 'tuple writing';
-
-                    if (str_contains($codeBlock, 'listObjects(')) $demonstrates = 'listing objects';
-
-                    if (str_contains($codeBlock, 'expand(')) $demonstrates = 'relationship expansion';
-
-                    $suggestions[] = "{$filename} (block #" . ($index + 1) . "): Consider creating snippet for {$demonstrates} example";
-                }
-            }
-        };
-
-        // Analyze all markdown files
-        if (is_dir($docsDir)) {
-            $iterator = new RecursiveIteratorIterator(
-                new RecursiveDirectoryIterator($docsDir),
-            );
-
-            foreach ($iterator as $file) {
-                if ($file->isFile() && 'md' === $file->getExtension()) {
-                    $analyzeCodeBlocks($file->getPathname());
-                }
-            }
-        }
-
-        if (! empty($suggestions)) {
-            echo "\nSuggestions for additional snippets:\n";
-
-            foreach ($suggestions as $suggestion) {
-                echo "- {$suggestion}\n";
-            }
-            echo "\nNote: These are suggestions only. Not all inline examples need separate snippet files.\n";
-        }
-
-        // This is informational only, so we don't fail the test
-        expect(true)->toBeTrue();
     });
 });

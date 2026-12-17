@@ -16,11 +16,23 @@ use stdClass;
 describe('KeyedCollection', function (): void {
     test('throws TypeError when $itemType is not defined', function (): void {
         new InvalidKeyedCollection([]);
-    })->throws(ClientException::class, trans(Messages::COLLECTION_UNDEFINED_ITEM_TYPE, ['class' => 'OpenFGA\Tests\Support\Collections\InvalidKeyedCollection']));
+    })->throws(
+        ClientException::class,
+        trans(
+            Messages::COLLECTION_UNDEFINED_ITEM_TYPE,
+            ['class' => 'OpenFGA\Tests\Support\Collections\InvalidKeyedCollection'],
+        ),
+    );
 
     test('throws TypeError when $itemType does not implement ModelInterface', function (): void {
         new InvalidTypeKeyedCollection([]);
-    })->throws(ClientException::class, trans(Messages::COLLECTION_INVALID_ITEM_TYPE_INTERFACE, ['interface' => 'OpenFGA\Models\ModelInterface', 'given' => 'stdClass']));
+    })->throws(
+        ClientException::class,
+        trans(
+            Messages::COLLECTION_INVALID_ITEM_TYPE_INTERFACE,
+            ['interface' => 'OpenFGA\Models\ModelInterface', 'given' => 'stdClass'],
+        ),
+    );
 
     test('constructs with valid $itemType and empty array', function (): void {
         $collection = new TestKeyedCollection([]);
@@ -64,7 +76,13 @@ describe('KeyedCollection', function (): void {
         $wrongType = new User('user:anne');
 
         $collection->add('key', $wrongType);
-    })->throws(ClientException::class, trans(Messages::COLLECTION_INVALID_ITEM_INSTANCE, ['expected' => 'OpenFGA\Models\TupleKey', 'given' => 'OpenFGA\Models\User']));
+    })->throws(
+        ClientException::class,
+        trans(
+            Messages::COLLECTION_INVALID_ITEM_INSTANCE,
+            ['expected' => 'OpenFGA\Models\TupleKey', 'given' => 'OpenFGA\Models\User'],
+        ),
+    );
 
     test('add() adds item with string key', function (): void {
         $collection = new TestKeyedCollection([]);
@@ -141,7 +159,13 @@ describe('KeyedCollection', function (): void {
         $wrongType = new stdClass;
 
         $collection->offsetSet('key', $wrongType);
-    })->throws(ClientException::class, trans(Messages::COLLECTION_INVALID_VALUE_TYPE, ['expected' => 'OpenFGA\Models\TupleKey', 'given' => 'stdClass']));
+    })->throws(
+        ClientException::class,
+        trans(
+            Messages::COLLECTION_INVALID_VALUE_TYPE,
+            ['expected' => 'OpenFGA\Models\TupleKey', 'given' => 'stdClass'],
+        ),
+    );
 
     test('offsetSet() throws InvalidArgumentException with non-string key', function (): void {
         $collection = new TestKeyedCollection([]);

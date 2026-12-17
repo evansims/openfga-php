@@ -71,7 +71,7 @@ describe('RetryAfter', function (): void {
     ]);
 
     test('treats a value with surrounding whitespace or a null byte as absent', function (string $header): void {
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getHeaders')->willReturn(['Retry-After' => [$header]]);
 
         expect(RetryAfter::milliseconds($response, $this->now))->toBeNull();

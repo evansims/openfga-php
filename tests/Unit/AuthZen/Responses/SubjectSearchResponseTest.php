@@ -14,7 +14,7 @@ use Psr\Http\Message\RequestInterface;
 
 describe('SubjectSearchResponse', function (): void {
     beforeEach(function (): void {
-        $this->request = $this->createMock(RequestInterface::class);
+        $this->request = $this->createStub(RequestInterface::class);
         $this->results = '[{"type":"user","id":"anne"},'
             . '{"type":"user","id":"carl","properties":{"department":"sales"}}]';
     });

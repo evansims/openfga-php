@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Repositories;
 
+use Nyholm\Psr7\{Request, Response};
 use OpenFGA\Exceptions\ClientError;
 use OpenFGA\Models\Collections\{TypeDefinitions};
 use OpenFGA\Models\{TypeDefinition};
@@ -14,27 +15,19 @@ use OpenFGA\Results\{Failure, Success};
 use OpenFGA\Schemas\SchemaValidator;
 use OpenFGA\Services\HttpServiceInterface;
 use PHPUnit\Framework\MockObject\MockObject;
-use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface, StreamInterface};
+use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
 use RuntimeException;
 
 // Helper function to create a properly formatted HTTP response
 function createHttpResponseForModel(int $statusCode, string $body): HttpResponseInterface
 {
-    $stream = test()->createMock(StreamInterface::class);
-    $stream->method('getContents')->willReturn($body);
-    $stream->method('__toString')->willReturn($body);
-
-    $response = test()->createMock(HttpResponseInterface::class);
-    $response->method('getStatusCode')->willReturn($statusCode);
-    $response->method('getBody')->willReturn($stream);
-
-    return $response;
+    return new Response($statusCode, [], $body);
 }
 
 // Helper function to create a mock HTTP request
 function createHttpRequestForModel(): HttpRequestInterface
 {
-    return test()->createMock(HttpRequestInterface::class);
+    return new Request('GET', 'https://fga.example.test/stores');
 }
 
 beforeEach(function (): void {
@@ -50,6 +43,8 @@ beforeEach(function (): void {
 describe('HttpModelRepository', function (): void {
     describe('Constructor', function (): void {
         it('constructs with valid store ID', function (): void {
+            $this->httpService->expects($this->never())->method($this->anything());
+
             $repository = new HttpModelRepository(
                 $this->httpService,
                 $this->validator,
@@ -60,6 +55,8 @@ describe('HttpModelRepository', function (): void {
         });
 
         it('throws exception for empty store ID', function (): void {
+            $this->httpService->expects($this->never())->method($this->anything());
+
             expect(fn () => new HttpModelRepository(
                 $this->httpService,
                 $this->validator,
@@ -68,6 +65,8 @@ describe('HttpModelRepository', function (): void {
         });
 
         it('reports the store it serves', function (): void {
+            $this->httpService->expects($this->never())->method($this->anything());
+
             $repository = new HttpModelRepository(
                 $this->httpService,
                 $this->validator,

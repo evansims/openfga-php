@@ -160,7 +160,9 @@ test('read() fails when the server repeats the token', function (): void {
 });
 
 test('models() fails when the server repeats the token', function (): void {
-    $http = paginationResponder(static fn (): string => '{"authorization_models":[],"continuation_token":"same-token"}');
+    $http = paginationResponder(
+        static fn (): string => '{"authorization_models":[],"continuation_token":"same-token"}',
+    );
 
     expect(fn () => models($http->client(), 'store-id'))->toThrow(NetworkException::class, 'already returned');
     expect($http->requests)->toHaveCount(2);

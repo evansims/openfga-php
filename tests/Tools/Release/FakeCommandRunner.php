@@ -125,7 +125,10 @@ final class FakeCommandRunner implements CommandRunner
         $best = null;
 
         foreach ($this->prefixes as $key => $prefix) {
-            if (self::startsWith($command, $prefix) && (null === $best || count($prefix) > count($this->prefixes[$best]))) {
+            if (self::startsWith(
+                $command,
+                $prefix,
+            ) && (null === $best || count($prefix) > count($this->prefixes[$best]))) {
                 $best = $key;
             }
         }

@@ -18,8 +18,8 @@ use function OpenFGA\trans;
 
 describe('WriteTuplesRequest', function (): void {
     beforeEach(function (): void {
-        $this->stream = $this->createMock(StreamInterface::class);
-        $this->streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $this->stream = $this->createStub(StreamInterface::class);
+        $this->streamFactory = $this->createStub(StreamFactoryInterface::class);
         $this->streamFactory->method('createStream')->willReturn($this->stream);
     });
 
@@ -41,7 +41,12 @@ describe('WriteTuplesRequest', function (): void {
     });
 
     test('clamps maxParallelRequests to 1 through 20', function (int $given, int $expected): void {
-        $request = new WriteTuplesRequest(store: 'store-id', model: null, transactional: false, maxParallelRequests: $given);
+        $request = new WriteTuplesRequest(
+            store: 'store-id',
+            model: null,
+            transactional: false,
+            maxParallelRequests: $given,
+        );
 
         expect($request->getMaxParallelRequests())->toBe($expected);
     })->with([
@@ -123,15 +128,17 @@ describe('WriteTuplesRequest', function (): void {
         expect($context->useApiUrl())->toBeTrue();
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody)->toHaveKeys(['authorization_model_id']);
         expect($capturedBody)->not->toHaveKeys(['writes', 'deletes']);
@@ -151,15 +158,17 @@ describe('WriteTuplesRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody)->toHaveKeys(['authorization_model_id', 'writes']);
         expect($capturedBody)->not->toHaveKey('deletes');
@@ -188,15 +197,17 @@ describe('WriteTuplesRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody)->toHaveKeys(['authorization_model_id', 'deletes']);
         expect($capturedBody)->not->toHaveKey('writes');
@@ -225,15 +236,17 @@ describe('WriteTuplesRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody)->toHaveKeys(['authorization_model_id', 'writes', 'deletes']);
         expect($capturedBody['writes'])->toHaveCount(1);
@@ -252,15 +265,17 @@ describe('WriteTuplesRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody['writes']['tuple_keys'])->toBe([]);
         expect($capturedBody['deletes']['tuple_keys'])->toBe([]);
@@ -285,15 +300,17 @@ describe('WriteTuplesRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody['writes']['tuple_keys'][0])->toBe([
             'user' => 'user:helen',
@@ -318,15 +335,17 @@ describe('WriteTuplesRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody['writes']['tuple_keys'][0]['condition'])
             ->toBe(['name' => 'in_region', 'context' => ['allowed' => ['us']]]);
@@ -438,7 +457,9 @@ describe('WriteTuplesRequest', function (): void {
         $keys = [['user' => 'user:anne', 'relation' => 'reader', 'object' => 'document:budget-2024']];
 
         expect($request->getOnDuplicateWrites())->toBe($option);
-        expect($body['writes'])->toBe($sent ? ['tuple_keys' => $keys, 'on_duplicate' => 'ignore'] : ['tuple_keys' => $keys]);
+        expect($body['writes'])->toBe(
+            $sent ? ['tuple_keys' => $keys, 'on_duplicate' => 'ignore'] : ['tuple_keys' => $keys],
+        );
     })->with([
         'ignore' => [OnDuplicateWrites::IGNORE, true],
         'error' => [OnDuplicateWrites::ERROR, false],
@@ -457,7 +478,9 @@ describe('WriteTuplesRequest', function (): void {
         $keys = [['user' => 'user:anne', 'relation' => 'reader', 'object' => 'document:budget-2024']];
 
         expect($request->getOnMissingDeletes())->toBe($option);
-        expect($body['deletes'])->toBe($sent ? ['tuple_keys' => $keys, 'on_missing' => 'ignore'] : ['tuple_keys' => $keys]);
+        expect($body['deletes'])->toBe(
+            $sent ? ['tuple_keys' => $keys, 'on_missing' => 'ignore'] : ['tuple_keys' => $keys],
+        );
     })->with([
         'ignore' => [OnMissingDeletes::IGNORE, true],
         'error' => [OnMissingDeletes::ERROR, false],

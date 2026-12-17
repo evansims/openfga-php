@@ -138,7 +138,7 @@ describe('OpenTelemetryProvider', function (): void {
     });
 
     test('starts HTTP request span without throwing', function (): void {
-        $uri = $this->createMock(UriInterface::class);
+        $uri = $this->createStub(UriInterface::class);
         $uri->method('__toString')->willReturn('https://api.openfga.example/stores/test');
         $uri->method('getScheme')->willReturn('https');
         $uri->method('getHost')->willReturn('api.openfga.example');
@@ -157,7 +157,10 @@ describe('OpenTelemetryProvider', function (): void {
     });
 
     test('records the HTTP request URL without its query string', function (): void {
-        $request = (new Psr17Factory)->createRequest('GET', 'https://user:pw@fga.example.test/stores?continuation_token=TOKEN');
+        $request = (new Psr17Factory)->createRequest(
+            'GET',
+            'https://user:pw@fga.example.test/stores?continuation_token=TOKEN',
+        );
 
         $span = $this->provider->startHttpRequest($request);
 
@@ -465,17 +468,6 @@ describe('OpenTelemetryProvider', function (): void {
         expect($span->ended)->toBe(1);
     });
 
-    test('leaves no scope active after a nested operation with the no-op tracer', function (): void {
-        $provider = new OpenTelemetryProvider(NoopTracer::getInstance(), $this->meter);
-
-        $outer = $provider->startOperation('streamedListObjects', 'store-1', 'model-1');
-        $inner = $provider->startOperation('check', 'store-1', 'model-1');
-        $provider->endOperation($inner, true);
-        $provider->endOperation($outer, true);
-
-        expect(Context::storage()->scope())->toBeNull();
-    });
-
     describe('with the OpenTelemetry SDK', function (): void {
         beforeEach(function (): void {
             $this->spans = new InMemoryExporter;
@@ -550,6 +542,29 @@ describe('OpenTelemetryProvider', function (): void {
             expect($retry->getStatus()->getCode())->toBe(StatusCode::STATUS_UNSET);
             expect($retry->getEvents())->toHaveCount(1);
             expect($failure->getStatus()->getCode())->toBe(StatusCode::STATUS_ERROR);
+        });
+
+        test('marks a successful attempt Ok and a failed one an error described by its exception', function (): void {
+            $this->otel->recordRetryAttempt('/stores/s/check', 2, 0, 'success');
+            $this->otel->recordRetryAttempt('/stores/s/check', 3, 0, 'failure', new RuntimeException('refused'));
+
+            [$success, $failure] = ($this->exported)('openfga.retry_attempt');
+
+            expect($success->getStatus()->getCode())->toBe(StatusCode::STATUS_OK);
+            expect($failure->getStatus()->getCode())->toBe(StatusCode::STATUS_ERROR);
+            expect($failure->getStatus()->getDescription())->toBe('refused');
+            expect($failure->getEvents())->toHaveCount(1);
+        });
+
+        test('leaves no scope active after a nested operation with the no-op tracer', function (): void {
+            $provider = new OpenTelemetryProvider(NoopTracer::getInstance(), $this->meter);
+
+            $outer = $provider->startOperation('streamedListObjects', 'store-1', 'model-1');
+            $inner = $provider->startOperation('check', 'store-1', 'model-1');
+            $provider->endOperation($inner, true);
+            $provider->endOperation($outer, true);
+
+            expect(Context::storage()->scope())->toBeNull();
         });
 
         test('exports an operation as a Client span that parents the spans started inside it', function (): void {

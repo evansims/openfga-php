@@ -10,7 +10,9 @@ use OpenFGA\Tests\Support\Http\RecordingHttpClient;
 use Psr\Http\Message\ResponseInterface;
 
 beforeEach(function (): void {
-    $this->http = new RecordingHttpClient(static fn (): ResponseInterface => RecordingHttpClient::json(200, '{"stores":[],"continuation_token":""}'));
+    $this->http = new RecordingHttpClient(
+        static fn (): ResponseInterface => RecordingHttpClient::json(200, '{"stores":[],"continuation_token":""}'),
+    );
 });
 
 test('a pre-shared key is sent with the Bearer scheme', function (string $token): void {

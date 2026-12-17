@@ -18,8 +18,8 @@ use function OpenFGA\trans;
 
 describe('CheckRequest', function (): void {
     beforeEach(function (): void {
-        $this->stream = $this->createMock(StreamInterface::class);
-        $this->streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $this->stream = $this->createStub(StreamInterface::class);
+        $this->streamFactory = $this->createStub(StreamFactoryInterface::class);
         $this->streamFactory->method('createStream')->willReturn($this->stream);
     });
 
@@ -92,15 +92,17 @@ describe('CheckRequest', function (): void {
         expect($context->useApiUrl())->toBeTrue();
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody)->toHaveKeys(['tuple_key', 'authorization_model_id']);
         expect($capturedBody['tuple_key'])->toBe([
@@ -129,15 +131,17 @@ describe('CheckRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $requestContext = $request->getRequest($this->streamFactory);
+        $requestContext = $request->getRequest($streamFactory);
 
         expect($requestContext->getMethod())->toBe(RequestMethod::POST);
         expect($requestContext->getUrl())->toBe('/stores/main-store/check');
@@ -177,15 +181,17 @@ describe('CheckRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $context = $request->getRequest($this->streamFactory);
+        $context = $request->getRequest($streamFactory);
 
         expect($context->getMethod())->toBe(RequestMethod::POST);
         expect($context->getUrl())->toBe('/stores/test-store/check');
@@ -210,7 +216,7 @@ describe('CheckRequest', function (): void {
 
             $capturedBody = null;
             $streamFactory = $this->createMock(StreamFactoryInterface::class);
-            $stream = $this->createMock(StreamInterface::class);
+            $stream = $this->createStub(StreamInterface::class);
 
             $streamFactory->expects($this->once())
                 ->method('createStream')
@@ -235,7 +241,11 @@ describe('CheckRequest', function (): void {
     })->throws(ClientException::class);
 
     test('omits the model when it is null', function (): void {
-        $request = new CheckRequest(store: 'test-store', model: null, tupleKey: new TupleKey('user:anne', 'reader', 'document:1'));
+        $request = new CheckRequest(
+            store: 'test-store',
+            model: null,
+            tupleKey: new TupleKey('user:anne', 'reader', 'document:1'),
+        );
         $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
 
         expect($request->getAuthorizationModel())->toBeNull();
@@ -243,7 +253,13 @@ describe('CheckRequest', function (): void {
     });
 
     test('still refuses an empty model', function (): void {
-        expect(fn () => new CheckRequest(store: 'test-store', model: '', tupleKey: new TupleKey('user:anne', 'reader', 'document:1')))
+        expect(
+            fn () => new CheckRequest(
+                store: 'test-store',
+                model: '',
+                tupleKey: new TupleKey('user:anne', 'reader', 'document:1'),
+            ),
+        )
             ->toThrow(function (ClientException $exception): void {
                 expect($exception->kind())->toBe(ClientError::Validation);
                 expect($exception->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
@@ -262,15 +278,17 @@ describe('CheckRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $context = $request->getRequest($this->streamFactory);
+        $context = $request->getRequest($streamFactory);
 
         // Empty contextual_tuples is included but with empty tuple_keys array
         expect($capturedBody)->toHaveKey('contextual_tuples');
@@ -291,15 +309,17 @@ describe('CheckRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $context = $request->getRequest($this->streamFactory);
+        $context = $request->getRequest($streamFactory);
 
         // contextual_tuples should be an object with tuple_keys according to API spec
         expect($capturedBody)->toHaveKey('contextual_tuples');

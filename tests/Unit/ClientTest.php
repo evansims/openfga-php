@@ -73,7 +73,11 @@ describe('Client', function (): void {
                 action: new Action('viewer'),
                 resource: new Resource('document', 'roadmap'),
             );
-            $check = $client->check(store: 'store-1', model: null, tuple: new TupleKey('user:anne', 'viewer', 'document:roadmap'));
+            $check = $client->check(
+                store: 'store-1',
+                model: null,
+                tuple: new TupleKey('user:anne', 'viewer', 'document:roadmap'),
+            );
 
             return [$authZen, $result, $check];
         });
@@ -90,7 +94,10 @@ describe('Client', function (): void {
     test('a call on a client whose HTTP client cannot be discovered fails with a configuration error and opens no HTTP span', function (): void {
         $telemetry = new SpanRecordingTelemetry;
         $result = UndiscoverableHttpClient::during(
-            static fn (): ResultInterface => (new Client('https://api.example.com', telemetry: $telemetry))->listStores(),
+            static fn (): ResultInterface => (new Client(
+                'https://api.example.com',
+                telemetry: $telemetry,
+            ))->listStores(),
         );
 
         expect($result)->toBeInstanceOf(FailureInterface::class);
@@ -630,7 +637,9 @@ describe('Client', function (): void {
 
         expect($result)->toBeInstanceOf(Failure::class);
         expect($result->err())->toBeInstanceOf(ClientException::class);
-        expect($result->err()->getMessage())->toContain('Transactional writeTuples exceeded limit: 101 operations (max 100)');
+        expect($result->err()->getMessage())->toContain(
+            'Transactional writeTuples exceeded limit: 101 operations (max 100)',
+        );
         expect($result->err()->getMessage())->toContain('Use non-transactional mode or split into multiple requests');
     });
 
@@ -1254,7 +1263,9 @@ type document
     });
 
     test('keeps no per-store state between calls', function (): void {
-        $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"tuples":[],"authorization_models":[],"assertions":[]}'));
+        $http = new RecordingHttpClient(
+            fn () => RecordingHttpClient::json(200, '{"tuples":[],"authorization_models":[],"assertions":[]}'),
+        );
         $client = $http->client();
 
         for ($i = 0; 60 > $i; ++$i) {

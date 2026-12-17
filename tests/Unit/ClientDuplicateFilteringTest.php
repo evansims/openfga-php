@@ -17,14 +17,14 @@ use function OpenFGA\{tuple, tuples};
 describe('Client writeTuples duplicate filtering', function (): void {
     beforeEach(function (): void {
         $this->mockHttpClient = test()->createMock(HttpClientInterface::class);
-        $this->mockResponseFactory = test()->createMock(ResponseFactoryInterface::class);
+        $this->mockResponseFactory = $this->createStub(ResponseFactoryInterface::class);
         $this->mockStreamFactory = test()->createMock(StreamFactoryInterface::class);
-        $this->mockRequestFactory = test()->createMock(RequestFactoryInterface::class);
-        $this->mockTelemetry = test()->createMock(TelemetryInterface::class);
-        $this->mockResponse = test()->createMock(ResponseInterface::class);
-        $this->mockRequest = test()->createMock(RequestInterface::class);
-        $this->mockStream = test()->createMock(StreamInterface::class);
-        $this->mockUri = test()->createMock(UriInterface::class);
+        $this->mockRequestFactory = $this->createStub(RequestFactoryInterface::class);
+        $this->mockTelemetry = $this->createStub(TelemetryInterface::class);
+        $this->mockResponse = $this->createStub(ResponseInterface::class);
+        $this->mockRequest = $this->createStub(RequestInterface::class);
+        $this->mockStream = $this->createStub(StreamInterface::class);
+        $this->mockUri = $this->createStub(UriInterface::class);
 
         // Setup basic factory mocks
         $this->mockRequestFactory
@@ -97,10 +97,7 @@ describe('Client writeTuples duplicate filtering', function (): void {
         );
 
         $capturedBody = null;
-
-        // Create a fresh mock for this test to capture the body
-        $mockStreamFactory = test()->createMock(StreamFactoryInterface::class);
-        $mockStreamFactory
+        $this->mockStreamFactory
             ->expects(test()->once())
             ->method('createStream')
             ->willReturnCallback(function ($body) use (&$capturedBody) {
@@ -108,16 +105,6 @@ describe('Client writeTuples duplicate filtering', function (): void {
 
                 return $this->mockStream;
             });
-
-        // Create a new client with the fresh mock
-        $this->client = new Client(
-            url: 'https://api.openfga.dev',
-            httpClient: $this->mockHttpClient,
-            httpResponseFactory: $this->mockResponseFactory,
-            httpStreamFactory: $mockStreamFactory,
-            httpRequestFactory: $this->mockRequestFactory,
-            telemetry: $this->mockTelemetry,
-        );
 
         $this->mockHttpClient
             ->expects(test()->once())
@@ -225,6 +212,9 @@ describe('Client writeTuples duplicate filtering', function (): void {
     });
 
     test('handles empty writes and deletes', function (): void {
+        $this->mockHttpClient->expects($this->never())->method($this->anything());
+        $this->mockStreamFactory->expects($this->never())->method($this->anything());
+
         $result = $this->client->writeTuples(
             store: 'store-id',
             model: 'model-id',

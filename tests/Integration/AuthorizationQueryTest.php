@@ -361,7 +361,10 @@ describe('Authorization queries without a model', function (): void {
             store: $this->storeId,
             model: null,
             checks: new BatchCheckItems([
-                new BatchCheckItem(tupleKey: tuple('user:anne', 'reader', 'document:roadmap'), correlationId: 'anne-reads'),
+                new BatchCheckItem(
+                    tupleKey: tuple('user:anne', 'reader', 'document:roadmap'),
+                    correlationId: 'anne-reads',
+                ),
             ]),
         )->rethrow()->unwrap();
 
