@@ -26,6 +26,11 @@ final class MockTelemetry implements TelemetryInterface
     public array $httpRequests = [];
 
     /**
+     * @var list<string> The operations whose metrics were recorded, in order
+     */
+    public array $metrics = [];
+
+    /**
      * @var list<array{
      *     operation: string,
      *     store: StoreInterface|string,
@@ -43,7 +48,8 @@ final class MockTelemetry implements TelemetryInterface
     public array $retries = [];
 
     /**
-     * @param list<string> $throwOn The TelemetryInterface methods that throw instead of recording (for example ['recordSpan'])
+     * @param list<string> $throwOn The TelemetryInterface methods that throw instead of recording
+     *                              (for example ['recordSpan'])
      */
     public function __construct(private readonly array $throwOn = [])
     {
@@ -82,6 +88,8 @@ final class MockTelemetry implements TelemetryInterface
     public function recordOperationMetrics(string $operation, float $duration, $store, $model = null, array $attributes = []): void
     {
         $this->failIf(__FUNCTION__);
+
+        $this->metrics[] = $operation;
     }
 
     public function recordRetryAttempt(string $endpoint, int $attempt, int $delayMs, string $outcome, ?Throwable $exception = null): void

@@ -1435,7 +1435,8 @@ final class Client implements ClientInterface
         callable $callback,
     ): FailureInterface | SuccessInterface {
         return $this->inClientLanguage(fn (): FailureInterface | SuccessInterface => OperationRecorder::record(
-            $this->getTelemetryService(),
+            $this->getTelemetryService(...),
+            $this->telemetry,
             $operation,
             $store,
             $model,

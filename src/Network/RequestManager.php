@@ -36,7 +36,6 @@ use WeakMap;
 use function count;
 use function hrtime;
 use function in_array;
-use function intdiv;
 use function is_nan;
 use function is_string;
 use function sprintf;
@@ -839,7 +838,7 @@ final class RequestManager implements RequestManagerInterface
                     return $response;
                 }
 
-                $this->recordRetry($safe, $sends + 1, $wait, null);
+                $this->recordRetry($safe, $sends + 1, static fn (): int => $wait, null);
                 $response->getBody()->close();
                 usleep($wait * 1000);
 
@@ -903,20 +902,27 @@ final class RequestManager implements RequestManagerInterface
     /**
      * Report a retry to telemetry before the request is sent again.
      *
-     * The retry is recorded with the outcome 'retry'. Anything telemetry throws is
+     * The retry is recorded with the outcome 'retry'. The delay is worked out only when there
+     * is telemetry to record it, and anything that throws while it is worked out or recorded is
      * dropped, so recording a retry never changes what the request returns.
      *
      * @param RequestInterface $safe      The request with its credentials redacted; its path is the endpoint
      *                                    (for example '/stores')
      * @param int              $attempt   The 1-based number of the send about to happen (the first retry is 2)
-     * @param int              $delayMs   The milliseconds waited before this send: the wait after a refused
-     *                                    response, or the time since a failed send ended
+     * @param callable(): int  $delayMs   Gives the milliseconds waited before this send: the wait after a
+     *                                    refused response, or the time since a failed send ended
      * @param ?Throwable       $exception What the failed send threw, or null after a refused response
      */
-    private function recordRetry(RequestInterface $safe, int $attempt, int $delayMs, ?Throwable $exception): void
+    private function recordRetry(RequestInterface $safe, int $attempt, callable $delayMs, ?Throwable $exception): void
     {
         try {
-            $this->telemetry?->recordRetryAttempt($safe->getUri()->getPath(), $attempt, $delayMs, 'retry', $exception);
+            $this->telemetry?->recordRetryAttempt(
+                $safe->getUri()->getPath(),
+                $attempt,
+                $delayMs(),
+                'retry',
+                $exception,
+            );
         } catch (Throwable) {
         }
     }
@@ -1155,7 +1161,12 @@ final class RequestManager implements RequestManagerInterface
         return $this->retryStrategy->execute(
             function () use ($safe, $real, &$sends, &$calls, &$endedAt, &$failure): ResponseInterface {
                 if (0 < $calls) {
-                    $this->recordRetry($safe, $sends + 1, intdiv(hrtime(true) - $endedAt, 1_000_000), $failure);
+                    $this->recordRetry(
+                        $safe,
+                        $sends + 1,
+                        static fn (): int => (int) ((hrtime(true) - $endedAt) / 1_000_000),
+                        $failure,
+                    );
                 }
 
                 ++$calls;

@@ -18,12 +18,11 @@ describe('TelemetryEventDispatcher', function (): void {
     test('passes every event to the dispatcher it wraps', function (): void {
         $seen = [];
         $inner = new EventDispatcher;
-        $inner->addListener(HttpRequestSentEvent::class, static function (HttpRequestSentEvent $event) use (&$seen): void {
+        $remember = static function (HttpRequestSentEvent | OperationStartedEvent $event) use (&$seen): void {
             $seen[] = $event::class;
-        });
-        $inner->addListener(OperationStartedEvent::class, static function (OperationStartedEvent $event) use (&$seen): void {
-            $seen[] = $event::class;
-        });
+        };
+        $inner->addListener(HttpRequestSentEvent::class, $remember);
+        $inner->addListener(OperationStartedEvent::class, $remember);
 
         $dispatcher = new TelemetryEventDispatcher($inner, $this->createStub(TelemetryEventListenerInterface::class));
         $dispatcher->dispatch(new HttpRequestSentEvent($this->request, 'listStores'));
@@ -76,7 +75,8 @@ describe('TelemetryEventDispatcher', function (): void {
         $listener = $this->createStub(TelemetryEventListenerInterface::class);
         $listener->method('onHttpRequestSent')->willThrowException(new RuntimeException('telemetry failed'));
 
-        (new TelemetryEventDispatcher($inner, $listener))->dispatch(new HttpRequestSentEvent($this->request, 'listStores'));
+        $dispatcher = new TelemetryEventDispatcher($inner, $listener);
+        $dispatcher->dispatch(new HttpRequestSentEvent($this->request, 'listStores'));
 
         expect($ran)->toBeTrue();
     });

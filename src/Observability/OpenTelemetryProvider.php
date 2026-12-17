@@ -163,6 +163,25 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
     }
 
     /**
+     * Stop an operation span being the active span, and leave it open to be ended later.
+     *
+     * The client calls this when a call returns, so the span of a streamed operation, which
+     * ends only when its stream is read to its end or dropped, is not the active span while
+     * your code reads the stream. endOperation() still ends the span. A span that is not
+     * active, or was never made active, is left alone.
+     *
+     * @internal Only the client's operation recorder calls this; it is not part of TelemetryInterface
+     *
+     * @param object|null $span The operation span returned by startOperation()
+     */
+    public function detachOperation(object | null $span): void
+    {
+        if (is_object($span)) {
+            $this->detach($span);
+        }
+    }
+
+    /**
      * @inheritDoc
      */
     #[Override]
@@ -250,69 +269,10 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
             return;
         }
 
-        $this->detach($span);
-
-        // Set additional attributes
-        if (method_exists($span, 'setAttribute')) {
-            /** @var mixed $value */
-            foreach ($attributes as $key => $value) {
-                $span->setAttribute($key, $value);
-            }
-        }
-
-        // Record exception if present
-        if ($exception instanceof Throwable) {
-            if (method_exists($span, 'recordException')) {
-                $span->recordException($exception);
-            }
-
-            if (method_exists($span, 'setStatus')) {
-                $span->setStatus(self::STATUS_ERROR, $exception->getMessage());
-            }
-        } elseif (method_exists($span, 'setStatus')) {
-            $span->setStatus($success ? self::STATUS_OK : self::STATUS_ERROR);
-        }
-
-        // Extract operation details for metrics
-        $operation = 'unknown';
-        $storeId = null;
-        $modelId = null;
-
-        if (method_exists($span, 'getAttribute')) {
-            /** @var mixed $operationAttribute */
-            $operationAttribute = $span->getAttribute('openfga.operation');
-
-            /** @var mixed $storeIdAttribute */
-            $storeIdAttribute = $span->getAttribute('openfga.store_id');
-
-            /** @var mixed $modelIdAttribute */
-            $modelIdAttribute = $span->getAttribute('openfga.model_id');
-            $operation = is_string($operationAttribute) ? $operationAttribute : 'unknown';
-            $storeId = is_string($storeIdAttribute) && '' !== $storeIdAttribute ? $storeIdAttribute : null;
-            $modelId = is_string($modelIdAttribute) && '' !== $modelIdAttribute ? $modelIdAttribute : null;
-        }
-
-        /** @var mixed $metricAttributes */
-        $metricAttributes = $this->createAttributes([
-            'operation' => $operation,
-            'success' => $success ? 'true' : 'false',
-        ]);
-
-        if (null !== $storeId) {
-            /** @var mixed $metricAttributes */
-            $metricAttributes = $this->addAttribute($metricAttributes, 'store_id', $storeId);
-        }
-
-        if (null !== $modelId) {
-            /** @var mixed $metricAttributes */
-            $metricAttributes = $this->addAttribute($metricAttributes, 'model_id', $modelId);
-        }
-
-        // Record operation counter
-        $this->safeCounterAdd($this->operationCounter, 1, $metricAttributes);
-
-        if (method_exists($span, 'end')) {
-            $span->end();
+        try {
+            $this->detach($span);
+        } finally {
+            $this->finishOperation($span, $success, $exception, $attributes);
         }
     }
 
@@ -776,6 +736,76 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
 
         if (null !== $scope && method_exists($scope, 'detach')) {
             $scope->detach();
+        }
+    }
+
+    /**
+     * End an operation span with its outcome, and count the operation.
+     *
+     * @param object               $span       The operation span returned by startOperation()
+     * @param bool                 $success    Whether the operation succeeded
+     * @param Throwable|null       $exception  What the operation failed with, if anything
+     * @param array<string, mixed> $attributes Attributes to set on the span before it ends
+     */
+    private function finishOperation(object $span, bool $success, ?Throwable $exception, array $attributes): void
+    {
+        if (method_exists($span, 'setAttribute')) {
+            /** @var mixed $value */
+            foreach ($attributes as $key => $value) {
+                $span->setAttribute($key, $value);
+            }
+        }
+
+        if ($exception instanceof Throwable) {
+            if (method_exists($span, 'recordException')) {
+                $span->recordException($exception);
+            }
+
+            if (method_exists($span, 'setStatus')) {
+                $span->setStatus(self::STATUS_ERROR, $exception->getMessage());
+            }
+        } elseif (method_exists($span, 'setStatus')) {
+            $span->setStatus($success ? self::STATUS_OK : self::STATUS_ERROR);
+        }
+
+        $operation = 'unknown';
+        $storeId = null;
+        $modelId = null;
+
+        if (method_exists($span, 'getAttribute')) {
+            /** @var mixed $operationAttribute */
+            $operationAttribute = $span->getAttribute('openfga.operation');
+
+            /** @var mixed $storeIdAttribute */
+            $storeIdAttribute = $span->getAttribute('openfga.store_id');
+
+            /** @var mixed $modelIdAttribute */
+            $modelIdAttribute = $span->getAttribute('openfga.model_id');
+            $operation = is_string($operationAttribute) ? $operationAttribute : 'unknown';
+            $storeId = is_string($storeIdAttribute) && '' !== $storeIdAttribute ? $storeIdAttribute : null;
+            $modelId = is_string($modelIdAttribute) && '' !== $modelIdAttribute ? $modelIdAttribute : null;
+        }
+
+        /** @var mixed $metricAttributes */
+        $metricAttributes = $this->createAttributes([
+            'operation' => $operation,
+            'success' => $success ? 'true' : 'false',
+        ]);
+
+        if (null !== $storeId) {
+            /** @var mixed $metricAttributes */
+            $metricAttributes = $this->addAttribute($metricAttributes, 'store_id', $storeId);
+        }
+
+        if (null !== $modelId) {
+            /** @var mixed $metricAttributes */
+            $metricAttributes = $this->addAttribute($metricAttributes, 'model_id', $modelId);
+        }
+
+        $this->safeCounterAdd($this->operationCounter, 1, $metricAttributes);
+
+        if (method_exists($span, 'end')) {
+            $span->end();
         }
     }
 

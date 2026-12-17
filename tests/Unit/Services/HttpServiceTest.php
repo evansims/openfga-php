@@ -17,7 +17,7 @@ use OpenFGA\Exceptions\NetworkException;
 use OpenFGA\Models\Collections\Assertions;
 use OpenFGA\Models\{TupleKey, TupleKeyInterface};
 use OpenFGA\Network\{RequestContext, RequestManagerInterface};
-use OpenFGA\Requests\{CheckRequest, GetAuthorizationModelRequest, ListObjectsRequest, ListTupleChangesRequest, ReadAssertionsRequest, RequestInterface, StreamedListObjectsRequest, WriteAssertionsRequest};
+use OpenFGA\Requests\{CheckRequest, GetAuthorizationModelRequest, GetStoreRequest, ListObjectsRequest, ListTupleChangesRequest, ReadAssertionsRequest, ReadTuplesRequest, RequestInterface, StreamedListObjectsRequest, WriteAssertionsRequest};
 use OpenFGA\Services\HttpService;
 use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface, StreamFactoryInterface};
@@ -223,54 +223,6 @@ describe('HttpService', function (): void {
                 'authZenSearchActions',
             ],
             'configuration' => [new ConfigurationRequest('check'), 'authZenConfiguration'],
-        ]);
-
-        test('names streamed list objects, tuple changes and assertions after the client method', function (
-            RequestInterface $request,
-            string $operation,
-        ): void {
-            $factory = new Psr17Factory;
-            $context = $request->getRequest($factory);
-            $httpRequest = $factory->createRequest($context->getMethod()->value, 'https://api.example.com' . $context->getUrl());
-
-            $this->mockRequestManager->method('request')->willReturn($httpRequest);
-            $this->mockRequestManager->method('send')->willReturn($this->mockHttpResponse);
-
-            $sent = [];
-            $received = [];
-            $dispatcher = new EventDispatcher;
-            $dispatcher->addListener(
-                HttpRequestSentEvent::class,
-                static function (HttpRequestSentEvent $event) use (&$sent): void {
-                    $sent[] = $event->getOperation();
-                },
-            );
-            $dispatcher->addListener(
-                HttpResponseReceivedEvent::class,
-                static function (HttpResponseReceivedEvent $event) use (&$received): void {
-                    $received[] = $event->getOperation();
-                },
-            );
-
-            (new HttpService($this->mockRequestManager, $dispatcher))->send($request);
-
-            expect($sent)->toBe([$operation]);
-            expect($received)->toBe([$operation]);
-        })->with([
-            'streamed list objects' => [
-                new StreamedListObjectsRequest(store: 'store-id', type: 'document', relation: 'viewer', user: 'user:anne', model: 'model-id'),
-                'streamedListObjects',
-            ],
-            'list objects' => [
-                new ListObjectsRequest(store: 'store-id', type: 'document', relation: 'viewer', user: 'user:anne', model: 'model-id'),
-                'listObjects',
-            ],
-            'tuple changes' => [new ListTupleChangesRequest(store: 'store-id'), 'listTupleChanges'],
-            'read assertions' => [new ReadAssertionsRequest(store: 'store-id', model: 'model-id'), 'assertions'],
-            'write assertions' => [
-                new WriteAssertionsRequest(assertions: new Assertions([]), store: 'store-id', model: 'model-id'),
-                'assertions',
-            ],
         ]);
     });
 
@@ -513,4 +465,99 @@ describe('HttpService', function (): void {
             expect($this->service->getLastResponse())->toBeNull();
         });
     });
+});
+
+describe('HttpService event operation names', function (): void {
+    beforeEach(function (): void {
+        $this->named = function (RequestInterface $request, string $baseUrl = 'https://api.example.com'): array {
+            $factory = new Psr17Factory;
+            $context = $request->getRequest($factory);
+            $httpRequest = $factory->createRequest($context->getMethod()->value, $baseUrl . $context->getUrl());
+            $requestManager = $this->createStub(RequestManagerInterface::class);
+            $requestManager->method('request')->willReturn($httpRequest);
+            $requestManager->method('send')->willReturn(new Response(200));
+
+            $named = [];
+            $dispatcher = new EventDispatcher;
+            $dispatcher->addListener(
+                HttpRequestSentEvent::class,
+                static function (HttpRequestSentEvent $event) use (&$named): void {
+                    $named[] = $event->getOperation();
+                },
+            );
+            $dispatcher->addListener(
+                HttpResponseReceivedEvent::class,
+                static function (HttpResponseReceivedEvent $event) use (&$named): void {
+                    $named[] = $event->getOperation();
+                },
+            );
+
+            (new HttpService($requestManager, $dispatcher))->send($request);
+
+            return $named;
+        };
+    });
+
+    test('names streamed list objects, tuple changes and assertions after the client method', function (
+        RequestInterface $request,
+        string $operation,
+    ): void {
+        expect(($this->named)($request))->toBe([$operation, $operation]);
+    })->with([
+        'streamed list objects' => [
+            new StreamedListObjectsRequest(
+                store: 'store-id',
+                type: 'document',
+                relation: 'viewer',
+                user: 'user:anne',
+                model: 'model-id',
+            ),
+            'streamedListObjects',
+        ],
+        'list objects' => [
+            new ListObjectsRequest(
+                store: 'store-id',
+                type: 'document',
+                relation: 'viewer',
+                user: 'user:anne',
+                model: 'model-id',
+            ),
+            'listObjects',
+        ],
+        'tuple changes' => [new ListTupleChangesRequest(store: 'store-id'), 'listTupleChanges'],
+        'read assertions' => [new ReadAssertionsRequest(store: 'store-id', model: 'model-id'), 'assertions'],
+        'write assertions' => [
+            new WriteAssertionsRequest(assertions: new Assertions([]), store: 'store-id', model: 'model-id'),
+            'assertions',
+        ],
+    ]);
+
+    test('names an operation from the request path, whatever the host or base path holds', function (
+        string $baseUrl,
+        RequestInterface $request,
+        string $operation,
+    ): void {
+        expect(($this->named)($request, $baseUrl))->toBe([$operation, $operation]);
+    })->with([
+        'a host named after an operation' => [
+            'https://changes.example.com',
+            new ReadTuplesRequest(store: 'store-id', tupleKey: tuple('user:anne', 'viewer', 'document:roadmap')),
+            'readTuples',
+        ],
+        'a base path named after an operation' => [
+            'https://gw.example.com/check-proxy',
+            new ReadTuplesRequest(store: 'store-id', tupleKey: tuple('user:anne', 'viewer', 'document:roadmap')),
+            'readTuples',
+        ],
+        'a base path named after another operation' => [
+            'https://gw.example.com/read-proxy',
+            new ListTupleChangesRequest(store: 'store-id'),
+            'listTupleChanges',
+        ],
+        'a store read under a base path named after an operation' => [
+            'https://gw.example.com/write-proxy',
+            new GetStoreRequest(store: 'store-id'),
+            'stores',
+        ],
+    ]);
 });

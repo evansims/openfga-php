@@ -395,7 +395,14 @@ it('exports one operation span per call, parenting its HTTP spans, and operation
     ));
     $names = array_count_values(array_map(static fn ($span): string => $span->getName(), $spans));
 
-    $operations = ['createStore', 'createAuthorizationModel', 'writeTuples', 'streamedListObjects', 'check', 'getStore'];
+    $operations = [
+        'createStore',
+        'createAuthorizationModel',
+        'writeTuples',
+        'streamedListObjects',
+        'check',
+        'getStore',
+    ];
 
     foreach ($operations as $operation) {
         expect($names)->toHaveKey('openfga.' . $operation, 1);
@@ -421,10 +428,16 @@ it('exports one operation span per call, parenting its HTTP spans, and operation
         expect($httpSpan->getKind())->toBe(SpanKind::KIND_CLIENT);
     }
 
-    [$stream] = $named('openfga.streamedListObjects');
+    [$streamSpan] = $named('openfga.streamedListObjects');
     [$check] = $named('openfga.check');
+    $streamHttpSpans = array_filter(
+        $httpSpans,
+        static fn ($span): bool => $span->getParentSpanId() === $streamSpan->getSpanId(),
+    );
 
-    expect($check->getParentSpanId())->toBe($stream->getSpanId());
+    expect($streamHttpSpans)->toHaveCount(1);
+    expect($check->getParentSpanId())->not->toBe($streamSpan->getSpanId());
+    expect($check->getParentContext()->isValid())->toBeFalse();
     expect($check->getKind())->toBe(SpanKind::KIND_CLIENT);
     expect($check->getStatus()->getCode())->toBe(StatusCode::STATUS_OK);
     expect($check->getAttributes()->get('openfga.store_id'))->toBe($storeId);

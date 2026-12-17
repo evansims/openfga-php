@@ -16,8 +16,10 @@ use Throwable;
  * The recorder starts the operation before the call and ends it exactly once with the
  * call's outcome: a Success, a Failure, or a throw. A streamed result ends its operation
  * when the stream is read to its end, fails while being read, or is dropped unfinished.
- * Telemetry never changes the call's result: anything the telemetry service, its provider
- * or an operation event listener throws while the operation starts or ends is dropped.
+ * The operation's span is the active span only while the call runs, so your code that
+ * reads a stream, and the calls it makes, are not inside it. Telemetry never changes the
+ * call's result: anything the telemetry service, its provider or an operation event
+ * listener throws while the operation starts or ends is dropped.
  *
  * @internal Only the client calls this, to record each of its calls
  */
@@ -49,7 +51,11 @@ final class OperationRecorder
     /**
      * Run a call as a recorded operation and return its result unchanged.
      *
-     * @param TelemetryServiceInterface                       $telemetry The client's telemetry service
+     * When the call returns or throws, the operation's span stops being the active span,
+     * even when a stream it returned keeps the operation open.
+     *
+     * @param callable(): TelemetryServiceInterface           $telemetry Gives the client's telemetry service
+     * @param TelemetryInterface|null                         $provider  The client's telemetry provider, if any
      * @param string                                          $operation The operation name (for example 'check')
      * @param StoreInterface|string                           $store     The store the call targets, or '' for none
      * @param AuthorizationModelInterface|string|null         $model     The model the call targets, if any
@@ -60,19 +66,21 @@ final class OperationRecorder
      * @return FailureInterface|SuccessInterface The call's result, with a stream wrapped to end the operation
      */
     public static function record(
-        TelemetryServiceInterface $telemetry,
+        callable $telemetry,
+        ?TelemetryInterface $provider,
         string $operation,
         StoreInterface | string $store,
         AuthorizationModelInterface | string | null $model,
         callable $call,
     ): FailureInterface | SuccessInterface {
         try {
-            $context = $telemetry->startOperation($operation, $store, $model);
+            $service = $telemetry();
+            $context = $service->startOperation($operation, $store, $model);
         } catch (Throwable) {
             return $call();
         }
 
-        $recorder = new self($telemetry, $context);
+        $recorder = new self($service, $context);
 
         try {
             $result = $call();
@@ -80,6 +88,8 @@ final class OperationRecorder
             $recorder->end($throwable);
 
             throw $throwable;
+        } finally {
+            self::deactivate($provider, $context);
         }
 
         if ($result instanceof FailureInterface) {
@@ -98,6 +108,27 @@ final class OperationRecorder
         $recorder->end(null, $value);
 
         return $result;
+    }
+
+    /**
+     * Stop the operation's span being the active span, leaving it open, and drop anything that throws.
+     *
+     * Only an OpenTelemetryProvider makes the operation span active, so any other provider
+     * is left alone.
+     *
+     * @param TelemetryInterface|null $provider The client's telemetry provider, if any
+     * @param TelemetryContext        $context  The started operation's context
+     */
+    private static function deactivate(?TelemetryInterface $provider, TelemetryContext $context): void
+    {
+        if (! $provider instanceof OpenTelemetryProvider) {
+            return;
+        }
+
+        try {
+            $provider->detachOperation($context->span);
+        } catch (Throwable) {
+        }
     }
 
     /**
@@ -131,12 +162,13 @@ final class OperationRecorder
      *
      * @throws Throwable What reading the stream throws, after the operation is recorded as failed
      *
-     * @return Generator<mixed, mixed, mixed, void> The same items, with the same keys
+     * @return Generator<mixed, mixed, mixed, mixed> The same items and keys, and what the stream returns
      */
     private function stream(Generator $inner): Generator
     {
         try {
-            yield from $inner;
+            /** @var mixed $returned */
+            $returned = yield from $inner;
         } catch (Throwable $throwable) {
             $this->end($throwable);
 
@@ -144,5 +176,7 @@ final class OperationRecorder
         }
 
         $this->end(null);
+
+        return $returned;
     }
 }

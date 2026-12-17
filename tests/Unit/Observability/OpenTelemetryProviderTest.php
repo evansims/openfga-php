@@ -411,6 +411,60 @@ describe('OpenTelemetryProvider', function (): void {
         expect($scope->detached)->toBe(1);
     });
 
+    test('ends the operation span even when detaching its scope throws', function (): void {
+        $scope = new class {
+            public function detach(): never
+            {
+                throw new RuntimeException('detached out of order');
+            }
+        };
+
+        $span = new class($scope) {
+            public int $ended = 0;
+
+            public function __construct(private readonly object $scope)
+            {
+            }
+
+            public function activate(): object
+            {
+                return $this->scope;
+            }
+
+            public function end(): void
+            {
+                ++$this->ended;
+            }
+        };
+
+        $tracer = new class($span) {
+            public function __construct(private readonly object $span)
+            {
+            }
+
+            public function spanBuilder(string $name): object
+            {
+                return new class($this->span) {
+                    public function __construct(private readonly object $span)
+                    {
+                    }
+
+                    public function startSpan(): object
+                    {
+                        return $this->span;
+                    }
+                };
+            }
+        };
+
+        $provider = new OpenTelemetryProvider($tracer, $this->meter);
+        $provider->startOperation('streamedListObjects', 'store-1', 'model-1');
+
+        expect(fn () => $provider->endOperation($span, true))
+            ->toThrow(RuntimeException::class, 'detached out of order');
+        expect($span->ended)->toBe(1);
+    });
+
     test('leaves no scope active after a nested operation with the no-op tracer', function (): void {
         $provider = new OpenTelemetryProvider(NoopTracer::getInstance(), $this->meter);
 
@@ -451,7 +505,7 @@ describe('OpenTelemetryProvider', function (): void {
             expect($scope)->toBeNull();
         });
 
-        test('exports a refused HTTP request as a Client span with an Error status and its description', function (): void {
+        test('exports a refused HTTP request as an Error Client span with its description', function (): void {
             $span = $this->otel->startHttpRequest($this->request);
             $this->otel->endHttpRequest($span, new Response(400));
 
@@ -513,6 +567,24 @@ describe('OpenTelemetryProvider', function (): void {
             expect($operation->getStatus()->getCode())->toBe(StatusCode::STATUS_OK);
             expect($request->getParentSpanId())->toBe($operation->getSpanId());
             expect($after->getParentContext()->isValid())->toBeFalse();
+        });
+
+        test('detaches an operation span without ending it', function (): void {
+            $op = $this->otel->startOperation('streamedListObjects', 'store-1', 'model-1');
+            $this->otel->detachOperation($op);
+            $scope = Context::storage()->scope();
+            $this->otel->recordSpan('while the stream is read');
+            $exportedBeforeEnd = ($this->exported)('openfga.streamedListObjects');
+            $this->otel->endOperation($op, true);
+
+            [$operation] = ($this->exported)('openfga.streamedListObjects');
+            [$between] = ($this->exported)('while the stream is read');
+
+            expect($scope)->toBeNull();
+            expect($exportedBeforeEnd)->toBe([]);
+            expect($between->getParentContext()->isValid())->toBeFalse();
+            expect($operation->getStatus()->getCode())->toBe(StatusCode::STATUS_OK);
+            expect(($this->exported)('openfga.streamedListObjects'))->toHaveCount(1);
         });
 
         test('ends a failed operation with an Error status described by the exception', function (): void {

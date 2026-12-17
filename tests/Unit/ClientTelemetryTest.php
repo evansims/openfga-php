@@ -17,6 +17,7 @@ use OpenFGA\Services\{AuthenticationService, HttpServiceInterface, TelemetryServ
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
 use OpenFGA\Tests\Support\Observability\MockTelemetry;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
+use RuntimeException;
 
 use function array_column;
 use function count;
@@ -62,6 +63,30 @@ describe('Client telemetry', function (): void {
 
         expect($telemetry->recordedSpans)->toHaveCount(4);
     });
+
+    test('fails the call when your HTTP event listener throws', function (string $event): void {
+        $dispatcher = new EventDispatcher;
+        $dispatcher->addListener($event, static function (): never {
+            throw new RuntimeException('listener failed');
+        });
+
+        $result = ($this->client)(['telemetry' => new MockTelemetry, 'eventDispatcher' => $dispatcher])->listStores();
+
+        expect($result->failed())->toBeTrue();
+    })->with([HttpRequestSentEvent::class, HttpResponseReceivedEvent::class]);
+
+    test('drops what your operation event listener throws', function (string $event): void {
+        $telemetry = new MockTelemetry;
+        $dispatcher = new EventDispatcher;
+        $dispatcher->addListener($event, static function (): never {
+            throw new RuntimeException('listener failed');
+        });
+
+        $result = ($this->client)(['telemetry' => $telemetry, 'eventDispatcher' => $dispatcher])->listStores();
+
+        expect($result->succeeded())->toBeTrue();
+        expect($telemetry->operations[0]['ends'])->toBe([['success' => true, 'exception' => null]]);
+    })->with([OperationStartedEvent::class, OperationCompletedEvent::class]);
 
     test('adds no listener to the dispatcher you give it', function (): void {
         $shared = new EventDispatcher;
