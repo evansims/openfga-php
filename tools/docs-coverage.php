@@ -47,6 +47,8 @@ use RegexIterator;
 
 /**
  * Documentation coverage analyzer for PHP source code.
+ *
+ * @psalm-type Coverage = array{class_coverage: float|int, method_coverage: float|int, parameter_coverage: float|int, overall: float|int}
  */
 final class DocumentationCoverageAnalyzer
 {
@@ -57,8 +59,11 @@ final class DocumentationCoverageAnalyzer
     private float $minCoverage;
     private string $outputFormat;
     private ?string $outputFile;
+    /** @var list<string> */
     private array $excludePatterns;
+    /** @var list<string> */
     private array $issues = [];
+    /** @var array{total_classes: int, documented_classes: int, total_methods: int, documented_methods: int, total_parameters: int, documented_parameters: int, missing_returns: int, missing_throws: int} */
     private array $stats = [
         'total_classes' => 0,
         'documented_classes' => 0,
@@ -70,17 +75,27 @@ final class DocumentationCoverageAnalyzer
         'missing_throws' => 0,
     ];
 
+    /**
+     * @param array<string, string|true> $options
+     *
+     * @throws \InvalidArgumentException When an option is out of range
+     */
     public function __construct(array $options = [])
     {
-        $this->srcDir = $options['src'] ?? 'src';
+        $exclude = self::stringOption($options, 'exclude');
+
+        $this->srcDir = self::stringOption($options, 'src') ?? 'src';
         $this->minCoverage = (float)($options['min-coverage'] ?? self::DEFAULT_MIN_COVERAGE);
-        $this->outputFormat = $options['format'] ?? 'table';
-        $this->outputFile = $options['output'] ?? null;
-        $this->excludePatterns = isset($options['exclude']) ? [$options['exclude']] : [];
+        $this->outputFormat = self::stringOption($options, 'format') ?? 'table';
+        $this->outputFile = self::stringOption($options, 'output');
+        $this->excludePatterns = null !== $exclude ? [$exclude] : [];
         
         $this->validateOptions();
     }
 
+    /**
+     * @throws \JsonException
+     */
     public function analyze(): int
     {
         // Only show progress if not in JSON mode
@@ -100,7 +115,7 @@ final class DocumentationCoverageAnalyzer
             echo "  Parameters: {$this->stats['documented_parameters']}/{$this->stats['total_parameters']} (" . number_format($coverage['parameter_coverage'], 1) . "%)\n";
             echo "  Overall: " . number_format($coverage['overall'], 1) . "%\n\n";
 
-            if (!empty($this->issues)) {
+            if ([] !== $this->issues) {
                 echo "⚠️  Documentation Issues Found:\n";
                 foreach ($this->issues as $issue) {
                     echo "  - {$issue}\n";
@@ -124,6 +139,19 @@ final class DocumentationCoverageAnalyzer
         return 0;
     }
 
+    /**
+     * @param array<string, string|true> $options
+     */
+    private static function stringOption(array $options, string $name): ?string
+    {
+        $value = $options[$name] ?? null;
+
+        return is_string($value) ? $value : null;
+    }
+
+    /**
+     * @throws \InvalidArgumentException When an option is out of range
+     */
     private function validateOptions(): void
     {
         if (!is_dir($this->srcDir)) {
@@ -144,8 +172,12 @@ final class DocumentationCoverageAnalyzer
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->srcDir));
         $phpFiles = new RegexIterator($iterator, '/\.php$/');
 
-        foreach ($phpFiles as $file) {
-            $filePath = $file->getRealPath();
+        foreach ($phpFiles as $_) {
+            $filePath = $iterator->getRealPath();
+
+            if (false === $filePath) {
+                continue;
+            }
             
             // Skip excluded patterns
             $skip = false;
@@ -165,14 +197,20 @@ final class DocumentationCoverageAnalyzer
     private function analyzeFile(string $filePath): void
     {
         $content = file_get_contents($filePath);
-        $relativePath = str_replace(getcwd() . '/', '', $filePath);
+
+        if (false === $content) {
+            return;
+        }
+
+        $workingDirectory = getcwd();
+        $relativePath = false === $workingDirectory ? $filePath : str_replace($workingDirectory . '/', '', $filePath);
         
         if ($this->outputFormat !== 'json') {
             echo "Analyzing: $relativePath\n";
         }
 
         // Extract namespace and class name
-        if (preg_match('/namespace\s+([^;]+);/', $content, $namespaceMatches)) {
+        if (1 === preg_match('/namespace\s+([^;]+);/', $content, $namespaceMatches)) {
             $namespace = trim($namespaceMatches[1]);
         } else {
             return; // Skip files without namespace
@@ -180,8 +218,9 @@ final class DocumentationCoverageAnalyzer
 
         // Find all class/interface definitions
         preg_match_all('/(?:class|interface|trait)\s+(\w+)/', $content, $classMatches);
+        [, $classNames] = $classMatches;
         
-        foreach ($classMatches[1] as $className) {
+        foreach ($classNames as $className) {
             $fullClassName = $namespace . '\\' . $className;
             $this->analyzeClass($fullClassName, $relativePath);
         }
@@ -189,18 +228,18 @@ final class DocumentationCoverageAnalyzer
 
     private function analyzeClass(string $className, string $filePath): void
     {
-        try {
-            $reflection = new ReflectionClass($className);
-        } catch (\ReflectionException) {
-            // Class might not be autoloadable, skip
+        // Class might not be autoloadable, skip
+        if (!class_exists($className) && !interface_exists($className) && !trait_exists($className)) {
             return;
         }
+
+        $reflection = new ReflectionClass($className);
 
         $this->stats['total_classes']++;
         
         // Check class documentation
         $classDoc = $reflection->getDocComment();
-        $hasClassDoc = $classDoc !== false && !empty(trim(str_replace(['/**', '*/', '*'], '', $classDoc)));
+        $hasClassDoc = $classDoc !== false && '' !== trim(str_replace(['/**', '*/', '*'], '', $classDoc));
         
         if ($hasClassDoc) {
             $this->stats['documented_classes']++;
@@ -238,7 +277,7 @@ final class DocumentationCoverageAnalyzer
         $this->stats['total_methods']++;
         
         $methodDoc = $method->getDocComment();
-        $hasMethodDoc = $methodDoc !== false && !empty(trim(str_replace(['/**', '*/', '*'], '', $methodDoc)));
+        $hasMethodDoc = $methodDoc !== false && '' !== trim(str_replace(['/**', '*/', '*'], '', $methodDoc));
         
         if (!$hasMethodDoc) {
             $methodName = $method->getName();
@@ -262,7 +301,7 @@ final class DocumentationCoverageAnalyzer
             // For constructors with only dependency injection (no complex logic),
             // documentation may be less critical if the class itself is well-documented
             if ($methodName === '__construct') {
-                $reflection = new ReflectionClass($className);
+                $reflection = $method->getDeclaringClass();
                 
                 // Check if the class has good documentation
                 $classDoc = $reflection->getDocComment();
@@ -272,7 +311,7 @@ final class DocumentationCoverageAnalyzer
                 $allParamsAreTypedDependencies = true;
                 foreach ($method->getParameters() as $param) {
                     $type = $param->getType();
-                    if (!$type || !$type instanceof \ReflectionNamedType || $type->isBuiltin()) {
+                    if (!$type instanceof \ReflectionNamedType || $type->isBuiltin()) {
                         $allParamsAreTypedDependencies = false;
                         break;
                     }
@@ -301,7 +340,7 @@ final class DocumentationCoverageAnalyzer
         $this->stats['documented_methods']++;
         
         // Check if method uses @inheritDoc, which means it inherits documentation from interface/parent
-        $hasInheritDoc = preg_match('/@inheritDoc/', $methodDoc);
+        $hasInheritDoc = 1 === preg_match('/@inheritDoc/', $methodDoc);
         
         // For very simple getter methods that just return a property, be more lenient
         $methodName = $method->getName();
@@ -322,14 +361,14 @@ final class DocumentationCoverageAnalyzer
                 
                 $isTrivialGetter = false;
                 foreach ($trivialGetterPatterns as $pattern) {
-                    if (preg_match($pattern, $methodBody)) {
+                    if (1 === preg_match($pattern, $methodBody)) {
                         $isTrivialGetter = true;
                         break;
                     }
                 }
                 
                 // Skip detailed documentation requirements for trivial getters in value objects
-                $reflection = new ReflectionClass($method->getDeclaringClass()->getName());
+                $reflection = $method->getDeclaringClass();
                 $isValueObject = $reflection->isFinal() || str_contains($method->getDeclaringClass()->getName(), 'Model');
                 
                 if ($isTrivialGetter && $isValueObject) {
@@ -349,7 +388,7 @@ final class DocumentationCoverageAnalyzer
             // Check for regular parameter documentation or variadic parameter documentation
             $regularParamPattern = '/@param\s+[^\s]+(?:\s+[^\s]+)*\s+\$' . preg_quote($paramName, '/') . '(?:\s|$)/';
             $variadicParamPattern = '/@param\s+[^\s]+(?:\s+[^\s]+)*\s+\.\.\.\$' . preg_quote($paramName, '/') . '(?:\s|$)/';
-            $hasParamDoc = preg_match($regularParamPattern, $methodDoc) || preg_match($variadicParamPattern, $methodDoc);
+            $hasParamDoc = 1 === preg_match($regularParamPattern, $methodDoc) || 1 === preg_match($variadicParamPattern, $methodDoc);
             
             if ($hasParamDoc || $hasInheritDoc) {
                 $this->stats['documented_parameters']++;
@@ -386,7 +425,7 @@ final class DocumentationCoverageAnalyzer
             }
             
             if ($needsReturnDoc) {
-                $hasReturnDoc = preg_match('/@return\s+/', $methodDoc);
+                $hasReturnDoc = 1 === preg_match('/@return\s+/', $methodDoc);
                 
                 if (!$hasReturnDoc) {
                     $this->stats['missing_returns']++;
@@ -398,19 +437,20 @@ final class DocumentationCoverageAnalyzer
         // Check for @throws documentation if method can throw exceptions
         // Only check files that exist and contain the method body
         $sourceFile = $method->getFileName();
-        if ($sourceFile && file_exists($sourceFile)) {
+        if (false !== $sourceFile && file_exists($sourceFile)) {
             $methodStartLine = $method->getStartLine();
             $methodEndLine = $method->getEndLine();
             
             // Extract just the method body for more accurate detection
-            if ($methodStartLine && $methodEndLine) {
-                $lines = file($sourceFile);
+            $lines = false !== $methodStartLine && false !== $methodEndLine ? file($sourceFile) : false;
+
+            if (false !== $lines && false !== $methodStartLine && false !== $methodEndLine) {
                 $methodLines = array_slice($lines, $methodStartLine - 1, $methodEndLine - $methodStartLine + 1);
                 $methodBody = implode('', $methodLines);
                 
                 // Look for explicit throws in the method body (not just comments or docblocks)
-                if (preg_match('/throw\s+new\s+/', $methodBody)) {
-                    $hasThrowsDoc = preg_match('/@throws\s+/', $methodDoc);
+                if (1 === preg_match('/throw\s+new\s+/', $methodBody)) {
+                    $hasThrowsDoc = 1 === preg_match('/@throws\s+/', $methodDoc);
                     
                     if (!$hasThrowsDoc && !$hasInheritDoc) {
                         $this->stats['missing_throws']++;
@@ -421,21 +461,29 @@ final class DocumentationCoverageAnalyzer
         }
     }
 
+    /**
+     * @return list<string>
+     */
     private function getMethodBodyLines(ReflectionMethod $method): array
     {
         $sourceFile = $method->getFileName();
-        if (!$sourceFile || !file_exists($sourceFile)) {
+        if (false === $sourceFile || !file_exists($sourceFile)) {
             return [];
         }
         
         $startLine = $method->getStartLine();
         $endLine = $method->getEndLine();
         
-        if (!$startLine || !$endLine) {
+        if (false === $startLine || false === $endLine) {
             return [];
         }
         
         $lines = file($sourceFile);
+
+        if (false === $lines) {
+            return [];
+        }
+
         $methodLines = array_slice($lines, $startLine - 1, $endLine - $startLine + 1);
         
         // Find the opening brace and return only the body
@@ -444,12 +492,14 @@ final class DocumentationCoverageAnalyzer
         $bodyLines = [];
         
         foreach ($methodLines as $line) {
-            if (!$bodyStarted && str_contains($line, '{')) {
+            $bracePosition = strpos($line, '{');
+
+            if (!$bodyStarted && false !== $bracePosition) {
                 $bodyStarted = true;
                 $braceCount++;
                 // If there's content after the opening brace on the same line, include it
-                $afterBrace = substr($line, strpos($line, '{') + 1);
-                if (trim($afterBrace)) {
+                $afterBrace = substr($line, $bracePosition + 1);
+                if ('' !== trim($afterBrace)) {
                     $bodyLines[] = $afterBrace;
                 }
                 continue;
@@ -471,21 +521,17 @@ final class DocumentationCoverageAnalyzer
         return $bodyLines;
     }
 
+    /**
+     * @return Coverage
+     */
     private function calculateCoverage(): array
     {
-        $classCoverage = $this->stats['total_classes'] > 0 
-            ? ($this->stats['documented_classes'] / $this->stats['total_classes']) * 100 
-            : 100;
-            
-        $methodCoverage = $this->stats['total_methods'] > 0 
-            ? ($this->stats['documented_methods'] / $this->stats['total_methods']) * 100 
-            : 100;
-            
-        $parameterCoverage = $this->stats['total_parameters'] > 0 
-            ? ($this->stats['documented_parameters'] / $this->stats['total_parameters']) * 100 
-            : 100;
+        $classCoverage = self::percentage($this->stats['documented_classes'], $this->stats['total_classes']);
+        $methodCoverage = self::percentage($this->stats['documented_methods'], $this->stats['total_methods']);
+        $parameterCoverage = self::percentage($this->stats['documented_parameters'], $this->stats['total_parameters']);
 
-        $overall = ($classCoverage + $methodCoverage + $parameterCoverage) / 3;
+        $sum = array_sum([$classCoverage, $methodCoverage, $parameterCoverage]);
+        $overall = is_int($sum) ? $sum / 3 : $sum / 3.0;
 
         return [
             'class_coverage' => $classCoverage,
@@ -495,6 +541,25 @@ final class DocumentationCoverageAnalyzer
         ];
     }
 
+    /**
+     * Give the share of documented items as a percentage, or 100 when there is nothing to document.
+     */
+    private static function percentage(int $documented, int $total): float|int
+    {
+        if ($total <= 0) {
+            return 100;
+        }
+
+        $ratio = $documented / $total;
+
+        return is_int($ratio) ? $ratio * 100 : $ratio * 100.0;
+    }
+
+    /**
+     * @param Coverage $coverage
+     *
+     * @throws \JsonException
+     */
     private function outputResults(array $coverage): void
     {
         $output = match($this->outputFormat) {
@@ -503,14 +568,19 @@ final class DocumentationCoverageAnalyzer
             default => $this->formatAsTable($coverage),
         };
 
-        if ($this->outputFile) {
-            file_put_contents($this->outputFile, $output);
-            echo "📄 Report saved to: {$this->outputFile}\n";
+        $outputFile = $this->outputFile;
+
+        if (null !== $outputFile && '' !== $outputFile) {
+            file_put_contents($outputFile, $output);
+            fwrite(STDOUT, "📄 Report saved to: {$outputFile}\n");
         } else {
             echo $output;
         }
     }
 
+    /**
+     * @param Coverage $coverage
+     */
     private function formatAsTable(array $coverage): string
     {
         $output = "\n📋 Documentation Coverage Report\n";
@@ -525,7 +595,7 @@ final class DocumentationCoverageAnalyzer
         $output .= sprintf("%-20s %10s %10s %9.1f%%\n", "Overall", "-", "-", $coverage['overall']);
         $output .= "\n";
 
-        if (!empty($this->issues)) {
+        if ([] !== $this->issues) {
             $output .= "Issues to address:\n";
             $output .= "- " . implode("\n- ", array_slice($this->issues, 0, 10)) . "\n";
             if (count($this->issues) > 10) {
@@ -536,6 +606,11 @@ final class DocumentationCoverageAnalyzer
         return $output;
     }
 
+    /**
+     * @param Coverage $coverage
+     *
+     * @throws \JsonException
+     */
     private function formatAsJson(array $coverage): string
     {
         return json_encode([
@@ -543,9 +618,12 @@ final class DocumentationCoverageAnalyzer
             'stats' => $this->stats,
             'issues' => $this->issues,
             'timestamp' => date('c'),
-        ], JSON_PRETTY_PRINT);
+        ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
     }
 
+    /**
+     * @param Coverage $coverage
+     */
     private function formatAsMarkdown(array $coverage): string
     {
         $output = "# Documentation Coverage Report\n\n";
@@ -558,7 +636,7 @@ final class DocumentationCoverageAnalyzer
         $output .= "| Methods | {$this->stats['documented_methods']} | {$this->stats['total_methods']} | " . number_format($coverage['method_coverage'], 1) . "% |\n";
         $output .= "| Parameters | {$this->stats['documented_parameters']} | {$this->stats['total_parameters']} | " . number_format($coverage['parameter_coverage'], 1) . "% |\n\n";
 
-        if (!empty($this->issues)) {
+        if ([] !== $this->issues) {
             $output .= "## Issues to Address\n\n";
             foreach (array_slice($this->issues, 0, 20) as $issue) {
                 $output .= "- $issue\n";
@@ -573,11 +651,11 @@ final class DocumentationCoverageAnalyzer
 }
 
 // CLI execution
-if (basename($_SERVER['SCRIPT_NAME']) === 'docs-coverage.php') {
+if (isset($argv[0]) && basename($argv[0]) === 'docs-coverage.php') {
     $options = [];
     
     // Parse command line arguments
-    foreach ($_SERVER['argv'] as $arg) {
+    foreach ($argv as $arg) {
         if (str_starts_with($arg, '--')) {
             [$key, $value] = explode('=', substr($arg, 2), 2) + [null, true];
             $options[$key] = $value;
@@ -588,7 +666,7 @@ if (basename($_SERVER['SCRIPT_NAME']) === 'docs-coverage.php') {
         $analyzer = new DocumentationCoverageAnalyzer($options);
         exit($analyzer->analyze());
     } catch (\Exception $e) {
-        echo "❌ Error: " . $e->getMessage() . "\n";
+        fwrite(STDOUT, "❌ Error: " . $e->getMessage() . "\n");
         exit(2);
     }
 }
