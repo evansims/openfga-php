@@ -68,7 +68,7 @@ final class Client implements ClientInterface
     /**
      * The version of the OpenFGA PHP SDK.
      */
-    public const string VERSION = '1.7.1';
+    public const string VERSION = '1.7.2';
 
     /**
      * The PSR-18 client given to the constructor, held so that only the HTTP service receives it, or null.
