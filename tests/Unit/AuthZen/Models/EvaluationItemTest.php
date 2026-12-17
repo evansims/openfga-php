@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\AuthZen\Models;
 
+use JsonSerializable;
 use OpenFGA\AuthZen\Models\{Action, EvaluationItem, EvaluationItemInterface, Resource, Subject};
 use OpenFGA\Schemas\SchemaValidator;
+use Override;
 use stdClass;
 
 describe('EvaluationItem model', function (): void {
@@ -61,6 +63,30 @@ describe('EvaluationItem model', function (): void {
 
     test('an empty context is sent as an empty object', function (): void {
         expect(json_encode(new EvaluationItem(context: new stdClass)))->toBe('{"context":{}}');
+    });
+
+    test('a stdClass context is sent as its properties', function (): void {
+        expect(json_encode(new EvaluationItem(context: (object) ['ip' => '10.0.0.1', 'region' => 'us'])))
+            ->toBe('{"context":{"ip":"10.0.0.1","region":"us"}}');
+    });
+
+    test('keeps the context object it was given when serialized', function (): void {
+        $context = (object) ['ip' => '10.0.0.1'];
+
+        expect((new EvaluationItem(context: $context))->jsonSerialize()['context'])->toBe($context);
+    });
+
+    test('a JsonSerializable context keeps its own output', function (): void {
+        $context = new class implements JsonSerializable {
+            #[Override]
+            public function jsonSerialize(): array
+            {
+                return ['tenant' => 'acme', 'tier' => 'gold'];
+            }
+        };
+
+        expect(json_encode(new EvaluationItem(context: $context)))
+            ->toBe('{"context":{"tenant":"acme","tier":"gold"}}');
     });
 
     test('a context with only numeric keys is sent as an object', function (): void {

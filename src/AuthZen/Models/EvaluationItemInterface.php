@@ -64,7 +64,7 @@ interface EvaluationItemInterface extends ModelInterface
      * Serialize the evaluation for JSON encoding.
      *
      * Only the fields the item sets are written, and an item that sets nothing is written as `{}`. The
-     * context's public properties are always written as a JSON object.
+     * context is passed to `json_encode()` as it is, as `check()` sends its context.
      *
      * @return array<string, mixed>|stdClass The serialized evaluation, for example
      *                                       `['action' => ['name' => 'can_write']]`

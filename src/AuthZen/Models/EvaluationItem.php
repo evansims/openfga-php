@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OpenFGA\AuthZen\Models;
 
-use OpenFGA\Models\JsonObject;
 use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
 use Override;
 use stdClass;
@@ -31,8 +30,8 @@ final class EvaluationItem implements EvaluationItemInterface
      * @param ActionInterface|null   $action   The action to ask about, or null to use the request's
      * @param ResourceInterface|null $resource The resource to ask about, or null to use the request's
      * @param object|null            $context  Values for conditions, for example `(object) ['ip' => '10.0.0.1']`,
-     *                                         or null to use the request's; its public properties are always
-     *                                         sent as a JSON object
+     *                                         or null to use the request's; sent as `json_encode()` writes it, as
+     *                                         for `check()`
      *
      * @experimental Experimental in OpenFGA; may change in a minor release.
      */
@@ -119,7 +118,7 @@ final class EvaluationItem implements EvaluationItemInterface
             'subject' => $this->subject?->jsonSerialize(),
             'action' => $this->action?->jsonSerialize(),
             'resource' => $this->resource?->jsonSerialize(),
-            'context' => null === $this->context ? null : JsonObject::from(get_object_vars($this->context)),
+            'context' => $this->context,
         ], static fn ($value): bool => null !== $value);
 
         return [] === $item ? new stdClass : $item;
