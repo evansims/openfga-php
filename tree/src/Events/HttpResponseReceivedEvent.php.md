@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 19 of 19.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Events/HttpResponseReceivedEvent.php) at `36b4158`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Events/HttpResponseReceivedEvent.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -60,19 +60,19 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      43                 private readonly ?string $storeId = null,
      44                 private readonly ?string $modelId = null,
      45             ) {
-+    46   418x          $this->request = RequestRedactor::request($request);
++    46   644x          $this->request = RequestRedactor::request($request);
      47
-+    48   418x          parent::__construct([
-+    49   418x              'method' => $this->request->getMethod(),
-+    50   418x              'uri' => RequestRedactor::url($this->request->getUri()),
-+    51   418x              'operation' => $this->operation,
-+    52   418x              'store_id' => $this->storeId,
-+    53   418x              'model_id' => $this->modelId,
-+    54   418x              'status_code' => $this->response?->getStatusCode(),
-+    55   418x              'response_size' => $this->response?->getBody()->getSize(),
-+    56   418x              'success' => ! $this->exception instanceof Throwable,
-+    57   418x              'error_message' => $this->exception?->getMessage(),
-+    58   418x          ]);
++    48   644x          parent::__construct([
++    49   644x              'method' => $this->request->getMethod(),
++    50   644x              'uri' => RequestRedactor::url($this->request->getUri()),
++    51   644x              'operation' => $this->operation,
++    52   644x              'store_id' => $this->storeId,
++    53   644x              'model_id' => $this->modelId,
++    54   644x              'status_code' => $this->response?->getStatusCode(),
++    55   644x              'response_size' => $this->response?->getBody()->getSize(),
++    56   644x              'success' => ! $this->exception instanceof Throwable,
++    57   644x              'error_message' => $this->exception?->getMessage(),
++    58   644x          ]);
      59             }
      60
      61             /**
@@ -92,7 +92,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      75              */
      76             public function getModelId(): ?string
      77             {
-+    78   397x          return $this->modelId;
++    78   632x          return $this->modelId;
      79             }
      80
      81             /**
@@ -102,7 +102,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      85              */
      86             public function getOperation(): string
      87             {
-+    88   412x          return $this->operation;
++    88   638x          return $this->operation;
      89             }
      90
      91             /**
@@ -132,7 +132,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     115              */
     116             public function getStoreId(): ?string
     117             {
-+   118   397x          return $this->storeId;
++   118   632x          return $this->storeId;
     119             }
     120
     121             /**

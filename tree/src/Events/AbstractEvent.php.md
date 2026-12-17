@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 8 of 8.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Events/AbstractEvent.php) at `36b4158`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Events/AbstractEvent.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -46,8 +46,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      29             public function __construct(
      30                 private readonly array $payload = [],
      31             ) {
-+    32   602x          $this->eventId = uniqid('event_', true);
-+    33   602x          $this->occurredAt = new DateTimeImmutable;
++    32   828x          $this->eventId = uniqid('event_', true);
++    33   828x          $this->occurredAt = new DateTimeImmutable;
      34             }
      35
      36             /**
@@ -65,7 +65,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48             #[Override]
      49             public function getEventType(): string
      50             {
-+    51   570x          return static::class;
++    51   796x          return static::class;
      52             }
      53
      54             /**
@@ -92,7 +92,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      75             #[Override]
      76             public function isPropagationStopped(): bool
      77             {
-+    78    61x          return $this->propagationStopped;
++    78   287x          return $this->propagationStopped;
      79             }
      80
      81             /**

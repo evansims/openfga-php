@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/AuthZen/Requests/ConfigurationRequest.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/AuthZen/Requests/ConfigurationRequest.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -76,12 +76,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      53             #[Override]
      54             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      55             {
-+    56     9x          return new RequestContext(
-+    57     9x              method: RequestMethod::GET,
-+    58     9x              url: '/.well-known/authzen-configuration/' . PathSegment::encode($this->store),
-+    59     9x              useApiUrl: true,
-+    60     9x              resendable: true,
-+    61     9x          );
++    56    21x          return new RequestContext(
++    57    21x              method: RequestMethod::GET,
++    58    21x              url: '/.well-known/authzen-configuration/' . PathSegment::encode($this->store),
++    59    21x              useApiUrl: true,
++    60    21x              resendable: true,
++    61    21x          );
      62             }
      63
      64             /**

@@ -140,7 +140,7 @@ Most uncovered first.
 | [src/Network/ParallelTaskExecutor.php](tree/src/Network/ParallelTaskExecutor.php.md) | 100.0% | ██████████ | 3 | 3 | 0 |
 | [src/Network/PsrHttpClient.php](tree/src/Network/PsrHttpClient.php.md) | 100.0% | ██████████ | 31 | 31 | 0 |
 | [src/Network/RequestContext.php](tree/src/Network/RequestContext.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
-| [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) | 100.0% | ██████████ | 295 | 295 | 0 |
+| [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) | 100.0% | ██████████ | 304 | 304 | 0 |
 | [src/Network/RequestManagerFactory.php](tree/src/Network/RequestManagerFactory.php.md) | 100.0% | ██████████ | 47 | 47 | 0 |
 | [src/Network/RequestMethod.php](tree/src/Network/RequestMethod.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
 | [src/Network/RequestRedactor.php](tree/src/Network/RequestRedactor.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
@@ -209,7 +209,7 @@ Most uncovered first.
 | [src/Services/AuthenticationService.php](tree/src/Services/AuthenticationService.php.md) | 100.0% | ██████████ | 80 | 80 | 0 |
 | [src/Services/AuthorizationService.php](tree/src/Services/AuthorizationService.php.md) | 100.0% | ██████████ | 97 | 97 | 0 |
 | [src/Services/EventAwareTelemetryService.php](tree/src/Services/EventAwareTelemetryService.php.md) | 100.0% | ██████████ | 83 | 83 | 0 |
-| [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) | 100.0% | ██████████ | 141 | 141 | 0 |
+| [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) | 100.0% | ██████████ | 139 | 139 | 0 |
 | [src/Services/ModelService.php](tree/src/Services/ModelService.php.md) | 100.0% | ██████████ | 60 | 60 | 0 |
 | [src/Services/StoreService.php](tree/src/Services/StoreService.php.md) | 100.0% | ██████████ | 94 | 94 | 0 |
 | [src/Services/TelemetryService.php](tree/src/Services/TelemetryService.php.md) | 100.0% | ██████████ | 55 | 55 | 0 |

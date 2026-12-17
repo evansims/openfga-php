@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 9 of 9.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Requests/GetStoreRequest.php) at `36b4158`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/GetStoreRequest.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -67,11 +67,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      50             #[Override]
      51             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      52             {
-+    53    24x          return new RequestContext(
-+    54    24x              method: RequestMethod::GET,
-+    55    24x              url: '/stores/' . PathSegment::encode($this->store),
-+    56    24x              resendable: true,
-+    57    24x          );
++    53    35x          return new RequestContext(
++    54    35x              method: RequestMethod::GET,
++    55    35x              url: '/stores/' . PathSegment::encode($this->store),
++    56    35x              resendable: true,
++    57    35x          );
      58             }
      59
      60             /**

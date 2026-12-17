@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 31 of 31.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/TupleKey.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Models/TupleKey.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -111,7 +111,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      94             #[Override]
      95             public function getObject(): string
      96             {
-+    97   267x          return $this->object;
++    97   295x          return $this->object;
      98             }
      99
     100             /**
@@ -120,7 +120,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     103             #[Override]
     104             public function getRelation(): string
     105             {
-+   106   277x          return $this->relation;
++   106   305x          return $this->relation;
     107             }
     108
     109             /**
@@ -129,7 +129,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     112             #[Override]
     113             public function getUser(): string
     114             {
-+   115   291x          return $this->user;
++   115   311x          return $this->user;
     116             }
     117
     118             /**
@@ -138,16 +138,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     121             #[Override]
     122             public function jsonSerialize(): array
     123             {
-+   124   218x          $condition = null === $this->condition
-+   125   196x              ? null
++   124   232x          $condition = null === $this->condition
++   125   210x              ? null
 +   126    24x              : new RelationshipCondition($this->condition->getName(), $this->condition->getContext());
     127
-+   128   218x          return array_filter([
-+   129   218x              'user' => $this->user,
-+   130   218x              'relation' => $this->relation,
-+   131   218x              'object' => $this->object,
-+   132   218x              'condition' => $condition?->jsonSerialize(),
-+   133   218x          ], static fn ($value): bool => null !== $value);
++   128   232x          return array_filter([
++   129   232x              'user' => $this->user,
++   130   232x              'relation' => $this->relation,
++   131   232x              'object' => $this->object,
++   132   232x              'condition' => $condition?->jsonSerialize(),
++   133   232x          ], static fn ($value): bool => null !== $value);
     134             }
     135         }
 ```

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 15 of 15.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/CreateStoreRequest.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/CreateStoreRequest.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -68,7 +68,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      51             #[Override]
      52             public function getName(): string
      53             {
-+    54    11x          return $this->name;
++    54    19x          return $this->name;
      55             }
      56
      57             /**
@@ -79,20 +79,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      62             #[Override]
      63             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      64             {
-+    65     8x          $body = [
-+    66     8x              'name' => $this->getName(),
-+    67     8x          ];
++    65    16x          $body = [
++    66    16x              'name' => $this->getName(),
++    67    16x          ];
      68
-+    69     8x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++    69    16x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
      70
-+    71     8x          return new RequestContext(
-+    72     8x              method: RequestMethod::POST,
-+    73     8x              url: '/stores/',
-+    74     8x              body: $stream,
-+    75     8x              headers: [
-+    76     8x                  'Content-Type' => 'application/json',
-+    77     8x              ],
-+    78     8x          );
++    71    16x          return new RequestContext(
++    72    16x              method: RequestMethod::POST,
++    73    16x              url: '/stores/',
++    74    16x              body: $stream,
++    75    16x              headers: [
++    76    16x                  'Content-Type' => 'application/json',
++    77    16x              ],
++    78    16x          );
      79             }
      80         }
 ```

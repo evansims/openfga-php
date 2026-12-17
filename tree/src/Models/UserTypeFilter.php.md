@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/UserTypeFilter.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Models/UserTypeFilter.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -90,10 +90,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      73             #[Override]
      74             public function jsonSerialize(): array
      75             {
-+    76    14x          return array_filter([
-+    77    14x              'type' => $this->type,
-+    78    14x              'relation' => $this->relation,
-+    79    14x          ], static fn ($value): bool => null !== $value);
++    76    22x          return array_filter([
++    77    22x              'type' => $this->type,
++    78    22x              'relation' => $this->relation,
++    79    22x          ], static fn ($value): bool => null !== $value);
      80             }
      81         }
 ```

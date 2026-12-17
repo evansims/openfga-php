@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 98 of 98.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Models/Collections/IndexedCollection.php) at `36b4158`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Models/Collections/IndexedCollection.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -284,10 +284,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     267             #[Override]
     268             public function jsonSerialize(): array
     269             {
-+   270   447x          return array_map(
-+   271   447x              static fn (ModelInterface $model): mixed => $model->jsonSerialize(),
-+   272   447x              $this->models,
-+   273   447x          );
++   270   494x          return array_map(
++   271   494x              static fn (ModelInterface $model): mixed => $model->jsonSerialize(),
++   272   494x              $this->models,
++   273   494x          );
     274             }
     275
     276             /**

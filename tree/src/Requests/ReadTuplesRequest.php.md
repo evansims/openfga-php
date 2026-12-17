@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 29 of 29.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/ReadTuplesRequest.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/ReadTuplesRequest.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -120,26 +120,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     103             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     104             {
     105                 // Only include tuple_key if it has meaningful values
-+   106    35x          $tupleKeyData = array_diff_key($this->tupleKey->jsonSerialize(), ['condition' => null]);
-+   107    35x          $hasMeaningfulTupleKey = (isset($tupleKeyData['user']) && '' !== $tupleKeyData['user'])
-+   108    35x              || (isset($tupleKeyData['relation']) && '' !== $tupleKeyData['relation'])
-+   109    35x              || (isset($tupleKeyData['object']) && '' !== $tupleKeyData['object']);
++   106    41x          $tupleKeyData = array_diff_key($this->tupleKey->jsonSerialize(), ['condition' => null]);
++   107    41x          $hasMeaningfulTupleKey = (isset($tupleKeyData['user']) && '' !== $tupleKeyData['user'])
++   108    41x              || (isset($tupleKeyData['relation']) && '' !== $tupleKeyData['relation'])
++   109    41x              || (isset($tupleKeyData['object']) && '' !== $tupleKeyData['object']);
     110
-+   111    35x          $body = array_filter([
-+   112    35x              'tuple_key' => $hasMeaningfulTupleKey ? $tupleKeyData : null,
-+   113    35x              'consistency' => $this->consistency?->value,
-+   114    35x              'page_size' => $this->pageSize,
-+   115    35x              'continuation_token' => $this->continuationToken,
-+   116    35x          ], static fn ($value): bool => null !== $value);
++   111    41x          $body = array_filter([
++   112    41x              'tuple_key' => $hasMeaningfulTupleKey ? $tupleKeyData : null,
++   113    41x              'consistency' => $this->consistency?->value,
++   114    41x              'page_size' => $this->pageSize,
++   115    41x              'continuation_token' => $this->continuationToken,
++   116    41x          ], static fn ($value): bool => null !== $value);
     117
-+   118    35x          $stream = $streamFactory->createStream(json_encode(JsonObject::from($body), JSON_THROW_ON_ERROR));
++   118    41x          $stream = $streamFactory->createStream(json_encode(JsonObject::from($body), JSON_THROW_ON_ERROR));
     119
-+   120    35x          return new RequestContext(
-+   121    35x              method: RequestMethod::POST,
-+   122    35x              url: '/stores/' . PathSegment::encode($this->store) . '/read',
-+   123    35x              body: $stream,
-+   124    35x              resendable: true,
-+   125    35x          );
++   120    41x          return new RequestContext(
++   121    41x              method: RequestMethod::POST,
++   122    41x              url: '/stores/' . PathSegment::encode($this->store) . '/read',
++   123    41x              body: $stream,
++   124    41x              resendable: true,
++   125    41x          );
     126             }
     127
     128             /**

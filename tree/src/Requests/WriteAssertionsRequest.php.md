@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 17 of 17.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/WriteAssertionsRequest.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/WriteAssertionsRequest.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -101,16 +101,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      84             #[Override]
      85             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      86             {
-+    87    10x          $body = ['assertions' => $this->assertions->jsonSerialize()];
++    87    17x          $body = ['assertions' => $this->assertions->jsonSerialize()];
      88
-+    89    10x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++    89    17x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
      90
-+    91    10x          return new RequestContext(
-+    92    10x              method: RequestMethod::PUT,
-+    93    10x              url: '/stores/' . PathSegment::encode($this->store) . '/assertions/' . PathSegment::encode($this->model),
-+    94    10x              body: $stream,
-+    95    10x              resendable: true,
-+    96    10x          );
++    91    17x          return new RequestContext(
++    92    17x              method: RequestMethod::PUT,
++    93    17x              url: '/stores/' . PathSegment::encode($this->store) . '/assertions/' . PathSegment::encode($this->model),
++    94    17x              body: $stream,
++    95    17x              resendable: true,
++    96    17x          );
      97             }
      98
      99             /**

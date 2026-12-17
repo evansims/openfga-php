@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/BatchCheckRequest.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/BatchCheckRequest.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -117,20 +117,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      94             #[Override]
      95             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      96             {
-+    97    19x          $body = array_filter([
-+    98    19x              'authorization_model_id' => $this->model,
-+    99    19x              'checks' => $this->checks->jsonSerialize(),
-+   100    19x              'consistency' => $this->consistency?->value,
-+   101    19x          ], static fn ($value): bool => null !== $value);
++    97    27x          $body = array_filter([
++    98    27x              'authorization_model_id' => $this->model,
++    99    27x              'checks' => $this->checks->jsonSerialize(),
++   100    27x              'consistency' => $this->consistency?->value,
++   101    27x          ], static fn ($value): bool => null !== $value);
     102
-+   103    19x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++   103    27x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
     104
-+   105    19x          return new RequestContext(
-+   106    19x              method: RequestMethod::POST,
-+   107    19x              url: '/stores/' . PathSegment::encode($this->store) . '/batch-check',
-+   108    19x              body: $stream,
-+   109    19x              resendable: true,
-+   110    19x          );
++   105    27x          return new RequestContext(
++   106    27x              method: RequestMethod::POST,
++   107    27x              url: '/stores/' . PathSegment::encode($this->store) . '/batch-check',
++   108    27x              body: $stream,
++   109    27x              resendable: true,
++   110    27x          );
     111             }
     112         }
 ```

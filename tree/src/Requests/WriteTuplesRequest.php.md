@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 84 of 84.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/WriteTuplesRequest.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/WriteTuplesRequest.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -275,20 +275,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     251             #[Override]
     252             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     253             {
-+   254   133x          $body = array_filter([
-+   255   133x              'authorization_model_id' => $this->model,
-+   256   133x              'writes' => null === $this->writes ? null : $this->writesBody($this->writes),
-+   257   133x              'deletes' => null === $this->deletes ? null : $this->deletesBody($this->deletes),
-+   258   133x          ], static fn ($value): bool => null !== $value);
++   254   141x          $body = array_filter([
++   255   141x              'authorization_model_id' => $this->model,
++   256   141x              'writes' => null === $this->writes ? null : $this->writesBody($this->writes),
++   257   141x              'deletes' => null === $this->deletes ? null : $this->deletesBody($this->deletes),
++   258   141x          ], static fn ($value): bool => null !== $value);
     259
-+   260   133x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++   260   141x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
     261
-+   262   133x          return new RequestContext(
-+   263   133x              method: RequestMethod::POST,
-+   264   133x              url: '/stores/' . PathSegment::encode($this->store) . '/write',
-+   265   133x              body: $stream,
-+   266   133x              retryResponses: $this->isTransactional(),
-+   267   133x          );
++   262   141x          return new RequestContext(
++   263   141x              method: RequestMethod::POST,
++   264   141x              url: '/stores/' . PathSegment::encode($this->store) . '/write',
++   265   141x              body: $stream,
++   266   141x              retryResponses: $this->isTransactional(),
++   267   141x          );
     268             }
     269
     270             /**
@@ -356,7 +356,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     332             #[Override]
     333             public function isTransactional(): bool
     334             {
-+   335   153x          return $this->transactional;
++   335   161x          return $this->transactional;
     336             }
     337
     338             /**
@@ -411,13 +411,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     387              */
     388             private function writesBody(TupleKeysInterface $tuples): array
     389             {
-+   390   120x          $body = $tuples->jsonSerialize();
++   390   128x          $body = $tuples->jsonSerialize();
     391
-+   392   120x          if (OnDuplicateWrites::IGNORE === $this->onDuplicateWrites) {
++   392   128x          if (OnDuplicateWrites::IGNORE === $this->onDuplicateWrites) {
 +   393     3x              $body['on_duplicate'] = OnDuplicateWrites::IGNORE->value;
     394                 }
     395
-+   396   120x          return $body;
++   396   128x          return $body;
     397             }
     398         }
 ```

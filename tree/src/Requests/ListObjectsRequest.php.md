@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 36 of 36.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/ListObjectsRequest.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/ListObjectsRequest.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -150,26 +150,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     133             #[Override]
     134             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     135             {
-+   136    15x          $contextualTuples = $this->contextualTuples?->jsonSerialize();
++   136    22x          $contextualTuples = $this->contextualTuples?->jsonSerialize();
     137
-+   138    15x          $body = array_filter([
-+   139    15x              'type' => $this->type,
-+   140    15x              'relation' => $this->relation,
-+   141    15x              'user' => $this->user,
-+   142    15x              'authorization_model_id' => $this->model,
-+   143    15x              'context' => $this->context,
-+   144    15x              'contextual_tuples' => $contextualTuples,
-+   145    15x              'consistency' => $this->consistency?->value,
-+   146    15x          ], static fn ($value): bool => null !== $value && (! is_array($value) || [] !== $value));
++   138    22x          $body = array_filter([
++   139    22x              'type' => $this->type,
++   140    22x              'relation' => $this->relation,
++   141    22x              'user' => $this->user,
++   142    22x              'authorization_model_id' => $this->model,
++   143    22x              'context' => $this->context,
++   144    22x              'contextual_tuples' => $contextualTuples,
++   145    22x              'consistency' => $this->consistency?->value,
++   146    22x          ], static fn ($value): bool => null !== $value && (! is_array($value) || [] !== $value));
     147
-+   148    15x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++   148    22x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
     149
-+   150    15x          return new RequestContext(
-+   151    15x              method: RequestMethod::POST,
-+   152    15x              url: '/stores/' . PathSegment::encode($this->store) . '/list-objects',
-+   153    15x              body: $stream,
-+   154    15x              resendable: true,
-+   155    15x          );
++   150    22x          return new RequestContext(
++   151    22x              method: RequestMethod::POST,
++   152    22x              url: '/stores/' . PathSegment::encode($this->store) . '/list-objects',
++   153    22x              body: $stream,
++   154    22x              resendable: true,
++   155    22x          );
     156             }
     157
     158             /**

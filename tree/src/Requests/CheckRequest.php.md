@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 32 of 32.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/CheckRequest.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/CheckRequest.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -127,29 +127,29 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     110             #[Override]
     111             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     112             {
-+   113    23x          $contextualTuples = $this->contextualTuples?->jsonSerialize();
++   113    35x          $contextualTuples = $this->contextualTuples?->jsonSerialize();
     114
-+   115    23x          $body = array_filter([
-+   116    23x              'tuple_key' => [
-+   117    23x                  'user' => $this->tupleKey->getUser(),
-+   118    23x                  'relation' => $this->tupleKey->getRelation(),
-+   119    23x                  'object' => $this->tupleKey->getObject(),
-+   120    23x              ],
-+   121    23x              'authorization_model_id' => $this->model,
-+   122    23x              'trace' => $this->trace,
-+   123    23x              'context' => $this->context,
-+   124    23x              'consistency' => $this->consistency?->value,
-+   125    23x              'contextual_tuples' => $contextualTuples,
-+   126    23x          ], static fn ($value): bool => null !== $value && (! is_array($value) || [] !== $value));
++   115    35x          $body = array_filter([
++   116    35x              'tuple_key' => [
++   117    35x                  'user' => $this->tupleKey->getUser(),
++   118    35x                  'relation' => $this->tupleKey->getRelation(),
++   119    35x                  'object' => $this->tupleKey->getObject(),
++   120    35x              ],
++   121    35x              'authorization_model_id' => $this->model,
++   122    35x              'trace' => $this->trace,
++   123    35x              'context' => $this->context,
++   124    35x              'consistency' => $this->consistency?->value,
++   125    35x              'contextual_tuples' => $contextualTuples,
++   126    35x          ], static fn ($value): bool => null !== $value && (! is_array($value) || [] !== $value));
     127
-+   128    23x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++   128    35x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
     129
-+   130    23x          return new RequestContext(
-+   131    23x              method: RequestMethod::POST,
-+   132    23x              url: '/stores/' . PathSegment::encode($this->store) . '/check',
-+   133    23x              body: $stream,
-+   134    23x              resendable: true,
-+   135    23x          );
++   130    35x          return new RequestContext(
++   131    35x              method: RequestMethod::POST,
++   132    35x              url: '/stores/' . PathSegment::encode($this->store) . '/check',
++   133    35x              body: $stream,
++   134    35x              resendable: true,
++   135    35x          );
     136             }
     137
     138             /**

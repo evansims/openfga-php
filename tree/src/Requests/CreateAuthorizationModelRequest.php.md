@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Requests/CreateAuthorizationModelRequest.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/CreateAuthorizationModelRequest.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -76,7 +76,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      59             #[Override]
      60             public function getConditions(): ?ConditionsInterface
      61             {
-+    62    10x          return $this->conditions;
++    62    18x          return $this->conditions;
      63             }
      64
      65             /**
@@ -87,26 +87,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      70             #[Override]
      71             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      72             {
-+    73     8x          $conditions = null;
-+    74     8x          $conditionsCollection = $this->getConditions();
++    73    16x          $conditions = null;
++    74    16x          $conditionsCollection = $this->getConditions();
      75
-+    76     8x          if ($conditionsCollection instanceof ConditionsInterface && 0 < $conditionsCollection->count()) {
++    76    16x          if ($conditionsCollection instanceof ConditionsInterface && 0 < $conditionsCollection->count()) {
 +    77     2x              $conditions = $conditionsCollection->jsonSerialize();
      78                 }
      79
-+    80     8x          $body = array_filter([
-+    81     8x              'schema_version' => $this->getSchemaVersion()->value,
-+    82     8x              'type_definitions' => $this->getTypeDefinitions()->jsonSerialize(),
-+    83     8x              'conditions' => $conditions,
-+    84     8x          ], static fn ($value): bool => null !== $value);
++    80    16x          $body = array_filter([
++    81    16x              'schema_version' => $this->getSchemaVersion()->value,
++    82    16x              'type_definitions' => $this->getTypeDefinitions()->jsonSerialize(),
++    83    16x              'conditions' => $conditions,
++    84    16x          ], static fn ($value): bool => null !== $value);
      85
-+    86     8x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++    86    16x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
      87
-+    88     8x          return new RequestContext(
-+    89     8x              method: RequestMethod::POST,
-+    90     8x              url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models',
-+    91     8x              body: $stream,
-+    92     8x          );
++    88    16x          return new RequestContext(
++    89    16x              method: RequestMethod::POST,
++    90    16x              url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models',
++    91    16x              body: $stream,
++    92    16x          );
      93             }
      94
      95             /**
@@ -115,7 +115,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      98             #[Override]
      99             public function getSchemaVersion(): SchemaVersion
     100             {
-+   101    10x          return $this->schemaVersion;
++   101    18x          return $this->schemaVersion;
     102             }
     103
     104             /**
@@ -133,7 +133,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     116             #[Override]
     117             public function getTypeDefinitions(): TypeDefinitionsInterface
     118             {
-+   119    10x          return $this->typeDefinitions;
++   119    18x          return $this->typeDefinitions;
     120             }
     121         }
 ```

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 5 of 5.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Requests/PathSegment.php) at `36b4158`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/PathSegment.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -79,7 +79,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      62              */
      63             public static function encode(string $id): string
      64             {
-+    65   476x          return rawurlencode($id);
++    65   667x          return rawurlencode($id);
      66             }
      67
      68             /**

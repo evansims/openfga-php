@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/GetAuthorizationModelRequest.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/GetAuthorizationModelRequest.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -84,12 +84,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      67             #[Override]
      68             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      69             {
-+    70    11x          return new RequestContext(
-+    71    11x              method: RequestMethod::GET,
-+    72    11x              url: '/stores/' . PathSegment::encode($this->store)
-+    73    11x                  . '/authorization-models/' . PathSegment::encode($this->model),
-+    74    11x              resendable: true,
-+    75    11x          );
++    70    23x          return new RequestContext(
++    71    23x              method: RequestMethod::GET,
++    72    23x              url: '/stores/' . PathSegment::encode($this->store)
++    73    23x                  . '/authorization-models/' . PathSegment::encode($this->model),
++    74    23x              resendable: true,
++    75    23x          );
      76             }
      77
      78             /**

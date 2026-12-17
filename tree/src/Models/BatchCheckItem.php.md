@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 89 of 89.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/BatchCheckItem.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Models/BatchCheckItem.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -250,16 +250,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     233             #[Override]
     234             public function jsonSerialize(): array
     235             {
-+   236    31x          return array_filter([
-+   237    31x              'tuple_key' => [
-+   238    31x                  'user' => $this->tupleKey->getUser(),
-+   239    31x                  'relation' => $this->tupleKey->getRelation(),
-+   240    31x                  'object' => $this->tupleKey->getObject(),
-+   241    31x              ],
-+   242    31x              'correlation_id' => $this->correlationId,
-+   243    31x              'contextual_tuples' => $this->contextualTuples?->jsonSerialize(),
-+   244    31x              'context' => $this->context,
-+   245    31x          ], static fn ($value): bool => null !== $value);
++   236    39x          return array_filter([
++   237    39x              'tuple_key' => [
++   238    39x                  'user' => $this->tupleKey->getUser(),
++   239    39x                  'relation' => $this->tupleKey->getRelation(),
++   240    39x                  'object' => $this->tupleKey->getObject(),
++   241    39x              ],
++   242    39x              'correlation_id' => $this->correlationId,
++   243    39x              'contextual_tuples' => $this->contextualTuples?->jsonSerialize(),
++   244    39x              'context' => $this->context,
++   245    39x          ], static fn ($value): bool => null !== $value);
     246             }
     247
     248             /**

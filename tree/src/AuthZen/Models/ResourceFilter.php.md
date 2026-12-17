@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 17 of 17.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/AuthZen/Models/ResourceFilter.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/AuthZen/Models/ResourceFilter.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -122,11 +122,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      99             #[Override]
     100             public function jsonSerialize(): array
     101             {
-+   102    22x          return array_filter([
-+   103    22x              'type' => $this->type,
-+   104    22x              'id' => $this->id,
-+   105    22x              'properties' => null === $this->properties ? null : JsonObject::from($this->properties),
-+   106    22x          ], static fn ($value): bool => null !== $value);
++   102    30x          return array_filter([
++   103    30x              'type' => $this->type,
++   104    30x              'id' => $this->id,
++   105    30x              'properties' => null === $this->properties ? null : JsonObject::from($this->properties),
++   106    30x          ], static fn ($value): bool => null !== $value);
     107             }
     108         }
 ```

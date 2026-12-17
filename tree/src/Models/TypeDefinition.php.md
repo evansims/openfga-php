@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Models/TypeDefinition.php) at `36b4158`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Models/TypeDefinition.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -104,24 +104,24 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      87             #[Override]
      88             public function jsonSerialize(): array
      89             {
-+    90   190x          $data = [
-+    91   190x              'type' => $this->type,
-+    92   190x          ];
++    90   198x          $data = [
++    91   198x              'type' => $this->type,
++    92   198x          ];
      93
      94                 // Always include relations (even if empty)
-+    95   190x          $relations = $this->relations;
++    95   198x          $relations = $this->relations;
      96
-+    97   190x          if ($relations instanceof TypeDefinitionRelationsInterface && 0 < $relations->count()) {
++    97   198x          if ($relations instanceof TypeDefinitionRelationsInterface && 0 < $relations->count()) {
 +    98   177x              $data['relations'] = $relations->jsonSerialize();
      99                 } else {
-+   100   187x              $data['relations'] = new stdClass; // Empty object for empty relations
++   100   195x              $data['relations'] = new stdClass; // Empty object for empty relations
     101                 }
     102
-+   103   190x          if ($this->metadata instanceof MetadataInterface) {
++   103   198x          if ($this->metadata instanceof MetadataInterface) {
 +   104   181x              $data['metadata'] = $this->metadata->jsonSerialize();
     105                 }
     106
-+   107   190x          return $data;
++   107   198x          return $data;
     108             }
     109         }
 ```

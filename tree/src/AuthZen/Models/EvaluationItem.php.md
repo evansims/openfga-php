@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 21 of 21.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/AuthZen/Models/EvaluationItem.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/AuthZen/Models/EvaluationItem.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -137,14 +137,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     114             #[Override]
     115             public function jsonSerialize(): array | stdClass
     116             {
-+   117    20x          $item = array_filter([
-+   118    20x              'subject' => $this->subject?->jsonSerialize(),
-+   119    20x              'action' => $this->action?->jsonSerialize(),
-+   120    20x              'resource' => $this->resource?->jsonSerialize(),
-+   121    20x              'context' => $this->context,
-+   122    20x          ], static fn ($value): bool => null !== $value);
++   117    28x          $item = array_filter([
++   118    28x              'subject' => $this->subject?->jsonSerialize(),
++   119    28x              'action' => $this->action?->jsonSerialize(),
++   120    28x              'resource' => $this->resource?->jsonSerialize(),
++   121    28x              'context' => $this->context,
++   122    28x          ], static fn ($value): bool => null !== $value);
     123
-+   124    20x          return [] === $item ? new stdClass : $item;
++   124    28x          return [] === $item ? new stdClass : $item;
     125             }
     126         }
 ```

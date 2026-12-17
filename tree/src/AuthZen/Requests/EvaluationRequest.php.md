@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 25 of 25.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/AuthZen/Requests/EvaluationRequest.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/AuthZen/Requests/EvaluationRequest.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -132,21 +132,21 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     109             #[Override]
     110             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     111             {
-+   112    14x          $body = array_filter([
-+   113    14x              'subject' => $this->subject->jsonSerialize(),
-+   114    14x              'action' => $this->action->jsonSerialize(),
-+   115    14x              'resource' => $this->resource->jsonSerialize(),
-+   116    14x              'context' => $this->context,
-+   117    14x          ], static fn ($value): bool => null !== $value);
++   112    26x          $body = array_filter([
++   113    26x              'subject' => $this->subject->jsonSerialize(),
++   114    26x              'action' => $this->action->jsonSerialize(),
++   115    26x              'resource' => $this->resource->jsonSerialize(),
++   116    26x              'context' => $this->context,
++   117    26x          ], static fn ($value): bool => null !== $value);
     118
-+   119    14x          return new RequestContext(
-+   120    14x              method: RequestMethod::POST,
-+   121    14x              url: '/stores/' . PathSegment::encode($this->store) . '/access/v1/evaluation',
-+   122    14x              body: $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR)),
-+   123    14x              headers: null === $this->model ? [] : ['Openfga-Authorization-Model-Id' => $this->model],
-+   124    14x              useApiUrl: true,
-+   125    14x              resendable: true,
-+   126    14x          );
++   119    26x          return new RequestContext(
++   120    26x              method: RequestMethod::POST,
++   121    26x              url: '/stores/' . PathSegment::encode($this->store) . '/access/v1/evaluation',
++   122    26x              body: $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR)),
++   123    26x              headers: null === $this->model ? [] : ['Openfga-Authorization-Model-Id' => $this->model],
++   124    26x              useApiUrl: true,
++   125    26x              resendable: true,
++   126    26x          );
     127             }
     128
     129             /**

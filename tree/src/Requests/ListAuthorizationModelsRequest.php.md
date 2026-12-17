@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 18 of 18.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Requests/ListAuthorizationModelsRequest.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/ListAuthorizationModelsRequest.php) at `ce7156f`
 
 ## Uncovered lines
 
@@ -82,7 +82,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      59             #[Override]
      60             public function getContinuationToken(): ?string
      61             {
-+    62    26x          return $this->continuationToken;
++    62    34x          return $this->continuationToken;
      63             }
      64
      65             /**
@@ -91,7 +91,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      68             #[Override]
      69             public function getPageSize(): ?int
      70             {
-+    71    26x          return $this->pageSize;
++    71    34x          return $this->pageSize;
      72             }
      73
      74             /**
@@ -100,18 +100,18 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      77             #[Override]
      78             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      79             {
-+    80    24x          $params = array_filter([
-+    81    24x              'continuation_token' => $this->getContinuationToken(),
-+    82    24x              'page_size' => $this->getPageSize(),
-+    83    24x          ], static fn ($v): bool => null !== $v);
++    80    32x          $params = array_filter([
++    81    32x              'continuation_token' => $this->getContinuationToken(),
++    82    32x              'page_size' => $this->getPageSize(),
++    83    32x          ], static fn ($v): bool => null !== $v);
      84
-+    85    24x          $query = [] !== $params ? '?' . http_build_query($params) : '';
++    85    32x          $query = [] !== $params ? '?' . http_build_query($params) : '';
      86
-+    87    24x          return new RequestContext(
-+    88    24x              method: RequestMethod::GET,
-+    89    24x              url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models' . $query,
-+    90    24x              resendable: true,
-+    91    24x          );
++    87    32x          return new RequestContext(
++    88    32x              method: RequestMethod::GET,
++    89    32x              url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models' . $query,
++    90    32x              resendable: true,
++    91    32x          );
      92             }
      93
      94             /**
