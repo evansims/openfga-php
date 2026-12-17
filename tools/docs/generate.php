@@ -4,11 +4,18 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tools;
 
+use OpenFGA\Exceptions\ClientThrowable;
+use OpenFGA\Language;
+use OpenFGA\Messages;
+use OpenFGA\Translation\YamlParser;
 use ReflectionClass;
+use ReflectionEnum;
+use ReflectionEnumBackedCase;
+use ReflectionException;
 use ReflectionMethod;
 use ReflectionParameter;
-use OpenFGA\Language;
-use OpenFGA\Translation\YamlParser;
+use RuntimeException;
+use UnitEnum;
 
 // Load Composer autoloader
 $autoloader = __DIR__ . '/vendor/autoload.php';
@@ -19,17 +26,53 @@ if (!file_exists($autoloader)) {
 
 require_once $autoloader;
 
+use Symfony\Component\Finder\Exception\DirectoryNotFoundException;
 use Symfony\Component\Finder\Finder;
 use Twig\Environment;
+use Twig\Error\LoaderError;
+use Twig\Error\RuntimeError;
+use Twig\Error\SyntaxError;
 use Twig\Loader\FilesystemLoader;
 
-class DocumentationGenerator
+/**
+ * @psalm-type ParameterDoc = array{name: string, type: string, typeDisplay: string, description: string}
+ * @psalm-type ReturnDoc = array{type: string, typeDisplay: string, description: string}
+ * @psalm-type ExampleDoc = array{title: string, code: string}
+ * @psalm-type MethodDoc = array{
+ *     name: string,
+ *     signature: string,
+ *     description: string,
+ *     sourceLink: string,
+ *     examples: list<ExampleDoc>,
+ *     category: string,
+ *     parameters: list<ParameterDoc>,
+ *     return: ReturnDoc,
+ *     fromInterface?: string,
+ *     isFromInterface?: true
+ * }
+ * @psalm-type ClassInfo = array{name: string, fullName: class-string, type: string, description: string, file: string}
+ * @psalm-type DirectoryDoc = array{classes: list<ClassInfo>, subdirectories: list<string>}
+ * @psalm-type ComponentInfo = array{
+ *     name: string,
+ *     fullName: class-string,
+ *     namespace: string,
+ *     description: string,
+ *     link: string
+ * }
+ * @psalm-type ComponentIndex = array{
+ *     interfaces: list<ComponentInfo>,
+ *     classes: list<ComponentInfo>,
+ *     enums: list<ComponentInfo>
+ * }
+ */
+final class DocumentationGenerator
 {
     private const TRANSLATION_FILE_REGEX = '/messages\.([a-z]{2,}(?:_[A-Z]{2,})?)\.yaml$/';
 
     private string $srcDir;
     private string $outputDir;
     private Environment $twig;
+    /** @var array<class-string, string> */
     private array $classMap = [];
     private string $projectRoot;
 
@@ -43,6 +86,14 @@ class DocumentationGenerator
         $this->twig = new Environment($loader);
     }
 
+    /**
+     * @throws DirectoryNotFoundException
+     * @throws \LogicException
+     * @throws LoaderError
+     * @throws RuntimeError
+     * @throws RuntimeException
+     * @throws SyntaxError
+     */
     public function generate(): void
     {
         $this->buildClassMap();
@@ -51,91 +102,56 @@ class DocumentationGenerator
         $this->generateMainApiIndex();
     }
 
+    /**
+     * @throws DirectoryNotFoundException
+     * @throws \LogicException
+     * @throws RuntimeException
+     */
     private function buildClassMap(): void
     {
         $finder = new Finder();
         $finder->files()->in($this->srcDir)->name('*.php');
-        $totalFiles = 0;
-        $processedFiles = 0;
-
-        // echo "Scanning for PHP files in: " . $this->srcDir . "\n";
 
         foreach ($finder as $file) {
-            $totalFiles++;
             $filePath = $file->getRealPath();
             $className = $this->getClassNameFromFile($filePath);
 
-            if ($className && !$this->isInternal((new ReflectionClass($className))->getDocComment())) {
+            if (null === $className) {
+                continue;
+            }
+
+            if (!class_exists($className) && !interface_exists($className)) {
+                throw new RuntimeException("Could not load {$className} from {$filePath}.");
+            }
+
+            if (!$this->isInternal((new ReflectionClass($className))->getDocComment())) {
                 $this->classMap[$className] = $filePath;
-                $processedFiles++;
-
-                // Only show progress for every 10 files to reduce noise
-                if ($processedFiles % 10 === 0) {
-                    // echo "Processed $processedFiles files...\n";
-                }
-            } else {
-                // echo "Skipping file (no class/interface found): " . $file->getRelativePathname() . "\n";
             }
         }
-
-        // echo "Build complete. Processed $processedFiles of $totalFiles files. Found " . count($this->classMap) . " classes/interfaces.\n";
-    }
-
-    /**
-     * Gets the current namespace from the backtrace
-     */
-    private function getCurrentNamespace(): string
-    {
-        $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 5);
-        foreach ($backtrace as $frame) {
-            if (isset($frame['class']) && str_starts_with($frame['class'], 'OpenFGA\\')) {
-                $parts = explode('\\', $frame['class']);
-                array_pop($parts); // Remove the class name
-                return implode('\\', $parts);
-            }
-        }
-        return 'OpenFGA';
     }
 
     private function getClassNameFromFile(string $file): ?string
     {
-        static $cache = [];
-
-        // Use cached result if available
-        if (isset($cache[$file])) {
-            return $cache[$file];
-        }
-
         $content = @file_get_contents($file);
         if ($content === false) {
-            // echo "[DEBUG] Could not read file: $file\n";
-            $cache[$file] = null;
             return null;
         }
 
-        // Skip files that don't contain a namespace
-        if (!preg_match('/namespace\s+([^;]+);/s', $content, $namespaceMatches)) {
-            // echo "[DEBUG] No namespace found in file: $file\n";
-            $cache[$file] = null;
+        if (1 !== preg_match('/namespace\s+([^;]+);/s', $content, $namespaceMatches)) {
             return null;
         }
 
-        $namespace = $namespaceMatches[1];
+        [, $namespace] = $namespaceMatches;
 
         // Look for class, interface, or enum definition at the beginning of a line
         // This regex ensures we match actual declarations, not text within docblocks
         // Supports all PHP class modifiers: abstract, final, readonly in any order
-        if (preg_match('/^\s*(?:(?:abstract|final|readonly)\s+)*(class|interface|enum)\s+(\w+)/m', $content, $matches)) {
-            $type = $matches[1]; // 'class', 'interface', or 'enum'
-            $name = $matches[2];
-            $className = $namespace . '\\' . $name;
-            // echo "[DEBUG] Found $type: $className in $file\n";
-            $cache[$file] = $className;
-            return $className;
+        if (1 === preg_match('/^\s*(?:(?:abstract|final|readonly)\s+)*(class|interface|enum)\s+(\w+)/m', $content, $matches)) {
+            [, , $name] = $matches;
+
+            return $namespace . '\\' . $name;
         }
 
-        // echo "[DEBUG] No class, interface, or enum found in file: $file\n";
-        $cache[$file] = null;
         return null;
     }
 
@@ -145,22 +161,6 @@ class DocumentationGenerator
         $interfaceCount = 0;
         $classCount = 0;
         $skippedCount = 0;
-        $totalInterfaces = 0;
-
-        // First, count total interfaces for progress reporting
-        foreach ($this->classMap as $className => $file) {
-            try {
-                $reflection = new ReflectionClass($className);
-                if ($reflection->isInterface()) {
-                    $totalInterfaces++;
-                }
-            } catch (\Exception $e) {
-                // Ignore errors during counting
-            }
-        }
-
-        // Now process all classes and interfaces
-        $processedInterfaces = 0;
 
         foreach ($this->classMap as $className => $file) {
             try {
@@ -176,27 +176,29 @@ class DocumentationGenerator
 
                 if ($isInterface) {
                     $interfaceCount++;
-                    $processedInterfaces++;
-                    // echo "Generating interface: $className ($processedInterfaces/$totalInterfaces)\n";
-                } elseif ($isEnum) {
-                    $classCount++;
-                    // echo "Generating enum: $className\n";
                 } else {
                     $classCount++;
-                    // echo "Generating class: $className\n";
                 }
 
                 $this->generateClassDocumentation($className, $file, $isInterface, $isEnum);
 
             } catch (\Exception $e) {
-                echo "Error processing $className: " . $e->getMessage() . "\n";
+                fwrite(STDOUT, "Error processing $className: " . $e->getMessage() . "\n");
             }
         }
 
         echo "Generated $classCount classes, $interfaceCount interfaces, and skipped $skippedCount abstract classes.\n";
     }
 
-    protected function generateClassDocumentation(string $className, string $file, bool $isInterface = false, bool $isEnum = false): void
+    /**
+     * @param class-string $className
+     *
+     * @throws LoaderError
+     * @throws ReflectionException
+     * @throws RuntimeError
+     * @throws SyntaxError
+     */
+    private function generateClassDocumentation(string $className, string $file, bool $isInterface = false, bool $isEnum = false): void
     {
         $reflection = new ReflectionClass($className);
 
@@ -210,38 +212,29 @@ class DocumentationGenerator
         $namespacePath = str_replace('\\', '/', $namespacePath);
         $currentFilePath = $namespacePath . '.md';
 
-        $classData = [
-            'className' => $reflection->getShortName(),
-            'namespace' => $reflection->getNamespaceName(),
-            'isInterface' => $isInterface,
-            'isEnum' => $isEnum,
-            'classDescription' => $this->extractDescriptionFromDocComment($reflection->getDocComment() ?: ''),
-            'sourceFile' => $this->getSourceFileLink($file),
-            'interfaces' => array_map(function($interface) use ($reflection, $currentFilePath) {
-                return $this->convertToMarkdownLink($interface->getName(), $reflection->getNamespaceName(), $currentFilePath);
-            }, $reflection->getInterfaces()),
-            'methods' => [],
-            'constants' => [],
-            'cases' => [],
-        ];
+        $interfaces = [];
+        foreach ($reflection->getInterfaces() as $interfaceName => $interface) {
+            $interfaces[$interfaceName] = $this->convertToMarkdownLink($interface->getName(), $reflection->getNamespaceName(), $currentFilePath);
+        }
 
         // Process Constants if it's not an interface
+        $constants = [];
         if (!$isInterface) {
-            $reflectionConstants = $reflection->getReflectionConstants();
-            foreach ($reflectionConstants as $constant) {
+            foreach ($reflection->getReflectionConstants() as $constant) {
                 if ($constant->isPublic() && !$this->isInternal($constant->getDocComment())) {
-                    $classData['constants'][] = [
+                    $constants[] = [
                         'name' => $constant->getName(),
                         'value' => $this->formatConstantValue($constant->getValue()),
-                        'description' => $this->extractDescriptionFromDocComment($constant->getDocComment() ?: ''),
+                        'description' => $this->extractDescriptionFromDocComment($this->docText($constant->getDocComment())),
                     ];
                 }
             }
         }
 
         // Process Enum Cases if it's an enum
-        if ($isEnum) {
-            $reflectionEnum = new \ReflectionEnum($className);
+        $cases = [];
+        if ($isEnum && enum_exists($className)) {
+            $reflectionEnum = new ReflectionEnum($className);
             $isBacked = $reflectionEnum->isBacked();
             foreach ($reflectionEnum->getCases() as $case) {
                 if ($this->isInternal($case->getDocComment())) {
@@ -249,13 +242,13 @@ class DocumentationGenerator
                 }
 
                 $value = null;
-                if ($isBacked && $case instanceof \ReflectionEnumBackedCase) {
+                if ($isBacked && $case instanceof ReflectionEnumBackedCase) {
                     $value = $case->getBackingValue();
                 }
-                $classData['cases'][] = [
+                $cases[] = [
                     'name' => $case->getName(),
                     'value' => $value,
-                    'description' => $this->extractDescriptionFromDocComment($case->getDocComment() ?: ''),
+                    'description' => $this->extractDescriptionFromDocComment($this->docText($case->getDocComment())),
                 ];
             }
         }
@@ -267,6 +260,7 @@ class DocumentationGenerator
         }
 
         // Process methods (skip for enums unless they have custom methods)
+        $methods = [];
         foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
             if ($method->isDestructor() || $method->isStatic()) { // Allow constructors
                 continue;
@@ -284,74 +278,17 @@ class DocumentationGenerator
                 continue;
             }
 
-            $methodData = [
-                'name' => $method->getName(),
-                'signature' => $this->getMethodSignature($method),
-                'description' => $this->extractDescriptionFromDocComment($method->getDocComment() ?: ''),
-                'sourceLink' => $this->getMethodSourceLink($method),
-                'examples' => $this->extractExamplesFromDocComment($method->getDocComment() ?: ''),
-                'category' => $this->categorizeMethod($method),
-                'parameters' => [],
-                'return' => [
-                    'type' => $this->getReturnType($method, $reflection->getNamespaceName(), true, $currentFilePath),
-                    'typeDisplay' => $this->escapeForTable($this->getReturnType($method, $reflection->getNamespaceName(), true, $currentFilePath)),
-                    'description' => $this->extractReturnDescription($method->getDocComment() ?: ''),
-                ],
-            ];
-
-            // Process parameters - validate against reflection
-            $paramDescriptions = $this->validateAndExtractParameters($method);
-            foreach ($method->getParameters() as $param) {
-                $paramName = $param->getName();
-                $methodData['parameters'][] = [
-                    'name' => '$' . $paramName,
-                    'type' => $this->getParameterType($param, $reflection->getNamespaceName(), true, $currentFilePath),
-                    'typeDisplay' => $this->escapeForTable($this->getParameterType($param, $reflection->getNamespaceName(), true, $currentFilePath)),
-                    'description' => $paramDescriptions[$paramName] ?? '',
-                ];
-            }
+            $methodData = $this->methodDocumentation($method, $reflection->getNamespaceName(), $currentFilePath);
 
             // If this method is from an interface, merge the documentation
             if (isset($interfaceMethods[$method->getName()])) {
-                $interfaceMethod = $interfaceMethods[$method->getName()];
-
-                // Use interface method description if class method doesn't have one
-                if (empty($methodData['description'])) {
-                    $methodData['description'] = $interfaceMethod['description'];
-                }
-
-                // Merge parameter descriptions
-                foreach ($methodData['parameters'] as &$param) {
-                    $paramName = ltrim($param['name'], '$');
-                    foreach ($interfaceMethod['parameters'] as $interfaceParam) {
-                        if (ltrim($interfaceParam['name'], '$') === $paramName && !empty($interfaceParam['description'])) {
-                            if (empty($param['description'])) {
-                                $param['description'] = $interfaceParam['description'];
-                            }
-                            break;
-                        }
-                    }
-                }
-                unset($param); // Destroy the reference to avoid issues
-
-                // Use interface return description if class method doesn't have one
-                if (empty($methodData['return']['description']) && !empty($interfaceMethod['return']['description'])) {
-                    $methodData['return']['description'] = $interfaceMethod['return']['description'];
-                }
-
-                // Inherit examples from interface if class method doesn't have any
-                if (empty($methodData['examples']) && !empty($interfaceMethod['examples'])) {
-                    $methodData['examples'] = $interfaceMethod['examples'];
-                }
-
-                // Mark as from interface for rendering
-                $methodData['fromInterface'] = $interfaceMethod['fromInterface'];
+                $methodData = $this->withInterfaceDocumentation($methodData, $interfaceMethods[$method->getName()]);
 
                 // Remove from interface methods to avoid duplication
                 unset($interfaceMethods[$method->getName()]);
             }
 
-            $classData['methods'][] = $methodData;
+            $methods[] = $methodData;
         }
 
         // Generate output path
@@ -378,20 +315,29 @@ class DocumentationGenerator
         // Add any remaining interface methods that weren't implemented in the class
         foreach ($interfaceMethods as $methodData) {
             $methodData['isFromInterface'] = true;
-            $classData['methods'][] = $methodData;
+            $methods[] = $methodData;
         }
 
         // Sort methods alphabetically by name
-        usort($classData['methods'], function($a, $b) {
-            return strcmp($a['name'], $b['name']);
-        });
+        usort($methods, static fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
 
-        // Add method statistics and related classes
-        $classData['methodStats'] = $this->calculateMethodStatistics($classData['methods']);
-        $classData['relatedClasses'] = $this->findRelatedClasses($reflection);
+        $classData = [
+            'className' => $reflection->getShortName(),
+            'namespace' => $reflection->getNamespaceName(),
+            'isInterface' => $isInterface,
+            'isEnum' => $isEnum,
+            'classDescription' => $this->extractDescriptionFromDocComment($this->docText($reflection->getDocComment())),
+            'sourceFile' => $this->getSourceFileLink($file),
+            'interfaces' => $interfaces,
+            'methods' => $methods,
+            'constants' => $constants,
+            'cases' => $cases,
+            'methodStats' => $this->calculateMethodStatistics($methods),
+            'relatedClasses' => $this->findRelatedClasses($reflection),
+        ];
 
         // Add translation tables for Messages class
-        if ($className === 'OpenFGA\Messages') {
+        if ($className === Messages::class) {
             $translationData = $this->loadTranslationData();
             $classData['translations'] = $this->organizeMessageTranslations($translationData);
             $classData['availableLocales'] = array_keys($translationData);
@@ -399,7 +345,6 @@ class DocumentationGenerator
 
         // Render and save
         $outputFile = $outputPath . '/' . $reflection->getShortName() . '.md';
-        // echo "Writing to: $outputFile\n";
         $content = $this->twig->render('documentation.twig', $classData);
 
         // Clean up markdown formatting
@@ -407,15 +352,122 @@ class DocumentationGenerator
 
         $result = file_put_contents($outputFile, $content);
         if ($result === false) {
-            echo "Failed to write to: $outputFile\n";
+            fwrite(STDOUT, "Failed to write to: $outputFile\n");
         }
+    }
+
+    /**
+     * Document a public method for its page, linking types relative to the page being written.
+     *
+     * @return MethodDoc
+     */
+    private function methodDocumentation(ReflectionMethod $method, string $namespace, string $currentFilePath): array
+    {
+        $docComment = $this->docText($method->getDocComment());
+
+        // Process parameters - validate against reflection
+        $paramDescriptions = $this->validateAndExtractParameters($method);
+        $parameters = [];
+        foreach ($method->getParameters() as $param) {
+            $paramName = $param->getName();
+            $type = $this->getParameterType($param, $namespace, true, $currentFilePath);
+            $parameters[] = [
+                'name' => '$' . $paramName,
+                'type' => $type,
+                'typeDisplay' => $this->escapeForTable($type),
+                'description' => $paramDescriptions[$paramName] ?? '',
+            ];
+        }
+
+        $returnType = $this->getReturnType($method, $namespace, true, $currentFilePath);
+
+        return [
+            'name' => $method->getName(),
+            'signature' => $this->getMethodSignature($method),
+            'description' => $this->extractDescriptionFromDocComment($docComment),
+            'sourceLink' => $this->getMethodSourceLink($method),
+            'examples' => $this->extractExamplesFromDocComment($docComment),
+            'category' => $this->categorizeMethod($method),
+            'parameters' => $parameters,
+            'return' => [
+                'type' => $returnType,
+                'typeDisplay' => $this->escapeForTable($returnType),
+                'description' => $this->extractReturnDescription($docComment),
+            ],
+        ];
+    }
+
+    /**
+     * Fill the gaps in a class method's documentation from the interface method it implements.
+     *
+     * @param MethodDoc $methodData
+     * @param MethodDoc $interfaceMethod
+     *
+     * @return MethodDoc
+     */
+    private function withInterfaceDocumentation(array $methodData, array $interfaceMethod): array
+    {
+        // Use interface method description if class method doesn't have one
+        if ('' === $methodData['description']) {
+            $methodData['description'] = $interfaceMethod['description'];
+        }
+
+        // Merge parameter descriptions
+        $parameters = [];
+        foreach ($methodData['parameters'] as $parameter) {
+            $parameters[] = $this->withInterfaceParameterDescription($parameter, $interfaceMethod['parameters']);
+        }
+        $methodData['parameters'] = $parameters;
+
+        // Use interface return description if class method doesn't have one
+        if ('' === $methodData['return']['description'] && '' !== $interfaceMethod['return']['description']) {
+            $methodData['return']['description'] = $interfaceMethod['return']['description'];
+        }
+
+        // Inherit examples from interface if class method doesn't have any
+        if ([] === $methodData['examples'] && [] !== $interfaceMethod['examples']) {
+            $methodData['examples'] = $interfaceMethod['examples'];
+        }
+
+        // Mark as from interface for rendering
+        if (isset($interfaceMethod['fromInterface'])) {
+            $methodData['fromInterface'] = $interfaceMethod['fromInterface'];
+        }
+
+        return $methodData;
+    }
+
+    /**
+     * @param ParameterDoc $parameter
+     * @param list<ParameterDoc> $interfaceParameters
+     *
+     * @return ParameterDoc
+     */
+    private function withInterfaceParameterDescription(array $parameter, array $interfaceParameters): array
+    {
+        $paramName = ltrim($parameter['name'], '$');
+        foreach ($interfaceParameters as $interfaceParam) {
+            if (ltrim($interfaceParam['name'], '$') === $paramName && '' !== $interfaceParam['description']) {
+                if ('' === $parameter['description']) {
+                    $parameter['description'] = $interfaceParam['description'];
+                }
+                break;
+            }
+        }
+
+        return $parameter;
+    }
+
+    private function docText(string|false $docComment): string
+    {
+        return false === $docComment ? '' : $docComment;
     }
 
     /**
      * Extracts method documentation from all implemented interfaces
      *
-     * @param ReflectionClass $reflection The reflection of the class to get interface methods from
-     * @return array Array of method documentation keyed by method name
+     * @param ReflectionClass<object> $reflection The reflection of the class to get interface methods from
+     * @return array<string, MethodDoc> Array of method documentation keyed by method name
      */
     private function getInterfaceMethodsDocumentation(ReflectionClass $reflection, string $currentFilePath = ''): array
     {
@@ -435,34 +487,8 @@ class DocumentationGenerator
 
                 // Only include if we haven't seen this method name before
                 if (!isset($interfaceMethods[$methodName])) {
-                    $methodData = [
-                        'name' => $methodName,
-                        'signature' => $this->getMethodSignature($method),
-                        'description' => $this->extractDescriptionFromDocComment($method->getDocComment() ?: ''),
-                        'sourceLink' => $this->getMethodSourceLink($method),
-                        'examples' => $this->extractExamplesFromDocComment($method->getDocComment() ?: ''),
-                        'category' => $this->categorizeMethod($method),
-                        'parameters' => [],
-                        'return' => [
-                            'type' => $this->getReturnType($method, $interface->getNamespaceName(), true, $currentFilePath),
-                            'typeDisplay' => $this->escapeForTable($this->getReturnType($method, $interface->getNamespaceName(), true, $currentFilePath)),
-                            'description' => $this->extractReturnDescription($method->getDocComment() ?: ''),
-                        ],
-                        'fromInterface' => $interface->getName(),
-                    ];
-
-                    // Process parameters - validate against reflection
-                    $paramDescriptions = $this->validateAndExtractParameters($method);
-                    foreach ($method->getParameters() as $param) {
-                        $paramName = $param->getName();
-                        $methodData['parameters'][] = [
-                            'name' => '$' . $paramName,
-                            'type' => $this->getParameterType($param, $interface->getNamespaceName(), true, $currentFilePath),
-                            'typeDisplay' => $this->escapeForTable($this->getParameterType($param, $interface->getNamespaceName(), true, $currentFilePath)),
-                            'description' => $paramDescriptions[$paramName] ?? '',
-                        ];
-                    }
-
+                    $methodData = $this->methodDocumentation($method, $interface->getNamespaceName(), $currentFilePath);
+                    $methodData['fromInterface'] = $interface->getName();
                     $interfaceMethods[$methodName] = $methodData;
                 }
             }
@@ -496,55 +522,7 @@ class DocumentationGenerator
             $paramStr .= ($param->isPassedByReference() ? '&' : '') . '$' . $param->getName();
 
             if ($param->isDefaultValueAvailable()) {
-                $default = $param->getDefaultValue();
-                $defaultValueStr = '';
-
-                if (is_object($default)) {
-                    $defaultClassRef = new ReflectionClass(get_class($default));
-                    if ($defaultClassRef->isEnum()) {
-                        // Don't use markdown links in method signatures
-                        $defaultValueStr = $defaultClassRef->getName() . '::' . $default->name;
-                    } else {
-                        // Non-enum objects - default to var_export
-                        $defaultValueStr = var_export($default, true);
-                    }
-                } elseif (is_array($default)) {
-                    $exportedParts = [];
-                    $isList = (array_keys($default) === range(0, count($default) - 1)); // Simple list check
-
-                    foreach ($default as $key => $value) {
-                        $exportedValue = '';
-                        if (is_object($value)) {
-                            $valueClassRef = new ReflectionClass(get_class($value));
-                            if ($valueClassRef->isEnum()) {
-                                // Don't use markdown links in method signatures
-                                $exportedValue = $valueClassRef->getName() . '::' . $value->name;
-                            } else {
-                                $exportedValue = var_export($value, true);
-                            }
-                        } else {
-                            $exportedValue = var_export($value, true);
-                        }
-
-                        if ($isList) {
-                            $exportedParts[] = $exportedValue;
-                        } else {
-                            $exportedKey = var_export($key, true);
-                            $exportedParts[] = $exportedKey . ' => ' . $exportedValue;
-                        }
-                    }
-                    if (empty($exportedParts)) {
-                        $defaultValueStr = '[]';
-                    } elseif ($isList) {
-                        $defaultValueStr = '[' . implode(', ', $exportedParts) . ']';
-                    } else {
-                        $defaultValueStr = '[' . implode(', ', $exportedParts) . ']'; // For associative arrays
-                    }
-                } else {
-                    // Scalars, null
-                    $defaultValueStr = var_export($default, true);
-                }
-                $paramStr .= ' = ' . $defaultValueStr;
+                $paramStr .= ' = ' . $this->exportDefaultValue($param->getDefaultValue());
             }
 
             $params[] = $paramStr;
@@ -552,7 +530,7 @@ class DocumentationGenerator
 
         // Get raw return type without markdown links for the signature
         $returnType = $this->getReturnType($method, $namespace, false);
-        $returnTypeStr = $returnType ? ': ' . $returnType : '';
+        $returnTypeStr = '' !== $returnType ? ': ' . $returnType : '';
 
         // For multi-line formatting, check if the signature would be long
         $singleLineSignature = sprintf(
@@ -564,7 +542,7 @@ class DocumentationGenerator
 
         // If signature is longer than 120 characters or has more than 3 parameters, use multi-line format
         if (strlen($singleLineSignature) > 120 || count($params) > 3) {
-            if (empty($params)) {
+            if ([] === $params) {
                 return sprintf('public function %s()%s', $method->getName(), $returnTypeStr);
             }
 
@@ -579,23 +557,53 @@ class DocumentationGenerator
         return $singleLineSignature;
     }
 
+    /**
+     * Write a parameter's default value as PHP, with a list or map written in short array syntax.
+     */
+    private function exportDefaultValue(mixed $default): string
+    {
+        if (!is_array($default)) {
+            return $this->exportValue($default);
+        }
+
+        $isList = array_is_list($default);
+        $exportedParts = [];
+        foreach (array_map($this->exportValue(...), $default) as $key => $exportedValue) {
+            $exportedParts[] = $isList ? $exportedValue : var_export($key, true) . ' => ' . $exportedValue;
+        }
+
+        return '[' . implode(', ', $exportedParts) . ']';
+    }
+
+    /**
+     * Write a value as PHP, naming an enum case by its class rather than linking to it.
+     */
+    private function exportValue(mixed $value): string
+    {
+        if ($value instanceof UnitEnum) {
+            return $value::class . '::' . $value->name;
+        }
+
+        return var_export($value, true);
+    }
+
     private function getParameterType(ReflectionParameter $param, string $namespace = 'OpenFGA', bool $withLinks = true, string $currentFilePath = ''): string
     {
         // Try to get the type from PHPDoc first
         $method = $param->getDeclaringFunction();
         if ($method instanceof ReflectionMethod) {
             $docComment = $method->getDocComment();
-            if ($docComment) {
+            if (false !== $docComment) {
                 $paramType = $this->extractParamTypeFromDocComment($docComment, $param->getName());
-                if ($paramType) {
+                if (null !== $paramType) {
                     return $withLinks ? $this->convertToMarkdownLink($paramType, $namespace, $currentFilePath) : $paramType;
                 }
             }
         }
 
         // Fall back to reflection-based type
-        if ($param->hasType()) {
-            $type = $param->getType();
+        $type = $param->getType();
+        if (null !== $type) {
             $typeStr = (string) $type;
 
             // Handle nullable types - check if already nullable from string representation
@@ -613,16 +621,16 @@ class DocumentationGenerator
     {
         // First, try to get the return type from PHPDoc
         $docComment = $method->getDocComment();
-        if ($docComment) {
+        if (false !== $docComment) {
             $returnType = $this->extractReturnTypeFromDocComment($docComment);
-            if ($returnType) {
+            if (null !== $returnType) {
                 return $withLinks ? $this->convertToMarkdownLink($returnType, $namespace, $currentFilePath) : $returnType;
             }
         }
 
         // Fall back to reflection-based return type
-        if ($method->hasReturnType()) {
-            $returnType = $method->getReturnType();
+        $returnType = $method->getReturnType();
+        if (null !== $returnType) {
             $typeStr = (string) $returnType;
 
             // Handle nullable return types - check if already nullable from string representation
@@ -658,9 +666,9 @@ class DocumentationGenerator
 
         // Handle generic types (for example array<string, Type>)
         $genericSuffix = '';
-        if (preg_match('/([^<]*)<(.+)>/', $type, $matches)) {
-            $type = $matches[1];
-            $genericParams = array_map('trim', explode(',', $matches[2]));
+        if (1 === preg_match('/([^<]*)<(.+)>/', $type, $matches)) {
+            [, $type, $genericList] = $matches;
+            $genericParams = array_map('trim', explode(',', $genericList));
             $convertedParams = array_map(fn($p) => $this->convertToMarkdownLink($p, $currentNamespace, $currentFilePath), $genericParams);
             $genericSuffix = '<' . implode(', ', $convertedParams) . '>';
         }
@@ -716,7 +724,6 @@ class DocumentationGenerator
         // Check if it's a class in our SDK
         $isDocumentedClass = false;
         $relativePath = '';
-        $fullTypeName = $type;
         $displayName = $type;
 
         // Handle fully qualified class names
@@ -724,12 +731,11 @@ class DocumentationGenerator
             $isDocumentedClass = array_key_exists($type, $this->classMap);
             $relativePath = str_replace('OpenFGA\\', '', $type);
             $relativePath = str_replace('\\', '/', $relativePath);
-            $displayName = substr($type, strrpos($type, '\\') + 1);
+            $displayName = $this->shortName($type);
         }
         // Handle relative class names (already in our SDK)
         elseif (array_key_exists('OpenFGA\\' . $type, $this->classMap)) {
             $isDocumentedClass = true;
-            $fullTypeName = 'OpenFGA\\' . $type;
             $relativePath = str_replace('\\', '/', $type);
             $displayName = $type;
         }
@@ -739,7 +745,6 @@ class DocumentationGenerator
             $possibleFullName = $currentNamespace . '\\' . $type;
             if (array_key_exists($possibleFullName, $this->classMap)) {
                 $isDocumentedClass = true;
-                $fullTypeName = $possibleFullName;
                 $relativePath = str_replace('OpenFGA\\', '', $possibleFullName);
                 $relativePath = str_replace('\\', '/', $relativePath);
                 $displayName = $type;
@@ -760,7 +765,6 @@ class DocumentationGenerator
                     $possibleFullName = $namespace . '\\' . $type;
                     if (array_key_exists($possibleFullName, $this->classMap)) {
                         $isDocumentedClass = true;
-                        $fullTypeName = $possibleFullName;
                         $relativePath = str_replace('OpenFGA\\', '', $possibleFullName);
                         $relativePath = str_replace('\\', '/', $relativePath);
                         $displayName = $type;
@@ -774,7 +778,7 @@ class DocumentationGenerator
         if ($isDocumentedClass) {
             // Calculate relative path from current file to target file
             $targetPath = $relativePath . '.md';
-            if (!empty($currentFilePath)) {
+            if ('' !== $currentFilePath) {
                 $currentDir = dirname($currentFilePath);
                 $targetDir = dirname($relativePath);
 
@@ -792,7 +796,7 @@ class DocumentationGenerator
             // For external types, wrap in backticks and use the short name
             $result = $type;
             if (str_contains($type, '\\')) {
-                $result = substr($type, strrpos($type, '\\') + 1);
+                $result = $this->shortName($type);
             }
             $result = '`' . $result . '`';
         }
@@ -806,7 +810,7 @@ class DocumentationGenerator
 
     private function extractDescriptionFromDocComment(string $docComment): string
     {
-        if (empty($docComment)) {
+        if ('' === $docComment) {
             return '';
         }
 
@@ -818,7 +822,7 @@ class DocumentationGenerator
             $line = trim($line, "/* \t");
 
             // Skip empty lines and the opening /**
-            if (empty($line) || $line === '/**') {
+            if ('' === $line || $line === '/**') {
                 continue;
             }
 
@@ -850,47 +854,9 @@ class DocumentationGenerator
         return $result;
     }
 
-    private function extractParamDescription(string $docComment, string $paramName): string
-    {
-        if (empty($docComment) || empty($paramName)) {
-            return '';
-        }
-
-        $lines = explode("\n", $docComment);
-        $descriptionLines = [];
-        $capturing = false;
-        // Regex to find the specific @param line for $paramName.
-        // It ensures that $paramName is a whole word to avoid partial matches.
-        $paramRegex = '/@param\s+[\w\\\\\[\]]+(?:<[^>]+>)?(?:\s*\|\s*[\w\\\\\[\]]+(?:<[^>]+>)?)*\s+\$' . preg_quote($paramName, '/') . '(?:\s+(.*))?$/';
-
-        foreach ($lines as $line) {
-            $trimmedLine = trim($line, "/* \t\n\r");
-
-            if ($capturing) {
-                // If the line starts with a new PHPDoc tag, stop capturing.
-                if (preg_match('/^@\w+/', $trimmedLine)) {
-                    $capturing = false;
-                    break;
-                }
-                // Add non-empty lines to the description.
-                if (!empty($trimmedLine)) {
-                    $descriptionLines[] = $trimmedLine;
-                }
-            } else {
-                if (preg_match($paramRegex, $trimmedLine, $matches)) {
-                    $capturing = true;
-                    if (!empty($matches[1])) { // Description starts on the same line.
-                        $descriptionLines[] = trim($matches[1]);
-                    }
-                }
-            }
-        }
-        return trim(implode(' ', $descriptionLines));
-    }
-
     private function extractReturnDescription(string $docComment): string
     {
-        if (empty($docComment)) {
+        if ('' === $docComment) {
             return '';
         }
 
@@ -904,20 +870,18 @@ class DocumentationGenerator
 
             if ($capturing) {
                 // If the line starts with a new PHPDoc tag, stop capturing.
-                if (preg_match('/^@\w+/', $trimmedLine)) {
-                    $capturing = false;
+                if (1 === preg_match('/^@\w+/', $trimmedLine)) {
                     break;
                 }
                 // Add non-empty lines to the description.
-                 if (!empty($trimmedLine)) {
+                if ('' !== $trimmedLine) {
                     $descriptionLines[] = $trimmedLine;
                 }
-            } else {
-                if (preg_match($returnRegex, $trimmedLine, $matches)) {
-                    $capturing = true;
-                    if (!empty($matches[1])) { // Description starts on the same line.
-                        $descriptionLines[] = trim($matches[1]);
-                    }
+            } elseif (1 === preg_match($returnRegex, $trimmedLine, $matches)) {
+                $capturing = true;
+                $description = trim($matches[1] ?? ''); // Description starts on the same line.
+                if ('' !== $description) {
+                    $descriptionLines[] = $description;
                 }
             }
         }
@@ -926,7 +890,7 @@ class DocumentationGenerator
 
     private function extractReturnTypeFromDocComment(string $docComment): ?string
     {
-        if (empty($docComment)) {
+        if ('' === $docComment) {
             return null;
         }
 
@@ -936,8 +900,10 @@ class DocumentationGenerator
 
             // Match @return type - capture the full type including generics
             // This regex matches: type or type<...> or type1|type2 etc
-            if (preg_match('/@return\s+([\w\\\\\[\]]+(?:<[^>]+>)?(?:\s*\|\s*[\w\\\\\[\]]+(?:<[^>]+>)?)*)(?:\s+.*)?$/', $trimmedLine, $matches)) {
-                return trim($matches[1]);
+            if (1 === preg_match('/@return\s+([\w\\\\\[\]]+(?:<[^>]+>)?(?:\s*\|\s*[\w\\\\\[\]]+(?:<[^>]+>)?)*)(?:\s+.*)?$/', $trimmedLine, $matches)) {
+                [, $returnType] = $matches;
+
+                return trim($returnType);
             }
         }
 
@@ -946,7 +912,7 @@ class DocumentationGenerator
 
     private function extractParamTypeFromDocComment(string $docComment, string $paramName): ?string
     {
-        if (empty($docComment) || empty($paramName)) {
+        if ('' === $docComment || '' === $paramName) {
             return null;
         }
 
@@ -958,12 +924,21 @@ class DocumentationGenerator
         foreach ($lines as $line) {
             $trimmedLine = trim($line, "/* \t\n\r");
 
-            if (preg_match($paramRegex, $trimmedLine, $matches)) {
-                return trim($matches[1]);
+            if (1 === preg_match($paramRegex, $trimmedLine, $matches)) {
+                [, $paramType] = $matches;
+
+                return trim($paramType);
             }
         }
 
         return null;
+    }
+
+    private function shortName(string $className): string
+    {
+        $separator = strrpos($className, '\\');
+
+        return false === $separator ? $className : substr($className, $separator + 1);
     }
 
     /**
@@ -991,7 +966,7 @@ class DocumentationGenerator
     private function getMethodSourceLink(ReflectionMethod $method): string
     {
         $filePath = $method->getFileName();
-        if (!$filePath) {
+        if (false === $filePath) {
             return '';
         }
 
@@ -1009,7 +984,7 @@ class DocumentationGenerator
         // Find the project root by looking for composer.json
         $projectRoot = $this->findProjectRoot($filePath);
 
-        if ($projectRoot) {
+        if (null !== $projectRoot) {
             return str_replace($projectRoot . '/', '', $filePath);
         }
 
@@ -1041,16 +1016,18 @@ class DocumentationGenerator
 
     /**
      * Validate PHPDoc parameters match method signature and extract descriptions
+     *
+     * @return array<string, string>
      */
     private function validateAndExtractParameters(ReflectionMethod $method): array
     {
         $docComment = $method->getDocComment();
-        if (!$docComment) {
+        if (false === $docComment) {
             return [];
         }
 
         // Get actual parameter names from reflection
-        $reflectionParams = array_map(fn($p) => $p->getName(), $method->getParameters());
+        $reflectionParams = array_map(static fn (ReflectionParameter $p): string => $p->getName(), $method->getParameters());
 
         // Extract parameter descriptions from PHPDoc
         $paramDescriptions = [];
@@ -1060,8 +1037,8 @@ class DocumentationGenerator
             $trimmedLine = trim($line, "/* \t\n\r");
 
             // Match @param with flexible type and parameter name
-            if (preg_match('/@param\s+[^\s]+\s+\$([a-zA-Z_][a-zA-Z0-9_]*)(?:\s+(.*))?$/', $trimmedLine, $matches)) {
-                $paramName = $matches[1];
+            if (1 === preg_match('/@param\s+[^\s]+\s+\$([a-zA-Z_][a-zA-Z0-9_]*)(?:\s+(.*))?$/', $trimmedLine, $matches)) {
+                [, $paramName] = $matches;
                 $description = isset($matches[2]) ? trim($matches[2]) : '';
 
                 // Only include if parameter actually exists in method signature
@@ -1076,10 +1053,12 @@ class DocumentationGenerator
 
     /**
      * Extract code examples from @example tags in docblocks
+     *
+     * @return list<ExampleDoc>
      */
     private function extractExamplesFromDocComment(string $docComment): array
     {
-        if (empty($docComment)) {
+        if ('' === $docComment) {
             return [];
         }
 
@@ -1091,31 +1070,27 @@ class DocumentationGenerator
         foreach ($lines as $line) {
             $trimmedLine = trim($line, "/* \t\n\r");
 
-            if (preg_match('/@example(?:\s+(.*))?$/', $trimmedLine, $matches)) {
+            if (1 === preg_match('/@example(?:\s+(.*))?$/', $trimmedLine, $matches)) {
                 // Start of new example
                 if ($currentExample !== null) {
                     $examples[] = $currentExample;
                 }
                 $currentExample = [
                     'title' => isset($matches[1]) ? trim($matches[1]) : 'Example',
-                    'code' => []
+                    'code' => [],
                 ];
                 $inExample = true;
             } elseif ($inExample) {
                 // Check if we hit another tag
-                if (preg_match('/^@\w+/', $trimmedLine)) {
+                if (1 === preg_match('/^@\w+/', $trimmedLine)) {
                     $inExample = false;
                     if ($currentExample !== null) {
                         $examples[] = $currentExample;
                         $currentExample = null;
                     }
-                } else {
-                    // Add line to current example, preserving original indentation from docblock
-                    if ($currentExample !== null) {
-                        // Remove only the comment prefix (* and whitespace), preserve code indentation
-                        $codeLine = preg_replace('/^\s*\*\s?/', '', $line);
-                        $currentExample['code'][] = $codeLine;
-                    }
+                } elseif ($currentExample !== null) {
+                    // Remove only the comment prefix (* and whitespace), preserve code indentation
+                    $currentExample['code'][] = preg_replace('/^\s*\*\s?/', '', $line) ?? $line;
                 }
             }
         }
@@ -1125,42 +1100,42 @@ class DocumentationGenerator
             $examples[] = $currentExample;
         }
 
-        // Clean up examples
-        foreach ($examples as &$example) {
-            // Join lines and clean up formatting
-            $codeLines = $example['code'];
+        return array_map(
+            fn (array $example): array => ['title' => $example['title'], 'code' => $this->exampleCode($example['code'])],
+            $examples,
+        );
+    }
 
-            // Remove empty lines at start and end
-            while (!empty($codeLines) && trim($codeLines[0]) === '') {
-                array_shift($codeLines);
-            }
-            while (!empty($codeLines) && trim(end($codeLines)) === '') {
-                array_pop($codeLines);
-            }
+    /**
+     * Join an example's lines, dropping blank lines around it and the indentation every line shares.
+     *
+     * @param list<string> $codeLines
+     */
+    private function exampleCode(array $codeLines): string
+    {
+        // Remove empty lines at start and end
+        $nonBlankLines = array_filter($codeLines, static fn (string $line): bool => trim($line) !== '');
+        if ([] === $nonBlankLines) {
+            return '';
+        }
+        $first = array_key_first($nonBlankLines);
+        $codeLines = array_slice($codeLines, $first, array_key_last($nonBlankLines) - $first + 1);
 
-            // Find minimum indentation (excluding empty lines)
-            $minIndent = PHP_INT_MAX;
-            foreach ($codeLines as $line) {
-                if (trim($line) !== '') {
-                    $indent = strlen($line) - strlen(ltrim($line));
-                    $minIndent = min($minIndent, $indent);
-                }
-            }
-
-            // Remove common indentation and normalize
-            if ($minIndent > 0 && $minIndent !== PHP_INT_MAX) {
-                $codeLines = array_map(function($line) use ($minIndent) {
-                    if (trim($line) === '') {
-                        return '';
-                    }
-                    return substr($line, $minIndent);
-                }, $codeLines);
-            }
-
-            $example['code'] = implode("\n", $codeLines);
+        // Find minimum indentation (excluding empty lines)
+        $minIndent = PHP_INT_MAX;
+        foreach ($nonBlankLines as $line) {
+            $minIndent = min($minIndent, strlen($line) - strlen(ltrim($line)));
         }
 
-        return $examples;
+        // Remove common indentation and normalize
+        if ($minIndent > 0) {
+            $codeLines = array_map(
+                static fn (string $line): string => trim($line) === '' ? '' : substr($line, $minIndent),
+                $codeLines,
+            );
+        }
+
+        return implode("\n", $codeLines);
     }
 
     /**
@@ -1193,34 +1168,44 @@ class DocumentationGenerator
 
     /**
      * Calculate method statistics for overview
+     *
+     * @param list<MethodDoc> $methods
+     *
+     * @return array{total: int, categories: array<string, int>, withExamples: int, withDescription: int}
      */
     private function calculateMethodStatistics(array $methods): array
     {
-        $stats = [
-            'total' => count($methods),
-            'categories' => [],
-            'withExamples' => 0,
-            'withDescription' => 0,
-        ];
+        $categories = [];
+        $withExamples = 0;
+        $withDescription = 0;
 
         foreach ($methods as $method) {
             $category = $method['category'];
-            $stats['categories'][$category] = ($stats['categories'][$category] ?? 0) + 1;
+            $categories[$category] = ($categories[$category] ?? 0) + 1;
 
-            if (!empty($method['examples'])) {
-                $stats['withExamples']++;
+            if ([] !== $method['examples']) {
+                $withExamples++;
             }
 
-            if (!empty($method['description'])) {
-                $stats['withDescription']++;
+            if ('' !== $method['description']) {
+                $withDescription++;
             }
         }
 
-        return $stats;
+        return [
+            'total' => count($methods),
+            'categories' => $categories,
+            'withExamples' => $withExamples,
+            'withDescription' => $withDescription,
+        ];
     }
 
     /**
      * Find classes related to the current class
+     *
+     * @param ReflectionClass<object> $class
+     *
+     * @return list<array{class: class-string, shortName: string, relationship: string, link: string}>
      */
     private function findRelatedClasses(ReflectionClass $class): array
     {
@@ -1228,12 +1213,12 @@ class DocumentationGenerator
         $className = $class->getName();
         $shortName = $class->getShortName();
 
-        foreach ($this->classMap as $otherClassName => $filePath) {
+        foreach (array_keys($this->classMap) as $otherClassName) {
             if ($otherClassName === $className || ! $this->isDocumented($otherClassName)) {
                 continue;
             }
 
-            $otherShortName = substr($otherClassName, strrpos($otherClassName, '\\') + 1);
+            $otherShortName = $this->shortName($otherClassName);
 
             // Look for naming patterns that suggest relationships
             $patterns = [
@@ -1265,6 +1250,8 @@ class DocumentationGenerator
 
     /**
      * Tell whether a class gets its own page, which every class but an abstract one does.
+     *
+     * @param class-string $className
      */
     private function isDocumented(string $className): bool
     {
@@ -1283,7 +1270,7 @@ class DocumentationGenerator
         $currentPath = 'OpenFGA' === $currentNamespace ? '' : str_replace('OpenFGA\\', '', $currentNamespace);
         $currentPath = str_replace('\\', '/', $currentPath);
 
-        $targetShortName = substr($targetClassName, strrpos($targetClassName, '\\') + 1);
+        $targetShortName = $this->shortName($targetClassName);
 
         // Calculate relative path
         if ($currentPath !== '') {
@@ -1339,7 +1326,7 @@ class DocumentationGenerator
         }
 
         // Remove trailing blank lines at the end
-        while (!empty($cleanedLines) && end($cleanedLines) === '') {
+        while ([] !== $cleanedLines && end($cleanedLines) === '') {
             array_pop($cleanedLines);
         }
 
@@ -1366,41 +1353,47 @@ class DocumentationGenerator
      */
     private function applyMarkdownCleanupPatterns(string $content): string
     {
-        // First, normalize all multiple blank lines to exactly one blank line
-        $content = preg_replace('/\n{3,}/', "\n\n", $content);
+        $rules = [
+            // First, normalize all multiple blank lines to exactly one blank line
+            ['/\n{3,}/', "\n\n"],
 
-        // Ensure proper spacing around headers (single blank line before and after)
-        // Add blank line before headers if missing (but not at start of document)
-        $content = preg_replace('/(?<!\n\n)(?<!^)\n(#{1,6}\s)/', "\n\n$1", $content);
+            // Ensure proper spacing around headers (single blank line before and after)
+            // Add blank line before headers if missing (but not at start of document)
+            ['/(?<!\n\n)(?<!^)\n(#{1,6}\s)/', "\n\n$1"],
 
-        // Add blank line after headers if missing
-        $content = preg_replace('/(#{1,6}\s[^\n]+)\n(?!\n)/', "$1\n\n", $content);
+            // Add blank line after headers if missing
+            ['/(#{1,6}\s[^\n]+)\n(?!\n)/', "$1\n\n"],
 
-        // Ensure proper spacing around code blocks
-        $content = preg_replace('/(?<!\n\n)\n(```)/', "\n\n$1", $content);
-        $content = preg_replace('/(```[^\n]*(?:\n(?!```)[^\n]*)*\n```)\n(?!\n)/', "$1\n\n", $content);
+            // Ensure proper spacing around code blocks
+            ['/(?<!\n\n)\n(```)/', "\n\n$1"],
+            ['/(```[^\n]*(?:\n(?!```)[^\n]*)*\n```)\n(?!\n)/', "$1\n\n"],
 
-        // Remove blank lines that are just whitespace
-        $content = preg_replace('/\n[ \t]+\n/', "\n\n", $content);
+            // Remove blank lines that are just whitespace
+            ['/\n[ \t]+\n/', "\n\n"],
 
-        // Remove excessive leading whitespace from list items (fix table of contents formatting)
-        $content = preg_replace('/\n[ \t]{10,}(- \[)/', "\n$1", $content);
+            // Remove excessive leading whitespace from list items (fix table of contents formatting)
+            ['/\n[ \t]{10,}(- \[)/', "\n$1"],
 
-        // Fix table of contents formatting - ensure blank line after Methods heading
-        $content = preg_replace('/(- \[Methods\]\(#methods\))\n(- \[)/', "$1\n\n$2", $content);
+            // Fix table of contents formatting - ensure blank line after Methods heading
+            ['/(- \[Methods\]\(#methods\))\n(- \[)/', "$1\n\n$2"],
 
-        // Handle additional whitespace variations in table of contents
-        $content = preg_replace('/(- \[Methods\]\(#methods\))\n[ \t]*(- \[)/', "$1\n\n$2", $content);
+            // Handle additional whitespace variations in table of contents
+            ['/(- \[Methods\]\(#methods\))\n[ \t]*(- \[)/', "$1\n\n$2"],
 
-        // Fix spacing issues with consecutive headers (h2 followed by h3, h4, etc.)
-        $content = preg_replace('/(#{2}\s[^\n]+)\n\n\n(#{3,6}\s)/', "$1\n\n$2", $content);
+            // Fix spacing issues with consecutive headers (h2 followed by h3, h4, etc.)
+            ['/(#{2}\s[^\n]+)\n\n\n(#{3,6}\s)/', "$1\n\n$2"],
 
-        // Specific cleanup for method sections - ensure consistent spacing
-        $content = preg_replace('/(\n#{4}\s[^\n]+)\n\n\n(```php)/', "$1\n\n$2", $content);
+            // Specific cleanup for method sections - ensure consistent spacing
+            ['/(\n#{4}\s[^\n]+)\n\n\n(```php)/', "$1\n\n$2"],
 
-        // Final pass: ensure we never have more than one blank line anywhere
-        // BUT preserve table structure by NOT adding blank lines between table rows
-        $content = preg_replace('/\n{3,}/', "\n\n", $content);
+            // Final pass: ensure we never have more than one blank line anywhere
+            // BUT preserve table structure by NOT adding blank lines between table rows
+            ['/\n{3,}/', "\n\n"],
+        ];
+
+        foreach ($rules as [$pattern, $replacement]) {
+            $content = preg_replace($pattern, $replacement, $content) ?? $content;
+        }
 
         return $content;
     }
@@ -1421,24 +1414,26 @@ class DocumentationGenerator
         // Pattern to match markdown tables (header + separator + data rows)
         $tablePattern = '/(?:^|\n)((?:\|[^\n]*\|\n)+)/m';
 
-        return preg_replace_callback($tablePattern, function($matches) {
-            $tableContent = trim($matches[1]);
-            $lines = explode("\n", $tableContent);
+        return preg_replace_callback($tablePattern, function (array $matches): string {
+            [$table, $tableBody] = $matches;
+            $lines = explode("\n", trim($tableBody));
 
             if (count($lines) < 2) {
-                return $matches[0]; // Not a valid table
+                return $table; // Not a valid table
             }
 
             // Parse all rows
             $rows = [];
             $separatorIndex = -1;
 
-            foreach ($lines as $index => $line) {
+            foreach ($lines as $line) {
                 $line = trim($line);
-                if (empty($line)) continue;
+                if ('' === $line) {
+                    continue;
+                }
 
                 // Check if this is a separator row (contains only |, -, :, and spaces)
-                if (preg_match('/^\|[\s\-:|]+\|$/', $line)) {
+                if (1 === preg_match('/^\|[\s\-:|]+\|$/', $line)) {
                     $separatorIndex = count($rows);
                     $rows[] = $this->parseSeparatorRow($line);
                 } else {
@@ -1447,21 +1442,19 @@ class DocumentationGenerator
             }
 
             if ($separatorIndex === -1 || count($rows) < 2) {
-                return $matches[0]; // Not a valid table structure
+                return $table; // Not a valid table structure
             }
 
             // Ensure all rows have the same number of columns
-            $maxColumns = max(array_map('count', $rows));
-            foreach ($rows as &$row) {
-                while (count($row) < $maxColumns) {
-                    $row[] = '';
-                }
+            $maxColumns = max(array_map(count(...), $rows));
+            $paddedRows = [];
+            foreach ($rows as $row) {
+                $paddedRows[] = array_pad($row, $maxColumns, '');
             }
-            unset($row);
 
             // Calculate maximum width for each column based on actual display width
             $columnWidths = [];
-            foreach ($rows as $rowIndex => $row) {
+            foreach ($paddedRows as $rowIndex => $row) {
                 // Skip separator row for width calculation
                 if ($rowIndex === $separatorIndex) {
                     continue;
@@ -1475,46 +1468,36 @@ class DocumentationGenerator
             }
 
             // Ensure minimum column widths
-            foreach ($columnWidths as $colIndex => $width) {
-                $columnWidths[$colIndex] = max($width, 3); // Minimum 3 characters per column
-            }
+            $columnWidths = array_map(static fn (int $width): int => max($width, 3), $columnWidths);
 
             // Format the table
             $formattedRows = [];
-            foreach ($rows as $rowIndex => $row) {
-                if ($rowIndex === $separatorIndex) {
-                    // Format separator row
-                    $formattedCells = [];
-                    foreach ($columnWidths as $colIndex => $width) {
+            foreach ($paddedRows as $rowIndex => $row) {
+                $formattedCells = [];
+                foreach ($columnWidths as $colIndex => $width) {
+                    if ($rowIndex === $separatorIndex) {
                         $formattedCells[] = str_repeat('-', $width);
+
+                        continue;
                     }
-                    $formattedRows[] = '| ' . implode(' | ', $formattedCells) . ' |';
-                } else {
-                    // Format data row
-                    $formattedCells = [];
-                    foreach ($columnWidths as $colIndex => $width) {
-                        $cellContent = $row[$colIndex] ?? '';
-                        $actualDisplayWidth = $this->calculateDisplayWidth($cellContent);
-                        
-                        // Calculate padding: target visual width minus actual visual width
-                        // Since spaces are always single-width, we can directly use this difference
-                        $padding = $width - $actualDisplayWidth;
-                        
-                        $formattedCells[] = $cellContent . str_repeat(' ', max(0, $padding));
-                    }
-                    $formattedRows[] = '| ' . implode(' | ', $formattedCells) . ' |';
+
+                    $cellContent = $row[$colIndex] ?? '';
+
+                    // Since spaces are always single-width, pad by the difference between target and actual visual width
+                    $formattedCells[] = $cellContent . str_repeat(' ', max(0, $width - $this->calculateDisplayWidth($cellContent)));
                 }
+                $formattedRows[] = '| ' . implode(' | ', $formattedCells) . ' |';
             }
 
             return "\n" . implode("\n", $formattedRows) . "\n";
-        }, $content);
+        }, $content) ?? $content;
     }
 
     /**
      * Parse a table row into individual cells.
      *
      * @param string $line Table row line
-     * @return array Array of cell contents
+     * @return list<string> Array of cell contents
      */
     private function parseTableRow(string $line): array
     {
@@ -1531,7 +1514,7 @@ class DocumentationGenerator
      * Parse a separator row into individual cells.
      *
      * @param string $line Separator row line
-     * @return array Array of separator contents
+     * @return list<string> Array of separator contents
      */
     private function parseSeparatorRow(string $line): array
     {
@@ -1542,7 +1525,7 @@ class DocumentationGenerator
         $cells = array_map('trim', explode('|', $line));
 
         // Convert separator cells to simple dashes for processing
-        return array_map(fn($cell) => str_repeat('-', max(3, strlen($cell))), $cells);
+        return array_map(static fn (string $cell): string => str_repeat('-', max(3, strlen($cell))), $cells);
     }
 
     /**
@@ -1560,7 +1543,7 @@ class DocumentationGenerator
     {
         // Convert to UTF-8 if not already
         if (!mb_check_encoding($text, 'UTF-8')) {
-            $text = mb_convert_encoding($text, 'UTF-8');
+            $text = mb_scrub($text, 'UTF-8');
         }
         
         $width = 0;
@@ -1571,7 +1554,7 @@ class DocumentationGenerator
             $codepoint = mb_ord($char, 'UTF-8');
             
             // Check if character is fullwidth (East Asian)
-            if ($this->isFullwidthCharacter($codepoint)) {
+            if (false !== $codepoint && $this->isFullwidthCharacter($codepoint)) {
                 $width += 2;
             } else {
                 $width += 1;
@@ -1579,25 +1562,6 @@ class DocumentationGenerator
         }
         
         return $width;
-    }
-
-    /**
-     * Calculate character count for padding calculation.
-     *
-     * When adding padding spaces to align table columns, we need to know
-     * the actual character count to determine how many spaces to add.
-     *
-     * @param string $text Text to measure
-     * @return int Character count
-     */
-    private function calculateCharacterCount(string $text): int
-    {
-        // Convert to UTF-8 if not already
-        if (!mb_check_encoding($text, 'UTF-8')) {
-            $text = mb_convert_encoding($text, 'UTF-8');
-        }
-        
-        return mb_strlen($text, 'UTF-8');
     }
 
     /**
@@ -1637,29 +1601,6 @@ class DocumentationGenerator
     }
 
     /**
-     * Strip markdown formatting to calculate actual display width.
-     *
-     * @param string $text Text with markdown formatting
-     * @return string Text without markdown formatting
-     */
-    private function stripMarkdownFormatting(string $text): string
-    {
-        // Remove markdown links [text](url)
-        $text = preg_replace('/\[([^\]]*)\]\([^)]*\)/', '$1', $text);
-
-        // Remove backticks
-        $text = str_replace('`', '', $text);
-
-        // Remove bold/italic markers
-        $text = preg_replace('/[*_]{1,2}([^*_]*)[*_]{1,2}/', '$1', $text);
-
-        // Decode HTML entities for length calculation
-        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-        return $text;
-    }
-
-    /**
      * Format a constant value for display in documentation.
      *
      * Removes unnecessary quotes from string values while preserving proper
@@ -1680,7 +1621,7 @@ class DocumentationGenerator
         }
 
         if (is_array($value)) {
-            if (empty($value)) {
+            if ([] === $value) {
                 return '[]';
             }
             // For simple arrays, show a formatted representation
@@ -1705,7 +1646,11 @@ class DocumentationGenerator
         }
 
         // For numbers and other scalar types
-        return (string) $value;
+        if (is_int($value) || is_float($value)) {
+            return (string) $value;
+        }
+
+        return get_debug_type($value);
     }
 
     /**
@@ -1732,18 +1677,18 @@ class DocumentationGenerator
         $translations = [];
         $translationFiles = glob($translationsDir . '/messages.*.yaml');
 
-        if (!$translationFiles) {
+        if (false === $translationFiles) {
             return [];
         }
 
         foreach ($translationFiles as $file) {
             $filename = basename($file);
-            if (preg_match(DocumentationGenerator::TRANSLATION_FILE_REGEX, $filename, $matches)) {
-                $locale = $matches[1];
+            if (1 === preg_match(self::TRANSLATION_FILE_REGEX, $filename, $matches)) {
+                [, $locale] = $matches;
                 try {
                     $translations[$locale] = YamlParser::parseFile($file);
-                } catch (\Exception $e) {
-                    echo "Warning: Could not parse translation file $file: " . $e->getMessage() . "\n";
+                } catch (ClientThrowable | \Exception $e) {
+                    fwrite(STDOUT, "Warning: Could not parse translation file $file: " . $e->getMessage() . "\n");
                 }
             }
         }
@@ -1755,49 +1700,23 @@ class DocumentationGenerator
      * Extract message keys from the Messages enum and organize them with their translations.
      *
      * @param array<string, array<string, mixed>> $translations
-     * @return array<string, array<string, mixed>>
+     * @return array<string, array<string, array{displayName: string, translation: string}>>
      */
     private function organizeMessageTranslations(array $translations): array
     {
         $organized = [];
 
-        // Get all message keys from the Messages enum
-        $messagesClass = new ReflectionClass('OpenFGA\\Messages');
+        foreach (Messages::cases() as $case) {
+            $messageKey = $case->value;
+            $organized[$messageKey] = [];
 
-        // For PHP 8.1+ enums, use getCases()
-        if (method_exists($messagesClass, 'getCases')) {
-            $cases = $messagesClass->getCases();
-            foreach ($cases as $case) {
-                $messageKey = $case->getValue()->value;
-                $organized[$messageKey] = [];
-
-                foreach ($translations as $locale => $data) {
-                    $value = $this->getNestedValue($data, $messageKey);
-                    if ($value !== null) {
-                        $organized[$messageKey][$locale] = [
-                            'displayName' => $this->getLocaleDisplayName($locale),
-                            'translation' => $value
-                        ];
-                    }
-                }
-            }
-        } else {
-            // Fallback for older versions - get constants manually
-            $enumConstants = $messagesClass->getConstants();
-            foreach ($enumConstants as $constantName => $constantValue) {
-                if ($constantValue instanceof \OpenFGA\Messages) {
-                    $messageKey = $constantValue->value;
-                    $organized[$messageKey] = [];
-
-                    foreach ($translations as $locale => $data) {
-                        $value = $this->getNestedValue($data, $messageKey);
-                        if ($value !== null) {
-                            $organized[$messageKey][$locale] = [
-                                'displayName' => $this->getLocaleDisplayName($locale),
-                                'translation' => $value
-                            ];
-                        }
-                    }
+            foreach ($translations as $locale => $data) {
+                $value = $this->getNestedValue($data, $messageKey);
+                if ($value !== null) {
+                    $organized[$messageKey][$locale] = [
+                        'displayName' => $this->getLocaleDisplayName($locale),
+                        'translation' => $value
+                    ];
                 }
             }
         }
@@ -1822,22 +1741,29 @@ class DocumentationGenerator
      * Get a nested value from an array using dot notation.
      *
      * @param array<string, mixed> $array
-     * @param string $key
-     * @return mixed
      */
-    private function getNestedValue(array $array, string $key): mixed
+    private function getNestedValue(array $array, string $key): ?string
     {
-        $keys = explode('.', $key);
-        $current = $array;
+        return $this->valueAt($array, explode('.', $key));
+    }
 
-        foreach ($keys as $keyPart) {
-            if (!is_array($current) || !array_key_exists($keyPart, $current)) {
-                return null;
-            }
-            $current = $current[$keyPart];
+    /**
+     * Follow a path of keys into nested arrays to the string at its end.
+     *
+     * @param list<string> $keys
+     */
+    private function valueAt(mixed $node, array $keys): ?string
+    {
+        if ([] === $keys) {
+            return is_string($node) ? $node : null;
         }
 
-        return $current;
+        $key = $keys[0];
+        if (!is_array($node) || !array_key_exists($key, $node)) {
+            return null;
+        }
+
+        return $this->valueAt($node[$key], array_slice($keys, 1));
     }
 
     /**
@@ -1845,28 +1771,23 @@ class DocumentationGenerator
      */
     private function generateTableOfContents(): void
     {
-        // echo "Generating table-of-contents README.md files...\n";
-
-        // Build directory structure from class map
-        $directoryStructure = $this->buildDirectoryStructure();
-
         // Generate README.md for each directory
-        foreach ($directoryStructure as $directory => $classes) {
-            $this->generateDirectoryReadme($directory, $classes);
+        foreach ($this->buildDirectoryStructure() as $directory => $directoryDoc) {
+            $this->generateDirectoryReadme($directory, $directoryDoc);
         }
-
-        // echo "Table-of-contents generation complete.\n";
     }
 
     /**
      * Build directory structure from class map.
+     *
+     * @return array<string, DirectoryDoc>
      */
     private function buildDirectoryStructure(): array
     {
-        $structure = [];
+        $classesByDirectory = [];
         $subdirectories = [];
 
-        foreach ($this->classMap as $className => $filePath) {
+        foreach (array_keys($this->classMap) as $className) {
             try {
                 $reflection = new ReflectionClass($className);
 
@@ -1887,66 +1808,38 @@ class DocumentationGenerator
                 // Track parent directories to identify subdirectories
                 $this->trackSubdirectories($directory, $subdirectories);
 
-                // Categorize the class
-                $classInfo = [
+                $classesByDirectory[$directory][] = [
                     'name' => $reflection->getShortName(),
                     'fullName' => $className,
                     'type' => $this->getClassType($reflection),
-                    'description' => $this->extractDescriptionFromDocComment($reflection->getDocComment() ?: ''),
+                    'description' => $this->extractDescriptionFromDocComment($this->docText($reflection->getDocComment())),
                     'file' => $reflection->getShortName() . '.md'
                 ];
 
-                $structure[$directory][] = $classInfo;
-
             } catch (\Exception $e) {
-                echo "Error processing class $className for TOC: " . $e->getMessage() . "\n";
+                fwrite(STDOUT, "Error processing class $className for TOC: " . $e->getMessage() . "\n");
             }
         }
 
-        // Add subdirectory information to each directory
-        foreach ($structure as $directory => &$directoryData) {
-            $directoryData['subdirectories'] = $subdirectories[$directory] ?? [];
-        }
+        $structure = [];
+        foreach ($classesByDirectory as $directory => $classes) {
+            usort($classes, static function (array $a, array $b): int {
+                // Sort by type first (interfaces, then classes, then enums), then by name
+                $typeOrder = ['interface' => 1, 'class' => 2, 'enum' => 3];
+                $aTypeOrder = $typeOrder[$a['type']] ?? 4;
+                $bTypeOrder = $typeOrder[$b['type']] ?? 4;
 
-        // Sort classes within each directory
-        foreach ($structure as $directory => &$directoryData) {
-            if (isset($directoryData['subdirectories'])) {
-                // If we've added subdirectories, we need to restructure
-                $classes = array_filter($directoryData, function($key) {
-                    return $key !== 'subdirectories';
-                }, ARRAY_FILTER_USE_KEY);
+                if ($aTypeOrder !== $bTypeOrder) {
+                    return $aTypeOrder <=> $bTypeOrder;
+                }
 
-                usort($classes, function($a, $b) {
-                    // Sort by type first (interfaces, then classes, then enums), then by name
-                    $typeOrder = ['interface' => 1, 'class' => 2, 'enum' => 3];
-                    $aTypeOrder = $typeOrder[$a['type']] ?? 4;
-                    $bTypeOrder = $typeOrder[$b['type']] ?? 4;
+                return strcmp($a['name'], $b['name']);
+            });
 
-                    if ($aTypeOrder !== $bTypeOrder) {
-                        return $aTypeOrder <=> $bTypeOrder;
-                    }
-
-                    return strcmp($a['name'], $b['name']);
-                });
-
-                $directoryData = [
-                    'classes' => $classes,
-                    'subdirectories' => $directoryData['subdirectories']
-                ];
-            } else {
-                usort($directoryData, function($a, $b) {
-                    // Sort by type first (interfaces, then classes, then enums), then by name
-                    $typeOrder = ['interface' => 1, 'class' => 2, 'enum' => 3];
-                    $aTypeOrder = $typeOrder[$a['type']] ?? 4;
-                    $bTypeOrder = $typeOrder[$b['type']] ?? 4;
-
-                    if ($aTypeOrder !== $bTypeOrder) {
-                        return $aTypeOrder <=> $bTypeOrder;
-                    }
-
-                    return strcmp($a['name'], $b['name']);
-                });
-            }
+            $structure[$directory] = [
+                'classes' => $classes,
+                'subdirectories' => $subdirectories[$directory] ?? [],
+            ];
         }
 
         return $structure;
@@ -1954,42 +1847,35 @@ class DocumentationGenerator
 
     /**
      * Track subdirectories for each parent directory.
+     *
+     * @param array<string, list<string>> $subdirectories
+     * @param-out array<string, list<string>> $subdirectories
      */
     private function trackSubdirectories(string $directory, array &$subdirectories): void
     {
-        if (empty($directory)) {
+        if ('' === $directory) {
             return;
         }
 
-        $parts = explode('/', $directory);
         $currentPath = '';
 
-        for ($i = 0; $i < count($parts); $i++) {
+        foreach (explode('/', $directory) as $part) {
+            // Track this as a subdirectory of its parent, the root for a top-level directory
             $parentPath = $currentPath;
-            $currentPath .= ($currentPath ? '/' : '') . $parts[$i];
+            $currentPath .= ('' === $currentPath ? '' : '/') . $part;
 
-            // Track this as a subdirectory of its parent
-            if ($i > 0) {
-                if (!isset($subdirectories[$parentPath])) {
-                    $subdirectories[$parentPath] = [];
-                }
-                if (!in_array($parts[$i], $subdirectories[$parentPath])) {
-                    $subdirectories[$parentPath][] = $parts[$i];
-                }
-            } else {
-                // This is a top-level directory under the root
-                if (!isset($subdirectories[''])) {
-                    $subdirectories[''] = [];
-                }
-                if (!in_array($parts[0], $subdirectories[''])) {
-                    $subdirectories[''][] = $parts[0];
-                }
+            $children = $subdirectories[$parentPath] ?? [];
+            if (!in_array($part, $children, true)) {
+                $children[] = $part;
             }
+            $subdirectories[$parentPath] = $children;
         }
     }
 
     /**
      * Get the type of a class (interface, class, or enum).
+     *
+     * @param ReflectionClass<object> $reflection
      */
     private function getClassType(ReflectionClass $reflection): string
     {
@@ -2004,23 +1890,15 @@ class DocumentationGenerator
 
     /**
      * Generate README.md file for a specific directory.
+     *
+     * @param DirectoryDoc $data
      */
     private function generateDirectoryReadme(string $directory, array $data): void
     {
-        // Check if data has the new structure with subdirectories or old structure
-        $classes = [];
-        $subdirectories = [];
+        $classes = $data['classes'];
+        $subdirectories = $data['subdirectories'];
 
-        if (isset($data['classes']) && isset($data['subdirectories'])) {
-            // New structure with subdirectories
-            $classes = $data['classes'];
-            $subdirectories = $data['subdirectories'];
-        } else {
-            // Old structure - just an array of classes
-            $classes = $data;
-        }
-
-        if (empty($classes) && empty($subdirectories)) {
+        if ([] === $classes && [] === $subdirectories) {
             return;
         }
 
@@ -2048,27 +1926,15 @@ class DocumentationGenerator
         ];
 
         foreach ($classes as $classInfo) {
-            if (isset($classInfo['type'])) {
-                $groupedClasses[$classInfo['type']][] = $classInfo;
-            }
-        }
-
-        // If we have subdirectories, add them to the structure
-        if (!empty($subdirectories)) {
-            $groupedClasses = [
-                'classes' => $classes,
-                'subdirectories' => $subdirectories
-            ];
+            $groupedClasses[$classInfo['type']][] = $classInfo;
         }
 
         // Generate content
-        $content = $this->generateReadmeContent($directoryName, $breadcrumb, $groupedClasses, $directory);
+        $content = $this->generateReadmeContent($directoryName, $breadcrumb, $groupedClasses, $directory, $subdirectories);
 
         // Write README.md file
         $readmePath = $outputPath . '/README.md';
         file_put_contents($readmePath, $content);
-
-        // echo "Generated README.md for: " . ($directory ?: 'root') . "\n";
     }
 
     /**
@@ -2084,22 +1950,18 @@ class DocumentationGenerator
      */
     private function generateBreadcrumb(string $directory): string
     {
-        $parts = explode('/', $directory);
-        $breadcrumbs = ['[API Documentation](' . $this->apiIndexLink($directory) . ')'];
-
-        $currentPath = '';
-        foreach ($parts as $part) {
-            $currentPath .= ($currentPath ? '/' : '') . $part;
-            $breadcrumbs[] = $part;
-        }
+        $breadcrumbs = ['[API Documentation](' . $this->apiIndexLink($directory) . ')', ...explode('/', $directory)];
 
         return implode(' > ', $breadcrumbs);
     }
 
     /**
      * Generate the content for a README.md file.
+     *
+     * @param array<string, list<ClassInfo>> $groupedClasses
+     * @param list<string> $subdirectories
      */
-    private function generateReadmeContent(string $directoryName, string $breadcrumb, array $groupedClasses, string $directory): string
+    private function generateReadmeContent(string $directoryName, string $breadcrumb, array $groupedClasses, string $directory, array $subdirectories = []): string
     {
         $content = [];
 
@@ -2108,46 +1970,25 @@ class DocumentationGenerator
         $content[] = '';
 
         // Breadcrumb (if not root)
-        if (!empty($breadcrumb)) {
+        if ('' !== $breadcrumb) {
             $content[] = $breadcrumb;
             $content[] = '';
         }
 
         // Description based on directory name
         $description = $this->getDirectoryDescription($directory);
-        if ($description) {
+        if ('' !== $description) {
             $content[] = $description;
             $content[] = '';
         }
 
-        // Check if we have subdirectories (from the restructured data)
-        $subdirectories = [];
-        $classes = [];
-
-        if (isset($groupedClasses['classes']) && isset($groupedClasses['subdirectories'])) {
-            // New structure with subdirectories
-            $subdirectories = $groupedClasses['subdirectories'];
-            $classes = $groupedClasses['classes'];
-
-            // Regroup classes by type
-            $groupedClasses = [
-                'interface' => [],
-                'class' => [],
-                'enum' => []
-            ];
-
-            foreach ($classes as $classInfo) {
-                $groupedClasses[$classInfo['type']][] = $classInfo;
-            }
-        }
-
         // Statistics
-        $totalClasses = array_sum(array_map('count', $groupedClasses));
+        $totalClasses = array_sum(array_map(count(...), $groupedClasses));
         $content[] = "**Total Components:** $totalClasses";
         $content[] = '';
 
         // Subdirectories section (if any exist)
-        if (!empty($subdirectories)) {
+        if ([] !== $subdirectories) {
             $content[] = "## Subdirectories";
             $content[] = '';
             $content[] = '| Directory | Description |';
@@ -2155,7 +1996,7 @@ class DocumentationGenerator
 
             sort($subdirectories); // Sort alphabetically
             foreach ($subdirectories as $subdir) {
-                $subdirPath = $directory ? "$directory/$subdir" : $subdir;
+                $subdirPath = '' !== $directory ? "$directory/$subdir" : $subdir;
                 $subdirDescription = $this->getDirectoryDescription($subdirPath);
                 $content[] = "| [`$subdir`](./$subdir/README.md) | $subdirDescription |";
             }
@@ -2165,7 +2006,7 @@ class DocumentationGenerator
 
         // Table of contents by type
         foreach ($groupedClasses as $type => $classes) {
-            if (empty($classes)) {
+            if ([] === $classes) {
                 continue;
             }
 
@@ -2195,7 +2036,7 @@ class DocumentationGenerator
         }
 
         // Footer with navigation
-        if (!empty($breadcrumb)) {
+        if ('' !== $breadcrumb) {
             $content[] = '---';
             $content[] = '';
             $content[] = '[← Back to API Documentation](' . $this->apiIndexLink($directory) . ')';
@@ -2239,12 +2080,12 @@ class DocumentationGenerator
      */
     private function truncateDescription(?string $description, int $maxLength): string
     {
-        if (empty($description)) {
+        if (null === $description || '' === $description) {
             return '';
         }
 
         // Remove newlines and excessive whitespace
-        $description = preg_replace('/\s+/', ' ', trim($description));
+        $description = preg_replace('/\s+/', ' ', trim($description)) ?? '';
 
         if (strlen($description) <= $maxLength) {
             return $description;
@@ -2255,6 +2096,10 @@ class DocumentationGenerator
 
     /**
      * Generate the main API documentation index page.
+     *
+     * @throws LoaderError
+     * @throws RuntimeError
+     * @throws SyntaxError
      */
     private function generateMainApiIndex(): void
     {
@@ -2267,7 +2112,7 @@ class DocumentationGenerator
             'enums' => []
         ];
 
-        foreach ($this->classMap as $className => $_) {
+        foreach (array_keys($this->classMap) as $className) {
             try {
                 $reflection = new ReflectionClass($className);
 
@@ -2281,7 +2126,7 @@ class DocumentationGenerator
                     'fullName' => $className,
                     'namespace' => $reflection->getNamespaceName(),
                     'description' => $this->truncateDescription(
-                        $this->extractDescriptionFromDocComment($reflection->getDocComment() ?: ''),
+                        $this->extractDescriptionFromDocComment($this->docText($reflection->getDocComment())),
                         120
                     ),
                     'link' => $this->getComponentLink($className)
@@ -2301,11 +2146,9 @@ class DocumentationGenerator
         }
 
         // Sort each category by name
-        foreach ($componentIndex as &$category) {
-            usort($category, function($a, $b) {
-                return strcmp($a['name'], $b['name']);
-            });
-        }
+        usort($componentIndex['interfaces'], self::compareComponentNames(...));
+        usort($componentIndex['classes'], self::compareComponentNames(...));
+        usort($componentIndex['enums'], self::compareComponentNames(...));
 
         // Generate the component index table
         $allComponents = $this->generateComponentIndexTable($componentIndex);
@@ -2327,14 +2170,25 @@ class DocumentationGenerator
     }
 
     /**
+     * @param ComponentInfo $a
+     * @param ComponentInfo $b
+     */
+    private static function compareComponentNames(array $a, array $b): int
+    {
+        return strcmp($a['name'], $b['name']);
+    }
+
+    /**
      * Generate a markdown table for all components.
+     *
+     * @param ComponentIndex $componentIndex
      */
     private function generateComponentIndexTable(array $componentIndex): string
     {
         $markdown = [];
 
         // Interfaces section
-        if (!empty($componentIndex['interfaces'])) {
+        if ([] !== $componentIndex['interfaces']) {
             $markdown[] = "### All Interfaces";
             $markdown[] = "";
             $markdown[] = "| Interface | Namespace | Description |";
@@ -2350,7 +2204,7 @@ class DocumentationGenerator
         }
 
         // Classes section
-        if (!empty($componentIndex['classes'])) {
+        if ([] !== $componentIndex['classes']) {
             $markdown[] = "### All Classes";
             $markdown[] = "";
             $markdown[] = "| Class | Namespace | Description |";
@@ -2366,7 +2220,7 @@ class DocumentationGenerator
         }
 
         // Enums section
-        if (!empty($componentIndex['enums'])) {
+        if ([] !== $componentIndex['enums']) {
             $markdown[] = "### All Enumerations";
             $markdown[] = "";
             $markdown[] = "| Enum | Namespace | Description |";
@@ -2400,7 +2254,9 @@ class DocumentationGenerator
             return;
         }
 
-        foreach (array_diff(scandir($dir), ['.', '..']) as $item) {
+        $items = scandir($dir);
+
+        foreach (array_diff(false === $items ? [] : $items, ['.', '..']) as $item) {
             $path = $dir . DIRECTORY_SEPARATOR . $item;
             if (is_dir($path)) {
                 self::deleteDir($path);
@@ -2415,9 +2271,11 @@ class DocumentationGenerator
 
 if (php_sapi_name() === 'cli' && isset($argv[0]) && realpath($argv[0]) === __FILE__) {
     $options = getopt('', ['src:', 'out:', 'clean']);
+    $src = false === $options ? null : $options['src'] ?? null;
+    $out = false === $options ? null : $options['out'] ?? null;
 
-    $srcDir = $options['src'] ?? __DIR__ . '/../../src';
-    $outputDir = $options['out'] ?? __DIR__ . '/../../docs/API';
+    $srcDir = is_string($src) ? $src : __DIR__ . '/../../src';
+    $outputDir = is_string($out) ? $out : __DIR__ . '/../../docs/API';
 
     if (isset($options['clean']) && is_dir($outputDir)) {
         DocumentationGenerator::deleteDir($outputDir);
@@ -2427,8 +2285,13 @@ if (php_sapi_name() === 'cli' && isset($argv[0]) && realpath($argv[0]) === __FIL
         mkdir($outputDir, 0755, true);
     }
 
-    $generator = new DocumentationGenerator($srcDir, $outputDir);
-    $generator->generate();
+    try {
+        (new DocumentationGenerator($srcDir, $outputDir))->generate();
+    } catch (\Exception $e) {
+        fwrite(STDOUT, 'Documentation was not generated: ' . $e->getMessage() . "\n");
+
+        exit(1);
+    }
 
     echo "Documentation generated successfully!\n";
 }
