@@ -2,8 +2,22 @@
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-17
+
+### Upgrading from 1.7.0
+
+- **Telemetry:** HTTP request events and the `http.request.sent` and `http.response.received` spans read the operation, store ID, and model ID only from the request path under the client's base URL. Dashboards and alerts that filter on them may see different values:
+  - `openfga.operation`, under a base URL whose path holds `/authorization-models`, `/assertions/`, or an AuthZEN path such as `/access/v1/evaluation`.
+  - `openfga.store_id` and `openfga.model_id`, under a base URL whose path holds `/stores/` or `/authorization-models/`.
+  - `openfga.model_id` now appears on assertions requests, and `openfga.store_id` on the AuthZEN configuration request.
+  - A path that isn't an OpenFGA endpoint is named `unknown`.
+- **Errors:** for an error body with a `message` or `code` key but no usable message, `context()['error']` now holds the server's code, or else the HTTP reason phrase, where 1.7.0 held `''` or the raw JSON.
+
 ### Fixed
 
+- HTTP request events and spans read the operation and the store and model IDs only from the request path under the base URL, matched exactly against OpenFGA's endpoints, so a base path that holds `/stores/`, `/authorization-models/`, `/assertions/`, or an AuthZEN path can't rename the operation or supply an ID. With a request manager of your own, whose base URL the SDK doesn't know, the longest end of the path that is an OpenFGA endpoint names the operation. A request class of your own whose path has an empty store ID is named after its endpoint, such as `check`, with no store ID.
+- When the server answers an error with no usable `message` (missing, blank, or not a string), `context()['error']` on the `NetworkException` holds the server's `code`, or else the HTTP reason phrase, such as `Bad Request`, instead of `''` or the raw JSON. A JSON body with neither key is still shown as it is.
+- The observability guide explains why the span of a `streamedListObjects()` stream kept until the script ends can be lost, and how to avoid it.
 - The GitHub wiki's links work: links between API reference pages, from the home page and between guides, and in the sidebar now open their pages, links to repository files open them on GitHub, and the API section pages keep their endings. In `docs/API`, links between pages in different folders now work on GitHub too.
 
 ## [1.7.0] - 2026-12-17
