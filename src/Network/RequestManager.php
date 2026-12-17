@@ -35,6 +35,7 @@ use WeakMap;
 
 use function count;
 use function in_array;
+use function is_nan;
 use function is_string;
 use function sprintf;
 use function strcasecmp;
@@ -79,6 +80,11 @@ final class RequestManager implements RequestManagerInterface
      * Concurrent executor for parallel task execution.
      */
     private readonly ConcurrentExecutorInterface $concurrentExecutor;
+
+    /**
+     * The most milliseconds one request may wait in all before resending refused responses, or null for no limit.
+     */
+    private readonly ?float $maxRetryAfterWaitMs;
 
     /**
      * A WeakMap of the PSR-7 requests built by request() that may be sent again after a transport error.
@@ -136,6 +142,7 @@ final class RequestManager implements RequestManagerInterface
      * @param RetryStrategyInterface|null         $retryStrategy         Optional retry strategy
      * @param ConcurrentExecutorInterface|null    $concurrentExecutor    Optional concurrent executor
      * @param AuthenticationServiceInterface|null $authenticationService Optional authentication service for dynamic header resolution
+     * @param float|null                          $maxRetryAfterWait     The most seconds one request may wait in all before resending refused responses (for example 2.0); null for no limit, and a negative or NaN value is treated as 0, which turns response retries off
      */
     public function __construct(
         private readonly string $url,
@@ -153,6 +160,7 @@ final class RequestManager implements RequestManagerInterface
         ?RetryStrategyInterface $retryStrategy = null,
         ?ConcurrentExecutorInterface $concurrentExecutor = null,
         private readonly ?AuthenticationServiceInterface $authenticationService = null,
+        ?float $maxRetryAfterWait = null,
     ) {
         $this->authorizationHeader = null === $authorizationHeader
             ? null
@@ -164,6 +172,11 @@ final class RequestManager implements RequestManagerInterface
         $this->resendable = new SensitiveParameterValue(new WeakMap);
         $this->responsesNotRetried = new SensitiveParameterValue(new WeakMap);
         $this->serviceAuthorized = new SensitiveParameterValue(new WeakMap);
+        $this->maxRetryAfterWaitMs = match (true) {
+            null === $maxRetryAfterWait => null,
+            is_nan($maxRetryAfterWait), 0.0 > $maxRetryAfterWait => 0.0,
+            default => $maxRetryAfterWait * 1000.0,
+        };
     }
 
     /**
@@ -767,6 +780,11 @@ final class RequestManager implements RequestManagerInterface
      * header carries the header the service gives at that moment when it is sent
      * again after a refused response. Any other request is sent again as it is.
      *
+     * When a limit on waiting is set, the refused response is returned instead of
+     * waiting once the next wait would take this request's total wait past it. A
+     * limit of 0 returns the first refused response. Transport retries are not
+     * counted against the limit.
+     *
      * A NetworkException, including one a retry strategy throws, and an
      * AuthenticationException from fetching that header, are rethrown as they are;
      * anything else the retry strategy or telemetry throws becomes a Request
@@ -798,6 +816,7 @@ final class RequestManager implements RequestManagerInterface
         bool $refreshAuthorization,
     ): ResponseInterface {
         $sends = 0;
+        $waited = 0;
 
         try {
             while (true) {
@@ -809,6 +828,11 @@ final class RequestManager implements RequestManagerInterface
 
                 $wait = RetryAfter::milliseconds($response)
                     ?? RetryAfter::cap($this->retryStrategy->getRetryDelay($sends));
+                $waited += $wait;
+
+                if ($this->waitsTooLong($waited)) {
+                    return $response;
+                }
 
                 $response->getBody()->close();
                 usleep($wait * 1000);
@@ -1102,6 +1126,21 @@ final class RequestManager implements RequestManagerInterface
             },
             ['request' => $safe, 'max_retries' => $retriesLeft],
         );
+    }
+
+    /**
+     * Whether waiting the given total before the next response retry would pass the limit on waiting.
+     *
+     * With no limit nothing is too long. A limit of 0 makes every response retry too long, even one
+     * that would not wait at all.
+     *
+     * @param  int  $waited The milliseconds this request will have waited in all once the next wait ends
+     * @return bool True when the refused response should be returned instead of waiting and resending
+     */
+    private function waitsTooLong(int $waited): bool
+    {
+        return null !== $this->maxRetryAfterWaitMs
+            && (0.0 === $this->maxRetryAfterWaitMs || $this->maxRetryAfterWaitMs < $waited);
     }
 
     /**
