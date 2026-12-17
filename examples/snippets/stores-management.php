@@ -45,7 +45,21 @@ foreach ($matches as $store) {
 // end-example: find
 
 // example: delete
-$retired = $client->listStores(name: 'document-system-preview')->unwrap()->getStores();
+$retired = [];
+$continuationToken = null;
+
+do {
+    $response = $client->listStores(
+        name: 'document-system-preview',
+        continuationToken: $continuationToken,
+    )->unwrap();
+
+    foreach ($response->getStores() as $store) {
+        $retired[] = $store;
+    }
+
+    $continuationToken = $response->getContinuationToken();
+} while (null !== $continuationToken);
 
 foreach ($retired as $store) {
     $client->deleteStore(store: $store)->unwrap();
