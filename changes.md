@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-17 05:07 | [#167 fix: correct nine SDK bugs found by the docs pass](https://github.com/evansims/openfga-php/pull/167) | 97.9% | ▲ 0.1 | 1 added: [src/Context/ClientResolver.php](tree/src/Context/ClientResolver.php.md) added, [src/Context/Context.php](tree/src/Context/Context.php.md) no change, [src/Helpers.php](tree/src/Helpers.php.md) no change and 3 more |
 | 2026-12-17 05:00 | [#166 fix: record operation telemetry and export correct span status](https://github.com/evansims/openfga-php/pull/166) | 97.8% | ▲ 0.2 | 2 added: [src/AuthZen/AuthZen.php](tree/src/AuthZen/AuthZen.php.md) no change, [src/Client.php](tree/src/Client.php.md) no change, [src/Events/OperationCompletedEvent.php](tree/src/Events/OperationCompletedEvent.php.md) no change and 7 more |
 | 2026-12-17 03:40 | [#165 fix: autoload the helpers and accept psr/http-message 2](https://github.com/evansims/openfga-php/pull/165) | 97.6% | no change |  |
 | 2026-12-17 02:01 | [#164 feat: cap maxParallelRequests and add httpMaxRetryAfterWait](https://github.com/evansims/openfga-php/pull/164) | 97.6% | no change | [src/Client.php](tree/src/Client.php.md) no change, [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) no change |

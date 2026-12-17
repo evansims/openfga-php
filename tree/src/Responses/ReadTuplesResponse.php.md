@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Responses/ReadTuplesResponse.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Responses/ReadTuplesResponse.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -109,7 +109,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      92             #[Override]
      93             public function getContinuationToken(): ?string
      94             {
-+    95    24x          return $this->continuationToken;
++    95    25x          return '' === $this->continuationToken ? null : $this->continuationToken;
      96             }
      97
      98             /**

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Models/RelationshipCondition.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/RelationshipCondition.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -50,7 +50,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      33                 private readonly string $name,
      34                 private readonly ?array $context = null,
      35             ) {
-+    36    71x      }
++    36    72x      }
      37
      38             /**
      39              * @inheritDoc

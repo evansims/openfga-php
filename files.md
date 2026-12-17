@@ -1,6 +1,6 @@
 [evansims/openfga-php](README.md) / All files
 
-# All 219 files
+# All 220 files
 
 Most uncovered first.
 
@@ -38,7 +38,8 @@ Most uncovered first.
 | [src/Authentication/PropertyNameUnmangler.php](tree/src/Authentication/PropertyNameUnmangler.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [src/Authentication/TokenAuthentication.php](tree/src/Authentication/TokenAuthentication.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |
 | [src/Client.php](tree/src/Client.php.md) | 100.0% | ██████████ | 454 | 454 | 0 |
-| [src/Context/Context.php](tree/src/Context/Context.php.md) | 100.0% | ██████████ | 33 | 33 | 0 |
+| [src/Context/ClientResolver.php](tree/src/Context/ClientResolver.php.md) | 100.0% | ██████████ | 3 | 3 | 0 |
+| [src/Context/Context.php](tree/src/Context/Context.php.md) | 100.0% | ██████████ | 38 | 38 | 0 |
 | [src/Dsl/ConditionSyntax.php](tree/src/Dsl/ConditionSyntax.php.md) | 100.0% | ██████████ | 174 | 174 | 0 |
 | [src/Events/AbstractEvent.php](tree/src/Events/AbstractEvent.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
 | [src/Events/EventDispatcher.php](tree/src/Events/EventDispatcher.php.md) | 100.0% | ██████████ | 13 | 13 | 0 |
@@ -59,7 +60,7 @@ Most uncovered first.
 | [src/Exceptions/NetworkException.php](tree/src/Exceptions/NetworkException.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [src/Exceptions/SerializationError.php](tree/src/Exceptions/SerializationError.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
 | [src/Exceptions/SerializationException.php](tree/src/Exceptions/SerializationException.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
-| [src/Helpers.php](tree/src/Helpers.php.md) | 100.0% | ██████████ | 257 | 257 | 0 |
+| [src/Helpers.php](tree/src/Helpers.php.md) | 100.0% | ██████████ | 281 | 281 | 0 |
 | [src/Integration/ServiceProvider.php](tree/src/Integration/ServiceProvider.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [src/Language.php](tree/src/Language.php.md) | 100.0% | ██████████ | 56 | 56 | 0 |
 | [src/Messages.php](tree/src/Messages.php.md) | 100.0% | ██████████ | 115 | 115 | 0 |
@@ -139,7 +140,7 @@ Most uncovered first.
 | [src/Network/ParallelTaskExecutor.php](tree/src/Network/ParallelTaskExecutor.php.md) | 100.0% | ██████████ | 3 | 3 | 0 |
 | [src/Network/PsrHttpClient.php](tree/src/Network/PsrHttpClient.php.md) | 100.0% | ██████████ | 31 | 31 | 0 |
 | [src/Network/RequestContext.php](tree/src/Network/RequestContext.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
-| [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) | 100.0% | ██████████ | 285 | 285 | 0 |
+| [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) | 100.0% | ██████████ | 295 | 295 | 0 |
 | [src/Network/RequestManagerFactory.php](tree/src/Network/RequestManagerFactory.php.md) | 100.0% | ██████████ | 47 | 47 | 0 |
 | [src/Network/RequestMethod.php](tree/src/Network/RequestMethod.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
 | [src/Network/RequestRedactor.php](tree/src/Network/RequestRedactor.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
@@ -163,7 +164,7 @@ Most uncovered first.
 | [src/Requests/ExpandRequest.php](tree/src/Requests/ExpandRequest.php.md) | 100.0% | ██████████ | 25 | 25 | 0 |
 | [src/Requests/GetAuthorizationModelRequest.php](tree/src/Requests/GetAuthorizationModelRequest.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [src/Requests/GetStoreRequest.php](tree/src/Requests/GetStoreRequest.php.md) | 100.0% | ██████████ | 9 | 9 | 0 |
-| [src/Requests/ListAuthorizationModelsRequest.php](tree/src/Requests/ListAuthorizationModelsRequest.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
+| [src/Requests/ListAuthorizationModelsRequest.php](tree/src/Requests/ListAuthorizationModelsRequest.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [src/Requests/ListObjectsRequest.php](tree/src/Requests/ListObjectsRequest.php.md) | 100.0% | ██████████ | 36 | 36 | 0 |
 | [src/Requests/ListStoresRequest.php](tree/src/Requests/ListStoresRequest.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
 | [src/Requests/ListTupleChangesRequest.php](tree/src/Requests/ListTupleChangesRequest.php.md) | 100.0% | ██████████ | 26 | 26 | 0 |
@@ -217,7 +218,7 @@ Most uncovered first.
 | [src/Services/TupleService.php](tree/src/Services/TupleService.php.md) | 100.0% | ██████████ | 195 | 195 | 0 |
 | [src/Transformer.php](tree/src/Transformer.php.md) | 100.0% | ██████████ | 335 | 335 | 0 |
 | [src/Translation/Translator.php](tree/src/Translation/Translator.php.md) | 100.0% | ██████████ | 73 | 73 | 0 |
-| [src/Translation/YamlParser.php](tree/src/Translation/YamlParser.php.md) | 100.0% | ██████████ | 49 | 49 | 0 |
+| [src/Translation/YamlParser.php](tree/src/Translation/YamlParser.php.md) | 100.0% | ██████████ | 50 | 50 | 0 |
 | [src/AuthZen/Models/Enums/EvaluationsSemantic.php](tree/src/AuthZen/Models/Enums/EvaluationsSemantic.php.md) | n/a |  |  |  |  |
 | [src/Models/Collections/Computeds.php](tree/src/Models/Collections/Computeds.php.md) | n/a |  |  |  |  |
 | [src/Models/Collections/ConditionGenericTypes.php](tree/src/Models/Collections/ConditionGenericTypes.php.md) | n/a |  |  |  |  |

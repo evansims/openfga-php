@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 35 of 35.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Observability/OperationRecorder.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Observability/OperationRecorder.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -58,7 +58,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      35                 private readonly TelemetryServiceInterface $telemetry,
      36                 private readonly TelemetryContext $context,
      37             ) {
-+    38   530x      }
++    38   533x      }
      39
      40             /**
      41              * End the operation as a success when it has not ended yet.
@@ -68,7 +68,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45              */
      46             public function __destruct()
      47             {
-+    48   530x          $this->end(null);
++    48   533x          $this->end(null);
      49             }
      50
      51             /**
@@ -97,28 +97,28 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      74                 callable $call,
      75             ): FailureInterface | SuccessInterface {
      76                 try {
-+    77   531x              $service = $telemetry();
-+    78   530x              $context = $service->startOperation($operation, $store, $model);
++    77   534x              $service = $telemetry();
++    78   533x              $context = $service->startOperation($operation, $store, $model);
 +    79     1x          } catch (Throwable) {
 +    80     1x              return $call();
      81                 }
      82
-+    83   530x          $recorder = new self($service, $context);
++    83   533x          $recorder = new self($service, $context);
      84
      85                 try {
-+    86   530x              $result = $call();
++    86   533x              $result = $call();
 +    87     3x          } catch (Throwable $throwable) {
 +    88     3x              $recorder->end($throwable);
      89
 +    90     3x              throw $throwable;
      91                 } finally {
-+    92   530x              self::deactivate($provider, $context);
++    92   533x              self::deactivate($provider, $context);
      93                 }
      94
-+    95   528x          if ($result instanceof FailureInterface) {
-+    96   335x              $recorder->end($result->err());
++    95   531x          if ($result instanceof FailureInterface) {
++    96   338x              $recorder->end($result->err());
      97
-+    98   335x              return $result;
++    98   338x              return $result;
      99                 }
     100
     101                 /** @var mixed $value */
@@ -144,8 +144,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     121              */
     122             private static function deactivate(?TelemetryInterface $provider, TelemetryContext $context): void
     123             {
-+   124   530x          if (! $provider instanceof OpenTelemetryProvider) {
-+   125   529x              return;
++   124   533x          if (! $provider instanceof OpenTelemetryProvider) {
++   125   532x              return;
     126                 }
     127
     128                 try {
@@ -162,17 +162,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     139              */
     140             private function end(?Throwable $error, mixed $value = null): void
     141             {
-+   142   530x          if ($this->ended) {
-+   143   528x              return;
++   142   533x          if ($this->ended) {
++   143   531x              return;
     144                 }
     145
-+   146   530x          $this->ended = true;
++   146   533x          $this->ended = true;
     147
     148                 try {
-+   149   530x              if ($error instanceof Throwable) {
-+   150   339x                  $this->telemetry->recordFailure($this->context, $error);
++   149   533x              if ($error instanceof Throwable) {
++   150   342x                  $this->telemetry->recordFailure($this->context, $error);
     151                     } else {
-+   152   530x                  $this->telemetry->recordSuccess($this->context, $value);
++   152   533x                  $this->telemetry->recordSuccess($this->context, $value);
     153                     }
     154                 } catch (Throwable) {
     155                 }

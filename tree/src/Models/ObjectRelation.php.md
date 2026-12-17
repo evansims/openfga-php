@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 15 of 15.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Models/ObjectRelation.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/ObjectRelation.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -63,13 +63,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      46             #[Override]
      47             public static function schema(): SchemaInterface
      48             {
-+    49   982x          return self::$schema ??= new Schema(
-+    50   982x              className: self::class,
-+    51   982x              properties: [
-+    52   982x                  new SchemaProperty(name: 'object', type: 'string', required: false),
-+    53   982x                  new SchemaProperty(name: 'relation', type: 'string', required: true),
-+    54   982x              ],
-+    55   982x          );
++    49   985x          return self::$schema ??= new Schema(
++    50   985x              className: self::class,
++    51   985x              properties: [
++    52   985x                  new SchemaProperty(name: 'object', type: 'string', required: false),
++    53   985x                  new SchemaProperty(name: 'relation', type: 'string', required: true),
++    54   985x              ],
++    55   985x          );
      56             }
      57
      58             /**

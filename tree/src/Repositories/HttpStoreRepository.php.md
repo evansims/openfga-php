@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 67 of 67.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Repositories/HttpStoreRepository.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Repositories/HttpStoreRepository.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -80,7 +80,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      57                 private HttpServiceInterface $httpService,
      58                 private SchemaValidatorInterface $validator,
      59             ) {
-+    60   251x      }
++    60   253x      }
      61
      62             /**
      63              * @inheritDoc
@@ -196,15 +196,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     173             ): ResultInterface {
     174                 try {
     175                     // Normalize page size within allowed bounds
-+   176   210x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
++   176   212x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
     177
-+   178   210x              $request = new ListStoresRequest(
-+   179   210x                  continuationToken: $continuationToken,
-+   180   210x                  pageSize: $pageSize,
-+   181   210x                  name: $name,
-+   182   210x              );
++   178   212x              $request = new ListStoresRequest(
++   179   212x                  continuationToken: $continuationToken,
++   180   212x                  pageSize: $pageSize,
++   181   212x                  name: $name,
++   182   212x              );
     183
-+   184   210x              $response = $this->httpService->send($request);
++   184   212x              $response = $this->httpService->send($request);
     185
 +   186   102x              $lastRequest = $this->httpService->getLastRequest();
     187
@@ -220,8 +220,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     197
     198                     // Return the full response object which includes the stores collection and continuation token
 +   199    87x              return new Success($listResponse);
-+   200   128x          } catch (Throwable $throwable) {
-+   201   128x              return new Failure($throwable);
++   200   130x          } catch (Throwable $throwable) {
++   201   130x              return new Failure($throwable);
     202                 }
     203             }
     204         }

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 17 of 17.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Exceptions/AuthenticationError.php) at `c30c84f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Exceptions/AuthenticationError.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -99,10 +99,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      82                 array $context = [],
      83                 ?Throwable $prev = null,
      84             ): AuthenticationException {
-+    85   108x          $exception = new AuthenticationException($this, $request, $response, $context, $prev);
-+    86   108x          self::captureThrowLocation($exception);
++    85   109x          $exception = new AuthenticationException($this, $request, $response, $context, $prev);
++    86   109x          self::captureThrowLocation($exception);
      87
-+    88   108x          return $exception;
++    88   109x          return $exception;
      89             }
      90
      91             /**

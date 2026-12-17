@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 52 of 52.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Repositories/HttpModelRepository.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Repositories/HttpModelRepository.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -73,7 +73,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      56                 private SchemaValidatorInterface $validator,
      57                 private string $storeId,
      58             ) {
-+    59    62x          if ('' === $this->storeId) {
++    59    63x          if ('' === $this->storeId) {
 +    60     6x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      61                 }
      62             }
@@ -170,13 +170,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     153             {
     154                 try {
     155                     // Normalize page size to be within allowed bounds
-+   156    19x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
++   156    20x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
     157
-+   158    19x              $request = new ListAuthorizationModelsRequest(
-+   159    19x                  store: $this->storeId,
-+   160    19x                  continuationToken: $continuationToken,
-+   161    19x                  pageSize: $pageSize,
-+   162    19x              );
++   158    20x              $request = new ListAuthorizationModelsRequest(
++   159    20x                  store: $this->storeId,
++   160    20x                  continuationToken: $continuationToken,
++   161    20x                  pageSize: $pageSize,
++   162    20x              );
     163
 +   164    19x              $response = $this->httpService->send($request);
     165
@@ -194,8 +194,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     177
     178                     // Return the full response object which includes both models and continuation token
 +   179    11x              return new Success($listResponse);
-+   180     8x          } catch (Throwable $throwable) {
-+   181     8x              return new Failure($throwable);
++   180     9x          } catch (Throwable $throwable) {
++   181     9x              return new Failure($throwable);
     182                 }
     183             }
     184         }

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 13 of 13.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Events/EventDispatcher.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Events/EventDispatcher.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -57,10 +57,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      40             #[Override]
      41             public function dispatch(EventInterface $event): void
      42             {
-+    43   565x          $eventType = $event->getEventType();
++    43   568x          $eventType = $event->getEventType();
      44
-+    45   565x          if (! $this->hasListeners($eventType)) {
-+    46   534x              return;
++    45   568x          if (! $this->hasListeners($eventType)) {
++    46   537x              return;
      47                 }
      48
 +    49    60x          foreach ($this->listeners[$eventType] as $listener) {
@@ -88,7 +88,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      71             #[Override]
      72             public function hasListeners(string $eventType): bool
      73             {
-+    74   569x          return array_key_exists($eventType, $this->listeners) && [] !== $this->listeners[$eventType];
++    74   572x          return array_key_exists($eventType, $this->listeners) && [] !== $this->listeners[$eventType];
      75             }
      76
      77             /**

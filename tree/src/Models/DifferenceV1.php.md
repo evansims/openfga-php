@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Models/DifferenceV1.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/DifferenceV1.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -57,13 +57,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      40             #[Override]
      41             public static function schema(): SchemaInterface
      42             {
-+    43   982x          return self::$schema ??= new Schema(
-+    44   982x              className: self::class,
-+    45   982x              properties: [
-+    46   982x                  new SchemaProperty(name: 'base', type: 'object', className: Userset::class, required: true),
-+    47   982x                  new SchemaProperty(name: 'subtract', type: 'object', className: Userset::class, required: true),
-+    48   982x              ],
-+    49   982x          );
++    43   985x          return self::$schema ??= new Schema(
++    44   985x              className: self::class,
++    45   985x              properties: [
++    46   985x                  new SchemaProperty(name: 'base', type: 'object', className: Userset::class, required: true),
++    47   985x                  new SchemaProperty(name: 'subtract', type: 'object', className: Userset::class, required: true),
++    48   985x              ],
++    49   985x          );
      50             }
      51
      52             /**

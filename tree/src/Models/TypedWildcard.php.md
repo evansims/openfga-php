@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 15 of 15.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/TypedWildcard.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/TypedWildcard.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -55,13 +55,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      38             public function __construct(
      39                 private string $type,
      40             ) {
-+    41    22x          $type = strtolower(trim($type));
++    41    23x          $type = strtolower(trim($type));
      42
-+    43    22x          if ('' === $type) {
++    43    23x          if ('' === $type) {
 +    44     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_TYPED_WILDCARD_TYPE_EMPTY)]);
      45                 }
      46
-+    47    21x          $this->type = $type;
++    47    22x          $this->type = $type;
      48             }
      49
      50             /**
@@ -97,7 +97,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      80             #[Override]
      81             public function getType(): string
      82             {
-+    83     6x          return $this->type;
++    83     7x          return $this->type;
      84             }
      85
      86             /**

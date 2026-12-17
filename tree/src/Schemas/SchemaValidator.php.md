@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 203 of 203.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Schemas/SchemaValidator.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Schemas/SchemaValidator.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -78,7 +78,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      61              */
      62             public function __construct(?ValidationServiceInterface $validationService = null)
      63             {
-+    64  1438x          $this->validationService = $validationService ?? new ValidationService;
++    64  1441x          $this->validationService = $validationService ?? new ValidationService;
      65             }
      66
      67             /**
@@ -96,10 +96,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      79             #[Override]
      80             public function registerSchema(SchemaInterface $schema): self
      81             {
-+    82  1140x          $this->schemas[$schema->getClassName()] = $schema;
-+    83  1140x          $this->validationService->registerSchema($schema);
++    82  1143x          $this->schemas[$schema->getClassName()] = $schema;
++    83  1143x          $this->validationService->registerSchema($schema);
      84
-+    85  1140x          return $this;
++    85  1143x          return $this;
      86             }
      87
      88             /**

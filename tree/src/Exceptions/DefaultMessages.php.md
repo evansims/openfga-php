@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Exceptions/DefaultMessages.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Exceptions/DefaultMessages.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -116,7 +116,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      99             #[Override]
     100             public static function forAuthenticationError(AuthenticationError $error): Messages
     101             {
-+   102    96x          return self::AUTHENTICATION_ERROR_MESSAGES[$error->value];
++   102    97x          return self::AUTHENTICATION_ERROR_MESSAGES[$error->value];
     103             }
     104
     105             /**
@@ -125,7 +125,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     108             #[Override]
     109             public static function forClientError(ClientError $error): Messages
     110             {
-+   111   260x          return self::CLIENT_ERROR_MESSAGES[$error->value];
++   111   283x          return self::CLIENT_ERROR_MESSAGES[$error->value];
     112             }
     113
     114             /**
@@ -134,7 +134,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     117             #[Override]
     118             public static function forConfigurationError(ConfigurationError $error): Messages
     119             {
-+   120    77x          return self::CONFIGURATION_ERROR_MESSAGES[$error->value];
++   120    80x          return self::CONFIGURATION_ERROR_MESSAGES[$error->value];
     121             }
     122
     123             /**
@@ -158,7 +158,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     141             #[Override]
     142             public static function forNetworkError(NetworkError $error): Messages
     143             {
-+   144   444x          return self::NETWORK_ERROR_MESSAGES[$error->value];
++   144   481x          return self::NETWORK_ERROR_MESSAGES[$error->value];
     145             }
     146
     147             /**

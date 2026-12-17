@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 115 of 115.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Messages.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Messages.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -91,509 +91,515 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      68
      69             case CLIENT_ERROR_VALIDATION = 'exception.client.validation';
      70
-     71             case COLLECTION_INVALID_ITEM_INSTANCE = 'collection.invalid_item_instance';
+     71             case CLIENT_URL_REQUIRED = 'client.url_required';
      72
-     73             case COLLECTION_INVALID_ITEM_TYPE_INTERFACE = 'collection.invalid_item_type_interface';
+     73             case COLLECTION_INVALID_ITEM_INSTANCE = 'collection.invalid_item_instance';
      74
-     75             case COLLECTION_INVALID_KEY_TYPE = 'collection.invalid_key_type';
+     75             case COLLECTION_INVALID_ITEM_TYPE_INTERFACE = 'collection.invalid_item_type_interface';
      76
-     77             case COLLECTION_INVALID_POSITION = 'collection.invalid_position';
+     77             case COLLECTION_INVALID_KEY_TYPE = 'collection.invalid_key_type';
      78
-     79             case COLLECTION_INVALID_VALUE_TYPE = 'collection.invalid_value_type';
+     79             case COLLECTION_INVALID_POSITION = 'collection.invalid_position';
      80
-     81             case COLLECTION_KEY_MUST_BE_STRING = 'collection.key_must_be_string';
+     81             case COLLECTION_INVALID_VALUE_TYPE = 'collection.invalid_value_type';
      82
-     83             // Collection type validation messages
-     84             case COLLECTION_UNDEFINED_ITEM_TYPE = 'collection.undefined_item_type';
-     85
-     86             // ConfigurationError defaults
-     87             case CONFIG_ERROR_HTTP_CLIENT_MISSING = 'exception.config.http_client_missing';
-     88
-     89             case CONFIG_ERROR_HTTP_REQUEST_FACTORY_MISSING = 'exception.config.http_request_factory_missing';
+     83             case COLLECTION_KEY_MUST_BE_STRING = 'collection.key_must_be_string';
+     84
+     85             // Collection type validation messages
+     86             case COLLECTION_UNDEFINED_ITEM_TYPE = 'collection.undefined_item_type';
+     87
+     88             // ConfigurationError defaults
+     89             case CONFIG_ERROR_HTTP_CLIENT_MISSING = 'exception.config.http_client_missing';
      90
-     91             case CONFIG_ERROR_HTTP_RESPONSE_FACTORY_MISSING = 'exception.config.http_response_factory_missing';
+     91             case CONFIG_ERROR_HTTP_REQUEST_FACTORY_MISSING = 'exception.config.http_request_factory_missing';
      92
-     93             case CONFIG_ERROR_HTTP_STREAM_FACTORY_MISSING = 'exception.config.http_stream_factory_missing';
+     93             case CONFIG_ERROR_HTTP_RESPONSE_FACTORY_MISSING = 'exception.config.http_response_factory_missing';
      94
-     95             case CONFIG_ERROR_INVALID_LANGUAGE = 'exception.config.invalid_language';
+     95             case CONFIG_ERROR_HTTP_STREAM_FACTORY_MISSING = 'exception.config.http_stream_factory_missing';
      96
-     97             case CONFIG_ERROR_INVALID_RETRY_COUNT = 'exception.config.invalid_retry_count';
+     97             case CONFIG_ERROR_INVALID_LANGUAGE = 'exception.config.invalid_language';
      98
-     99             case CONFIG_ERROR_INVALID_URL = 'exception.config.invalid_url';
+     99             case CONFIG_ERROR_INVALID_RETRY_COUNT = 'exception.config.invalid_retry_count';
     100
-    101             // Consistency enum descriptions
-    102             case CONSISTENCY_HIGHER_CONSISTENCY_DESCRIPTION = 'consistency.higher_consistency.description';
-    103
-    104             case CONSISTENCY_MINIMIZE_LATENCY_DESCRIPTION = 'consistency.minimize_latency.description';
+    101             case CONFIG_ERROR_INVALID_URL = 'exception.config.invalid_url';
+    102
+    103             // Consistency enum descriptions
+    104             case CONSISTENCY_HIGHER_CONSISTENCY_DESCRIPTION = 'consistency.higher_consistency.description';
     105
-    106             case CONSISTENCY_UNSPECIFIED_DESCRIPTION = 'consistency.unspecified.description';
+    106             case CONSISTENCY_MINIMIZE_LATENCY_DESCRIPTION = 'consistency.minimize_latency.description';
     107
-    108             case DSL_DUPLICATE_CONDITION = 'dsl.duplicate_condition';
+    108             case CONSISTENCY_UNSPECIFIED_DESCRIPTION = 'consistency.unspecified.description';
     109
-    110             case DSL_DUPLICATE_CONDITION_PARAMETER = 'dsl.duplicate_condition_parameter';
+    110             case DSL_DUPLICATE_CONDITION = 'dsl.duplicate_condition';
     111
-    112             case DSL_DUPLICATE_RELATION = 'dsl.duplicate_relation';
+    112             case DSL_DUPLICATE_CONDITION_PARAMETER = 'dsl.duplicate_condition_parameter';
     113
-    114             case DSL_DUPLICATE_TYPE = 'dsl.duplicate_type';
+    114             case DSL_DUPLICATE_RELATION = 'dsl.duplicate_relation';
     115
-    116             case DSL_INPUT_EMPTY = 'dsl.input_empty';
+    116             case DSL_DUPLICATE_TYPE = 'dsl.duplicate_type';
     117
-    118             case DSL_INPUT_TOO_LARGE = 'dsl.input_too_large';
+    118             case DSL_INPUT_EMPTY = 'dsl.input_empty';
     119
-    120             case DSL_INVALID_COMPUTED_USERSET = 'dsl.invalid_computed_userset';
+    120             case DSL_INPUT_TOO_LARGE = 'dsl.input_too_large';
     121
-    122             case DSL_INVALID_COMPUTED_USERSET_RELATION = 'dsl.invalid_computed_userset_relation';
+    122             case DSL_INVALID_COMPUTED_USERSET = 'dsl.invalid_computed_userset';
     123
-    124             case DSL_INVALID_CONDITION = 'dsl.invalid_condition';
+    124             case DSL_INVALID_COMPUTED_USERSET_RELATION = 'dsl.invalid_computed_userset_relation';
     125
-    126             case DSL_INVALID_CONDITION_PARAMETER = 'dsl.invalid_condition_parameter';
+    126             case DSL_INVALID_CONDITION = 'dsl.invalid_condition';
     127
-    128             case DSL_NESTING_TOO_DEEP = 'dsl.nesting_too_deep';
+    128             case DSL_INVALID_CONDITION_PARAMETER = 'dsl.invalid_condition_parameter';
     129
-    130             // DSL Transformer messages
-    131             case DSL_PARSE_FAILED = 'dsl.parse_failed';
-    132
-    133             case DSL_PATTERN_EMPTY = 'dsl.pattern_empty';
+    130             case DSL_NESTING_TOO_DEEP = 'dsl.nesting_too_deep';
+    131
+    132             // DSL Transformer messages
+    133             case DSL_PARSE_FAILED = 'dsl.parse_failed';
     134
-    135             case DSL_UNBALANCED_PARENTHESES_CLOSING = 'dsl.unbalanced_parentheses_closing';
+    135             case DSL_PATTERN_EMPTY = 'dsl.pattern_empty';
     136
-    137             case DSL_UNBALANCED_PARENTHESES_OPENING = 'dsl.unbalanced_parentheses_opening';
+    137             case DSL_UNBALANCED_PARENTHESES_CLOSING = 'dsl.unbalanced_parentheses_closing';
     138
-    139             case DSL_UNRECOGNIZED_LINE = 'dsl.unrecognized_line';
+    139             case DSL_UNBALANCED_PARENTHESES_OPENING = 'dsl.unbalanced_parentheses_opening';
     140
-    141             case DSL_UNRECOGNIZED_TERM = 'dsl.unrecognized_term';
+    141             case DSL_UNRECOGNIZED_LINE = 'dsl.unrecognized_line';
     142
-    143             // Batch check validation messages
-    144             case INVALID_BATCH_CHECK_EMPTY = 'validation.batch_check_empty';
-    145
-    146             case INVALID_CORRELATION_ID = 'validation.invalid_correlation_id';
-    147
-    148             case JWT_INVALID_AUDIENCE = 'auth.jwt.invalid_audience';
+    143             case DSL_UNRECOGNIZED_TERM = 'dsl.unrecognized_term';
+    144
+    145             case HELPER_CLIENT_MISSING = 'client.helper_client_missing';
+    146
+    147             // Batch check validation messages
+    148             case INVALID_BATCH_CHECK_EMPTY = 'validation.batch_check_empty';
     149
-    150             // JWT validation messages
-    151             case JWT_INVALID_FORMAT = 'auth.jwt.invalid_format';
-    152
-    153             case JWT_INVALID_HEADER = 'auth.jwt.invalid_header';
-    154
-    155             case JWT_INVALID_ISSUER = 'auth.jwt.invalid_issuer';
-    156
-    157             case JWT_INVALID_PAYLOAD = 'auth.jwt.invalid_payload';
+    150             case INVALID_CORRELATION_ID = 'validation.invalid_correlation_id';
+    151
+    152             case INVALID_CORRELATION_ID_DUPLICATE = 'validation.duplicate_correlation_id';
+    153
+    154             case JWT_INVALID_AUDIENCE = 'auth.jwt.invalid_audience';
+    155
+    156             // JWT validation messages
+    157             case JWT_INVALID_FORMAT = 'auth.jwt.invalid_format';
     158
-    159             case JWT_MISSING_REQUIRED_CLAIMS = 'auth.jwt.missing_required_claims';
+    159             case JWT_INVALID_HEADER = 'auth.jwt.invalid_header';
     160
-    161             case JWT_TOKEN_EXPIRED = 'auth.jwt.token_expired';
+    161             case JWT_INVALID_ISSUER = 'auth.jwt.invalid_issuer';
     162
-    163             case JWT_TOKEN_NOT_YET_VALID = 'auth.jwt.token_not_yet_valid';
+    163             case JWT_INVALID_PAYLOAD = 'auth.jwt.invalid_payload';
     164
-    165             case MODEL_CONDITION_PARAMETER_NAME_REQUIRED = 'model.condition_parameter_name_required';
+    165             case JWT_MISSING_REQUIRED_CLAIMS = 'auth.jwt.missing_required_claims';
     166
-    167             case MODEL_DUPLICATE_CONDITION = 'model.duplicate_condition';
+    167             case JWT_TOKEN_EXPIRED = 'auth.jwt.token_expired';
     168
-    169             case MODEL_DUPLICATE_TYPE = 'model.duplicate_type';
+    169             case JWT_TOKEN_NOT_YET_VALID = 'auth.jwt.token_not_yet_valid';
     170
-    171             case MODEL_INVALID_IDENTIFIER_FORMAT = 'model.invalid_identifier_format';
+    171             case MODEL_CONDITION_PARAMETER_NAME_REQUIRED = 'model.condition_parameter_name_required';
     172
-    173             // Model validation messages
-    174             case MODEL_INVALID_TUPLE_KEY = 'model.invalid_tuple_key';
-    175
-    176             case MODEL_LEAF_MISSING_CONTENT = 'model.leaf_missing_content';
-    177
-    178             case MODEL_NO_MODELS_IN_STORE = 'model.no_models_in_store';
-    179
-    180             case MODEL_SOURCE_INFO_FILE_EMPTY = 'model.source_info_file_empty';
+    173             case MODEL_DUPLICATE_CONDITION = 'model.duplicate_condition';
+    174
+    175             case MODEL_DUPLICATE_TYPE = 'model.duplicate_type';
+    176
+    177             case MODEL_INVALID_IDENTIFIER_FORMAT = 'model.invalid_identifier_format';
+    178
+    179             // Model validation messages
+    180             case MODEL_INVALID_TUPLE_KEY = 'model.invalid_tuple_key';
     181
-    182             case MODEL_STORE_MISMATCH = 'model.store_mismatch';
+    182             case MODEL_LEAF_MISSING_CONTENT = 'model.leaf_missing_content';
     183
-    184             case MODEL_TYPE_DEFINITIONS_EMPTY = 'model.type_definitions_empty';
+    184             case MODEL_NO_MODELS_IN_STORE = 'model.no_models_in_store';
     185
-    186             case MODEL_TYPED_WILDCARD_TYPE_EMPTY = 'model.typed_wildcard_type_empty';
+    186             case MODEL_SOURCE_INFO_FILE_EMPTY = 'model.source_info_file_empty';
     187
-    188             // Network messages
-    189             case NETWORK_CONTINUATION_TOKEN_REPEATED = 'network.continuation_token_repeated';
-    190
-    191             case NETWORK_ERROR = 'network.error';
-    192
-    193             // NetworkError defaults
-    194             case NETWORK_ERROR_CONFLICT = 'exception.network.conflict';
-    195
-    196             case NETWORK_ERROR_FORBIDDEN = 'exception.network.forbidden';
-    197
-    198             case NETWORK_ERROR_INVALID = 'exception.network.invalid';
-    199
-    200             case NETWORK_ERROR_REQUEST = 'exception.network.request';
+    188             case MODEL_STORE_MISMATCH = 'model.store_mismatch';
+    189
+    190             case MODEL_TYPE_DEFINITIONS_EMPTY = 'model.type_definitions_empty';
+    191
+    192             case MODEL_TYPED_WILDCARD_TYPE_EMPTY = 'model.typed_wildcard_type_empty';
+    193
+    194             // Network messages
+    195             case NETWORK_CONTINUATION_TOKEN_REPEATED = 'network.continuation_token_repeated';
+    196
+    197             case NETWORK_ERROR = 'network.error';
+    198
+    199             // NetworkError defaults
+    200             case NETWORK_ERROR_CONFLICT = 'exception.network.conflict';
     201
-    202             case NETWORK_ERROR_SERVER = 'exception.network.server';
+    202             case NETWORK_ERROR_FORBIDDEN = 'exception.network.forbidden';
     203
-    204             case NETWORK_ERROR_TIMEOUT = 'exception.network.timeout';
+    204             case NETWORK_ERROR_INVALID = 'exception.network.invalid';
     205
-    206             case NETWORK_ERROR_UNAUTHENTICATED = 'exception.network.unauthenticated';
+    206             case NETWORK_ERROR_REQUEST = 'exception.network.request';
     207
-    208             case NETWORK_ERROR_UNDEFINED_ENDPOINT = 'exception.network.undefined_endpoint';
+    208             case NETWORK_ERROR_SERVER = 'exception.network.server';
     209
-    210             case NETWORK_ERROR_UNEXPECTED = 'exception.network.unexpected';
+    210             case NETWORK_ERROR_TIMEOUT = 'exception.network.timeout';
     211
-    212             case NETWORK_RESPONSE_TOO_LARGE = 'network.response_too_large';
+    212             case NETWORK_ERROR_UNAUTHENTICATED = 'exception.network.unauthenticated';
     213
-    214             case NETWORK_STREAM_LINE_TOO_LARGE = 'network.stream_line_too_large';
+    214             case NETWORK_ERROR_UNDEFINED_ENDPOINT = 'exception.network.undefined_endpoint';
     215
-    216             case NETWORK_STREAM_NO_RESULTS = 'network.stream_no_results';
+    216             case NETWORK_ERROR_UNEXPECTED = 'exception.network.unexpected';
     217
-    218             case NETWORK_STREAM_STALLED = 'network.stream_stalled';
+    218             case NETWORK_RESPONSE_TOO_LARGE = 'network.response_too_large';
     219
-    220             case NETWORK_UNEXPECTED_STATUS = 'network.unexpected_status';
+    220             case NETWORK_STREAM_LINE_TOO_LARGE = 'network.stream_line_too_large';
     221
-    222             // Client validation messages
-    223             case NO_LAST_REQUEST_FOUND = 'client.no_last_request_found';
-    224
-    225             case REQUEST_AUTHZEN_PAGE_LIMIT_INVALID = 'request.authzen_page_limit_invalid';
-    226
-    227             case REQUEST_CONTINUATION_TOKEN_EMPTY = 'request.continuation_token_empty';
-    228
-    229             case REQUEST_MODEL_ID_EMPTY = 'request.model_id_empty';
+    222             case NETWORK_STREAM_NO_RESULTS = 'network.stream_no_results';
+    223
+    224             case NETWORK_STREAM_STALLED = 'network.stream_stalled';
+    225
+    226             case NETWORK_UNEXPECTED_STATUS = 'network.unexpected_status';
+    227
+    228             // Client validation messages
+    229             case NO_LAST_REQUEST_FOUND = 'client.no_last_request_found';
     230
-    231             case REQUEST_MODEL_ID_INVALID = 'request.model_id_invalid';
+    231             case REQUEST_AUTHZEN_PAGE_LIMIT_INVALID = 'request.authzen_page_limit_invalid';
     232
-    233             case REQUEST_OBJECT_EMPTY = 'request.object_empty';
+    233             case REQUEST_CONTINUATION_TOKEN_EMPTY = 'request.continuation_token_empty';
     234
-    235             case REQUEST_OBJECT_TYPE_EMPTY = 'request.object_type_empty';
+    235             case REQUEST_MODEL_ID_EMPTY = 'request.model_id_empty';
     236
-    237             case REQUEST_PAGE_SIZE_INVALID = 'request.page_size_invalid';
+    237             case REQUEST_MODEL_ID_INVALID = 'request.model_id_invalid';
     238
-    239             case REQUEST_RELATION_EMPTY = 'request.relation_empty';
+    239             case REQUEST_OBJECT_EMPTY = 'request.object_empty';
     240
-    241             // Request validation messages
-    242             case REQUEST_STORE_ID_EMPTY = 'request.store_id_empty';
-    243
-    244             case REQUEST_STORE_ID_INVALID = 'request.store_id_invalid';
-    245
-    246             case REQUEST_STORE_NAME_EMPTY = 'request.store_name_empty';
-    247
-    248             case REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED = 'request.transactional_limit_exceeded';
+    241             case REQUEST_OBJECT_TYPE_EMPTY = 'request.object_type_empty';
+    242
+    243             case REQUEST_PAGE_SIZE_INVALID = 'request.page_size_invalid';
+    244
+    245             case REQUEST_RELATION_EMPTY = 'request.relation_empty';
+    246
+    247             // Request validation messages
+    248             case REQUEST_STORE_ID_EMPTY = 'request.store_id_empty';
     249
-    250             case REQUEST_TYPE_EMPTY = 'request.type_empty';
+    250             case REQUEST_STORE_ID_INVALID = 'request.store_id_invalid';
     251
-    252             case REQUEST_USER_EMPTY = 'request.user_empty';
+    252             case REQUEST_STORE_NAME_EMPTY = 'request.store_name_empty';
     253
-    254             case RESPONSE_UNEXPECTED_TYPE = 'response.unexpected_type';
+    254             case REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED = 'request.transactional_limit_exceeded';
     255
-    256             case RESULT_FAILURE_NO_VALUE = 'result.failure_no_value';
+    256             case REQUEST_TYPE_EMPTY = 'request.type_empty';
     257
-    258             // Result pattern messages
-    259             case RESULT_SUCCESS_NO_ERROR = 'result.success_no_error';
-    260
-    261             // Schema validation messages
-    262             case SCHEMA_CLASS_NOT_FOUND = 'schema.class_not_found';
+    258             case REQUEST_USER_EMPTY = 'request.user_empty';
+    259
+    260             case RESPONSE_UNEXPECTED_TYPE = 'response.unexpected_type';
+    261
+    262             case RESULT_FAILURE_NO_VALUE = 'result.failure_no_value';
     263
-    264             case SCHEMA_ITEM_TYPE_NOT_FOUND = 'schema.item_type_not_found';
-    265
-    266             // SerializationError defaults
-    267             case SERIALIZATION_ERROR_COULD_NOT_ADD_ITEMS = 'exception.serialization.could_not_add_items_to_collection';
-    268
-    269             case SERIALIZATION_ERROR_EMPTY_COLLECTION = 'exception.serialization.empty_collection';
-    270
-    271             case SERIALIZATION_ERROR_INVALID_ITEM_TYPE = 'exception.serialization.invalid_item_type';
-    272
-    273             case SERIALIZATION_ERROR_MISSING_REQUIRED_PARAM = 'exception.serialization.missing_required_constructor_parameter';
+    264             // Result pattern messages
+    265             case RESULT_SUCCESS_NO_ERROR = 'result.success_no_error';
+    266
+    267             // Schema validation messages
+    268             case SCHEMA_CLASS_NOT_FOUND = 'schema.class_not_found';
+    269
+    270             case SCHEMA_ITEM_TYPE_NOT_FOUND = 'schema.item_type_not_found';
+    271
+    272             // SerializationError defaults
+    273             case SERIALIZATION_ERROR_COULD_NOT_ADD_ITEMS = 'exception.serialization.could_not_add_items_to_collection';
     274
-    275             case SERIALIZATION_ERROR_RESPONSE = 'exception.serialization.response';
+    275             case SERIALIZATION_ERROR_EMPTY_COLLECTION = 'exception.serialization.empty_collection';
     276
-    277             case SERIALIZATION_ERROR_UNDEFINED_ITEM_TYPE = 'exception.serialization.undefined_item_type';
+    277             case SERIALIZATION_ERROR_INVALID_ITEM_TYPE = 'exception.serialization.invalid_item_type';
     278
-    279             // Service availability messages
-    280             case SERVICE_AUTHORIZATION_NOT_AVAILABLE = 'service.authorization_not_available';
-    281
-    282             case SERVICE_HTTP_NOT_AVAILABLE = 'service.http_not_available';
-    283
-    284             case SERVICE_SCHEMA_VALIDATOR_NOT_AVAILABLE = 'service.schema_validator_not_available';
-    285
-    286             case SERVICE_STORE_REPOSITORY_NOT_AVAILABLE = 'service.store_repository_not_available';
+    279             case SERIALIZATION_ERROR_MISSING_REQUIRED_PARAM = 'exception.serialization.missing_required_constructor_parameter';
+    280
+    281             case SERIALIZATION_ERROR_RESPONSE = 'exception.serialization.response';
+    282
+    283             case SERIALIZATION_ERROR_UNDEFINED_ITEM_TYPE = 'exception.serialization.undefined_item_type';
+    284
+    285             // Service availability messages
+    286             case SERVICE_AUTHORIZATION_NOT_AVAILABLE = 'service.authorization_not_available';
     287
-    288             case SERVICE_TUPLE_FILTER_NOT_AVAILABLE = 'service.tuple_filter_not_available';
+    288             case SERVICE_HTTP_NOT_AVAILABLE = 'service.http_not_available';
     289
-    290             case SERVICE_TUPLE_REPOSITORY_NOT_AVAILABLE = 'service.tuple_repository_not_available';
+    290             case SERVICE_SCHEMA_VALIDATOR_NOT_AVAILABLE = 'service.schema_validator_not_available';
     291
-    292             // Store validation messages
-    293             case STORE_NAME_REQUIRED = 'store.name_required';
-    294
-    295             case STORE_NAME_TOO_LONG = 'store.name_too_long';
-    296
-    297             case STORE_NOT_FOUND = 'store.not_found';
-    298
-    299             // Translation system messages
-    300             case TRANSLATION_FILE_NOT_FOUND = 'translation.file_not_found';
-    301
-    302             case TRANSLATION_UNSUPPORTED_FORMAT = 'translation.unsupported_format';
-    303
-    304             case TUPLE_NOT_FOUND = 'tuple.not_found';
-    305
-    306             // TupleOperation enum descriptions
-    307             case TUPLE_OPERATION_DELETE_DESCRIPTION = 'tuple_operation.delete.description';
-    308
-    309             case TUPLE_OPERATION_WRITE_DESCRIPTION = 'tuple_operation.write.description';
-    310
-    311             case TUPLE_WRITE_DELETE_CONFLICT = 'tuple.write_delete_conflict';
-    312
-    313             case TUPLE_WRITTEN_TWICE = 'tuple.written_twice';
+    292             case SERVICE_STORE_REPOSITORY_NOT_AVAILABLE = 'service.store_repository_not_available';
+    293
+    294             case SERVICE_TUPLE_FILTER_NOT_AVAILABLE = 'service.tuple_filter_not_available';
+    295
+    296             case SERVICE_TUPLE_REPOSITORY_NOT_AVAILABLE = 'service.tuple_repository_not_available';
+    297
+    298             // Store validation messages
+    299             case STORE_NAME_REQUIRED = 'store.name_required';
+    300
+    301             case STORE_NAME_TOO_LONG = 'store.name_too_long';
+    302
+    303             case STORE_NOT_FOUND = 'store.not_found';
+    304
+    305             // Translation system messages
+    306             case TRANSLATION_FILE_NOT_FOUND = 'translation.file_not_found';
+    307
+    308             case TRANSLATION_UNSUPPORTED_FORMAT = 'translation.unsupported_format';
+    309
+    310             case TUPLE_NOT_FOUND = 'tuple.not_found';
+    311
+    312             // TupleOperation enum descriptions
+    313             case TUPLE_OPERATION_DELETE_DESCRIPTION = 'tuple_operation.delete.description';
     314
-    315             case YAML_CANNOT_READ_FILE = 'yaml.cannot_read_file';
+    315             case TUPLE_OPERATION_WRITE_DESCRIPTION = 'tuple_operation.write.description';
     316
-    317             // YAML parsing messages
-    318             case YAML_FILE_DOES_NOT_EXIST = 'yaml.file_does_not_exist';
-    319
-    320             case YAML_INVALID_STRUCTURE = 'yaml.invalid_structure';
-    321
-    322             case YAML_INVALID_SYNTAX_EMPTY_KEY = 'yaml.invalid_syntax_empty_key';
-    323
-    324             case YAML_INVALID_SYNTAX_MISSING_COLON = 'yaml.invalid_syntax_missing_colon';
+    317             case TUPLE_WRITE_DELETE_CONFLICT = 'tuple.write_delete_conflict';
+    318
+    319             case TUPLE_WRITTEN_TWICE = 'tuple.written_twice';
+    320
+    321             case YAML_CANNOT_READ_FILE = 'yaml.cannot_read_file';
+    322
+    323             // YAML parsing messages
+    324             case YAML_FILE_DOES_NOT_EXIST = 'yaml.file_does_not_exist';
     325
-    326             case YAML_INVALID_SYNTAX_MISSING_VALUE = 'yaml.invalid_syntax_missing_value';
+    326             case YAML_INVALID_STRUCTURE = 'yaml.invalid_structure';
     327
-    328             /**
-    329              * Get all message keys grouped by category.
-    330              *
-    331              * @return string[][]
-    332              *
-    333              * @psalm-return array{
-    334              *     client: list{
-    335              *         'client.no_last_request_found'
-    336              *     },
-    337              *     dsl: list{
-    338              *         'dsl.parse_failed',
-    339              *         'dsl.unrecognized_term',
-    340              *         'dsl.unrecognized_line',
-    341              *         'dsl.input_empty',
-    342              *         'dsl.pattern_empty',
-    343              *         'dsl.unbalanced_parentheses_closing',
-    344              *         'dsl.unbalanced_parentheses_opening',
-    345              *         'dsl.invalid_computed_userset',
-    346              *         'dsl.invalid_computed_userset_relation',
-    347              *         'dsl.input_too_large',
-    348              *         'dsl.nesting_too_deep',
-    349              *         'dsl.invalid_condition',
-    350              *         'dsl.invalid_condition_parameter',
-    351              *         'dsl.duplicate_condition',
-    352              *         'dsl.duplicate_condition_parameter',
-    353              *         'dsl.duplicate_relation',
-    354              *         'dsl.duplicate_type'
-    355              *     },
-    356              *     auth: list{
-    357              *         'auth.invalid_response_format',
-    358              *         'auth.missing_required_fields',
-    359              *         'auth.access_token_must_be_string',
-    360              *         'auth.expires_in_must_be_integer',
-    361              *         'auth.jwt.invalid_format',
-    362              *         'auth.jwt.invalid_header',
-    363              *         'auth.jwt.invalid_payload',
-    364              *         'auth.jwt.missing_required_claims',
-    365              *         'auth.jwt.token_expired',
-    366              *         'auth.jwt.token_not_yet_valid',
-    367              *         'auth.jwt.invalid_audience',
-    368              *         'auth.jwt.invalid_issuer'
-    369              *     },
-    370              *     network: list{
-    371              *         'network.error',
-    372              *         'network.unexpected_status',
-    373              *         'network.response_too_large',
-    374              *         'network.continuation_token_repeated',
-    375              *         'network.stream_line_too_large',
-    376              *         'network.stream_no_results',
-    377              *         'network.stream_stalled'
-    378              *     },
-    379              *     result: list{
-    380              *         'result.success_no_error',
-    381              *         'result.failure_no_value'
-    382              *     },
-    383              *     request: list{
-    384              *         'request.store_id_empty',
-    385              *         'request.store_id_invalid',
-    386              *         'request.model_id_empty',
-    387              *         'request.model_id_invalid',
-    388              *         'request.transactional_limit_exceeded'
-    389              *     },
-    390              *     model: list{
-    391              *         'model.invalid_tuple_key',
-    392              *         'model.invalid_identifier_format',
-    393              *         'model.typed_wildcard_type_empty',
-    394              *         'model.source_info_file_empty',
-    395              *         'model.leaf_missing_content',
-    396              *         'model.store_mismatch',
-    397              *         'model.condition_parameter_name_required',
-    398              *         'model.duplicate_condition'
-    399              *     },
-    400              *     collection: list{
-    401              *         'collection.undefined_item_type',
-    402              *         'collection.invalid_item_type_interface',
-    403              *         'collection.invalid_item_instance',
-    404              *         'collection.invalid_value_type',
-    405              *         'collection.key_must_be_string',
-    406              *         'collection.invalid_position',
-    407              *         'collection.invalid_key_type'
-    408              *     },
-    409              *     translation: list{
-    410              *         'translation.file_not_found',
-    411              *         'translation.unsupported_format'
-    412              *     },
-    413              *     yaml: list{
-    414              *         'yaml.file_does_not_exist',
-    415              *         'yaml.cannot_read_file',
-    416              *         'yaml.invalid_syntax_missing_colon',
-    417              *         'yaml.invalid_syntax_missing_value',
-    418              *         'yaml.invalid_syntax_empty_key',
-    419              *         'yaml.invalid_structure'
-    420              *     },
-    421              *     validation: list{
-    422              *         'validation.batch_check_empty',
-    423              *         'validation.invalid_correlation_id',
-    424              *         'validation.batch_tuple_chunk_size_positive',
-    425              *         'validation.batch_tuple_chunk_size_exceeded'
+    328             case YAML_INVALID_SYNTAX_EMPTY_KEY = 'yaml.invalid_syntax_empty_key';
+    329
+    330             case YAML_INVALID_SYNTAX_MISSING_COLON = 'yaml.invalid_syntax_missing_colon';
+    331
+    332             case YAML_INVALID_SYNTAX_MISSING_VALUE = 'yaml.invalid_syntax_missing_value';
+    333
+    334             /**
+    335              * Get all message keys grouped by category.
+    336              *
+    337              * @return string[][]
+    338              *
+    339              * @psalm-return array{
+    340              *     client: list{
+    341              *         'client.no_last_request_found'
+    342              *     },
+    343              *     dsl: list{
+    344              *         'dsl.parse_failed',
+    345              *         'dsl.unrecognized_term',
+    346              *         'dsl.unrecognized_line',
+    347              *         'dsl.input_empty',
+    348              *         'dsl.pattern_empty',
+    349              *         'dsl.unbalanced_parentheses_closing',
+    350              *         'dsl.unbalanced_parentheses_opening',
+    351              *         'dsl.invalid_computed_userset',
+    352              *         'dsl.invalid_computed_userset_relation',
+    353              *         'dsl.input_too_large',
+    354              *         'dsl.nesting_too_deep',
+    355              *         'dsl.invalid_condition',
+    356              *         'dsl.invalid_condition_parameter',
+    357              *         'dsl.duplicate_condition',
+    358              *         'dsl.duplicate_condition_parameter',
+    359              *         'dsl.duplicate_relation',
+    360              *         'dsl.duplicate_type'
+    361              *     },
+    362              *     auth: list{
+    363              *         'auth.invalid_response_format',
+    364              *         'auth.missing_required_fields',
+    365              *         'auth.access_token_must_be_string',
+    366              *         'auth.expires_in_must_be_integer',
+    367              *         'auth.jwt.invalid_format',
+    368              *         'auth.jwt.invalid_header',
+    369              *         'auth.jwt.invalid_payload',
+    370              *         'auth.jwt.missing_required_claims',
+    371              *         'auth.jwt.token_expired',
+    372              *         'auth.jwt.token_not_yet_valid',
+    373              *         'auth.jwt.invalid_audience',
+    374              *         'auth.jwt.invalid_issuer'
+    375              *     },
+    376              *     network: list{
+    377              *         'network.error',
+    378              *         'network.unexpected_status',
+    379              *         'network.response_too_large',
+    380              *         'network.continuation_token_repeated',
+    381              *         'network.stream_line_too_large',
+    382              *         'network.stream_no_results',
+    383              *         'network.stream_stalled'
+    384              *     },
+    385              *     result: list{
+    386              *         'result.success_no_error',
+    387              *         'result.failure_no_value'
+    388              *     },
+    389              *     request: list{
+    390              *         'request.store_id_empty',
+    391              *         'request.store_id_invalid',
+    392              *         'request.model_id_empty',
+    393              *         'request.model_id_invalid',
+    394              *         'request.transactional_limit_exceeded'
+    395              *     },
+    396              *     model: list{
+    397              *         'model.invalid_tuple_key',
+    398              *         'model.invalid_identifier_format',
+    399              *         'model.typed_wildcard_type_empty',
+    400              *         'model.source_info_file_empty',
+    401              *         'model.leaf_missing_content',
+    402              *         'model.store_mismatch',
+    403              *         'model.condition_parameter_name_required',
+    404              *         'model.duplicate_condition'
+    405              *     },
+    406              *     collection: list{
+    407              *         'collection.undefined_item_type',
+    408              *         'collection.invalid_item_type_interface',
+    409              *         'collection.invalid_item_instance',
+    410              *         'collection.invalid_value_type',
+    411              *         'collection.key_must_be_string',
+    412              *         'collection.invalid_position',
+    413              *         'collection.invalid_key_type'
+    414              *     },
+    415              *     translation: list{
+    416              *         'translation.file_not_found',
+    417              *         'translation.unsupported_format'
+    418              *     },
+    419              *     yaml: list{
+    420              *         'yaml.file_does_not_exist',
+    421              *         'yaml.cannot_read_file',
+    422              *         'yaml.invalid_syntax_missing_colon',
+    423              *         'yaml.invalid_syntax_missing_value',
+    424              *         'yaml.invalid_syntax_empty_key',
+    425              *         'yaml.invalid_structure'
     426              *     },
-    427              *     service: list{
-    428              *         'service.http_not_available',
-    429              *         'service.schema_validator_not_available',
-    430              *         'service.tuple_filter_not_available',
-    431              *         'service.store_repository_not_available',
-    432              *         'service.tuple_repository_not_available',
-    433              *         'service.authorization_not_available'
-    434              *     },
-    435              *     tuple: list{
-    436              *         'tuple.not_found',
-    437              *         'tuple.write_delete_conflict',
-    438              *         'tuple.written_twice'
-    439              *     },
-    440              *     assertions: list{
-    441              *         'assertions.empty_collection',
-    442              *         'assertions.invalid_tuple_key',
-    443              *         'assertions.none_stored',
-    444              *         'assertions.result_missing'
-    445              *     }
-    446              * }
-    447              */
-    448             public static function getGroupedKeys(): array
-    449             {
-+   450    10x          return [
-+   451    10x              'client' => [
-+   452    10x                  self::NO_LAST_REQUEST_FOUND->value,
-+   453    10x              ],
-+   454    10x              'dsl' => [
-+   455    10x                  self::DSL_PARSE_FAILED->value,
-+   456    10x                  self::DSL_UNRECOGNIZED_TERM->value,
-+   457    10x                  self::DSL_UNRECOGNIZED_LINE->value,
-+   458    10x                  self::DSL_INPUT_EMPTY->value,
-+   459    10x                  self::DSL_PATTERN_EMPTY->value,
-+   460    10x                  self::DSL_UNBALANCED_PARENTHESES_CLOSING->value,
-+   461    10x                  self::DSL_UNBALANCED_PARENTHESES_OPENING->value,
-+   462    10x                  self::DSL_INVALID_COMPUTED_USERSET->value,
-+   463    10x                  self::DSL_INVALID_COMPUTED_USERSET_RELATION->value,
-+   464    10x                  self::DSL_INPUT_TOO_LARGE->value,
-+   465    10x                  self::DSL_NESTING_TOO_DEEP->value,
-+   466    10x                  self::DSL_INVALID_CONDITION->value,
-+   467    10x                  self::DSL_INVALID_CONDITION_PARAMETER->value,
-+   468    10x                  self::DSL_DUPLICATE_CONDITION->value,
-+   469    10x                  self::DSL_DUPLICATE_CONDITION_PARAMETER->value,
-+   470    10x                  self::DSL_DUPLICATE_RELATION->value,
-+   471    10x                  self::DSL_DUPLICATE_TYPE->value,
-+   472    10x              ],
-+   473    10x              'auth' => [
-+   474    10x                  self::AUTH_INVALID_RESPONSE_FORMAT->value,
-+   475    10x                  self::AUTH_MISSING_REQUIRED_FIELDS->value,
-+   476    10x                  self::AUTH_ACCESS_TOKEN_MUST_BE_STRING->value,
-+   477    10x                  self::AUTH_EXPIRES_IN_MUST_BE_INTEGER->value,
-+   478    10x                  self::JWT_INVALID_FORMAT->value,
-+   479    10x                  self::JWT_INVALID_HEADER->value,
-+   480    10x                  self::JWT_INVALID_PAYLOAD->value,
-+   481    10x                  self::JWT_MISSING_REQUIRED_CLAIMS->value,
-+   482    10x                  self::JWT_TOKEN_EXPIRED->value,
-+   483    10x                  self::JWT_TOKEN_NOT_YET_VALID->value,
-+   484    10x                  self::JWT_INVALID_AUDIENCE->value,
-+   485    10x                  self::JWT_INVALID_ISSUER->value,
-+   486    10x              ],
-+   487    10x              'network' => [
-+   488    10x                  self::NETWORK_ERROR->value,
-+   489    10x                  self::NETWORK_UNEXPECTED_STATUS->value,
-+   490    10x                  self::NETWORK_RESPONSE_TOO_LARGE->value,
-+   491    10x                  self::NETWORK_CONTINUATION_TOKEN_REPEATED->value,
-+   492    10x                  self::NETWORK_STREAM_LINE_TOO_LARGE->value,
-+   493    10x                  self::NETWORK_STREAM_NO_RESULTS->value,
-+   494    10x                  self::NETWORK_STREAM_STALLED->value,
-+   495    10x              ],
-+   496    10x              'result' => [
-+   497    10x                  self::RESULT_SUCCESS_NO_ERROR->value,
-+   498    10x                  self::RESULT_FAILURE_NO_VALUE->value,
-+   499    10x              ],
-+   500    10x              'request' => [
-+   501    10x                  self::REQUEST_STORE_ID_EMPTY->value,
-+   502    10x                  self::REQUEST_STORE_ID_INVALID->value,
-+   503    10x                  self::REQUEST_MODEL_ID_EMPTY->value,
-+   504    10x                  self::REQUEST_MODEL_ID_INVALID->value,
-+   505    10x                  self::REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED->value,
-+   506    10x              ],
-+   507    10x              'model' => [
-+   508    10x                  self::MODEL_INVALID_TUPLE_KEY->value,
-+   509    10x                  self::MODEL_INVALID_IDENTIFIER_FORMAT->value,
-+   510    10x                  self::MODEL_TYPED_WILDCARD_TYPE_EMPTY->value,
-+   511    10x                  self::MODEL_SOURCE_INFO_FILE_EMPTY->value,
-+   512    10x                  self::MODEL_LEAF_MISSING_CONTENT->value,
-+   513    10x                  self::MODEL_STORE_MISMATCH->value,
-+   514    10x                  self::MODEL_CONDITION_PARAMETER_NAME_REQUIRED->value,
-+   515    10x                  self::MODEL_DUPLICATE_CONDITION->value,
-+   516    10x              ],
-+   517    10x              'collection' => [
-+   518    10x                  self::COLLECTION_UNDEFINED_ITEM_TYPE->value,
-+   519    10x                  self::COLLECTION_INVALID_ITEM_TYPE_INTERFACE->value,
-+   520    10x                  self::COLLECTION_INVALID_ITEM_INSTANCE->value,
-+   521    10x                  self::COLLECTION_INVALID_VALUE_TYPE->value,
-+   522    10x                  self::COLLECTION_KEY_MUST_BE_STRING->value,
-+   523    10x                  self::COLLECTION_INVALID_POSITION->value,
-+   524    10x                  self::COLLECTION_INVALID_KEY_TYPE->value,
-+   525    10x              ],
-+   526    10x              'translation' => [
-+   527    10x                  self::TRANSLATION_FILE_NOT_FOUND->value,
-+   528    10x                  self::TRANSLATION_UNSUPPORTED_FORMAT->value,
-+   529    10x              ],
-+   530    10x              'yaml' => [
-+   531    10x                  self::YAML_FILE_DOES_NOT_EXIST->value,
-+   532    10x                  self::YAML_CANNOT_READ_FILE->value,
-+   533    10x                  self::YAML_INVALID_SYNTAX_MISSING_COLON->value,
-+   534    10x                  self::YAML_INVALID_SYNTAX_MISSING_VALUE->value,
-+   535    10x                  self::YAML_INVALID_SYNTAX_EMPTY_KEY->value,
-+   536    10x                  self::YAML_INVALID_STRUCTURE->value,
-+   537    10x              ],
-+   538    10x              'validation' => [
-+   539    10x                  self::INVALID_BATCH_CHECK_EMPTY->value,
-+   540    10x                  self::INVALID_CORRELATION_ID->value,
-+   541    10x                  self::BATCH_TUPLE_CHUNK_SIZE_POSITIVE->value,
-+   542    10x                  self::BATCH_TUPLE_CHUNK_SIZE_EXCEEDED->value,
+    427              *     validation: list{
+    428              *         'validation.batch_check_empty',
+    429              *         'validation.invalid_correlation_id',
+    430              *         'validation.batch_tuple_chunk_size_positive',
+    431              *         'validation.batch_tuple_chunk_size_exceeded'
+    432              *     },
+    433              *     service: list{
+    434              *         'service.http_not_available',
+    435              *         'service.schema_validator_not_available',
+    436              *         'service.tuple_filter_not_available',
+    437              *         'service.store_repository_not_available',
+    438              *         'service.tuple_repository_not_available',
+    439              *         'service.authorization_not_available'
+    440              *     },
+    441              *     tuple: list{
+    442              *         'tuple.not_found',
+    443              *         'tuple.write_delete_conflict',
+    444              *         'tuple.written_twice'
+    445              *     },
+    446              *     assertions: list{
+    447              *         'assertions.empty_collection',
+    448              *         'assertions.invalid_tuple_key',
+    449              *         'assertions.none_stored',
+    450              *         'assertions.result_missing'
+    451              *     }
+    452              * }
+    453              */
+    454             public static function getGroupedKeys(): array
+    455             {
++   456    10x          return [
++   457    10x              'client' => [
++   458    10x                  self::NO_LAST_REQUEST_FOUND->value,
++   459    10x              ],
++   460    10x              'dsl' => [
++   461    10x                  self::DSL_PARSE_FAILED->value,
++   462    10x                  self::DSL_UNRECOGNIZED_TERM->value,
++   463    10x                  self::DSL_UNRECOGNIZED_LINE->value,
++   464    10x                  self::DSL_INPUT_EMPTY->value,
++   465    10x                  self::DSL_PATTERN_EMPTY->value,
++   466    10x                  self::DSL_UNBALANCED_PARENTHESES_CLOSING->value,
++   467    10x                  self::DSL_UNBALANCED_PARENTHESES_OPENING->value,
++   468    10x                  self::DSL_INVALID_COMPUTED_USERSET->value,
++   469    10x                  self::DSL_INVALID_COMPUTED_USERSET_RELATION->value,
++   470    10x                  self::DSL_INPUT_TOO_LARGE->value,
++   471    10x                  self::DSL_NESTING_TOO_DEEP->value,
++   472    10x                  self::DSL_INVALID_CONDITION->value,
++   473    10x                  self::DSL_INVALID_CONDITION_PARAMETER->value,
++   474    10x                  self::DSL_DUPLICATE_CONDITION->value,
++   475    10x                  self::DSL_DUPLICATE_CONDITION_PARAMETER->value,
++   476    10x                  self::DSL_DUPLICATE_RELATION->value,
++   477    10x                  self::DSL_DUPLICATE_TYPE->value,
++   478    10x              ],
++   479    10x              'auth' => [
++   480    10x                  self::AUTH_INVALID_RESPONSE_FORMAT->value,
++   481    10x                  self::AUTH_MISSING_REQUIRED_FIELDS->value,
++   482    10x                  self::AUTH_ACCESS_TOKEN_MUST_BE_STRING->value,
++   483    10x                  self::AUTH_EXPIRES_IN_MUST_BE_INTEGER->value,
++   484    10x                  self::JWT_INVALID_FORMAT->value,
++   485    10x                  self::JWT_INVALID_HEADER->value,
++   486    10x                  self::JWT_INVALID_PAYLOAD->value,
++   487    10x                  self::JWT_MISSING_REQUIRED_CLAIMS->value,
++   488    10x                  self::JWT_TOKEN_EXPIRED->value,
++   489    10x                  self::JWT_TOKEN_NOT_YET_VALID->value,
++   490    10x                  self::JWT_INVALID_AUDIENCE->value,
++   491    10x                  self::JWT_INVALID_ISSUER->value,
++   492    10x              ],
++   493    10x              'network' => [
++   494    10x                  self::NETWORK_ERROR->value,
++   495    10x                  self::NETWORK_UNEXPECTED_STATUS->value,
++   496    10x                  self::NETWORK_RESPONSE_TOO_LARGE->value,
++   497    10x                  self::NETWORK_CONTINUATION_TOKEN_REPEATED->value,
++   498    10x                  self::NETWORK_STREAM_LINE_TOO_LARGE->value,
++   499    10x                  self::NETWORK_STREAM_NO_RESULTS->value,
++   500    10x                  self::NETWORK_STREAM_STALLED->value,
++   501    10x              ],
++   502    10x              'result' => [
++   503    10x                  self::RESULT_SUCCESS_NO_ERROR->value,
++   504    10x                  self::RESULT_FAILURE_NO_VALUE->value,
++   505    10x              ],
++   506    10x              'request' => [
++   507    10x                  self::REQUEST_STORE_ID_EMPTY->value,
++   508    10x                  self::REQUEST_STORE_ID_INVALID->value,
++   509    10x                  self::REQUEST_MODEL_ID_EMPTY->value,
++   510    10x                  self::REQUEST_MODEL_ID_INVALID->value,
++   511    10x                  self::REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED->value,
++   512    10x              ],
++   513    10x              'model' => [
++   514    10x                  self::MODEL_INVALID_TUPLE_KEY->value,
++   515    10x                  self::MODEL_INVALID_IDENTIFIER_FORMAT->value,
++   516    10x                  self::MODEL_TYPED_WILDCARD_TYPE_EMPTY->value,
++   517    10x                  self::MODEL_SOURCE_INFO_FILE_EMPTY->value,
++   518    10x                  self::MODEL_LEAF_MISSING_CONTENT->value,
++   519    10x                  self::MODEL_STORE_MISMATCH->value,
++   520    10x                  self::MODEL_CONDITION_PARAMETER_NAME_REQUIRED->value,
++   521    10x                  self::MODEL_DUPLICATE_CONDITION->value,
++   522    10x              ],
++   523    10x              'collection' => [
++   524    10x                  self::COLLECTION_UNDEFINED_ITEM_TYPE->value,
++   525    10x                  self::COLLECTION_INVALID_ITEM_TYPE_INTERFACE->value,
++   526    10x                  self::COLLECTION_INVALID_ITEM_INSTANCE->value,
++   527    10x                  self::COLLECTION_INVALID_VALUE_TYPE->value,
++   528    10x                  self::COLLECTION_KEY_MUST_BE_STRING->value,
++   529    10x                  self::COLLECTION_INVALID_POSITION->value,
++   530    10x                  self::COLLECTION_INVALID_KEY_TYPE->value,
++   531    10x              ],
++   532    10x              'translation' => [
++   533    10x                  self::TRANSLATION_FILE_NOT_FOUND->value,
++   534    10x                  self::TRANSLATION_UNSUPPORTED_FORMAT->value,
++   535    10x              ],
++   536    10x              'yaml' => [
++   537    10x                  self::YAML_FILE_DOES_NOT_EXIST->value,
++   538    10x                  self::YAML_CANNOT_READ_FILE->value,
++   539    10x                  self::YAML_INVALID_SYNTAX_MISSING_COLON->value,
++   540    10x                  self::YAML_INVALID_SYNTAX_MISSING_VALUE->value,
++   541    10x                  self::YAML_INVALID_SYNTAX_EMPTY_KEY->value,
++   542    10x                  self::YAML_INVALID_STRUCTURE->value,
 +   543    10x              ],
-+   544    10x              'service' => [
-+   545    10x                  self::SERVICE_HTTP_NOT_AVAILABLE->value,
-+   546    10x                  self::SERVICE_SCHEMA_VALIDATOR_NOT_AVAILABLE->value,
-+   547    10x                  self::SERVICE_TUPLE_FILTER_NOT_AVAILABLE->value,
-+   548    10x                  self::SERVICE_STORE_REPOSITORY_NOT_AVAILABLE->value,
-+   549    10x                  self::SERVICE_TUPLE_REPOSITORY_NOT_AVAILABLE->value,
-+   550    10x                  self::SERVICE_AUTHORIZATION_NOT_AVAILABLE->value,
-+   551    10x              ],
-+   552    10x              'tuple' => [
-+   553    10x                  self::TUPLE_NOT_FOUND->value,
-+   554    10x                  self::TUPLE_WRITE_DELETE_CONFLICT->value,
-+   555    10x                  self::TUPLE_WRITTEN_TWICE->value,
-+   556    10x              ],
-+   557    10x              'assertions' => [
-+   558    10x                  self::ASSERTIONS_EMPTY_COLLECTION->value,
-+   559    10x                  self::ASSERTIONS_INVALID_TUPLE_KEY->value,
-+   560    10x                  self::ASSERTIONS_NONE_STORED->value,
-+   561    10x                  self::ASSERTIONS_RESULT_MISSING->value,
++   544    10x              'validation' => [
++   545    10x                  self::INVALID_BATCH_CHECK_EMPTY->value,
++   546    10x                  self::INVALID_CORRELATION_ID->value,
++   547    10x                  self::BATCH_TUPLE_CHUNK_SIZE_POSITIVE->value,
++   548    10x                  self::BATCH_TUPLE_CHUNK_SIZE_EXCEEDED->value,
++   549    10x              ],
++   550    10x              'service' => [
++   551    10x                  self::SERVICE_HTTP_NOT_AVAILABLE->value,
++   552    10x                  self::SERVICE_SCHEMA_VALIDATOR_NOT_AVAILABLE->value,
++   553    10x                  self::SERVICE_TUPLE_FILTER_NOT_AVAILABLE->value,
++   554    10x                  self::SERVICE_STORE_REPOSITORY_NOT_AVAILABLE->value,
++   555    10x                  self::SERVICE_TUPLE_REPOSITORY_NOT_AVAILABLE->value,
++   556    10x                  self::SERVICE_AUTHORIZATION_NOT_AVAILABLE->value,
++   557    10x              ],
++   558    10x              'tuple' => [
++   559    10x                  self::TUPLE_NOT_FOUND->value,
++   560    10x                  self::TUPLE_WRITE_DELETE_CONFLICT->value,
++   561    10x                  self::TUPLE_WRITTEN_TWICE->value,
 +   562    10x              ],
-+   563    10x          ];
-    564             }
-    565
-    566             /**
-    567              * Get the translation key for this message.
-    568              */
-    569             public function key(): string
-    570             {
-+   571  1702x          return $this->value;
-    572             }
-    573         }
++   563    10x              'assertions' => [
++   564    10x                  self::ASSERTIONS_EMPTY_COLLECTION->value,
++   565    10x                  self::ASSERTIONS_INVALID_TUPLE_KEY->value,
++   566    10x                  self::ASSERTIONS_NONE_STORED->value,
++   567    10x                  self::ASSERTIONS_RESULT_MISSING->value,
++   568    10x              ],
++   569    10x          ];
+    570             }
+    571
+    572             /**
+    573              * Get the translation key for this message.
+    574              */
+    575             public function key(): string
+    576             {
++   577  1788x          return $this->value;
+    578             }
+    579         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

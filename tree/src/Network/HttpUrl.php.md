@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Network/HttpUrl.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Network/HttpUrl.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -62,22 +62,22 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45              */
      46             public static function parse(#[SensitiveParameter] string $url): ?array
      47             {
-+    48   621x          if (1 === preg_match('/[\x00-\x20\x7F]/', $url)) {
++    48   624x          if (1 === preg_match('/[\x00-\x20\x7F]/', $url)) {
 +    49    17x              return null;
      50                 }
      51
-+    52   607x          $parts = parse_url($url);
++    52   610x          $parts = parse_url($url);
      53
      54                 if (
-+    55   607x              ! is_array($parts)
-+    56   607x              || ! isset($parts['scheme'], $parts['host'])
-+    57   607x              || ! in_array(strtolower($parts['scheme']), ['http', 'https'], true)
-+    58   607x              || '' === $parts['host']
++    55   610x              ! is_array($parts)
++    56   610x              || ! isset($parts['scheme'], $parts['host'])
++    57   610x              || ! in_array(strtolower($parts['scheme']), ['http', 'https'], true)
++    58   610x              || '' === $parts['host']
      59                 ) {
 +    60    21x              return null;
      61                 }
      62
-+    63   589x          return $parts;
++    63   592x          return $parts;
      64             }
      65
      66             /**
@@ -88,7 +88,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      71              */
      72             public static function schemePrefix(#[SensitiveParameter] string $url): string
      73             {
-+    74   105x          return 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $url, $match) ? $match[0] : '';
++    74   106x          return 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $url, $match) ? $match[0] : '';
      75             }
      76
      77             /**

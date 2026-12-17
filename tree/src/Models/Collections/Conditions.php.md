@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 19 of 19.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Models/Collections/Conditions.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/Collections/Conditions.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -71,11 +71,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      54             #[Override]
      55             public static function schema(): CollectionSchemaInterface
      56             {
-+    57   975x          return self::$schema ??= new CollectionSchema(
-+    58   975x              className: self::class,
-+    59   975x              itemType: /** @var class-string */ self::$itemType,
-+    60   975x              requireItems: false,
-+    61   975x          );
++    57   978x          return self::$schema ??= new CollectionSchema(
++    58   978x              className: self::class,
++    59   978x              itemType: /** @var class-string */ self::$itemType,
++    60   978x              requireItems: false,
++    61   978x          );
      62             }
      63
      64             /**

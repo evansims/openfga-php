@@ -2,7 +2,7 @@
 
 # `src/Requests/`
 
-**100.0%** covered: 464 of 464.
+**100.0%** covered: 466 of 466.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
@@ -14,7 +14,7 @@
 | [ExpandRequest.php](ExpandRequest.php.md) | 100.0% | ██████████ | 25 | 25 | 0 |
 | [GetAuthorizationModelRequest.php](GetAuthorizationModelRequest.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [GetStoreRequest.php](GetStoreRequest.php.md) | 100.0% | ██████████ | 9 | 9 | 0 |
-| [ListAuthorizationModelsRequest.php](ListAuthorizationModelsRequest.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
+| [ListAuthorizationModelsRequest.php](ListAuthorizationModelsRequest.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [ListObjectsRequest.php](ListObjectsRequest.php.md) | 100.0% | ██████████ | 36 | 36 | 0 |
 | [ListStoresRequest.php](ListStoresRequest.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
 | [ListTupleChangesRequest.php](ListTupleChangesRequest.php.md) | 100.0% | ██████████ | 26 | 26 | 0 |

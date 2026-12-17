@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 15 of 15.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/UserObject.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/UserObject.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -49,7 +49,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      32                 private readonly string $type,
      33                 private readonly string $id,
      34             ) {
-+    35    15x      }
++    35    16x      }
      36
      37             /**
      38              * Get the string representation of this user object.
@@ -61,7 +61,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      44              */
      45             public function __toString(): string
      46             {
-+    47     7x          return $this->type . ':' . $this->id;
++    47     8x          return $this->type . ':' . $this->id;
      48             }
      49
      50             /**

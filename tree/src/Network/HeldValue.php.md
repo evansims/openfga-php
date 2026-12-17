@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 12 of 12.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Network/HeldValue.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Network/HeldValue.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -52,8 +52,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      35              */
      36             public static function httpClient(SensitiveParameterValue $held): HttpClientInterface
      37             {
-+    38   183x          if ($held->getValue() instanceof HttpClientInterface) {
-+    39   182x              return $held->getValue();
++    38   542x          if ($held->getValue() instanceof HttpClientInterface) {
++    39   541x              return $held->getValue();
      40                 }
      41
 +    42     1x          throw new LogicException('The held value must be an HttpClientInterface.');
@@ -106,8 +106,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      89              */
      90             public static function string(SensitiveParameterValue $held): string
      91             {
-+    92   198x          if (is_string($held->getValue())) {
-+    93   197x              return $held->getValue();
++    92   199x          if (is_string($held->getValue())) {
++    93   198x              return $held->getValue();
      94                 }
      95
 +    96     1x          throw new LogicException('The held value must be a string.');

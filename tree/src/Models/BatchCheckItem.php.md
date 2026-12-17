@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 89 of 89.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Models/BatchCheckItem.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/BatchCheckItem.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -70,7 +70,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      53                 private readonly ?object $context = null,
      54             ) {
      55                 // Validate correlation ID format
-+    56    94x          if (1 !== preg_match('/^[\w\d-]{1,36}$/', $this->correlationId)) {
++    56   103x          if (1 !== preg_match('/^[\w\d-]{1,36}$/', $this->correlationId)) {
 +    57     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::INVALID_CORRELATION_ID, ['correlationId' => $this->correlationId, 'pattern' => '^[\w\d-]{1,36}$', ], ), ]);
      58                 }
      59             }
@@ -226,7 +226,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     209             #[Override]
     210             public function getCorrelationId(): string
     211             {
-+   212    22x          return $this->correlationId;
++   212    31x          return $this->correlationId;
     213             }
     214
     215             /**
@@ -250,16 +250,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     233             #[Override]
     234             public function jsonSerialize(): array
     235             {
-+   236    28x          return array_filter([
-+   237    28x              'tuple_key' => [
-+   238    28x                  'user' => $this->tupleKey->getUser(),
-+   239    28x                  'relation' => $this->tupleKey->getRelation(),
-+   240    28x                  'object' => $this->tupleKey->getObject(),
-+   241    28x              ],
-+   242    28x              'correlation_id' => $this->correlationId,
-+   243    28x              'contextual_tuples' => $this->contextualTuples?->jsonSerialize(),
-+   244    28x              'context' => $this->context,
-+   245    28x          ], static fn ($value): bool => null !== $value);
++   236    31x          return array_filter([
++   237    31x              'tuple_key' => [
++   238    31x                  'user' => $this->tupleKey->getUser(),
++   239    31x                  'relation' => $this->tupleKey->getRelation(),
++   240    31x                  'object' => $this->tupleKey->getObject(),
++   241    31x              ],
++   242    31x              'correlation_id' => $this->correlationId,
++   243    31x              'contextual_tuples' => $this->contextualTuples?->jsonSerialize(),
++   244    31x              'context' => $this->context,
++   245    31x          ], static fn ($value): bool => null !== $value);
     246             }
     247
     248             /**

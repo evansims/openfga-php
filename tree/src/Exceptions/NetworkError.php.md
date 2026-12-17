@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 3 of 3.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Exceptions/NetworkError.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Exceptions/NetworkError.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -146,10 +146,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     129                 array $context = [],
     130                 ?Throwable $prev = null,
     131             ): NetworkException {
-+   132   610x          $exception = new NetworkException($this, $request, $response, $context, $prev);
-+   133   610x          self::captureThrowLocation($exception);
++   132   646x          $exception = new NetworkException($this, $request, $response, $context, $prev);
++   133   646x          self::captureThrowLocation($exception);
     134
-+   135   610x          return $exception;
++   135   646x          return $exception;
     136             }
     137         }
 ```

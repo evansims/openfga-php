@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 50 of 50.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Models/User.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/User.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -58,7 +58,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      41                 private readonly ?TypedWildcardInterface $wildcard = null,
      42                 private readonly ?DifferenceV1Interface $difference = null,
      43             ) {
-+    44    45x      }
++    44    48x      }
      45
      46             /**
      47              * @inheritDoc
@@ -92,8 +92,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      75             #[Override]
      76             public function getObject(): null | UserObjectInterface | string
      77             {
-+    78    21x          if (null === $this->object || is_string($this->object) || $this->object instanceof UserObjectInterface) {
-+    79    12x              return $this->object;
++    78    24x          if (null === $this->object || is_string($this->object) || $this->object instanceof UserObjectInterface) {
++    79    15x              return $this->object;
      80                 }
      81
      82                 // Handle plain object with type and id properties
@@ -148,7 +148,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     131             #[Override]
     132             public function getUserset(): ?UsersetUserInterface
     133             {
-+   134     6x          return $this->userset;
++   134    14x          return $this->userset;
     135             }
     136
     137             /**
@@ -157,7 +157,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     140             #[Override]
     141             public function getWildcard(): ?TypedWildcardInterface
     142             {
-+   143     6x          return $this->wildcard;
++   143    14x          return $this->wildcard;
     144             }
     145
     146             /**

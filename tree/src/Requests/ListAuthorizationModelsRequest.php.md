@@ -2,13 +2,19 @@
 
 # `src/Requests/ListAuthorizationModelsRequest.php`
 
-**100.0%** of lines covered: 16 of 16.
+**100.0%** of lines covered: 18 of 18.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Requests/ListAuthorizationModelsRequest.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Requests/ListAuthorizationModelsRequest.php) at `fda6cb8`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-17 | no change | 100.0% | [#167 fix: correct nine SDK bugs found by the docs pass](https://github.com/evansims/openfga-php/pull/167) |
 
 ## Source
 
@@ -49,69 +55,74 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      32              * @param string|null $continuationToken Token for pagination to get the next page of results
      33              * @param int|null    $pageSize          Maximum number of models to return per page
      34              *
-     35              * @throws ClientThrowable          If the store ID is empty, "." or ".."
-     36              * @throws InvalidArgumentException If message translation parameters are invalid
-     37              * @throws ReflectionException      If exception location capture fails
-     38              */
-     39             public function __construct(
-     40                 private string $store,
-     41                 private ?string $continuationToken = null,
-     42                 private ?int $pageSize = null,
-     43             ) {
-+    44    30x          if ('' === $this->store) {
-+    45     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-     46                 }
-     47
-+    48    29x          PathSegment::assertStore($this->store);
-     49             }
+     35              * @throws ClientThrowable          If the store ID is empty, "." or "..", or the continuation token is empty
+     36              *                                  (but not null)
+     37              * @throws InvalidArgumentException If message translation parameters are invalid
+     38              * @throws ReflectionException      If exception location capture fails
+     39              */
+     40             public function __construct(
+     41                 private string $store,
+     42                 private ?string $continuationToken = null,
+     43                 private ?int $pageSize = null,
+     44             ) {
++    45    32x          if ('' === $this->store) {
++    46     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
+     47                 }
+     48
++    49    31x          PathSegment::assertStore($this->store);
      50
-     51             /**
-     52              * @inheritDoc
-     53              */
-     54             #[Override]
-     55             public function getContinuationToken(): ?string
-     56             {
-+    57    26x          return $this->continuationToken;
-     58             }
-     59
-     60             /**
-     61              * @inheritDoc
-     62              */
-     63             #[Override]
-     64             public function getPageSize(): ?int
-     65             {
-+    66    26x          return $this->pageSize;
-     67             }
-     68
-     69             /**
-     70              * @inheritDoc
-     71              */
-     72             #[Override]
-     73             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
-     74             {
-+    75    24x          $params = array_filter([
-+    76    24x              'continuation_token' => $this->getContinuationToken(),
-+    77    24x              'page_size' => $this->getPageSize(),
-+    78    24x          ], static fn ($v): bool => null !== $v);
-     79
-+    80    24x          $query = [] !== $params ? '?' . http_build_query($params) : '';
-     81
-+    82    24x          return new RequestContext(
-+    83    24x              method: RequestMethod::GET,
-+    84    24x              url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models' . $query,
-+    85    24x              resendable: true,
-+    86    24x          );
-     87             }
-     88
-     89             /**
-     90              * @inheritDoc
-     91              */
-     92             #[Override]
-     93             public function getStore(): string
-     94             {
-+    95     2x          return $this->store;
-     96             }
-     97         }
++    51    30x          if ('' === $this->continuationToken) {
++    52     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY)]);
+     53                 }
+     54             }
+     55
+     56             /**
+     57              * @inheritDoc
+     58              */
+     59             #[Override]
+     60             public function getContinuationToken(): ?string
+     61             {
++    62    26x          return $this->continuationToken;
+     63             }
+     64
+     65             /**
+     66              * @inheritDoc
+     67              */
+     68             #[Override]
+     69             public function getPageSize(): ?int
+     70             {
++    71    26x          return $this->pageSize;
+     72             }
+     73
+     74             /**
+     75              * @inheritDoc
+     76              */
+     77             #[Override]
+     78             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
+     79             {
++    80    24x          $params = array_filter([
++    81    24x              'continuation_token' => $this->getContinuationToken(),
++    82    24x              'page_size' => $this->getPageSize(),
++    83    24x          ], static fn ($v): bool => null !== $v);
+     84
++    85    24x          $query = [] !== $params ? '?' . http_build_query($params) : '';
+     86
++    87    24x          return new RequestContext(
++    88    24x              method: RequestMethod::GET,
++    89    24x              url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models' . $query,
++    90    24x              resendable: true,
++    91    24x          );
+     92             }
+     93
+     94             /**
+     95              * @inheritDoc
+     96              */
+     97             #[Override]
+     98             public function getStore(): string
+     99             {
++   100     2x          return $this->store;
+    101             }
+    102         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

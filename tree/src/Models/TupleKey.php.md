@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 31 of 31.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Models/TupleKey.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/TupleKey.php) at `fda6cb8`
 
 ## Uncovered lines
 
@@ -65,11 +65,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48             ) {
      49                 // Validate that identifiers don't contain internal whitespace
      50                 // We check for whitespace between non-whitespace characters, not leading/trailing
-+    51   724x          if (1 === preg_match('/\S\s+\S/', $this->user)) {
++    51   736x          if (1 === preg_match('/\S\s+\S/', $this->user)) {
 +    52     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => $this->user, ])]);
      53                 }
      54
-+    55   723x          if (1 === preg_match('/\S\s+\S/', $this->object)) {
++    55   735x          if (1 === preg_match('/\S\s+\S/', $this->object)) {
 +    56     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => $this->object, ])]);
      57                 }
      58             }
@@ -111,7 +111,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      94             #[Override]
      95             public function getObject(): string
      96             {
-+    97   258x          return $this->object;
++    97   267x          return $this->object;
      98             }
      99
     100             /**
@@ -120,7 +120,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     103             #[Override]
     104             public function getRelation(): string
     105             {
-+   106   268x          return $this->relation;
++   106   277x          return $this->relation;
     107             }
     108
     109             /**
@@ -129,7 +129,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     112             #[Override]
     113             public function getUser(): string
     114             {
-+   115   282x          return $this->user;
++   115   291x          return $this->user;
     116             }
     117
     118             /**
@@ -138,16 +138,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     121             #[Override]
     122             public function jsonSerialize(): array
     123             {
-+   124   216x          $condition = null === $this->condition
-+   125   194x              ? null
++   124   218x          $condition = null === $this->condition
++   125   196x              ? null
 +   126    24x              : new RelationshipCondition($this->condition->getName(), $this->condition->getContext());
     127
-+   128   216x          return array_filter([
-+   129   216x              'user' => $this->user,
-+   130   216x              'relation' => $this->relation,
-+   131   216x              'object' => $this->object,
-+   132   216x              'condition' => $condition?->jsonSerialize(),
-+   133   216x          ], static fn ($value): bool => null !== $value);
++   128   218x          return array_filter([
++   129   218x              'user' => $this->user,
++   130   218x              'relation' => $this->relation,
++   131   218x              'object' => $this->object,
++   132   218x              'condition' => $condition?->jsonSerialize(),
++   133   218x          ], static fn ($value): bool => null !== $value);
     134             }
     135         }
 ```

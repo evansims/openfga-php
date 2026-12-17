@@ -2,13 +2,19 @@
 
 # `src/Translation/YamlParser.php`
 
-**100.0%** of lines covered: 49 of 49.
+**100.0%** of lines covered: 50 of 50.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Translation/YamlParser.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Translation/YamlParser.php) at `fda6cb8`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-17 | no change | 100.0% | [#167 fix: correct nine SDK bugs found by the docs pass](https://github.com/evansims/openfga-php/pull/167) |
 
 ## Source
 
@@ -30,173 +36,177 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      13         use function explode;
      14         use function file_get_contents;
      15         use function ltrim;
-     16         use function strlen;
-     17         use function substr;
-     18         use function trim;
-     19
-     20         /**
-     21          * Simple YAML parser for translation files.
-     22          *
-     23          * This lightweight YAML parser handles the specific structure used by OpenFGA
-     24          * translation files. It supports basic key-value pairs, nested structures,
-     25          * and simple comments. It does not support advanced YAML features like
-     26          * anchors, references, or complex data types.
-     27          *
-     28          * The parser is optimized for the simple, flat-ish structure of translation
-     29          * files and provides better performance than a full YAML library for this
-     30          * specific use case.
-     31          */
-     32         final class YamlParser
-     33         {
-     34             /**
-     35              * Parse a YAML file and return the structured data.
-     36              *
-     37              * @param string $filename Path to the YAML file to parse
-     38              *
-     39              * @throws ClientThrowable          If the file cannot be read or parsed
-     40              * @throws InvalidArgumentException If message translation parameters are invalid
-     41              * @throws ReflectionException      If exception location capture fails
-     42              *
-     43              * @return array<string, mixed> The parsed YAML data
-     44              */
-     45             public static function parseFile(string $filename): array
-     46             {
-+    47    90x          if (! file_exists($filename)) {
-+    48     1x              throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_FILE_DOES_NOT_EXIST, ['filename' => $filename])]);
-     49                 }
-     50
-+    51    89x          $content = file_get_contents($filename);
-     52
-+    53    89x          if (false === $content) {
-     54                     throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_CANNOT_READ_FILE, ['filename' => $filename])]);
-     55                 }
-     56
-+    57    89x          return self::parseString($content);
-     58             }
-     59
-     60             /**
-     61              * Parse a YAML string and return the structured data.
-     62              *
-     63              * @param string $yamlString The YAML content to parse
-     64              *
-     65              * @throws ClientThrowable          If the YAML cannot be parsed
-     66              * @throws InvalidArgumentException If message translation parameters are invalid
-     67              * @throws ReflectionException      If exception location capture fails
-     68              *
-     69              * @return array<string, mixed> The parsed YAML data
-     70              *
-     71              * @psalm-suppress UnsupportedReferenceUsage
-     72              * @psalm-suppress MixedAssignment
-     73              * @psalm-suppress MixedReturnStatement
-     74              */
-     75             public static function parseString(string $yamlString): array
-     76             {
-+    77   107x          $lines = explode("\n", $yamlString);
-     78
-     79                 /** @var array<string, mixed> $result */
-+    80   107x          $result = [];
-     81
-     82                 /** @var array<array<string, mixed>> $stack */
-+    83   107x          $stack = [&$result];
-+    84   107x          $indentStack = [0];
-     85
-+    86   107x          foreach ($lines as $lineNumber => $line) {
-+    87   107x              $trimmedLine = trim($line);
-     88
-     89                     // Skip empty lines and comments
-+    90   107x              if ('' === $trimmedLine) {
-+    91    92x                  continue;
-     92                     }
-     93
-+    94   105x              if (str_starts_with($trimmedLine, '#')) {
-+    95    90x                  continue;
-     96                     }
-     97
-     98                     // Calculate indentation
-+    99   105x              $indent = strlen($line) - strlen(ltrim($line));
-    100
-    101                     // Handle indentation changes
-+   102   105x              while (1 < count($indentStack) && $indent <= $indentStack[count($indentStack) - 1]) {
-+   103    94x                  array_pop($stack);
-+   104    94x                  array_pop($indentStack);
-    105                     }
-    106
-    107                     // Parse the line
-+   108   105x              if (! str_contains($trimmedLine, ':')) {
-+   109     3x                  throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_INVALID_SYNTAX_MISSING_COLON, ['line_number' => $lineNumber + 1])]);
-    110                     }
-    111
-+   112   105x              $parts = explode(':', $trimmedLine, 2);
-    113
-+   114   105x              [$key, $value] = $parts;
-+   115   105x              $key = trim($key);
-+   116   105x              $value = trim($value);
-    117
-+   118   105x              if ('' === $key) {
-+   119     1x                  throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_INVALID_SYNTAX_EMPTY_KEY, ['line_number' => $lineNumber + 1])]);
-    120                     }
-    121
-+   122   104x              if (0 === count($stack)) {
-    123                         throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_INVALID_STRUCTURE, ['line_number' => $lineNumber + 1])]);
-    124                     }
-    125
-+   126   104x              $currentLevel = &$stack[count($stack) - 1];
-    127
-+   128   104x              if ('' === $value) {
-    129                         // This is a parent key for nested values
-    130                         /** @var array<string, mixed> $newArray */
-+   131    94x                  $newArray = [];
-+   132    94x                  $currentLevel[$key] = $newArray;
-+   133    94x                  $stack[] = &$currentLevel[$key];
-+   134    94x                  $indentStack[] = $indent;
-    135                     } else {
-    136                         // This is a key-value pair
-+   137   104x                  $currentLevel[$key] = self::parseValue($value);
-    138                     }
-    139                 }
-    140
-+   141   105x          return $result;
-    142             }
-    143
-    144             /**
-    145              * Parse a YAML value, handling strings and basic types.
-    146              *
-    147              * @param  string $value The value string to parse
-    148              * @return mixed  The parsed value
-    149              */
-    150             private static function parseValue(string $value): mixed
-    151             {
-+   152   104x          $value = trim($value);
-    153
-    154                 // Handle quoted strings
-+   155   104x          if ((str_starts_with($value, "'") && str_ends_with($value, "'"))
-+   156   104x              || (str_starts_with($value, '"') && str_ends_with($value, '"'))) {
-+   157    95x              return substr($value, 1, -1);
+     16         use function str_replace;
+     17         use function strlen;
+     18         use function substr;
+     19         use function trim;
+     20
+     21         /**
+     22          * Simple YAML parser for translation files.
+     23          *
+     24          * This lightweight YAML parser handles the specific structure used by OpenFGA
+     25          * translation files. It supports basic key-value pairs, nested structures,
+     26          * and simple comments. It does not support advanced YAML features like
+     27          * anchors, references, or complex data types.
+     28          *
+     29          * The parser is optimized for the simple, flat-ish structure of translation
+     30          * files and provides better performance than a full YAML library for this
+     31          * specific use case.
+     32          */
+     33         final class YamlParser
+     34         {
+     35             /**
+     36              * Parse a YAML file and return the structured data.
+     37              *
+     38              * @param string $filename Path to the YAML file to parse
+     39              *
+     40              * @throws ClientThrowable          If the file cannot be read or parsed
+     41              * @throws InvalidArgumentException If message translation parameters are invalid
+     42              * @throws ReflectionException      If exception location capture fails
+     43              *
+     44              * @return array<string, mixed> The parsed YAML data
+     45              */
+     46             public static function parseFile(string $filename): array
+     47             {
++    48    90x          if (! file_exists($filename)) {
++    49     1x              throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_FILE_DOES_NOT_EXIST, ['filename' => $filename])]);
+     50                 }
+     51
++    52    89x          $content = file_get_contents($filename);
+     53
++    54    89x          if (false === $content) {
+     55                     throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_CANNOT_READ_FILE, ['filename' => $filename])]);
+     56                 }
+     57
++    58    89x          return self::parseString($content);
+     59             }
+     60
+     61             /**
+     62              * Parse a YAML string and return the structured data.
+     63              *
+     64              * @param string $yamlString The YAML content to parse
+     65              *
+     66              * @throws ClientThrowable          If the YAML cannot be parsed
+     67              * @throws InvalidArgumentException If message translation parameters are invalid
+     68              * @throws ReflectionException      If exception location capture fails
+     69              *
+     70              * @return array<string, mixed> The parsed YAML data
+     71              *
+     72              * @psalm-suppress UnsupportedReferenceUsage
+     73              * @psalm-suppress MixedAssignment
+     74              * @psalm-suppress MixedReturnStatement
+     75              */
+     76             public static function parseString(string $yamlString): array
+     77             {
++    78   108x          $lines = explode("\n", $yamlString);
+     79
+     80                 /** @var array<string, mixed> $result */
++    81   108x          $result = [];
+     82
+     83                 /** @var array<array<string, mixed>> $stack */
++    84   108x          $stack = [&$result];
++    85   108x          $indentStack = [0];
+     86
++    87   108x          foreach ($lines as $lineNumber => $line) {
++    88   108x              $trimmedLine = trim($line);
+     89
+     90                     // Skip empty lines and comments
++    91   108x              if ('' === $trimmedLine) {
++    92    92x                  continue;
+     93                     }
+     94
++    95   106x              if (str_starts_with($trimmedLine, '#')) {
++    96    90x                  continue;
+     97                     }
+     98
+     99                     // Calculate indentation
++   100   106x              $indent = strlen($line) - strlen(ltrim($line));
+    101
+    102                     // Handle indentation changes
++   103   106x              while (1 < count($indentStack) && $indent <= $indentStack[count($indentStack) - 1]) {
++   104    94x                  array_pop($stack);
++   105    94x                  array_pop($indentStack);
+    106                     }
+    107
+    108                     // Parse the line
++   109   106x              if (! str_contains($trimmedLine, ':')) {
++   110     3x                  throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_INVALID_SYNTAX_MISSING_COLON, ['line_number' => $lineNumber + 1])]);
+    111                     }
+    112
++   113   106x              $parts = explode(':', $trimmedLine, 2);
+    114
++   115   106x              [$key, $value] = $parts;
++   116   106x              $key = trim($key);
++   117   106x              $value = trim($value);
+    118
++   119   106x              if ('' === $key) {
++   120     1x                  throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_INVALID_SYNTAX_EMPTY_KEY, ['line_number' => $lineNumber + 1])]);
+    121                     }
+    122
++   123   105x              if (0 === count($stack)) {
+    124                         throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::YAML_INVALID_STRUCTURE, ['line_number' => $lineNumber + 1])]);
+    125                     }
+    126
++   127   105x              $currentLevel = &$stack[count($stack) - 1];
+    128
++   129   105x              if ('' === $value) {
+    130                         // This is a parent key for nested values
+    131                         /** @var array<string, mixed> $newArray */
++   132    94x                  $newArray = [];
++   133    94x                  $currentLevel[$key] = $newArray;
++   134    94x                  $stack[] = &$currentLevel[$key];
++   135    94x                  $indentStack[] = $indent;
+    136                     } else {
+    137                         // This is a key-value pair
++   138   105x                  $currentLevel[$key] = self::parseValue($value);
+    139                     }
+    140                 }
+    141
++   142   106x          return $result;
+    143             }
+    144
+    145             /**
+    146              * Parse a YAML value, handling strings and basic types.
+    147              *
+    148              * @param  string $value The value string to parse
+    149              * @return mixed  The parsed value
+    150              */
+    151             private static function parseValue(string $value): mixed
+    152             {
++   153   105x          $value = trim($value);
+    154
+    155                 // Handle quoted strings
++   156   105x          if (str_starts_with($value, "'") && str_ends_with($value, "'")) {
++   157    91x              return str_replace("''", "'", substr($value, 1, -1));
     158                 }
     159
-    160                 // Handle boolean values
-+   161    13x          if ('true' === $value) {
-+   162     2x              return true;
-    163                 }
-    164
-+   165    13x          if ('false' === $value) {
-+   166     1x              return false;
++   160   105x          if (str_starts_with($value, '"') && str_ends_with($value, '"')) {
++   161    96x              return substr($value, 1, -1);
+    162                 }
+    163
+    164                 // Handle boolean values
++   165    13x          if ('true' === $value) {
++   166     2x              return true;
     167                 }
     168
-    169                 // Handle null values
-+   170    12x          if ('null' === $value || '~' === $value) {
-+   171     1x              return null;
-    172                 }
-    173
-    174                 // Handle numeric values
-+   175    11x          if (is_numeric($value)) {
-+   176     2x              return str_contains($value, '.') ? (float) $value : (int) $value;
-    177                 }
-    178
-    179                 // Everything else is a string
-+   180     9x          return $value;
-    181             }
-    182         }
++   169    13x          if ('false' === $value) {
++   170     1x              return false;
+    171                 }
+    172
+    173                 // Handle null values
++   174    12x          if ('null' === $value || '~' === $value) {
++   175     1x              return null;
+    176                 }
+    177
+    178                 // Handle numeric values
++   179    11x          if (is_numeric($value)) {
++   180     2x              return str_contains($value, '.') ? (float) $value : (int) $value;
+    181                 }
+    182
+    183                 // Everything else is a string
++   184     9x          return $value;
+    185             }
+    186         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>
