@@ -11,15 +11,15 @@ use OpenFGA\Exceptions\{ClientError, ClientException};
 use function OpenFGA\trans;
 
 test('resolve returns the client it is given', function (): void {
-    $client = test()->createStub(ClientInterface::class);
-    $contextClient = test()->createStub(ClientInterface::class);
+    $client = $this->createStub(ClientInterface::class);
+    $contextClient = $this->createStub(ClientInterface::class);
 
     expect(ClientResolver::resolve($client))->toBe($client);
     expect(Context::with(static fn (): ClientInterface => ClientResolver::resolve($client), client: $contextClient))->toBe($client);
 });
 
 test('resolve returns the context client when given none', function (): void {
-    $client = test()->createStub(ClientInterface::class);
+    $client = $this->createStub(ClientInterface::class);
 
     expect(Context::with(static fn (): ClientInterface => ClientResolver::resolve(null), client: $client))->toBe($client);
 });

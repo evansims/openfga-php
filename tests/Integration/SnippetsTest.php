@@ -6,6 +6,7 @@ namespace OpenFGA\Tests\Integration;
 
 use Exception;
 use OpenFGA\{Client};
+use RuntimeException;
 
 use function count;
 use function in_array;
@@ -20,6 +21,7 @@ use function sprintf;
 function snippetStoreIds(Client $client): array
 {
     $storeIds = [];
+    $continuationTokens = [];
     $continuationToken = null;
 
     do {
@@ -30,6 +32,12 @@ function snippetStoreIds(Client $client): array
         }
 
         $continuationToken = $result->getContinuationToken();
+
+        if (in_array($continuationToken, $continuationTokens, true)) {
+            throw new RuntimeException('The server repeated a continuation token while listing stores.');
+        }
+
+        $continuationTokens[] = $continuationToken;
     } while (null !== $continuationToken);
 
     return $storeIds;
@@ -205,8 +213,10 @@ describe('Code Snippets', function (): void {
             $this->client->deleteStore(store: $this->storeId);
         }
 
-        foreach (array_diff(snippetStoreIds($this->client), $this->storeIdsBefore) as $storeId) {
-            $this->client->deleteStore(store: $storeId);
+        if (isset($this->storeIdsBefore)) {
+            foreach (array_diff(snippetStoreIds($this->client), $this->storeIdsBefore) as $storeId) {
+                $this->client->deleteStore(store: $storeId);
+            }
         }
 
         // Clean up environment variables

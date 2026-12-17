@@ -169,9 +169,13 @@ describe('List Stores', function (): void {
             ++$pageCount;
         }
 
+        $remainingStoreIds = $this->createdStoreIds;
+        sort($remainingStoreIds);
+        sort($seenStoreIds);
+
         expect($continuationToken)->toBeNull();
         expect($seenStoreIds)->not->toContain($deletedStoreId);
-        expect($seenStoreIds)->toHaveCount(14);
+        expect($seenStoreIds)->toBe($remainingStoreIds);
     });
 
     test('list stores filtered by name', function (): void {

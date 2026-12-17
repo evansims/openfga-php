@@ -14,12 +14,11 @@ use OpenFGA\Network\{RequestContext, RequestManager, RequestMethod};
 use OpenFGA\Requests\RequestInterface as ClientRequestInterface;
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
 use OpenFGA\Services\AuthenticationServiceInterface;
+use OpenFGA\Tests\Support\Http\UndiscoverableHttpClient;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, RequestInterface, ResponseFactoryInterface, ResponseInterface, StreamFactoryInterface, StreamInterface};
 use Psr\Http\Message\UriInterface;
-use PsrDiscovery\Collections\CandidatesCollection;
-use PsrDiscovery\Implementations\Psr18\Clients;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
@@ -375,6 +374,8 @@ describe('RequestManager', function (): void {
         'a code that is not a string' => ['{"code":123,"message":"boom"}', 400, 'boom', null],
         'a message that is not a string' => ['{"code":"x","message":["boom"]}', 400, '{"code":"x","message":["boom"]}', 'x'],
         'a JSON array' => ['[1,2]', 400, '[1,2]', null],
+        'JSON null' => ['null', 500, 'null', null],
+        'a JSON number' => ['42', 500, '42', null],
         'a JSON string' => ['"deadline exceeded"', 500, 'deadline exceeded', null],
         'plain text' => ['upstream connect error', 500, 'upstream connect error', null],
         'an empty body' => ['', 400, 'Unknown error', null],
@@ -424,22 +425,14 @@ describe('RequestManager', function (): void {
     })->throws(Exception::class, 'Network error');
 
     test('send throws a configuration error when no HTTP client is given and none can be discovered', function (): void {
-        $candidates = CandidatesCollection::create(Clients::candidates()->all());
-        $using = Clients::using();
-        Clients::use(null);
-        Clients::set(CandidatesCollection::create());
-
-        try {
+        UndiscoverableHttpClient::during(static function (): void {
             $manager = new RequestManager(url: 'https://api.example.com', maxRetries: 3);
             $request = (new Psr17Factory)->createRequest('GET', 'https://api.example.com/stores');
 
             expect(fn () => $manager->send($request))->toThrow(function (ConfigurationException $exception): void {
                 expect($exception->kind())->toBe(ConfigurationError::HttpClientMissing);
             });
-        } finally {
-            Clients::set($candidates);
-            Clients::use($using);
-        }
+        });
     });
 
     test('RequestMethod enum has correct values', function (): void {

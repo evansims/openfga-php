@@ -26,7 +26,8 @@ final class ClientResolver
      *
      * @param ClientInterface|null $client The client passed to the helper, or `null` to use the context's
      *
-     * @throws ClientThrowable          If there is no client and no context with a client (`ClientError::Configuration`)
+     * @throws ClientThrowable          If there is no client and no context with a client
+     *                                  (`ClientError::Configuration`)
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      *

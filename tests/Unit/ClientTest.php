@@ -10,7 +10,7 @@ use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAu
 use OpenFGA\AuthZen\AuthZenInterface;
 use OpenFGA\AuthZen\Models\{Action, Resource, Subject};
 use OpenFGA\{Client, ClientInterface, Messages};
-use OpenFGA\Exceptions\{ClientError, ClientException, ConfigurationError, ConfigurationException, NetworkError};
+use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ClientError, ClientException, ConfigurationError, ConfigurationException, NetworkError};
 use OpenFGA\Language;
 use OpenFGA\Models\{Assertion, AssertionTupleKey, BatchCheckItem, Store, TupleKey};
 use OpenFGA\Models\AuthorizationModel;
@@ -18,12 +18,10 @@ use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, Conditions, TupleKe
 use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Results\{Failure, FailureInterface, ResultInterface, SuccessInterface};
 use OpenFGA\Schemas\SchemaValidator;
-use OpenFGA\Tests\Support\Http\{AsyncHttpClient, RecordingHttpClient};
+use OpenFGA\Tests\Support\Http\{AsyncHttpClient, RecordingHttpClient, UndiscoverableHttpClient};
 use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
 use OpenFGA\Tests\Support\Observability\SpanRecordingTelemetry;
 use Psr\Http\Message\ResponseInterface;
-use PsrDiscovery\Collections\CandidatesCollection;
-use PsrDiscovery\Implementations\Psr18\Clients;
 use ReflectionObject;
 use RuntimeException;
 
@@ -65,12 +63,7 @@ describe('Client', function (): void {
     });
 
     test('authZen() on a client whose HTTP client cannot be discovered does not throw, and its calls fail', function (): void {
-        $candidates = CandidatesCollection::create(Clients::candidates()->all());
-        $using = Clients::using();
-        Clients::use(null);
-        Clients::set(CandidatesCollection::create());
-
-        try {
+        [$authZen, $result, $check] = UndiscoverableHttpClient::during(static function (): array {
             $client = new Client('https://api.example.com');
             $authZen = $client->authZen();
 
@@ -81,10 +74,9 @@ describe('Client', function (): void {
                 resource: new Resource('document', 'roadmap'),
             );
             $check = $client->check(store: 'store-1', model: null, tuple: new TupleKey('user:anne', 'viewer', 'document:roadmap'));
-        } finally {
-            Clients::set($candidates);
-            Clients::use($using);
-        }
+
+            return [$authZen, $result, $check];
+        });
 
         expect($authZen)->toBeInstanceOf(AuthZenInterface::class);
         expect($result)->toBeInstanceOf(FailureInterface::class);
@@ -96,24 +88,32 @@ describe('Client', function (): void {
     });
 
     test('a call on a client whose HTTP client cannot be discovered fails with a configuration error and opens no HTTP span', function (): void {
-        $candidates = CandidatesCollection::create(Clients::candidates()->all());
-        $using = Clients::using();
-        Clients::use(null);
-        Clients::set(CandidatesCollection::create());
-
-        try {
-            $telemetry = new SpanRecordingTelemetry;
-            $client = new Client('https://api.example.com', telemetry: $telemetry);
-            $result = $client->listStores();
-        } finally {
-            Clients::set($candidates);
-            Clients::use($using);
-        }
+        $telemetry = new SpanRecordingTelemetry;
+        $result = UndiscoverableHttpClient::during(
+            static fn (): ResultInterface => (new Client('https://api.example.com', telemetry: $telemetry))->listStores(),
+        );
 
         expect($result)->toBeInstanceOf(FailureInterface::class);
         expect($result->err())->toBeInstanceOf(ConfigurationException::class);
         expect($result->err()->kind())->toBe(ConfigurationError::HttpClientMissing);
         expect($telemetry->started)->toBe([]);
+    });
+
+    test('a call with client credentials whose HTTP client cannot be discovered fails at the token request', function (): void {
+        $result = UndiscoverableHttpClient::during(static fn (): ResultInterface => (new Client(
+            url: 'https://api.example.com',
+            authentication: new ClientCredentialAuthentication(
+                clientId: 'client_id',
+                clientSecret: 'client_secret',
+                audience: 'https://api.example.com',
+                issuer: 'https://auth.example.com',
+            ),
+        ))->listStores());
+
+        expect($result)->toBeInstanceOf(FailureInterface::class);
+        expect($result->err())->toBeInstanceOf(AuthenticationException::class);
+        expect($result->err()->kind())->toBe(AuthenticationError::TokenRequestFailed);
+        expect($result->err()->getMessage())->toContain(trans(Messages::CONFIG_ERROR_HTTP_CLIENT_MISSING));
     });
 
     test('Client constructor refuses an empty URL with a configuration error', function (): void {
@@ -443,6 +443,17 @@ describe('Client', function (): void {
         expect(function () use ($client): void {
             $client->listAuthorizationModels('store-123', null, -1);
         })->toThrow(ClientException::class);
+    });
+
+    test('listAuthorizationModels refuses an empty continuation token with a validation failure', function (): void {
+        $client = new Client('https://api.example.com');
+
+        $result = $client->listAuthorizationModels(store: 'store-123', continuationToken: '');
+
+        expect($result)->toBeInstanceOf(FailureInterface::class);
+        expect($result->err())->toBeInstanceOf(ClientException::class);
+        expect($result->err()->kind())->toBe(ClientError::Validation);
+        expect($result->err()->getMessage())->toBe(trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY));
     });
 
     test('listAuthorizationModels accepts pagination parameters', function (): void {

@@ -167,7 +167,9 @@ final class Context implements ContextInterface
     ): mixed {
         $previous = self::active();
         $inherited = $previous?->store;
-        $switchesStore = null !== $store && null !== $inherited && self::storeId($store) !== self::storeId($inherited);
+        $switchesStore = null !== $store
+            && null !== $inherited
+            && self::storeId($store) !== self::storeId($inherited);
         $context = new self(
             client: $client ?? $previous?->client,
             store: $store ?? $inherited,

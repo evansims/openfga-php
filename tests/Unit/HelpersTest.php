@@ -10,6 +10,7 @@ use InvalidArgumentException;
 use OpenFGA\{ClientInterface, Language, Messages};
 use OpenFGA\Exceptions\{ClientError, ClientException, NetworkError};
 use OpenFGA\Models\{
+    AuthorizationModel,
     AuthorizationModelInterface,
     BatchCheckItem,
     BatchCheckSingleResult,
@@ -2343,6 +2344,13 @@ condition condition1(region: string) {
             $client = test()->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listUsers')
+                ->with(
+                    $this->anything(),
+                    $this->anything(),
+                    $this->anything(),
+                    $this->anything(),
+                    $this->callback(static fn (UserTypeFiltersInterface $filters): bool => [['type' => 'team', 'relation' => 'member']] === $filters->jsonSerialize()),
+                )
                 ->willReturn(new Success($response));
 
             $result = \OpenFGA\users(
@@ -2883,7 +2891,7 @@ condition condition1(region: string) {
             'delete' => [fn () => delete(tuple('user:anne', 'viewer', 'document:1'), store: 'store-1')],
             'read' => [fn () => read(store: 'store-1')],
             'changes' => [fn () => changes(store: 'store-1')],
-            'model' => [fn () => model(test()->createStub(AuthorizationModelInterface::class), store: 'store-1')],
+            'model' => [fn () => model(new AuthorizationModel('model-1', SchemaVersion::V1_1, new TypeDefinitions([])), store: 'store-1')],
             'objects' => [fn () => objects('document', 'viewer', 'user:anne', store: 'store-1')],
             'models' => [fn () => models(store: 'store-1')],
             'checks' => [fn () => checks(null, 'store-1', null, check(user: 'user:anne', relation: 'viewer', object: 'document:1'))],

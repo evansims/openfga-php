@@ -1298,7 +1298,7 @@ function checks(
         if ($encoded !== json_encode($unique[$id]->jsonSerialize(), JSON_THROW_ON_ERROR)) {
             $message = trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => $id]);
 
-            throw ClientError::Validation->exception(context: ['message' => $message]);
+            throw new ClientException(ClientError::Validation, context: ['message' => $message]);
         }
     }
 
@@ -1480,20 +1480,22 @@ function filter(string $type, ?string $relation = null): UserTypeFilterInterface
  *     filter('organization', 'admin')
  * );
  * @example Using with users() helper
- * $editors = users($client, $store, $model, 'document:budget', 'editor',
+ * $editors = users('document:budget', 'editor',
  *     filters(
  *         filter('user'),
  *         filter('group', 'member')
- *     )
+ *     ),
+ *     $client, $store, $model
  * );
  * @example Complex authorization queries
- * $contributors = users($client, $store, $model, 'project:website', 'contributor',
+ * $contributors = users('project:website', 'contributor',
  *     filters(
  *         filter('user'),
  *         filter('service_account'),
  *         filter('team', 'member'),
  *         filter('organization', 'developer')
- *     )
+ *     ),
+ *     $client, $store, $model
  * );
  *
  * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
