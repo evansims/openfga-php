@@ -12,8 +12,10 @@ use function implode;
 use function is_resource;
 use function proc_close;
 use function proc_open;
+use function rewind;
 use function str_starts_with;
 use function stream_get_contents;
+use function tmpfile;
 use function trim;
 
 /**
@@ -100,22 +102,26 @@ final class ProcessCommandRunner implements CommandRunner
     #[Override]
     public function run(array $command, ?string $workingDirectory = null): CommandResult
     {
-        $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, $workingDirectory);
+        $output = tmpfile();
+
+        if (false === $output) {
+            return new CommandResult(1, 'Could not create a file for the output of ' . ($command[0] ?? '') . '.');
+        }
+
+        $process = proc_open($command, [1 => $output, 2 => $output], $pipes, $workingDirectory);
 
         if (! is_resource($process)) {
+            fclose($output);
             $program = $command[0] ?? '';
 
             return new CommandResult(1, "Could not start {$program}.");
         }
 
-        $stdout = $pipes[1] ?? null;
-        $output = '';
+        $exitCode = proc_close($process);
+        rewind($output);
+        $text = (string) stream_get_contents($output);
+        fclose($output);
 
-        if (is_resource($stdout)) {
-            $output = (string) stream_get_contents($stdout);
-            fclose($stdout);
-        }
-
-        return new CommandResult(proc_close($process), $output);
+        return new CommandResult($exitCode, $text);
     }
 }
