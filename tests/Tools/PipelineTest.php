@@ -9,7 +9,9 @@ use const JSON_THROW_ON_ERROR;
 use const PHP_BINARY;
 
 use FilesystemIterator;
+use OpenFGA\Client;
 use OpenFGA\Tools\Release\TagRelease;
+use PHPUnit\Framework\{Assert, Exception, ExpectationFailedException};
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SimpleXMLElement;
@@ -98,21 +100,47 @@ function pipelineWorkflows(): array
 }
 
 /**
+ * Lists every issue handler of a Psalm configuration, from every issueHandlers block, because Psalm merges them all.
+ *
+ * An issue named twice, in one block or in two, keeps what each element says, so a guard must read every one.
+ *
+ * @param  string                                      $config The Psalm configuration, such as psalm.xml.dist
+ * @return list<array{0: string, 1: SimpleXMLElement}> Each handler's issue and element, such as TaintedFile
+ */
+function pipelineIssueHandlers(string $config): array
+{
+    $handlers = [];
+
+    foreach ((new SimpleXMLElement($config))->issueHandlers ?? [] as $block) {
+        foreach ($block->children() ?? [] as $issue => $handler) {
+            $handlers[] = [$issue, $handler];
+        }
+    }
+
+    return $handlers;
+}
+
+/**
  * Lists the taint suppressions of a Psalm configuration that reach past tools/.
  *
  * Psalm resolves each name with realpath(), so a name counts as inside tools/ only when it resolves there and has no
  * '..' segment or wildcard that could make it mean something else.
  *
- * @param  string       $config The Psalm configuration, such as the content of psalm.xml.dist
+ * @param string $config The Psalm configuration, such as the content of psalm.xml.dist
+ *
+ * @throws Exception                  When PHPUnit cannot run the assertion
+ * @throws ExpectationFailedException When the tools directory cannot be resolved
+ *
  * @return list<string> Each problem, such as 'TaintedFile reaches src' or 'TaintedFile is set for the whole project'
  */
 function pipelineTaintProblems(string $config): array
 {
     $root = dirname(__DIR__, 2);
-    $tools = realpath($root . '/tools') . '/';
+    $tools = realpath($root . '/tools');
+    Assert::assertIsString($tools);
     $problems = [];
 
-    foreach ((new SimpleXMLElement($config))->issueHandlers->children() as $name => $handler) {
+    foreach (pipelineIssueHandlers($config) as [$name, $handler]) {
         if (! str_starts_with($name, 'Tainted')) {
             continue;
         }
@@ -121,17 +149,57 @@ function pipelineTaintProblems(string $config): array
             $problems[] = $name . ' is set for the whole project';
         }
 
-        foreach ($handler->errorLevel as $level) {
-            foreach ($level->children() as $scope) {
+        foreach ($handler->errorLevel ?? [] as $level) {
+            foreach ($level->children() ?? [] as $scope) {
                 $path = (string) $scope['name'];
                 $resolved = realpath($root . '/' . $path);
 
                 if (
                     1 === preg_match('#(?:^|/)\.\.(?:/|$)|[*?\[{]#', $path)
                     || false === $resolved
-                    || ! str_starts_with($resolved . '/', $tools)
+                    || ! str_starts_with($resolved . '/', $tools . '/')
                 ) {
                     $problems[] = $name . ' reaches ' . $path;
+                }
+            }
+        }
+    }
+
+    return $problems;
+}
+
+/**
+ * Lists the InternalMethod suppressions of a Psalm configuration that reach past Pest's own methods.
+ *
+ * Pest marks the matchers and dataset calls every test uses as internal, so Psalm may ignore InternalMethod only for
+ * methods of a named Pest class: one method, as in Pest\Mixins\Expectation::toBe, or all of them, as in
+ * /^Pest\\Mixins\\Expectation::/. A suppression for a directory, a file or the whole project, or for any other
+ * method, is a problem.
+ *
+ * @param  string       $config The Psalm configuration, such as the content of psalm.xml.dist
+ * @return list<string> Each problem, such as 'InternalMethod reaches directory tests/Tools'
+ */
+function pipelineInternalMethodProblems(string $config): array
+{
+    $problems = [];
+
+    foreach (pipelineIssueHandlers($config) as [$issue, $handler]) {
+        if ('InternalMethod' !== $issue) {
+            continue;
+        }
+
+        if (isset($handler['errorLevel'])) {
+            $problems[] = 'InternalMethod is set for the whole project';
+        }
+
+        foreach ($handler->errorLevel ?? [] as $level) {
+            foreach ($level->children() ?? [] as $kind => $scope) {
+                $name = (string) $scope['name'];
+                $pestMethods = 1 === preg_match('/^Pest(?:\\\\\w+)+::\w+$/', $name)
+                    || 1 === preg_match('#^/\^Pest(?:\\\\\\\\\w+)+::/$#', $name);
+
+                if ('referencedMethod' !== $kind || ! $pestMethods) {
+                    $problems[] = "InternalMethod reaches {$kind} {$name}";
                 }
             }
         }
@@ -182,6 +250,16 @@ function pipelineSteps(string $path): array
     return $steps;
 }
 
+/**
+ * Runs tools/docs-lint.php on README.md with a stand-in Vale that prints the given findings.
+ *
+ * @param string $valeOutput What the stand-in Vale prints, one finding per line
+ *
+ * @throws Exception                  When PHPUnit cannot run the assertion
+ * @throws ExpectationFailedException When the output file cannot be created or the process cannot start
+ *
+ * @return array{0: int, 1: string} The exit code and the standard output of docs-lint.php
+ */
 function runDocsLintWithVale(string $valeOutput): array
 {
     $bin = sys_get_temp_dir() . '/docs-lint-vale-' . bin2hex(random_bytes(4));
@@ -194,23 +272,28 @@ function runDocsLintWithVale(string $valeOutput): array
     chmod($bin . '/vale', 0o755);
 
     try {
+        $stdout = tmpfile();
+        Assert::assertIsResource($stdout);
+
         $process = proc_open(
             [PHP_BINARY, 'tools/docs-lint.php', 'README.md'],
-            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            [1 => $stdout, 2 => ['file', '/dev/null', 'w']],
             $pipes,
             dirname(__DIR__, 2),
-            ['PATH' => $bin . ':' . getenv('PATH')],
+            ['PATH' => $bin . ':' . (string) getenv('PATH')],
         );
-        $stdout = stream_get_contents($pipes[1]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
+        Assert::assertIsResource($process);
+
         $exitCode = proc_close($process);
+        rewind($stdout);
+        $output = (string) stream_get_contents($stdout);
+        fclose($stdout);
+
+        return [$exitCode, $output];
     } finally {
         unlink($bin . '/vale');
         rmdir($bin);
     }
-
-    return [$exitCode, $stdout];
 }
 
 describe('Pipeline', function (): void {
@@ -226,12 +309,98 @@ describe('Pipeline', function (): void {
         expect(pipelineFile('composer.json'))->toContain('"@php ./vendor/bin/psalm"');
         expect(pipelineFile('.github/workflows/quality-static-analysis.yml'))
             ->toContain("run: vendor/bin/psalm --output-format=github\n");
-        expect(pipelineFile('psalm.xml.dist'))
-            ->toContain('runTaintAnalysis="true"')
-            ->not->toContain('errorBaseline')
-            ->not->toContain('<ignoreFiles');
-        expect(pipelineTaintProblems(pipelineFile('psalm.xml.dist')))->toBe([]);
+        $psalm = pipelineFile('psalm.xml.dist');
+
+        expect($psalm)->toContain('runTaintAnalysis="true"');
+        expect($psalm)->not->toContain('errorBaseline');
+        expect($psalm)->not->toContain('<ignoreFiles');
+        expect(pipelineTaintProblems($psalm))->toBe([]);
+        expect(pipelineInternalMethodProblems($psalm))->toBe([]);
     });
+
+    it('accepts an InternalMethod suppression for the methods of a named Pest class', function (): void {
+        $config = <<<'XML'
+            <?xml version="1.0"?>
+            <psalm xmlns="https://getpsalm.org/schema/config">
+                <issueHandlers>
+                    <InternalMethod>
+                        <errorLevel type="suppress">
+                            <referencedMethod name="/^Pest\\Mixins\\Expectation::/" />
+                            <referencedMethod name="Pest\PendingCalls\TestCall::with" />
+                        </errorLevel>
+                    </InternalMethod>
+                </issueHandlers>
+            </psalm>
+            XML;
+
+        expect(pipelineInternalMethodProblems($config))->toBe([]);
+    });
+
+    it('refuses an InternalMethod suppression that reaches past Pest', function (string $scope, string $problem): void {
+        $config = <<<XML
+            <?xml version="1.0"?>
+            <psalm xmlns="https://getpsalm.org/schema/config">
+                <issueHandlers>
+                    {$scope}
+                </issueHandlers>
+            </psalm>
+            XML;
+
+        expect(pipelineInternalMethodProblems($config))->toBe([$problem]);
+    })->with([
+        'the whole project' => [
+            '<InternalMethod errorLevel="suppress" />',
+            'InternalMethod is set for the whole project',
+        ],
+        'a directory' => [
+            '<InternalMethod><errorLevel type="suppress"><directory name="tests/Tools" /></errorLevel>'
+                . '</InternalMethod>',
+            'InternalMethod reaches directory tests/Tools',
+        ],
+        'a file' => [
+            '<InternalMethod><errorLevel type="suppress"><file name="tests/Tools/PipelineTest.php" /></errorLevel>'
+                . '</InternalMethod>',
+            'InternalMethod reaches file tests/Tools/PipelineTest.php',
+        ],
+        'a Pest class rather than its methods' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedClass name="Pest\Mixins\Expectation" />'
+                . '</errorLevel></InternalMethod>',
+            'InternalMethod reaches referencedClass Pest\Mixins\Expectation',
+        ],
+        'a method outside Pest' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedMethod name="' . Client::class . '::check" />'
+                . '</errorLevel></InternalMethod>',
+            'InternalMethod reaches referencedMethod ' . Client::class . '::check',
+        ],
+        'a method of any class' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedMethod name="*::toBe" /></errorLevel>'
+                . '</InternalMethod>',
+            'InternalMethod reaches referencedMethod *::toBe',
+        ],
+        'a pattern that is not anchored to a Pest class' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedMethod name="/Pest\\\\Mixins/" />'
+                . '</errorLevel></InternalMethod>',
+            'InternalMethod reaches referencedMethod /Pest\\\\Mixins/',
+        ],
+        'a pattern that matches any method' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedMethod name="/^Pest\\\\Mixins|.*::/" />'
+                . '</errorLevel></InternalMethod>',
+            'InternalMethod reaches referencedMethod /^Pest\\\\Mixins|.*::/',
+        ],
+        'a second handler after a clean one' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedMethod name="/^Pest\\\\Mixins\\\\Expectation::/" />'
+                . '</errorLevel></InternalMethod>'
+                . '<InternalMethod><errorLevel type="suppress"><directory name="src" /></errorLevel></InternalMethod>',
+            'InternalMethod reaches directory src',
+        ],
+        'a second issueHandlers block after a clean one' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedMethod name="/^Pest\\\\Mixins\\\\Expectation::/" />'
+                . '</errorLevel></InternalMethod>'
+                . '</issueHandlers><issueHandlers>'
+                . '<InternalMethod><errorLevel type="suppress"><directory name="src" /></errorLevel></InternalMethod>',
+            'InternalMethod reaches directory src',
+        ],
+    ]);
 
     it('refuses a taint suppression that reaches past the tools', function (string $scope, string $problem): void {
         $config = <<<XML
@@ -265,6 +434,17 @@ describe('Pipeline', function (): void {
             '<TaintedFile errorLevel="suppress" />',
             'TaintedFile is set for the whole project',
         ],
+        'a second handler after a clean one' => [
+            '<TaintedFile><errorLevel type="suppress"><directory name="tools/wiki" /></errorLevel></TaintedFile>'
+                . '<TaintedFile><errorLevel type="suppress"><directory name="src" /></errorLevel></TaintedFile>',
+            'TaintedFile reaches src',
+        ],
+        'a second issueHandlers block after a clean one' => [
+            '<TaintedSSRF><errorLevel type="suppress"><file name="tools/link-checker.php" /></errorLevel></TaintedSSRF>'
+                . '</issueHandlers><issueHandlers>'
+                . '<TaintedSSRF><errorLevel type="suppress"><directory name="src" /></errorLevel></TaintedSSRF>',
+            'TaintedSSRF reaches src',
+        ],
     ]);
 
     it('checks workflow pins on every pull request', function (): void {
@@ -280,12 +460,12 @@ describe('Pipeline', function (): void {
         $escapes = [];
         $suppressed = [];
 
-        foreach ($entries as $entry) {
-            if (! str_ends_with($entry->getPathname(), '.php')) {
+        foreach ($entries as $_) {
+            if (! str_ends_with($entries->getPathname(), '.php')) {
                 continue;
             }
 
-            $path = substr($entry->getPathname(), strlen($root));
+            $path = substr($entries->getPathname(), strlen($root));
             $source = pipelineFile($path);
             $count = substr_count($source, '@psalm-taint-escape');
 
@@ -332,7 +512,7 @@ describe('Pipeline', function (): void {
         foreach (pipelineWorkflows() as $workflow) {
             $examined = 0;
 
-            foreach (pipelineSteps($workflow) as ['job' => $job, 'step' => $step]) {
+            foreach (pipelineSteps($workflow) as ['step' => $step]) {
                 if (1 !== preg_match('/\buses\b[\'"]?\s*:\s*[\'"]?actions\/checkout@/i', $step)) {
                     continue;
                 }
@@ -359,28 +539,28 @@ describe('Pipeline', function (): void {
 
         expect($publish)
             ->toContain("on:\n  workflow_run:\n    workflows: [\"Test: Unit\"]\n")
-            ->toContain("\npermissions: {}\n")
-            ->not->toContain('actions/checkout@')
-            ->not->toMatch('/^\s+(?:- )?run:/m');
+            ->toContain("\npermissions: {}\n");
+        expect($publish)->not->toContain('actions/checkout@');
+        expect($publish)->not->toMatch('/^\s+(?:- )?run:/m');
         $tests = pipelineFile('.github/workflows/test-unit.yml');
         preg_match_all('/uses: evansims\/coverlint(?:\/publish)?@([0-9a-f]{40})/', $tests . $publish, $pins);
 
         expect($tests)
             ->toStartWith("name: \"Test: Unit\"\n")
             ->toContain("min-line: 90\n          record: true\n")
-            ->toContain('cancel-in-progress: ${{ github.event_name == ' . "'pull_request' }}\n")
-            ->not->toContain('contents: write');
-        expect($pins[1])->toHaveCount(2);
-        expect(array_unique($pins[1]))->toHaveCount(1);
+            ->toContain('cancel-in-progress: ${{ github.event_name == ' . "'pull_request' }}\n");
+        expect($tests)->not->toContain('contents: write');
+        expect($pins[1] ?? [])->toHaveCount(2);
+        expect(array_unique($pins[1] ?? []))->toHaveCount(1);
     });
 
     it('pins every integration image by digest', function (): void {
         preg_match_all('/^\s*image:\s*(.*)$/m', pipelineFile('docker-compose.integration.yml'), $matches);
 
-        expect($matches[1])->not->toBeEmpty();
+        expect($matches[1] ?? [])->not->toBeEmpty();
 
         $floating = array_filter(
-            $matches[1],
+            $matches[1] ?? [],
             static fn (string $image): bool => 1 !== preg_match('/:[^@\s]+@sha256:[0-9a-f]{64}$/', $image),
         );
 
@@ -388,9 +568,10 @@ describe('Pipeline', function (): void {
     });
 
     it('fails a pull request on a high severity dependency', function (): void {
-        expect(pipelineFile('.github/workflows/security-dependency-review.yml'))
-            ->toContain('fail-on-severity: high')
-            ->not->toContain('comment-summary-in-pr');
+        $workflow = pipelineFile('.github/workflows/security-dependency-review.yml');
+
+        expect($workflow)->toContain('fail-on-severity: high');
+        expect($workflow)->not->toContain('comment-summary-in-pr');
     });
 
     it('reads no repository variable in the contract workflow', function (): void {
@@ -409,10 +590,11 @@ describe('Pipeline', function (): void {
             $tags,
         );
 
-        expect($source)->toBeArray()->toHaveKeys(['repository', 'commit', 'path', 'openfga']);
-        expect($tags[1])->not->toBeEmpty();
-        expect(array_values(array_unique($tags[1])))->toBe([$source['openfga']]);
-        expect($source['commit'])->toBeString()->toMatch('/^[0-9a-f]{40}$/');
+        Assert::assertIsArray($source);
+        expect($source)->toHaveKeys(['repository', 'commit', 'path', 'openfga']);
+        expect($tags[1] ?? [])->not->toBeEmpty();
+        expect(array_values(array_unique($tags[1] ?? [])))->toBe([$source['openfga'] ?? null]);
+        expect($source['commit'] ?? null)->toBeString()->toMatch('/^[0-9a-f]{40}$/');
     });
 
     it('checks spec drift weekly, on demand and on pull requests that change the spec or server', function (): void {
@@ -435,15 +617,15 @@ describe('Pipeline', function (): void {
                 . "      - tests/Support/openfga.openapi.source.json\n  schedule:\n    - cron: ",
             )
             ->toContain('group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}' . "\n")
-            ->not->toContain('pull_request_target')
             ->toContain("\n  workflow_dispatch:\n")
             ->toContain("\npermissions:\n  contents: read\n\njobs:\n  drift:\n")
-            ->toContain("    timeout-minutes: 10\n")
-            ->not->toMatch('/^[ \t]+permissions:/m');
-        expect($crons[0])->toHaveCount(1);
+            ->toContain("    timeout-minutes: 10\n");
+        expect($workflow)->not->toContain('pull_request_target');
+        expect($workflow)->not->toMatch('/^[ \t]+permissions:/m');
+        expect($crons[0] ?? [])->toHaveCount(1);
         expect($pin)->toHaveCount(1);
         expect($steps)->not->toBeEmpty();
-        expect($steps[0]['step'])->toContain($pin[0] . ' # ');
+        expect($steps[0]['step'] ?? '')->toContain(($pin[0] ?? '') . ' # ');
 
         foreach ($steps as ['step' => $step]) {
             expect((string) strstr($step, 'run:'))->not->toContain('${{');
@@ -451,14 +633,14 @@ describe('Pipeline', function (): void {
     });
 
     it('keeps docs:update away from the wiki and publishes only through docs:wiki', function (): void {
-        $scripts = json_decode(pipelineFile('composer.json'), true, 512, JSON_THROW_ON_ERROR)['scripts'];
+        $scripts = ComposerManifest::section('scripts');
 
-        expect($scripts['docs:update'])->toBe([
+        expect($scripts['docs:update'] ?? null)->toBe([
             '@php tools/docs/generate.php',
             '@php tools/llms-generator.php',
             '@php tools/docs-lint.php',
         ]);
-        expect($scripts['docs:wiki'])->toBe(['./tools/sync-wiki.sh']);
+        expect($scripts['docs:wiki'] ?? null)->toBe(['./tools/sync-wiki.sh']);
     });
 
     it('reads the Vale configuration without a PHP warning', function (): void {
@@ -485,7 +667,8 @@ describe('Pipeline', function (): void {
     it('leaves the Contributor Covenant out of the default lint paths', function (): void {
         preg_match('/DEFAULT_PATHS = \[(.*?)\];/s', pipelineFile('tools/docs-lint.php'), $match);
 
-        expect($match[1] ?? '')->toContain("'README.md'")->not->toContain('CODE_OF_CONDUCT');
+        expect($match[1] ?? '')->toContain("'README.md'");
+        expect($match[1] ?? '')->not->toContain('CODE_OF_CONDUCT');
     });
 
     it('runs the documentation checks in CI with the pinned Vale release', function (): void {
@@ -504,8 +687,8 @@ describe('Pipeline', function (): void {
                 '78a1eb4c3ba135e90867cad31d4c3833aa14fb996a1ac1c8c15b1bdadf95c407  vale_3.31.0_Linux_64-bit.tar.gz',
             )
             ->toContain('sha256sum -c')
-            ->toContain("run: composer docs\n")
-            ->not->toContain('--external');
+            ->toContain("run: composer docs\n");
+        expect($workflow)->not->toContain('--external');
     });
 
     it('fails the documentation check when Vale reports a warning', function (): void {

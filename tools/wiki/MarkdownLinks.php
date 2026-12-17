@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tools\Wiki;
 
+use RuntimeException;
+
 use function array_keys;
 use function array_map;
 use function array_values;
 use function count;
 use function explode;
 use function implode;
+use function preg_last_error_msg;
 use function preg_match;
 use function preg_replace;
 use function preg_replace_callback;
+use function sprintf;
 use function str_repeat;
 use function str_replace;
 use function strlen;
@@ -22,8 +26,9 @@ use function strlen;
  *
  * Fenced code blocks and inline code spans are left exactly as written. A
  * destination is handed over as written: in angle brackets when it was
- * written that way, and whole when it holds an unencoded space, so the caller
- * can refuse it. A title after the destination is kept as it is.
+ * written that way, with its backslash escapes and nested parentheses, and
+ * whole when it holds an unencoded space, so the caller can refuse it. A title
+ * after the destination, in quotes or parentheses, is kept as it is.
  */
 final class MarkdownLinks
 {
@@ -32,9 +37,10 @@ final class MarkdownLinks
     private const string FENCE = '/^[ \t]*(`{3,}|~{3,})/';
 
     private const string LINK = '/(!?)\[((?:[^\[\]\n]|\[(?:[^\[\]\n]|\[[^\[\]\n]*\])*\])*)\]\('
-        . '(?|\s*(<[^<>\n]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)'
-        . '((?:\s+(?:"[^"\n]*"|\'[^\'\n]*\'))?)\s*'
-        . '|([^()\n]+)())\)/';
+        . '(?|\s*(<(?:[^<>\n\\\\]|\\\\.)*>|(?&part)*+)((?:\s+(?&title))?)\s*'
+        . '|\s*((?&part)++(?:[ \t]+(?&part)++)+?)((?:\s+(?&title))?)\s*)\)'
+        . '(?(DEFINE)(?<part>[^\s()\\\\]|\\\\\S?+|\((?&part)*+\))'
+        . '(?<title>"(?:[^"\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\n]|\\\\.)*\'|\((?:[^()\\\\\n]|\\\\.)*\)))/';
 
     /**
      * List the lines of a page outside fenced code blocks, as written.
@@ -75,9 +81,12 @@ final class MarkdownLinks
      * Each call gets the destination as written, for example ./Store.md or
      * <Getting Started/Introduction.md>, and whether the link is an image.
      *
-     * @param  string                         $markdown The page
-     * @param  callable(string, bool): string $replace  Returns the new destination
-     * @return string                         The page with each destination replaced
+     * @param string                         $markdown The page
+     * @param callable(string, bool): string $replace  Returns the new destination
+     *
+     * @throws RuntimeException When the links of a line cannot be read, such as on a very long line
+     *
+     * @return string The page with each destination replaced
      */
     public static function replace(string $markdown, callable $replace): string
     {
@@ -100,6 +109,8 @@ final class MarkdownLinks
      *
      * @param string                         $line    A line outside any fenced code block
      * @param callable(string, bool): string $replace The replacement callback
+     *
+     * @throws RuntimeException When the links of the line cannot be read
      */
     private static function replaceInLine(string $line, callable $replace): string
     {
@@ -125,10 +136,12 @@ final class MarkdownLinks
      *
      * @param string                         $text    Text with its code spans masked
      * @param callable(string, bool): string $replace The replacement callback
+     *
+     * @throws RuntimeException When the links cannot be read, such as on a very long line
      */
     private static function replaceLinks(string $text, callable $replace): string
     {
-        return (string) preg_replace_callback(
+        $replaced = preg_replace_callback(
             self::LINK,
             static function (array $link) use ($replace): string {
                 [, $bang, $text, $destination, $title] = $link;
@@ -137,6 +150,17 @@ final class MarkdownLinks
             },
             $text,
         );
+
+        if (null === $replaced) {
+            $message = sprintf(
+                'Could not read the links of a line (%s); shorten the line or split its links.',
+                preg_last_error_msg(),
+            );
+
+            throw new RuntimeException($message);
+        }
+
+        return $replaced;
     }
 
     /**

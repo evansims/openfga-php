@@ -4,74 +4,66 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Tools;
 
-use FilesystemIterator;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
+use PHPUnit\Framework\{Exception, ExpectationFailedException};
 
-use function fclose;
+use function array_values;
 use function file_exists;
 use function file_get_contents;
 use function file_put_contents;
 use function is_dir;
 use function mkdir;
-use function proc_close;
-use function proc_open;
-use function rmdir;
 use function str_repeat;
-use function stream_get_contents;
 use function stripos;
-use function sys_get_temp_dir;
-use function uniqid;
 use function unlink;
 
 const PINNED_SHA = '11bd71901bbe5b1630ceea73d27597364c9af683';
 
+const AUDIT_TOOL = __DIR__ . '/../../tools/workflow-security-audit.php';
+
 /**
  * Runs the audit tool in a separate PHP process with no network, no process functions and a PATH that reaches nothing.
  *
- * @param  string                   $toolPath     The path of the audit tool
- * @param  string                   $cwd          The project directory to run the tool in
- * @param  string                   ...$arguments The arguments passed to the tool
+ * @param string $cwd          The project directory to run the tool in
+ * @param string ...$arguments The arguments passed to the tool
+ *
+ * @throws Exception                  When PHPUnit cannot run the assertion
+ * @throws ExpectationFailedException When the process cannot start
+ *
  * @return array{0: int, 1: string} The exit code and the combined output
  */
-function runAudit(string $toolPath, string $cwd, string ...$arguments): array
+function runAudit(string $cwd, string ...$arguments): array
 {
-    $process = proc_open(
+    $result = ToolProcess::run(
         [
             PHP_BINARY,
             '-d', 'display_errors=1',
             '-d', 'error_reporting=E_ALL',
             '-d', 'allow_url_fopen=0',
             '-d', 'disable_functions=shell_exec,exec,system,passthru,popen,proc_open',
-            $toolPath,
-            ...$arguments,
+            AUDIT_TOOL,
+            ...array_values($arguments),
         ],
-        [1 => ['pipe', 'w'], 2 => ['redirect', 1]],
-        $pipes,
         $cwd,
         ['PATH' => '/nonexistent'],
     );
 
-    expect($process)->toBeResource();
+    expect($result['output'])->not->toContain('Deprecated:');
+    expect($result['output'])->not->toContain('Warning:');
 
-    $output = (string) stream_get_contents($pipes[1]);
-    fclose($pipes[1]);
-    $exitCode = proc_close($process);
-
-    expect($output)->not->toContain('Deprecated:')->not->toContain('Warning:');
-
-    return [$exitCode, $output];
+    return [$result['exitCode'], $result['output']];
 }
 
 /**
  * Writes a workflow file into the temporary project's workflow directory.
  *
- * @param string $workflowDir The workflow directory of the temporary project
- * @param string $name        The file name, such as 'test.yml'
- * @param string $content     The workflow content
+ * @param string $project The temporary project
+ * @param string $name    The file name, such as 'test.yml'
+ * @param string $content The workflow content
  */
-function writeWorkflow(string $workflowDir, string $name, string $content): void
+function writeWorkflow(string $project, string $name, string $content): void
 {
+    $workflowDir = $project . '/.github/workflows';
+
     if (! is_dir($workflowDir)) {
         mkdir($workflowDir, 0o755, true);
     }
@@ -100,39 +92,19 @@ function workflowWithSteps(string $steps): string
 }
 
 describe('WorkflowSecurityAudit', function (): void {
-    beforeEach(function (): void {
-        $this->projectDir = sys_get_temp_dir() . '/workflow-audit-' . uniqid();
-        $this->workflowDir = $this->projectDir . '/.github/workflows';
-        $this->toolPath = __DIR__ . '/../../tools/workflow-security-audit.php';
-
-        mkdir($this->projectDir, 0o755, true);
-    });
-
     afterEach(function (): void {
-        if (! is_dir($this->projectDir)) {
-            return;
-        }
-
-        $entries = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($this->projectDir, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST,
-        );
-
-        foreach ($entries as $entry) {
-            $entry->isDir() && ! $entry->isLink() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
-        }
-
-        rmdir($this->projectDir);
+        TemporaryDirectories::removeAll();
     });
 
     it('passes actions pinned to a commit with a version comment', function (): void {
-        writeWorkflow($this->workflowDir, 'test.yml', workflowWithSteps(
+        $project = TemporaryDirectories::create();
+        writeWorkflow($project, 'test.yml', workflowWithSteps(
             '      - uses: actions/checkout@' . PINNED_SHA . " # v4.2.2\n"
             . "      - name: Setup PHP\n"
             . '        uses: shivammathur/setup-php@cf4cade2721270509d5b1c766ab3549210a39a2a # 2.40.0',
         ));
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(0);
         expect($output)->toEndWith("0 problems.\n");
@@ -140,14 +112,15 @@ describe('WorkflowSecurityAudit', function (): void {
     });
 
     it('fails a reference that is not a full lower-case commit SHA', function (): void {
-        writeWorkflow($this->workflowDir, 'test.yml', workflowWithSteps(
+        $project = TemporaryDirectories::create();
+        writeWorkflow($project, 'test.yml', workflowWithSteps(
             "      - uses: actions/checkout@v4\n"
             . "      - uses: actions/setup-node@main\n"
             . "      - uses: actions/cache@11bd719 # v4\n"
             . '      - uses: actions/upload-artifact@11BD71901BBE5B1630CEEA73D27597364C9AF683 # v4.2.2',
         ));
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(1);
         expect($output)
@@ -163,12 +136,13 @@ describe('WorkflowSecurityAudit', function (): void {
     });
 
     it('fails a pinned action with no version comment', function (): void {
-        writeWorkflow($this->workflowDir, 'test.yml', workflowWithSteps(
+        $project = TemporaryDirectories::create();
+        writeWorkflow($project, 'test.yml', workflowWithSteps(
             '      - uses: actions/checkout@' . PINNED_SHA . "\n"
             . '      - uses: actions/cache@' . PINNED_SHA . ' # main',
         ));
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(1);
         expect($output)
@@ -178,36 +152,39 @@ describe('WorkflowSecurityAudit', function (): void {
     });
 
     it('reads the list form', function (): void {
-        writeWorkflow($this->workflowDir, 'test.yml', workflowWithSteps(
+        $project = TemporaryDirectories::create();
+        writeWorkflow($project, 'test.yml', workflowWithSteps(
             "      - uses: actions/checkout@v4\n"
             . '      - uses: actions/cache@' . PINNED_SHA . ' # v4.2.2',
         ));
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(1);
         expect($output)
             ->toContain('test.yml:7: not pinned to a commit SHA: - uses: actions/checkout@v4')
-            ->not->toContain('test.yml:8:')
             ->toContain('Checked 2 references in 1 workflow files: 1 problems.');
+        expect($output)->not->toContain('test.yml:8:');
     });
 
     it('passes a local action', function (): void {
-        writeWorkflow($this->workflowDir, 'test.yml', workflowWithSteps('      - uses: ./.github/actions/setup'));
+        $project = TemporaryDirectories::create();
+        writeWorkflow($project, 'test.yml', workflowWithSteps('      - uses: ./.github/actions/setup'));
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(0);
         expect($output)->toContain('Checked 1 references in 1 workflow files: 0 problems.');
     });
 
     it('requires a digest on a docker reference', function (): void {
-        writeWorkflow($this->workflowDir, 'test.yml', workflowWithSteps(
+        $project = TemporaryDirectories::create();
+        writeWorkflow($project, 'test.yml', workflowWithSteps(
             '      - uses: docker://ghcr.io/acme/tool@sha256:' . str_repeat('a1', 32) . "\n"
             . '      - uses: docker://ghcr.io/acme/tool:1.2.3',
         ));
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(1);
         expect($output)
@@ -217,7 +194,8 @@ describe('WorkflowSecurityAudit', function (): void {
     });
 
     it('checks a reusable workflow like an action', function (): void {
-        writeWorkflow($this->workflowDir, 'floating.yml', <<<'YAML'
+        $project = TemporaryDirectories::create();
+        writeWorkflow($project, 'floating.yml', <<<'YAML'
             name: Test
             on: [push]
             jobs:
@@ -226,15 +204,15 @@ describe('WorkflowSecurityAudit', function (): void {
 
             YAML);
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(1);
         expect($output)->toContain(
             'floating.yml:5: not pinned to a commit SHA: uses: acme/ci/.github/workflows/test.yml@main',
         );
 
-        unlink($this->workflowDir . '/floating.yml');
-        writeWorkflow($this->workflowDir, 'pinned.yml', <<<'YAML'
+        unlink($project . '/.github/workflows/floating.yml');
+        writeWorkflow($project, 'pinned.yml', <<<'YAML'
             name: Test
             on: [push]
             jobs:
@@ -243,20 +221,21 @@ describe('WorkflowSecurityAudit', function (): void {
 
             YAML);
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(0);
         expect($output)->toContain('Checked 1 references in 1 workflow files: 0 problems.');
     });
 
     it('reads a quoted reference', function (): void {
-        writeWorkflow($this->workflowDir, 'test.yml', workflowWithSteps(
+        $project = TemporaryDirectories::create();
+        writeWorkflow($project, 'test.yml', workflowWithSteps(
             "      - uses: 'actions/checkout@" . PINNED_SHA . "' # v4.2.2\n"
             . '        uses: "actions/cache@' . PINNED_SHA . "\" # v4.2.2\n"
             . "      - uses: 'actions/setup-node@v4'",
         ));
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(1);
         expect($output)
@@ -265,12 +244,13 @@ describe('WorkflowSecurityAudit', function (): void {
     });
 
     it('fails a uses line it cannot read', function (): void {
-        writeWorkflow($this->workflowDir, 'test.yml', workflowWithSteps(
+        $project = TemporaryDirectories::create();
+        writeWorkflow($project, 'test.yml', workflowWithSteps(
             "      - { uses: actions/checkout@v4 }\n"
             . '      - "uses": actions/checkout@' . PINNED_SHA . ' # v4.2.2',
         ));
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(1);
         expect($output)
@@ -280,36 +260,39 @@ describe('WorkflowSecurityAudit', function (): void {
     });
 
     it('ignores a commented line', function (): void {
-        writeWorkflow($this->workflowDir, 'test.yml', workflowWithSteps(
+        $project = TemporaryDirectories::create();
+        writeWorkflow($project, 'test.yml', workflowWithSteps(
             '      - uses: actions/checkout@' . PINNED_SHA . " # v4.2.2\n"
             . '      # uses: actions/checkout@v4',
         ));
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(0);
         expect($output)->toContain('Checked 1 references in 1 workflow files: 0 problems.');
     });
 
     it('reads .yml and .yaml files', function (): void {
+        $project = TemporaryDirectories::create();
         $workflow = workflowWithSteps('      - uses: actions/checkout@' . PINNED_SHA . ' # v4.2.2');
-        writeWorkflow($this->workflowDir, 'test.yml', $workflow);
-        writeWorkflow($this->workflowDir, 'other.yaml', $workflow);
+        writeWorkflow($project, 'test.yml', $workflow);
+        writeWorkflow($project, 'other.yaml', $workflow);
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(0);
         expect($output)->toContain('Checked 2 references in 2 workflow files: 0 problems.');
     });
 
     it('reads dot-prefixed and upper-case workflow files', function (): void {
-        writeWorkflow($this->workflowDir, 'good.yml', workflowWithSteps(
+        $project = TemporaryDirectories::create();
+        writeWorkflow($project, 'good.yml', workflowWithSteps(
             '      - uses: actions/checkout@' . PINNED_SHA . ' # v4.2.2',
         ));
-        writeWorkflow($this->workflowDir, '.hidden.yml', workflowWithSteps('      - uses: actions/checkout@v4'));
-        writeWorkflow($this->workflowDir, 'UPPER.YML', workflowWithSteps('      - uses: actions/checkout@v4'));
+        writeWorkflow($project, '.hidden.yml', workflowWithSteps('      - uses: actions/checkout@v4'));
+        writeWorkflow($project, 'UPPER.YML', workflowWithSteps('      - uses: actions/checkout@v4'));
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(1);
         expect($output)
@@ -319,62 +302,70 @@ describe('WorkflowSecurityAudit', function (): void {
     });
 
     it('fails a workflow file it cannot read', function (): void {
-        writeWorkflow($this->workflowDir, 'good.yml', workflowWithSteps(
+        $project = TemporaryDirectories::create();
+        writeWorkflow($project, 'good.yml', workflowWithSteps(
             '      - uses: actions/checkout@' . PINNED_SHA . ' # v4.2.2',
         ));
-        mkdir($this->workflowDir . '/sub.yml');
+        mkdir($project . '/.github/workflows/sub.yml');
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(1);
         expect($output)->toContain('sub.yml: cannot read this file');
     });
 
     it('fails when there is nothing to check', function (): void {
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        $project = TemporaryDirectories::create();
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(1);
         expect($output)->toContain('No workflow directory');
 
-        mkdir($this->workflowDir, 0o755, true);
+        mkdir($project . '/.github/workflows', 0o755, true);
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(1);
         expect($output)->toContain('No workflow files');
     });
 
     it('rejects every argument but --help', function (): void {
+        $project = TemporaryDirectories::create();
         $workflow = workflowWithSteps("      - uses: actions/checkout@v4\n");
-        writeWorkflow($this->workflowDir, 'test.yml', $workflow);
+        writeWorkflow($project, 'test.yml', $workflow);
 
         foreach (['--fix', '--token=x', 'extra'] as $argument) {
-            [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir, $argument);
+            [$exitCode, $output] = runAudit($project, $argument);
 
             expect($exitCode)->toBe(2);
-            expect($output)->toContain('Usage:')->not->toContain('Checked');
-            expect(file_get_contents($this->workflowDir . '/test.yml'))->toBe($workflow);
+            expect($output)->toContain('Usage:');
+            expect($output)->not->toContain('Checked');
+            expect(file_get_contents($project . '/.github/workflows/test.yml'))->toBe($workflow);
         }
 
-        [$exitCode] = runAudit($this->toolPath, $this->projectDir, '--help', '--fix');
+        [$exitCode] = runAudit($project, '--help', '--fix');
 
         expect($exitCode)->toBe(2);
     });
 
     it('prints usage for --help', function (): void {
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir, '--help');
+        $project = TemporaryDirectories::create();
+        [$exitCode, $output] = runAudit($project, '--help');
 
         expect($exitCode)->toBe(0);
-        expect($output)->toContain('Usage:')->toContain('--help')->not->toContain('--fix')->not->toContain('--token');
+        expect($output)->toContain('Usage:')->toContain('--help');
+        expect($output)->not->toContain('--fix');
+        expect($output)->not->toContain('--token');
     });
 
     it('treats shell metacharacters as text', function (): void {
-        writeWorkflow($this->workflowDir, 'test.yml', workflowWithSteps(
+        $project = TemporaryDirectories::create();
+        writeWorkflow($project, 'test.yml', workflowWithSteps(
             "      - uses: actions/checkout@v4; touch pwned\n"
             . '      - uses: $(touch pwned)',
         ));
 
-        [$exitCode, $output] = runAudit($this->toolPath, $this->projectDir);
+        [$exitCode, $output] = runAudit($project);
 
         expect($exitCode)->toBe(1);
         expect($output)
@@ -383,12 +374,12 @@ describe('WorkflowSecurityAudit', function (): void {
             ->toContain('test.yml:8: ')
             ->toContain('$(touch pwned)')
             ->toContain('2 problems.');
-        expect(file_exists($this->projectDir . '/pwned'))->toBeFalse();
-        expect(file_exists($this->workflowDir . '/pwned'))->toBeFalse();
+        expect(file_exists($project . '/pwned'))->toBeFalse();
+        expect(file_exists($project . '/.github/workflows/pwned'))->toBeFalse();
     });
 
     it('contains no network or process call', function (): void {
-        $source = (string) file_get_contents($this->toolPath);
+        $source = (string) file_get_contents(AUDIT_TOOL);
 
         $needles = [
             'shell_exec', 'proc_open', 'popen', 'passthru', 'exec(', 'system(', 'curl_', 'fsockopen', 'http', '`',

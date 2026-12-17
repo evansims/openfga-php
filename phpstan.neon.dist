@@ -30,6 +30,7 @@ parameters:
     paths:
         - src
         - tools
+        - tests/Tools
 
     excludePaths:
         - tools/docs/vendor (?)

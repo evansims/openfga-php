@@ -43,6 +43,7 @@
     "psr/http-message-implementation": "^1 || ^2"
   },
   "require-dev": {
+    "ext-simplexml": "*",
     "ergebnis/composer-normalize": "^2",
     "friendsofphp/php-cs-fixer": "^3",
     "guzzlehttp/promises": "^2",

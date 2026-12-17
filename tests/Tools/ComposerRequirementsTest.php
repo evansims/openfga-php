@@ -5,16 +5,24 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Tools;
 
 use Composer\Semver\Semver;
+use PHPUnit\Framework\{Assert, Exception, ExpectationFailedException};
 
-use function dirname;
-use function file_get_contents;
-use function json_decode;
-
+/**
+ * Reads the version constraint composer.json requires for a package.
+ *
+ * @param string $package The package, such as 'psr/http-message-implementation'
+ *
+ * @throws Exception                  When PHPUnit cannot run the assertion
+ * @throws ExpectationFailedException When composer.json does not require the package
+ *
+ * @return string The constraint, such as '^1 || ^2'
+ */
 function requirement(string $package): string
 {
-    $manifest = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/composer.json'), true);
+    $constraint = ComposerManifest::section('require')[$package] ?? null;
+    Assert::assertIsString($constraint);
 
-    return $manifest['require'][$package];
+    return $constraint;
 }
 
 it('accepts PSR-7 implementations of psr/http-message 1 and 2', function (): void {
