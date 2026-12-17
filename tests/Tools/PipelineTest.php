@@ -445,6 +445,28 @@ describe('Pipeline', function (): void {
         expect($exitCode)->toBe(0);
     });
 
+    it('filters the CLAUDE.md and CHANGELOG.md false positives in any directory', function (string $path): void {
+        [$exitCode] = runDocsLintWithVale(
+            "{$path}CLAUDE.md:1:3:Google.Headings:'CLAUDE.md' should use sentence-style capitalization.\n"
+            . "{$path}CLAUDE.md:9:1:Google.Colons:': O' should be in lowercase.\n"
+            . "{$path}CHANGELOG.md:5:4:Google.Headings:'[1.7.0] - December 15, 2026' "
+            . "should use sentence-style capitalization.\n",
+        );
+
+        expect($exitCode)->toBe(0);
+    })->with(['at the root' => [''], 'relative' => ['./'], 'absolute' => ['/srv/openfga-php/']]);
+
+    it('still reports those findings in a file whose name only ends the same way', function (): void {
+        [$exitCode, $output] = runDocsLintWithVale(
+            "docs/NOTCLAUDE.md:1:3:Google.Headings:'CLAUDE.md' should use sentence-style capitalization.\n"
+            . "docs/MYCHANGELOG.md:5:4:Google.Headings:'[1.7.0] - December 15, 2026' "
+            . "should use sentence-style capitalization.\n",
+        );
+
+        expect($exitCode)->toBe(1);
+        expect($output)->toContain('Findings: 2');
+    });
+
     it('passes the documentation check when Vale reports nothing', function (): void {
         [$exitCode, $output] = runDocsLintWithVale('');
 
