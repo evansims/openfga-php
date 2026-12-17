@@ -142,6 +142,8 @@ enum Messages: string
 
     case DSL_UNRECOGNIZED_TERM = 'dsl.unrecognized_term';
 
+    case HELPER_CLIENT_MISSING = 'client.helper_client_missing';
+
     // Batch check validation messages
     case INVALID_BATCH_CHECK_EMPTY = 'validation.batch_check_empty';
 

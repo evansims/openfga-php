@@ -2,6 +2,7 @@
 # Questi messaggi corrispondono ai casi dell'enum Messages
 
 client:
+  helper_client_missing: 'Nessun client con cui inviare questa richiesta. Passa $client all''helper, oppure chiamalo all''interno di context() con un client.'
   no_last_request_found: 'Nessuna ultima richiesta trovata'
   url_required: 'L''URL è obbligatorio. Passa l''URL del tuo server OpenFGA, ad esempio http://localhost:8080.'
 

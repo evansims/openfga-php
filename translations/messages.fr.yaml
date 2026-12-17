@@ -2,6 +2,7 @@
 # Ces messages correspondent aux cas d'énumération Messages
 
 client:
+  helper_client_missing: "Aucun client pour envoyer cette requête. Passez $client au helper, ou appelez-le dans context() avec un client."
   no_last_request_found: "Aucune dernière requête trouvée"
   url_required: "L'URL est obligatoire. Indiquez l'URL de votre serveur OpenFGA, par exemple http://localhost:8080."
 

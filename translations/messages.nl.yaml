@@ -2,6 +2,7 @@
 # Deze berichten komen overeen met de Messages enum cases
 
 client:
+  helper_client_missing: 'Geen client om dit verzoek mee te verzenden. Geef $client door aan de helper, of roep hem aan binnen context() met een client.'
   no_last_request_found: 'Geen laatste verzoek gevonden'
   url_required: 'URL is verplicht. Geef de URL van je OpenFGA-server op, bijvoorbeeld http://localhost:8080.'
 

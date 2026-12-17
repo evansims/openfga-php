@@ -8,7 +8,7 @@ use Closure;
 use DateTimeImmutable;
 use Generator;
 use InvalidArgumentException;
-use OpenFGA\Context\Context;
+use OpenFGA\Context\{ClientResolver, Context};
 use OpenFGA\Exceptions\{ClientError, ClientException, ClientThrowable, NetworkException};
 use OpenFGA\Models\{
     AuthorizationModelInterface,
@@ -249,7 +249,7 @@ function writes(
     ?OnMissingDeletes $onMissingDeletes = null,
 ): WriteTuplesResponseInterface {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
 
@@ -299,7 +299,7 @@ function writes(
 function store(string $name, ?ClientInterface $client = null): string
 {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
 
     /** @var Responses\CreateStoreResponseInterface $response */
     $response = $client->createStore(name: $name)
@@ -336,7 +336,7 @@ function store(string $name, ?ClientInterface $client = null): string
 function dsl(string $dsl, ?ClientInterface $client = null): AuthorizationModelInterface
 {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
 
     /** @var AuthorizationModelInterface */
     return $client->dsl($dsl)
@@ -511,7 +511,7 @@ function write(
     ?OnDuplicateWrites $onDuplicateWrites = null,
 ): void {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
 
@@ -648,7 +648,7 @@ function delete(
     ?OnMissingDeletes $onMissingDeletes = null,
 ): void {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
 
@@ -787,7 +787,7 @@ function read(
         $pageSize = 50;
     }
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
 
     $allTuples = [];
@@ -878,7 +878,7 @@ function changes(
         $pageSize = 50;
     }
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
 
     $allChanges = [];
@@ -973,7 +973,7 @@ function allowed(
 ): bool {
     try {
         // Fall back to context if parameters not provided
-        $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+        $client = ClientResolver::resolve($client);
         $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         $model ??= Context::getModel();
 
@@ -1034,7 +1034,7 @@ function allowed(
 function model(AuthorizationModelInterface $model, ?ClientInterface $client = null, StoreInterface | string | null $store = null): string
 {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
 
     /** @var Responses\CreateAuthorizationModelResponseInterface $response */
@@ -1105,7 +1105,7 @@ function objects(
     ?TupleKeysInterface $contextualTuples = null,
     ?Consistency $consistency = null,
 ): array {
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
 
@@ -1170,7 +1170,7 @@ function models(
     StoreInterface | string | null $store = null,
 ): array {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
 
     $allModels = [];
@@ -1258,7 +1258,7 @@ function checks(
     BatchCheckItemInterface ...$checks,
 ): array {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
 
@@ -1343,7 +1343,7 @@ function users(
     ?TupleKeysInterface $contextualTuples = null,
     ?Consistency $consistency = null,
 ): array {
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
 

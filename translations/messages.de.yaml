@@ -2,6 +2,7 @@
 # Diese Nachrichten entsprechen den Messages-Enum-Fällen
 
 client:
+  helper_client_missing: "Kein Client zum Senden dieser Anfrage. Übergeben Sie $client an den Helper oder rufen Sie ihn innerhalb von context() mit einem Client auf."
   no_last_request_found: "Keine letzte Anfrage gefunden"
   url_required: "URL ist erforderlich. Übergeben Sie die URL Ihres OpenFGA-Servers, zum Beispiel http://localhost:8080."
 

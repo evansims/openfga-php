@@ -2,6 +2,7 @@
 # 这些消息对应Messages枚举类型的值
 
 client:
+  helper_client_missing: '没有可用于发送此请求的客户端。请将 $client 传给辅助函数，或在指定了客户端的 context() 中调用它。'
   no_last_request_found: '未找到最后的请求'
   url_required: '必须提供 URL。请传入 OpenFGA 服务器的 URL，例如 http://localhost:8080。'
 

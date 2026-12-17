@@ -2,6 +2,7 @@
 # Dessa meddelanden motsvarar Messages enum-fallen
 
 client:
+  helper_client_missing: 'Ingen klient att skicka den här förfrågan med. Skicka $client till hjälpfunktionen, eller anropa den inuti context() med en klient.'
   no_last_request_found: 'Ingen senaste förfrågan hittades'
   url_required: 'URL krävs. Ange URL:en till din OpenFGA-server, till exempel http://localhost:8080.'
 

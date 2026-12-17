@@ -363,4 +363,16 @@ describe('Messages', function (): void {
             ->toContain('http://localhost:8080')
             ->not->toBe(Translator::trans(Messages::CLIENT_URL_REQUIRED, [], Language::English));
     })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
+
+    test('the helper client missing message reads as given', function (): void {
+        expect(Translator::trans(Messages::HELPER_CLIENT_MISSING, [], Language::English))
+            ->toBe('No client to send this request with. Pass $client to the helper, or call it inside context() with a client.');
+    });
+
+    test('the helper client missing message is translated into every language', function (Language $language): void {
+        expect(Translator::trans(Messages::HELPER_CLIENT_MISSING, [], $language))
+            ->toContain('$client')
+            ->toContain('context()')
+            ->not->toBe(Translator::trans(Messages::HELPER_CLIENT_MISSING, [], Language::English));
+    })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
 });

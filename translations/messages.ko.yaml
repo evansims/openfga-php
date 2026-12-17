@@ -2,6 +2,7 @@
 # 이 메시지들은 Messages 열거형 케이스에 대응됩니다
 
 client:
+  helper_client_missing: '이 요청을 보낼 클라이언트가 없습니다. 헬퍼에 $client를 전달하거나, 클라이언트를 지정한 context() 안에서 호출하세요.'
   no_last_request_found: '마지막 요청을 찾을 수 없습니다'
   url_required: 'URL은 필수입니다. OpenFGA 서버의 URL을 전달하세요. 예: http://localhost:8080'
 

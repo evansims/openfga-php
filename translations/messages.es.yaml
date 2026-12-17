@@ -2,6 +2,7 @@
 # Mensajes de traducción en español para OpenFGA PHP SDK
 
 client:
+  helper_client_missing: "No hay ningún cliente con el que enviar esta solicitud. Pase $client al helper o llámelo dentro de context() con un cliente."
   no_last_request_found: "No se encontró la última solicitud"
   url_required: "La URL es obligatoria. Pase la URL de su servidor OpenFGA, por ejemplo http://localhost:8080."
 

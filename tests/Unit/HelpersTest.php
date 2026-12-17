@@ -7,7 +7,7 @@ namespace OpenFGA\Tests\Unit;
 use DateTimeImmutable;
 use Exception;
 use InvalidArgumentException;
-use OpenFGA\{ClientInterface, Language};
+use OpenFGA\{ClientInterface, Language, Messages};
 use OpenFGA\Exceptions\{ClientError, ClientException, NetworkError};
 use OpenFGA\Models\{
     AuthorizationModelInterface,
@@ -66,17 +66,20 @@ use function OpenFGA\{
     filters,
     lang,
     model,
+    models,
     objects,
     ok,
     read,
     result,
     store,
     success,
+    trans,
     tuple,
     tuples,
     unwrap,
     users,
-    write
+    write,
+    writes
 };
 
 describe('Helper Functions', function (): void {
@@ -2656,6 +2659,32 @@ condition condition1(region: string) {
             );
 
             expect($result)->toBe(['anne-check' => true]);
+        });
+    });
+
+    describe('helpers without a client', function (): void {
+        test('a helper called without a client outside context() says how to fix it', function (callable $helper): void {
+            expect($helper)->toThrow(function (ClientException $exception): void {
+                expect($exception->kind())->toBe(ClientError::Configuration);
+                expect($exception->getMessage())->toBe(trans(Messages::HELPER_CLIENT_MISSING));
+            });
+        })->with([
+            'writes' => [fn () => writes(store: 'store-1', writes: tuples(tuple('user:anne', 'viewer', 'document:1')))],
+            'store' => [fn () => store('demo')],
+            'dsl' => [fn () => dsl("model\n  schema 1.1\ntype user")],
+            'write' => [fn () => write(tuple('user:anne', 'viewer', 'document:1'), store: 'store-1')],
+            'delete' => [fn () => delete(tuple('user:anne', 'viewer', 'document:1'), store: 'store-1')],
+            'read' => [fn () => read(store: 'store-1')],
+            'changes' => [fn () => changes(store: 'store-1')],
+            'model' => [fn () => model(test()->createStub(AuthorizationModelInterface::class), store: 'store-1')],
+            'objects' => [fn () => objects('document', 'viewer', 'user:anne', store: 'store-1')],
+            'models' => [fn () => models(store: 'store-1')],
+            'checks' => [fn () => checks(null, 'store-1', null, check(user: 'user:anne', relation: 'viewer', object: 'document:1'))],
+            'users' => [fn () => users('document:1', 'viewer', filter('user'), store: 'store-1')],
+        ]);
+
+        test('allowed without a client outside context() still returns false', function (): void {
+            expect(allowed(user: 'user:anne', relation: 'viewer', object: 'document:1', store: 'store-1'))->toBeFalse();
         });
     });
 });

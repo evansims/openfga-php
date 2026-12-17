@@ -173,6 +173,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `ModelService::getLatestModel()` and `cloneModel()` threw an `Error`, and `AssertionService::getAssertionStatistics()` returned a `Failure` with placeholder figures, against the SDK's own repositories. They work now, and `getLatestModel()` and `getAssertionStatistics()` return a `Failure` for a store other than their repository's.
 - `maxParallelRequests` had no effect: every chunk of a non-transactional write was sent one after another. With an HTTP client that can send asynchronously, it now sends chunks concurrently (see Added).
 - `getContinuationToken()` returned `''` on the last page of `listStores()`, `readTuples()`, `listAuthorizationModels()`, and `listTupleChanges()`, and `listAuthorizationModels()` sent an empty token and returned the first page again; it now returns `null` there, and `listAuthorizationModels()` refuses an empty token with `ClientError::Validation`.
+- A helper called without a client, outside `context()`, threw a `ClientException` that said only "Configuration error detected". It now says to pass `$client` to the helper or call it inside `context()` with a client; `kind()` is still `ClientError::Configuration`.
 
 ## [1.6.1] - 2026-12-14
 

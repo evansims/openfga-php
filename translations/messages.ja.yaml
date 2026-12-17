@@ -2,6 +2,7 @@
 # これらのメッセージはMessages列挙型のケースに対応しています
 
 client:
+  helper_client_missing: 'このリクエストを送信するクライアントがありません。ヘルパーに $client を渡すか、クライアントを指定した context() の中で呼び出してください。'
   no_last_request_found: '最後のリクエストが見つかりません'
   url_required: 'URLは必須です。OpenFGAサーバーのURLを指定してください。例: http://localhost:8080'
 
