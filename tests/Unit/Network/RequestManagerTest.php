@@ -9,7 +9,7 @@ use FilesystemIterator;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use OpenFGA\{Client, Messages};
-use OpenFGA\Exceptions\{NetworkException};
+use OpenFGA\Exceptions\{ConfigurationError, ConfigurationException, NetworkException};
 use OpenFGA\Network\{RequestContext, RequestManager, RequestMethod};
 use OpenFGA\Requests\RequestInterface as ClientRequestInterface;
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
@@ -18,6 +18,8 @@ use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, RequestInterface, ResponseFactoryInterface, ResponseInterface, StreamFactoryInterface, StreamInterface};
 use Psr\Http\Message\UriInterface;
+use PsrDiscovery\Collections\CandidatesCollection;
+use PsrDiscovery\Implementations\Psr18\Clients;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
@@ -420,6 +422,25 @@ describe('RequestManager', function (): void {
 
         $manager->send($psrRequest);
     })->throws(Exception::class, 'Network error');
+
+    test('send throws a configuration error when no HTTP client is given and none can be discovered', function (): void {
+        $candidates = CandidatesCollection::create(Clients::candidates()->all());
+        $using = Clients::using();
+        Clients::use(null);
+        Clients::set(CandidatesCollection::create());
+
+        try {
+            $manager = new RequestManager(url: 'https://api.example.com', maxRetries: 3);
+            $request = (new Psr17Factory)->createRequest('GET', 'https://api.example.com/stores');
+
+            expect(fn () => $manager->send($request))->toThrow(function (ConfigurationException $exception): void {
+                expect($exception->kind())->toBe(ConfigurationError::HttpClientMissing);
+            });
+        } finally {
+            Clients::set($candidates);
+            Clients::use($using);
+        }
+    });
 
     test('RequestMethod enum has correct values', function (): void {
         expect(RequestMethod::DELETE->value)->toBe('DELETE');

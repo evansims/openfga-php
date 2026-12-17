@@ -20,6 +20,7 @@ use OpenFGA\Results\{Failure, FailureInterface, ResultInterface, SuccessInterfac
 use OpenFGA\Schemas\SchemaValidator;
 use OpenFGA\Tests\Support\Http\{AsyncHttpClient, RecordingHttpClient};
 use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
+use OpenFGA\Tests\Support\Observability\SpanRecordingTelemetry;
 use Psr\Http\Message\ResponseInterface;
 use PsrDiscovery\Collections\CandidatesCollection;
 use PsrDiscovery\Implementations\Psr18\Clients;
@@ -88,9 +89,31 @@ describe('Client', function (): void {
         expect($authZen)->toBeInstanceOf(AuthZenInterface::class);
         expect($result)->toBeInstanceOf(FailureInterface::class);
         expect($check)->toBeInstanceOf(FailureInterface::class);
+        expect($result->err())->toBeInstanceOf(ConfigurationException::class);
         expect($result->err())->toBeInstanceOf($check->err()::class);
         expect($result->err()->kind())->toBe($check->err()->kind());
         expect($result->err()->getMessage())->toBe($check->err()->getMessage());
+    });
+
+    test('a call on a client whose HTTP client cannot be discovered fails with a configuration error and opens no HTTP span', function (): void {
+        $candidates = CandidatesCollection::create(Clients::candidates()->all());
+        $using = Clients::using();
+        Clients::use(null);
+        Clients::set(CandidatesCollection::create());
+
+        try {
+            $telemetry = new SpanRecordingTelemetry;
+            $client = new Client('https://api.example.com', telemetry: $telemetry);
+            $result = $client->listStores();
+        } finally {
+            Clients::set($candidates);
+            Clients::use($using);
+        }
+
+        expect($result)->toBeInstanceOf(FailureInterface::class);
+        expect($result->err())->toBeInstanceOf(ConfigurationException::class);
+        expect($result->err()->kind())->toBe(ConfigurationError::HttpClientMissing);
+        expect($telemetry->started)->toBe([]);
     });
 
     test('Client constructor refuses an empty URL with a configuration error', function (): void {

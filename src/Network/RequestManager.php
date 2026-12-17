@@ -14,6 +14,7 @@ use OpenFGA\Exceptions\{
     AuthenticationError,
     AuthenticationException,
     ConfigurationError,
+    ConfigurationException,
     NetworkError,
     NetworkException,
 };
@@ -448,6 +449,7 @@ final class RequestManager implements RequestManagerInterface
     /**
      * @inheritDoc
      *
+     * @throws ConfigurationException   If no PSR-18 HTTP client was given and none can be discovered
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      * @throws Throwable                If the request fails and cannot be recovered
@@ -1022,6 +1024,7 @@ final class RequestManager implements RequestManagerInterface
      *                                                      Authorization header (true only for a request request()
      *                                                      built with the authentication service's header)
      *
+     * @throws ConfigurationException   If no PSR-18 HTTP client was given and none can be discovered
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      * @throws Throwable                If the request fails and cannot be recovered
@@ -1035,6 +1038,8 @@ final class RequestManager implements RequestManagerInterface
         bool $retryResponses,
         bool $refreshAuthorization,
     ): ResponseInterface {
+        $this->getHttpClientWrapper();
+
         $task = function () use (
             $safe,
             $real,

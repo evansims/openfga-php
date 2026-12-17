@@ -20,6 +20,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **Continuation tokens:** `getContinuationToken()` returns `null` on the last page of `listStores()`, `readTuples()`, `listAuthorizationModels()`, and `listTupleChanges()`, where 1.6.1 returned `''`. `listAuthorizationModels(continuationToken: '')` fails with `ClientError::Validation`; 1.6.1 sent it and got the first page again, so a paging loop never ended.
 - **Server errors:** a `NetworkException` holds the server's message in `context()['error']` and its error code, such as `validation_error`, in `context()['code']`. The `'%error%'` key is gone, with no alias; it held the whole JSON body. For a status the SDK doesn't map, such as 429 or 503, `error` now holds the server's message instead of the unexpected-status text.
 - **Empty URL:** `new Client(url: '')` throws `ConfigurationException` (`ConfigurationError::InvalidUrl`) with a translated message, like any other invalid URL. Code that catches `InvalidArgumentException` for a missing URL must catch `ConfigurationException`.
+- **No HTTP client:** when no PSR-18 client is given and none can be discovered, calls fail with `ConfigurationException` (`ConfigurationError::HttpClientMissing`, "HTTP client is not configured") instead of `NetworkException` (`NetworkError::Request`), and no `HTTP {METHOD}` request span is opened for them. With client-credentials authentication the token request fails first, as `AuthenticationException` (`TokenRequestFailed`) naming the missing client.
 
 ### Security
 
@@ -100,6 +101,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `getLastRequest()` and `getLastResponse()` describe the most recent call, and return `null` when it sent nothing or got no response. 1.6.1 went on showing an earlier call.
 - The `auth_failure` telemetry event is also recorded when authentication fails before a token request, and an anonymous strategy is named by its debug type instead of a file path.
 - A `NetworkException` for an error response holds the server's message in `context()['error']` and its error code, such as `validation_error`, in `context()['code']`, where 1.6.1 held the whole JSON body under `'%error%'`, which is gone with no alias. When the body is not the usual JSON, `error` holds the body as it is, a JSON string decoded, and `code` is absent. For a status the SDK doesn't map, such as 429 or 503, `error` holds the server's message instead of the unexpected-status text.
+- When no PSR-18 client is given and none can be discovered, calls fail with `ConfigurationException` (`ConfigurationError::HttpClientMissing`, "HTTP client is not configured") instead of `NetworkException` (`NetworkError::Request`), and no `HTTP {METHOD}` request span is opened for them. With client-credentials authentication the token request fails first, as `AuthenticationException` (`TokenRequestFailed`) naming the missing client.
 
 #### Requests
 
