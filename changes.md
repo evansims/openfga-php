@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-17 06:17 | [#172 chore: release 1.7.0](https://github.com/evansims/openfga-php/pull/172) | 97.9% | no change |  |
 | 2026-12-17 06:13 | [#171 chore: link the release pull request to its commit](https://github.com/evansims/openfga-php/pull/171) | 97.9% | no change |  |
 | 2026-12-17 06:07 | [#170 docs: regenerate the API reference and review the 1.7.0 release notes](https://github.com/evansims/openfga-php/pull/170) | 97.9% | no change |  |
 | 2026-12-17 05:47 | [#169 docs: audit every page and example for 1.7.0](https://github.com/evansims/openfga-php/pull/169) | 97.9% | no change |  |

@@ -14,3 +14,4 @@
 {"sha":"9c7d7a5e8ed967a4ef265624e997a56984403241","at":"2026-12-17T05:47:16Z","pr":{"number":169,"title":"docs: audit every page and example for 1.7.0"},"score":[97.86048881802542,97.86048881802542],"files":[]}
 {"sha":"74cd4d99bc9e3d18e3935c729685ceff028016d6","at":"2026-12-17T06:07:13Z","pr":{"number":170,"title":"docs: regenerate the API reference and review the 1.7.0 release notes"},"score":[97.86048881802542,97.86048881802542],"files":[]}
 {"sha":"96e2d2a734a82e7eb77e356fb81869df31ccf090","at":"2026-12-17T06:13:44Z","pr":{"number":171,"title":"chore: link the release pull request to its commit"},"score":[97.86048881802542,97.86048881802542],"files":[]}
+{"sha":"b955ba8666641d044dd006a968a51e36fa4ff0d8","at":"2026-12-17T06:17:29Z","pr":{"number":172,"title":"chore: release 1.7.0"},"score":[97.86048881802542,97.86048881802542],"files":[]}
