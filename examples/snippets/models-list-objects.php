@@ -14,7 +14,6 @@ $storeId = $_ENV['FGA_STORE_ID'];
 $modelId = $_ENV['FGA_MODEL_ID'];
 
 // example: helper
-// List objects a user can access using the helper
 $documents = objects(
     type: 'document',
     relation: 'viewer',
@@ -32,27 +31,21 @@ foreach ($documents as $document) {
 // end-example: helper
 
 // example: client
-// List objects using the client directly
 $result = $client->streamedListObjects(
     store: $storeId,
     model: $modelId,
-    user: 'user:bob',
-    relation: 'editor',
     type: 'document',
+    relation: 'editor',
+    user: 'user:bob',
 );
 
-if ($result->succeeded()) {
-    $generator = $result->unwrap();
-    $objects = [];
+if ($result->failed()) {
+    echo "Couldn't list Bob's documents: {$result->err()->getMessage()}\n";
+} else {
+    echo "Bob can edit the following documents:\n";
 
-    foreach ($generator as $streamedResponse) {
-        $objects[] = $streamedResponse->getObject();
-    }
-
-    echo 'Bob can edit ' . count($objects) . " documents:\n";
-
-    foreach ($objects as $objectId) {
-        echo "- {$objectId}\n";
+    foreach ($result->unwrap() as $streamedResponse) {
+        echo "- {$streamedResponse->getObject()}\n";
     }
 }
 // end-example: client

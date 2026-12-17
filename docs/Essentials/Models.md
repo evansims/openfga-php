@@ -34,11 +34,11 @@ The `or` keyword creates inheritance - owners automatically become editors, and 
 
 ## Creating your model
 
-Use the SDK's `dsl` [helper](../Features/Helpers.md) to create a model, then use the `model` [helper](../Features/Helpers.md) to commit the model to the OpenFGA server:
+Use the SDK's `dsl` [helper](../Features/Helpers.md#creating-authorization-models-from-dsl) to turn the DSL into a model, then the `model` [helper](../Features/Helpers.md#creating-models-in-a-store) to create it on the OpenFGA server. Both throw when they fail:
 
 [Snippet](../../examples/snippets/models-dsl.php#dsl)
 
-Save that returned `$modelId`—you'll need it for future API calls.
+Save the returned `$modelId` and pass it to your checks and writes, so they keep using this model after you publish a new one. If you leave the model out, the server uses the store's latest model.
 
 ## Common patterns
 
@@ -202,27 +202,35 @@ Rather than guess, `dsl` throws a `SerializationException` whose message quotes 
 - A type restriction list with an empty item, such as `[user, ]`
 - A keyword of the DSL, such as `and`, `with`, or `in`, as a type or relation name, or as the condition named after `with`
 
-`dsl` doesn't check the CEL itself. The server does that when you create the model, so a mistake in an expression comes back as an error from `model`.
+`dsl` doesn't check the CEL itself, or that each condition named after `with` has a block. The server checks both when you create the model, so either mistake comes back as an error from `model`.
+
+### Writing a model back as DSL
+
+A model's `dsl()` method writes it back as DSL, condition blocks and `with` included. `Transformer::toDsl()` does the same. Read that text with the `dsl` helper and you get the same types, relations, and conditions again:
+
+[Snippet](../../examples/snippets/models-conditions.php#round-trip)
+
+The text can differ from what you first wrote. Conditions and their parameters come out sorted by name, and `#` comments are gone, since `dsl` dropped them when it read the model. CEL's `//` comments stay. A model read back from the server lists each type's relations in the order the server returns them.
 
 ## Using models in your application
 
 ### Check permissions
 
-The `allowed` [helper](../Features/Helpers.md#checking-permissions) provides a convenient shorthand for checking permissions, and returns a boolean:
+The `allowed` [helper](../Features/Helpers.md#checking-permissions) provides a convenient shorthand for checking permissions, and returns a boolean. It returns `false` when the user has no access, and also when the check itself fails, for example because the store ID is wrong or the server is down:
 
 [Snippet](../../examples/snippets/models-permissions.php#allowed)
 
-If you need greater control over the operation, use the Client `check` method directly:
+When you need to tell a denial from a failure, use the Client `check` method. It returns a `Failure` you can handle when the check can't be made:
 
 [Snippet](../../examples/snippets/models-permissions.php#client)
 
 ### List user's objects
 
-The `objects` [helper](../Features/Helpers.md) provides a convenient shorthand for listing user's objects, and returns an array of object identifiers:
+The `objects` [helper](../Features/Helpers.md#finding-accessible-objects) provides a convenient shorthand for listing a user's objects, and returns an array of object identifiers. It throws when the request fails, so an empty array always means the user has access to nothing:
 
 [Snippet](../../examples/snippets/models-list-objects.php#helper)
 
-If you need greater control over the operation, use the Client `streamedListObjects` or `listObjects` methods directly:
+If you need greater control over the operation, use the Client `streamedListObjects` or `listObjects` methods directly. They return a `Failure` instead of throwing:
 
 [Snippet](../../examples/snippets/models-list-objects.php#client)
 
@@ -303,7 +311,7 @@ type document
 
 ### List all models
 
-The `models` helper provides a convenient, self-paginated method for retrieving all the authorization models in a store:
+The `models` [helper](../Features/Helpers.md#listing-authorization-models) fetches every page for you and returns all the authorization models in a store, newest first. It throws when a request fails:
 
 [Snippet](../../examples/snippets/models-list-all.php#helper)
 
@@ -313,6 +321,8 @@ Alternatively you can call the Client `listAuthorizationModels` method directly:
 
 ### Get a specific model
 
+Fetch one model by its ID:
+
 [Snippet](../../examples/snippets/models-list-all.php#specific)
 
 ## Troubleshooting common issues
@@ -320,7 +330,7 @@ Alternatively you can call the Client `listAuthorizationModels` method directly:
 ### "My permissions aren't working as expected"
 
 - Use [`expand()`](Queries.md) to see the permission tree
-- Check if you're using the correct model ID in your checks
+- Check if you're using the correct model ID in your checks. Without one, checks use the store's latest model
 - Verify your authorization model DSL syntax
 
 ### "Users have too many permissions"

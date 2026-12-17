@@ -8,66 +8,67 @@ $client = new Client(
     url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
 );
 
-// example: seperation
-use RuntimeException;
-use Throwable;
+// example: separation
+use function OpenFGA\store;
 
-use function OpenFGA\failure;
-
-// Environment separation
-function createEnvironmentStore(Client $client, string $environment): string
+function storeForEnvironment(Client $client, string $environment): string
 {
-    $result = $client->createStore(
-        name: sprintf('app-%s-%s', $environment, date('Y-m-d')),
-    );
+    $name = "document-system-{$environment}";
+    $existing = $client->listStores(name: $name)->unwrap()->getStores()->first();
 
-    failure($result, function (Throwable $e): void {
-        throw new RuntimeException('Failed to create store: ' . $e->getMessage());
-    });
-
-    return $result->unwrap()->getId();
+    return $existing?->getId() ?? store(name: $name, client: $client);
 }
-// end-example: seperation
+
+foreach (['development', 'staging', 'production'] as $environment) {
+    $storeId = storeForEnvironment(client: $client, environment: $environment);
+    echo "FGA_STORE_ID for {$environment}: {$storeId}\n";
+}
+// end-example: separation
 
 // example: management
-// Store management - list all stores
-$result = $client->listStores();
+$stores = $client->listStores()->unwrap()->getStores();
 
-if ($result->succeeded()) {
-    $stores = $result->unwrap()->getStores();
+echo "Available stores:\n";
 
-    echo "Available stores:\n";
-
-    foreach ($stores as $store) {
-        echo "- {$store->getName()} (ID: {$store->getId()})\n";
-        echo "  Created: {$store->getCreatedAt()->format('Y-m-d H:i:s')}\n";
-        echo "  Updated: {$store->getUpdatedAt()->format('Y-m-d H:i:s')}\n";
-    }
+foreach ($stores as $store) {
+    echo "- {$store->getName()} (ID: {$store->getId()})\n";
+    echo "  Created: {$store->getCreatedAt()->format('Y-m-d H:i:s')}\n";
 }
 // end-example: management
 
+// example: find
+$matches = $client->listStores(name: 'document-system-production')->unwrap()->getStores();
+
+foreach ($matches as $store) {
+    echo "Found {$store->getName()}: {$store->getId()}\n";
+}
+// end-example: find
+
+// example: delete
+$retired = $client->listStores(name: 'document-system-preview')->unwrap()->getStores();
+
+foreach ($retired as $store) {
+    $client->deleteStore(store: $store)->unwrap();
+    echo "Deleted {$store->getName()} (ID: {$store->getId()})\n";
+}
+// end-example: delete
+
 // example: pagination
-// Pagination with continuation tokens
 $stores = [];
 $continuationToken = null;
 
 do {
-    $result = $client->listStores(
+    $response = $client->listStores(
         pageSize: 10,
         continuationToken: $continuationToken,
-    );
+    )->unwrap();
 
-    if ($result->succeeded()) {
-        $response = $result->unwrap();
-
-        foreach ($response->getStores() as $store) {
-            $stores[] = $store;
-        }
-        $continuationToken = $response->getContinuationToken();
-    } else {
-        break;
+    foreach ($response->getStores() as $store) {
+        $stores[] = $store;
     }
-} while (null !== $continuationToken);
+
+    $continuationToken = $response->getContinuationToken();
+} while (null !== $continuationToken && '' !== $continuationToken);
 
 echo 'Total stores: ' . count($stores) . "\n";
 // end-example: pagination

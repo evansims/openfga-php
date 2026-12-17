@@ -13,24 +13,31 @@ use function OpenFGA\store;
 
 final class TenantStoreManager
 {
+    /**
+     * @var array<string, string>
+     */
+    private array $storeIds = [];
+
     public function __construct(
         private readonly Client $client,
-        private array $cache = [],
     ) {
     }
 
     public function getStoreForTenant(string $tenantId): string
     {
-        if (! array_key_exists($tenantId, $this->cache)) {
-            $this->cache[$tenantId] = store("tenant-{$tenantId}", $this->client);
-        }
+        return $this->storeIds[$tenantId] ??= $this->findOrCreateStore("tenant-{$tenantId}");
+    }
 
-        return $this->cache[$tenantId];
+    private function findOrCreateStore(string $name): string
+    {
+        $existing = $this->client->listStores(name: $name)->unwrap()->getStores()->first();
+
+        return $existing?->getId() ?? store(name: $name, client: $this->client);
     }
 }
 
-$tenantManager = new TenantStoreManager($client);
+$tenantManager = new TenantStoreManager(client: $client);
 
-$acmeStoreId = $tenantManager->getStoreForTenant('acme-corp');
+$acmeStoreId = $tenantManager->getStoreForTenant(tenantId: 'acme-corp');
 echo "Store for ACME Corp: {$acmeStoreId}\n";
 // end-example: usage

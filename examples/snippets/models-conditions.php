@@ -34,8 +34,18 @@ $modelWithConditions = <<<'DSL'
     }
     DSL;
 
-$authorizationModel = dsl($modelWithConditions, $client);
-$modelId = model($authorizationModel, $client, $storeId);
+$authorizationModel = dsl(dsl: $modelWithConditions, client: $client);
+$modelId = model(model: $authorizationModel, client: $client, store: $storeId);
 
 echo "Created model with conditional type: {$modelId}\n";
 // end-example: conditions
+
+// example: round-trip
+$stored = $client->getAuthorizationModel(store: $storeId, model: $modelId)->unwrap()->getModel();
+
+$written = $stored->dsl();
+echo $written . "\n";
+
+$reread = dsl(dsl: $written, client: $client);
+echo 'Conditions read back: ' . count($reread->getConditions() ?? []) . "\n";
+// end-example: round-trip

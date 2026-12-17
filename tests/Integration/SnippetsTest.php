@@ -352,11 +352,20 @@ describe('Code Snippets', function (): void {
     });
 
     test('stores management snippet creates and lists stores', function (): void {
+        $previewStoreId = $this->client->createStore(name: 'document-system-preview')->unwrap()->getId();
         $snippetPath = __DIR__ . '/../../examples/snippets/stores-management.php';
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
+        expect($result['output'])->not->toContain('Warning');
+        expect(preg_match('/FGA_STORE_ID for production: (\S+)/', $result['output'], $production))->toBe(1);
+        expect($result['output'])->toContain("Found document-system-production: {$production[1]}");
+        expect($result['output'])->toContain("Deleted document-system-preview (ID: {$previewStoreId})");
         expect($result['output'])->toContain('Total stores:');
+
+        $again = executeSnippet($snippetPath);
+
+        expect($again['output'])->toContain("FGA_STORE_ID for production: {$production[1]}");
     });
 
     test('models dsl snippet creates authorization model', function (): void {
@@ -506,6 +515,9 @@ describe('Code Snippets', function (): void {
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Created model with conditional type:');
+        expect($result['output'])->toContain('define editor: [user with business_hours] or owner');
+        expect($result['output'])->toContain('condition business_hours(current_time: timestamp, end_hour: int, start_hour: int, timezone: string) {');
+        expect($result['output'])->toContain('Conditions read back: 2');
         expect(preg_match('/Created model with conditional type: (\S+)/', $result['output'], $created))->toBe(1);
 
         $model = $this->client->getAuthorizationModel(store: $this->storeId, model: $created[1])->unwrap()->getModel();
@@ -516,11 +528,20 @@ describe('Code Snippets', function (): void {
     });
 
     test('models permissions demonstrate permission patterns', function (): void {
+        $this->client->writeTuples(
+            store: $this->storeId,
+            model: $this->modelId,
+            writes: tuples(
+                tuple('user:anne', 'editor', 'document:planning-doc'),
+            ),
+        )->unwrap();
+
         $snippetPath = __DIR__ . '/../../examples/snippets/models-permissions.php';
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('Created model with advanced permissions:');
+        expect($result['output'])->toContain('Anne can edit the planning document');
+        expect($result['output'])->toContain("Bob can't view the strategy document");
     });
 
     test('models list all retrieves all models', function (): void {
@@ -550,7 +571,8 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('Anne can view the following documents:');
+        expect($result['output'])->toContain("Anne can view the following documents:\n- document:doc1\n- document:doc2");
+        expect($result['output'])->toContain('Bob can edit the following documents:');
     });
 
     // Test store operations
@@ -559,7 +581,11 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('Store for ACME Corp:');
+        expect(preg_match('/Store for ACME Corp: (\S+)/', $result['output'], $first))->toBe(1);
+
+        $again = executeSnippet($snippetPath);
+
+        expect($again['output'])->toContain("Store for ACME Corp: {$first[1]}");
     });
 
     // Test concurrency operations

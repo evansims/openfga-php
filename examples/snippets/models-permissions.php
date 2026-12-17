@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use OpenFGA\Client;
-use OpenFGA\Exceptions\{AuthenticationException, NetworkException};
 
 use function OpenFGA\{allowed, tuple};
 
@@ -14,7 +13,6 @@ $storeId = $_ENV['FGA_STORE_ID'];
 $modelId = $_ENV['FGA_MODEL_ID'];
 
 // example: allowed
-// Check permissions using the allowed() helper
 $canEdit = allowed(
     user: 'user:anne',
     relation: 'editor',
@@ -25,50 +23,24 @@ $canEdit = allowed(
 );
 
 if ($canEdit) {
-    echo "Anne CAN edit the planning document\n";
+    echo "Anne can edit the planning document\n";
 } else {
-    echo "Anne CANNOT edit the planning document\n";
+    echo "Anne can't edit the planning document, or the check failed\n";
 }
-
-// Check viewer permissions
-$canView = allowed(
-    user: 'user:contractor',
-    relation: 'viewer',
-    object: 'document:project-spec',
-    client: $client,
-    store: $storeId,
-    model: $modelId,
-);
-
-echo "Created model with advanced permissions: {$modelId}\n";
 // end-example: allowed
 
 // example: client
-// Check permissions using the client directly
 $result = $client->check(
     store: $storeId,
     model: $modelId,
     tuple: tuple('user:bob', 'viewer', 'document:strategy-2024'),
 );
 
-// Handle the result
-if ($result->succeeded()) {
-    $response = $result->unwrap();
-
-    if ($response->getAllowed()) {
-        echo "Bob CAN view the document\n";
-    } else {
-        echo "Bob CANNOT view the document\n";
-    }
+if ($result->failed()) {
+    echo "Couldn't check Bob's access: {$result->err()->getMessage()}\n";
+} elseif ($result->unwrap()->getAllowed()) {
+    echo "Bob can view the strategy document\n";
 } else {
-    $error = $result->err();
-    echo "Error checking permission: {$error->getMessage()}\n";
-
-    // Check specific error types
-    if ($error instanceof NetworkException) {
-        echo "Network issue - retry later\n";
-    } elseif ($error instanceof AuthenticationException) {
-        echo "Authentication failed - check credentials\n";
-    }
+    echo "Bob can't view the strategy document\n";
 }
 // end-example: client
