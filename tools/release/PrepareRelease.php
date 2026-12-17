@@ -105,20 +105,32 @@ final class PrepareRelease
             return $this->stop("Could not write the release files; the branch {$branch} was left as it is.");
         }
 
-        $steps = [
-            ['git', 'add', '--', self::CHANGELOG, self::CLIENT],
-            ['git', 'commit', '-m', $title],
-            ['git', 'push', '-u', 'origin', $branch],
-        ];
-
-        foreach ($steps as $step) {
+        foreach ([['git', 'add', '--', self::CHANGELOG, self::CLIENT], ['git', 'commit', '-m', $title]] as $step) {
             if (null === $this->onBranch($step, $branch)) {
                 return 1;
             }
         }
 
+        $head = $this->onBranch(['git', 'rev-parse', 'HEAD'], $branch);
+
+        if (null === $head) {
+            return 1;
+        }
+
+        $commit = trim($head->output);
+
+        if (1 !== preg_match('/^[0-9a-f]{40}$/', $commit)) {
+            return $this->stop("git rev-parse HEAD did not print a commit; the branch {$branch} was left as it is.");
+        }
+
+        if (null === $this->onBranch(['git', 'push', '-u', 'origin', $branch], $branch)) {
+            return 1;
+        }
+
+        $body = ReleaseFiles::withAbsoluteLinks($notes, 'https://github.com/' . self::REPOSITORY . '/blob/' . $commit);
+
         $pullRequest = $this->onBranch(
-            ['gh', 'pr', 'create', '--repo', self::REPOSITORY, '--base', 'main', '--head', $branch, '--title', $title, '--body', $notes],
+            ['gh', 'pr', 'create', '--repo', self::REPOSITORY, '--base', 'main', '--head', $branch, '--title', $title, '--body', $body],
             $branch,
         );
 
