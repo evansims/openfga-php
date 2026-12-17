@@ -29,6 +29,8 @@ If PEST exits with code 255, it means there is a syntax error in the test or cod
 - `composer lint` - Run all our linters (PHPStan, Psalm, Rector, and PHP-CS-Fixer, the last two as dry runs)
 - `composer lint:fix` - Run the Rector and PHP-CS-Fixer fixers
 
+Run `composer install --working-dir=tools/docs` once before `composer lint`, because PHPStan and Psalm load the docs generator's dependencies (Twig and Symfony Finder) from `tools/docs/vendor`, and `composer lint` stops with that instruction when they are missing.
+
 ### Documentation
 
 - `composer docs` - Run the documentation checks (coverage, links, lint, metrics)
