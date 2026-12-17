@@ -469,7 +469,11 @@ describe('HttpService', function (): void {
 
 describe('HttpService event operation names', function (): void {
     beforeEach(function (): void {
-        $this->named = function (RequestInterface $request, string $baseUrl = 'https://api.example.com'): array {
+        $this->named = function (
+            RequestInterface $request,
+            string $baseUrl = 'https://api.example.com',
+            bool $customRequestManager = false,
+        ): array {
             $factory = new Psr17Factory;
             $requestManager = new RequestManager(
                 url: $baseUrl,
@@ -479,6 +483,15 @@ describe('HttpService event operation names', function (): void {
                 httpStreamFactory: $factory,
                 httpRequestFactory: $factory,
             );
+
+            if ($customRequestManager) {
+                $context = $request->getRequest($factory);
+                $requestManager = $this->createStub(RequestManagerInterface::class);
+                $requestManager->method('request')->willReturn(
+                    $factory->createRequest($context->getMethod()->value, $baseUrl . $context->getUrl()),
+                );
+                $requestManager->method('send')->willReturn(new Response(200));
+            }
 
             $named = [];
             $dispatcher = new EventDispatcher;
@@ -701,4 +714,56 @@ describe('HttpService event operation names', function (): void {
         'a route name without its store' => ['/check', true],
         'a route outside the base path' => ['https://gw.example.com/other/stores/store-id/check', false],
     ]);
+
+    test('names a route sent through your own request manager, with or without a base path', function (
+        string $baseUrl,
+        RequestInterface $request,
+        string $operation,
+        ?string $storeId,
+        ?string $modelId,
+    ): void {
+        $named = [$operation, $storeId, $modelId];
+
+        expect(($this->named)($request, $baseUrl, true))->toBe([$named, $named]);
+    })->with([
+        'no base path' => 'https://api.example.com',
+        'a base path prefix' => 'https://gw.example.com/fga/v1',
+        'a base path named after an operation' => 'https://gw.example.com/check-proxy',
+        'a base path shaped like a route' => 'https://gw.example.com/stores/other-store/authorization-models/other-model',
+    ])->with([
+        'list stores' => [new ListStoresRequest, 'stores', null, null],
+        'get store' => [new GetStoreRequest(store: 'store-id'), 'stores', 'store-id', null],
+        'get authorization model' => [
+            new GetAuthorizationModelRequest(store: 'store-id', model: 'model-id'),
+            'authorizationModels',
+            'store-id',
+            'model-id',
+        ],
+        'read assertions' => [
+            new ReadAssertionsRequest(store: 'store-id', model: 'model-id'),
+            'assertions',
+            'store-id',
+            'model-id',
+        ],
+        'check' => [
+            new CheckRequest(store: 'store-id', model: 'model-id', tupleKey: tuple('user:anne', 'viewer', 'document:roadmap')),
+            'check',
+            'store-id',
+            null,
+        ],
+        'AuthZEN evaluation' => [
+            new EvaluationRequest('store-id', new Subject('user', 'anne'), new Action('viewer'), new Resource('document', 'roadmap')),
+            'authZenEvaluation',
+            'store-id',
+            null,
+        ],
+        'AuthZEN configuration' => [new ConfigurationRequest('store-id'), 'authZenConfiguration', 'store-id', null],
+    ]);
+
+    test('names a path through your own request manager unknown when no suffix of it is a route', function (): void {
+        $named = ['unknown', null, null];
+
+        expect(($this->named)(($this->routed)('/stores/store-id/check/extra'), 'https://gw.example.com/fga', true))
+            ->toBe([$named, $named]);
+    });
 });

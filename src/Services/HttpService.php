@@ -19,6 +19,7 @@ use ReflectionException;
 use RuntimeException;
 use Throwable;
 
+use function array_keys;
 use function array_map;
 use function array_slice;
 use function count;
@@ -285,13 +286,13 @@ final class HttpService implements HttpServiceInterface
     /**
      * Read the path of the base URL the request manager sends requests under.
      *
-     * Only the SDK's own request manager tells its base URL; for any other the path is empty.
+     * Only the SDK's own request manager tells its base URL; for any other the path is unknown.
      *
-     * @return string The base URL's path (for example '/fga'), or '' when it has none
+     * @return string|null The base URL's path (for example '/fga'), '' when it has none, or null when unknown
      */
-    private function basePath(): string
+    private function basePath(): ?string
     {
-        return $this->requestManager instanceof RequestManager ? $this->requestManager->basePath() : '';
+        return $this->requestManager instanceof RequestManager ? $this->requestManager->basePath() : null;
     }
 
     /**
@@ -410,29 +411,6 @@ final class HttpService implements HttpServiceInterface
     }
 
     /**
-     * Read the part of a request path under the base URL's path.
-     *
-     * The request manager sends each request to the base URL followed by its route, so the
-     * path starts with the segments of the base URL's path, compared decoded. Empty segments
-     * left by a base URL that ends in a slash are dropped.
-     *
-     * @param  string      $path The request path (for example '/fga/stores/01J/check' under 'https://gw.example/fga')
-     * @return string|null The route (for example 'stores/01J/check'), or null for a path outside the base path
-     */
-    private function relativePath(string $path): ?string
-    {
-        $base = explode('/', rtrim($this->basePath(), '/'));
-        $segments = explode('/', $path);
-        $prefix = array_slice($segments, 0, count($base));
-
-        if (array_map(rawurldecode(...), $prefix) !== array_map(rawurldecode(...), $base)) {
-            return null;
-        }
-
-        return ltrim(implode('/', array_slice($segments, count($base))), '/');
-    }
-
-    /**
      * Record a request as the last one sent and fire its request sent event.
      *
      * @param HttpRequestInterface $safeRequest The request with its credentials redacted
@@ -528,7 +506,8 @@ final class HttpService implements HttpServiceInterface
      *
      * Only the request path under the base URL's path is matched, and it must match an OpenFGA
      * route exactly, so neither the host nor the base path can rename the operation or supply
-     * an ID. An empty ID is reported as null.
+     * an ID. When the base URL's path is unknown, the longest suffix of the path that matches a
+     * route exactly names it. An empty ID is reported as null.
      *
      * @param  HttpRequestInterface                    $request The request with its credentials redacted
      * @return array{string, string|null, string|null} The operation name (for example 'readTuples', or 'unknown'),
@@ -536,19 +515,53 @@ final class HttpService implements HttpServiceInterface
      */
     private function route(HttpRequestInterface $request): array
     {
-        $path = $this->relativePath($request->getUri()->getPath());
-
-        if (null === $path) {
-            return ['unknown', null, null];
-        }
-
-        foreach (self::ROUTES as $pattern => $operation) {
-            if (1 === preg_match($pattern, $path, $matches)) {
-                return [$operation, self::pathId($matches['store'] ?? ''), self::pathId($matches['model'] ?? '')];
+        foreach ($this->routeCandidates($request->getUri()->getPath()) as $path) {
+            foreach (self::ROUTES as $pattern => $operation) {
+                if (1 === preg_match($pattern, $path, $matches)) {
+                    return [$operation, self::pathId($matches['store'] ?? ''), self::pathId($matches['model'] ?? '')];
+                }
             }
         }
 
         return ['unknown', null, null];
+    }
+
+    /**
+     * List the parts of a request path that may be its route, in the order they are tried.
+     *
+     * With the base URL's path known, the only candidate is the path under it: the request
+     * manager sends each request to the base URL followed by its route, so the path starts
+     * with the segments of the base URL's path, compared decoded, and a path that does not
+     * has no candidate. With it unknown, as for a request manager you supply, every suffix
+     * that starts at a segment boundary is a candidate, longest first, so a route under a
+     * prefix still resolves. Empty segments at the start of a candidate are dropped.
+     *
+     * @param  string       $path The request path (for example '/fga/stores/01J/check' under 'https://gw.example/fga')
+     * @return list<string> The candidate routes (for example ['stores/01J/check'])
+     */
+    private function routeCandidates(string $path): array
+    {
+        $segments = explode('/', $path);
+        $basePath = $this->basePath();
+
+        if (null === $basePath) {
+            $candidates = [];
+
+            foreach (array_keys($segments) as $start) {
+                $candidates[] = ltrim(implode('/', array_slice($segments, $start)), '/');
+            }
+
+            return $candidates;
+        }
+
+        $base = explode('/', rtrim($basePath, '/'));
+        $prefix = array_slice($segments, 0, count($base));
+
+        if (array_map(rawurldecode(...), $prefix) !== array_map(rawurldecode(...), $base)) {
+            return [];
+        }
+
+        return [ltrim(implode('/', array_slice($segments, count($base))), '/')];
     }
 
     /**
