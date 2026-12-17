@@ -36,8 +36,6 @@ define('OPENFGA_TESTS_DIR', __DIR__);
 
 require_once implode(DIRECTORY_SEPARATOR, [OPENFGA_TESTS_DIR, '..', 'vendor', 'autoload.php']);
 
-require_once implode(DIRECTORY_SEPARATOR, [OPENFGA_TESTS_DIR, 'bootstrap.php']);
-
 ini_set('zend.exception_ignore_args', '0');
 
 pest()->extend(TestCase::class)->in(__DIR__);

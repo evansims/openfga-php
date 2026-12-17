@@ -32,12 +32,14 @@ it('registers the helper functions in the autoloader Composer builds without dev
     file_put_contents($work . '/composer.json', (string) file_get_contents($root . '/composer.json'));
     file_put_contents($work . '/vendor/composer/installed.json', '{"packages":[],"dev":false,"dev-package-names":[]}');
 
-    exec('cd ' . escapeshellarg($work) . ' && composer --no-plugins --no-interaction dump-autoload --no-dev 2>&1');
+    try {
+        exec('cd ' . escapeshellarg($work) . ' && composer --no-plugins --no-interaction dump-autoload --no-dev 2>&1');
 
-    $filesPath = $work . '/vendor/composer/autoload_files.php';
-    $files = file_exists($filesPath) ? (string) file_get_contents($filesPath) : '';
-
-    exec('rm -rf ' . escapeshellarg($work));
+        $filesPath = $work . '/vendor/composer/autoload_files.php';
+        $files = file_exists($filesPath) ? (string) file_get_contents($filesPath) : '';
+    } finally {
+        exec('rm -rf ' . escapeshellarg($work));
+    }
 
     expect($files)->toContain('/src/Helpers.php');
 });
