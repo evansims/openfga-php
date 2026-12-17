@@ -40,6 +40,8 @@ interface ClientInterface
      * and `getLastRequest()` reports their requests as for any other call. The AuthZEN endpoints must be enabled on
      * the OpenFGA server.
      *
+     * Once you call it, the client holds the AuthZEN client and can no longer be serialized.
+     *
      * @return AuthZenInterface The same AuthZEN client every time
      *
      * @example Checking access the AuthZEN way

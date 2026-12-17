@@ -62,6 +62,7 @@ Most code needs no change. Check these first; each is detailed below.
 - The model is optional on `writeTuples()`, on `TupleService`'s `write()`, `delete()`, `deleteBatch()`, and `writeBatch()`, and on the `write()`, `delete()`, `writes()`, `grant()`, and `revoke()` helpers. Without one, the server uses the store's latest model. An empty model ID still fails with `ClientError::Validation`.
 - `onDuplicateWrites` and `onMissingDeletes` on `writeTuples()` and `TupleService::writeBatch()`, `onDuplicateWrites` on `TupleService::write()` and the `write()` and `grant()` helpers, `onMissingDeletes` on `TupleService::delete()` and `deleteBatch()` and the `delete()` and `revoke()` helpers, and both on `writes()`. The new `OnDuplicateWrites::IGNORE` skips a tuple already stored with the same condition (one with a different condition still fails), and `OnMissingDeletes::IGNORE` skips a tuple that is already gone; every chunk of a non-transactional write carries the setting.
 - Concurrent chunk writes. A non-transactional `writeTuples()`, `writes()`, or `TupleService::writeBatch()` with `maxParallelRequests` above 1 sends up to that many chunks at once when the PSR-18 client also implements HTTPlug's `HttpAsyncClient`, such as Guzzle 7 with `php-http/guzzle7-adapter`, or Symfony's `HttplugClient` with `guzzlehttp/promises`. A chunk refused with 409, 429, or 5xx goes out again in a later group, and chunks that succeeded are not resent. Results stay in chunk order, and `getLastRequest()` and `getLastResponse()` hold the last chunk's. With any other client, chunks are sent one after another. `HttplugClient` without `guzzlehttp/promises` still works, but sends each group's requests one at a time: chunks still go in groups of `maxParallelRequests`, and `stopOnFirstError` is checked between groups. See [Sending chunks concurrently](docs/Features/Concurrency.md#sending-chunks-concurrently).
+- `$client->authZen()`, an experimental client for OpenFGA's AuthZEN endpoints in the new `OpenFGA\AuthZen` namespace: `evaluate()`, `evaluations()`, `searchSubjects()`, `searchResources()`, `searchActions()`, and `configuration()`. The server must run with `--experimentals=authzen`; one without fails each call with `NetworkError::UndefinedEndpoint`. AuthZEN is experimental in OpenFGA, and the namespace may change in a minor release. Once you call `authZen()`, the client can no longer be serialized. See [AuthZEN](docs/Features/AuthZEN.md).
 
 ### Changed
 
@@ -102,7 +103,7 @@ Most code needs no change. Check these first; each is detailed below.
 #### Extending the SDK
 
 - Interfaces you may implement:
-  - `ClientInterface` adds `tupleExists()`, `getTupleStatistics()`, `executeAssertions()`, and `getAssertionStatistics()`.
+  - `ClientInterface` adds `tupleExists()`, `getTupleStatistics()`, `executeAssertions()`, `getAssertionStatistics()`, and the experimental `authZen()`.
   - `TupleServiceInterface` adds an optional `model` to `write()`, `delete()`, and `deleteBatch()`, and an optional `maxItems` to `getStatistics()`.
   - `AssertionServiceInterface::executeAssertions()` makes `assertions` optional.
   - `BatchCheckSingleResultInterface::getError()` returns `?CheckErrorInterface` where 1.6.1 declared `?object`, and the `BatchCheckSingleResult` constructor takes one.
