@@ -51,6 +51,6 @@ Explore advanced features and patterns
 - [Integration](Features/Integration.md)<br />
   Integrating OpenFGA with your existing systems and frameworks.
 - [Observability](Features/Observability.md)<br />
-  Essential tracing and metrics to monitor your authorization system, including advanced event-driven telemetry and custom monitoring patterns.
+  Trace and measure the requests the SDK sends with OpenTelemetry, or listen to its events in plain PHP.
 - [Results](Features/Results.md)<br />
   Building robust applications with proper response handling using the SDK's Result pattern.

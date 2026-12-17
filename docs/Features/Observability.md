@@ -5,7 +5,7 @@ When an authorization call is slow or fails, you want to know which request it w
 Give the client a telemetry provider, and it records:
 
 - **A span for every HTTP request**, named `HTTP {METHOD}` (for example `HTTP POST`). A retried request gets one span per attempt, and the token request of client credentials authentication gets its own.
-- **Two short spans for every call**, `http.request.sent` and `http.response.received`, carrying the OpenFGA operation and store the call was for.
+- **Two short spans for every API request**, `http.request.sent` and `http.response.received`, carrying the OpenFGA operation and store the request was for. Retries don't add more.
 - **Authentication spans**, `openfga.auth.token_request` when client credentials authentication fetches a token and `openfga.auth.auth_failure` when authentication fails.
 - **Three metrics**: `openfga.http.requests.total`, `openfga.auth.events.total`, and `openfga.auth.duration`.
 
@@ -180,12 +180,12 @@ Events give you the same moments without OpenTelemetry. Listen to them to log re
 
 ### Available events
 
-The client fires two events for each call it sends:
+The client fires two events for each API request it sends:
 
 - **`HttpRequestSentEvent`**, before the request goes out.
 - **`HttpResponseReceivedEvent`**, after a response arrives or the request fails.
 
-They fire once per call. Retries happen in between and don't fire them again. Both events are in the `OpenFGA\Events` namespace and have these methods:
+They fire once per API request. Most calls send one request, but each chunk of a non-transactional write is its own request with its own pair of events. Retries happen in between and don't fire them again. Both events are in the `OpenFGA\Events` namespace and have these methods:
 
 | Method | Returns |
 | ------ | ------- |
@@ -292,6 +292,8 @@ $canView = $client->check(
 
 echo $canView ? "Anne can view the roadmap\n" : "Anne can't view the roadmap\n";
 echo "Failed calls: {$log->failures()}\n";
+
+$client->deleteStore(store: $storeId)->unwrap();
 ```
 
 It prints a line for each request and response:
@@ -307,11 +309,20 @@ It prints a line for each request and response:
 <- check: 200
 Anne can view the roadmap
 Failed calls: 0
+-> stores (GET)
+<- stores: 200
+-> stores (DELETE)
+<- stores: 204
 ```
+
+`deleteStore()` reads the store before it deletes it, so it sends two requests.
 
 Listeners run in the order you add them, inside the call, so keep them quick: send slow work, such as an HTTP call to an alerting service, to a queue. A listener that throws fails the call.
 
-You can pass the same dispatcher to every client you build, and use it together with `telemetry`. The client adds its own listeners to it to record the event spans.
+When the client has `telemetry`, it adds its own listeners to your dispatcher to record the event spans.
+
+> [!WARNING]
+> Give each client that has `telemetry` its own dispatcher. Two such clients sharing one dispatcher both add their listeners to it, so every event span is recorded once per client.
 
 ## Span and metric reference
 
@@ -343,7 +354,7 @@ Client credentials authentication reuses its token until shortly before it expir
 
 ### No data reaches the collector
 
-1. Check what the factory returned. `null` means `open-telemetry/api` isn't installed.
+1. Check what the factory returned. `null` usually means `open-telemetry/api` isn't installed. The factory also returns `null` when reading the global providers throws.
 2. Check the global tracer provider. With the API installed but the OpenTelemetry SDK not configured, `TelemetryFactory::create()` still returns a provider, and its spans go nowhere:
 
    ```php
