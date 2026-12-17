@@ -25,6 +25,7 @@ test('a dumped client shows settings and class names only', function (): void {
         'url' => 'https://fga.example.test',
         'language' => Language::English->value,
         'httpMaxRetries' => 0,
+        'httpMaxRetryAfterWait' => null,
         'httpMaxResponseBytes' => 16_777_216,
         'authentication' => TokenAuthentication::class,
         'httpClient' => RecordingHttpClient::class,
@@ -45,6 +46,7 @@ test('a dumped client shows the same print_r() as before it held a wrapped HTTP 
         '    [url] => https://fga.example.test',
         '    [language] => en',
         '    [httpMaxRetries] => 0',
+        '    [httpMaxRetryAfterWait] => ',
         '    [httpMaxResponseBytes] => 16777216',
         '    [authentication] => OpenFGA\Authentication\TokenAuthentication',
         '    [httpClient] => OpenFGA\Tests\Support\Http\RecordingHttpClient',
@@ -62,7 +64,7 @@ test('a dumped client names every collaborator it was given', function (): void 
         'telemetry' => new MockTelemetry,
     ]);
 
-    expect(array_slice($client->__debugInfo(), 4))->toBe([
+    expect(array_slice($client->__debugInfo(), 5))->toBe([
         'authentication' => TokenAuthentication::class,
         'httpClient' => RecordingHttpClient::class,
         'retryStrategy' => RecordingRetryStrategy::class,
@@ -75,6 +77,7 @@ test('a dumped client built with only a URL shows its defaults', function (): vo
         'url' => 'https://fga.example.test',
         'language' => Language::English->value,
         'httpMaxRetries' => 3,
+        'httpMaxRetryAfterWait' => null,
         'httpMaxResponseBytes' => 16_777_216,
         'authentication' => null,
         'httpClient' => null,
@@ -82,6 +85,13 @@ test('a dumped client built with only a URL shows its defaults', function (): vo
         'telemetry' => null,
     ]);
 });
+
+test('a dumped client shows httpMaxRetryAfterWait as given, not as clamped', function (float $limit): void {
+    $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{"stores":[]}'));
+
+    expect($http->client(options: ['httpMaxRetryAfterWait' => $limit])->__debugInfo()['httpMaxRetryAfterWait'])
+        ->toBe($limit);
+})->with([2.0, 0.0, -1.0, INF]);
 
 test('a dumped client names an anonymous collaborator without its file path', function (): void {
     $strategy = new class implements RetryStrategyInterface {

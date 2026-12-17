@@ -37,6 +37,8 @@ use function min;
  */
 final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
 {
+    public const int MAX_PARALLEL_REQUESTS = 20;
+
     private int $maxParallelRequests;
 
     private int $maxRetries;
@@ -51,7 +53,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
      * @param TupleKeysInterface|null $writes              Tuples to write (optional)
      * @param TupleKeysInterface|null $deletes             Tuples to delete (optional)
      * @param bool                    $transactional       Whether to use transactional mode (default: true)
-     * @param int                     $maxParallelRequests Maximum parallel requests for non-transactional mode (default: 1)
+     * @param int                     $maxParallelRequests Maximum parallel requests for non-transactional mode, 1 to 20 (default: 1)
      * @param int                     $maxTuplesPerChunk   Maximum tuples per chunk for non-transactional mode (default: 100)
      * @param int                     $maxRetries          Maximum retries for failed chunks, 0 to 10 (default: 0)
      * @param float                   $retryDelaySeconds   Retry delay, 0 to 30 seconds; NAN is 0 (default: 1.0)
@@ -91,7 +93,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
         }
 
         // Normalize parameters during initialization
-        $this->maxParallelRequests = max(1, $maxParallelRequests);
+        $this->maxParallelRequests = max(1, min($maxParallelRequests, self::MAX_PARALLEL_REQUESTS));
         $this->maxTuplesPerChunk = max(1, min($maxTuplesPerChunk, 100));
         $this->maxRetries = ChunkRetry::retries($maxRetries);
         $this->retryDelaySeconds = is_nan($retryDelaySeconds)

@@ -140,6 +140,17 @@ final class Client implements ClientInterface
      *                                                                    treated as 1. A streamed list of objects is
      *                                                                    read line by line instead, each line up to
      *                                                                    1 MiB.
+     * @param float|null                           $httpMaxRetryAfterWait The most seconds one request may spend waiting
+     *                                                                    on Retry-After or backoff before resending a
+     *                                                                    refused response (429, or 408, 422, 502, 503
+     *                                                                    or 504 for one that is safe to repeat), for
+     *                                                                    example 2.0. A wait that would go past it ends
+     *                                                                    retrying and returns the refused response's
+     *                                                                    failure. The limit applies to each HTTP
+     *                                                                    request on its own, a token request included,
+     *                                                                    not to a whole SDK call. Null sets no limit
+     *                                                                    beyond httpMaxRetries and the 30-second cap on
+     *                                                                    each wait; 0 turns off response retries.
      *
      * @throws ConfigurationException   If the URL is not an http or https URL with a host, or it carries user info,
      *                                  a query, a fragment, whitespace or a control character
@@ -173,6 +184,7 @@ final class Client implements ClientInterface
         private ?TupleFilterServiceInterface $tupleFilterService = null,
         private ?TupleRepositoryInterface $tupleRepository = null,
         private readonly int $httpMaxResponseBytes = 16_777_216,
+        private readonly ?float $httpMaxRetryAfterWait = null,
     ) {
         if ('' === $url) {
             throw new InvalidArgumentException('URL is required and cannot be empty');
@@ -189,13 +201,14 @@ final class Client implements ClientInterface
      * Show the client's settings, not the objects it holds, when it is dumped.
      *
      * print_r() and var_dump() call this, also when they print an exception trace that holds the client. A dump
-     * shows the URL, the language, httpMaxRetries, httpMaxResponseBytes, and the type of the authentication, HTTP
-     * client, retry strategy, and telemetry provider you supplied, or null for one you did not. An anonymous class
-     * shows as its fully qualified parent class or first interface followed by @anonymous, for example
-     * OpenFGA\Observability\TelemetryInterface@anonymous. Everything else the client holds is left out, including
-     * the PSR-17 factories, the event dispatcher, and any service or repository you passed in, so nothing your HTTP
-     * client keeps, such as the requests it recorded, appears. httpMaxRetries and httpMaxResponseBytes are shown as
-     * given to the constructor, not as clamped for use; a null httpMaxRetries means the default of 3 applies.
+     * shows the URL, the language, httpMaxRetries, httpMaxRetryAfterWait, httpMaxResponseBytes, and the type of the
+     * authentication, HTTP client, retry strategy, and telemetry provider you supplied, or null for one you did not.
+     * An anonymous class shows as its fully qualified parent class or first interface followed by @anonymous, for
+     * example OpenFGA\Observability\TelemetryInterface@anonymous. Everything else the client holds is left out,
+     * including the PSR-17 factories, the event dispatcher, and any service or repository you passed in, so nothing
+     * your HTTP client keeps, such as the requests it recorded, appears. httpMaxRetries, httpMaxRetryAfterWait, and
+     * httpMaxResponseBytes are shown as given to the constructor, not as clamped for use; a null httpMaxRetries means
+     * the default of 3 applies.
      * var_export(), an (array) cast, and the dump() and dd() functions of symfony/var-dumper read the object's
      * properties directly, and dump() adds this array on top. They see the settings, the services and
      * collaborators the client holds, and a SensitiveParameterValue in place of the HTTP client you supplied, so
@@ -210,6 +223,7 @@ final class Client implements ClientInterface
      *     url: string,
      *     language: string,
      *     httpMaxRetries: int|null,
+     *     httpMaxRetryAfterWait: float|null,
      *     httpMaxResponseBytes: int,
      *     authentication: string|null,
      *     httpClient: string|null,
@@ -223,6 +237,7 @@ final class Client implements ClientInterface
             'url' => $this->url,
             'language' => $this->language->value,
             'httpMaxRetries' => $this->httpMaxRetries,
+            'httpMaxRetryAfterWait' => $this->httpMaxRetryAfterWait,
             'httpMaxResponseBytes' => $this->httpMaxResponseBytes,
             'authentication' => null === $this->authentication ? null : get_debug_type($this->authentication),
             'httpClient' => null === $this->httpClient ? null : get_debug_type($this->httpClient()),
@@ -1040,6 +1055,7 @@ final class Client implements ClientInterface
             telemetry: $this->telemetry,
             retryStrategy: $this->retryStrategy,
             authenticationService: $authenticationService,
+            maxRetryAfterWait: $this->httpMaxRetryAfterWait,
         );
 
         return new HttpService(

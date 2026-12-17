@@ -114,7 +114,7 @@ interface TupleRepositoryInterface
      * @param  TupleKeysInterface                $tuples            The tuples to write
      * @param  bool                              $transactional     Whether to use transactional mode (default: true)
      * @param  array<string, mixed>              $options           Additional options for non-transactional mode:
-     *                                                              - maxParallelRequests: int (default: 1), chunks
+     *                                                              - maxParallelRequests: int, 1 to 20 (default: 1), chunks
      *                                                              sent at once when the HTTP client also
      *                                                              implements HTTPlug's HttpAsyncClient (Guzzle 7
      *                                                              with php-http/guzzle7-adapter, or Symfony's

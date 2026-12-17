@@ -357,7 +357,7 @@ interface TupleServiceInterface
      *                                                                      (Guzzle 7 with php-http/guzzle7-adapter,
      *                                                                      or Symfony's HttplugClient with
      *                                                                      guzzlehttp/promises); otherwise chunks
-     *                                                                      are sent one after another (default: 1)
+     *                                                                      are sent one after another, 1 to 20 (default: 1)
      * @param  int                                     $maxTuplesPerChunk   Maximum tuples per chunk (default: 100)
      * @param  int                                     $maxRetries          Maximum retries (default: 0)
      * @param  float                                   $retryDelaySeconds   Retry delay in seconds (default: 1.0)

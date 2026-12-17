@@ -662,6 +662,45 @@ describe('Client', function (): void {
         expect($result->unwrap()->getSuccessfulChunks())->toBe(3);
     });
 
+    test('Client writeTuples never sends more than 20 chunks in one group', function (): void {
+        $async = new AsyncHttpClient(static fn (): ResponseInterface => RecordingHttpClient::json(200, '{}'));
+        $factory = new Psr17Factory;
+        $client = new Client(
+            url: 'https://fga.example.test',
+            httpClient: $async,
+            httpResponseFactory: $factory,
+            httpStreamFactory: $factory,
+            httpRequestFactory: $factory,
+            httpMaxRetries: 0,
+        );
+
+        $writes = new TupleKeys(array_map(
+            static fn (int $i): TupleKey => new TupleKey("user:user{$i}", 'viewer', 'document:roadmap'),
+            range(1, 45),
+        ));
+
+        $result = $client->writeTuples(
+            store: 'store-1',
+            model: 'model-1',
+            writes: $writes,
+            transactional: false,
+            maxParallelRequests: 50,
+            maxTuplesPerChunk: 1,
+        );
+
+        $largestGroup = 0;
+        $current = 0;
+
+        foreach ($async->log->getArrayCopy() as $entry) {
+            $current = str_starts_with($entry, 'send ') ? $current + 1 : 0;
+            $largestGroup = max($largestGroup, $current);
+        }
+
+        expect($async->requests)->toHaveCount(45);
+        expect($largestGroup)->toBe(20);
+        expect($result->unwrap()->getSuccessfulChunks())->toBe(45);
+    });
+
     test('Client writeTuples counts writes and deletes for transactional limit', function (): void {
         $client = new Client('https://api.example.com');
 
