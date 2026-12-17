@@ -67,14 +67,18 @@ final class LlmsGenerator
 
     private function generateHeader(): string
     {
-        return <<<'MD'
+        $links = implode("  \n", [
+            '**Repository:** https://github.com/evansims/openfga-php',
+            '**Documentation Wiki:** https://github.com/evansims/openfga-php/wiki',
+            '**OpenFGA Documentation:** https://openfga.dev/docs',
+        ]) . '  ';
+
+        return <<<MD
 # OpenFGA PHP SDK - LLM Knowledge Base
 
 This document contains comprehensive information about the OpenFGA PHP SDK for AI assistants and language models. It includes complete guides, API documentation references, and examples to help implement fine-grained authorization in PHP applications.
 
-**Repository:** https://github.com/evansims/openfga-php  
-**Documentation Wiki:** https://github.com/evansims/openfga-php/wiki  
-**OpenFGA Documentation:** https://openfga.dev/docs  
+{$links}
 
 ## Key Information for AI Assistants
 
