@@ -69,14 +69,14 @@ final class LoggingEventListener
 // Create a metrics collection listener
 final class MetricsEventListener
 {
-    private array $operationTimes = [];
+    private array $operationCounts = [];
 
-    private array $requestCounts = [];
+    private array $operationTimes = [];
 
     public function getMetrics(): array
     {
         return [
-            'request_counts' => $this->requestCounts,
+            'operation_counts' => $this->operationCounts,
             'active_operations' => count($this->operationTimes),
         ];
     }
@@ -96,10 +96,10 @@ final class MetricsEventListener
         $operation = $event->getOperation();
 
         // Count operations
-        if (! isset($this->requestCounts[$operation])) {
-            $this->requestCounts[$operation] = 0;
+        if (! isset($this->operationCounts[$operation])) {
+            $this->operationCounts[$operation] = 0;
         }
-        $this->requestCounts[$operation]++;
+        $this->operationCounts[$operation]++;
 
         // Track timing - always clean up regardless of success/failure
         $operationKey = $this->createOperationKey($event);
@@ -214,6 +214,12 @@ try {
     echo "====================\n";
     $metrics = $metricsListener->getMetrics();
     echo json_encode($metrics, JSON_PRETTY_PRINT) . "\n\n";
+
+    // Each call above fires one OperationStartedEvent and one OperationCompletedEvent
+    $expectedCounts = ['createStore' => 1, 'createAuthorizationModel' => 1, 'writeTuples' => 1, 'check' => 1];
+    echo $expectedCounts === $metrics['operation_counts'] && 0 === $metrics['active_operations']
+        ? "✅ Every call fired its operation events\n\n"
+        : "❌ Some calls didn't fire their operation events\n\n";
 
     echo "✨ Event-driven telemetry demonstration complete!\n\n";
 

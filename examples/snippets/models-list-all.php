@@ -48,7 +48,7 @@ do {
 
         break;
     }
-} while (null !== $continuationToken && '' !== $continuationToken);
+} while (null !== $continuationToken);
 // end-example: client
 
 // example: specific

@@ -179,4 +179,4 @@ A stream the server refuses outright, such as one for a store that doesn't exist
 - [Installation](../Getting Started/Installation.md#configuring-the-client) lists the other `Client` options.
 - [Concurrency](Concurrency.md) covers chunked writes and their retries in depth.
 - [Exceptions](Exceptions.md) explains the kind of each failure and what it carries.
-- [Observability](Observability.md) shows each attempt of a retried request as its own span.
+- [Observability](Observability.md) shows each attempt of a retried request as its own span, and counts retries in `openfga.retries.total`.

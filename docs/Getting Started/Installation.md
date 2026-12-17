@@ -68,7 +68,7 @@ Most applications only need `url` and, in production, `authentication`. These ar
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `url` | Required | Your OpenFGA server, as an `http` or `https` URL with a host. A URL with user info, a query, a fragment, whitespace, or a control character throws a `ConfigurationException` (`InvalidUrl`), and an empty one an `InvalidArgumentException`. |
+| `url` | Required | Your OpenFGA server, as an `http` or `https` URL with a host. An empty URL, or one with user info, a query, a fragment, whitespace, or a control character, throws a `ConfigurationException` (`InvalidUrl`). |
 | `authentication` | `null` | How to authenticate: a pre-shared key or client credentials. See [Authentication](Authentication.md). |
 | `httpClient` | Discovered | The PSR-18 client that sends requests. Set connect and read timeouts on it. |
 | `httpRequestFactory`, `httpResponseFactory`, `httpStreamFactory` | Discovered | The PSR-17 factories. |
@@ -102,7 +102,7 @@ A dropped connection or a busy server shouldn't fail a permission check, so the 
 composer require evansims/openfga-php guzzlehttp/guzzle
 ```
 
-If the SDK can't find the client you installed, every call fails with a `NetworkException` whose message ends in `HTTP client is not configured`. Pass your client to the `Client` as `httpClient`.
+If the SDK can't find the client you installed, every call fails with a `ConfigurationException` (`ConfigurationError::HttpClientMissing`) whose message is `HTTP client is not configured`. With client credentials authentication, the token request fails first, with an `AuthenticationException` whose message ends in the same words. Pass your client to the `Client` as `httpClient`.
 
 ### PHP version too old
 

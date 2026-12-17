@@ -39,10 +39,8 @@ foreach (['first', 'second'] as $attempt) {
                 default => $error->getMessage(),
             };
 
-            $details = json_decode((string) $error->response()?->getBody(), true);
-
             echo "✗ Couldn't grant access ({$attempt} attempt): {$reason}\n";
-            echo '  ' . ($details['message'] ?? 'No details from the server') . "\n";
+            echo '  ' . ($error->context()['error'] ?? 'No details from the server') . "\n";
         });
 }
 // end-example: error-handling

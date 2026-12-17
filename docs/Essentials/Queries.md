@@ -40,7 +40,7 @@ Use the `checks` helper to check multiple permissions at once. It takes the clie
 
 [Snippet](../../examples/snippets/queries-batch-check.php#helper)
 
-> The `checks` helper wraps the Client `batchCheck` method and returns an array of correlation ID to boolean. It throws when the whole request fails. A single check the server couldn't evaluate, such as one naming a relation the model doesn't define, comes back as `false`.
+> The `checks` helper wraps the Client `batchCheck` method and returns an array of correlation ID to boolean. It throws when the whole request fails. A single check the server couldn't evaluate, such as one naming a relation the model doesn't define, comes back as `false`. Identical checks are sent once, and one correlation ID given to two different checks throws before anything is sent.
 
 <details>
 <summary>Use the Client <code>batchCheck</code> method to see each check's error…</summary>
@@ -70,10 +70,10 @@ Use the `users` helper to retrieve a list of users who have a specific permissio
 
 [Snippet](../../examples/snippets/queries-list-users.php#helper)
 
-> The `users` helper wraps the Client `listUsers` method and returns the matching users as an array of `type:id` strings. It throws when the request fails instead of returning an empty array. It leaves out usersets, such as `team:finance#member`, and wildcards, such as `user:*`, so use `listUsers` when your model grants access to those. OpenFGA v1.23.1 accepts exactly one user type filter per request.
+> The `users` helper wraps the Client `listUsers` method and returns the matching users as an array of strings: `type:id` for an object, `type:*` for a wildcard such as `user:*`, and `type:id#relation` for a userset such as `team:finance#member`. It throws when the request fails instead of returning an empty array. OpenFGA v1.23.1 accepts exactly one user type filter per request.
 
 <details>
-<summary>Use the Client <code>listUsers</code> method to find usersets and wildcards…</summary>
+<summary>Use the Client <code>listUsers</code> method to read each user's type, ID, and relation separately…</summary>
 
 [Snippet](../../examples/snippets/queries-list-users.php#client)
 

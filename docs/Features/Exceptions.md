@@ -25,7 +25,7 @@ You meet the SDK's exceptions in three places:
 
 - **Client methods** don't throw. They return a `Failure` that holds the exception: `err()` returns it and `unwrap()` throws it. [Results](Results.md) covers this.
 - **Helper functions** such as `write()` and `objects()` throw the exception. `allowed()` is the one exception to that rule: it returns `false` when the check fails.
-- **The `Client` constructor** throws for a URL it can't use: an `InvalidArgumentException` for an empty one, and a `ConfigurationException` for one that isn't an `http` or `https` URL with a host.
+- **The `Client` constructor** throws a `ConfigurationException` (`ConfigurationError::InvalidUrl`) for a URL it can't use: an empty one, or one that isn't an `http` or `https` URL with a host.
 
 Every exception class of the SDK implements `OpenFGA\Exceptions\ClientThrowable`, so `instanceof ClientThrowable` tells you the SDK raised it.
 
@@ -60,9 +60,9 @@ Most failures you handle are a `NetworkException`: the server refused the reques
 
 ### The other exception types
 
-- **`ClientException`**: the SDK refused to send the request. `ClientError::Validation` covers input it rejects, such as an empty store ID, and calling `err()` on a `Success`. `ClientError::Configuration` means a helper had no client, because you passed none and no `context()` set one. The SDK also uses `ClientError::Network` and `ClientError::Serialization` for a few internal failures.
+- **`ClientException`**: the SDK refused to send the request. `ClientError::Validation` covers input it rejects, such as an empty store ID, and calling `err()` on a `Success`. `ClientError::Configuration` means a helper had no client, because you passed none and no `context()` set one. Its message says so and tells you to pass `$client` or call the helper inside `context()`. The SDK also uses `ClientError::Network` and `ClientError::Serialization` for a few internal failures.
 - **`AuthenticationException`**: the client credentials flow failed. `AuthenticationError::TokenRequestFailed` means the issuer gave no token, `TokenInvalid` means a token or its response couldn't be used, and `TokenExpired` means a token has expired.
-- **`ConfigurationException`**: the SDK can't work with how it's set up, such as `ConfigurationError::InvalidUrl` from the constructor.
+- **`ConfigurationException`**: the SDK can't work with how it's set up. The constructor throws `ConfigurationError::InvalidUrl`, and every call fails with `ConfigurationError::HttpClientMissing` (`HTTP client is not configured`) when you passed no PSR-18 client and none can be discovered. With client credentials authentication, the token request fails first, as an `AuthenticationException` (`TokenRequestFailed`) whose message ends in `HTTP client is not configured`.
 - **`SerializationException`**: a response or model couldn't be read. `SerializationError::Response` means a response body wasn't what the API returns.
 
 A wrong pre-shared key is a `NetworkException` of kind `Unauthenticated`, not an `AuthenticationException`: the server refuses the key, and no token flow is involved.
@@ -86,7 +86,7 @@ try {
 
     echo "Anne can now view the budget\n";
 } catch (NetworkException $error) {
-    $explanation = json_decode((string) $error->response()?->getBody(), true)['message'] ?? $error->getMessage();
+    $explanation = $error->context()['error'] ?? $error->getMessage();
 
     echo match ($error->kind()) {
         NetworkError::Invalid => "OpenFGA refused the write: {$explanation}\n",
@@ -131,14 +131,14 @@ if ($result->failed()) {
 
 - **`getMessage()`** is a short message in the client's language. For an HTTP error it's the status line, such as `Bad Request (400): The request is invalid`, not the server's explanation.
 - **`kind()`** is the enum case. Branch on it rather than on the message.
-- **`response()`** is the PSR-7 response when the server answered. Its body is the server's JSON error, whose `message` explains what went wrong, such as `cannot write a tuple which already exists`. The server writes it in English.
+- **`response()`** is the PSR-7 response when the server answered.
 - **`request()`** is the PSR-7 request that failed. The `Authorization`, `Proxy-Authorization`, and `Cookie` headers read `[redacted]`, so you can log it.
-- **`context()`** holds extra details. Its keys vary by failure. For `NetworkError::Request`, `exception` names the class your HTTP client threw.
+- **`context()`** holds extra details. Its keys vary by failure. When the server answered with an error, `error` holds its explanation, such as `cannot write a tuple which already exists: …`, and `code` its error code, such as `write_failed_due_to_invalid_input`. The server writes both in English. For `NetworkError::Request`, `exception` names the class your HTTP client threw. `getStore()` and `deleteStore()` report a missing store with their own message, `Store with the specified ID was not found`, under `message` instead.
 - **`previous()`** is the exception this one wraps, if any. What your HTTP client throws isn't kept, so the client's credentials can't leak through it. Read `context()` instead.
 
 ## Error messages in your language
 
-Pass a `Language` to the client, and the SDK's messages come back in that language. The server's explanation in `response()` stays in English:
+Pass a `Language` to the client, and the SDK's messages come back in that language. The server's explanation in `context()['error']` stays in English:
 
 ```php
 use OpenFGA\{Client, Language};
@@ -160,8 +160,8 @@ $result = $spanishClient->check(
 $result->failure(function (Throwable $error): void {
     echo $error->getMessage() . "\n";
 
-    if ($error instanceof NetworkException) {
-        echo json_decode((string) $error->response()?->getBody(), true)['message'] . "\n";
+    if ($error instanceof NetworkException && isset($error->context()['error'])) {
+        echo $error->context()['error'] . "\n";
     }
 });
 ```
@@ -234,7 +234,7 @@ final class DocumentAccessTest extends TestCase
 ## Best practices
 
 - **Compare `kind()`, never the message.** Messages change with the client's language.
-- **Read the server's explanation from `response()`.** `getMessage()` only names the status.
+- **Read the server's explanation from `context()['error']`.** `getMessage()` only names the status.
 - **Catch the narrowest type you can handle**, and `ClientThrowable` when you mean any SDK failure.
 - **Don't let a default hide a failure.** `allowed()` returns `false` when a check fails, and `recover()` turns any failure into a value, so log the error where you do either.
 - **Test your failure paths** with a `Failure` built from an enum case.

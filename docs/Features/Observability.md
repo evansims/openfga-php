@@ -1,17 +1,32 @@
-When an authorization call is slow or fails, you want to know which request it was, how long it took, and what the server said. The SDK answers that two ways: it records OpenTelemetry spans and metrics for every request it sends, and it fires events you can listen to in plain PHP. This guide shows you how to turn both on and what you get from each.
+When an authorization call is slow or fails, you want to know which call it was, how long it took, and what the server said. The SDK answers that two ways: it records OpenTelemetry spans and metrics for every call you make and every request it sends, and it fires events you can listen to in plain PHP. This guide shows you how to turn both on and what you get from each.
 
 ## What the SDK records
 
 Give the client a telemetry provider, and it records:
 
+- **A span for every call**, named after the client method, such as `openfga.check` or `openfga.writeTuples`. It lasts the whole call, retries included, and the request and retry spans below are its children. A helper records the client method it calls, so `write()` records `openfga.writeTuples`. `dsl()` sends nothing and records nothing.
 - **A span for every HTTP request**, named `HTTP {METHOD}` (for example `HTTP POST`). A retried request gets one span per attempt, and the token request of client credentials authentication gets its own.
 - **Two short spans for every API request**, `http.request.sent` and `http.response.received`, carrying the OpenFGA operation and store the request was for. Retries don't add more.
+- **A retry span**, `openfga.retry_attempt`, before each resend.
 - **Authentication spans**, `openfga.auth.token_request` when client credentials authentication fetches a token and `openfga.auth.auth_failure` when authentication fails.
-- **Three metrics**: `openfga.http.requests.total`, `openfga.auth.events.total`, and `openfga.auth.duration`.
+- **Metrics** for calls, requests, retries, and authentication: `openfga.operations.total`, `openfga.operations.duration`, `openfga.http.requests.total`, `openfga.retries.total`, `openfga.retries.delay`, `openfga.auth.events.total`, and `openfga.auth.duration`.
+
+A `check()` that the server answers at once records this tree:
+
+```text
+openfga.check
+├── http.request.sent
+├── HTTP POST
+└── http.response.received
+```
+
+`deleteStore()` reads the store before it deletes it, so its span holds two requests. A `streamedListObjects()` span stays open until you read the stream to its end or drop it, but it's the active span only while `streamedListObjects()` runs, so the calls you make while you read the stream aren't its children.
 
 The [reference](#span-and-metric-reference) at the end lists every attribute.
 
-The SDK doesn't record a span for each client method such as `check()`. `TelemetryInterface` also declares operation, retry, and circuit breaker methods, with the `openfga.operations.*`, `openfga.retries.*`, and `openfga.circuit_breaker.*` metrics, but the client doesn't call them, so you won't see that data.
+`TelemetryInterface` also declares a circuit breaker method and the `openfga.circuit_breaker.state_changes.total` metric. The client has no circuit breaker, so it never calls that method and the metric isn't emitted.
+
+An `httpService` you pass to the `Client` sends its request events to the dispatcher it was built with, so the client records no `http.request.sent` or `http.response.received` spans for its requests.
 
 ## Installing OpenTelemetry
 
@@ -51,7 +66,7 @@ $client = new Client(
 $stores = $client->listStores()->unwrap();
 ```
 
-Every request this client sends now reaches your collector. `serviceName` and `serviceVersion` name the instrumentation scope of the SDK's spans and metrics, shown as `otel_scope_name` and `otel_scope_version` in Prometheus. They default to `openfga-php-sdk` and `1.0.0`. The service your observability platform groups data by is the resource's `service.name`, which comes from `OTEL_SERVICE_NAME`.
+Every call this client makes now reaches your collector. `serviceName` and `serviceVersion` name the instrumentation scope of the SDK's spans and metrics, shown as `otel_scope_name` and `otel_scope_version` in Prometheus. They default to `openfga-php-sdk` and `1.0.0`. The service your observability platform groups data by is the resource's `service.name`, which comes from `OTEL_SERVICE_NAME`.
 
 ### Configuring the exporters in code
 
@@ -109,7 +124,7 @@ $client = new Client(
 
 ## Grouping spans into one trace
 
-The SDK's spans join whatever span is active when you make the call. With no active span, each of them starts a trace of its own, which is hard to read. Activate a span around the work, and the SDK's spans become its children. With the client from above, and a store and model that hold Anne's tuple:
+Each call's spans share one trace, under its `openfga.{operation}` span. With no active span, that span starts a new trace, so each call is a trace of its own, unconnected to the request your application was handling. Activate a span around the work, and each call's span becomes its child. With the client from above, and a store and model that hold Anne's tuple:
 
 ```php
 use OpenTelemetry\API\Globals;
@@ -132,11 +147,11 @@ try {
 }
 ```
 
-## Spotting failed requests
+## Spotting failed calls
 
-Read failures from the `http.status_code` attribute, or from the `success` attribute of `openfga.http.requests.total`. The SDK sets a span status, but in a form OpenTelemetry exporters don't recognize, so every span arrives with the status Unset.
+Filter on span status. A call that fails ends its `openfga.{operation}` span with the status Error, records the exception on it, and uses the exception's message as the description, such as `Bad Request (400): The request is invalid`. An `HTTP {METHOD}` span ends with Error when the server answers `400` or above, described as `HTTP 400`, and when no response arrives, described by the transport error. Successful calls and requests end with Ok.
 
-A request that got no response, such as one refused by a closed port, has no `http.status_code`, and its metric has `status_code` `0`.
+In metrics, a failed call has `success` `false` in `openfga.operations.total`, and a failed request has `success` `false` in `openfga.http.requests.total`. A request that got no response, such as one refused by a closed port, has no `http.status_code` attribute, and its metric has `status_code` `0`.
 
 ## Testing your instrumentation
 
@@ -151,7 +166,7 @@ use OpenTelemetry\SDK\Trace\SpanExporter\InMemoryExporter;
 use OpenTelemetry\SDK\Trace\SpanProcessor\SimpleSpanProcessor;
 use OpenTelemetry\SDK\Trace\TracerProvider;
 
-test('listing stores sends one traced request', function (): void {
+test('listing stores records one call and its request', function (): void {
     $spans = new InMemoryExporter();
     $tracerProvider = new TracerProvider(new SimpleSpanProcessor($spans));
 
@@ -170,7 +185,7 @@ test('listing stores sends one traced request', function (): void {
         $spans->getSpans(),
     );
 
-    expect($names)->toBe(['http.request.sent', 'HTTP GET', 'http.response.received']);
+    expect($names)->toBe(['http.request.sent', 'HTTP GET', 'http.response.received', 'openfga.listStores']);
 });
 ```
 
@@ -180,16 +195,40 @@ Events give you the same moments without OpenTelemetry. Listen to them to log re
 
 ### Available events
 
-The client fires two events for each API request it sends:
+The client fires two events for each call, even without a telemetry provider:
+
+- **`OperationStartedEvent`**, when a client method starts. Helpers fire it for the client method they call, and `dsl()` doesn't fire it.
+- **`OperationCompletedEvent`**, when the call returns or throws. A `streamedListObjects()` call completes when you read the stream to its end, reading it throws, or you drop it.
+
+Inside each call, it fires two events for each API request it sends:
 
 - **`HttpRequestSentEvent`**, before the request goes out.
 - **`HttpResponseReceivedEvent`**, after a response arrives or the request fails.
 
-They fire once per API request. Most calls send one request, but each chunk of a non-transactional write is its own request with its own pair of events. Retries happen in between and don't fire them again. Both events are in the `OpenFGA\Events` namespace and have these methods:
+Most calls send one request, but each chunk of a non-transactional write is its own request with its own pair of events. Retries happen in between and don't fire them again. All four events are in the `OpenFGA\Events` namespace.
+
+The operation events have these methods:
 
 | Method | Returns |
 | ------ | ------- |
-| `getOperation()` | The operation, from the request path: for example `check`, `batchCheck`, `listObjects`, `writeTuples`, `readTuples`, `authorizationModels`, `stores`, or `authZenEvaluation` |
+| `getOperation()` | The client method, such as `check`, `writeTuples`, `deleteStore`, or `authZenEvaluation` |
+| `getStoreId()` | The store the call was given, or `null` |
+| `getModelId()` | The model the call was given, or `null` when it uses the store's latest model |
+| `getEventId()`, `getOccurredAt()` | A unique ID and the time the event fired |
+
+`OperationCompletedEvent` adds:
+
+| Method | Returns |
+| ------ | ------- |
+| `isSuccessful()` | `false` when the call returned a `Failure` or threw |
+| `getException()` | What the call failed with, or `null` |
+| `getResult()` | What the call returned, such as a `CheckResponse`, or `null` when it failed or streamed |
+
+The request events have these methods:
+
+| Method | Returns |
+| ------ | ------- |
+| `getOperation()` | The operation, from the request path: for example `check`, `batchCheck`, `listObjects`, `writeTuples`, `readTuples`, `authorizationModels`, `stores`, or `authZenEvaluation`. So `deleteStore()` sends `stores` requests |
 | `getStoreId()` | The store ID in the path, or `null` |
 | `getModelId()` | The model ID in the path, or `null`. Most calls send the model in the body, so this is set only for paths such as `/stores/{id}/authorization-models/{id}` |
 | `getRequest()` | The PSR-7 request, with the `Authorization`, `Proxy-Authorization`, and `Cookie` headers shown as `[redacted]` |
@@ -204,15 +243,13 @@ They fire once per API request. Most calls send one request, but each chunk of a
 | `getException()` | What failed the request, such as a `NetworkException`, or `null` |
 | `isSuccessful()` | `false` when the request failed without a response the SDK could use, such as a transport error or a body over `httpMaxResponseBytes`. A `400` or `500` response counts as successful here, so read `getResponse()->getStatusCode()` |
 
-`OperationStartedEvent` and `OperationCompletedEvent` also exist in that namespace, but the client doesn't fire them.
-
 ### Listening to events
 
-Create an `EventDispatcher`, add a listener for each event class, and pass the dispatcher to the client. This listener logs every call and counts the ones that failed:
+Create an `EventDispatcher`, add a listener for each event class, and pass the dispatcher to the client. This listener logs every call with the requests it sent, and counts the calls that failed:
 
 ```php
 use OpenFGA\Client;
-use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
+use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent, OperationStartedEvent};
 
 use function OpenFGA\{dsl, model, store, tuple, tuples, write};
 
@@ -220,24 +257,27 @@ final class AuthorizationCallLog
 {
     private int $failures = 0;
 
+    public function onOperationStarted(OperationStartedEvent $event): void
+    {
+        echo "{$event->getOperation()}\n";
+    }
+
     public function onRequestSent(HttpRequestSentEvent $event): void
     {
-        echo "-> {$event->getOperation()} ({$event->getRequest()->getMethod()})\n";
+        echo "  -> {$event->getRequest()->getMethod()} {$event->getOperation()}\n";
     }
 
     public function onResponseReceived(HttpResponseReceivedEvent $event): void
     {
-        $status = $event->getResponse()?->getStatusCode();
+        echo '  <- ' . ($event->getResponse()?->getStatusCode() ?? 'no response') . "\n";
+    }
 
-        if (null === $status || 400 <= $status) {
+    public function onOperationCompleted(OperationCompletedEvent $event): void
+    {
+        if (! $event->isSuccessful()) {
             ++$this->failures;
-            $reason = $event->getException()?->getMessage() ?? "HTTP {$status}";
-            echo "<- {$event->getOperation()} failed: {$reason}\n";
-
-            return;
+            echo "  failed: {$event->getException()?->getMessage()}\n";
         }
-
-        echo "<- {$event->getOperation()}: {$status}\n";
     }
 
     public function failures(): int
@@ -249,8 +289,10 @@ final class AuthorizationCallLog
 $log = new AuthorizationCallLog();
 
 $events = new EventDispatcher();
+$events->addListener(OperationStartedEvent::class, $log->onOperationStarted(...));
 $events->addListener(HttpRequestSentEvent::class, $log->onRequestSent(...));
 $events->addListener(HttpResponseReceivedEvent::class, $log->onResponseReceived(...));
+$events->addListener(OperationCompletedEvent::class, $log->onOperationCompleted(...));
 
 $client = new Client(
     url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
@@ -296,33 +338,35 @@ echo "Failed calls: {$log->failures()}\n";
 $client->deleteStore(store: $storeId)->unwrap();
 ```
 
-It prints a line for each request and response:
+It prints each call, then the requests it sent:
 
 ```text
--> stores (POST)
-<- stores: 201
--> authorizationModels (POST)
-<- authorizationModels: 201
--> writeTuples (POST)
-<- writeTuples: 200
--> check (POST)
-<- check: 200
+createStore
+  -> POST stores
+  <- 201
+createAuthorizationModel
+  -> POST authorizationModels
+  <- 201
+writeTuples
+  -> POST writeTuples
+  <- 200
+check
+  -> POST check
+  <- 200
 Anne can view the roadmap
 Failed calls: 0
--> stores (GET)
-<- stores: 200
--> stores (DELETE)
-<- stores: 204
+deleteStore
+  -> GET stores
+  <- 200
+  -> DELETE stores
+  <- 204
 ```
 
-`deleteStore()` reads the store before it deletes it, so it sends two requests.
+`dsl()` parses the model locally, so it doesn't appear. `deleteStore()` reads the store before it deletes it, so its one call sends two requests.
 
-Listeners run in the order you add them, inside the call, so keep them quick: send slow work, such as an HTTP call to an alerting service, to a queue. A listener that throws fails the call.
+Listeners run in the order you add them, inside the call, so keep them quick: send slow work, such as an HTTP call to an alerting service, to a queue. A request event listener that throws fails the call. What an operation event listener throws is dropped, so it can't change the call's result.
 
-When the client has `telemetry`, it adds its own listeners to your dispatcher to record the event spans.
-
-> [!WARNING]
-> Give each client that has `telemetry` its own dispatcher. Two such clients sharing one dispatcher both add their listeners to it, so every event span is recorded once per client.
+The client doesn't add listeners to your dispatcher, so clients can share one. With `telemetry`, each records spans for its own requests only.
 
 ## Span and metric reference
 
@@ -330,13 +374,17 @@ When the client has `telemetry`, it adds its own listeners to your dispatcher to
 
 | Span | Kind | Attributes |
 | ---- | ---- | ---------- |
+| `openfga.{operation}` | Client | `openfga.operation` (the client method), `openfga.sdk.name`, `openfga.sdk.version`, `openfga.store_id`, `openfga.model_id`, `result_type` (the response class) on success, and `error_class` and `error_message` on failure |
 | `HTTP {METHOD}` | Client | `http.method`, `http.url`, `http.scheme`, `http.host`, `http.target`, `http.user_agent`, `net.peer.port` (when the URL has a port), `openfga.sdk.name`, `openfga.sdk.version`, and with a response `http.status_code` and `http.response.size` (from `Content-Length`, `0` without it) |
 | `http.request.sent` | Internal | `http.method`, `http.url`, `http.request.body.size`, `openfga.operation`, `openfga.store_id`, `openfga.model_id` |
 | `http.response.received` | Internal | `openfga.operation`, `openfga.store_id`, `openfga.model_id`, `http.status_code`, `http.response.body.size`, and on failure `exception.type` and `exception.message` |
 | `openfga.auth.token_request` | Internal | `event`, `success`, `strategy` (`client_credentials`), `auth.duration` in seconds |
 | `openfga.auth.auth_failure` | Internal | `event`, `success`, `strategy` (the authentication class), `error` (the error kind, such as `token_request_failed`), `auth.duration` |
+| `openfga.retry_attempt` | Internal | `endpoint` (the request path, such as `/stores`), `attempt` (the send about to happen, `2` for the first retry), `outcome` (`retry`), `retry.delay_ms`, and after a transport failure the exception as a span event |
 
-`http.url` and `http.target` leave out the query string and user info. An attribute without a value, such as `openfga.store_id` on `POST /stores`, is left out.
+`http.url` and `http.target` leave out the query string and user info. An attribute without a value, such as `openfga.store_id` on `POST /stores` or `openfga.model_id` on a call that uses the store's latest model, is left out.
+
+Operation and `HTTP {METHOD}` spans end with Ok or Error, as [Spotting failed calls](#spotting-failed-calls) describes. `http.request.sent` and `http.response.received` end with Ok even when the request failed, so read their `http.status_code`. Authentication spans end with Error when authentication fails, and retry spans have no status.
 
 Client credentials authentication reuses its token until shortly before it expires, so `openfga.auth.token_request` appears only when it fetches a new one. A pre-shared key records no authentication spans or metrics.
 
@@ -344,11 +392,17 @@ Client credentials authentication reuses its token until shortly before it expir
 
 | Metric | Type | Unit | Attributes |
 | ------ | ---- | ---- | ---------- |
+| `openfga.operations.total` | Counter | operations | `operation`, `success`, `store_id`, `model_id` |
+| `openfga.operations.duration` | Histogram | seconds | `operation`, `store_id`, `model_id`, and on failure `error` (`true`) and `error_type` (the exception class) |
 | `openfga.http.requests.total` | Counter | requests | `method`, `status_code` (`0` with no response), `success` (`true` below `400`) |
+| `openfga.retries.total` | Counter | attempts | `endpoint`, `attempt`, `outcome` |
+| `openfga.retries.delay` | Histogram | milliseconds | as `openfga.retries.total` |
 | `openfga.auth.events.total` | Counter | events | `event`, `success`, `strategy`, and `error` on failure |
 | `openfga.auth.duration` | Histogram | seconds | as `openfga.auth.events.total` |
 
-`openfga.http.requests.total` counts attempts, so a request retried once counts twice. Prometheus shows it as `openfga_http_requests_total`.
+`openfga.operations.*` count each call once, however many requests it sent. `store_id` and `model_id` are left out when the call has none. `openfga.http.requests.total` counts attempts, so a request retried once counts twice. Prometheus shows it as `openfga_http_requests_total`.
+
+`openfga.retries.delay` records the wait before a resend after a refused response, and the time since the failed attempt after a transport failure. `openfga.circuit_breaker.state_changes.total` isn't emitted, because the client has no circuit breaker.
 
 ## Troubleshooting
 
@@ -368,9 +422,9 @@ Client credentials authentication reuses its token until shortly before it expir
 
 3. Create the client after OpenTelemetry is configured. `TelemetryFactory::create()` reads the global providers once, when you call it.
 
-### Each span is its own trace
+### Each call is its own trace
 
-Nothing was active when the SDK started its spans. See [Grouping spans into one trace](#grouping-spans-into-one-trace).
+Nothing was active when the call started, so its `openfga.{operation}` span started a new trace. See [Grouping spans into one trace](#grouping-spans-into-one-trace).
 
 ## Related topics
 

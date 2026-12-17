@@ -61,5 +61,5 @@ do {
     }
 
     $continuationToken = $page->getContinuationToken();
-} while (null !== $continuationToken && '' !== $continuationToken);
+} while (null !== $continuationToken);
 // end-example: client

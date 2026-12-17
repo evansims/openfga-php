@@ -11,8 +11,8 @@ This directory contains example code for the OpenFGA PHP SDK.
 
 - [Duplicate Filtering](duplicate-filtering/example.php) - Shows what happens to a tuple listed twice in one write, both written and deleted, or already stored, and how `OnDuplicateWrites::IGNORE` and `OnMissingDeletes::IGNORE` skip the last.
 - [Non-Transactional Writes](non-transactional-writes/example.php) - Writes a batch of tuples in chunks, one at a time and then several at once through an async HTTP client, and keeps the chunks the server accepted when it refuses one.
-- [Event-Driven Telemetry](event-driven-telemetry/example.php) - Listens to the events the client fires for each request, to log calls and spot failed responses.
-- [Observability](observability/example.php) - Records OpenTelemetry spans and metrics for every request the client sends.
+- [Event-Driven Telemetry](event-driven-telemetry/example.php) - Listens to the events the client fires for each call and each request it sends, to log calls, time them, and spot failed responses.
+- [Observability](observability/example.php) - Records OpenTelemetry spans and metrics for every call the client makes and every request it sends.
 
 ## Running examples
 

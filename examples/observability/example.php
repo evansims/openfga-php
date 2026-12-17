@@ -17,7 +17,7 @@ use function OpenFGA\{allowed, dsl, model, store, tuple, tuples, write};
  * OpenTelemetry Observability Example
  *
  * Give the client a telemetry provider, and it records OpenTelemetry spans and metrics
- * for every request it sends. To print the spans when this example ends, run it with:
+ * for every call you make and every request it sends. To print the spans when this example ends, run it with:
  *
  *   OTEL_PHP_AUTOLOAD_ENABLED=true OTEL_TRACES_EXPORTER=console OTEL_METRICS_EXPORTER=none \
  *   OTEL_LOGS_EXPORTER=none php observability/example.php
@@ -58,8 +58,9 @@ try {
     // Example 2: Instrumented authorization operations
     // =============================================================================
 
-    // Each request below gets an "HTTP {METHOD}" span, such as "HTTP POST", and two short
-    // spans, http.request.sent and http.response.received, that name the operation and store.
+    // Each call below gets a span named after the client method, such as openfga.check. Each
+    // request it sends gets an "HTTP {METHOD}" span, such as "HTTP POST", and two short spans,
+    // http.request.sent and http.response.received, as children of the call's span.
     echo "🔍 Performing instrumented authorization operations...\n";
 
     echo "Creating store...\n";
@@ -127,10 +128,11 @@ try {
     // =============================================================================
 
     echo "📋 What the client records:\n";
+    echo "   • A span for every call, named after the client method, such as openfga.check\n";
     echo "   • A span for every HTTP request, named HTTP {METHOD}, one per attempt\n";
     echo "   • http.request.sent and http.response.received spans with the operation and store\n";
-    echo "   • Spans for client credentials token requests and authentication failures\n";
-    echo "   • Metrics: openfga.http.requests.total, openfga.auth.events.total, openfga.auth.duration\n\n";
+    echo "   • A span before each retry, and spans for client credentials token requests and authentication failures\n";
+    echo "   • Metrics: openfga.operations.*, openfga.http.requests.total, openfga.retries.*, openfga.auth.*\n\n";
 
     echo "🔧 Production Setup Tips:\n";
     echo "   • Install open-telemetry/sdk and open-telemetry/exporter-otlp\n";

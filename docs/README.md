@@ -51,7 +51,7 @@ Explore advanced features and patterns
 - [Integration](Features/Integration.md)<br />
   Integrating OpenFGA with your existing systems and frameworks.
 - [Observability](Features/Observability.md)<br />
-  Trace and measure the requests the SDK sends with OpenTelemetry, or listen to its events in plain PHP.
+  Trace and measure every call you make and every request the SDK sends with OpenTelemetry, or listen to its events in plain PHP.
 - [Results](Features/Results.md)<br />
   Building robust applications with proper response handling using the SDK's Result pattern.
 - [Retries and limits](Features/Retries.md)<br />

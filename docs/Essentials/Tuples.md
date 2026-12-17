@@ -52,7 +52,7 @@ Use the Client's `readTuples` method to read one page at a time:
 
 [Snippet](../../examples/snippets/tuples-reading.php#client)
 
-Pass each page's `getContinuationToken()` back to get the next one. The last page returns an empty token. OpenFGA v1.23.1 sends `''` rather than `null`, so check for both.
+Pass each page's `getContinuationToken()` back to get the next one. On the last page it returns `null`.
 
 ## Advanced patterns
 
@@ -92,7 +92,7 @@ For checking permissions and querying relationships, see [Queries](Queries.md).
 
 A refused write never passes silently. `write()`, `grant()`, `delete()` and `revoke()` throw, and the Client's `writeTuples` method returns a `Failure`. With `transactional: false`, `writeTuples` returns a `Failure` only when no chunk was confirmed; otherwise check the response's `getFailedChunks()`.
 
-The server refuses a duplicate write or a missing delete (unless you set `IGNORE`), and an unknown type or relation. Those arrive as a `NetworkException` of kind `NetworkError::Invalid` (400). `getMessage()` is the generic status line. The server's explanation, such as `cannot write a tuple which already exists`, is in the response body and the exception's `context()`.
+The server refuses a duplicate write or a missing delete (unless you set `IGNORE`), and an unknown type or relation. Those arrive as a `NetworkException` of kind `NetworkError::Invalid` (400). `getMessage()` is the generic status line. The server's explanation, such as `cannot write a tuple which already exists`, is in the exception's `context()['error']`, and its error code, such as `write_failed_due_to_invalid_input`, in `context()['code']`.
 
 [Snippet](../../examples/snippets/tuples-error-handling.php#error-handling)
 

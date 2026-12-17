@@ -315,7 +315,7 @@ The `models` [helper](../Features/Helpers.md#listing-authorization-models) fetch
 
 [Snippet](../../examples/snippets/models-list-all.php#helper)
 
-Alternatively you can call the Client `listAuthorizationModels` method directly:
+To read one page at a time, call the Client `listAuthorizationModels` method and pass each page's continuation token to the next call. On the last page, `getContinuationToken()` returns `null`. An empty token fails with `ClientError::Validation`, so start with `null`:
 
 [Snippet](../../examples/snippets/models-list-all.php#client)
 

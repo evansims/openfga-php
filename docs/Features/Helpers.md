@@ -37,7 +37,7 @@ $canView = context(function () {
 }, client: $client, store: $storeId, model: $modelId);
 ```
 
-An argument you pass to a helper wins over the context. A helper that needs a client or store and finds neither throws a `ClientException`, except `allowed()`, which returns `false`.
+An argument you pass to a helper wins over the context. A helper that needs a client or store and finds neither throws a `ClientException`, except `allowed()`, which returns `false`. Without a client, the message tells you how to fix it: `No client to send this request with. Pass $client to the helper, or call it inside context() with a client.`
 
 ### Nested contexts
 
@@ -62,7 +62,7 @@ context(function () use ($latestModelId) {
 }, client: $client, store: $storeId, model: $modelId);
 ```
 
-A model belongs to one store, so when a nested context changes the store, set its model too. Otherwise it inherits the outer model, which the other store doesn't have, and every call in it fails.
+A model belongs to one store, so a nested context that sets a different store doesn't inherit the outer model. Without a `model` of its own, its calls use that store's latest model. A nested context that sets the same store ID keeps the outer model.
 
 ## Model helpers
 
@@ -125,7 +125,7 @@ $checkItem = check(
 );
 ```
 
-Instead of `tuple`, you can pass `user`, `relation`, and `object`. Without a `correlation`, the helper derives one from the user, relation, and object. So give each item its own `correlation` when a batch checks the same tuple twice, for example with different `context`. The server refuses a batch with a repeated one.
+Instead of `tuple`, you can pass `user`, `relation`, and `object`. Without a `correlation`, the helper derives one from the whole check: the tuple, plus its `contextualTuples` and `context` when you pass them. Two identical checks get the same ID, and the same tuple checked with different `context` gets two.
 
 ### Creating stores
 
@@ -225,7 +225,7 @@ write(
 );
 ```
 
-`write()` throws when the server rejects the write. Writing a tuple that already exists is rejected, unless you pass `onDuplicateWrites: OnDuplicateWrites::IGNORE` as [Tuples](../Essentials/Tuples.md#writing-the-same-tuple-twice) explains. The exception's `getMessage()` is the generic status line. The server's explanation, such as `cannot write a tuple which already exists`, is in the body of its `response()`, as [Exceptions](Exceptions.md#what-an-exception-carries) shows. With `transactional: false`, `write()` throws when any chunk fails, even if other chunks were written.
+`write()` throws when the server rejects the write. Writing a tuple that already exists is rejected, unless you pass `onDuplicateWrites: OnDuplicateWrites::IGNORE` as [Tuples](../Essentials/Tuples.md#writing-the-same-tuple-twice) explains. The exception's `getMessage()` is the generic status line. The server's explanation, such as `cannot write a tuple which already exists`, is in `context()['error']`, as [Exceptions](Exceptions.md#what-an-exception-carries) shows. With `transactional: false`, `write()` throws when any chunk fails, even if other chunks were written.
 
 ### Revoking permissions
 
@@ -363,7 +363,7 @@ $viewers = users(
 echo 'Viewers: ' . implode(', ', $viewers) . "\n";
 ```
 
-`users()` returns plain objects such as `user:anne`. It leaves out usersets such as `group:engineering#member` and wildcards such as `user:*`, even when you filter for them. Call `$client->listUsers()` to get those.
+`users()` returns each user as a string, in the order the server sends them: an object such as `user:anne`, a wildcard such as `user:*` when every user of a type has the relation, and a userset such as `group:engineering#member` when you filter for one with `filter('group', 'member')`. If you split each entry on `:` to get an ID, expect `*` and `engineering#member` too.
 
 ### User type filters
 
@@ -494,6 +494,8 @@ foreach ($results as $correlationId => $allowed) {
 ```
 
 `checks()` throws when the request fails, for example with more than the server's limit of 50 checks. A single check that fails comes back as `false`, like a denial.
+
+Items with the same correlation ID and the same check are sent once and appear once in the results. One correlation ID given to two different checks throws a `ClientException` (`ClientError::Validation`) before anything is sent. "The same check" means the same JSON on the wire, so a `context` with the same keys in another order counts as a different check.
 
 ## Result helpers
 

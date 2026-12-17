@@ -114,10 +114,10 @@ A few choices here matter in a web application:
 
 ## Laravel
 
-These examples use Laravel 13. Laravel 13 installs `guzzlehttp/psr7` 3, which the SDK's PSR-7 requirement doesn't accept yet, so install a PSR-7 implementation the SDK does accept alongside it:
+These examples use Laravel 13. Laravel ships Guzzle, which gives the SDK the HTTP client and factories it needs, so install only the SDK:
 
 ```bash
-composer require evansims/openfga-php nyholm/psr7
+composer require evansims/openfga-php
 ```
 
 ### Service provider

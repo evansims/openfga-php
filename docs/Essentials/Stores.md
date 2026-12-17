@@ -54,7 +54,7 @@ The server can still answer checks and reads for a deleted store's ID, so don't 
 
 ### Page through every store
 
-To walk through every store, pass each page's continuation token to the next call. The last page returns an empty token:
+To walk through every store, pass each page's continuation token to the next call. On the last page, `getContinuationToken()` returns `null`:
 
 [Snippet](../../examples/snippets/stores-management.php#pagination)
 

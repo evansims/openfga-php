@@ -68,7 +68,7 @@ do {
     }
 
     $continuationToken = $response->getContinuationToken();
-} while (null !== $continuationToken && '' !== $continuationToken);
+} while (null !== $continuationToken);
 
 echo 'Total stores: ' . count($stores) . "\n";
 // end-example: pagination

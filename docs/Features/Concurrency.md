@@ -266,9 +266,7 @@ function logBulkWrite(LoggerInterface $logger, WriteTuplesResponseInterface $res
     ]);
 
     foreach ($result->getErrors() as $error) {
-        $serverMessage = $error instanceof NetworkException
-            ? json_decode((string) $error->response()?->getBody(), true)['message'] ?? null
-            : null;
+        $serverMessage = $error instanceof NetworkException ? $error->context()['error'] ?? null : null;
 
         $logger->error('Chunk failed', [
             'error' => $error->getMessage(),
