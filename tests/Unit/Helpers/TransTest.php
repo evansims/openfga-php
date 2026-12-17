@@ -12,16 +12,6 @@ use function is_callable;
 use function OpenFGA\trans;
 
 describe('trans() helper function', function (): void {
-    beforeEach(function (): void {
-        // Reset translator state before each test
-        Translator::reset();
-    });
-
-    afterEach(function (): void {
-        // Reset to default locale after each test
-        Translator::setDefaultLocale('en');
-    });
-
     test('trans() function exists and is callable', function (): void {
         expect(function_exists('OpenFGA\\trans'))->toBeTrue();
         expect(is_callable('OpenFGA\\trans'))->toBeTrue();
