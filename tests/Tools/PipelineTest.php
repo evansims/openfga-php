@@ -100,6 +100,27 @@ function pipelineWorkflows(): array
 }
 
 /**
+ * Lists every issue handler of a Psalm configuration, from every issueHandlers block, because Psalm merges them all.
+ *
+ * An issue named twice, in one block or in two, keeps what each element says, so a guard must read every one.
+ *
+ * @param  string                                      $config The Psalm configuration, such as psalm.xml.dist
+ * @return list<array{0: string, 1: SimpleXMLElement}> Each handler's issue and element, such as TaintedFile
+ */
+function pipelineIssueHandlers(string $config): array
+{
+    $handlers = [];
+
+    foreach ((new SimpleXMLElement($config))->issueHandlers ?? [] as $block) {
+        foreach ($block->children() ?? [] as $issue => $handler) {
+            $handlers[] = [$issue, $handler];
+        }
+    }
+
+    return $handlers;
+}
+
+/**
  * Lists the taint suppressions of a Psalm configuration that reach past tools/.
  *
  * Psalm resolves each name with realpath(), so a name counts as inside tools/ only when it resolves there and has no
@@ -119,7 +140,7 @@ function pipelineTaintProblems(string $config): array
     Assert::assertIsString($tools);
     $problems = [];
 
-    foreach ((new SimpleXMLElement($config))->issueHandlers?->children() ?? [] as $name => $handler) {
+    foreach (pipelineIssueHandlers($config) as [$name, $handler]) {
         if (! str_starts_with($name, 'Tainted')) {
             continue;
         }
@@ -160,22 +181,26 @@ function pipelineTaintProblems(string $config): array
  */
 function pipelineInternalMethodProblems(string $config): array
 {
-    $handler = (new SimpleXMLElement($config))->issueHandlers?->InternalMethod;
+    $problems = [];
 
-    if (null === $handler) {
-        return [];
-    }
+    foreach (pipelineIssueHandlers($config) as [$issue, $handler]) {
+        if ('InternalMethod' !== $issue) {
+            continue;
+        }
 
-    $problems = isset($handler['errorLevel']) ? ['InternalMethod is set for the whole project'] : [];
+        if (isset($handler['errorLevel'])) {
+            $problems[] = 'InternalMethod is set for the whole project';
+        }
 
-    foreach ($handler->errorLevel ?? [] as $level) {
-        foreach ($level->children() ?? [] as $kind => $scope) {
-            $name = (string) $scope['name'];
-            $pestMethods = 1 === preg_match('/^Pest(?:\\\\\w+)+::\w+$/', $name)
-                || 1 === preg_match('#^/\^Pest(?:\\\\\\\\\w+)+::/$#', $name);
+        foreach ($handler->errorLevel ?? [] as $level) {
+            foreach ($level->children() ?? [] as $kind => $scope) {
+                $name = (string) $scope['name'];
+                $pestMethods = 1 === preg_match('/^Pest(?:\\\\\w+)+::\w+$/', $name)
+                    || 1 === preg_match('#^/\^Pest(?:\\\\\\\\\w+)+::/$#', $name);
 
-            if ('referencedMethod' !== $kind || ! $pestMethods) {
-                $problems[] = "InternalMethod reaches {$kind} {$name}";
+                if ('referencedMethod' !== $kind || ! $pestMethods) {
+                    $problems[] = "InternalMethod reaches {$kind} {$name}";
+                }
             }
         }
     }
@@ -328,7 +353,8 @@ describe('Pipeline', function (): void {
             'InternalMethod is set for the whole project',
         ],
         'a directory' => [
-            '<InternalMethod><errorLevel type="suppress"><directory name="tests/Tools" /></errorLevel></InternalMethod>',
+            '<InternalMethod><errorLevel type="suppress"><directory name="tests/Tools" /></errorLevel>'
+                . '</InternalMethod>',
             'InternalMethod reaches directory tests/Tools',
         ],
         'a file' => [
@@ -360,6 +386,19 @@ describe('Pipeline', function (): void {
             '<InternalMethod><errorLevel type="suppress"><referencedMethod name="/^Pest\\\\Mixins|.*::/" />'
                 . '</errorLevel></InternalMethod>',
             'InternalMethod reaches referencedMethod /^Pest\\\\Mixins|.*::/',
+        ],
+        'a second handler after a clean one' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedMethod name="/^Pest\\\\Mixins\\\\Expectation::/" />'
+                . '</errorLevel></InternalMethod>'
+                . '<InternalMethod><errorLevel type="suppress"><directory name="src" /></errorLevel></InternalMethod>',
+            'InternalMethod reaches directory src',
+        ],
+        'a second issueHandlers block after a clean one' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedMethod name="/^Pest\\\\Mixins\\\\Expectation::/" />'
+                . '</errorLevel></InternalMethod>'
+                . '</issueHandlers><issueHandlers>'
+                . '<InternalMethod><errorLevel type="suppress"><directory name="src" /></errorLevel></InternalMethod>',
+            'InternalMethod reaches directory src',
         ],
     ]);
 
@@ -394,6 +433,17 @@ describe('Pipeline', function (): void {
         'the whole project' => [
             '<TaintedFile errorLevel="suppress" />',
             'TaintedFile is set for the whole project',
+        ],
+        'a second handler after a clean one' => [
+            '<TaintedFile><errorLevel type="suppress"><directory name="tools/wiki" /></errorLevel></TaintedFile>'
+                . '<TaintedFile><errorLevel type="suppress"><directory name="src" /></errorLevel></TaintedFile>',
+            'TaintedFile reaches src',
+        ],
+        'a second issueHandlers block after a clean one' => [
+            '<TaintedSSRF><errorLevel type="suppress"><file name="tools/link-checker.php" /></errorLevel></TaintedSSRF>'
+                . '</issueHandlers><issueHandlers>'
+                . '<TaintedSSRF><errorLevel type="suppress"><directory name="src" /></errorLevel></TaintedSSRF>',
+            'TaintedSSRF reaches src',
         ],
     ]);
 
