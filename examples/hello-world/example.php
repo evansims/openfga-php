@@ -67,7 +67,9 @@ try {
 
     // Show result
     echo "\n🎯 Result:\n";
-    echo $canView ? '✅ Alice CAN view the budget document!' : '❌ Alice CANNOT view the budget document';
+    echo $canView
+        ? '✅ Alice CAN view the budget document!'
+        : '❌ Alice CANNOT view the budget document, or the check failed';
     echo "\n\n";
 
     echo "🧹 Cleaning up...\n";
@@ -78,7 +80,7 @@ try {
     echo "🚀 Next steps:\n";
     echo "   • Try the comprehensive quick-start: examples/quick-start/example.php\n";
     echo "   • Read the documentation: docs/README.md\n";
-    echo "   • Learn about authorization models: docs/Models.md\n";
+    echo "   • Learn about authorization models: docs/Essentials/Models.md\n";
 } catch (Throwable $e) {
     echo '❌ Error: ' . $e->getMessage() . "\n";
     echo "💡 Make sure OpenFGA is running on {$url}\n";

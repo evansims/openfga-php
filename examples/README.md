@@ -2,21 +2,21 @@
 
 This directory contains example code for the OpenFGA PHP SDK.
 
-## Getting Started Examples
+## Getting started examples
 
 - [Hello World](hello-world/example.php) - The simplest possible introduction to OpenFGA in just a few lines of code.
-- [Quick Start](quick-start/example.php) - A comprehensive example demonstrating the essential steps to get started with OpenFGA.
+- [Quickstart](quick-start/example.php) - A comprehensive example demonstrating the essential steps to get started with OpenFGA.
 
-## Advanced Examples
+## Advanced examples
 
-- [Duplicate Filtering](duplicate-filtering/example.php) - Demonstrates automatic duplicate tuple filtering and delete precedence.
-- [Non-Transactional Writes](non-transactional-writes/example.php) - Writes a batch of tuples in chunks, one at a time and then several at once through an async HTTP client.
-- [Event-Driven Telemetry](event-driven-telemetry/example.php) - Custom event listeners for observability without tight coupling.
-- [Observability](observability/example.php) - OpenTelemetry integration for production monitoring and tracing.
+- [Duplicate Filtering](duplicate-filtering/example.php) - Shows what happens to a tuple listed twice in one write, both written and deleted, or already stored, and how `OnDuplicateWrites::IGNORE` and `OnMissingDeletes::IGNORE` skip the last.
+- [Non-Transactional Writes](non-transactional-writes/example.php) - Writes a batch of tuples in chunks, one at a time and then several at once through an async HTTP client, and keeps the chunks the server accepted when it refuses one.
+- [Event-Driven Telemetry](event-driven-telemetry/example.php) - Listens to the events the client fires for each request, to log calls and spot failed responses.
+- [Observability](observability/example.php) - Records OpenTelemetry spans and metrics for every request the client sends.
 
-## Running Examples
+## Running examples
 
-To run the examples, you will need to have a running OpenFGA instance. See [docs/Introduction](../docs/Introduction.md) for instructions on how to get started.
+To run the examples, you need a running OpenFGA server. See [Introduction](../docs/Getting Started/Introduction.md) for how to start one.
 
 The examples send their requests through Buzz's cURL client, so they need the `curl` PHP extension (ext-curl).
 
@@ -26,7 +26,7 @@ Install the Composer dependencies from the SDK's root directory:
 composer install
 ```
 
-Run the examples using the following commands:
+Then run the examples from this directory:
 
 ```bash
 php hello-world/example.php
@@ -43,4 +43,10 @@ Each example connects to the OpenFGA server at `FGA_API_URL`, falling back to `h
 FGA_API_URL=http://openfga.internal:8080 php hello-world/example.php
 ```
 
-The integration suite runs every example against its OpenFGA server and fails if one exits with an error or prints one, so a change to the SDK that breaks an example breaks the build. See `tests/Integration/ExamplesTest.php`.
+The observability example records OpenTelemetry spans. To print them when it ends, run it with OpenTelemetry's console exporter:
+
+```bash
+OTEL_PHP_AUTOLOAD_ENABLED=true OTEL_TRACES_EXPORTER=console OTEL_METRICS_EXPORTER=none OTEL_LOGS_EXPORTER=none php observability/example.php
+```
+
+Each example checks the answers it gets and prints ❌ when one isn't what it expected. The integration suite runs every example against its OpenFGA server and fails if one exits with an error, prints ❌, or prints a PHP error, so a change to the SDK that breaks an example breaks the build. See `tests/Integration/ExamplesTest.php`.

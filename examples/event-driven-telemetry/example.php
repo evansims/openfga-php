@@ -32,8 +32,10 @@ final class LoggingEventListener
 
     public function onHttpResponseReceived(HttpResponseReceivedEvent $event): void
     {
-        $status = $event->getResponse() ? $event->getResponse()->getStatusCode() : 'N/A';
-        $success = $event->isSuccessful() ? '✅' : '❌';
+        // isSuccessful() is false only when no usable response arrived, so read the status for a 4xx or 5xx
+        $status = $event->getResponse()?->getStatusCode();
+        $success = null !== $status && 400 > $status ? '✅' : '❌';
+        $status ??= 'N/A';
 
         echo '[' . date('H:i:s') . "] 📥 HTTP Response: {$event->getOperation()}\n";
         echo "  Status: {$success} {$status}\n";
@@ -203,7 +205,9 @@ try {
         store: $storeId,
         model: $modelId,
     );
-    echo '🎯 Authorization Result: Alice ' . ($canView ? 'CAN' : 'CANNOT') . " view the report\n\n";
+    echo $canView
+        ? "🎯 ✅ Alice CAN view the report\n\n"
+        : "🎯 ❌ Alice CANNOT view the report, or the check failed\n\n";
 
     // Show collected metrics
     echo "📊 Collected Metrics:\n";

@@ -25,6 +25,7 @@ $url = $_ENV['FGA_API_URL'] ?? getenv('FGA_API_URL') ?: 'http://localhost:8080';
 
 $storeId = null;
 $client = null;
+$exitCode = 0;
 
 try {
     echo "⚡ Non-Transactional Writes & Parallel Processing Example\n\n";
@@ -86,14 +87,14 @@ try {
     $sequentialTime = microtime(true) - $startTime;
     echo "✅ Sequential: {$sequentialResult->getTotalChunks()} chunks, " .
          'Success rate: ' . round($sequentialResult->getSuccessRate() * 100, 1) . '%, ' .
-         'Time: ' . round($sequentialTime, 2) . "s\n\n";
+         'Time: ' . round($sequentialTime * 1000) . " ms\n\n";
 
-    // Clear the tuples for next test
+    // Delete the tuples so the next example can write them again
     $client->writeTuples(
         store: $storeId,
         model: $modelId,
         deletes: $writes,
-    );
+    )->unwrap();
 
     // Example 2: Concurrent chunks through an async HTTP client
     echo "⚡ Example 2: Concurrent Chunks (async HTTP client)\n";
@@ -121,23 +122,18 @@ try {
     $parallelTime = microtime(true) - $startTime;
     echo "✅ Parallel: {$parallelResult->getTotalChunks()} chunks, " .
          'Success rate: ' . round($parallelResult->getSuccessRate() * 100, 1) . '%, ' .
-         'Time: ' . round($parallelTime, 2) . "s\n\n";
-
-    // Performance Analysis
-    $speedup = 0 < $sequentialTime ? $sequentialTime / $parallelTime : 1;
-    echo "📊 Performance Comparison:\n";
-    echo '   Sequential time: ' . round($sequentialTime, 2) . "s\n";
-    echo '   Parallel time:   ' . round($parallelTime, 2) . "s\n";
-    echo '   Speedup:         ' . round($speedup, 2) . "x\n\n";
+         'Time: ' . round($parallelTime * 1000) . " ms\n";
+    echo "   Sending 3 chunks at once saves round trips, so the gain grows with the server's latency\n\n";
 
     // Example 3: Error Handling with Partial Success
     echo "🎯 Example 3: Partial Success Handling\n";
 
-    // Create a mix of valid and potentially problematic operations
+    // The model has no owner relation, so the server refuses the chunk holding Grace's tuple.
+    // A 400 isn't retried: only 409, 429, and 5xx answers are.
     $mixedWrites = new TupleKeys([
-        new TupleKey('user:valid1', 'viewer', 'document:test1'),
-        new TupleKey('user:valid2', 'viewer', 'document:test2'),
-        new TupleKey('user:valid3', 'viewer', 'document:test3'),
+        new TupleKey('user:erin', 'viewer', 'document:handbook'),
+        new TupleKey('user:frank', 'viewer', 'document:handbook'),
+        new TupleKey('user:grace', 'owner', 'document:handbook'),
     ]);
 
     $mixedResult = $client->writeTuples(
@@ -152,12 +148,16 @@ try {
         stopOnFirstError: false,       // Allow partial success
     )->unwrap();
 
-    echo "✅ Processed with robust error handling\n";
-    echo '   Success rate: ' . round($mixedResult->getSuccessRate() * 100, 1) . "%\n";
+    if ($mixedResult->isPartialSuccess() && 1 === $mixedResult->getFailedChunks()) {
+        echo "✅ The write went on after a refused chunk: {$mixedResult->getSuccessfulChunks()} of " .
+             "{$mixedResult->getTotalChunks()} chunks written\n";
 
-    if ($mixedResult->isPartialSuccess()) {
-        echo "⚠️  Some operations failed, but others succeeded\n";
-        echo '   Errors: ' . count($mixedResult->getErrors()) . "\n";
+        foreach ($mixedResult->getErrors() as $error) {
+            echo "⚠️  Refused chunk: {$error->getMessage()}\n";
+        }
+    } else {
+        echo "❌ Expected the server to refuse 1 of {$mixedResult->getTotalChunks()} chunks, " .
+             "but {$mixedResult->getFailedChunks()} failed\n";
     }
 
     echo "\n";
@@ -166,22 +166,21 @@ try {
 
     echo "🎯 Key Benefits:\n";
     echo "   • Concurrent chunks through an async HTTP client (HTTPlug HttpAsyncClient)\n";
-    echo "   • Configurable parallelism (1-N concurrent requests)\n";
-    echo "   • Automatic retry with exponential backoff\n";
-    echo "   • Partial success handling for robust operations\n";
-    echo "   • Efficient resource utilization\n\n";
+    echo "   • Up to 20 chunks in flight at once\n";
+    echo "   • Retries a chunk refused with 409, 429, or 5xx, doubling the wait each time\n";
+    echo "   • Partial success: the chunks the server accepted stay written\n\n";
 
     echo "⚙️  Configuration Options:\n";
     echo "   • maxParallelRequests: Chunks sent at once with an async HTTP client\n";
-    echo "   • maxTuplesPerChunk: Optimize request sizes\n";
+    echo "   • maxTuplesPerChunk: Tuples in each request (at most 100)\n";
     echo "   • stopOnFirstError: Choose fail-fast vs partial success\n";
-    echo "   • maxRetries: Handle transient failures\n";
+    echo "   • maxRetries: Retries for each refused chunk (0 by default, at most 10)\n";
 } catch (Throwable $e) {
     echo '❌ Error: ' . $e->getMessage() . "\n";
     echo "💡 Make sure OpenFGA is running on {$url}\n";
     echo '   You can start it with: docker run -p 8080:8080 openfga/openfga run' . "\n";
 
-    exit(1);
+    $exitCode = 1;
 } finally {
     // Clean up the store regardless of success or failure
     if (null !== $storeId && null !== $client) {
@@ -193,4 +192,6 @@ try {
             echo '⚠️  Failed to delete store: ' . $cleanupError->getMessage() . "\n";
         }
     }
+
+    exit($exitCode);
 }
