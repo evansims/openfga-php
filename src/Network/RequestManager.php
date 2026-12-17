@@ -34,7 +34,9 @@ use Throwable;
 use WeakMap;
 
 use function count;
+use function hrtime;
 use function in_array;
+use function intdiv;
 use function is_nan;
 use function is_string;
 use function sprintf;
@@ -773,7 +775,9 @@ final class RequestManager implements RequestManagerInterface
      * for one that is also resendable. Before each retry the refused response's body
      * is closed without being read, and the wait is what its `Retry-After` header
      * asks, or else the retry strategy's getRetryDelay() for the number of sends so
-     * far, never more than 30 seconds. Transport retries and response retries share
+     * far, never more than 30 seconds. Each retry after a refused response is reported
+     * to telemetry with that wait before the wait begins, and anything telemetry throws
+     * while it records the retry is dropped. Transport retries and response retries share
      * one budget, so the request is sent at most maxRetries + 1 times in all. The
      * last response is returned as it arrived. Since the waits can outlast a token,
      * a request that request() built with the authentication service's Authorization
@@ -787,8 +791,9 @@ final class RequestManager implements RequestManagerInterface
      *
      * A NetworkException, including one a retry strategy throws, and an
      * AuthenticationException from fetching that header, are rethrown as they are;
-     * anything else the retry strategy or telemetry throws becomes a Request
-     * failure that names its class and cut message but does not chain it.
+     * anything else the retry strategy, or telemetry while it records an HTTP span,
+     * throws becomes a Request failure that names its class and cut message but does
+     * not chain it.
      *
      * @param RequestInterface        $safe                 The request with its credentials redacted, given to
      *                                                      telemetry, the retry strategy and exceptions
@@ -834,6 +839,7 @@ final class RequestManager implements RequestManagerInterface
                     return $response;
                 }
 
+                $this->recordRetry($safe, $sends + 1, $wait, null);
                 $response->getBody()->close();
                 usleep($wait * 1000);
 
@@ -892,6 +898,27 @@ final class RequestManager implements RequestManagerInterface
     private function httpClientWrapper(): ?HttpClientInterface
     {
         return null === $this->httpClientWrapper ? null : HeldValue::httpClient($this->httpClientWrapper);
+    }
+
+    /**
+     * Report a retry to telemetry before the request is sent again.
+     *
+     * The retry is recorded with the outcome 'retry'. Anything telemetry throws is
+     * dropped, so recording a retry never changes what the request returns.
+     *
+     * @param RequestInterface $safe      The request with its credentials redacted; its path is the endpoint
+     *                                    (for example '/stores')
+     * @param int              $attempt   The 1-based number of the send about to happen (the first retry is 2)
+     * @param int              $delayMs   The milliseconds waited before this send: the wait after a refused
+     *                                    response, or the time since a failed send ended
+     * @param ?Throwable       $exception What the failed send threw, or null after a refused response
+     */
+    private function recordRetry(RequestInterface $safe, int $attempt, int $delayMs, ?Throwable $exception): void
+    {
+        try {
+            $this->telemetry?->recordRetryAttempt($safe->getUri()->getPath(), $attempt, $delayMs, 'retry', $exception);
+        } catch (Throwable) {
+        }
     }
 
     /**
@@ -1091,7 +1118,10 @@ final class RequestManager implements RequestManagerInterface
      *
      * The retry strategy is given only the retries left of the request's budget, as
      * `max_retries` in its config, and every send it makes is counted against that
-     * budget.
+     * budget. Each send the retry strategy makes after the first is a retry after a
+     * transport error, and is reported to telemetry before it is sent, with the time
+     * since the failed send ended and what that send threw. Anything telemetry throws
+     * while it records the retry is dropped.
      *
      * @param RequestInterface        $safe       The request with its credentials redacted, given to telemetry
      *                                            and the retry strategy
@@ -1118,11 +1148,28 @@ final class RequestManager implements RequestManagerInterface
             return $this->executeRequest($safe, $real);
         }
 
+        $calls = 0;
+        $endedAt = 0;
+        $failure = null;
+
         return $this->retryStrategy->execute(
-            function () use ($safe, $real, &$sends): ResponseInterface {
+            function () use ($safe, $real, &$sends, &$calls, &$endedAt, &$failure): ResponseInterface {
+                if (0 < $calls) {
+                    $this->recordRetry($safe, $sends + 1, intdiv(hrtime(true) - $endedAt, 1_000_000), $failure);
+                }
+
+                ++$calls;
                 ++$sends;
 
-                return $this->executeRequest($safe, $real);
+                try {
+                    return $this->executeRequest($safe, $real);
+                } catch (Throwable $throwable) {
+                    $failure = $throwable;
+
+                    throw $throwable;
+                } finally {
+                    $endedAt = hrtime(true);
+                }
             },
             ['request' => $safe, 'max_retries' => $retriesLeft],
         );

@@ -179,6 +179,7 @@ Most code needs no change. Check these first; each is detailed below.
 - Every API call, AuthZEN calls included, is recorded as an operation. 1.6.1 never started one, so the `openfga.{operation}` span, the `openfga.operations.total` and `openfga.operations.duration` metrics, and `OperationStartedEvent` and `OperationCompletedEvent` never happened. Operations are named after the client method, such as `check`, `writeTuples`, or `streamedListObjects`, and the AuthZEN ones `authZenEvaluation`, `authZenEvaluations`, `authZenSearchSubjects`, `authZenSearchResources`, `authZenSearchActions`, and `authZenConfiguration`. `dsl()` is not recorded.
 - A `streamedListObjects()` operation ends when its stream is read to the end, throws while it is read, or is dropped unfinished, and is recorded once. Its span stays the active span until then.
 - What a telemetry provider, telemetry service, or event listener throws while an operation starts or ends, or while an HTTP or operation event is recorded, is dropped, so it does not change the call's result.
+- Retries are recorded. `recordRetryAttempt()` runs before each resend after a refused response, with the wait, and after a transport failure, with the time since the failed attempt and its exception, so `openfga.retries.total`, `openfga.retries.delay`, and the `openfga.retry_attempt` span get data. 1.6.1 never called it.
 
 ## [1.6.1] - 2026-12-14
 

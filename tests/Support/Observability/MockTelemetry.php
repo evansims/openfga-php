@@ -38,6 +38,11 @@ final class MockTelemetry implements TelemetryInterface
     public array $recordedSpans = [];
 
     /**
+     * @var list<array{endpoint: string, attempt: int, delayMs: int, outcome: string, exception: ?Throwable}>
+     */
+    public array $retries = [];
+
+    /**
      * @param list<string> $throwOn The TelemetryInterface methods that throw instead of recording (for example ['recordSpan'])
      */
     public function __construct(private readonly array $throwOn = [])
@@ -82,6 +87,14 @@ final class MockTelemetry implements TelemetryInterface
     public function recordRetryAttempt(string $endpoint, int $attempt, int $delayMs, string $outcome, ?Throwable $exception = null): void
     {
         $this->failIf(__FUNCTION__);
+
+        $this->retries[] = [
+            'endpoint' => $endpoint,
+            'attempt' => $attempt,
+            'delayMs' => $delayMs,
+            'outcome' => $outcome,
+            'exception' => $exception,
+        ];
     }
 
     public function recordSpan(string $name, array $attributes = []): void
