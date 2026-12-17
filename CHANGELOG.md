@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The GitHub wiki's links work: links between API reference pages, from the home page and between guides, and in the sidebar now open their pages, links to repository files open them on GitHub, and the API section pages keep their endings. In `docs/API`, links between pages in different folders now work on GitHub too.
+
 ## [1.7.0] - 2026-12-17
 
 ### Upgrading from 1.6.1

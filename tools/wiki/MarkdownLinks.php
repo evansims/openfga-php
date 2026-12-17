@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OpenFGA\Tools\Wiki;
+
+use function array_keys;
+use function array_values;
+use function count;
+use function explode;
+use function implode;
+use function preg_match;
+use function preg_replace_callback;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+
+/**
+ * Finds the inline links and images of a Markdown page, outside code.
+ *
+ * Fenced code blocks and inline code spans are left exactly as written. A
+ * destination is handed over as written: in angle brackets when it was
+ * written that way, and whole when it holds an unencoded space, so the caller
+ * can refuse it. A title after the destination is kept as it is.
+ */
+final class MarkdownLinks
+{
+    private const string CODE_SPAN = '/(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)/';
+
+    private const string FENCE = '/^[ \t]*(`{3,}|~{3,})/';
+
+    private const string LINK = '/(!?)\[((?:[^\[\]\n]|\[(?:[^\[\]\n]|\[[^\[\]\n]*\])*\])*)\]\('
+        . '(?|\s*(<[^<>\n]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)'
+        . '((?:\s+(?:"[^"\n]*"|\'[^\'\n]*\'))?)\s*'
+        . '|([^()\n]+)())\)/';
+
+    /**
+     * Replace the destination of every link and image outside code.
+     *
+     * Each call gets the destination as written, for example ./Store.md or
+     * <Getting Started/Introduction.md>, and whether the link is an image.
+     *
+     * @param  string                         $markdown The page
+     * @param  callable(string, bool): string $replace  Returns the new destination
+     * @return string                         The page with each destination replaced
+     */
+    public static function replace(string $markdown, callable $replace): string
+    {
+        $lines = explode("\n", $markdown);
+        $fence = null;
+
+        foreach ($lines as $index => $line) {
+            if (null !== $fence) {
+                if (1 === preg_match(self::FENCE, $line, $matches) && self::closes($fence, $matches[1])) {
+                    $fence = null;
+                }
+
+                continue;
+            }
+
+            if (1 === preg_match(self::FENCE, $line, $matches)) {
+                $fence = $matches[1];
+
+                continue;
+            }
+
+            $lines[$index] = self::replaceInLine($line, $replace);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Tell whether a fence line closes the open fence: the same character, at least as long.
+     *
+     * @param string $open  The fence that opened the block, for example ```
+     * @param string $fence The fence on the current line
+     */
+    private static function closes(string $open, string $fence): bool
+    {
+        return $open[0] === $fence[0] && strlen($fence) >= strlen($open);
+    }
+
+    /**
+     * Mask the inline code of one line, replace its destinations, then put the code back.
+     *
+     * @param string                         $line    A line outside any fenced code block
+     * @param callable(string, bool): string $replace The replacement callback
+     */
+    private static function replaceInLine(string $line, callable $replace): string
+    {
+        $spans = [];
+        $masked = (string) preg_replace_callback(
+            self::CODE_SPAN,
+            static function (array $span) use (&$spans): string {
+                $token = "\u{1}" . str_repeat("\u{2}", count($spans) + 1) . "\u{1}";
+                $spans[$token] = $span[0];
+
+                return $token;
+            },
+            $line,
+        );
+
+        $replaced = self::replaceLinks($masked, $replace);
+
+        return [] === $spans ? $replaced : str_replace(array_keys($spans), array_values($spans), $replaced);
+    }
+
+    /**
+     * Replace the destinations in text that holds no code, following links inside link text.
+     *
+     * @param string                         $text    Text with its code spans masked
+     * @param callable(string, bool): string $replace The replacement callback
+     */
+    private static function replaceLinks(string $text, callable $replace): string
+    {
+        return (string) preg_replace_callback(
+            self::LINK,
+            static fn (array $link): string => $link[1] . '[' . self::replaceLinks($link[2], $replace) . ']('
+                . $replace($link[3], '!' === $link[1]) . $link[4] . ')',
+            $text,
+        );
+    }
+}
