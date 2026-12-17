@@ -106,7 +106,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 

@@ -189,7 +189,7 @@ Write and delete tuples in a single operation.
 | `$writes`            | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`       | Tuples to write (optional)                           |
 | `$deletes`           | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`       | Tuples to delete (optional)                          |
 | `$transactional`     | `bool`                                                                                  | Whether to use transactional mode                    |
-| `$options`           | `array&lt;`string`, `mixed`&gt;`                                                        |                                                      |
+| `$options`           | `array`&lt;`string`, `mixed`&gt;                                                        |                                                      |
 | `$onDuplicateWrites` | [`OnDuplicateWrites`](../Models/Enums/OnDuplicateWrites.md) &#124; `null`               | How the server treats a write of a tuple already     |
 | `$onMissingDeletes`  | [`OnMissingDeletes`](../Models/Enums/OnMissingDeletes.md) &#124; `null`                 | How the server treats a delete of a tuple that       |
 

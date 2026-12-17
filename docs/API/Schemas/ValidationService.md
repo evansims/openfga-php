@@ -98,7 +98,7 @@ Validate data against a schema. Validates the provided data against the schema f
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The validated data (may be normalized/cleaned)
+`array`&lt;`string`, `mixed`&gt; — The validated data (may be normalized/cleaned)
 
 ### validateProperty
 

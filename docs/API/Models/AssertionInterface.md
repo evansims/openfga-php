@@ -51,7 +51,7 @@ Get the context data for evaluating ABAC conditions. Context provides additional
 
 #### Returns
 
-`array&lt;`array-key`, `mixed`&gt;` &#124; `null` — The context data for condition evaluation, or null if not needed
+`array`&lt;`array-key`, `mixed`&gt; &#124; `null` — The context data for condition evaluation, or null if not needed
 
 ### getContextualTuples
 

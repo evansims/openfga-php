@@ -81,7 +81,7 @@ End tracing for an OpenFGA API operation. Completes the trace span started with 
 | `$span`       | `object` &#124; `null`           | The span identifier returned by startOperation()      |
 | `$success`    | `bool`                           | Whether the operation completed successfully          |
 | `$exception`  | `Throwable` &#124; `null`        | Optional exception that occurred during the operation |
-| `$attributes` | `array&lt;`string`, `mixed`&gt;` |                                                       |
+| `$attributes` | `array`&lt;`string`, `mixed`&gt; |                                                       |
 
 #### Returns
 
@@ -110,7 +110,7 @@ Record authentication events. Records metrics and traces related to authenticati
 | `$event`      | `string`                         | The authentication event type (&#039;token_request&#039;, &#039;token_refresh&#039;, &#039;auth_failure&#039;) |
 | `$success`    | `bool`                           | Whether the authentication event was successful                                                                |
 | `$duration`   | `float`                          | The duration of the authentication operation in seconds                                                        |
-| `$attributes` | `array&lt;`string`, `mixed`&gt;` |                                                                                                                |
+| `$attributes` | `array`&lt;`string`, `mixed`&gt; |                                                                                                                |
 
 #### Returns
 
@@ -170,7 +170,7 @@ Record performance metrics for OpenFGA operations. Records timing and throughput
 | `$duration`   | `float`                                                                                                 | The operation duration in seconds |
 | `$store`      | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store being operated on       |
 | `$model`      | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model used      |
-| `$attributes` | `array&lt;`string`, `mixed`&gt;`                                                                        |                                   |
+| `$attributes` | `array`&lt;`string`, `mixed`&gt;                                                                        |                                   |
 
 #### Returns
 
@@ -223,7 +223,7 @@ Record a telemetry span with attributes. Records a complete telemetry span for e
 | Name          | Type                             | Description   |
 | ------------- | -------------------------------- | ------------- |
 | `$name`       | `string`                         | The span name |
-| `$attributes` | `array&lt;`string`, `mixed`&gt;` |               |
+| `$attributes` | `array`&lt;`string`, `mixed`&gt; |               |
 
 #### Returns
 
@@ -273,7 +273,7 @@ Start tracing an OpenFGA API operation. Creates a new trace span for a high-leve
 | `$operation`  | `string`                                                                                                | The OpenFGA operation name (for example &#039;check&#039;, &#039;expand&#039;, &#039;write_tuples&#039;) |
 | `$store`      | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store being operated on                                                                              |
 | `$model`      | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model being used                                                                       |
-| `$attributes` | `array&lt;`string`, `mixed`&gt;`                                                                        |                                                                                                          |
+| `$attributes` | `array`&lt;`string`, `mixed`&gt;                                                                        |                                                                                                          |
 
 #### Returns
 

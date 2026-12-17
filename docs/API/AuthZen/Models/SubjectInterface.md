@@ -65,7 +65,7 @@ Get the attributes sent with the subject. Properties carry extra facts about the
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` &#124; `null` — The properties, or null when none were given
+`array`&lt;`string`, `mixed`&gt; &#124; `null` — The properties, or null when none were given
 
 ### getType
 
@@ -95,4 +95,4 @@ Serialize the subject for JSON encoding. The subject is written as its type and 
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The serialized subject, for example `[&#039;type&#039; =&gt; &#039;user&#039;, &#039;id&#039; =&gt; &#039;anne&#039;]`
+`array`&lt;`string`, `mixed`&gt; — The serialized subject, for example `[&#039;type&#039; =&gt; &#039;user&#039;, &#039;id&#039; =&gt; &#039;anne&#039;]`

@@ -94,7 +94,7 @@ Get all registered listeners for a specific event type.
 
 #### Returns
 
-`array&lt;`callable(object): void`&gt;` — Array of listeners for the event type
+`array`&lt;`callable(object): void`&gt; — Array of listeners for the event type
 
 ### hasListeners
 

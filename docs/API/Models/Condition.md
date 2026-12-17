@@ -138,7 +138,7 @@ Serialize the condition for JSON encoding. This method prepares the condition da
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The serialized condition data
+`array`&lt;`string`, `mixed`&gt; — The serialized condition data
 
 ### schema
 

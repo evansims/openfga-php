@@ -58,7 +58,7 @@ Get all properties defined in this schema. This method returns a comprehensive c
 
 #### Returns
 
-`array&lt;`string`, [`SchemaProperty`](SchemaProperty.md)&gt;` — An associative array of property names to their schema property definitions
+`array`&lt;`string`, [`SchemaProperty`](SchemaProperty.md)&gt; — An associative array of property names to their schema property definitions
 
 ### getProperty
 

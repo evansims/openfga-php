@@ -43,7 +43,7 @@ Get all currently registered schemas. Returns a comprehensive map of all schemas
 
 #### Returns
 
-`array&lt;`string`, [`SchemaInterface`](SchemaInterface.md)&gt;` — Map of class names to their schema definitions
+`array`&lt;`string`, [`SchemaInterface`](SchemaInterface.md)&gt; — Map of class names to their schema definitions
 
 ### registerSchema
 

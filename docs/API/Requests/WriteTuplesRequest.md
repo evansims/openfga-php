@@ -76,7 +76,7 @@ Split this request into smaller chunks for non-transactional processing.
 
 #### Returns
 
-`array&lt;[`WriteTuplesRequest`](WriteTuplesRequest.md)&gt;` — Array of chunked requests
+`array`&lt;[`WriteTuplesRequest`](WriteTuplesRequest.md)&gt; — Array of chunked requests
 
 ### getDeletes
 

@@ -79,7 +79,7 @@ Get the array of allowed values for enumeration validation.
 
 #### Returns
 
-`array&lt;`string`&gt;` &#124; `null` — Array of allowed values or null if not an enumeration
+`array`&lt;`string`&gt; &#124; `null` — Array of allowed values or null if not an enumeration
 
 ### getFormat
 

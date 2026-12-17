@@ -59,7 +59,7 @@ Split this operation into smaller chunks that respect API limits. If the operati
 
 #### Returns
 
-`array&lt;[`BatchTupleOperationInterface`](BatchTupleOperationInterface.md)&gt;` — Array of operations, each within the chunk size
+`array`&lt;[`BatchTupleOperationInterface`](BatchTupleOperationInterface.md)&gt; — Array of operations, each within the chunk size
 
 ### getDeletes
 

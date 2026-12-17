@@ -48,7 +48,7 @@ public function getContext(): array<string, mixed>
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;`
+`array`&lt;`string`, `mixed`&gt;
 
 ### getEventId
 

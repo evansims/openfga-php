@@ -211,7 +211,7 @@ Translate a message using a Messages enum case with Language enum. Provides type
 | Name          | Type                                       | Description                                       |
 | ------------- | ------------------------------------------ | ------------------------------------------------- |
 | `$message`    | [`Messages`](../Messages.md)               | The message enum case to translate                |
-| `$parameters` | `array&lt;`string`, `mixed`&gt;`           |                                                   |
+| `$parameters` | `array`&lt;`string`, `mixed`&gt;           |                                                   |
 | `$language`   | [`Language`](../Language.md) &#124; `null` | Language to use (defaults to configured language) |
 
 #### Returns
@@ -236,7 +236,7 @@ Translate a message using a translation key string. Provides direct translation 
 | Name          | Type                             | Description                                   |
 | ------------- | -------------------------------- | --------------------------------------------- |
 | `$key`        | `string`                         | The translation key to look up                |
-| `$parameters` | `array&lt;`string`, `mixed`&gt;` |                                               |
+| `$parameters` | `array`&lt;`string`, `mixed`&gt; |                                               |
 | `$locale`     | `string` &#124; `null`           | Locale to use (defaults to configured locale) |
 
 #### Returns

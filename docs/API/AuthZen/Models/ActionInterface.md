@@ -64,7 +64,7 @@ Get the attributes sent with the action. Properties carry extra facts about the 
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` &#124; `null` — The properties, or null when none were given
+`array`&lt;`string`, `mixed`&gt; &#124; `null` — The properties, or null when none were given
 
 ### jsonSerialize
 
@@ -79,4 +79,4 @@ Serialize the action for JSON encoding. The action is written as its name and, w
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The serialized action, for example `[&#039;name&#039; =&gt; &#039;can_read&#039;]`
+`array`&lt;`string`, `mixed`&gt; — The serialized action, for example `[&#039;name&#039; =&gt; &#039;can_read&#039;]`

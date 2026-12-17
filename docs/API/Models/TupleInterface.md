@@ -79,4 +79,4 @@ Serialize the tuple for JSON encoding. This method prepares the tuple data for A
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — Tuple data formatted for JSON encoding with API-compatible structure
+`array`&lt;`string`, `mixed`&gt; — Tuple data formatted for JSON encoding with API-compatible structure

@@ -87,7 +87,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 
@@ -170,7 +170,7 @@ public function jsonSerialize(): array<string, mixed>
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;`
+`array`&lt;`string`, `mixed`&gt;
 
 ### key
 
@@ -311,7 +311,7 @@ Convert the collection to a standard PHP associative array. This method creates 
 
 #### Returns
 
-`array&lt;`string`, `T`&gt;` — An associative array containing all collection items
+`array`&lt;`string`, `T`&gt; — An associative array containing all collection items
 
 ### valid
 

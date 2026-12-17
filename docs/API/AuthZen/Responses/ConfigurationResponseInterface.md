@@ -90,7 +90,7 @@ Get the capabilities the server supports.
 
 #### Returns
 
-`list&lt;`string`&gt;` — The capabilities as URNs, empty when the server lists none
+`list`&lt;`string`&gt; — The capabilities as URNs, empty when the server lists none
 
 ### getPolicyDecisionPoint
 

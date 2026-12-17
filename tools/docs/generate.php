@@ -707,7 +707,7 @@ class DocumentationGenerator
 
         $lowerType = strtolower($type);
         if (in_array($lowerType, array_map('strtolower', $builtInTypes), true)) {
-            $result = '`' . $type . $genericSuffix . '`';
+            $result = '`' . $type . '`' . $genericSuffix;
             if ($isArray) $result .= '[]';
             if ($isNullable) $result .= ' | `null`';
             return $result;

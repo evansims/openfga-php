@@ -81,7 +81,7 @@ Create a new NetworkException for this error type. Factory method that creates a
 | ----------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `$request`  | [`RequestInterface`](../Requests/RequestInterface.md) &#124; `null`    | The PSR-7 HTTP request that triggered the network failure, if applicable |
 | `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The PSR-7 HTTP response containing error details, if applicable          |
-| `$context`  | `array&lt;`string`, `mixed`&gt;`                                       |                                                                          |
+| `$context`  | `array`&lt;`string`, `mixed`&gt;                                       |                                                                          |
 | `$prev`     | `Throwable` &#124; `null`                                              | The previous throwable used for exception chaining, if any               |
 
 #### Returns

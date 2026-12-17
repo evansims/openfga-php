@@ -58,7 +58,7 @@ Get all errors that occurred during processing.
 
 #### Returns
 
-`array&lt;`Throwable`&gt;` — Array of exceptions from failed operations
+`array`&lt;`Throwable`&gt; — Array of exceptions from failed operations
 
 ### getFailedChunks
 

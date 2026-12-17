@@ -44,7 +44,7 @@ Execute multiple tasks in parallel. Executes the provided tasks concurrently up 
 
 | Name                | Type                                  | Description                                    |
 | ------------------- | ------------------------------------- | ---------------------------------------------- |
-| `$tasks`            | `array&lt;`int`, `callable(): T`&gt;` |                                                |
+| `$tasks`            | `array`&lt;`int`, `callable(): T`&gt; |                                                |
 | `$maxConcurrent`    | `int`                                 | Maximum number of concurrent executions        |
 | `$stopOnFirstError` | `bool`                                | Stop all tasks when first error is encountered |
 

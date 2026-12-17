@@ -59,7 +59,7 @@ Get all errors from failed chunks.
 
 #### Returns
 
-`array&lt;`Throwable`&gt;` — Errors from failed API calls
+`array`&lt;`Throwable`&gt; — Errors from failed API calls
 
 ### getFailedChunks
 
@@ -104,7 +104,7 @@ Get all successful responses from completed chunks.
 
 #### Returns
 
-`array&lt;`mixed`&gt;` — Responses from successful API calls
+`array`&lt;`mixed`&gt; — Responses from successful API calls
 
 ### getSuccessRate
 

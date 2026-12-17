@@ -47,4 +47,4 @@ Get the array of object identifiers the user has access to. Returns an array of 
 
 #### Returns
 
-`array&lt;`int`, `string`&gt;` — Array of object identifiers the user has access to
+`array`&lt;`int`, `string`&gt; — Array of object identifiers the user has access to

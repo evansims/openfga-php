@@ -104,7 +104,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 
@@ -229,7 +229,7 @@ public function jsonSerialize(): array<int, array{userset: string}>
 
 #### Returns
 
-`array&lt;`int`, `array{userset: string}`&gt;`
+`array`&lt;`int`, `array{userset: string}`&gt;
 
 ### key
 

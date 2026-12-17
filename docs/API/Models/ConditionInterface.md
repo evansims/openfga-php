@@ -53,7 +53,7 @@ Get the context for the condition. This provides additional runtime data that ca
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` &#124; `null` — the context data, or null if not provided
+`array`&lt;`string`, `mixed`&gt; &#124; `null` — the context data, or null if not provided
 
 ### getExpression
 
@@ -128,4 +128,4 @@ Serialize the condition for JSON encoding. This method prepares the condition da
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The serialized condition data
+`array`&lt;`string`, `mixed`&gt; — The serialized condition data

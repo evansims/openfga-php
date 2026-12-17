@@ -54,7 +54,7 @@ Get additional context information about the exception. Provides access to conte
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — Associative array of context data including parameter values, error details, and debugging information
+`array`&lt;`string`, `mixed`&gt; — Associative array of context data including parameter values, error details, and debugging information
 
 ### getCode
 

@@ -120,7 +120,7 @@ public function jsonSerialize(): array<string, mixed>
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;`
+`array`&lt;`string`, `mixed`&gt;
 
 ### schema
 
@@ -152,4 +152,4 @@ Write the item as an array that `fromArray()` reads back as the same item. This 
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The item, such as `[&#039;tuple_key&#039; =&gt; [...], &#039;correlation_id&#039; =&gt; &#039;check-1&#039;]`
+`array`&lt;`string`, `mixed`&gt; — The item, such as `[&#039;tuple_key&#039; =&gt; [...], &#039;correlation_id&#039; =&gt; &#039;check-1&#039;]`

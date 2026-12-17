@@ -53,7 +53,7 @@ Delete relationship tuples from the store. Removes existing relationship tuples 
 | `$model`            | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` | The authorization model to validate against, or null |
 | `$tuples`           | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md)                     | The tuples to delete                                 |
 | `$transactional`    | `bool`                                                                                  | Whether to use transactional mode (default: true)    |
-| `$options`          | `array&lt;`string`, `mixed`&gt;`                                                        |                                                      |
+| `$options`          | `array`&lt;`string`, `mixed`&gt;                                                        |                                                      |
 | `$onMissingDeletes` | [`OnMissingDeletes`](../Models/Enums/OnMissingDeletes.md) &#124; `null`                 | How the server treats a tuple that does not exist;   |
 
 #### Returns
@@ -148,7 +148,7 @@ Write relationship tuples to the store. Creates new relationship tuples in the s
 | `$model`             | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` | The authorization model to validate against, or null |
 | `$tuples`            | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md)                     | The tuples to write                                  |
 | `$transactional`     | `bool`                                                                                  | Whether to use transactional mode (default: true)    |
-| `$options`           | `array&lt;`string`, `mixed`&gt;`                                                        |                                                      |
+| `$options`           | `array`&lt;`string`, `mixed`&gt;                                                        |                                                      |
 | `$onDuplicateWrites` | [`OnDuplicateWrites`](../Models/Enums/OnDuplicateWrites.md) &#124; `null`               | How the server treats a tuple already stored; null   |
 
 #### Returns
@@ -184,7 +184,7 @@ Write and delete relationship tuples in a single operation. Combines write and d
 | `$writes`            | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`       | Tuples to write (optional)                           |
 | `$deletes`           | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`       | Tuples to delete (optional)                          |
 | `$transactional`     | `bool`                                                                                  | Whether to use transactional mode (default: true)    |
-| `$options`           | `array&lt;`string`, `mixed`&gt;`                                                        |                                                      |
+| `$options`           | `array`&lt;`string`, `mixed`&gt;                                                        |                                                      |
 | `$onDuplicateWrites` | [`OnDuplicateWrites`](../Models/Enums/OnDuplicateWrites.md) &#124; `null`               | How the server treats a write of a tuple already     |
 | `$onMissingDeletes`  | [`OnMissingDeletes`](../Models/Enums/OnMissingDeletes.md) &#124; `null`                 | How the server treats a delete of a tuple that       |
 

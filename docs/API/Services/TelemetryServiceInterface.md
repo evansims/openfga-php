@@ -56,7 +56,7 @@ Record an authentication event with duration and outcome. Tracks authentication-
 | `$event`      | `string`                         | The authentication event type    |
 | `$success`    | `bool`                           | Whether the event was successful |
 | `$duration`   | `float`                          | Event duration in seconds        |
-| `$attributes` | `array&lt;`string`, `mixed`&gt;` |                                  |
+| `$attributes` | `array`&lt;`string`, `mixed`&gt; |                                  |
 
 #### Returns
 
@@ -139,7 +139,7 @@ Record operational metrics for performance monitoring. Tracks operation-level me
 | `$duration`   | `float`                                                                                                 | Operation duration in seconds |
 | `$store`      | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store context             |
 | `$model`      | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | Optional model context        |
-| `$attributes` | `array&lt;`string`, `mixed`&gt;`                                                                        |                               |
+| `$attributes` | `array`&lt;`string`, `mixed`&gt;                                                                        |                               |
 
 #### Returns
 
@@ -190,7 +190,7 @@ Start tracking a business operation. Creates a new telemetry context for trackin
 | `$operation`  | `string`                                                                                                | The operation name     |
 | `$store`      | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store context      |
 | `$model`      | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | Optional model context |
-| `$attributes` | `array&lt;`string`, `mixed`&gt;`                                                                        |                        |
+| `$attributes` | `array`&lt;`string`, `mixed`&gt;                                                                        |                        |
 
 #### Returns
 

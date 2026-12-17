@@ -111,7 +111,7 @@ Serialize the evaluation for JSON encoding. Only the fields the item sets are wr
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` &#124; `stdClass`
+`array`&lt;`string`, `mixed`&gt; &#124; `stdClass`
 
 ```php
 The serialized evaluation, for example

@@ -41,7 +41,7 @@ Execute an operation with retry logic. Executes the given operation and retries 
 | Name         | Type                             | Description |
 | ------------ | -------------------------------- | ----------- |
 | `$operation` | `callable`                       |             |
-| `$config`    | `array&lt;`string`, `mixed`&gt;` |             |
+| `$config`    | `array`&lt;`string`, `mixed`&gt; |             |
 
 #### Returns
 
@@ -63,7 +63,7 @@ Get the delay before the next retry attempt.
 | Name       | Type                             | Description                          |
 | ---------- | -------------------------------- | ------------------------------------ |
 | `$attempt` | `int`                            | The current attempt number (1-based) |
-| `$config`  | `array&lt;`string`, `mixed`&gt;` |                                      |
+| `$config`  | `array`&lt;`string`, `mixed`&gt; |                                      |
 
 #### Returns
 
