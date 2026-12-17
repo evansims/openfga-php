@@ -6,6 +6,7 @@ namespace OpenFGA;
 
 use DateTimeImmutable;
 use InvalidArgumentException;
+use OpenFGA\AuthZen\AuthZenInterface;
 use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\{AssertionsInterface, ConditionsInterface, TupleKeysInterface, TypeDefinitionsInterface, UserTypeFiltersInterface};
@@ -31,6 +32,30 @@ use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterfac
  */
 interface ClientInterface
 {
+    /**
+     * Get the client's AuthZEN calls: evaluations, searches and the PDP configuration in the OpenID AuthZEN shape.
+     *
+     * Use it when a gateway or service already speaks AuthZEN, or to search for the subjects, resources or actions
+     * an access question allows. Its calls share this client's HTTP service, authentication, retries and language,
+     * and `getLastRequest()` reports their requests as for any other call. The AuthZEN endpoints must be enabled on
+     * the OpenFGA server.
+     *
+     * @return AuthZenInterface A new AuthZEN client on each call, holding no state of its own
+     *
+     * @example Checking access the AuthZEN way
+     * $allowed = $client->authZen()->evaluate(
+     *     store: $storeId,
+     *     subject: new Subject('user', 'anne'),
+     *     action: new Action('viewer'),
+     *     resource: new Resource('document', 'roadmap'),
+     * )->unwrap()->getDecision();
+     *
+     * @experimental Experimental in OpenFGA; may change in a minor release.
+     *
+     * @see https://openfga.dev/docs/interacting/authzen OpenFGA AuthZEN support
+     */
+    public function authZen(): AuthZenInterface;
+
     /**
      * Performs multiple authorization checks in a single batch request.
      *

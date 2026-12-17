@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit;
 
-use OpenFGA\Messages;
+use OpenFGA\{Language, Messages};
+use OpenFGA\Translation\Translator;
 
 describe('Messages', function (): void {
     test('Messages enum has all required auth message cases', function (): void {
@@ -85,6 +86,7 @@ describe('Messages', function (): void {
     });
 
     test('Messages enum has all required request validation message cases', function (): void {
+        expect(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID->value)->toBe('request.authzen_page_limit_invalid');
         expect(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY->value)->toBe('request.continuation_token_empty');
         expect(Messages::REQUEST_MODEL_ID_EMPTY->value)->toBe('request.model_id_empty');
         expect(Messages::REQUEST_MODEL_ID_INVALID->value)->toBe('request.model_id_invalid');
@@ -335,4 +337,19 @@ describe('Messages', function (): void {
             expect($grouped[$category])->not()->toBeEmpty();
         }
     });
+
+    test('the AuthZEN page limit message names the limit given', function (): void {
+        expect(Translator::trans(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID, ['limit' => 1001], Language::English))
+            ->toBe('The AuthZEN page limit must be between 1 and 1000, got 1001');
+    });
+
+    test('the AuthZEN page limit message is translated into every language', function (Language $language): void {
+        $message = Translator::trans(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID, ['limit' => 1001], $language);
+
+        expect($message)
+            ->toContain('1001')
+            ->toContain('1000')
+            ->not->toContain('%limit%')
+            ->not->toBe(Translator::trans(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID, ['limit' => 1001], Language::English));
+    })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
 });

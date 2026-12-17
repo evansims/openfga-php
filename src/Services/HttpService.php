@@ -261,6 +261,28 @@ final class HttpService implements HttpServiceInterface
     }
 
     /**
+     * Name the AuthZEN operation a request URL addresses.
+     *
+     * AuthZEN paths sit under a store, so they are named before any other path is matched.
+     * A store ID is encoded as one path segment, so it cannot itself hold these paths.
+     *
+     * @param  string      $path The request URL (for example 'https://api.fga.example/stores/01J/access/v1/evaluation')
+     * @return string|null The operation name (for example 'authZenEvaluation'), or null for a URL that is not AuthZEN
+     */
+    private function extractAuthZenOperation(string $path): ?string
+    {
+        return match (true) {
+            str_contains($path, '/access/v1/evaluations') => 'authZenEvaluations',
+            str_contains($path, '/access/v1/evaluation') => 'authZenEvaluation',
+            str_contains($path, '/access/v1/search/subject') => 'authZenSearchSubjects',
+            str_contains($path, '/access/v1/search/resource') => 'authZenSearchResources',
+            str_contains($path, '/access/v1/search/action') => 'authZenSearchActions',
+            str_contains($path, '/.well-known/authzen-configuration/') => 'authZenConfiguration',
+            default => null,
+        };
+    }
+
+    /**
      * Extract model ID from request URL.
      *
      * @param HttpRequestInterface $request
@@ -287,6 +309,12 @@ final class HttpService implements HttpServiceInterface
     private function extractOperation(HttpRequestInterface $request): string
     {
         $path = (string) $request->getUri();
+
+        $authZenOperation = $this->extractAuthZenOperation($path);
+
+        if (null !== $authZenOperation) {
+            return $authZenOperation;
+        }
 
         // Extract operation from URL path
         if (str_contains($path, '/check')) {

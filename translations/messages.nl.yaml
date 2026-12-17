@@ -73,6 +73,7 @@ request:
   transactional_limit_exceeded: 'Transactionele writeTuples heeft limiet overschreden: %count% operaties (max 100). Gebruik niet-transactionele modus of verdeel over meerdere verzoeken.'
   continuation_token_empty: 'Vervolgtoken kan niet leeg zijn'
   page_size_invalid: 'Ongeldige pageSize verstrekt aan %className%'
+  authzen_page_limit_invalid: 'De AuthZEN-paginalimiet moet tussen 1 en 1000 liggen, ontvangen: %limit%'
   object_type_empty: 'Objecttype kan niet leeg zijn'
   relation_empty: 'Relatie kan niet leeg zijn'
   user_empty: 'Gebruiker kan niet leeg zijn'

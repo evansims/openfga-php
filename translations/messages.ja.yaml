@@ -73,6 +73,7 @@ request:
   transactional_limit_exceeded: 'トランザクショナルwriteTuplesが制限を超えました: %count%個の操作（最大100個）。非トランザクショナルモードを使用するか、複数のリクエストに分割してください。'
   continuation_token_empty: '継続トークンを空にすることはできません'
   page_size_invalid: '%className%に無効なpageSizeが提供されました'
+  authzen_page_limit_invalid: 'AuthZENのページ上限は1から1000の間である必要があります（指定値: %limit%）'
   object_type_empty: 'オブジェクトタイプを空にすることはできません'
   relation_empty: '関係を空にすることはできません'
   user_empty: 'ユーザーを空にすることはできません'

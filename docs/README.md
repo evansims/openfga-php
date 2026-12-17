@@ -42,6 +42,8 @@ Explore advanced features and patterns
 
 - [Helper Functions](Features/Helpers.md)<br />
   Simplify your code with convenient helper functions for common authorization operations.
+- [AuthZEN](Features/AuthZEN.md)<br />
+  Answer AuthZEN evaluation and search requests from gateways and services with OpenFGA's experimental AuthZEN endpoints.
 - [Concurrency](Features/Concurrency.md)<br />
   Leveraging the SDK's powerful concurrency features to improve performance when working with large-scale authorization operations.
 - [Exceptions](Features/Exceptions.md)<br />

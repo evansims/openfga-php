@@ -8,6 +8,8 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAuthentication};
+use OpenFGA\AuthZen\AuthZenInterface;
+use OpenFGA\AuthZen\Models\{Action, Resource, Subject};
 use OpenFGA\{Client, ClientInterface, Messages};
 use OpenFGA\Exceptions\{ClientError, ClientException, ConfigurationError, ConfigurationException, NetworkError};
 use OpenFGA\Language;
@@ -20,6 +22,8 @@ use OpenFGA\Schemas\SchemaValidator;
 use OpenFGA\Tests\Support\Http\{AsyncHttpClient, RecordingHttpClient};
 use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
 use Psr\Http\Message\ResponseInterface;
+use PsrDiscovery\Collections\CandidatesCollection;
+use PsrDiscovery\Implementations\Psr18\Clients;
 use ReflectionObject;
 use RuntimeException;
 
@@ -33,6 +37,61 @@ describe('Client', function (): void {
         $client = new Client('https://api.example.com');
 
         expect($client)->toBeInstanceOf(ClientInterface::class);
+    });
+
+    test('authZen() returns an AuthZEN client on each call', function (): void {
+        $client = new Client('https://api.example.com');
+
+        expect($client->authZen())->toBeInstanceOf(AuthZenInterface::class);
+        expect($client->authZen())->toBeInstanceOf(AuthZenInterface::class);
+    });
+
+    test('a client without an HTTP client can still be serialized after authZen()', function (): void {
+        $client = new Client('https://api.example.com');
+
+        $client->authZen();
+
+        expect(unserialize(serialize($client)))->toBeInstanceOf(Client::class);
+    });
+
+    test('authZen() builds neither the HTTP service nor the schema validator', function (): void {
+        $client = new Client('https://api.example.com');
+
+        $client->authZen();
+
+        $reflection = new ReflectionObject($client);
+        expect($reflection->getProperty('httpService')->getValue($client))->toBeNull();
+        expect($reflection->getProperty('schemaValidator')->getValue($client))->toBeNull();
+    });
+
+    test('authZen() on a client whose HTTP client cannot be discovered does not throw, and its calls fail', function (): void {
+        $candidates = CandidatesCollection::create(Clients::candidates()->all());
+        $using = Clients::using();
+        Clients::use(null);
+        Clients::set(CandidatesCollection::create());
+
+        try {
+            $client = new Client('https://api.example.com');
+            $authZen = $client->authZen();
+
+            $result = $authZen->evaluate(
+                store: 'store-1',
+                subject: new Subject('user', 'anne'),
+                action: new Action('viewer'),
+                resource: new Resource('document', 'roadmap'),
+            );
+            $check = $client->check(store: 'store-1', model: null, tuple: new TupleKey('user:anne', 'viewer', 'document:roadmap'));
+        } finally {
+            Clients::set($candidates);
+            Clients::use($using);
+        }
+
+        expect($authZen)->toBeInstanceOf(AuthZenInterface::class);
+        expect($result)->toBeInstanceOf(FailureInterface::class);
+        expect($check)->toBeInstanceOf(FailureInterface::class);
+        expect($result->err())->toBeInstanceOf($check->err()::class);
+        expect($result->err()->kind())->toBe($check->err()->kind());
+        expect($result->err()->getMessage())->toBe($check->err()->getMessage());
     });
 
     test('Client constructor requires non-empty URL', function (): void {

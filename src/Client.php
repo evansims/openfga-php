@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 use LogicException;
 use OpenFGA\Authentication\AuthenticationInterface;
+use OpenFGA\AuthZen\{AuthZen, AuthZenInterface};
 use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface, HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent, OperationStartedEvent};
 use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, ConfigurationException};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
@@ -228,6 +229,21 @@ final class Client implements ClientInterface
             'retryStrategy' => null === $this->retryStrategy ? null : get_debug_type($this->retryStrategy),
             'telemetry' => null === $this->telemetry ? null : get_debug_type($this->telemetry),
         ];
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @experimental Experimental in OpenFGA; may change in a minor release.
+     */
+    #[Override]
+    public function authZen(): AuthZenInterface
+    {
+        return new AuthZen(
+            getHttpService: $this->getHttpService(...),
+            getSchemaValidator: $this->getSchemaValidator(...),
+            runCall: $this->runCall(...),
+        );
     }
 
     /**
