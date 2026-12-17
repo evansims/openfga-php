@@ -108,8 +108,10 @@ describe('RequestManager::sendAll()', function (): void {
         expect($error->context()['message'])->toContain('connection refused');
         expect($error->request()->getHeaderLine('Authorization'))->toBe('[redacted]');
         expect($error->getMessage())->not->toContain('SECRET-VALUE');
-        expect(print_r($error, true))->not->toContain('SECRET-VALUE');
-        expect(json_encode($error->getTrace(), JSON_PARTIAL_OUTPUT_ON_ERROR))->not->toContain('SECRET-VALUE');
+        expect(leakingDumpers([
+            'print_r' => print_r($error, true),
+            'trace' => (string) json_encode($error->getTrace(), JSON_PARTIAL_OUTPUT_ON_ERROR),
+        ]))->toBe([]);
     });
 
     test('each request gets its own telemetry span', function (): void {
