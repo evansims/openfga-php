@@ -395,7 +395,11 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->exactly(2))
                 ->method('send')
-                ->willReturnCallback(static function () use (&$sends, $httpResponse, $exception): HttpResponseInterface {
+                ->willReturnCallback(static function () use (
+                    &$sends,
+                    $httpResponse,
+                    $exception,
+                ): HttpResponseInterface {
                     ++$sends;
 
                     return 1 === $sends ? $httpResponse : throw $exception;
@@ -1063,7 +1067,9 @@ describe('HttpTupleRepository', function (): void {
             $this->tupleFilterService
                 ->expects($this->once())
                 ->method('filterDuplicates')
-                ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
+                ->willReturnCallback(
+                    static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes],
+                );
 
             $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
@@ -1071,7 +1077,10 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->willReturnCallback(function (WriteTuplesRequest $request) use (&$sent, $httpResponse): HttpResponseInterface {
+                ->willReturnCallback(function (WriteTuplesRequest $request) use (
+                    &$sent,
+                    $httpResponse,
+                ): HttpResponseInterface {
                     $sent = $request;
 
                     return $httpResponse;
@@ -1100,7 +1109,9 @@ describe('HttpTupleRepository', function (): void {
             $this->tupleFilterService
                 ->expects($this->once())
                 ->method('filterDuplicates')
-                ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
+                ->willReturnCallback(
+                    static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes],
+                );
 
             $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
@@ -1108,7 +1119,10 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('send')
-                ->willReturnCallback(function (WriteTuplesRequest $request) use (&$sent, $httpResponse): HttpResponseInterface {
+                ->willReturnCallback(function (WriteTuplesRequest $request) use (
+                    &$sent,
+                    $httpResponse,
+                ): HttpResponseInterface {
                     $sent = $request;
 
                     return $httpResponse;
@@ -1151,7 +1165,9 @@ describe('HttpTupleRepository', function (): void {
             $this->tupleFilterService
                 ->expects($this->once())
                 ->method('filterDuplicates')
-                ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
+                ->willReturnCallback(
+                    static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes],
+                );
 
             $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
@@ -1159,7 +1175,10 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects($this->once())
                 ->method('send')
-                ->willReturnCallback(function (WriteTuplesRequest $request) use (&$sent, $httpResponse): HttpResponseInterface {
+                ->willReturnCallback(function (WriteTuplesRequest $request) use (
+                    &$sent,
+                    $httpResponse,
+                ): HttpResponseInterface {
                     $sent = $request;
 
                     return $httpResponse;
@@ -1183,10 +1202,17 @@ describe('HttpTupleRepository', function (): void {
             $this->tupleFilterService
                 ->expects($this->once())
                 ->method('filterDuplicates')
-                ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
+                ->willReturnCallback(
+                    static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes],
+                );
             $this->httpService->expects(test()->never())->method('send');
 
-            $error = $this->repository->writeAndDelete($this->store, $this->model, writes: $tuples, transactional: true)->err();
+            $error = $this->repository->writeAndDelete(
+                $this->store,
+                $this->model,
+                writes: $tuples,
+                transactional: true,
+            )->err();
 
             expect($error)->toBeInstanceOf(ClientException::class);
             expect($error->kind())->toBe(ClientError::Validation);

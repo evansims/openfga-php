@@ -113,9 +113,14 @@ describe('Documentation Snippets', function (): void {
             }
         }
 
-        $readingEnv = array_filter($files, static fn (string $path): bool => str_contains(file_get_contents($path), '$_ENV'));
+        $readingEnv = array_filter(
+            $files,
+            static fn (string $path): bool => str_contains(file_get_contents($path), '$_ENV'),
+        );
 
-        expect(array_map(static fn (string $path): string => substr($path, strlen($root) + 1), array_values($readingEnv)))->toBe([]);
+        expect(
+            array_map(static fn (string $path): string => substr($path, strlen($root) + 1), array_values($readingEnv)),
+        )->toBe([]);
     });
 
     test('snippet file references in markdown are valid', function (): void {

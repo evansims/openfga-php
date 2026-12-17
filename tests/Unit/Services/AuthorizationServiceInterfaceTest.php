@@ -67,7 +67,9 @@ describe('AuthorizationServiceInterface', function (): void {
             $returnType = $method->getReturnType();
 
             expect($returnType)->not->toBeNull();
-            expect($returnType?->__toString())->toBe('OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface');
+            expect($returnType?->__toString())->toBe(
+                'OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface',
+            );
         }
     });
 });

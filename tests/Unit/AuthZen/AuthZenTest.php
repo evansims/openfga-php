@@ -26,7 +26,10 @@ describe('AuthZen', function (): void {
 
             return RecordingHttpClient::json(200, match (true) {
                 str_ends_with($path, '/access/v1/evaluation') => '{"decision":true,"context":{"id":"evaluation-1"}}',
-                str_ends_with($path, '/access/v1/evaluations') => '{"evaluations":[{"decision":true},{"decision":false}]}',
+                str_ends_with(
+                    $path,
+                    '/access/v1/evaluations',
+                ) => '{"evaluations":[{"decision":true},{"decision":false}]}',
                 str_ends_with($path, '/access/v1/search/subject') => '{"results":[{"type":"user","id":"anne"}],'
                     . '"page":{"next_token":"","count":1,"total":1}}',
                 str_ends_with($path, '/access/v1/search/resource') => '{"results":[{"type":"document","id":"roadmap"}],'
@@ -240,7 +243,10 @@ describe('AuthZen', function (): void {
 
     test('a server without AuthZEN gives an undefined endpoint failure', function (callable $call): void {
         $http = new RecordingHttpClient(
-            static fn (): ResponseInterface => RecordingHttpClient::json(404, '{"code":"undefined_endpoint","message":"Not Found"}'),
+            static fn (): ResponseInterface => RecordingHttpClient::json(
+                404,
+                '{"code":"undefined_endpoint","message":"Not Found"}',
+            ),
         );
 
         $result = $call($http->client()->authZen(), 'store-1');
@@ -285,39 +291,69 @@ describe('AuthZen', function (): void {
             Translator::trans(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID, ['limit' => 0], Language::German),
         );
         expect($result->err()->getMessage())
-            ->not->toBe(Translator::trans(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID, ['limit' => 0], Language::English));
+            ->not->toBe(
+                Translator::trans(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID, ['limit' => 0], Language::English),
+            );
         expect(Translator::getDefaultLocale())->toBe($locale);
     });
 });
 
 dataset('authzen calls with a model', [
-    'evaluate()' => [static fn (AuthZenInterface $authZen, Store | string $store, AuthorizationModel | string | null $model = null) => $authZen->evaluate(
+    'evaluate()' => [static fn (
+        AuthZenInterface $authZen,
+        Store | string $store,
+        AuthorizationModel | string | null $model = null,
+    ) => $authZen->evaluate(
         store: $store,
         subject: new Subject('user', 'anne'),
         action: new Action('viewer'),
         resource: new Resource('document', 'roadmap'),
         model: $model,
     )],
-    'evaluations()' => [static fn (AuthZenInterface $authZen, Store | string $store, AuthorizationModel | string | null $model = null) => $authZen->evaluations(
+    'evaluations()' => [static fn (
+        AuthZenInterface $authZen,
+        Store | string $store,
+        AuthorizationModel | string | null $model = null,
+    ) => $authZen->evaluations(
         store: $store,
-        evaluations: new EvaluationItems([new EvaluationItem(new Subject('user', 'anne'), new Action('viewer'), new Resource('document', 'roadmap'))]),
+        evaluations: new EvaluationItems(
+            [
+                new EvaluationItem(
+                    new Subject('user', 'anne'),
+                    new Action('viewer'),
+                    new Resource('document', 'roadmap'),
+                ),
+            ],
+        ),
         model: $model,
     )],
-    'searchSubjects()' => [static fn (AuthZenInterface $authZen, Store | string $store, AuthorizationModel | string | null $model = null) => $authZen->searchSubjects(
+    'searchSubjects()' => [static fn (
+        AuthZenInterface $authZen,
+        Store | string $store,
+        AuthorizationModel | string | null $model = null,
+    ) => $authZen->searchSubjects(
         store: $store,
         resource: new Resource('document', 'roadmap'),
         action: new Action('viewer'),
         subject: new SubjectFilter('user'),
         model: $model,
     )],
-    'searchResources()' => [static fn (AuthZenInterface $authZen, Store | string $store, AuthorizationModel | string | null $model = null) => $authZen->searchResources(
+    'searchResources()' => [static fn (
+        AuthZenInterface $authZen,
+        Store | string $store,
+        AuthorizationModel | string | null $model = null,
+    ) => $authZen->searchResources(
         store: $store,
         subject: new Subject('user', 'anne'),
         action: new Action('viewer'),
         resource: new ResourceFilter('document'),
         model: $model,
     )],
-    'searchActions()' => [static fn (AuthZenInterface $authZen, Store | string $store, AuthorizationModel | string | null $model = null) => $authZen->searchActions(
+    'searchActions()' => [static fn (
+        AuthZenInterface $authZen,
+        Store | string $store,
+        AuthorizationModel | string | null $model = null,
+    ) => $authZen->searchActions(
         store: $store,
         subject: new Subject('user', 'anne'),
         resource: new Resource('document', 'roadmap'),
@@ -334,7 +370,15 @@ dataset('authzen calls', [
     )],
     'evaluations()' => [static fn (AuthZenInterface $authZen, Store | string $store) => $authZen->evaluations(
         store: $store,
-        evaluations: new EvaluationItems([new EvaluationItem(new Subject('user', 'anne'), new Action('viewer'), new Resource('document', 'roadmap'))]),
+        evaluations: new EvaluationItems(
+            [
+                new EvaluationItem(
+                    new Subject('user', 'anne'),
+                    new Action('viewer'),
+                    new Resource('document', 'roadmap'),
+                ),
+            ],
+        ),
     )],
     'searchSubjects()' => [static fn (AuthZenInterface $authZen, Store | string $store) => $authZen->searchSubjects(
         store: $store,
@@ -353,7 +397,9 @@ dataset('authzen calls', [
         subject: new Subject('user', 'anne'),
         resource: new Resource('document', 'roadmap'),
     )],
-    'configuration()' => [static fn (AuthZenInterface $authZen, Store | string $store) => $authZen->configuration(store: $store)],
+    'configuration()' => [
+        static fn (AuthZenInterface $authZen, Store | string $store) => $authZen->configuration(store: $store),
+    ],
 ]);
 
 dataset('authzen searches', [

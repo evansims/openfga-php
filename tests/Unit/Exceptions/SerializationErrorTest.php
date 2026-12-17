@@ -183,13 +183,17 @@ describe('SerializationError', function (): void {
             expect(SerializationError::CouldNotAddItemsToCollection->value)->toBe('could_not_add_items_to_collection');
             expect(SerializationError::EmptyCollection->value)->toBe('empty_collection');
             expect(SerializationError::InvalidItemType->value)->toBe('invalid_item_type');
-            expect(SerializationError::MissingRequiredConstructorParameter->value)->toBe('missing_required_constructor_parameter');
+            expect(SerializationError::MissingRequiredConstructorParameter->value)->toBe(
+                'missing_required_constructor_parameter',
+            );
             expect(SerializationError::Response->value)->toBe('response');
             expect(SerializationError::UndefinedItemType->value)->toBe('undefined_item_type');
         });
 
         test('errors can be created from string values', function (): void {
-            expect(SerializationError::from('could_not_add_items_to_collection'))->toBe(SerializationError::CouldNotAddItemsToCollection);
+            expect(SerializationError::from('could_not_add_items_to_collection'))->toBe(
+                SerializationError::CouldNotAddItemsToCollection,
+            );
             expect(SerializationError::from('empty_collection'))->toBe(SerializationError::EmptyCollection);
             expect(SerializationError::from('invalid_item_type'))->toBe(SerializationError::InvalidItemType);
             expect(SerializationError::from('response'))->toBe(SerializationError::Response);

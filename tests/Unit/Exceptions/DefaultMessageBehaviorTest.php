@@ -227,8 +227,14 @@ dataset('error-messages', [
 
     // ConfigurationError cases
     'config:http-client' => [ConfigurationError::HttpClientMissing, 'HTTP client is not configured'],
-    'config:request-factory' => [ConfigurationError::HttpRequestFactoryMissing, 'HTTP request factory is not configured'],
-    'config:response-factory' => [ConfigurationError::HttpResponseFactoryMissing, 'HTTP response factory is not configured'],
+    'config:request-factory' => [
+        ConfigurationError::HttpRequestFactoryMissing,
+        'HTTP request factory is not configured',
+    ],
+    'config:response-factory' => [
+        ConfigurationError::HttpResponseFactoryMissing,
+        'HTTP response factory is not configured',
+    ],
     'config:stream-factory' => [ConfigurationError::HttpStreamFactoryMissing, 'HTTP stream factory is not configured'],
 
     // NetworkError cases
@@ -239,16 +245,31 @@ dataset('error-messages', [
     'network:server' => [NetworkError::Server, 'Internal Server Error (500): The server encountered an error'],
     'network:timeout' => [NetworkError::Timeout, 'Unprocessable Entity (422): The request could not be processed'],
     'network:unauthenticated' => [NetworkError::Unauthenticated, 'Unauthorized (401): Authentication required'],
-    'network:undefined-endpoint' => [NetworkError::UndefinedEndpoint, 'Not Found (404): The requested endpoint does not exist'],
+    'network:undefined-endpoint' => [
+        NetworkError::UndefinedEndpoint,
+        'Not Found (404): The requested endpoint does not exist',
+    ],
     'network:unexpected' => [NetworkError::Unexpected, 'Unexpected response from the server'],
 
     // SerializationError cases
-    'serialization:could-not-add' => [SerializationError::CouldNotAddItemsToCollection, 'Could not add items to collection %className%'],
+    'serialization:could-not-add' => [
+        SerializationError::CouldNotAddItemsToCollection,
+        'Could not add items to collection %className%',
+    ],
     'serialization:empty' => [SerializationError::EmptyCollection, 'Collection cannot be empty'],
-    'serialization:invalid-type' => [SerializationError::InvalidItemType, 'Invalid item type for %property% in %className%: expected %expected%, got %actual_type%'],
-    'serialization:missing-param' => [SerializationError::MissingRequiredConstructorParameter, 'Missing required constructor parameter "%paramName%" for class %className%'],
+    'serialization:invalid-type' => [
+        SerializationError::InvalidItemType,
+        'Invalid item type for %property% in %className%: expected %expected%, got %actual_type%',
+    ],
+    'serialization:missing-param' => [
+        SerializationError::MissingRequiredConstructorParameter,
+        'Missing required constructor parameter "%paramName%" for class %className%',
+    ],
     'serialization:response' => [SerializationError::Response, 'Failed to serialize/deserialize response data'],
-    'serialization:undefined-type' => [SerializationError::UndefinedItemType, 'Item type is not defined for %className%'],
+    'serialization:undefined-type' => [
+        SerializationError::UndefinedItemType,
+        'Item type is not defined for %className%',
+    ],
 ]);
 
 test('error enum provides expected default message', function (

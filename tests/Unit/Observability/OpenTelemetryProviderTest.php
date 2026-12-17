@@ -157,7 +157,10 @@ describe('OpenTelemetryProvider', function (): void {
     });
 
     test('records the HTTP request URL without its query string', function (): void {
-        $request = (new Psr17Factory)->createRequest('GET', 'https://user:pw@fga.example.test/stores?continuation_token=TOKEN');
+        $request = (new Psr17Factory)->createRequest(
+            'GET',
+            'https://user:pw@fga.example.test/stores?continuation_token=TOKEN',
+        );
 
         $span = $this->provider->startHttpRequest($request);
 

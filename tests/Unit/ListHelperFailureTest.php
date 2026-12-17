@@ -21,16 +21,22 @@ test('objects() throws when the stream fails part-way', function (): void {
 });
 
 test('objects() throws when the request fails', function (): void {
-    $http = new RecordingHttpClient(static fn (): ResponseInterface => RecordingHttpClient::json(500, '{"code":"internal_error","message":"boom"}'));
+    $http = new RecordingHttpClient(
+        static fn (): ResponseInterface => RecordingHttpClient::json(500, '{"code":"internal_error","message":"boom"}'),
+    );
 
     expect(static fn (): array => objects('document', 'viewer', 'user:anne', $http->client(), 'store-id', 'model-id'))
         ->toThrow(NetworkException::class);
 });
 
 test('users() throws when the request fails', function (): void {
-    $http = new RecordingHttpClient(static fn (): ResponseInterface => RecordingHttpClient::json(500, '{"code":"internal_error","message":"boom"}'));
+    $http = new RecordingHttpClient(
+        static fn (): ResponseInterface => RecordingHttpClient::json(500, '{"code":"internal_error","message":"boom"}'),
+    );
 
-    expect(static fn (): array => users('document:1', 'viewer', filter('user'), $http->client(), 'store-id', 'model-id'))
+    expect(
+        static fn (): array => users('document:1', 'viewer', filter('user'), $http->client(), 'store-id', 'model-id'),
+    )
         ->toThrow(NetworkException::class);
 });
 
@@ -43,8 +49,19 @@ test('objects() and users() throw ClientException without a client', function ()
 });
 
 test('allowed() still returns false when the request fails', function (): void {
-    $http = new RecordingHttpClient(static fn (): ResponseInterface => RecordingHttpClient::json(500, '{"code":"internal_error","message":"boom"}'));
+    $http = new RecordingHttpClient(
+        static fn (): ResponseInterface => RecordingHttpClient::json(500, '{"code":"internal_error","message":"boom"}'),
+    );
 
-    expect(allowed(user: 'user:anne', relation: 'viewer', object: 'document:1', client: $http->client(), store: 'store-id', model: 'model-id'))
+    expect(
+        allowed(
+            user: 'user:anne',
+            relation: 'viewer',
+            object: 'document:1',
+            client: $http->client(),
+            store: 'store-id',
+            model: 'model-id',
+        ),
+    )
         ->toBeFalse();
 });

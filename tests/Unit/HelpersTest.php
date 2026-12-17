@@ -324,7 +324,10 @@ describe('Helper Functions', function (): void {
 
         test('throws exception when individual parameters are incomplete', function (): void {
             check(user: 'user:anne', object: 'document:budget');
-        })->throws(InvalidArgumentException::class, 'Either $tuple must be provided, or all of $user, $relation, and $object must be provided');
+        })->throws(
+            InvalidArgumentException::class,
+            'Either $tuple must be provided, or all of $user, $relation, and $object must be provided',
+        );
 
         test('creates BatchCheckItem with auto-generated correlation ID', function (): void {
             $tupleKey = tuple('user:anne', 'viewer', 'document:budget');
@@ -365,8 +368,18 @@ describe('Helper Functions', function (): void {
         });
 
         test('generates different correlation IDs for the same tuple with different context', function (): void {
-            $a = check(user: 'user:anne', relation: 'viewer', object: 'document:budget', context: (object) ['ip' => '10.0.0.1']);
-            $b = check(user: 'user:anne', relation: 'viewer', object: 'document:budget', context: (object) ['ip' => '10.0.0.2']);
+            $a = check(
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:budget',
+                context: (object) ['ip' => '10.0.0.1'],
+            );
+            $b = check(
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:budget',
+                context: (object) ['ip' => '10.0.0.2'],
+            );
 
             expect($a->getCorrelationId())->not->toBe($b->getCorrelationId());
             expect($a->getCorrelationId())->toMatch('/^[\w\d-]{1,36}$/');
@@ -411,7 +424,12 @@ describe('Helper Functions', function (): void {
 
         test('generates different correlation IDs for the same tuple with and without context', function (): void {
             $plain = check(user: 'user:anne', relation: 'viewer', object: 'document:budget');
-            $withContext = check(user: 'user:anne', relation: 'viewer', object: 'document:budget', context: (object) ['ip' => '10.0.0.1']);
+            $withContext = check(
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:budget',
+                context: (object) ['ip' => '10.0.0.1'],
+            );
 
             expect($plain->getCorrelationId())->not->toBe($withContext->getCorrelationId());
         });
@@ -519,7 +537,13 @@ describe('Helper Functions', function (): void {
                 ]),
             );
 
-            $batchCheckItem = check('conditional-check', user: 'user:anne', relation: 'viewer', object: 'document:regional', condition: $condition);
+            $batchCheckItem = check(
+                'conditional-check',
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:regional',
+                condition: $condition,
+            );
 
             expect($batchCheckItem)->toBeInstanceOf(BatchCheckItem::class);
             expect($batchCheckItem->getTupleKey()->getUser())->toBe('user:anne');
@@ -1715,7 +1739,14 @@ condition condition1(region: string) {
                 )
                 ->willReturn(new Success($response));
 
-            $result = allowed(user: 'user:anne', relation: 'viewer', object: 'document:budget', client: $client, store: $storeId, model: $modelId);
+            $result = allowed(
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:budget',
+                client: $client,
+                store: $storeId,
+                model: $modelId,
+            );
 
             expect($result)->toBe(true);
         });
@@ -1752,7 +1783,15 @@ condition condition1(region: string) {
                 )
                 ->willReturn(new Success($response));
 
-            $result = allowed(user: 'user:bob', relation: 'editor', object: 'document:regional', condition: $condition, client: $client, store: $storeId, model: $modelId);
+            $result = allowed(
+                user: 'user:bob',
+                relation: 'editor',
+                object: 'document:regional',
+                condition: $condition,
+                client: $client,
+                store: $storeId,
+                model: $modelId,
+            );
 
             expect($result)->toBe(true);
         });
@@ -1838,7 +1877,13 @@ condition condition1(region: string) {
             $client = test()->createMock(ClientInterface::class);
             $client->expects($this->never())->method('check');
 
-            $result = allowed(user: 'user:anne', object: 'document:budget', client: $client, store: $storeId, model: $modelId);
+            $result = allowed(
+                user: 'user:anne',
+                object: 'document:budget',
+                client: $client,
+                store: $storeId,
+                model: $modelId,
+            );
 
             expect($result)->toBe(false);
         });
@@ -2349,7 +2394,11 @@ condition condition1(region: string) {
                     $this->anything(),
                     $this->anything(),
                     $this->anything(),
-                    $this->callback(static fn (UserTypeFiltersInterface $filters): bool => [['type' => 'team', 'relation' => 'member']] === $filters->jsonSerialize()),
+                    $this->callback(
+                        static fn (UserTypeFiltersInterface $filters): bool => [
+                            ['type' => 'team', 'relation' => 'member'],
+                        ] === $filters->jsonSerialize(),
+                    ),
                 )
                 ->willReturn(new Success($response));
 
@@ -2794,7 +2843,12 @@ condition condition1(region: string) {
                 ->willReturn(new Success($response));
 
             $result = context(
-                fn (): array => checks(null, null, null, new BatchCheckItem(tuple('user:anne', 'reader', 'document:1'), 'anne-check')),
+                fn (): array => checks(
+                    null,
+                    null,
+                    null,
+                    new BatchCheckItem(tuple('user:anne', 'reader', 'document:1'), 'anne-check'),
+                ),
                 client: $client,
                 store: 'store-latest',
             );
@@ -2851,8 +2905,14 @@ condition condition1(region: string) {
                 $client,
                 'store-1',
                 null,
-                new BatchCheckItem(tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('c1')), 'same-id'),
-                new BatchCheckItem(tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('c2')), 'same-id'),
+                new BatchCheckItem(
+                    tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('c1')),
+                    'same-id',
+                ),
+                new BatchCheckItem(
+                    tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('c2')),
+                    'same-id',
+                ),
             );
 
             expect($results)->toHaveCount(1);
@@ -2891,10 +2951,22 @@ condition condition1(region: string) {
             'delete' => [fn () => delete(tuple('user:anne', 'viewer', 'document:1'), store: 'store-1')],
             'read' => [fn () => read(store: 'store-1')],
             'changes' => [fn () => changes(store: 'store-1')],
-            'model' => [fn () => model(new AuthorizationModel('model-1', SchemaVersion::V1_1, new TypeDefinitions([])), store: 'store-1')],
+            'model' => [
+                fn () => model(
+                    new AuthorizationModel('model-1', SchemaVersion::V1_1, new TypeDefinitions([])),
+                    store: 'store-1',
+                ),
+            ],
             'objects' => [fn () => objects('document', 'viewer', 'user:anne', store: 'store-1')],
             'models' => [fn () => models(store: 'store-1')],
-            'checks' => [fn () => checks(null, 'store-1', null, check(user: 'user:anne', relation: 'viewer', object: 'document:1'))],
+            'checks' => [
+                fn () => checks(
+                    null,
+                    'store-1',
+                    null,
+                    check(user: 'user:anne', relation: 'viewer', object: 'document:1'),
+                ),
+            ],
             'users' => [fn () => users('document:1', 'viewer', filter('user'), store: 'store-1')],
         ]);
 

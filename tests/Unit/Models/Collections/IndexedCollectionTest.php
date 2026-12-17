@@ -14,11 +14,23 @@ use stdClass;
 describe('IndexedCollection', function (): void {
     test('throws TypeError when $itemType is not defined', function (): void {
         new InvalidIndexedCollection;
-    })->throws(ClientException::class, trans(Messages::COLLECTION_UNDEFINED_ITEM_TYPE, ['class' => 'OpenFGA\Tests\Support\Collections\InvalidIndexedCollection']));
+    })->throws(
+        ClientException::class,
+        trans(
+            Messages::COLLECTION_UNDEFINED_ITEM_TYPE,
+            ['class' => 'OpenFGA\Tests\Support\Collections\InvalidIndexedCollection'],
+        ),
+    );
 
     test('throws TypeError when $itemType does not implement ModelInterface', function (): void {
         new InvalidTypeIndexedCollection;
-    })->throws(ClientException::class, trans(Messages::COLLECTION_INVALID_ITEM_TYPE_INTERFACE, ['interface' => 'OpenFGA\Models\ModelInterface', 'given' => 'stdClass']));
+    })->throws(
+        ClientException::class,
+        trans(
+            Messages::COLLECTION_INVALID_ITEM_TYPE_INTERFACE,
+            ['interface' => 'OpenFGA\Models\ModelInterface', 'given' => 'stdClass'],
+        ),
+    );
 
     test('constructs with valid $itemType', function (): void {
         $collection = new TestIndexedCollection;
@@ -117,7 +129,13 @@ describe('IndexedCollection', function (): void {
         $wrongType = new stdClass;
 
         $collection->offsetSet(0, $wrongType);
-    })->throws(ClientException::class, trans(Messages::COLLECTION_INVALID_ITEM_INSTANCE, ['expected' => 'OpenFGA\Models\TupleKey', 'given' => 'stdClass']));
+    })->throws(
+        ClientException::class,
+        trans(
+            Messages::COLLECTION_INVALID_ITEM_INSTANCE,
+            ['expected' => 'OpenFGA\Models\TupleKey', 'given' => 'stdClass'],
+        ),
+    );
 
     test('offsetSet() with null offset appends item', function (): void {
         $collection = new TestIndexedCollection;

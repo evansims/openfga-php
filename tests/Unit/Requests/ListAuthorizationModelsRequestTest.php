@@ -81,7 +81,9 @@ describe('ListAuthorizationModelsRequest', function (): void {
         $context = $request->getRequest($streamFactory);
 
         expect($context->getMethod())->toBe(RequestMethod::GET);
-        expect($context->getUrl())->toBe('/stores/my-store/authorization-models?continuation_token=next-token&page_size=100');
+        expect($context->getUrl())->toBe(
+            '/stores/my-store/authorization-models?continuation_token=next-token&page_size=100',
+        );
     });
 
     test('handles special characters in continuation token', function (): void {
@@ -95,7 +97,9 @@ describe('ListAuthorizationModelsRequest', function (): void {
         $context = $request->getRequest($streamFactory);
 
         expect($context->getMethod())->toBe(RequestMethod::GET);
-        expect($context->getUrl())->toBe('/stores/my-store/authorization-models?continuation_token=' . urlencode($token));
+        expect($context->getUrl())->toBe(
+            '/stores/my-store/authorization-models?continuation_token=' . urlencode($token),
+        );
     });
 
     test('filters out null values from query parameters', function (): void {

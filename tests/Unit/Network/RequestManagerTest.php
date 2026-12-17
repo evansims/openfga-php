@@ -180,7 +180,9 @@ describe('RequestManager', function (): void {
         $authenticationService = test()->createMock(AuthenticationServiceInterface::class);
         $authenticationService->expects(test()->once())
             ->method('getAuthorizationHeader')
-            ->willReturnCallback(function (StreamFactoryInterface $streamFactory, ?callable $requestSender) use ($factory): string {
+            ->willReturnCallback(function (StreamFactoryInterface $streamFactory, ?callable $requestSender) use (
+                $factory,
+            ): string {
                 expect($requestSender)->not->toBeNull();
 
                 $response = $requestSender(new RequestContext(
@@ -356,7 +358,10 @@ describe('RequestManager', function (): void {
     })->with([
         'a JSON string' => ['"deadline exceeded"', 'deadline exceeded'],
         'plain text' => ['deadline exceeded', 'deadline exceeded'],
-        'a JSON object that is not an OpenFGA error' => ['{"detail":"upstream timeout"}', '{"detail":"upstream timeout"}'],
+        'a JSON object that is not an OpenFGA error' => [
+            '{"detail":"upstream timeout"}',
+            '{"detail":"upstream timeout"}',
+        ],
     ]);
 
     test('handleResponseException puts the server message under error and its code under code', function (string $body, int $status, string $error, ?string $code): void {
@@ -369,14 +374,34 @@ describe('RequestManager', function (): void {
                     : expect($exception->context()['code'])->toBe($code);
             });
     })->with([
-        'the usual JSON' => ['{"code":"validation_error","message":"invalid relation: nope"}', 400, 'invalid relation: nope', 'validation_error'],
+        'the usual JSON' => [
+            '{"code":"validation_error","message":"invalid relation: nope"}',
+            400,
+            'invalid relation: nope',
+            'validation_error',
+        ],
         'a JSON object with only a code' => ['{"code":"internal_error"}', 500, 'internal_error', 'internal_error'],
-        'an empty message with a code' => ['{"code":"validation_error","message":""}', 400, 'validation_error', 'validation_error'],
-        'a blank message with a code' => ['{"code":"validation_error","message":"  "}', 400, 'validation_error', 'validation_error'],
+        'an empty message with a code' => [
+            '{"code":"validation_error","message":""}',
+            400,
+            'validation_error',
+            'validation_error',
+        ],
+        'a blank message with a code' => [
+            '{"code":"validation_error","message":"  "}',
+            400,
+            'validation_error',
+            'validation_error',
+        ],
         'an empty message and no code' => ['{"message":""}', 400, 'Bad Request', null],
         'an empty message and an empty code' => ['{"code":"","message":""}', 503, 'Service Unavailable', ''],
         'a code that is not a string and no message' => ['{"code":123}', 500, 'Internal Server Error', null],
-        'a JSON object that is not an OpenFGA error' => ['{"error":"quota exceeded"}', 429, '{"error":"quota exceeded"}', null],
+        'a JSON object that is not an OpenFGA error' => [
+            '{"error":"quota exceeded"}',
+            429,
+            '{"error":"quota exceeded"}',
+            null,
+        ],
         'a code that is not a string' => ['{"code":123,"message":"boom"}', 400, 'boom', null],
         'a message that is not a string' => ['{"code":"x","message":["boom"]}', 400, 'x', 'x'],
         'a JSON array' => ['[1,2]', 400, '[1,2]', null],
@@ -385,20 +410,29 @@ describe('RequestManager', function (): void {
         'a JSON string' => ['"deadline exceeded"', 500, 'deadline exceeded', null],
         'plain text' => ['upstream connect error', 500, 'upstream connect error', null],
         'an empty body' => ['', 400, 'Unknown error', null],
-        'an unexpected status with the usual JSON' => ['{"code":"rate_limit_exceeded","message":"slow down"}', 429, 'slow down', 'rate_limit_exceeded'],
+        'an unexpected status with the usual JSON' => [
+            '{"code":"rate_limit_exceeded","message":"slow down"}',
+            429,
+            'slow down',
+            'rate_limit_exceeded',
+        ],
     ]);
 
     test('handleResponseException describes an unexpected status with an empty body', function (): void {
         expect(fn () => RequestManager::handleResponseException(new Response(418, [], '')))
             ->toThrow(function (NetworkException $exception): void {
-                expect($exception->context()['error'])->toBe(trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => 418]));
+                expect($exception->context()['error'])->toBe(
+                    trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => 418]),
+                );
             });
     });
 
     test('handleResponseException describes an empty message by the status when the response has no reason phrase', function (): void {
         expect(fn () => RequestManager::handleResponseException(new Response(599, [], '{"message":""}')))
             ->toThrow(function (NetworkException $exception): void {
-                expect($exception->context()['error'])->toBe(trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => 599]));
+                expect($exception->context()['error'])->toBe(
+                    trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => 599]),
+                );
             });
     });
 
@@ -779,7 +813,9 @@ describe('RequestManager', function (): void {
     });
 
     test('the SDK has no test-only override', function (): void {
-        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 3) . '/src', FilesystemIterator::SKIP_DOTS));
+        $files = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator(dirname(__DIR__, 3) . '/src', FilesystemIterator::SKIP_DOTS),
+        );
 
         foreach ($files as $file) {
             expect(file_get_contents($file->getPathname()))->not->toContain('OPENFGA_TEST_');

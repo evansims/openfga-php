@@ -52,7 +52,10 @@ describe('CreateStoreResponse', function (): void {
     })->throws(NetworkException::class);
 
     test('fromResponse handles 401 unauthorized', function (): void {
-        $httpResponse = new SimpleResponse(401, json_encode(['code' => 'unauthenticated', 'message' => 'Invalid credentials']));
+        $httpResponse = new SimpleResponse(
+            401,
+            json_encode(['code' => 'unauthenticated', 'message' => 'Invalid credentials']),
+        );
         $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
@@ -68,7 +71,10 @@ describe('CreateStoreResponse', function (): void {
     })->throws(NetworkException::class);
 
     test('fromResponse handles 409 conflict', function (): void {
-        $httpResponse = new SimpleResponse(409, json_encode(['code' => 'store_already_exists', 'message' => 'Store already exists']));
+        $httpResponse = new SimpleResponse(
+            409,
+            json_encode(['code' => 'store_already_exists', 'message' => 'Store already exists']),
+        );
         $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
@@ -76,7 +82,10 @@ describe('CreateStoreResponse', function (): void {
     })->throws(NetworkException::class);
 
     test('fromResponse handles 422 unprocessable entity', function (): void {
-        $httpResponse = new SimpleResponse(422, json_encode(['code' => 'validation_error', 'message' => 'Invalid store name']));
+        $httpResponse = new SimpleResponse(
+            422,
+            json_encode(['code' => 'validation_error', 'message' => 'Invalid store name']),
+        );
         $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 

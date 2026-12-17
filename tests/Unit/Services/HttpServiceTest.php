@@ -179,7 +179,10 @@ describe('HttpService', function (): void {
         ): void {
             $factory = new Psr17Factory;
             $context = $request->getRequest($factory);
-            $httpRequest = $factory->createRequest($context->getMethod()->value, 'https://api.example.com' . $context->getUrl());
+            $httpRequest = $factory->createRequest(
+                $context->getMethod()->value,
+                'https://api.example.com' . $context->getUrl(),
+            );
 
             $this->mockRequestManager->method('request')->willReturn($httpRequest);
             $this->mockRequestManager->method('send')->willReturn($this->mockHttpResponse);
@@ -206,19 +209,37 @@ describe('HttpService', function (): void {
             expect($received)->toBe([$operation]);
         })->with([
             'evaluation' => [
-                new EvaluationRequest('check', new Subject('user', 'anne'), new Action('viewer'), new Resource('document', 'roadmap')),
+                new EvaluationRequest(
+                    'check',
+                    new Subject('user', 'anne'),
+                    new Action('viewer'),
+                    new Resource('document', 'roadmap'),
+                ),
                 'authZenEvaluation',
             ],
             'evaluations' => [
-                new EvaluationsRequest('check', new EvaluationItems([new EvaluationItem(action: new Action('viewer'))])),
+                new EvaluationsRequest(
+                    'check',
+                    new EvaluationItems([new EvaluationItem(action: new Action('viewer'))]),
+                ),
                 'authZenEvaluations',
             ],
             'subject search' => [
-                new SubjectSearchRequest('check', new Resource('document', 'roadmap'), new Action('viewer'), new SubjectFilter('user')),
+                new SubjectSearchRequest(
+                    'check',
+                    new Resource('document', 'roadmap'),
+                    new Action('viewer'),
+                    new SubjectFilter('user'),
+                ),
                 'authZenSearchSubjects',
             ],
             'resource search' => [
-                new ResourceSearchRequest('check', new Subject('user', 'anne'), new Action('viewer'), new ResourceFilter('document')),
+                new ResourceSearchRequest(
+                    'check',
+                    new Subject('user', 'anne'),
+                    new Action('viewer'),
+                    new ResourceFilter('document'),
+                ),
                 'authZenSearchResources',
             ],
             'action search' => [
@@ -519,7 +540,10 @@ describe('HttpService event operation names', function (): void {
             return $named;
         };
 
-        $this->routed = static fn (string $url, bool $useApiUrl = true): RequestInterface => new class($url, $useApiUrl) implements RequestInterface {
+        $this->routed = static fn (
+            string $url,
+            bool $useApiUrl = true,
+        ): RequestInterface => new class($url, $useApiUrl) implements RequestInterface {
             public function __construct(private readonly string $url, private readonly bool $useApiUrl)
             {
             }
@@ -589,7 +613,11 @@ describe('HttpService event operation names', function (): void {
             'model-id',
         ],
         'check' => [
-            new CheckRequest(store: 'store-id', model: 'model-id', tupleKey: tuple('user:anne', 'viewer', 'document:roadmap')),
+            new CheckRequest(
+                store: 'store-id',
+                model: 'model-id',
+                tupleKey: tuple('user:anne', 'viewer', 'document:roadmap'),
+            ),
             'check',
             'store-id',
             null,
@@ -599,7 +627,10 @@ describe('HttpService event operation names', function (): void {
                 store: 'store-id',
                 model: 'model-id',
                 checks: new BatchCheckItems([
-                    new BatchCheckItem(tupleKey: tuple('user:anne', 'viewer', 'document:roadmap'), correlationId: 'anne'),
+                    new BatchCheckItem(
+                        tupleKey: tuple('user:anne', 'viewer', 'document:roadmap'),
+                        correlationId: 'anne',
+                    ),
                 ]),
             ),
             'batchCheck',
@@ -659,7 +690,12 @@ describe('HttpService event operation names', function (): void {
             null,
         ],
         'AuthZEN evaluation' => [
-            new EvaluationRequest('store-id', new Subject('user', 'anne'), new Action('viewer'), new Resource('document', 'roadmap')),
+            new EvaluationRequest(
+                'store-id',
+                new Subject('user', 'anne'),
+                new Action('viewer'),
+                new Resource('document', 'roadmap'),
+            ),
             'authZenEvaluation',
             'store-id',
             null,
@@ -671,13 +707,23 @@ describe('HttpService event operation names', function (): void {
             null,
         ],
         'AuthZEN subject search' => [
-            new SubjectSearchRequest('store-id', new Resource('document', 'roadmap'), new Action('viewer'), new SubjectFilter('user')),
+            new SubjectSearchRequest(
+                'store-id',
+                new Resource('document', 'roadmap'),
+                new Action('viewer'),
+                new SubjectFilter('user'),
+            ),
             'authZenSearchSubjects',
             'store-id',
             null,
         ],
         'AuthZEN resource search' => [
-            new ResourceSearchRequest('store-id', new Subject('user', 'anne'), new Action('viewer'), new ResourceFilter('document')),
+            new ResourceSearchRequest(
+                'store-id',
+                new Subject('user', 'anne'),
+                new Action('viewer'),
+                new ResourceFilter('document'),
+            ),
             'authZenSearchResources',
             'store-id',
             null,
@@ -752,13 +798,22 @@ describe('HttpService event operation names', function (): void {
             'model-id',
         ],
         'check' => [
-            new CheckRequest(store: 'store-id', model: 'model-id', tupleKey: tuple('user:anne', 'viewer', 'document:roadmap')),
+            new CheckRequest(
+                store: 'store-id',
+                model: 'model-id',
+                tupleKey: tuple('user:anne', 'viewer', 'document:roadmap'),
+            ),
             'check',
             'store-id',
             null,
         ],
         'AuthZEN evaluation' => [
-            new EvaluationRequest('store-id', new Subject('user', 'anne'), new Action('viewer'), new Resource('document', 'roadmap')),
+            new EvaluationRequest(
+                'store-id',
+                new Subject('user', 'anne'),
+                new Action('viewer'),
+                new Resource('document', 'roadmap'),
+            ),
             'authZenEvaluation',
             'store-id',
             null,
@@ -769,7 +824,9 @@ describe('HttpService event operation names', function (): void {
     test('names a path through your own request manager that ends in stores after the stores route, with no store', function (): void {
         $named = ['stores', null, null];
 
-        expect(($this->named)(new ListStoresRequest, 'https://gw.example.com/fga/stores', true))->toBe([$named, $named]);
+        expect(($this->named)(new ListStoresRequest, 'https://gw.example.com/fga/stores', true))->toBe(
+            [$named, $named],
+        );
     });
 
     test('names a route with an empty last ID unknown', function (string $url): void {

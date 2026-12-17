@@ -153,7 +153,10 @@ describe('ListUsersResponse', function (): void {
     })->throws(NetworkException::class);
 
     test('fromResponse handles 401 unauthorized', function (): void {
-        $httpResponse = new SimpleResponse(401, json_encode(['code' => 'unauthenticated', 'message' => 'Invalid credentials']));
+        $httpResponse = new SimpleResponse(
+            401,
+            json_encode(['code' => 'unauthenticated', 'message' => 'Invalid credentials']),
+        );
         $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 

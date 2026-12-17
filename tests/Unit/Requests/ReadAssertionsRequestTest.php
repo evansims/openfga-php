@@ -65,7 +65,9 @@ describe('ReadAssertionsRequest', function (): void {
 
         $context = $request->getRequest($this->streamFactory);
 
-        expect($context->getUrl())->toBe('/stores/store-with-special_chars.123/assertions/model-with-special_chars.456');
+        expect($context->getUrl())->toBe(
+            '/stores/store-with-special_chars.123/assertions/model-with-special_chars.456',
+        );
     });
 
     test('preserves exact parameter values', function (): void {
@@ -78,7 +80,9 @@ describe('ReadAssertionsRequest', function (): void {
         expect($request->getModel())->toBe('  model-with-spaces  ');
 
         $context = $request->getRequest($this->streamFactory);
-        expect($context->getUrl())->toBe('/stores/%20%20store-with-spaces%20%20/assertions/%20%20model-with-spaces%20%20');
+        expect($context->getUrl())->toBe(
+            '/stores/%20%20store-with-spaces%20%20/assertions/%20%20model-with-spaces%20%20',
+        );
     });
 
     test('throws when store is empty', function (): void {

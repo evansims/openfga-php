@@ -397,7 +397,9 @@ describe('Pipeline', function (): void {
 
         expect($warnings)->toBe([]);
         expect($config)->toBeArray()->toHaveKey('StylesPath');
-        expect(pipelineFile('tools/docs-lint.php'))->toContain('parse_ini_file(self::VALE_CONFIG, true, INI_SCANNER_RAW)');
+        expect(pipelineFile('tools/docs-lint.php'))->toContain(
+            'parse_ini_file(self::VALE_CONFIG, true, INI_SCANNER_RAW)',
+        );
     });
 
     it('leaves the Contributor Covenant out of the default lint paths', function (): void {
@@ -418,7 +420,9 @@ describe('Pipeline', function (): void {
         expect(pipelineFile($path))->toContain("  documentation:\n    name: \"Documentation\"\n");
         expect($workflow)
             ->toContain($release)
-            ->toContain('78a1eb4c3ba135e90867cad31d4c3833aa14fb996a1ac1c8c15b1bdadf95c407  vale_3.31.0_Linux_64-bit.tar.gz')
+            ->toContain(
+                '78a1eb4c3ba135e90867cad31d4c3833aa14fb996a1ac1c8c15b1bdadf95c407  vale_3.31.0_Linux_64-bit.tar.gz',
+            )
             ->toContain('sha256sum -c')
             ->toContain("run: composer docs\n")
             ->not->toContain('--external');

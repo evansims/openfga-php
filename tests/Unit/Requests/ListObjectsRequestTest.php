@@ -236,7 +236,13 @@ describe('ListObjectsRequest', function (): void {
     })->throws(ClientException::class);
 
     test('omits the model when it is null', function (): void {
-        $request = new ListObjectsRequest(store: 'test-store', type: 'document', relation: 'reader', user: 'user:anne', model: null);
+        $request = new ListObjectsRequest(
+            store: 'test-store',
+            type: 'document',
+            relation: 'reader',
+            user: 'user:anne',
+            model: null,
+        );
         $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
 
         expect($request->getModel())->toBeNull();
@@ -244,7 +250,15 @@ describe('ListObjectsRequest', function (): void {
     });
 
     test('still refuses an empty model', function (): void {
-        expect(fn () => new ListObjectsRequest(store: 'test-store', type: 'document', relation: 'reader', user: 'user:anne', model: ''))
+        expect(
+            fn () => new ListObjectsRequest(
+                store: 'test-store',
+                type: 'document',
+                relation: 'reader',
+                user: 'user:anne',
+                model: '',
+            ),
+        )
             ->toThrow(function (ClientException $exception): void {
                 expect($exception->kind())->toBe(ClientError::Validation);
                 expect($exception->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));

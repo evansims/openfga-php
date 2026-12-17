@@ -247,7 +247,13 @@ describe('ListUsersRequest', function (): void {
     });
 
     test('throws when store is empty', function (): void {
-        new ListUsersRequest(store: '', model: 'model', object: 'object', relation: 'relation', userFilters: new UserTypeFilters);
+        new ListUsersRequest(
+            store: '',
+            model: 'model',
+            object: 'object',
+            relation: 'relation',
+            userFilters: new UserTypeFilters,
+        );
     })->throws(ClientException::class);
 
     test('omits the model when it is null', function (): void {
@@ -265,7 +271,15 @@ describe('ListUsersRequest', function (): void {
     });
 
     test('still refuses an empty model', function (): void {
-        expect(fn () => new ListUsersRequest(store: 'store', model: '', object: 'document:1', relation: 'reader', userFilters: new UserTypeFilters))
+        expect(
+            fn () => new ListUsersRequest(
+                store: 'store',
+                model: '',
+                object: 'document:1',
+                relation: 'reader',
+                userFilters: new UserTypeFilters,
+            ),
+        )
             ->toThrow(function (ClientException $exception): void {
                 expect($exception->kind())->toBe(ClientError::Validation);
                 expect($exception->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));
@@ -273,11 +287,23 @@ describe('ListUsersRequest', function (): void {
     });
 
     test('throws when object is empty', function (): void {
-        new ListUsersRequest(store: 'store', model: 'model', object: '', relation: 'relation', userFilters: new UserTypeFilters);
+        new ListUsersRequest(
+            store: 'store',
+            model: 'model',
+            object: '',
+            relation: 'relation',
+            userFilters: new UserTypeFilters,
+        );
     })->throws(ClientException::class);
 
     test('throws when relation is empty', function (): void {
-        new ListUsersRequest(store: 'store', model: 'model', object: 'object', relation: '', userFilters: new UserTypeFilters);
+        new ListUsersRequest(
+            store: 'store',
+            model: 'model',
+            object: 'object',
+            relation: '',
+            userFilters: new UserTypeFilters,
+        );
     })->throws(ClientException::class);
 
     test('an empty context is sent as an empty object', function (): void {

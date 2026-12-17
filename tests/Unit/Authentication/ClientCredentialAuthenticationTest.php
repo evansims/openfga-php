@@ -504,7 +504,9 @@ describe('ClientCredentialAuthentication', function (): void {
                 'https://auth.example.com',
             );
 
-            $auth->handleAuthenticationResponse(createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 3]));
+            $auth->handleAuthenticationResponse(
+                createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 3]),
+            );
 
             expect($auth->getAuthorizationHeader())->toBe('Bearer t');
 
@@ -526,7 +528,9 @@ describe('ClientCredentialAuthentication', function (): void {
                 'https://auth.example.com',
             );
 
-            $auth->handleAuthenticationResponse(createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 1]));
+            $auth->handleAuthenticationResponse(
+                createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 1]),
+            );
 
             expect($auth->getAuthorizationHeader())->toBe('Bearer t');
         });
@@ -540,7 +544,9 @@ describe('ClientCredentialAuthentication', function (): void {
             );
 
             try {
-                $auth->handleAuthenticationResponse(createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => $expiresIn]));
+                $auth->handleAuthenticationResponse(
+                    createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => $expiresIn]),
+                );
                 $thrown = null;
             } catch (AuthenticationException $exception) {
                 $thrown = $exception;
@@ -559,7 +565,9 @@ describe('ClientCredentialAuthentication', function (): void {
                 'https://auth.example.com',
             );
 
-            $auth->handleAuthenticationResponse(createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 3600]));
+            $auth->handleAuthenticationResponse(
+                createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 3600]),
+            );
             $auth->clearToken();
 
             expect($auth->getAuthorizationHeader())->toBeNull();
@@ -584,9 +592,18 @@ describe('ClientCredentialAuthentication', function (): void {
             expect($thrown->kind())->toBe(AuthenticationError::TokenRequestFailed);
             expect($thrown->getMessage())->toContain($reason);
         })->with([
-            [['clientId' => ' ', 'clientSecret' => 's', 'audience' => 'a', 'issuer' => 'issuer.example.test'], 'the client ID is empty'],
-            [['clientId' => 'c', 'clientSecret' => ' ', 'audience' => 'a', 'issuer' => 'issuer.example.test'], 'the client secret is empty'],
-            [['clientId' => 'c', 'clientSecret' => 's', 'audience' => ' ', 'issuer' => 'issuer.example.test'], 'the audience is empty'],
+            [
+                ['clientId' => ' ', 'clientSecret' => 's', 'audience' => 'a', 'issuer' => 'issuer.example.test'],
+                'the client ID is empty',
+            ],
+            [
+                ['clientId' => 'c', 'clientSecret' => ' ', 'audience' => 'a', 'issuer' => 'issuer.example.test'],
+                'the client secret is empty',
+            ],
+            [
+                ['clientId' => 'c', 'clientSecret' => 's', 'audience' => ' ', 'issuer' => 'issuer.example.test'],
+                'the audience is empty',
+            ],
             [['clientId' => 'c', 'clientSecret' => 's', 'audience' => 'a', 'issuer' => ' '], 'the issuer is empty'],
         ]);
 

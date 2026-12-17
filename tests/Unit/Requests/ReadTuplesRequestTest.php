@@ -138,7 +138,10 @@ describe('ReadTuplesRequest', function (): void {
             tupleKey: $tupleKey,
             pageSize: 0,
         );
-    })->throws(ClientException::class, trans(Messages::REQUEST_PAGE_SIZE_INVALID, ['className' => 'ReadTuplesRequest']));
+    })->throws(
+        ClientException::class,
+        trans(Messages::REQUEST_PAGE_SIZE_INVALID, ['className' => 'ReadTuplesRequest']),
+    );
 
     test('throws exception for invalid pageSize negative', function (): void {
         $tupleKey = new TupleKey('user:test', 'viewer', 'doc:1');
@@ -148,7 +151,10 @@ describe('ReadTuplesRequest', function (): void {
             tupleKey: $tupleKey,
             pageSize: -10,
         );
-    })->throws(ClientException::class, trans(Messages::REQUEST_PAGE_SIZE_INVALID, ['className' => 'ReadTuplesRequest']));
+    })->throws(
+        ClientException::class,
+        trans(Messages::REQUEST_PAGE_SIZE_INVALID, ['className' => 'ReadTuplesRequest']),
+    );
 
     test('throws exception for empty continuationToken', function (): void {
         $tupleKey = new TupleKey('user:test', 'viewer', 'doc:1');

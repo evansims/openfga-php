@@ -303,7 +303,9 @@ describe('AuthorizationService', function (): void {
                 ),
             ]);
 
-            $this->mockStream->method('__toString')->willReturn('{"results": {"check1": {"allowed": true}, "check2": {"allowed": false}}}');
+            $this->mockStream->method('__toString')->willReturn(
+                '{"results": {"check1": {"allowed": true}, "check2": {"allowed": false}}}',
+            );
 
             $this->httpService
                 ->expects(test()->once())
@@ -366,15 +368,28 @@ describe('AuthorizationService', function (): void {
     });
 });
 
-function queryWithModel(AuthorizationService $service, string $method, AuthorizationModelInterface | string | null $model): FailureInterface | SuccessInterface
-{
+function queryWithModel(
+    AuthorizationService $service,
+    string $method,
+    AuthorizationModelInterface | string | null $model,
+): FailureInterface | SuccessInterface {
     $tuple = new TupleKey(user: 'user:anne', relation: 'reader', object: 'document:budget');
 
     return match ($method) {
         'check' => $service->check('test-store', $model, $tuple),
-        'batchCheck' => $service->batchCheck('test-store', $model, new BatchCheckItems([new BatchCheckItem(tupleKey: $tuple, correlationId: 'check-1')])),
+        'batchCheck' => $service->batchCheck(
+            'test-store',
+            $model,
+            new BatchCheckItems([new BatchCheckItem(tupleKey: $tuple, correlationId: 'check-1')]),
+        ),
         'listObjects' => $service->listObjects('test-store', $model, 'document', 'reader', 'user:anne'),
         'streamedListObjects' => $service->streamedListObjects('test-store', $model, 'document', 'reader', 'user:anne'),
-        'listUsers' => $service->listUsers('test-store', $model, 'document:budget', 'reader', new UserTypeFilters([new UserTypeFilter('user')])),
+        'listUsers' => $service->listUsers(
+            'test-store',
+            $model,
+            'document:budget',
+            'reader',
+            new UserTypeFilters([new UserTypeFilter('user')]),
+        ),
     };
 }

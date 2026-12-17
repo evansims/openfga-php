@@ -245,7 +245,12 @@ describe('TupleService', function (): void {
                 ->with($this->callback($this->isStore), $this->isNull(), $this->anything(), true)
                 ->willReturn($this->written);
 
-            $result = $this->service->write(store: 'store-123', user: 'user:anne', relation: 'reader', object: 'document:budget-2024');
+            $result = $this->service->write(
+                store: 'store-123',
+                user: 'user:anne',
+                relation: 'reader',
+                object: 'document:budget-2024',
+            );
 
             expect($result)->toBe($this->written);
         });
@@ -851,7 +856,11 @@ describe('TupleService', function (): void {
             $this->mockTupleRepository
                 ->expects($this->once())
                 ->method('writeAndDelete')
-                ->with($this->callback($this->isStore), $this->callback($this->isModel), $this->identicalTo($this->tupleKeys))
+                ->with(
+                    $this->callback($this->isStore),
+                    $this->callback($this->isModel),
+                    $this->identicalTo($this->tupleKeys),
+                )
                 ->willReturn($this->written);
 
             $result = $this->service->writeBatch('store-123', 'model-123', writes: $this->tupleKeys);

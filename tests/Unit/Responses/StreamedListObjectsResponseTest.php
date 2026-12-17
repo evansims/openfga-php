@@ -244,8 +244,12 @@ describe('StreamedListObjectsResponse', function (): void {
         expect($seen)->toBe(['document:1']);
     })->with([
         'string code' => ['{"result":{"object":"document:1"}}' . "\n" . '{"error":{"code":"internal_error","message":"deadline exceeded"}}' . "\n"],
-        'integer code' => ['{"result":{"object":"document:1"}}' . "\n" . '{"error":{"code":4,"message":"deadline exceeded"}}' . "\n"],
-        'no trailing newline' => ['{"result":{"object":"document:1"}}' . "\n" . '{"error":{"code":4,"message":"deadline exceeded"}}'],
+        'integer code' => [
+            '{"result":{"object":"document:1"}}' . "\n" . '{"error":{"code":4,"message":"deadline exceeded"}}' . "\n",
+        ],
+        'no trailing newline' => [
+            '{"result":{"object":"document:1"}}' . "\n" . '{"error":{"code":4,"message":"deadline exceeded"}}',
+        ],
     ]);
 
     test('throws for an error frame without a message', function (): void {

@@ -22,7 +22,22 @@ describe('Language', function (): void {
         $cases = Language::cases();
         $values = array_map(fn ($case) => $case->value, $cases);
 
-        expect($values)->toContain('de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pt_BR', 'ru', 'sv', 'tr', 'uk', 'zh_CN');
+        expect($values)->toContain(
+            'de',
+            'en',
+            'es',
+            'fr',
+            'it',
+            'ja',
+            'ko',
+            'nl',
+            'pt_BR',
+            'ru',
+            'sv',
+            'tr',
+            'uk',
+            'zh_CN',
+        );
         expect($cases)->toHaveCount(14);
     });
 

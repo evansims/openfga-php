@@ -161,7 +161,10 @@ final class SimpleStream implements StreamInterface
         }
 
         $length = strlen($string);
-        $this->contents = substr($this->contents, 0, $this->position) . $string . substr($this->contents, $this->position + $length);
+        $this->contents = substr($this->contents, 0, $this->position) . $string . substr(
+            $this->contents,
+            $this->position + $length,
+        );
         $this->position += $length;
         $this->size = strlen($this->contents);
 

@@ -104,7 +104,9 @@ describe('TelemetryService', function (): void {
                     new stdClass,
                     true,
                     null,
-                    $this->callback(fn ($attrs) => isset($attrs['test']) && true === $attrs['test'] && isset($attrs['result_type'])),
+                    $this->callback(
+                        fn ($attrs) => isset($attrs['test']) && true === $attrs['test'] && isset($attrs['result_type']),
+                    ),
                 );
 
             $this->mockTelemetry
@@ -142,7 +144,9 @@ describe('TelemetryService', function (): void {
                     new stdClass,
                     false,
                     $exception,
-                    $this->callback(fn ($attrs) => isset($attrs['error_class']) && Exception::class === $attrs['error_class']),
+                    $this->callback(
+                        fn ($attrs) => isset($attrs['error_class']) && Exception::class === $attrs['error_class'],
+                    ),
                 );
 
             $this->mockTelemetry

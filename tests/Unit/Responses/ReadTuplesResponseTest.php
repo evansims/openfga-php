@@ -202,7 +202,10 @@ describe('ReadTuplesResponse', function (): void {
     })->throws(NetworkException::class);
 
     test('fromResponse handles 401 unauthorized error', function (): void {
-        $httpResponse = new SimpleResponse(401, json_encode(['code' => 'unauthenticated', 'message' => 'Unauthorized']));
+        $httpResponse = new SimpleResponse(
+            401,
+            json_encode(['code' => 'unauthenticated', 'message' => 'Unauthorized']),
+        );
         $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
@@ -210,7 +213,10 @@ describe('ReadTuplesResponse', function (): void {
     })->throws(NetworkException::class);
 
     test('fromResponse handles 500 internal server error', function (): void {
-        $httpResponse = new SimpleResponse(500, json_encode(['code' => 'internal_error', 'message' => 'Internal server error']));
+        $httpResponse = new SimpleResponse(
+            500,
+            json_encode(['code' => 'internal_error', 'message' => 'Internal server error']),
+        );
         $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 

@@ -74,7 +74,10 @@ describe('HttpTupleRepository concurrent chunk writes', function (): void {
 
         $this->traffic = static fn (AsyncHttpClient $client): array => array_values(array_filter(
             $client->log->getArrayCopy(),
-            static fn (string $entry): bool => str_starts_with($entry, 'send') || str_starts_with($entry, 'wait') || str_starts_with($entry, 'sync'),
+            static fn (string $entry): bool => str_starts_with(
+                $entry,
+                'send',
+            ) || str_starts_with($entry, 'wait') || str_starts_with($entry, 'sync'),
         ));
     });
 
@@ -172,7 +175,9 @@ describe('HttpTupleRepository concurrent chunk writes', function (): void {
         expect($response->getTotalChunks())->toBe(4);
         expect($response->getSuccessfulChunks())->toBe(2);
         expect($response->getFailedChunks())->toBe(2);
-        expect(array_map(fn (NetworkException $error): int => ($this->chunk)($error->request()), $response->getErrors()))
+        expect(
+            array_map(fn (NetworkException $error): int => ($this->chunk)($error->request()), $response->getErrors()),
+        )
             ->toBe([2, 4]);
         expect($response->getErrors()[0]->kind())->toBe(NetworkError::Invalid);
         expect($response->getErrors()[1]->kind())->toBe(NetworkError::Conflict);
@@ -257,7 +262,11 @@ describe('HttpTupleRepository concurrent chunk writes', function (): void {
 
     test('a chunk that fails with something other than a network error is not retried', function (): void {
         $async = new AsyncHttpClient(
-            static fn (): ResponseInterface => new Response(429, ['Retry-After' => '0'], '{"code":"rate_limited","message":"slow down"}'),
+            static fn (): ResponseInterface => new Response(
+                429,
+                ['Retry-After' => '0'],
+                '{"code":"rate_limited","message":"slow down"}',
+            ),
         );
         $listenerError = new RuntimeException('the audit log is full');
         $dispatcher = new EventDispatcher;
@@ -356,7 +365,9 @@ describe('HttpTupleRepository concurrent chunk writes', function (): void {
         expect(array_map($this->chunk, $async->requests))->toBe([1, 2, 3]);
         expect($response->getSuccessfulChunks())->toBe(1);
         expect($response->getFailedChunks())->toBe(2);
-        expect(array_map(fn (NetworkException $error): int => ($this->chunk)($error->request()), $response->getErrors()))
+        expect(
+            array_map(fn (NetworkException $error): int => ($this->chunk)($error->request()), $response->getErrors()),
+        )
             ->toBe([1, 2]);
         expect($response->getErrors()[1]->response()->getStatusCode())->toBe(429);
     });

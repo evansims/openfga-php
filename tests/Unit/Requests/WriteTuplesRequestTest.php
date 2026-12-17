@@ -41,7 +41,12 @@ describe('WriteTuplesRequest', function (): void {
     });
 
     test('clamps maxParallelRequests to 1 through 20', function (int $given, int $expected): void {
-        $request = new WriteTuplesRequest(store: 'store-id', model: null, transactional: false, maxParallelRequests: $given);
+        $request = new WriteTuplesRequest(
+            store: 'store-id',
+            model: null,
+            transactional: false,
+            maxParallelRequests: $given,
+        );
 
         expect($request->getMaxParallelRequests())->toBe($expected);
     })->with([
@@ -452,7 +457,9 @@ describe('WriteTuplesRequest', function (): void {
         $keys = [['user' => 'user:anne', 'relation' => 'reader', 'object' => 'document:budget-2024']];
 
         expect($request->getOnDuplicateWrites())->toBe($option);
-        expect($body['writes'])->toBe($sent ? ['tuple_keys' => $keys, 'on_duplicate' => 'ignore'] : ['tuple_keys' => $keys]);
+        expect($body['writes'])->toBe(
+            $sent ? ['tuple_keys' => $keys, 'on_duplicate' => 'ignore'] : ['tuple_keys' => $keys],
+        );
     })->with([
         'ignore' => [OnDuplicateWrites::IGNORE, true],
         'error' => [OnDuplicateWrites::ERROR, false],
@@ -471,7 +478,9 @@ describe('WriteTuplesRequest', function (): void {
         $keys = [['user' => 'user:anne', 'relation' => 'reader', 'object' => 'document:budget-2024']];
 
         expect($request->getOnMissingDeletes())->toBe($option);
-        expect($body['deletes'])->toBe($sent ? ['tuple_keys' => $keys, 'on_missing' => 'ignore'] : ['tuple_keys' => $keys]);
+        expect($body['deletes'])->toBe(
+            $sent ? ['tuple_keys' => $keys, 'on_missing' => 'ignore'] : ['tuple_keys' => $keys],
+        );
     })->with([
         'ignore' => [OnMissingDeletes::IGNORE, true],
         'error' => [OnMissingDeletes::ERROR, false],

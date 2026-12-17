@@ -87,7 +87,10 @@ describe('GetAuthorizationModelResponse', function (): void {
     })->throws(NetworkException::class);
 
     test('fromResponse handles 404 not found', function (): void {
-        $httpResponse = new SimpleResponse(404, json_encode(['code' => 'authorization_model_not_found', 'message' => 'Authorization model not found']));
+        $httpResponse = new SimpleResponse(
+            404,
+            json_encode(['code' => 'authorization_model_not_found', 'message' => 'Authorization model not found']),
+        );
         $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 

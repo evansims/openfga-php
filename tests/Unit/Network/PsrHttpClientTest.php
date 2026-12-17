@@ -112,13 +112,17 @@ describe('PsrHttpClient', function (): void {
         });
 
         test('a PSR-18 client with HTTPlug async sends concurrently', function (): void {
-            $async = new AsyncHttpClient(fn (RequestInterface $request, int $number): ResponseInterface => new Response(200));
+            $async = new AsyncHttpClient(
+                fn (RequestInterface $request, int $number): ResponseInterface => new Response(200),
+            );
 
             expect((new PsrHttpClient($async))->sendsConcurrently())->toBeTrue();
         });
 
         test('an async client sends every request before waiting for any', function (): void {
-            $async = new AsyncHttpClient(fn (RequestInterface $request, int $number): ResponseInterface => new Response(200));
+            $async = new AsyncHttpClient(
+                fn (RequestInterface $request, int $number): ResponseInterface => new Response(200),
+            );
 
             (new PsrHttpClient($async))->sendAll($this->requests);
 
@@ -151,7 +155,10 @@ describe('PsrHttpClient', function (): void {
 
         test('a rejected promise is that request\'s result and the others still succeed', function (string $class): void {
             $thrown = null;
-            $async = new AsyncHttpClient(function (RequestInterface $request, int $number) use ($class, &$thrown): ResponseInterface {
+            $async = new AsyncHttpClient(function (RequestInterface $request, int $number) use (
+                $class,
+                &$thrown,
+            ): ResponseInterface {
                 if (2 !== $number) {
                     return new Response(200);
                 }
@@ -265,7 +272,9 @@ describe('PsrHttpClient', function (): void {
         });
 
         test('an empty list sends nothing', function (): void {
-            $async = new AsyncHttpClient(fn (RequestInterface $request, int $number): ResponseInterface => new Response(200));
+            $async = new AsyncHttpClient(
+                fn (RequestInterface $request, int $number): ResponseInterface => new Response(200),
+            );
 
             expect((new PsrHttpClient($async))->sendAll([]))->toBe([]);
             expect($async->log->getArrayCopy())->toBe([]);

@@ -241,7 +241,11 @@ describe('CheckRequest', function (): void {
     })->throws(ClientException::class);
 
     test('omits the model when it is null', function (): void {
-        $request = new CheckRequest(store: 'test-store', model: null, tupleKey: new TupleKey('user:anne', 'reader', 'document:1'));
+        $request = new CheckRequest(
+            store: 'test-store',
+            model: null,
+            tupleKey: new TupleKey('user:anne', 'reader', 'document:1'),
+        );
         $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
 
         expect($request->getAuthorizationModel())->toBeNull();
@@ -249,7 +253,13 @@ describe('CheckRequest', function (): void {
     });
 
     test('still refuses an empty model', function (): void {
-        expect(fn () => new CheckRequest(store: 'test-store', model: '', tupleKey: new TupleKey('user:anne', 'reader', 'document:1')))
+        expect(
+            fn () => new CheckRequest(
+                store: 'test-store',
+                model: '',
+                tupleKey: new TupleKey('user:anne', 'reader', 'document:1'),
+            ),
+        )
             ->toThrow(function (ClientException $exception): void {
                 expect($exception->kind())->toBe(ClientError::Validation);
                 expect($exception->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));

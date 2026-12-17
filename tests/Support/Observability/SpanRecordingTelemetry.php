@@ -49,31 +49,52 @@ final class SpanRecordingTelemetry implements TelemetryInterface
         $this->log = $log ?? new ArrayObject;
     }
 
-    public function endHttpRequest(object | null $span, ?ResponseInterface $response = null, ?Throwable $exception = null): void
-    {
+    public function endHttpRequest(
+        object | null $span,
+        ?ResponseInterface $response = null,
+        ?Throwable $exception = null,
+    ): void {
         $number = $span instanceof stdClass && isset($span->number) ? (int) $span->number : 0;
         $this->record('end ' . $number);
         $this->ended[$number] = ['response' => $response, 'exception' => $exception];
     }
 
-    public function endOperation(object | null $span, bool $success, ?Throwable $exception = null, array $attributes = []): void
-    {
+    public function endOperation(
+        object | null $span,
+        bool $success,
+        ?Throwable $exception = null,
+        array $attributes = [],
+    ): void {
     }
 
-    public function recordAuthenticationEvent(string $event, bool $success, float $duration, array $attributes = []): void
-    {
+    public function recordAuthenticationEvent(
+        string $event,
+        bool $success,
+        float $duration,
+        array $attributes = [],
+    ): void {
     }
 
     public function recordCircuitBreakerState(string $endpoint, string $state, int $failures, float $failureRate): void
     {
     }
 
-    public function recordOperationMetrics(string $operation, float $duration, $store, $model = null, array $attributes = []): void
-    {
+    public function recordOperationMetrics(
+        string $operation,
+        float $duration,
+        $store,
+        $model = null,
+        array $attributes = [],
+    ): void {
     }
 
-    public function recordRetryAttempt(string $endpoint, int $attempt, int $delayMs, string $outcome, ?Throwable $exception = null): void
-    {
+    public function recordRetryAttempt(
+        string $endpoint,
+        int $attempt,
+        int $delayMs,
+        string $outcome,
+        ?Throwable $exception = null,
+    ): void {
     }
 
     public function recordSpan(string $name, array $attributes = []): void

@@ -101,7 +101,12 @@ describe('SchemaBuilder', function (): void {
 
     test('can add enum property', function (): void {
         $builder = new SchemaBuilder('TestClass');
-        $schema = $builder->string('status', required: true, enum: ['active', 'inactive', 'pending'], default: 'pending')->register();
+        $schema = $builder->string(
+            'status',
+            required: true,
+            enum: ['active', 'inactive', 'pending'],
+            default: 'pending',
+        )->register();
 
         $property = $schema->getProperty('status');
 
@@ -140,7 +145,11 @@ describe('SchemaBuilder', function (): void {
 
     test('array method supports object className', function (): void {
         $builder = new SchemaBuilder('TestClass');
-        $schema = $builder->array('items', ['type' => 'object', 'className' => 'ItemClass'], required: true)->register();
+        $schema = $builder->array(
+            'items',
+            ['type' => 'object', 'className' => 'ItemClass'],
+            required: true,
+        )->register();
 
         $property = $schema->getProperty('items');
 

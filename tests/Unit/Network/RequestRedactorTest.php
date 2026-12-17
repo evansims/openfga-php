@@ -36,7 +36,9 @@ test('drops the body of a token request', function (): void {
 });
 
 test('shows a URL without its user info, query or fragment', function (): void {
-    $uri = (new Psr17Factory)->createUri('https://user:pw@fga.example.test/stores?continuation_token=TOKEN&page_size=1#x');
+    $uri = (new Psr17Factory)->createUri(
+        'https://user:pw@fga.example.test/stores?continuation_token=TOKEN&page_size=1#x',
+    );
 
     expect(RequestRedactor::url($uri))->toBe('https://fga.example.test/stores');
 });

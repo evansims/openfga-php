@@ -205,7 +205,10 @@ describe('AccessToken', function (): void {
 
     test('fromResponse throws on a blank access_token', function (string $accessToken): void {
         AccessToken::fromResponse(createMockResponse(['access_token' => $accessToken, 'expires_in' => 3600]));
-    })->with(['', '   ', "\t\n\x0C"])->throws(SerializationException::class, trans(Messages::AUTH_MISSING_REQUIRED_FIELDS));
+    })->with(['', '   ', "\t\n\x0C"])->throws(
+        SerializationException::class,
+        trans(Messages::AUTH_MISSING_REQUIRED_FIELDS),
+    );
 
     test('fromResponse throws on non-integer expires_in', function (): void {
         $responseData = [

@@ -162,9 +162,12 @@ describe('Error Handling', function (): void {
             url: 'http://nonexistent-server:9999',
         );
 
-        $previousHandler = set_error_handler(fn ($errno, $errstr) => (bool) (str_contains($errstr, 'php_network_getaddresses')
-            || str_contains($errstr, 'getaddrinfo')
-            || str_contains($errstr, 'Failed to open stream')), E_WARNING);
+        $previousHandler = set_error_handler(
+            fn ($errno, $errstr) => (bool) (str_contains($errstr, 'php_network_getaddresses')
+                || str_contains($errstr, 'getaddrinfo')
+                || str_contains($errstr, 'Failed to open stream')),
+            E_WARNING,
+        );
 
         try {
             $result = $invalidClient->listStores();
