@@ -47,6 +47,12 @@ final readonly class StoreService implements StoreServiceInterface
     private const int MAX_STORE_NAME_LENGTH = 256;
 
     /**
+     * The error code the server sends with a 404 for a store that does not exist; any other 404,
+     * such as one from a wrong base URL or a proxy, is not a missing store.
+     */
+    private const string STORE_NOT_FOUND_CODE = 'store_id_not_found';
+
+    /**
      * Create a new store service instance.
      *
      * @param StoreRepositoryInterface $storeRepository The repository for store operations
@@ -136,8 +142,12 @@ final readonly class StoreService implements StoreServiceInterface
 
         $finalResult = $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
 
-        $recoveredResult = $finalResult->recover(static function (Throwable $error): Failure {
-            if (! $error instanceof NetworkException || NetworkError::UndefinedEndpoint !== $error->kind()) {
+        $recoveredResult = $finalResult->recover(static function (Throwable $error) use ($storeId): Failure {
+            if (
+                ! $error instanceof NetworkException
+                || NetworkError::UndefinedEndpoint !== $error->kind()
+                || self::STORE_NOT_FOUND_CODE !== ($error->context()['code'] ?? null)
+            ) {
                 return new Failure($error);
             }
 
@@ -147,10 +157,7 @@ final readonly class StoreService implements StoreServiceInterface
                     response: $error->response(),
                     context: [
                         ...$error->context(),
-                        'message' => sprintf(
-                            Translator::trans(Messages::STORE_NOT_FOUND),
-                            'with the specified ID',
-                        ),
+                        'message' => sprintf(Translator::trans(Messages::STORE_NOT_FOUND), $storeId),
                     ],
                     prev: $error,
                 ),

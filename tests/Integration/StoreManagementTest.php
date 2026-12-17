@@ -64,7 +64,9 @@ describe('Store Management', function (): void {
         expect($error)->toBeInstanceOf(NetworkException::class);
         expect($error->kind())->toBe(NetworkError::UndefinedEndpoint);
         expect($error->response()?->getStatusCode())->toBe(404);
+        expect($error->getMessage())->toContain('01ARZ3NDEKTSV4RRFFQ69G5FAV');
         expect($error->context()['error'] ?? '')->not->toBe('');
+        expect($error->context()['code'] ?? null)->toBe('store_id_not_found');
         expect($error->getPrevious())->toBeInstanceOf(NetworkException::class);
     });
 });

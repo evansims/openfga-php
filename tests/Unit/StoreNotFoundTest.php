@@ -19,7 +19,7 @@ function storeNotFoundServer(): RecordingHttpClient
 {
     return new RecordingHttpClient(static fn () => RecordingHttpClient::json(
         404,
-        '{"code":"store_id_not_found","message":"store_id not found"}',
+        '{"code":"store_id_not_found","message":"Store ID not found"}',
     ));
 }
 
@@ -31,11 +31,11 @@ function expectStoreNotFound(mixed $result): void
 
     expect($error)->toBeInstanceOf(NetworkException::class);
     expect($error->kind())->toBe(NetworkError::UndefinedEndpoint);
-    expect($error->getMessage())->toBe(sprintf(trans(Messages::STORE_NOT_FOUND), 'with the specified ID'));
+    expect($error->getMessage())->toBe(sprintf(trans(Messages::STORE_NOT_FOUND), '01ARZ3NDEKTSV4RRFFQ69G5FAV'));
     expect($error->request())->not->toBeNull();
     expect($error->request()->getMethod())->toBe('GET');
     expect($error->response()?->getStatusCode())->toBe(404);
-    expect($error->context()['error'] ?? null)->toBe('store_id not found');
+    expect($error->context()['error'] ?? null)->toBe('Store ID not found');
     expect($error->context()['code'] ?? null)->toBe('store_id_not_found');
     expect($error->getPrevious())->toBeInstanceOf(NetworkException::class);
     expect($error->previous())->toBe($error->getPrevious());
@@ -74,7 +74,22 @@ test('getStore() keeps a failure that is not a 404 even when it says not found',
     expect($error->getPrevious())->toBeNull();
 });
 
-test('findStore() passes through any failure that is not a 404 unchanged', function (Exception $original): void {
+test('getStore() keeps a 404 that is not the server\'s store-not-found answer', function (): void {
+    $http = new RecordingHttpClient(static fn () => RecordingHttpClient::json(
+        404,
+        '{"code":"undefined_endpoint","message":"Not Found"}',
+    ));
+
+    $error = $http->client()->getStore(store: '01ARZ3NDEKTSV4RRFFQ69G5FAV')->err();
+
+    expect($error)->toBeInstanceOf(NetworkException::class);
+    expect($error->kind())->toBe(NetworkError::UndefinedEndpoint);
+    expect($error->getMessage())->not->toContain('01ARZ3NDEKTSV4RRFFQ69G5FAV');
+    expect($error->context()['code'] ?? null)->toBe('undefined_endpoint');
+    expect($error->getPrevious())->toBeNull();
+});
+
+test('findStore() passes through any failure but the store-not-found code', function (Exception $original): void {
     $repository = $this->createStub(StoreRepositoryInterface::class);
     $repository->method('get')->willReturn(new Failure($original));
 
@@ -82,6 +97,12 @@ test('findStore() passes through any failure that is not a 404 unchanged', funct
 })->with([
     'an exception that mentions 404' => [new Exception('Error: 404 Not Found')],
     'an exception that says not found' => [new Exception('authorization model not found')],
-    'a client error that says not found' => [ClientError::Validation->exception(context: ['message' => 'model not found'])],
+    'a client error that says not found' => [
+        ClientError::Validation->exception(context: ['message' => 'model not found']),
+    ],
     'a 403 that says not found' => [NetworkError::Forbidden->exception(context: ['message' => 'store not found'])],
+    'a 404 with another code' => [
+        NetworkError::UndefinedEndpoint->exception(context: ['error' => 'Not Found', 'code' => 'undefined_endpoint']),
+    ],
+    'a 404 with no code' => [NetworkError::UndefinedEndpoint->exception(context: ['error' => 'Not Found'])],
 ]);
