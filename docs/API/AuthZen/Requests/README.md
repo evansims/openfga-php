@@ -1,6 +1,6 @@
 # Requests
 
-[API Documentation](../README.md) > AuthZen > Requests
+[API Documentation](../../README.md) > AuthZen > Requests
 
 **Total Components:** 12
 
@@ -28,4 +28,4 @@
 
 ---
 
-[← Back to API Documentation](../README.md)
+[← Back to API Documentation](../../README.md)

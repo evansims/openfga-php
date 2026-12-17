@@ -132,6 +132,23 @@ describe('Documentation Generator and @internal', function (): void {
     });
 });
 
+describe('Documentation Generator section pages', function (): void {
+    test('link back to the API index from any depth', function (string $directory, string $index): void {
+        $generator = new DocumentationGenerator(__DIR__, __DIR__);
+        $reflection = new ReflectionClass(DocumentationGenerator::class);
+        $breadcrumb = $reflection->getMethod('generateBreadcrumb')->invoke($generator, $directory);
+        $content = $reflection->getMethod('generateReadmeContent')
+            ->invoke($generator, 'Section', $breadcrumb, [], $directory);
+
+        expect($breadcrumb)->toStartWith("[API Documentation]({$index})")
+            ->and($content)->toContain("[← Back to API Documentation]({$index})");
+    })->with([
+        'one level down' => ['Models', '../README.md'],
+        'two levels down' => ['Models/Collections', '../../README.md'],
+        'three levels down' => ['AuthZen/Models/Enums', '../../../README.md'],
+    ]);
+});
+
 describe('Documentation Generator @internal detection', function (): void {
     test('finds @internal as a tag at the start of a docblock line', function (
         string | false $docComment,

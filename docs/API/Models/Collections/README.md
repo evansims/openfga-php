@@ -1,6 +1,6 @@
 # Collections
 
-[API Documentation](../README.md) > Models > Collections
+[API Documentation](../../README.md) > Models > Collections
 
 Type-safe collections for managing groups of domain objects.
 
@@ -62,4 +62,4 @@ Type-safe collections for managing groups of domain objects.
 
 ---
 
-[← Back to API Documentation](../README.md)
+[← Back to API Documentation](../../README.md)

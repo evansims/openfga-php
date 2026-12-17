@@ -10,6 +10,7 @@ use function count;
 use function explode;
 use function implode;
 use function preg_match;
+use function preg_replace;
 use function preg_replace_callback;
 use function str_repeat;
 use function str_replace;
@@ -35,6 +36,25 @@ final class MarkdownLinks
         . '|([^()\n]+)())\)/';
 
     /**
+     * List the lines of a page outside fenced code blocks, with their inline code removed.
+     *
+     * @param  string       $markdown The page
+     * @return list<string> The prose lines, in order
+     */
+    public static function prose(string $markdown): array
+    {
+        $prose = [];
+
+        self::walk($markdown, static function (string $line) use (&$prose): string {
+            $prose[] = (string) preg_replace(self::CODE_SPAN, '', $line);
+
+            return $line;
+        });
+
+        return $prose;
+    }
+
+    /**
      * Replace the destination of every link and image outside code.
      *
      * Each call gets the destination as written, for example ./Store.md or
@@ -46,28 +66,7 @@ final class MarkdownLinks
      */
     public static function replace(string $markdown, callable $replace): string
     {
-        $lines = explode("\n", $markdown);
-        $fence = null;
-
-        foreach ($lines as $index => $line) {
-            if (null !== $fence) {
-                if (1 === preg_match(self::FENCE, $line, $matches) && self::closes($fence, $matches[1])) {
-                    $fence = null;
-                }
-
-                continue;
-            }
-
-            if (1 === preg_match(self::FENCE, $line, $matches)) {
-                $fence = $matches[1];
-
-                continue;
-            }
-
-            $lines[$index] = self::replaceInLine($line, $replace);
-        }
-
-        return implode("\n", $lines);
+        return self::walk($markdown, static fn (string $line): string => self::replaceInLine($line, $replace));
     }
 
     /**
@@ -120,5 +119,38 @@ final class MarkdownLinks
                 . $replace($link[3], '!' === $link[1]) . $link[4] . ')',
             $text,
         );
+    }
+
+    /**
+     * Pass every line outside fenced code blocks through a callback, leaving the code as written.
+     *
+     * @param  string                   $markdown The page
+     * @param  callable(string): string $visit    Returns the new line
+     * @return string                   The page with each prose line replaced
+     */
+    private static function walk(string $markdown, callable $visit): string
+    {
+        $lines = explode("\n", $markdown);
+        $fence = null;
+
+        foreach ($lines as $index => $line) {
+            if (null !== $fence) {
+                if (1 === preg_match(self::FENCE, $line, $matches) && self::closes($fence, $matches[1])) {
+                    $fence = null;
+                }
+
+                continue;
+            }
+
+            if (1 === preg_match(self::FENCE, $line, $matches)) {
+                $fence = $matches[1];
+
+                continue;
+            }
+
+            $lines[$index] = $visit($line);
+        }
+
+        return implode("\n", $lines);
     }
 }

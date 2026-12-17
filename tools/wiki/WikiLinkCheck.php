@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tools\Wiki;
 
+use const PREG_SET_ORDER;
+
 use function basename;
 use function count;
 use function file_get_contents;
 use function glob;
 use function preg_match;
+use function preg_match_all;
 use function rawurldecode;
 use function sort;
 use function str_ends_with;
@@ -21,12 +24,18 @@ use function substr;
  */
 final class WikiLinkCheck
 {
+    private const string HTML_LINK = '/\b(href|src)\s*=\s*(["\'])(.*?)\2/i';
+
+    private const string REFERENCE_DEFINITION = '/^ {0,3}\[([^\]]+)\]:\s*(\S+)/';
+
     /**
      * Check every relative link and image of the pages in a directory, sidebar and footer included.
      *
      * A link counts when it names a page exactly, for example Introduction or
      * API-Models-Store#methods. Absolute URLs, mail links and anchor-only links
-     * are not checked, and neither is the anchor itself. Code is skipped.
+     * are not checked, and neither is the anchor itself. Code is skipped. A
+     * relative reference-style definition or HTML href or src is always
+     * broken, because the build does not convert it.
      *
      * @param  string                                              $directory The built wiki, one .md file per page
      * @return array{pages: int, links: int, broken: list<string>} The pages and relative links checked,
@@ -67,6 +76,13 @@ final class WikiLinkCheck
                     return $destination;
                 },
             );
+
+            foreach (MarkdownLinks::prose((string) file_get_contents($file)) as $line) {
+                foreach (self::unconvertedLinks($line) as $problem) {
+                    ++$links;
+                    $broken[] = "{$page}: {$problem}";
+                }
+            }
         }
 
         return ['pages' => count($files), 'links' => $links, 'broken' => $broken];
@@ -114,5 +130,31 @@ final class WikiLinkCheck
         }
 
         return isset($pages[rawurldecode(self::path($destination))]) ? null : "{$destination} does not name a page";
+    }
+
+    /**
+     * Find the relative links in a prose line that the build does not convert:
+     * reference-style definitions and HTML href and src attributes.
+     *
+     * @param  string       $line A line outside code
+     * @return list<string> One problem per such link
+     */
+    private static function unconvertedLinks(string $line): array
+    {
+        $problems = [];
+
+        if (1 === preg_match(self::REFERENCE_DEFINITION, $line, $definition) && self::isRelative($definition[2])) {
+            $problems[] = "[{$definition[1]}]: {$definition[2]} is a reference-style link; write it inline";
+        }
+
+        preg_match_all(self::HTML_LINK, $line, $attributes, PREG_SET_ORDER);
+
+        foreach ($attributes as $attribute) {
+            if (self::isRelative($attribute[3])) {
+                $problems[] = "{$attribute[1]}=\"{$attribute[3]}\" is an HTML link; write it in Markdown";
+            }
+        }
+
+        return $problems;
     }
 }

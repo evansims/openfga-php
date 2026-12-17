@@ -1,6 +1,6 @@
 # Models
 
-[API Documentation](../README.md) > AuthZen > Models
+[API Documentation](../../README.md) > AuthZen > Models
 
 **Total Components:** 16
 
@@ -39,4 +39,4 @@
 
 ---
 
-[← Back to API Documentation](../README.md)
+[← Back to API Documentation](../../README.md)

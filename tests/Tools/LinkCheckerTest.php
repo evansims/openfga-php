@@ -50,6 +50,20 @@ describe('link-checker.php', function (): void {
             ->toContain("Getting Started/Introduction.md#retries in docs/README.md {$problem}");
     });
 
+    it('reads a link title as a title, not as part of the destination', function (): void {
+        $result = ($this->runChecker)([
+            'docs/README.md' => "- [Store](Store.md \"Store\")\n- [Again](Store.md 'Store')\n"
+                . "- [Gone](Gone.md \"Gone\")\n",
+            'docs/Store.md' => "# Store\n",
+        ]);
+
+        expect($result['exitCode'])->toBe(1);
+        expect($result['output'])
+            ->toContain('Broken: 1')
+            ->toContain('Gone.md in docs/README.md (File not found)')
+            ->not->toContain('Unencoded space');
+    });
+
     it('accepts the same destination with the space encoded or in angle brackets', function (): void {
         $result = ($this->runChecker)([
             'docs/README.md' => "- [Introduction](Getting%20Started/Introduction.md)\n"

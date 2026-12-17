@@ -139,7 +139,7 @@ final class LinkChecker
         // Extract markdown links: [text](url)
         preg_match_all('/\[([^\]]*)\]\(([^)]+)\)/', $content, $markdownMatches);
         foreach ($markdownMatches[2] as $url) {
-            $links[] = trim($url);
+            $links[] = trim((string) preg_replace('/\s+("[^"]*"|\'[^\']*\')\s*$/', '', $url));
         }
 
         // Extract HTML links: <a href="url">

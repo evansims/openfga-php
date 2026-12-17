@@ -169,7 +169,7 @@ class DocumentationGenerator
                 $isEnum = $reflection->isEnum();
 
                 // Skip abstract classes that are not interfaces or enums
-                if ($reflection->isAbstract() && !$isInterface && !$isEnum) {
+                if (! $this->isDocumented($className)) {
                     $skippedCount++;
                     continue;
                 }
@@ -201,7 +201,7 @@ class DocumentationGenerator
         $reflection = new ReflectionClass($className);
 
         // Skip abstract classes (but not interfaces or enums)
-        if ($reflection->isAbstract() && !$isInterface && !$isEnum) {
+        if (! $this->isDocumented($className)) {
             return;
         }
 
@@ -1871,7 +1871,7 @@ class DocumentationGenerator
                 $reflection = new ReflectionClass($className);
 
                 // Skip abstract classes that are not interfaces or enums
-                if ($reflection->isAbstract() && !$reflection->isInterface() && !$reflection->isEnum()) {
+                if (! $this->isDocumented($className)) {
                     continue;
                 }
 
@@ -2072,12 +2072,20 @@ class DocumentationGenerator
     }
 
     /**
+     * Link to the API index from the README.md of a directory, however deep it is.
+     */
+    private function apiIndexLink(string $directory): string
+    {
+        return str_repeat('../', substr_count($directory, '/') + 1) . 'README.md';
+    }
+
+    /**
      * Generate breadcrumb navigation for a directory.
      */
     private function generateBreadcrumb(string $directory): string
     {
         $parts = explode('/', $directory);
-        $breadcrumbs = ['[API Documentation](../README.md)'];
+        $breadcrumbs = ['[API Documentation](' . $this->apiIndexLink($directory) . ')'];
 
         $currentPath = '';
         foreach ($parts as $part) {
@@ -2190,7 +2198,7 @@ class DocumentationGenerator
         if (!empty($breadcrumb)) {
             $content[] = '---';
             $content[] = '';
-            $content[] = '[← Back to API Documentation](../README.md)';
+            $content[] = '[← Back to API Documentation](' . $this->apiIndexLink($directory) . ')';
         }
 
         return implode("\n", $content) . "\n";
@@ -2264,7 +2272,7 @@ class DocumentationGenerator
                 $reflection = new ReflectionClass($className);
 
                 // Skip abstract classes that are not interfaces or enums
-                if ($reflection->isAbstract() && !$reflection->isInterface() && !$reflection->isEnum()) {
+                if (! $this->isDocumented($className)) {
                     continue;
                 }
 

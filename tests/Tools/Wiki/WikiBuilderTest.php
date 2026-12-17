@@ -70,6 +70,12 @@ describe('WikiBuilder', function (): void {
         $this->builder->build($this->output);
     })->throws(RuntimeException::class, 'is not empty');
 
+    it('refuses an output path that is a file', function (): void {
+        file_put_contents($this->output, 'file');
+
+        $this->builder->build($this->output);
+    })->throws(RuntimeException::class, 'is a file');
+
     it('refuses two docs files that become one page', function (): void {
         mkdir($this->root . '/docs/Features');
         file_put_contents($this->root . '/docs/Features/Introduction.md', "# Again\n");

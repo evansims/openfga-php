@@ -66,7 +66,11 @@ final readonly class WikiBuilder
      */
     public function build(string $outputDirectory): int
     {
-        if (file_exists($outputDirectory) && (! is_dir($outputDirectory) || [] !== self::entries($outputDirectory))) {
+        if (file_exists($outputDirectory) && ! is_dir($outputDirectory)) {
+            throw new RuntimeException("{$outputDirectory} is a file. Build the wiki into a new or empty directory.");
+        }
+
+        if (is_dir($outputDirectory) && [] !== self::entries($outputDirectory)) {
             throw new RuntimeException("{$outputDirectory} is not empty. Build the wiki into a new or empty one.");
         }
 

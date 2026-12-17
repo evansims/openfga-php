@@ -44,7 +44,8 @@ if [ "$DRY_RUN" = true ]; then
         "$PHP" tools/wiki.php build "$BUILD_DIR"
         echo "Dry run: the build is in $OUTPUT. Nothing was pushed."
     else
-        TEMPORARY_DIR="$(mktemp -d)"
+        TEMPORARY_ROOT="${TMPDIR:-/tmp}"
+        TEMPORARY_DIR="$(mktemp -d "${TEMPORARY_ROOT%/}/openfga-wiki.XXXXXX")"
         trap 'rm -rf "$TEMPORARY_DIR"' EXIT
         cd "$(dirname "$0")/.."
         "$PHP" tools/wiki.php build "$TEMPORARY_DIR/wiki"
@@ -56,6 +57,18 @@ fi
 cd "$(dirname "$0")/.."
 
 echo "🔄 Syncing documentation to GitHub Wiki..."
+
+# The pages link to repository files at the release tag, so it must exist on GitHub
+VERSION="$("$PHP" -r 'require "tools/release/ReleaseFiles.php"; echo OpenFGA\Tools\Release\ReleaseFiles::versionConstant((string) file_get_contents("src/Client.php"));')"
+if [ -z "$VERSION" ]; then
+    echo "❌ src/Client.php has no VERSION constant."
+    exit 1
+fi
+if ! git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+    echo "❌ Tag v$VERSION is not on GitHub, so the wiki's links to repository files would not open."
+    echo "   Run composer docs:wiki after composer release:tag $VERSION."
+    exit 1
+fi
 
 echo "🔧 Building and checking wiki content..."
 rm -rf wiki-content

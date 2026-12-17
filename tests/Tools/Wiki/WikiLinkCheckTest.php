@@ -39,6 +39,24 @@ describe('WikiLinkCheck', function (): void {
         ]);
     });
 
+    it('rejects relative reference-style definitions and HTML links, which it does not convert', function (): void {
+        WikiFixture::remove($this->directory);
+        $this->directory = WikiFixture::repository([
+            'Home.md' => "See [the store][store].\n\n[store]: Store.md\n[site]: https://openfga.dev\n"
+                . "<a href=\"Introduction\">Intro</a> <img src='logo.png' /> <a href=\"#top\">Top</a>\n"
+                . "<img src=\"https://openfga.dev/logo.png\" />\n"
+                . "```html\n<a href=\"Nowhere\">x</a>\n[code]: Nowhere\n```\n"
+                . "Use `<a href=\"Nowhere\">` here.\n",
+            'Introduction.md' => "Intro\n",
+        ]);
+
+        expect(WikiLinkCheck::check($this->directory)['broken'])->toBe([
+            'Home.md: [store]: Store.md is a reference-style link; write it inline',
+            'Home.md: href="Introduction" is an HTML link; write it in Markdown',
+            'Home.md: src="logo.png" is an HTML link; write it in Markdown',
+        ]);
+    });
+
     it('passes a directory whose links all resolve', function (): void {
         WikiFixture::remove($this->directory);
         $this->directory = WikiFixture::repository([
