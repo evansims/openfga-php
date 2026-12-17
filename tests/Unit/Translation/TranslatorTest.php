@@ -437,5 +437,36 @@ describe('Translator', function (): void {
             expect(Translator::getDefaultLocale())->toBe('en');
             expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('No last request found');
         });
+
+        test('reset() drops every added file but keeps the bundled translations', function (): void {
+            Translator::trans(Messages::NO_LAST_REQUEST_FOUND);
+            Translator::addResource(
+                'yaml',
+                ($this->resource)("client:\n  no_last_request_found: 'Nothing has been sent yet'\n"),
+                'en',
+            );
+            Translator::addResource(
+                'yaml',
+                ($this->resource)("billing:\n  invoice_sent: 'Invoice sent'\n"),
+                'en',
+            );
+            Translator::addResource(
+                'yaml',
+                ($this->resource)("labels:\n  viewer: 'Viewer'\n"),
+                'en',
+                'ui',
+            );
+
+            Translator::reset();
+
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('No last request found');
+            expect(Translator::transKey('billing.invoice_sent'))->toBe('billing.invoice_sent');
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND, [], Language::German))
+                ->toBe('Keine letzte Anfrage gefunden');
+            expect((new ReflectionProperty(Translator::class, 'translations'))->getValue()['en'])
+                ->not->toHaveKey('ui');
+            expect((new ReflectionProperty(Translator::class, 'bundled'))->getValue())
+                ->toHaveKey(dirname(__DIR__, 3) . '/translations/messages.en.yaml');
+        });
     });
 });

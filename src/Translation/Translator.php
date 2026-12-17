@@ -46,6 +46,11 @@ use function sprintf;
  */
 final class Translator implements TranslatorInterface
 {
+    /**
+     * @var array<string, array<string, mixed>>
+     */
+    private static array $bundled = [];
+
     private static string $defaultLocale = 'en';
 
     private static bool $initialized = false;
@@ -74,7 +79,7 @@ final class Translator implements TranslatorInterface
         }
 
         self::ensureInitialized();
-        self::addTranslations(YamlParser::parseFile($resource), $locale, $domain);
+        self::addTranslations(self::flattenArray(YamlParser::parseFile($resource)), $locale, $domain);
     }
 
     /**
@@ -167,12 +172,12 @@ final class Translator implements TranslatorInterface
     }
 
     /**
-     * Merge translations from an array over those already loaded for a locale and domain.
+     * Merge flattened translations over those already loaded for a locale and domain.
      *
      * Keys in the new translations replace the same keys already loaded, and every other
      * loaded key is kept, so the most recently added translations win key by key.
      *
-     * @param array<string, mixed> $translations The translation data
+     * @param array<string, mixed> $translations The flattened translation data, keyed in dot notation
      * @param string               $locale       The locale for these translations
      * @param string               $domain       The translation domain
      */
@@ -180,8 +185,31 @@ final class Translator implements TranslatorInterface
     {
         self::$translations[$locale][$domain] = array_replace(
             self::$translations[$locale][$domain] ?? [],
-            self::flattenArray($translations),
+            $translations,
         );
+    }
+
+    /**
+     * Get the flattened messages of a bundled translation file, parsing it only once per process.
+     *
+     * The parsed messages are kept for the life of the process, and `reset()` keeps them, so
+     * reinitializing the translator copies them instead of reading the file again. A file that
+     * cannot be loaded is not cached, so the next initialization tries it again.
+     *
+     * @param  string                    $translationFile The path to the bundled translation file
+     * @return array<string, mixed>|null The flattened messages, or null if the file cannot be loaded
+     */
+    private static function bundledTranslations(string $translationFile): ?array
+    {
+        if (array_key_exists($translationFile, self::$bundled)) {
+            return self::$bundled[$translationFile];
+        }
+
+        try {
+            return self::$bundled[$translationFile] = self::flattenArray(YamlParser::parseFile($translationFile));
+        } catch (ClientThrowable | Exception) {
+            return null;
+        }
     }
 
     /**
@@ -202,18 +230,16 @@ final class Translator implements TranslatorInterface
 
         $translationFiles = glob(dirname(__DIR__, 2) . '/translations/messages.*.yaml');
 
-        if (is_array($translationFiles)) {
-            foreach ($translationFiles as $translationFile) {
-                $filename = basename($translationFile);
+        if (! is_array($translationFiles)) {
+            return;
+        }
 
-                if (1 === preg_match('/^messages\.([a-z]{2}(?:[_-][A-Z]{2})?)\.yaml$/', $filename, $matches)) {
-                    $locale = $matches[1];
+        foreach ($translationFiles as $translationFile) {
+            if (1 === preg_match('/^messages\.([a-z]{2}(?:[_-][A-Z]{2})?)\.yaml$/', basename($translationFile), $matches)) {
+                $translations = self::bundledTranslations($translationFile);
 
-                    try {
-                        self::addResource('yaml', $translationFile, $locale);
-                    } catch (ClientThrowable | Exception) {
-                        continue;
-                    }
+                if (null !== $translations) {
+                    self::addTranslations($translations, $matches[1]);
                 }
             }
         }
