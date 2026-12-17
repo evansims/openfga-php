@@ -15,7 +15,7 @@ For a pre-shared key or a server without authentication, change only the `authen
 
 ## An authorization service
 
-Controllers and middleware need answers, such as whether Anne can edit this document, not SDK calls. Put those answers behind an interface of your own. Your framework code depends on it, and you can add a cache or swap in a fake for tests without touching that code. The interface also names the store and model that give the answers, so a [cache](#caching-checks) can keep them apart:
+Controllers and middleware need answers, such as whether Anne can edit this document, not SDK calls. Put those answers behind an interface of your own. Your framework code depends on it, and you can add a cache or swap in a fake for tests without touching that code. The interface also names the store and model that give the answers, so a [cache](#caching-checks) can keep each store's and model's answers apart:
 
 ```php
 namespace App\Authorization;

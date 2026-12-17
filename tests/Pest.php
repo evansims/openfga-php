@@ -42,7 +42,7 @@ ini_set('memory_limit', MemoryLimit::atLeast((string) ini_get('memory_limit'), '
 
 pest()->extend(TestCase::class)->beforeEach(function (): void {
     Translator::reset();
-    Translator::setDefaultLanguage(Language::English);
+    Translator::setDefaultLanguage(Language::default());
 })->in(__DIR__);
 
 // Setup integration test factories for all tests in Integration directory
