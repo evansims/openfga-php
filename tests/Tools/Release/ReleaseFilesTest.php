@@ -115,11 +115,15 @@ describe('ReleaseFiles', function (): void {
     it('points relative links in release notes at a fixed revision', function (): void {
         $base = 'https://github.com/evansims/openfga-php/blob/0123456789abcdef0123456789abcdef01234567';
         $notes = "- See [Retries](docs/Features/Retries.md) and [setup](docs/Getting%20Started/Installation.md#retries).\n"
-            . "- Keep [the site](https://openfga.dev/docs), [an anchor](#fixed), [a root path](/evansims), [mail](mailto:a@b.c).\n";
+            . "- Also [here](./docs/README.md) and [titled](docs/Results.md \"Results\").\n"
+            . "- Keep [the site](https://openfga.dev/docs), [an anchor](#fixed), [a root path](/evansims), [mail](mailto:a@b.c).\n"
+            . "- Keep ![a diagram](docs/flow.png).\n";
 
         expect(ReleaseFiles::withAbsoluteLinks($notes, $base))->toBe(
             "- See [Retries]({$base}/docs/Features/Retries.md) and [setup]({$base}/docs/Getting%20Started/Installation.md#retries).\n"
-            . "- Keep [the site](https://openfga.dev/docs), [an anchor](#fixed), [a root path](/evansims), [mail](mailto:a@b.c).\n",
+            . "- Also [here]({$base}/docs/README.md) and [titled]({$base}/docs/Results.md \"Results\").\n"
+            . "- Keep [the site](https://openfga.dev/docs), [an anchor](#fixed), [a root path](/evansims), [mail](mailto:a@b.c).\n"
+            . "- Keep ![a diagram](docs/flow.png).\n",
         );
     });
 });

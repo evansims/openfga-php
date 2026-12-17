@@ -226,6 +226,7 @@ describe('PrepareRelease', function (): void {
             ->on(['git', 'rev-parse', 'HEAD'], 0, "not-a-commit\n");
 
         expect(($this->release)('1.6.1'))->toBe(1);
+        expect($this->console->lines[0])->toContain('did not print a commit');
         expect($this->runner->ran(['git', 'push']))->toBeFalse();
         expect($this->runner->ran(['gh', 'pr', 'create']))->toBeFalse();
     });
