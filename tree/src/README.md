@@ -2,7 +2,7 @@
 
 # `src/`
 
-**100.0%** covered: 7,733 of 7,733.
+**100.0%** covered: 7,734 of 7,734.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
@@ -15,7 +15,7 @@
 | [Integration/](Integration/README.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [Models/](Models/README.md) | 100.0% | ██████████ | 1,295 | 1,295 | 0 |
 | [Network/](Network/README.md) | 100.0% | ██████████ | 739 | 739 | 0 |
-| [Observability/](Observability/README.md) | 100.0% | ██████████ | 352 | 352 | 0 |
+| [Observability/](Observability/README.md) | 100.0% | ██████████ | 353 | 353 | 0 |
 | [Repositories/](Repositories/README.md) | 100.0% | ██████████ | 410 | 410 | 0 |
 | [Requests/](Requests/README.md) | 100.0% | ██████████ | 466 | 466 | 0 |
 | [Responses/](Responses/README.md) | 100.0% | ██████████ | 445 | 445 | 0 |

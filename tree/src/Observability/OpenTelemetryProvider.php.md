@@ -2,9 +2,9 @@
 
 # `src/Observability/OpenTelemetryProvider.php`
 
-**100.0%** of lines covered: 266 of 266.
+**100.0%** of lines covered: 267 of 267.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Observability/OpenTelemetryProvider.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/9cac047cb430a9f5251bcf83e662b28474bd77e7/src/Observability/OpenTelemetryProvider.php) at `9cac047`
 
 ## Uncovered lines
 
@@ -14,6 +14,7 @@ None.
 
 | Date | Change | Coverage | Pull request |
 | :--- | ---: | ---: | :--- |
+| 2026-12-17 | no change | 100.0% | [#178 chore: silence PHPUnit notices, fit the unit suite in 128M, and pin coverlint v1.8.0](https://github.com/evansims/openfga-php/pull/178) |
 | 2026-12-17 | no change | 100.0% | [#166 fix: record operation telemetry and export correct span status](https://github.com/evansims/openfga-php/pull/166) |
 
 ## Source
@@ -121,68 +122,68 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      98              */
      99             public function __construct(private object $tracer, private object $meter)
     100             {
-+   101    38x          $this->scopes = new WeakMap;
++   101    39x          $this->scopes = new WeakMap;
     102
     103                 // Initialize operation metrics
-+   104    38x          $this->operationCounter = $this->createCounter(
-+   105    38x              $this->meter,
-+   106    38x              'openfga.operations.total',
-+   107    38x              'operations',
-+   108    38x              'Total number of OpenFGA API operations',
-+   109    38x          );
++   104    39x          $this->operationCounter = $this->createCounter(
++   105    39x              $this->meter,
++   106    39x              'openfga.operations.total',
++   107    39x              'operations',
++   108    39x              'Total number of OpenFGA API operations',
++   109    39x          );
     110
-+   111    38x          $this->operationDuration = $this->createHistogram(
-+   112    38x              $this->meter,
-+   113    38x              'openfga.operations.duration',
-+   114    38x              'seconds',
-+   115    38x              'Duration of OpenFGA API operations',
-+   116    38x          );
++   111    39x          $this->operationDuration = $this->createHistogram(
++   112    39x              $this->meter,
++   113    39x              'openfga.operations.duration',
++   114    39x              'seconds',
++   115    39x              'Duration of OpenFGA API operations',
++   116    39x          );
     117
     118                 // Initialize HTTP metrics
-+   119    38x          $this->httpRequestCounter = $this->createCounter(
-+   120    38x              $this->meter,
-+   121    38x              'openfga.http.requests.total',
-+   122    38x              'requests',
-+   123    38x              'Total number of HTTP requests to OpenFGA API',
-+   124    38x          );
++   119    39x          $this->httpRequestCounter = $this->createCounter(
++   120    39x              $this->meter,
++   121    39x              'openfga.http.requests.total',
++   122    39x              'requests',
++   123    39x              'Total number of HTTP requests to OpenFGA API',
++   124    39x          );
     125
     126                 // Initialize retry metrics
-+   127    38x          $this->retryCounter = $this->createCounter(
-+   128    38x              $this->meter,
-+   129    38x              'openfga.retries.total',
-+   130    38x              'attempts',
-+   131    38x              'Total number of retry attempts',
-+   132    38x          );
++   127    39x          $this->retryCounter = $this->createCounter(
++   128    39x              $this->meter,
++   129    39x              'openfga.retries.total',
++   130    39x              'attempts',
++   131    39x              'Total number of retry attempts',
++   132    39x          );
     133
-+   134    38x          $this->retryDelay = $this->createHistogram(
-+   135    38x              $this->meter,
-+   136    38x              'openfga.retries.delay',
-+   137    38x              'milliseconds',
-+   138    38x              'Delay before retry attempts',
-+   139    38x          );
++   134    39x          $this->retryDelay = $this->createHistogram(
++   135    39x              $this->meter,
++   136    39x              'openfga.retries.delay',
++   137    39x              'milliseconds',
++   138    39x              'Delay before retry attempts',
++   139    39x          );
     140
     141                 // Initialize circuit breaker metrics
-+   142    38x          $this->circuitBreakerCounter = $this->createCounter(
-+   143    38x              $this->meter,
-+   144    38x              'openfga.circuit_breaker.state_changes.total',
-+   145    38x              'changes',
-+   146    38x              'Total number of circuit breaker state changes',
-+   147    38x          );
++   142    39x          $this->circuitBreakerCounter = $this->createCounter(
++   143    39x              $this->meter,
++   144    39x              'openfga.circuit_breaker.state_changes.total',
++   145    39x              'changes',
++   146    39x              'Total number of circuit breaker state changes',
++   147    39x          );
     148
     149                 // Initialize authentication metrics
-+   150    38x          $this->authCounter = $this->createCounter(
-+   151    38x              $this->meter,
-+   152    38x              'openfga.auth.events.total',
-+   153    38x              'events',
-+   154    38x              'Total number of authentication events',
-+   155    38x          );
++   150    39x          $this->authCounter = $this->createCounter(
++   151    39x              $this->meter,
++   152    39x              'openfga.auth.events.total',
++   153    39x              'events',
++   154    39x              'Total number of authentication events',
++   155    39x          );
     156
-+   157    38x          $this->authDuration = $this->createHistogram(
-+   158    38x              $this->meter,
-+   159    38x              'openfga.auth.duration',
-+   160    38x              'seconds',
-+   161    38x              'Duration of authentication operations',
-+   162    38x          );
++   157    39x          $this->authDuration = $this->createHistogram(
++   158    39x              $this->meter,
++   159    39x              'openfga.auth.duration',
++   160    39x              'seconds',
++   161    39x              'Duration of authentication operations',
++   162    39x          );
     163             }
     164
     165             /**
@@ -425,39 +426,39 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     402                 ?Throwable $exception = null,
     403             ): void {
     404                 /** @var mixed $attributes */
-+   405     4x          $attributes = $this->createAttributes([
-+   406     4x              'endpoint' => $endpoint,
-+   407     4x              'attempt' => $attempt,
-+   408     4x              'outcome' => $outcome,
-+   409     4x          ]);
++   405     5x          $attributes = $this->createAttributes([
++   406     5x              'endpoint' => $endpoint,
++   407     5x              'attempt' => $attempt,
++   408     5x              'outcome' => $outcome,
++   409     5x          ]);
     410
     411                 // Record retry attempt counter
-+   412     4x          $this->safeCounterAdd($this->retryCounter, 1, $attributes);
++   412     5x          $this->safeCounterAdd($this->retryCounter, 1, $attributes);
     413
     414                 // Record retry delay histogram
-+   415     4x          $this->safeHistogramRecord($this->retryDelay, $delayMs, $attributes);
++   415     5x          $this->safeHistogramRecord($this->retryDelay, $delayMs, $attributes);
     416
     417                 // Create a span for this retry attempt
-+   418     4x          $span = $this->createSpan($this->tracer, 'openfga.retry_attempt', self::KIND_INTERNAL);
++   418     5x          $span = $this->createSpan($this->tracer, 'openfga.retry_attempt', self::KIND_INTERNAL);
     419
-+   420     4x          if (method_exists($span, 'setAttributes')) {
-+   421     4x              $span->setAttributes($this->addAttribute($attributes, 'retry.delay_ms', $delayMs));
++   420     5x          if (method_exists($span, 'setAttributes')) {
++   421     5x              $span->setAttributes($this->addAttribute($attributes, 'retry.delay_ms', $delayMs));
     422                 }
     423
-+   424     4x          if ($exception instanceof Throwable && method_exists($span, 'recordException')) {
-+   425     1x              $span->recordException($exception);
++   424     5x          if ($exception instanceof Throwable && method_exists($span, 'recordException')) {
++   425     2x              $span->recordException($exception);
     426                 }
     427
-+   428     4x          if ('retry' !== $outcome && method_exists($span, 'setStatus')) {
-+   429     3x              if ($exception instanceof Throwable) {
-    430                         $span->setStatus(self::STATUS_ERROR, $exception->getMessage());
++   428     5x          if ('retry' !== $outcome && method_exists($span, 'setStatus')) {
++   429     4x              if ($exception instanceof Throwable) {
++   430     1x                  $span->setStatus(self::STATUS_ERROR, $exception->getMessage());
     431                     } else {
-+   432     3x                  $span->setStatus('success' === $outcome ? self::STATUS_OK : self::STATUS_ERROR);
++   432     4x                  $span->setStatus('success' === $outcome ? self::STATUS_OK : self::STATUS_ERROR);
     433                     }
     434                 }
     435
-+   436     4x          if (method_exists($span, 'end')) {
-+   437     4x              $span->end();
++   436     5x          if (method_exists($span, 'end')) {
++   437     5x              $span->end();
     438                 }
     439             }
     440
@@ -580,17 +581,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     557              */
     558             private function addAttribute(mixed $attributes, string $key, mixed $value): mixed
     559             {
-+   560    17x          if (is_object($attributes) && method_exists($attributes, 'with')) {
++   560    18x          if (is_object($attributes) && method_exists($attributes, 'with')) {
     561                     return $attributes->with($key, $value);
     562                 }
     563
-+   564    17x          if (is_array($attributes)) {
++   564    18x          if (is_array($attributes)) {
     565                     /** @var array<string, mixed> $arrayAttributes */
-+   566    17x              $arrayAttributes = $attributes;
++   566    18x              $arrayAttributes = $attributes;
     567                     // Add mixed telemetry attribute value to array
-+   568    17x              $this->assignMixed($arrayAttributes, $key, $value);
++   568    18x              $this->assignMixed($arrayAttributes, $key, $value);
     569
-+   570    17x              return $arrayAttributes;
++   570    18x              return $arrayAttributes;
     571                 }
     572
     573                 return $attributes;
@@ -607,7 +608,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     584              */
     585             private function assignMixed(array &$array, string $key, mixed $value): void
     586             {
-+   587    17x          $array[$key] = $value;
++   587    18x          $array[$key] = $value;
     588             }
     589
     590             /**
@@ -617,11 +618,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     594              */
     595             private function createAttributes(array $attributes): mixed
     596             {
-+   597    26x          if (class_exists('OpenTelemetry\API\Common\Attributes\Attributes')) {
++   597    27x          if (class_exists('OpenTelemetry\API\Common\Attributes\Attributes')) {
     598                     return Attributes::create($attributes);
     599                 }
     600
-+   601    26x          return $attributes;
++   601    27x          return $attributes;
     602             }
     603
     604             /**
@@ -634,12 +635,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     611              */
     612             private function createCounter(object $meter, string $name, string $unit, string $description): object
     613             {
-+   614    38x          if (method_exists($meter, 'createCounter')) {
++   614    39x          if (method_exists($meter, 'createCounter')) {
     615                     /** @var mixed $counter */
-+   616    38x              $counter = $meter->createCounter($name, $unit, $description);
++   616    39x              $counter = $meter->createCounter($name, $unit, $description);
     617
-+   618    38x              if (is_object($counter)) {
-+   619    38x                  return $counter;
++   618    39x              if (is_object($counter)) {
++   619    39x                  return $counter;
     620                     }
     621                 }
     622
@@ -661,12 +662,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     638              */
     639             private function createHistogram(object $meter, string $name, string $unit, string $description): object
     640             {
-+   641    38x          if (method_exists($meter, 'createHistogram')) {
++   641    39x          if (method_exists($meter, 'createHistogram')) {
     642                     /** @var mixed $histogram */
-+   643    38x              $histogram = $meter->createHistogram($name, $unit, $description);
++   643    39x              $histogram = $meter->createHistogram($name, $unit, $description);
     644
-+   645    38x              if (is_object($histogram)) {
-+   646    38x                  return $histogram;
++   645    39x              if (is_object($histogram)) {
++   646    39x                  return $histogram;
     647                     }
     648                 }
     649
@@ -687,21 +688,21 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     664              */
     665             private function createSpan(object $tracer, string $name, int $spanKind = self::KIND_INTERNAL): object
     666             {
-+   667    21x          if (method_exists($tracer, 'spanBuilder')) {
++   667    22x          if (method_exists($tracer, 'spanBuilder')) {
     668                     /** @var mixed $spanBuilder */
-+   669    20x              $spanBuilder = $tracer->spanBuilder($name);
++   669    21x              $spanBuilder = $tracer->spanBuilder($name);
     670
-+   671    20x              if (is_object($spanBuilder) && method_exists($spanBuilder, 'setSpanKind')) {
++   671    21x              if (is_object($spanBuilder) && method_exists($spanBuilder, 'setSpanKind')) {
     672                         /** @var mixed $spanBuilder */
-+   673    18x                  $spanBuilder = $spanBuilder->setSpanKind($spanKind);
++   673    19x                  $spanBuilder = $spanBuilder->setSpanKind($spanKind);
     674                     }
     675
-+   676    20x              if (is_object($spanBuilder) && method_exists($spanBuilder, 'startSpan')) {
++   676    21x              if (is_object($spanBuilder) && method_exists($spanBuilder, 'startSpan')) {
     677                         /** @var mixed $span */
-+   678    20x                  $span = $spanBuilder->startSpan();
++   678    21x                  $span = $spanBuilder->startSpan();
     679
-+   680    20x                  if (is_object($span)) {
-+   681    20x                      return $span;
++   680    21x                  if (is_object($span)) {
++   681    21x                      return $span;
     682                         }
     683                     }
     684                 }
@@ -856,8 +857,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     833              */
     834             private function safeCounterAdd(object $counter, int $amount, mixed $attributes = null): void
     835             {
-+   836    20x          if (method_exists($counter, 'add')) {
-+   837    20x              $counter->add($amount, $attributes);
++   836    21x          if (method_exists($counter, 'add')) {
++   837    21x              $counter->add($amount, $attributes);
     838                 }
     839             }
     840
@@ -870,8 +871,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     847              */
     848             private function safeHistogramRecord(object $histogram, float $amount, mixed $attributes = null): void
     849             {
-+   850     8x          if (method_exists($histogram, 'record')) {
-+   851     8x              $histogram->record($amount, $attributes);
++   850     9x          if (method_exists($histogram, 'record')) {
++   851     9x              $histogram->record($amount, $attributes);
     852                 }
     853             }
     854         }

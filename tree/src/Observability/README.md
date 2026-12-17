@@ -2,11 +2,11 @@
 
 # `src/Observability/`
 
-**100.0%** covered: 352 of 352.
+**100.0%** covered: 353 of 353.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
-| [OpenTelemetryProvider.php](OpenTelemetryProvider.php.md) | 100.0% | ██████████ | 266 | 266 | 0 |
+| [OpenTelemetryProvider.php](OpenTelemetryProvider.php.md) | 100.0% | ██████████ | 267 | 267 | 0 |
 | [OperationRecorder.php](OperationRecorder.php.md) | 100.0% | ██████████ | 35 | 35 | 0 |
 | [TelemetryEventDispatcher.php](TelemetryEventDispatcher.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
 | [TelemetryEventListener.php](TelemetryEventListener.php.md) | 100.0% | ██████████ | 25 | 25 | 0 |

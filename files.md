@@ -147,7 +147,7 @@ Most uncovered first.
 | [src/Network/RetryAfter.php](tree/src/Network/RetryAfter.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [src/Network/RetryHandler.php](tree/src/Network/RetryHandler.php.md) | 100.0% | ██████████ | 2 | 2 | 0 |
 | [src/Network/SimpleConcurrentExecutor.php](tree/src/Network/SimpleConcurrentExecutor.php.md) | 100.0% | ██████████ | 11 | 11 | 0 |
-| [src/Observability/OpenTelemetryProvider.php](tree/src/Observability/OpenTelemetryProvider.php.md) | 100.0% | ██████████ | 266 | 266 | 0 |
+| [src/Observability/OpenTelemetryProvider.php](tree/src/Observability/OpenTelemetryProvider.php.md) | 100.0% | ██████████ | 267 | 267 | 0 |
 | [src/Observability/OperationRecorder.php](tree/src/Observability/OperationRecorder.php.md) | 100.0% | ██████████ | 35 | 35 | 0 |
 | [src/Observability/TelemetryEventDispatcher.php](tree/src/Observability/TelemetryEventDispatcher.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
 | [src/Observability/TelemetryEventListener.php](tree/src/Observability/TelemetryEventListener.php.md) | 100.0% | ██████████ | 25 | 25 | 0 |

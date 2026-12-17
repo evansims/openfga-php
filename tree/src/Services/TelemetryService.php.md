@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 55 of 55.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Services/TelemetryService.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/9cac047cb430a9f5251bcf83e662b28474bd77e7/src/Services/TelemetryService.php) at `9cac047`
 
 ## Uncovered lines
 
@@ -48,7 +48,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      31             public function __construct(
      32                 private TelemetryInterface $telemetry,
      33             ) {
-+    34    16x      }
++    34    10x      }
      35
      36             /**
      37              * @inheritDoc
