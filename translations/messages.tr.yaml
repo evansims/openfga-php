@@ -85,6 +85,7 @@ request:
 validation:
   batch_check_empty: 'Toplu kontrol isteği boş olamaz'
   invalid_correlation_id: 'Korelasyon ID "%correlationId%" geçersiz. Desene uymalı: %pattern%'
+  duplicate_correlation_id: 'Korelasyon ID "%correlationId%" bir toplu istekte iki farklı kontrol tarafından kullanılıyor. Her kontrol için ayrı bir korelasyon ID kullanın.'
   batch_tuple_chunk_size_positive: 'Parça boyutu pozitif bir tamsayı olmalıdır'
   batch_tuple_chunk_size_exceeded: 'Parça boyutu %max_size% değerini aşamaz'
 

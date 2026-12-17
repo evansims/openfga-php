@@ -85,6 +85,7 @@ request:
 validation:
   batch_check_empty: "La requête de vérification par lot ne peut pas être vide"
   invalid_correlation_id: 'L''ID de corrélation "%correlationId%" est invalide. Doit correspondre au modèle : %pattern%'
+  duplicate_correlation_id: 'L''ID de corrélation "%correlationId%" est utilisé par deux vérifications différentes dans un même lot. Donnez à chaque vérification son propre ID de corrélation.'
   batch_tuple_chunk_size_positive: "La taille du bloc doit être un entier positif"
   batch_tuple_chunk_size_exceeded: "La taille du bloc ne peut pas dépasser %max_size%"
 

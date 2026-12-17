@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace OpenFGA;
 
+use const JSON_THROW_ON_ERROR;
+
 use Closure;
 use DateTimeImmutable;
 use Generator;
 use InvalidArgumentException;
+use JsonException;
 use OpenFGA\Context\{ClientResolver, Context};
 use OpenFGA\Exceptions\{ClientError, ClientException, ClientThrowable, NetworkException};
 use OpenFGA\Models\{
@@ -103,7 +106,8 @@ function tuples(TupleKey ...$tuples): TupleKeysInterface
  * This helper simplifies the creation of BatchCheckItem instances for use with
  * the batchCheck API endpoint. It provides a convenient way to create individual
  * check items with optional context and contextual tuples. When no correlation ID
- * is provided, one is automatically generated based on the tuple key.
+ * is provided, one is generated from the whole check (the tuple key, contextual
+ * tuples, and context), so identical checks share an ID.
  *
  * You can pass either a TupleKey object or individual user, relation, and object parameters:
  *
@@ -120,6 +124,7 @@ function tuples(TupleKey ...$tuples): TupleKeysInterface
  *
  * @throws ClientThrowable          If the correlation ID is invalid
  * @throws InvalidArgumentException If neither tuple nor user/relation/object parameters are provided
+ * @throws JsonException            If the context cannot be encoded as JSON
  * @throws ReflectionException      If exception location capture fails
  *
  * @return BatchCheckItemInterface The created batch check item
@@ -157,7 +162,16 @@ function check(
 
     // Auto-generate correlation ID if not provided
     if (null === $correlation) {
-        $correlation = substr(hash('sha256', $tupleKey->getUser() . ':' . $tupleKey->getRelation() . ':' . $tupleKey->getObject()), 0, 36);
+        $basis = $tupleKey->getUser() . ':' . $tupleKey->getRelation() . ':' . $tupleKey->getObject();
+
+        if (null !== $contextualTuples || null !== $context) {
+            $basis .= ':' . json_encode(
+                ['contextual_tuples' => $contextualTuples?->jsonSerialize(), 'context' => $context],
+                JSON_THROW_ON_ERROR,
+            );
+        }
+
+        $correlation = substr(hash('sha256', $basis), 0, 36);
     }
 
     return new BatchCheckItem($tupleKey, $correlation, $contextualTuples, $context);
@@ -1210,6 +1224,10 @@ function models(
  * in a single request using BatchCheckItem instances. It automatically handles
  * BatchCheckItems collection creation, making batch checks more approachable.
  *
+ * Identical items, with the same correlation ID and the same check, are sent once
+ * and appear once in the result. Give each different check its own correlation ID:
+ * one ID given to two different checks throws before anything is sent.
+ *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
  * Without a model here or in the context, the server uses the store's latest model.
@@ -1225,9 +1243,11 @@ function models(
  *                                                           tuple is sent without its condition, so put the values a
  *                                                           condition needs in its context
  *
- * @throws ClientException          If the client or store is missing and not available in context
+ * @throws ClientException          If the client or store is missing and not available in context, or one
+ *                                  correlation ID is given to two different checks
  * @throws ClientThrowable          If batch item validation fails
  * @throws InvalidArgumentException If check specification is invalid
+ * @throws JsonException            If a check's context cannot be encoded as JSON
  * @throws ReflectionException      If schema reflection fails
  * @throws Throwable                If the batch check operation fails
  *
@@ -1262,7 +1282,27 @@ function checks(
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
 
-    $batchCheckItems = new Models\Collections\BatchCheckItems($checks);
+    $unique = [];
+
+    foreach ($checks as $check) {
+        $id = $check->getCorrelationId();
+
+        if (! isset($unique[$id])) {
+            $unique[$id] = $check;
+
+            continue;
+        }
+
+        $encoded = json_encode($check->jsonSerialize(), JSON_THROW_ON_ERROR);
+
+        if ($encoded !== json_encode($unique[$id]->jsonSerialize(), JSON_THROW_ON_ERROR)) {
+            $message = trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => $id]);
+
+            throw ClientError::Validation->exception(context: ['message' => $message]);
+        }
+    }
+
+    $batchCheckItems = new Models\Collections\BatchCheckItems(array_values($unique));
 
     /** @var Responses\BatchCheckResponseInterface $response */
     $response = $client->batchCheck(

@@ -25,6 +25,7 @@ use OpenFGA\Models\{
     UserTypeFilter,
 };
 use OpenFGA\Models\Collections\{
+    BatchCheckItemsInterface,
     ConditionParameters,
     Conditions,
     TupleChanges,
@@ -352,6 +353,63 @@ describe('Helper Functions', function (): void {
             $batchCheckItem2 = check(tuple: $tupleKey2);
 
             expect($batchCheckItem1->getCorrelationId())->not->toBe($batchCheckItem2->getCorrelationId());
+        });
+
+        test('keeps the 1.6.1 correlation ID for a check without context or contextual tuples', function (): void {
+            expect(check(user: 'user:anne', relation: 'viewer', object: 'document:budget')->getCorrelationId())
+                ->toBe('f765706259fa8c0af243d620a272507087fb');
+        });
+
+        test('generates different correlation IDs for the same tuple with different context', function (): void {
+            $a = check(user: 'user:anne', relation: 'viewer', object: 'document:budget', context: (object) ['ip' => '10.0.0.1']);
+            $b = check(user: 'user:anne', relation: 'viewer', object: 'document:budget', context: (object) ['ip' => '10.0.0.2']);
+
+            expect($a->getCorrelationId())->not->toBe($b->getCorrelationId());
+            expect($a->getCorrelationId())->toMatch('/^[\w\d-]{1,36}$/');
+        });
+
+        test('generates different correlation IDs for the same tuple with different contextual tuples', function (): void {
+            $a = check(
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:budget',
+                contextualTuples: tuples(tuple('user:anne', 'member', 'team:finance')),
+            );
+            $b = check(
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:budget',
+                contextualTuples: tuples(tuple('user:anne', 'member', 'team:legal')),
+            );
+
+            expect($a->getCorrelationId())->not->toBe($b->getCorrelationId());
+            expect($a->getCorrelationId())->toMatch('/^[\w\d-]{1,36}$/');
+        });
+
+        test('generates the same correlation ID for the same tuple with the same context', function (): void {
+            $a = check(
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:budget',
+                contextualTuples: tuples(tuple('user:anne', 'member', 'team:finance')),
+                context: (object) ['ip' => '10.0.0.1'],
+            );
+            $b = check(
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:budget',
+                contextualTuples: tuples(tuple('user:anne', 'member', 'team:finance')),
+                context: (object) ['ip' => '10.0.0.1'],
+            );
+
+            expect($a->getCorrelationId())->toBe($b->getCorrelationId());
+        });
+
+        test('generates different correlation IDs for the same tuple with and without context', function (): void {
+            $plain = check(user: 'user:anne', relation: 'viewer', object: 'document:budget');
+            $withContext = check(user: 'user:anne', relation: 'viewer', object: 'document:budget', context: (object) ['ip' => '10.0.0.1']);
+
+            expect($plain->getCorrelationId())->not->toBe($withContext->getCorrelationId());
         });
 
         test('creates BatchCheckItem with context', function (): void {
@@ -2659,6 +2717,80 @@ condition condition1(region: string) {
             );
 
             expect($result)->toBe(['anne-check' => true]);
+        });
+    });
+
+    describe('checks() function', function (): void {
+        test('checks sends identical items once', function (): void {
+            $item = check(user: 'user:anne', relation: 'viewer', object: 'document:1');
+            $id = $item->getCorrelationId();
+
+            $response = $this->createStub(BatchCheckResponseInterface::class);
+            $response->method('getResult')->willReturn([$id => new BatchCheckSingleResult(allowed: true)]);
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('batchCheck')
+                ->with(
+                    $this->equalTo('store-1'),
+                    $this->isNull(),
+                    $this->callback(static fn (BatchCheckItemsInterface $items): bool => 1 === $items->count()),
+                )
+                ->willReturn(new Success($response));
+
+            $results = checks(
+                $client,
+                'store-1',
+                null,
+                check(user: 'user:anne', relation: 'viewer', object: 'document:1'),
+                check(user: 'user:anne', relation: 'viewer', object: 'document:1'),
+            );
+
+            expect($results)->toHaveCount(1);
+            expect($results)->toBe([$id => true]);
+        });
+
+        test('checks treats items that differ only in the unsent tuple condition as identical', function (): void {
+            $response = $this->createStub(BatchCheckResponseInterface::class);
+            $response->method('getResult')->willReturn(['same-id' => new BatchCheckSingleResult(allowed: false)]);
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('batchCheck')
+                ->with(
+                    $this->equalTo('store-1'),
+                    $this->isNull(),
+                    $this->callback(static fn (BatchCheckItemsInterface $items): bool => 1 === $items->count()),
+                )
+                ->willReturn(new Success($response));
+
+            $results = checks(
+                $client,
+                'store-1',
+                null,
+                new BatchCheckItem(tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('c1')), 'same-id'),
+                new BatchCheckItem(tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('c2')), 'same-id'),
+            );
+
+            expect($results)->toHaveCount(1);
+            expect($results)->toBe(['same-id' => false]);
+        });
+
+        test('checks refuses one correlation ID given to two different checks before sending', function (): void {
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->never())->method('batchCheck');
+
+            expect(fn (): array => checks(
+                $client,
+                'store-1',
+                null,
+                new BatchCheckItem(tuple('user:anne', 'viewer', 'document:1'), 'same-id'),
+                new BatchCheckItem(tuple('user:bob', 'viewer', 'document:1'), 'same-id'),
+            ))->toThrow(function (ClientException $exception): void {
+                expect($exception->kind())->toBe(ClientError::Validation);
+                expect($exception->getMessage())
+                    ->toBe(trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => 'same-id']));
+            });
         });
     });
 

@@ -85,6 +85,7 @@ request:
 validation:
   batch_check_empty: 'バッチチェックリクエストを空にすることはできません'
   invalid_correlation_id: '相関ID「%correlationId%」は無効です。パターンと一致する必要があります: %pattern%'
+  duplicate_correlation_id: '相関ID「%correlationId%」が1つのバッチ内の2つの異なるチェックで使用されています。チェックごとに個別の相関IDを指定してください。'
   batch_tuple_chunk_size_positive: 'チャンクサイズは正の整数である必要があります'
   batch_tuple_chunk_size_exceeded: 'チャンクサイズは%max_size%を超えることはできません'
 

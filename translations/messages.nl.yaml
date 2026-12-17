@@ -85,6 +85,7 @@ request:
 validation:
   batch_check_empty: 'Batchcontrole verzoek kan niet leeg zijn'
   invalid_correlation_id: 'Correlatie-ID "%correlationId%" is ongeldig. Moet overeenkomen met patroon: %pattern%'
+  duplicate_correlation_id: 'Correlatie-ID "%correlationId%" wordt in één batch door twee verschillende controles gebruikt. Geef elke controle een eigen correlatie-ID.'
   batch_tuple_chunk_size_positive: 'Chunkgrootte moet een positief geheel getal zijn'
   batch_tuple_chunk_size_exceeded: 'Chunkgrootte kan %max_size% niet overschrijden'
 

@@ -149,6 +149,8 @@ enum Messages: string
 
     case INVALID_CORRELATION_ID = 'validation.invalid_correlation_id';
 
+    case INVALID_CORRELATION_ID_DUPLICATE = 'validation.duplicate_correlation_id';
+
     case JWT_INVALID_AUDIENCE = 'auth.jwt.invalid_audience';
 
     // JWT validation messages

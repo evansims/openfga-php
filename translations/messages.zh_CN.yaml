@@ -85,6 +85,7 @@ request:
 validation:
   batch_check_empty: '批量检查请求不能为空'
   invalid_correlation_id: '关联ID"%correlationId%"无效。必须匹配模式：%pattern%'
+  duplicate_correlation_id: '关联ID"%correlationId%"被同一批次中的两个不同检查使用。请为每个检查指定各自的关联ID。'
   batch_tuple_chunk_size_positive: '块大小必须是正整数'
   batch_tuple_chunk_size_exceeded: '块大小不能超过%max_size%'
 

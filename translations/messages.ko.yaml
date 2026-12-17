@@ -85,6 +85,7 @@ request:
 validation:
   batch_check_empty: '배치 확인 요청은 비어있을 수 없습니다'
   invalid_correlation_id: '상관관계 ID "%correlationId%"가 잘못되었습니다. 패턴과 일치해야 합니다: %pattern%'
+  duplicate_correlation_id: '상관관계 ID "%correlationId%"가 한 배치의 서로 다른 두 확인에 사용되었습니다. 각 확인에 고유한 상관관계 ID를 지정하세요.'
   batch_tuple_chunk_size_positive: '청크 크기는 양의 정수여야 합니다'
   batch_tuple_chunk_size_exceeded: '청크 크기는 %max_size%를 초과할 수 없습니다'
 

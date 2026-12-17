@@ -85,6 +85,7 @@ request:
 validation:
   batch_check_empty: 'Batch-kontrollförfrågan kan inte vara tom'
   invalid_correlation_id: 'Korrelations-ID "%correlationId%" är ogiltigt. Måste matcha mönster: %pattern%'
+  duplicate_correlation_id: 'Korrelations-ID "%correlationId%" används av två olika kontroller i samma batch. Ge varje kontroll ett eget korrelations-ID.'
   batch_tuple_chunk_size_positive: 'Chunkstorlek måste vara ett positivt heltal'
   batch_tuple_chunk_size_exceeded: 'Chunkstorlek kan inte överstiga %max_size%'
 

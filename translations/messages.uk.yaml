@@ -85,6 +85,7 @@ request:
 validation:
   batch_check_empty: 'Запит пакетної перевірки не може бути порожнім'
   invalid_correlation_id: 'ID кореляції "%correlationId%" недійсний. Має відповідати шаблону: %pattern%'
+  duplicate_correlation_id: 'ID кореляції "%correlationId%" використовується двома різними перевірками в одному пакеті. Призначте кожній перевірці власний ID кореляції.'
   batch_tuple_chunk_size_positive: 'Розмір блоку має бути додатним цілим числом'
   batch_tuple_chunk_size_exceeded: 'Розмір блоку не може перевищувати %max_size%'
 

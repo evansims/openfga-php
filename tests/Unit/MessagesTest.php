@@ -375,4 +375,16 @@ describe('Messages', function (): void {
             ->toContain('context()')
             ->not->toBe(Translator::trans(Messages::HELPER_CLIENT_MISSING, [], Language::English));
     })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
+
+    test('the duplicate correlation ID message reads as given', function (): void {
+        expect(Translator::trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => 'anne-check'], Language::English))
+            ->toBe('Correlation ID "anne-check" is used by two different checks in one batch. Give each check its own correlation ID.');
+    });
+
+    test('the duplicate correlation ID message is translated into every language', function (Language $language): void {
+        expect(Translator::trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => 'anne-check'], $language))
+            ->toContain('anne-check')
+            ->not->toContain('%correlationId%')
+            ->not->toBe(Translator::trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => 'anne-check'], Language::English));
+    })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
 });

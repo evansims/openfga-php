@@ -85,6 +85,7 @@ request:
 validation:
   batch_check_empty: 'Requisição de verificação em lote não pode estar vazia'
   invalid_correlation_id: 'ID de correlação "%correlationId%" é inválido. Deve corresponder ao padrão: %pattern%'
+  duplicate_correlation_id: 'O ID de correlação "%correlationId%" é usado por duas verificações diferentes no mesmo lote. Dê a cada verificação seu próprio ID de correlação.'
   batch_tuple_chunk_size_positive: 'Tamanho do chunk deve ser um inteiro positivo'
   batch_tuple_chunk_size_exceeded: 'Tamanho do chunk não pode exceder %max_size%'
 

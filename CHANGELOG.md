@@ -21,6 +21,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **Server errors:** a `NetworkException` holds the server's message in `context()['error']` and its error code, such as `validation_error`, in `context()['code']`. The `'%error%'` key is gone, with no alias; it held the whole JSON body. For a status the SDK doesn't map, such as 429 or 503, `error` now holds the server's message instead of the unexpected-status text.
 - **Empty URL:** `new Client(url: '')` throws `ConfigurationException` (`ConfigurationError::InvalidUrl`) with a translated message, like any other invalid URL. Code that catches `InvalidArgumentException` for a missing URL must catch `ConfigurationException`.
 - **No HTTP client:** when no PSR-18 client is given and none can be discovered, calls fail with `ConfigurationException` (`ConfigurationError::HttpClientMissing`, "HTTP client is not configured") instead of `NetworkException` (`NetworkError::Request`), and no `HTTP {METHOD}` request span is opened for them. With client-credentials authentication the token request fails first, as `AuthenticationException` (`TokenRequestFailed`) naming the missing client.
+- **Batch checks:** `check()` builds its automatic correlation ID from the whole check, so an item with context or contextual tuples gets a different ID than in 1.6.1; items without them keep theirs. `checks()` sends identical items once (one result key), and throws `ClientException` (`ClientError::Validation`) before sending when one correlation ID is given to two different checks. The server refused both batches in 1.6.1.
 
 ### Security
 
@@ -174,6 +175,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `maxParallelRequests` had no effect: every chunk of a non-transactional write was sent one after another. With an HTTP client that can send asynchronously, it now sends chunks concurrently (see Added).
 - `getContinuationToken()` returned `''` on the last page of `listStores()`, `readTuples()`, `listAuthorizationModels()`, and `listTupleChanges()`, and `listAuthorizationModels()` sent an empty token and returned the first page again; it now returns `null` there, and `listAuthorizationModels()` refuses an empty token with `ClientError::Validation`.
 - A helper called without a client, outside `context()`, threw a `ClientException` that said only "Configuration error detected". It now says to pass `$client` to the helper or call it inside `context()` with a client; `kind()` is still `ClientError::Configuration`.
+- `checks()` with the same tuple under different context or contextual tuples was refused by the server for a duplicate correlation ID.
 
 ## [1.6.1] - 2026-12-14
 
