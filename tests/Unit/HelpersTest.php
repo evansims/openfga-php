@@ -575,7 +575,7 @@ describe('Helper Functions', function (): void {
             $response = $this->createStub(CreateStoreResponseInterface::class);
             $response->method('getId')->willReturn($expectedStoreId);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('createStore')
                 ->with('My Test Store')
@@ -589,7 +589,7 @@ describe('Helper Functions', function (): void {
         test('throws exception when store creation fails', function (): void {
             $exception = new Exception('Store creation failed');
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('createStore')
                 ->with('My Test Store')
@@ -613,7 +613,7 @@ describe('Helper Functions', function (): void {
                 $response = $this->createStub(CreateStoreResponseInterface::class);
                 $response->method('getId')->willReturn('store-id');
 
-                $client = test()->createMock(ClientInterface::class);
+                $client = $this->createMock(ClientInterface::class);
                 $client->expects($this->once())
                     ->method('createStore')
                     ->with($storeName)
@@ -641,7 +641,7 @@ type document
 
             $authModel = $this->createStub(AuthorizationModelInterface::class);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('dsl')
                 ->with($dslString)
@@ -656,7 +656,7 @@ type document
             $dslString = 'invalid dsl';
             $exception = new Exception('Invalid DSL syntax');
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('dsl')
                 ->with($dslString)
@@ -669,7 +669,7 @@ type document
             $dslString = '';
             $authModel = $this->createStub(AuthorizationModelInterface::class);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('dsl')
                 ->with($dslString)
@@ -698,7 +698,7 @@ condition condition1(region: string) {
 
             $authModel = $this->createStub(AuthorizationModelInterface::class);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('dsl')
                 ->with($dslString)
@@ -1065,7 +1065,7 @@ condition condition1(region: string) {
 
             $response = $this->createStub(WriteTuplesResponseInterface::class);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('writeTuples')
                 ->with(
@@ -1092,7 +1092,7 @@ condition condition1(region: string) {
 
             $response = $this->createStub(WriteTuplesResponseInterface::class);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('writeTuples')
                 ->with(
@@ -1114,7 +1114,7 @@ condition condition1(region: string) {
             $model = $this->createStub(AuthorizationModelInterface::class);
             $tuple = new TupleKey('user:anne', 'viewer', 'document:roadmap');
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('writeTuples')
                 ->willReturn(new Success($this->createStub(WriteTuplesResponseInterface::class)));
@@ -1138,7 +1138,7 @@ condition condition1(region: string) {
             foreach ($testCases as $testTuple) {
                 $response = $this->createStub(WriteTuplesResponseInterface::class);
 
-                $client = test()->createMock(ClientInterface::class);
+                $client = $this->createMock(ClientInterface::class);
                 $client->expects($this->once())
                     ->method('writeTuples')
                     ->willReturn(new Success($response));
@@ -1158,7 +1158,7 @@ condition condition1(region: string) {
 
             $response = $this->createStub(WriteTuplesResponseInterface::class);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('writeTuples')
                 ->with(
@@ -1185,7 +1185,7 @@ condition condition1(region: string) {
 
             $response = $this->createStub(WriteTuplesResponseInterface::class);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('writeTuples')
                 ->with(
@@ -1207,7 +1207,7 @@ condition condition1(region: string) {
             $modelId = 'model-fail';
             $tuple = new TupleKey('user:anne', 'viewer', 'document:roadmap');
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('writeTuples')
                 ->willReturn(new Success($this->createStub(WriteTuplesResponseInterface::class)));
@@ -1230,7 +1230,7 @@ condition condition1(region: string) {
 
             $response = $this->createStub(WriteTuplesResponseInterface::class);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('writeTuples')
                 ->with(
@@ -1294,7 +1294,7 @@ condition condition1(region: string) {
             ]));
             $response->method('getContinuationToken')->willReturn(null);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('readTuples')
                 ->with(
@@ -1320,7 +1320,7 @@ condition condition1(region: string) {
             $response->method('getTuples')->willReturn(new Tuples([]));
             $response->method('getContinuationToken')->willReturn(null);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('readTuples')
                 ->willReturn(new Success($response));
@@ -1339,7 +1339,7 @@ condition condition1(region: string) {
             $response->method('getTuples')->willReturn(new Tuples([]));
             $response->method('getContinuationToken')->willReturn(null);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('readTuples')
                 ->with(
@@ -1362,7 +1362,7 @@ condition condition1(region: string) {
             $response->method('getTuples')->willReturn(new Tuples([]));
             $response->method('getContinuationToken')->willReturn(null);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('readTuples')
                 ->with(
@@ -1409,7 +1409,7 @@ condition condition1(region: string) {
             ]));
             $secondPageResponse->method('getContinuationToken')->willReturn(null);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->exactly(2))
                 ->method('listTupleChanges')
                 ->willReturnOnConsecutiveCalls(
@@ -1442,7 +1442,7 @@ condition condition1(region: string) {
             ]));
             $response->method('getContinuationToken')->willReturn(null);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listTupleChanges')
                 ->with(
@@ -1474,7 +1474,7 @@ condition condition1(region: string) {
             ]));
             $response->method('getContinuationToken')->willReturn(null);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listTupleChanges')
                 ->with(
@@ -1499,7 +1499,7 @@ condition condition1(region: string) {
             $response->method('getChanges')->willReturn(new TupleChanges([]));
             $response->method('getContinuationToken')->willReturn(null);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listTupleChanges')
                 ->willReturn(new Success($response));
@@ -1518,7 +1518,7 @@ condition condition1(region: string) {
             $response->method('getChanges')->willReturn(new TupleChanges([]));
             $response->method('getContinuationToken')->willReturn(null);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listTupleChanges')
                 ->with(
@@ -1540,7 +1540,7 @@ condition condition1(region: string) {
             $response->method('getChanges')->willReturn(new TupleChanges([]));
             $response->method('getContinuationToken')->willReturn(null);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listTupleChanges')
                 ->with(
@@ -1570,7 +1570,7 @@ condition condition1(region: string) {
             ]));
             $response->method('getContinuationToken')->willReturn(null);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listTupleChanges')
                 ->with(
@@ -1598,7 +1598,7 @@ condition condition1(region: string) {
             $response = $this->createStub(CheckResponseInterface::class);
             $response->method('getAllowed')->willReturn(true);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('check')
                 ->with(
@@ -1625,7 +1625,7 @@ condition condition1(region: string) {
             $response = $this->createStub(CheckResponseInterface::class);
             $response->method('getAllowed')->willReturn(false);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('check')
                 ->with(
@@ -1650,7 +1650,7 @@ condition condition1(region: string) {
             $tuple = new TupleKey('user:anne', 'viewer', 'document:roadmap');
             $exception = new Exception('Check operation failed');
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('check')
                 ->willReturn(new Failure($exception));
@@ -1668,7 +1668,7 @@ condition condition1(region: string) {
             $response = $this->createStub(CheckResponseInterface::class);
             $response->method('getAllowed')->willReturn(true);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('check')
                 ->with(
@@ -1704,7 +1704,7 @@ condition condition1(region: string) {
                 $response = $this->createStub(CheckResponseInterface::class);
                 $response->method('getAllowed')->willReturn($expectedResult);
 
-                $client = test()->createMock(ClientInterface::class);
+                $client = $this->createMock(ClientInterface::class);
                 $client->expects($this->once())
                     ->method('check')
                     ->willReturn(new Success($response));
@@ -1722,7 +1722,7 @@ condition condition1(region: string) {
             $response = $this->createStub(CheckResponseInterface::class);
             $response->method('getAllowed')->willReturn(true);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('check')
                 ->with(
@@ -1765,7 +1765,7 @@ condition condition1(region: string) {
             $response = $this->createStub(CheckResponseInterface::class);
             $response->method('getAllowed')->willReturn(true);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('check')
                 ->with(
@@ -1802,7 +1802,7 @@ condition condition1(region: string) {
             $response = $this->createStub(CheckResponseInterface::class);
             $response->method('getAllowed')->willReturn(true);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('check')
                 ->with(
@@ -1837,7 +1837,7 @@ condition condition1(region: string) {
             $response = $this->createStub(CheckResponseInterface::class);
             $response->method('getAllowed')->willReturn(false);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('check')
                 ->with(
@@ -1874,7 +1874,7 @@ condition condition1(region: string) {
             $storeId = 'store-incomplete';
             $modelId = 'model-incomplete';
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->never())->method('check');
 
             $result = allowed(
@@ -1892,7 +1892,7 @@ condition condition1(region: string) {
             $storeId = 'store-empty';
             $modelId = 'model-empty';
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->never())->method('check');
 
             $result = allowed(client: $client, store: $storeId, model: $modelId);
@@ -1917,7 +1917,7 @@ condition condition1(region: string) {
             $response = $this->createStub(CreateAuthorizationModelResponseInterface::class);
             $response->method('getModel')->willReturn($expectedModelId);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('createAuthorizationModel')
                 ->with(
@@ -1945,7 +1945,7 @@ condition condition1(region: string) {
             $authModel->method('getConditions')->willReturn($conditions);
             $authModel->method('getSchemaVersion')->willReturn(SchemaVersion::V1_1);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('createAuthorizationModel')
                 ->willReturn(new Failure($exception));
@@ -1967,7 +1967,7 @@ condition condition1(region: string) {
             $response = $this->createStub(CreateAuthorizationModelResponseInterface::class);
             $response->method('getModel')->willReturn($expectedModelId);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('createAuthorizationModel')
                 ->with(
@@ -1998,7 +1998,7 @@ condition condition1(region: string) {
             $response = $this->createStub(CreateAuthorizationModelResponseInterface::class);
             $response->method('getModel')->willReturn($expectedModelId);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('createAuthorizationModel')
                 ->with(
@@ -2034,7 +2034,7 @@ condition condition1(region: string) {
                 $response = $this->createStub(CreateAuthorizationModelResponseInterface::class);
                 $response->method('getModel')->willReturn($expectedModelId);
 
-                $client = test()->createMock(ClientInterface::class);
+                $client = $this->createMock(ClientInterface::class);
                 $client->expects($this->once())
                     ->method('createAuthorizationModel')
                     ->willReturn(new Success($response));
@@ -2276,7 +2276,7 @@ condition condition1(region: string) {
             $checkResponse = $this->createStub(CheckResponseInterface::class);
             $checkResponse->method('getAllowed')->willReturn(true);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('writeTuples')
                 ->willReturn(new Success($writeResponse));
@@ -2302,7 +2302,7 @@ condition condition1(region: string) {
             $checkResponse = $this->createStub(CheckResponseInterface::class);
             $checkResponse->method('getAllowed')->willReturn(false);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('writeTuples')
                 ->willReturn(new Success($deleteResponse));
@@ -2337,7 +2337,7 @@ condition condition1(region: string) {
             $response = $this->createStub(ListUsersResponseInterface::class);
             $response->method('getUsers')->willReturn($usersCollection);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listUsers')
                 ->with(
@@ -2370,9 +2370,10 @@ condition condition1(region: string) {
                 new User(userset: new UsersetUser('team', 'eng', 'member')),
             ]));
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listUsers')
+                ->with('store-users', 'model-users', 'document:roadmap', 'viewer', $this->identicalTo($userFilters))
                 ->willReturn(new Success($response));
 
             $result = \OpenFGA\users('document:roadmap', 'viewer', $userFilters, $client, 'store-users', 'model-users');
@@ -2386,7 +2387,7 @@ condition condition1(region: string) {
                 new User(userset: new UsersetUser('team', 'eng', 'member')),
             ]));
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listUsers')
                 ->with(
@@ -2428,7 +2429,7 @@ condition condition1(region: string) {
             $response = $this->createStub(ListUsersResponseInterface::class);
             $response->method('getUsers')->willReturn($usersCollection);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listUsers')
                 ->willReturn(new Success($response));
@@ -2448,7 +2449,7 @@ condition condition1(region: string) {
             $userFilters = $this->createStub(UserTypeFiltersInterface::class);
             $exception = new Exception('List users operation failed');
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listUsers')
                 ->willReturn(new Failure($exception));
@@ -2475,7 +2476,7 @@ condition condition1(region: string) {
             $response = $this->createStub(ListUsersResponseInterface::class);
             $response->method('getUsers')->willReturn($usersCollection);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listUsers')
                 ->with(
@@ -2528,7 +2529,7 @@ condition condition1(region: string) {
             $response = $this->createStub(ListUsersResponseInterface::class);
             $response->method('getUsers')->willReturn($usersCollection);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listUsers')
                 ->willReturn(new Success($response));
@@ -2703,7 +2704,7 @@ condition condition1(region: string) {
             $response = $this->createStub(ListUsersResponseInterface::class);
             $response->method('getUsers')->willReturn($usersCollection);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listUsers')
                 ->with(
@@ -2731,7 +2732,7 @@ condition condition1(region: string) {
             $response = $this->createStub(CheckResponseInterface::class);
             $response->method('getAllowed')->willReturn(true);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('check')
                 ->with(
@@ -2754,7 +2755,7 @@ condition condition1(region: string) {
             $response = $this->createStub(StreamedListObjectsResponseInterface::class);
             $response->method('getObject')->willReturn('document:1');
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('streamedListObjects')
                 ->with(
@@ -2781,7 +2782,7 @@ condition condition1(region: string) {
             $response = $this->createStub(ListUsersResponseInterface::class);
             $response->method('getUsers')->willReturn(new Users([new User(object: 'user:anne')]));
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listUsers')
                 ->with(
@@ -2805,7 +2806,7 @@ condition condition1(region: string) {
             $response = $this->createStub(ListUsersResponseInterface::class);
             $response->method('getUsers')->willReturn(new Users([new User(object: 'user:anne')]));
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('listUsers')
                 ->with(
@@ -2833,7 +2834,7 @@ condition condition1(region: string) {
             $response = $this->createStub(BatchCheckResponseInterface::class);
             $response->method('getResult')->willReturn(['anne-check' => new BatchCheckSingleResult(allowed: true)]);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('batchCheck')
                 ->with(
@@ -2865,7 +2866,7 @@ condition condition1(region: string) {
             $response = $this->createStub(BatchCheckResponseInterface::class);
             $response->method('getResult')->willReturn([$id => new BatchCheckSingleResult(allowed: true)]);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('batchCheck')
                 ->with(
@@ -2891,7 +2892,7 @@ condition condition1(region: string) {
             $response = $this->createStub(BatchCheckResponseInterface::class);
             $response->method('getResult')->willReturn(['same-id' => new BatchCheckSingleResult(allowed: false)]);
 
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->once())
                 ->method('batchCheck')
                 ->with(
@@ -2920,7 +2921,7 @@ condition condition1(region: string) {
         });
 
         test('checks refuses one correlation ID given to two different checks before sending', function (): void {
-            $client = test()->createMock(ClientInterface::class);
+            $client = $this->createMock(ClientInterface::class);
             $client->expects($this->never())->method('batchCheck');
 
             expect(fn (): array => checks(
