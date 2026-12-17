@@ -66,11 +66,11 @@ Store them and read them back with `readAssertions()`:
 
 **Give each assertion its own tuples**: `executeAssertions()` also sees the tuples in the store. A suite built on contextual tuples, run in a new store as the script below does, gives the same answer every time.
 
-## CI/CD Integration
+## CI/CD integration
 
 Integrate assertion testing into your deployment pipeline to catch permission regressions before they reach production. These examples keep the model in `authorization-models/main.fga` and its assertions in `authorization-models/document-system.assertions.php`.
 
-### GitHub actions example
+### GitHub Actions example
 
 ```yaml
 # .github/workflows/authorization-tests.yml
@@ -132,13 +132,13 @@ The script creates a store, writes the model, runs the assertions, deletes the s
 
 [Snippet](../../examples/snippets/assertions-model-file.php)
 
-### Integration with Testing Frameworks
+### Integration with testing frameworks
 
-#### PHPUnit Integration
+#### PHPUnit integration
 
 [Snippet](../../examples/snippets/assertions-phpunit.php)
 
-### Docker Compose for Local Testing
+### Docker Compose for local testing
 
 [Snippet](../../examples/snippets/assertions-docker-compose.yml)
 

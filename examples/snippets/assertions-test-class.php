@@ -12,7 +12,7 @@ $storeId = $_ENV['FGA_STORE_ID'];
 $modelId = $_ENV['FGA_MODEL_ID'];
 
 // example: class
-use OpenFGA\Models\{Assertion, AssertionTupleKey, TupleKey};
+use OpenFGA\Models\{Assertion, AssertionTupleKey, TupleKeyInterface};
 use OpenFGA\Models\Collections\Assertions;
 
 use function OpenFGA\{tuple, tuples};
@@ -36,7 +36,7 @@ final class DocumentPermissionAssertions
         ];
     }
 
-    private static function expect(string $user, string $relation, bool $allowed, TupleKey $given): Assertion
+    private static function expect(string $user, string $relation, bool $allowed, TupleKeyInterface $given): Assertion
     {
         return new Assertion(
             tupleKey: new AssertionTupleKey($user, $relation, self::DOCUMENT),

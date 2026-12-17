@@ -95,6 +95,8 @@ Every query runs against one authorization model. The helpers pick it in this or
 
 On the Client's `check`, `batchCheck`, `listObjects`, `streamedListObjects` and `listUsers` methods, `model` has no default: pass a model ID, or pass `model: null` for the store's latest model. On `expand`, it defaults to `null`. An empty model ID isn't the same as `null`: it fails with a `ClientException` of kind `ClientError::Validation`, and `allowed()` returns `false`.
 
+This example also calls `allowed()` and `tuple()`, imported in the [Check permissions](#check-permissions) example:
+
 [Snippet](../../examples/snippets/queries-check.php#model)
 
 Pin the model in production. The store's latest model changes as soon as anyone writes a new one, and a check against it can then fail or answer differently. OpenFGA also recommends passing the model ID for better performance.
@@ -131,12 +133,12 @@ Map each request to a relation and refuse anything you can't map, so an unexpect
 
 ### Efficient data filtering
 
-Ask OpenFGA which objects a user can access, then load only those from your database. `objects()` throws when the request fails, so an empty list really means no access:
+Ask OpenFGA which objects a user can access, then load only those from your database. `objects()` throws when the request fails, so an empty list really means no access. It's imported with `tuple()` in the [Handling failed checks](#handling-failed-checks) example:
 
 [Snippet](../../examples/snippets/queries-advanced.php#data-filtering)
 
 ### Debugging permission issues
 
-Combine `expand` calls to trace how a user reached a relation. This version follows direct assignments and relations that grant other relations; extend it for groups, such as `team#member`, if your model uses them:
+Combine `expand` calls to trace how a user reached a relation. This version follows direct assignments and relations that grant other relations; extend it for groups, such as `team#member`, if your model uses them. It uses `tuple()`, imported in the [Handling failed checks](#handling-failed-checks) example, and the `Client` from the prerequisites:
 
 [Snippet](../../examples/snippets/queries-advanced.php#debugging)

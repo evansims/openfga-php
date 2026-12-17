@@ -713,11 +713,15 @@ describe('Code Snippets', function (): void {
         expect($result['output'])->toContain('5 of 5 assertions passed');
 
         $broken = tempnam(sys_get_temp_dir(), 'assertions-');
-        file_put_contents($broken, str_replace('expectation: false,', 'expectation: true,', file_get_contents($_ENV['FGA_ASSERTIONS_FILE'])));
-        $_ENV['FGA_ASSERTIONS_FILE'] = $broken;
 
-        $failing = executeSnippet($snippetPath);
-        unlink($broken);
+        try {
+            file_put_contents($broken, str_replace('expectation: false,', 'expectation: true,', file_get_contents($_ENV['FGA_ASSERTIONS_FILE'])));
+            $_ENV['FGA_ASSERTIONS_FILE'] = $broken;
+
+            $failing = executeSnippet($snippetPath);
+        } finally {
+            unlink($broken);
+        }
 
         expect($failing['returnCode'])->toBe(1);
         expect($failing['output'])->toContain('✗ user:bob owner document:1: expected allowed');
@@ -867,7 +871,7 @@ describe('Code Snippets', function (): void {
                 store: $this->storeId,
                 model: $this->modelId,
                 writes: tuples(
-                    tuple('user:anne', 'viewer', 'document:budget'),
+                    tuple('user:anne', 'editor', 'document:budget'),
                     tuple('user:bob', 'owner', 'document:strategy'),
                 ),
             )->unwrap();
@@ -878,7 +882,7 @@ describe('Code Snippets', function (): void {
             expect($result['returnCode'])->toBe(0);
             expect($result['output'])->toContain('Anne can view the budget document');
             expect($result['output'])->toContain("Anne can't view the roadmap");
-            expect($result['output'])->toContain("Pinned model: Anne can't edit the budget, or the check failed");
+            expect($result['output'])->toContain('Pinned model: Anne can edit the budget');
             expect($result['output'])->toContain('Latest model: Anne can view the budget');
         });
     });
