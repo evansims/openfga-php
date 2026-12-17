@@ -166,6 +166,13 @@ Most code needs no change. Check these first; each is detailed below.
 - `ModelService::getLatestModel()` and `cloneModel()` threw an `Error`, and `AssertionService::getAssertionStatistics()` returned a `Failure` with placeholder figures, against the SDK's own repositories. They work now, and `getLatestModel()` and `getAssertionStatistics()` return a `Failure` for a store other than their repository's.
 - `maxParallelRequests` had no effect: every chunk of a non-transactional write was sent one after another. With an HTTP client that can send asynchronously, it now sends chunks concurrently (see Added).
 
+#### Telemetry
+
+- Spans end with the OpenTelemetry status values `Ok` and `Error`. 1.6.1 set `OK` and `ERROR`, which exporters reported as unset, and an error span lost its description, such as `HTTP 400`.
+- HTTP and operation spans are Client spans, and event, authentication, and retry spans are Internal. 1.6.1 exported HTTP and operation spans as Producer spans and the rest as Client spans.
+- `OpenTelemetryProvider::startOperation()` makes the operation span the active span until `endOperation()`, so spans started during the operation, such as each HTTP attempt, are its children.
+- `OpenTelemetryProvider` leaves out `openfga.store_id` and `openfga.model_id` on spans, and `store_id` and `model_id` on the operation metrics, when the store or model is empty.
+
 ## [1.6.1] - 2026-12-14
 
 ### Security
