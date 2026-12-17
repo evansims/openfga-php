@@ -37,27 +37,29 @@ HTTP implementation of the tuple repository. This repository handles tuple opera
 ```php
 public function delete(
     OpenFGA\Models\StoreInterface $store,
-    OpenFGA\Models\AuthorizationModelInterface $model,
+    ?OpenFGA\Models\AuthorizationModelInterface $model,
     OpenFGA\Models\Collections\TupleKeysInterface $tuples,
     bool $transactional = true,
     array $options = [],
+    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = NULL,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 
 ```
 
 Delete relationship tuples from the store. Removes existing relationship tuples from the store. Like write operations, supports both transactional and non-transactional modes with the same constraints and options.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpTupleRepository.php#L62)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpTupleRepository.php#L71)
 
 #### Parameters
 
-| Name             | Type                                                                   | Description                                       |
-| ---------------- | ---------------------------------------------------------------------- | ------------------------------------------------- |
-| `$store`         | [`StoreInterface`](Models/StoreInterface.md)                           | The store containing the tuples                   |
-| `$model`         | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) | The authorization model to validate against       |
-| `$tuples`        | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md)       | The tuples to delete                              |
-| `$transactional` | `bool`                                                                 | Whether to use transactional mode (default: true) |
-| `$options`       | `array`                                                                |                                                   |
+| Name                | Type                                                                                 | Description                                          |
+| ------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `$store`            | [`StoreInterface`](Models/StoreInterface.md)                                         | The store containing the tuples                      |
+| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` | The authorization model to validate against, or null |
+| `$tuples`           | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md)                     | The tuples to delete                                 |
+| `$transactional`    | `bool`                                                                               | Whether to use transactional mode (default: true)    |
+| `$options`          | `array`                                                                              |                                                      |
+| `$onMissingDeletes` | [`OnMissingDeletes`](Models/Enums/OnMissingDeletes.md) &#124; `null`                 | How the server treats a tuple that does not exist;   |
 
 #### Returns
 
@@ -78,7 +80,7 @@ public function listChanges(
 
 List changes to relationship tuples over time. Retrieves a chronological log of tuple changes (writes and deletes) within the store. Useful for auditing, synchronization, or understanding how relationships evolved. Results can be filtered by object type and time range.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpTupleRepository.php#L115)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpTupleRepository.php#L126)
 
 #### Parameters
 
@@ -102,22 +104,24 @@ public function read(
     OpenFGA\Models\TupleKeyInterface $filter,
     ?string $continuationToken = NULL,
     ?int $pageSize = NULL,
+    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 
 ```
 
 Read relationship tuples from the store. Retrieves tuples matching the specified filter criteria. The filter uses partial matching - you can specify any combination of user, relation, and object to narrow results. Results are paginated for efficient retrieval of large datasets.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpTupleRepository.php#L156)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpTupleRepository.php#L167)
 
 #### Parameters
 
-| Name                 | Type                                               | Description                                 |
-| -------------------- | -------------------------------------------------- | ------------------------------------------- |
-| `$store`             | [`StoreInterface`](Models/StoreInterface.md)       | The store containing the tuples             |
-| `$filter`            | [`TupleKeyInterface`](Models/TupleKeyInterface.md) | Filter criteria for tuple matching          |
-| `$continuationToken` | `string` &#124; `null`                             | Token from previous response for pagination |
-| `$pageSize`          | `int` &#124; `null`                                | Maximum number of tuples to return (1-100)  |
+| Name                 | Type                                                       | Description                                 |
+| -------------------- | ---------------------------------------------------------- | ------------------------------------------- |
+| `$store`             | [`StoreInterface`](Models/StoreInterface.md)               | The store containing the tuples             |
+| `$filter`            | [`TupleKeyInterface`](Models/TupleKeyInterface.md)         | Filter criteria for tuple matching          |
+| `$continuationToken` | `string` &#124; `null`                                     | Token from previous response for pagination |
+| `$pageSize`          | `int` &#124; `null`                                        | Maximum number of tuples to return (1-100)  |
+| `$consistency`       | [`Consistency`](Models/Enums/Consistency.md) &#124; `null` | Override the default consistency level      |
 
 #### Returns
 
@@ -128,27 +132,29 @@ Read relationship tuples from the store. Retrieves tuples matching the specified
 ```php
 public function write(
     OpenFGA\Models\StoreInterface $store,
-    OpenFGA\Models\AuthorizationModelInterface $model,
+    ?OpenFGA\Models\AuthorizationModelInterface $model,
     OpenFGA\Models\Collections\TupleKeysInterface $tuples,
     bool $transactional = true,
     array $options = [],
+    ?OpenFGA\Models\Enums\OnDuplicateWrites $onDuplicateWrites = NULL,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 
 ```
 
 Write relationship tuples to the store. Creates new relationship tuples in the store. Supports both transactional mode (all-or-nothing, limited to 100 tuples) and non-transactional mode for larger batches with configurable parallelism and retry behavior.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpTupleRepository.php#L196)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpTupleRepository.php#L208)
 
 #### Parameters
 
-| Name             | Type                                                                   | Description                                       |
-| ---------------- | ---------------------------------------------------------------------- | ------------------------------------------------- |
-| `$store`         | [`StoreInterface`](Models/StoreInterface.md)                           | The store to write tuples to                      |
-| `$model`         | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) | The authorization model to validate against       |
-| `$tuples`        | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md)       | The tuples to write                               |
-| `$transactional` | `bool`                                                                 | Whether to use transactional mode (default: true) |
-| `$options`       | `array`                                                                |                                                   |
+| Name                 | Type                                                                                 | Description                                          |
+| -------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `$store`             | [`StoreInterface`](Models/StoreInterface.md)                                         | The store to write tuples to                         |
+| `$model`             | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` | The authorization model to validate against, or null |
+| `$tuples`            | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md)                     | The tuples to write                                  |
+| `$transactional`     | `bool`                                                                               | Whether to use transactional mode (default: true)    |
+| `$options`           | `array`                                                                              |                                                      |
+| `$onDuplicateWrites` | [`OnDuplicateWrites`](Models/Enums/OnDuplicateWrites.md) &#124; `null`               | How the server treats a tuple already stored; null   |
 
 #### Returns
 
@@ -159,29 +165,33 @@ Write relationship tuples to the store. Creates new relationship tuples in the s
 ```php
 public function writeAndDelete(
     StoreInterface $store,
-    AuthorizationModelInterface $model,
+    AuthorizationModelInterface|null $model,
     TupleKeysInterface|null $writes = NULL,
     TupleKeysInterface|null $deletes = NULL,
     bool $transactional = true,
     array<string, mixed> $options = [],
+    OnDuplicateWrites|null $onDuplicateWrites = NULL,
+    OnMissingDeletes|null $onMissingDeletes = NULL,
 ): FailureInterface|SuccessInterface
 
 ```
 
 Write and delete tuples in a single operation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpTupleRepository.php#L257)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpTupleRepository.php#L277)
 
 #### Parameters
 
-| Name             | Type                                                                           | Description                                 |
-| ---------------- | ------------------------------------------------------------------------------ | ------------------------------------------- |
-| `$store`         | [`StoreInterface`](Models/StoreInterface.md)                                   | The store to operate on                     |
-| `$model`         | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md)         | The authorization model to validate against |
-| `$writes`        | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` | Tuples to write (optional)                  |
-| `$deletes`       | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` | Tuples to delete (optional)                 |
-| `$transactional` | `bool`                                                                         | Whether to use transactional mode           |
-| `$options`       | `array&lt;`string`, `mixed`&gt;`                                               |                                             |
+| Name                 | Type                                                                                 | Description                                          |
+| -------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `$store`             | [`StoreInterface`](Models/StoreInterface.md)                                         | The store to operate on                              |
+| `$model`             | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` | The authorization model to validate against, or null |
+| `$writes`            | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`       | Tuples to write (optional)                           |
+| `$deletes`           | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`       | Tuples to delete (optional)                          |
+| `$transactional`     | `bool`                                                                               | Whether to use transactional mode                    |
+| `$options`           | `array&lt;`string`, `mixed`&gt;`                                                     |                                                      |
+| `$onDuplicateWrites` | [`OnDuplicateWrites`](Models/Enums/OnDuplicateWrites.md) &#124; `null`               | How the server treats a write of a tuple already     |
+| `$onMissingDeletes`  | [`OnMissingDeletes`](Models/Enums/OnMissingDeletes.md) &#124; `null`                 | How the server treats a delete of a tuple that       |
 
 #### Returns
 

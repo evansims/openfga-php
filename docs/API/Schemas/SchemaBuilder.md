@@ -49,7 +49,7 @@ public function array(
     array $items,
     bool $required = false,
     mixed $default = NULL,
-): self
+): OpenFGA\Schemas\SchemaBuilder
 
 ```
 
@@ -68,12 +68,12 @@ Add an array property to the schema.
 
 #### Returns
 
-`self` — Returns the builder instance for method chaining
+[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
 
 ### boolean
 
 ```php
-public function boolean(string $name, bool $required = false, mixed $default = NULL): self
+public function boolean(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
 
 ```
 
@@ -91,12 +91,12 @@ Add a boolean property to the schema.
 
 #### Returns
 
-`self` — Returns the builder instance for method chaining
+[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
 
 ### date
 
 ```php
-public function date(string $name, bool $required = false, mixed $default = NULL): self
+public function date(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
 
 ```
 
@@ -114,12 +114,12 @@ Add a date property to the schema.
 
 #### Returns
 
-`self` — Returns the builder instance for method chaining
+[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
 
 ### datetime
 
 ```php
-public function datetime(string $name, bool $required = false, mixed $default = NULL): self
+public function datetime(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
 
 ```
 
@@ -137,12 +137,12 @@ Add a datetime property to the schema.
 
 #### Returns
 
-`self` — Returns the builder instance for method chaining
+[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
 
 ### integer
 
 ```php
-public function integer(string $name, bool $required = false, mixed $default = NULL): self
+public function integer(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
 
 ```
 
@@ -160,12 +160,12 @@ Add an integer property to the schema.
 
 #### Returns
 
-`self` — Returns the builder instance for method chaining
+[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
 
 ### number
 
 ```php
-public function number(string $name, bool $required = false, mixed $default = NULL): self
+public function number(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
 
 ```
 
@@ -183,12 +183,12 @@ Add a number (float) property to the schema.
 
 #### Returns
 
-`self` — Returns the builder instance for method chaining
+[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
 
 ### object
 
 ```php
-public function object(string $name, string $className, bool $required = false): self
+public function object(string $name, string $className, bool $required = false): OpenFGA\Schemas\SchemaBuilder
 
 ```
 
@@ -206,7 +206,7 @@ Add an object property to the schema.
 
 #### Returns
 
-`self` — Returns the builder instance for method chaining
+[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
 
 ### register
 
@@ -232,7 +232,7 @@ public function string(
     ?string $format = NULL,
     ?array $enum = NULL,
     mixed $default = NULL,
-): self
+): OpenFGA\Schemas\SchemaBuilder
 
 ```
 
@@ -252,4 +252,4 @@ Add a string property to the schema.
 
 #### Returns
 
-`self` — Returns the builder instance for method chaining
+[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining

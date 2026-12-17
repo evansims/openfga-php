@@ -80,9 +80,9 @@ public function onOperationCompleted(OperationCompletedEvent $event): void
 
 ```
 
-Handle operation completed events. Records telemetry data when an OpenFGA operation completes, including success status, operation context, and exception details if the operation failed.
+Handle operation completed events. The `openfga.{operation}` span that TelemetryInterface::startOperation() starts, and TelemetryInterface::endOperation() ends, covers the operation, so the SDK&#039;s listener records no span for this event. Your own listener may use it, for example to log the operation&#039;s outcome.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/TelemetryEventListenerInterface.php#L49)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/TelemetryEventListenerInterface.php#L50)
 
 #### Parameters
 
@@ -101,9 +101,9 @@ public function onOperationStarted(OperationStartedEvent $event): void
 
 ```
 
-Handle operation started events. Records telemetry data when an OpenFGA operation begins, including operation type, store context, and model information.
+Handle operation started events. The `openfga.{operation}` span that TelemetryInterface::startOperation() starts covers the operation, so the SDK&#039;s listener records no span for this event. Your own listener may use it, for example to log that the operation began.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/TelemetryEventListenerInterface.php#L59)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/TelemetryEventListenerInterface.php#L62)
 
 #### Parameters
 

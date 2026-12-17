@@ -45,7 +45,7 @@ public function onHttpRequestSent(OpenFGA\Events\HttpRequestSentEvent $event): v
 
 Handle HTTP request sent events. Records telemetry data when an HTTP request is sent, including request method, URL, body size, and OpenFGA-specific context like operation, store ID, and model ID.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/TelemetryEventListener.php#L29)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/TelemetryEventListener.php#L33)
 
 #### Parameters
 
@@ -66,7 +66,7 @@ public function onHttpResponseReceived(OpenFGA\Events\HttpResponseReceivedEvent 
 
 Handle HTTP response received events. Records telemetry data when an HTTP response is received, including response status, body size, and any exception information if the request failed.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/TelemetryEventListener.php#L46)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/TelemetryEventListener.php#L50)
 
 #### Parameters
 
@@ -81,19 +81,19 @@ Handle HTTP response received events. Records telemetry data when an HTTP respon
 ### onOperationCompleted
 
 ```php
-public function onOperationCompleted(OpenFGA\Events\OperationCompletedEvent $event): void
+public function onOperationCompleted(OperationCompletedEvent $event): void
 
 ```
 
-Handle operation completed events. Records telemetry data when an OpenFGA operation completes, including success status, operation context, and exception details if the operation failed.
+Record nothing for the end of an operation. The `openfga.{operation}` span that TelemetryInterface::startOperation() starts, and TelemetryInterface::endOperation() ends, covers the operation, so the SDK&#039;s listener records no span of its own for this event.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/TelemetryEventListener.php#L72)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/TelemetryEventListener.php#L82)
 
 #### Parameters
 
-| Name     | Type                                                           | Description                   |
-| -------- | -------------------------------------------------------------- | ----------------------------- |
-| `$event` | [`OperationCompletedEvent`](Events/OperationCompletedEvent.md) | The operation completed event |
+| Name     | Type                      | Description                   |
+| -------- | ------------------------- | ----------------------------- |
+| `$event` | `OperationCompletedEvent` | The operation completed event |
 
 #### Returns
 
@@ -102,19 +102,19 @@ Handle operation completed events. Records telemetry data when an OpenFGA operat
 ### onOperationStarted
 
 ```php
-public function onOperationStarted(OpenFGA\Events\OperationStartedEvent $event): void
+public function onOperationStarted(OperationStartedEvent $event): void
 
 ```
 
-Handle operation started events. Records telemetry data when an OpenFGA operation begins, including operation type, store context, and model information.
+Record nothing for the start of an operation. The `openfga.{operation}` span that TelemetryInterface::startOperation() starts covers the operation, so the SDK&#039;s listener records no span of its own for this event.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/TelemetryEventListener.php#L94)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/TelemetryEventListener.php#L95)
 
 #### Parameters
 
-| Name     | Type                                                       | Description                 |
-| -------- | ---------------------------------------------------------- | --------------------------- |
-| `$event` | [`OperationStartedEvent`](Events/OperationStartedEvent.md) | The operation started event |
+| Name     | Type                    | Description                 |
+| -------- | ----------------------- | --------------------------- |
+| `$event` | `OperationStartedEvent` | The operation started event |
 
 #### Returns
 

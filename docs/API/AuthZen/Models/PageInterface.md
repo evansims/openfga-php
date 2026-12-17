@@ -1,0 +1,114 @@
+# PageInterface
+
+Represents where an AuthZEN search page sits in the full result set. A search returns its results a page at a time. Pass `getNextToken()` to the same search to fetch the next page, until `hasMore()` is false.
+
+<details>
+<summary><strong>Table of Contents</strong></summary>
+
+- [Namespace](#namespace)
+- [Source](#source)
+- [Implements](#implements)
+- [Related Classes](#related-classes)
+- [Methods](#methods)
+
+- [`getCount()`](#getcount)
+  - [`getNextToken()`](#getnexttoken)
+  - [`getTotal()`](#gettotal)
+  - [`hasMore()`](#hasmore)
+  - [`jsonSerialize()`](#jsonserialize)
+
+</details>
+
+## Namespace
+
+`OpenFGA\AuthZen\Models`
+
+## Source
+
+[View source code](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/PageInterface.php)
+
+## Implements
+
+- [`ModelInterface`](../Models/ModelInterface.md)
+- `JsonSerializable`
+
+## Related Classes
+
+- [Page](../AuthZen/Models/Page.md) (implementation)
+
+## Methods
+
+### getCount
+
+```php
+public function getCount(): int
+
+```
+
+Get the number of results in this page.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/PageInterface.php#L30)
+
+#### Returns
+
+`int` — The number of results in this page
+
+### getNextToken
+
+```php
+public function getNextToken(): string
+
+```
+
+Get the token that fetches the next page.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/PageInterface.php#L39)
+
+#### Returns
+
+`string` — The token, or an empty string when this is the last page
+
+### getTotal
+
+```php
+public function getTotal(): int
+
+```
+
+Get the total number of results across every page.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/PageInterface.php#L48)
+
+#### Returns
+
+`int` — The total, or 0 when the server does not know it
+
+### hasMore
+
+```php
+public function hasMore(): bool
+
+```
+
+Check whether another page follows this one.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/PageInterface.php#L57)
+
+#### Returns
+
+`bool` — True when the next token is not empty, false on the last page
+
+### jsonSerialize
+
+```php
+public function jsonSerialize(): array
+
+```
+
+Serialize the page for JSON encoding.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/PageInterface.php#L67)
+
+#### Returns
+
+`array`

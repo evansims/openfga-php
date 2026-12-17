@@ -37,13 +37,13 @@ public function getLastRequest(): HttpRequestInterface|null
 
 ```
 
-Get the last HTTP request sent. Returns the most recent HTTP request sent by this service, useful for debugging and error reporting.
+Get the last HTTP request sent. Returns the most recent HTTP request this service sent, useful for debugging and error reporting. A call that fails before its request is sent, such as one whose authentication fails while the request is built, leaves it as it was. The returned request shows `[redacted]` in place of credential headers, so it is for inspection and not for sending again. A token request to an identity provider is never recorded here.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/HttpServiceInterface.php#L28)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/HttpServiceInterface.php#L32)
 
 #### Returns
 
-`HttpRequestInterface` &#124; `null` — The last request, or null if no requests sent
+`HttpRequestInterface` &#124; `null` — The last request sent, or null if none has been sent
 
 ### getLastResponse
 
@@ -52,13 +52,13 @@ public function getLastResponse(): HttpResponseInterface|null
 
 ```
 
-Get the last HTTP response received. Returns the most recent HTTP response received by this service, useful for debugging and error reporting.
+Get the HTTP response to the last request sent. Returns the response to the request that getLastRequest() returns, useful for debugging and error reporting. A response with an error status, or with a body over the size limit, is still recorded. When that request got no response, for example because the connection failed, this is null. A call that fails before its request is sent leaves getLastRequest() and getLastResponse() as they were. A token request to an identity provider, and its response, are never recorded here.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/HttpServiceInterface.php#L38)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/HttpServiceInterface.php#L46)
 
 #### Returns
 
-`HttpResponseInterface` &#124; `null` — The last response, or null if no responses received
+`HttpResponseInterface` &#124; `null` — The response to the last request sent, or null if it got none
 
 ### send
 
@@ -67,9 +67,9 @@ public function send(RequestInterface $request): HttpResponseInterface
 
 ```
 
-Send an HTTP request. Sends a request to the OpenFGA API and returns the response. This method handles all HTTP-level concerns including authentication, retries, and error handling.
+Send an HTTP request. Sends a request to the OpenFGA API and returns the response. This method handles all HTTP-level concerns including authentication, retries, and error handling. A response body larger than the configured limit fails with a NetworkException (NetworkError::Unexpected) whose context message names the limit; a streamed list of objects answered with 200 is exempt.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/HttpServiceInterface.php#L54)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/HttpServiceInterface.php#L64)
 
 #### Parameters
 

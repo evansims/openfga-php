@@ -127,9 +127,9 @@ public function getTupleKey(): TupleKeyInterface
 
 ```
 
-Get the relationship tuple to expand. Specifies the starting point for the relationship expansion. This defines the object and relation for which the authorization graph should be expanded. The expansion will show all users and user sets that have the specified relation to the specified object.
+Get the relationship tuple to expand. Specifies the starting point for the relationship expansion. This defines the object and relation for which the authorization graph should be expanded. The expansion will show all users and user sets that have the specified relation to the specified object. Only the relation and object are sent, because the API takes no user or condition for an expansion.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ExpandRequestInterface.php#L93)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ExpandRequestInterface.php#L94)
 
 #### Returns
 

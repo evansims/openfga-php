@@ -12,6 +12,8 @@ Request for performing multiple authorization checks in a single batch. This req
 - [Methods](#methods)
 
 - [`getChecks()`](#getchecks)
+  - [`getConsistency()`](#getconsistency)
+  - [`getModel()`](#getmodel)
   - [`getRequest()`](#getrequest)
 
 </details>
@@ -44,11 +46,41 @@ public function getChecks(): BatchCheckItemsInterface
 
 Get the collection of checks to perform in this batch. Each item contains a tuple key to check and a correlation ID to map the result back to this specific check.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequestInterface.php#L33)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequestInterface.php#L34)
 
 #### Returns
 
 [`BatchCheckItemsInterface`](Models/Collections/BatchCheckItemsInterface.md) — The batch check items
+
+### getConsistency
+
+```php
+public function getConsistency(): Consistency|null
+
+```
+
+Get the consistency level for every check in this batch. Use Consistency::HIGHER_CONSISTENCY when the checks must see tuples you just wrote, or Consistency::MINIMIZE_LATENCY when speed matters more than freshness.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequestInterface.php#L44)
+
+#### Returns
+
+[`Consistency`](Models/Enums/Consistency.md) &#124; `null` — The consistency level, or null to use the server&#039;s default
+
+### getModel
+
+```php
+public function getModel(): string|null
+
+```
+
+Get the authorization model ID every check in this batch is evaluated against. Pin a model ID for results that stay the same while the model changes, or leave it null to have the server use the store&#039;s latest model.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequestInterface.php#L54)
+
+#### Returns
+
+`string` &#124; `null` — The authorization model ID, or null for the store&#039;s latest model
 
 ### getRequest
 

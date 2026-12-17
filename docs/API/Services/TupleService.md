@@ -49,27 +49,31 @@ public function delete(
     string $relation,
     string $object,
     bool $confirmExists = false,
+    ?OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
+    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = NULL,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 
 ```
 
-Delete a single relationship tuple. Removes the specified relationship, with optional existence checking to provide better error messages when the tuple doesn&#039;t exist.
+Delete a single relationship tuple. Revoke one relationship, such as removing anne as a reader of a document. The tuple is deleted in a transactional write against the model you pass, or against the store&#039;s latest model when you pass none. Without `$confirmExists` this costs one request, and the server fails the call when the tuple does not exist. With `$confirmExists`, the service first checks the tuple with `exists()`, one more read, and returns a ClientError::Validation failure without deleting anything when it is missing. The check is not atomic with the delete: another writer can still remove the tuple between the two requests, and the delete then fails as it would without the check. With `$onMissingDeletes` set to OnMissingDeletes::IGNORE, the server skips a tuple that does not exist instead of failing, so the delete is safe to repeat. `$confirmExists` still reads first and fails when the tuple is missing, so leave it off when you ignore missing tuples. An empty model ID, or an empty user, relation or object, fails with ClientError::Validation and sends nothing. ```php $result = $tupleService-&gt;delete( store: $storeId, user: &#039;user:anne&#039;, relation: &#039;reader&#039;, object: &#039;document:budget-2024&#039;, confirmExists: true, model: $modelId, ); ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L59)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L65)
 
 #### Parameters
 
-| Name             | Type                                                         | Description                                                    |
-| ---------------- | ------------------------------------------------------------ | -------------------------------------------------------------- |
-| `$store`         | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store containing the tuple                                 |
-| `$user`          | `string`                                                     | The user identifier                                            |
-| `$relation`      | `string`                                                     | The relationship type                                          |
-| `$object`        | `string`                                                     | The object identifier                                          |
-| `$confirmExists` | `bool`                                                       | Whether to check tuple exists before deletion (default: false) |
+| Name                | Type                                                                                                               | Description                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| `$store`            | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store, or its ID                                      |
+| `$user`             | `string`                                                                                                           | The user identifier (for example &#039;user:anne&#039;)   |
+| `$relation`         | `string`                                                                                                           | The relation (for example &#039;reader&#039;)             |
+| `$object`           | `string`                                                                                                           | The object (for example &#039;document:budget-2024&#039;) |
+| `$confirmExists`    | `bool`                                                                                                             | Read the tuple first and fail if it is missing            |
+| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null for              |
+| `$onMissingDeletes` | [`OnMissingDeletes`](Models/Enums/OnMissingDeletes.md) &#124; `null`                                               | How the server treats the tuple when it does              |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success if deleted, or Failure with error details
+[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure
 
 ### deleteBatch
 
@@ -79,26 +83,30 @@ public function deleteBatch(
     OpenFGA\Models\Collections\TupleKeysInterface $tupleKeys,
     bool $transactional = true,
     bool $confirmExists = false,
+    ?OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
+    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = NULL,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 
 ```
 
-Delete multiple relationship tuples in a batch operation. Efficiently removes multiple tuples, with automatic chunking and optional existence checking for better error reporting.
+Delete multiple relationship tuples in a batch operation. Revoke many relationships at once, such as every share of a document being archived. The whole collection goes to the repository&#039;s delete, which removes duplicates and, when `$transactional` is false, splits the tuples into chunks. A transactional batch holds at most 100 tuples; a larger one fails with ClientError::Validation and sends nothing. With `$transactional` false, a Success can hold chunks that failed: the call succeeds when the server confirmed at least one chunk, and fails with the first error only when no chunk was confirmed or a chunk failed authentication. Check `isCompleteSuccess()` on the response, and read `getErrors()` for the chunks that failed. An empty collection is a Success with no operations and sends nothing; `isCompleteSuccess()` is false for it, because it has no chunks. With `$confirmExists`, the service checks each tuple in order with `exists()`, one read per tuple, and stops at the first one that is missing or whose read fails, deleting nothing. For a missing tuple the Failure is a ClientError::Validation that names that tuple; a read that fails returns the repository&#039;s failure unchanged. The checks are not atomic with the delete, so another writer can still remove a tuple between the checks and the delete. An empty user, relation or object is checked only with `$confirmExists`, where it fails with ClientError::Validation before anything is deleted; without it, the tuple goes to the server as it is. With `$onMissingDeletes` set to OnMissingDeletes::IGNORE, the server skips tuples that do not exist instead of failing, so the batch is safe to repeat. `$confirmExists` still reads first and fails at the first missing tuple, so leave it off when you ignore missing tuples. Without a model, the server uses the store&#039;s latest model. An empty model ID fails with ClientError::Validation and sends nothing.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L95)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L98)
 
 #### Parameters
 
-| Name             | Type                                                             | Description                                                    |
-| ---------------- | ---------------------------------------------------------------- | -------------------------------------------------------------- |
-| `$store`         | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`     | The store containing the tuples                                |
-| `$tupleKeys`     | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) | The tuples to delete                                           |
-| `$transactional` | `bool`                                                           | Whether to use transactional deletes (default: true)           |
-| `$confirmExists` | `bool`                                                           | Whether to check tuples exist before deletion (default: false) |
+| Name                | Type                                                                                                               | Description                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| `$store`            | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store, or its ID                          |
+| `$tupleKeys`        | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md)                                                   | The tuples to delete                          |
+| `$transactional`    | `bool`                                                                                                             | Delete all or none (default: true)            |
+| `$confirmExists`    | `bool`                                                                                                             | Read each tuple first; fail if one is missing |
+| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null for  |
+| `$onMissingDeletes` | [`OnMissingDeletes`](Models/Enums/OnMissingDeletes.md) &#124; `null`                                               | How the server treats a tuple that does not   |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success if all deleted, or Failure with error details
+[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure
 
 ### exists
 
@@ -108,47 +116,57 @@ public function exists(
     string $user,
     string $relation,
     string $object,
-): OpenFGA\Results\SuccessInterface
+): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 
 ```
 
-Check if a specific tuple exists in the store. Efficiently verifies tuple existence without retrieving all matching tuples. Useful for validation before operations or conditional logic.
+Check whether a specific tuple exists in the store. Find out whether a relationship was written directly, such as whether anne was made a reader of a document. This reads stored tuples; it does not evaluate the model, so a relationship that only follows from other tuples is not found. Use a check for that. The answer costs one read with the tuple as the filter and a page size of 1. The match is exact: a userset such as &#039;organization:acme#member&#039; or a wildcard such as &#039;user:*&#039; matches only a tuple written with that same user. The answer is true only when the server returns a tuple whose user, relation and object equal the ones you pass, so an object without an ID such as &#039;document:&#039; is false. An empty user, relation or object fails with ClientError::Validation and sends nothing. ```php $isReader = $tupleService -&gt;exists($storeId, &#039;user:anne&#039;, &#039;reader&#039;, &#039;document:budget-2024&#039;) -&gt;unwrap(); ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L127)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L163)
 
 #### Parameters
 
-| Name        | Type                                                         | Description           |
-| ----------- | ------------------------------------------------------------ | --------------------- |
-| `$store`    | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to check    |
-| `$user`     | `string`                                                     | The user identifier   |
-| `$relation` | `string`                                                     | The relationship type |
-| `$object`   | `string`                                                     | The object identifier |
+| Name        | Type                                                         | Description                                                          |
+| ----------- | ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `$store`    | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to check, or its ID                                        |
+| `$user`     | `string`                                                     | The user identifier (for example &#039;user:anne&#039;)              |
+| `$relation` | `string`                                                     | The relation (for example &#039;reader&#039;)                        |
+| `$object`   | `string`                                                     | The object identifier (for example &#039;document:budget-2024&#039;) |
 
 #### Returns
 
-[`SuccessInterface`](Results/SuccessInterface.md) — Success with true/false, or Failure with error details
+[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+
+```php
+Success with true when the tuple exists and false when it does not,
+or Failure with error details
+
+```
 
 ### getStatistics
 
 ```php
-public function getStatistics(OpenFGA\Models\StoreInterface|string $store): OpenFGA\Results\SuccessInterface
+public function getStatistics(
+    OpenFGA\Models\StoreInterface|string $store,
+    ?int $maxItems = NULL,
+): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 
 ```
 
-Get statistics about tuples in the store. Provides insights into the tuple distribution and counts by type and relation, useful for monitoring and capacity planning.
+Count the tuples in a store by object type, relation and user type. See what a store holds at a glance, such as how many documents have readers or how many grants go to organization members rather than to individual users. The service reads every tuple in the store with an empty filter, 100 tuples a page, so the call costs one request per 100 tuples. Pass `$maxItems` to stop after that many tuples; each page then asks only for what the cap leaves. Each tuple is counted once in each map: under its object type in `types`, under `&lt;object type&gt;#&lt;relation&gt;` in `relations` and under its user type in `users`. A type is the text before the first &#039;:&#039;, so &#039;organization:acme#member&#039; counts as &#039;organization&#039; and &#039;user:*&#039; as &#039;user&#039;; an identifier without a &#039;:&#039; is its own type. Every map is sorted by key, compared as strings, and is an `array&lt;array-key, int&gt;` because PHP turns a type named only with digits, such as &#039;10&#039;, into an int key. `complete` is true when the server returned the last page, so the counts cover the whole store. It is false when `$maxItems` stopped the scan first, even if no tuples were left, and when `$maxItems` is below 1, which reads nothing and returns zero counts. An empty store ID fails with ClientError::Validation and sends nothing, whatever `$maxItems` is. A page that fails fails the whole call, and the counts so far are discarded. A capped scan counts the first `$maxItems` tuples in the order the server returns them. The scan is not a snapshot: tuples written or deleted while it runs may or may not be counted. A server that repeats a continuation token fails the call with NetworkError::Unexpected. ```php $statistics = $tupleService-&gt;getStatistics($storeId)-&gt;unwrap(); [ &#039;total_tuples&#039; =&gt; 4, &#039;types&#039; =&gt; [&#039;document&#039; =&gt; 3, &#039;folder&#039; =&gt; 1], &#039;relations&#039; =&gt; [&#039;document#owner&#039; =&gt; 1, &#039;document#reader&#039; =&gt; 2, &#039;folder#reader&#039; =&gt; 1], &#039;users&#039; =&gt; [&#039;organization&#039; =&gt; 1, &#039;user&#039; =&gt; 3], &#039;complete&#039; =&gt; true, ] ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L145)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L213)
 
 #### Parameters
 
-| Name     | Type                                                         | Description          |
-| -------- | ------------------------------------------------------------ | -------------------- |
-| `$store` | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to analyze |
+| Name        | Type                                                         | Description                                                 |
+| ----------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
+| `$store`    | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to count, or its ID                               |
+| `$maxItems` | `int` &#124; `null`                                          | The most tuples to read (for example 1000), or null for all |
 
 #### Returns
 
-[`SuccessInterface`](Results/SuccessInterface.md) — Success with statistics array, or Failure with error details
+[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the statistics array shown above, or Failure
 
 ### listChanges
 
@@ -165,7 +183,7 @@ public function listChanges(
 
 List changes to tuples over time for auditing purposes. Retrieves a chronological log of tuple changes (writes and deletes) within the specified time range, useful for compliance and debugging.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L165)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L297)
 
 #### Parameters
 
@@ -196,7 +214,7 @@ public function read(
 
 Read relationship tuples with optional filtering. Retrieves tuples matching the specified criteria, with automatic pagination handling for large result sets.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L199)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L326)
 
 #### Parameters
 
@@ -220,33 +238,37 @@ public function write(
     string $user,
     string $relation,
     string $object,
+    ?OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
+    ?OpenFGA\Models\Enums\OnDuplicateWrites $onDuplicateWrites = NULL,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 
 ```
 
-Write a single relationship tuple. Creates a relationship between a user and an object with the specified relation. This is the most common operation for establishing permissions.
+Write a single relationship tuple. Grant one relationship, such as making anne a reader of a document. The tuple is written in one transactional request against the model you pass, and the server validates it against that model, or against the store&#039;s latest model when you pass none. The server fails the call when the tuple already exists. With `$onDuplicateWrites` as OnDuplicateWrites::IGNORE, it skips a tuple already stored with the same condition; one stored with a different condition still fails. An empty model ID, or an empty user, relation or object, fails with ClientError::Validation and sends nothing. ```php $tupleService -&gt;write($storeId, &#039;user:anne&#039;, &#039;reader&#039;, &#039;document:budget-2024&#039;, model: $modelId) -&gt;unwrap(); ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L237)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L360)
 
 #### Parameters
 
-| Name        | Type                                                         | Description                                                                |
-| ----------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| `$store`    | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store where the tuple will be written                                  |
-| `$user`     | `string`                                                     | The user identifier (for example &#039;user:anne&#039;)                    |
-| `$relation` | `string`                                                     | The relationship type (for example &#039;reader&#039;, &#039;writer&#039;) |
-| `$object`   | `string`                                                     | The object identifier (for example &#039;document:budget-2024&#039;)       |
+| Name                 | Type                                                                                                               | Description                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store to write to, or its ID              |
+| `$user`              | `string`                                                                                                           | The user identifier (for example              |
+| `$relation`          | `string`                                                                                                           | The relation (for example &#039;reader&#039;) |
+| `$object`            | `string`                                                                                                           | The object (for example                       |
+| `$model`             | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null for  |
+| `$onDuplicateWrites` | [`OnDuplicateWrites`](Models/Enums/OnDuplicateWrites.md) &#124; `null`                                             | How the server treats the tuple when it is    |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success if written, or Failure with error details
+[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure
 
 ### writeBatch
 
 ```php
 public function writeBatch(
     OpenFGA\Models\StoreInterface|string $store,
-    OpenFGA\Models\AuthorizationModelInterface|string $model,
+    ?OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
     ?OpenFGA\Models\Collections\TupleKeysInterface $writes = NULL,
     ?OpenFGA\Models\Collections\TupleKeysInterface $deletes = NULL,
     bool $transactional = true,
@@ -255,28 +277,32 @@ public function writeBatch(
     int $maxRetries = 0,
     float $retryDelaySeconds = 1.0,
     bool $stopOnFirstError = false,
+    ?OpenFGA\Models\Enums\OnDuplicateWrites $onDuplicateWrites = NULL,
+    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = NULL,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 
 ```
 
-Write multiple relationship tuples in a batch operation. Efficiently writes multiple tuples, with automatic chunking to respect API limits and optional duplicate filtering for performance optimization.
+Write multiple relationship tuples in a batch operation. Efficiently writes multiple tuples, with automatic chunking to respect API limits and optional duplicate filtering for performance optimization. Without a model, the server uses the store&#039;s latest model; an empty model ID fails with ClientError::Validation and sends nothing.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L273)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L391)
 
 #### Parameters
 
-| Name                   | Type                                                                                   | Description                                         |
-| ---------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `$store`               | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                           | The store where tuples will be written              |
-| `$model`               | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` | The authorization model to use                      |
-| `$writes`              | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`         | The tuples to write (optional)                      |
-| `$deletes`             | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`         | The tuples to delete (optional)                     |
-| `$transactional`       | `bool`                                                                                 | Whether to use transactional writes (default: true) |
-| `$maxParallelRequests` | `int`                                                                                  | Maximum parallel requests (default: 1)              |
-| `$maxTuplesPerChunk`   | `int`                                                                                  | Maximum tuples per chunk (default: 100)             |
-| `$maxRetries`          | `int`                                                                                  | Maximum retries (default: 0)                        |
-| `$retryDelaySeconds`   | `float`                                                                                | Retry delay in seconds (default: 1.0)               |
-| `$stopOnFirstError`    | `bool`                                                                                 | Whether to stop on first error (default: false)     |
+| Name                   | Type                                                                                                               | Description                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| `$store`               | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store where tuples will be written    |
+| `$model`               | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null  |
+| `$writes`              | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | The tuples to write (optional)            |
+| `$deletes`             | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | The tuples to delete (optional)           |
+| `$transactional`       | `bool`                                                                                                             | Whether to use transactional writes       |
+| `$maxParallelRequests` | `int`                                                                                                              | Chunks sent at once when the HTTP client  |
+| `$maxTuplesPerChunk`   | `int`                                                                                                              | Maximum tuples per chunk (default: 100)   |
+| `$maxRetries`          | `int`                                                                                                              | Maximum retries (default: 0)              |
+| `$retryDelaySeconds`   | `float`                                                                                                            | Retry delay in seconds (default: 1.0)     |
+| `$stopOnFirstError`    | `bool`                                                                                                             | Whether to stop on first error            |
+| `$onDuplicateWrites`   | [`OnDuplicateWrites`](Models/Enums/OnDuplicateWrites.md) &#124; `null`                                             | How the server treats a write of a tuple  |
+| `$onMissingDeletes`    | [`OnMissingDeletes`](Models/Enums/OnMissingDeletes.md) &#124; `null`                                               | How the server treats a delete of a tuple |
 
 #### Returns
 

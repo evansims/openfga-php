@@ -1,6 +1,6 @@
 # Context
 
-Ambient Context Manager. Provides Python-style context management for PHP, allowing functions to access shared context without explicit parameter passing. This enables a more ergonomic API where client, store, and model can be set once and used implicitly by helper functions. Contexts support inheritance - child contexts automatically inherit values from their parent context unless explicitly overridden. This allows for flexible nesting where you can override just the pieces you need.
+Ambient Context Manager. Provides Python-style context management for PHP, allowing functions to access shared context without explicit parameter passing. This enables a more ergonomic API where client, store, and model can be set once and used implicitly by helper functions. Contexts support inheritance - child contexts automatically inherit values from their parent context unless explicitly overridden. This allows for flexible nesting where you can override just the pieces you need. Each Fiber keeps its own context, so concurrent Fibers never read or replace each other&#039;s client, store or model. A Fiber that has not entered a context of its own reads the context of the code outside any Fiber. A Fiber started inside another Fiber&#039;s context does not inherit that context. Runtimes whose coroutines are not Fibers share one context, so pass the client, store and model to the helpers explicitly there.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -45,17 +45,17 @@ Ambient Context Manager. Provides Python-style context management for PHP, allow
 *<small>Implements Context\ContextInterface</small>*
 
 ```php
-public function current(): self
+public function current(): OpenFGA\Context\ContextInterface
 
 ```
 
 Get the current ambient context.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L26)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L28)
 
 #### Returns
 
-`self`
+[`ContextInterface`](ContextInterface.md)
 
 ### depth
 
@@ -68,7 +68,7 @@ public function depth(): int
 
 Get the current nesting depth of contexts.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L33)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L35)
 
 #### Returns
 
@@ -85,7 +85,7 @@ public function getClient(): ClientInterface|null
 
 Get the current client.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L40)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L42)
 
 #### Returns
 
@@ -102,7 +102,7 @@ public function getModel(): AuthorizationModelInterface|string|null
 
 Get the current authorization model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L47)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L49)
 
 #### Returns
 
@@ -113,17 +113,17 @@ Get the current authorization model.
 *<small>Implements Context\ContextInterface</small>*
 
 ```php
-public function getPrevious(): ?self
+public function getPrevious(): ?OpenFGA\Context\ContextInterface
 
 ```
 
 Get the previous context in the stack.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L52)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L54)
 
 #### Returns
 
-`self` &#124; `null`
+[`ContextInterface`](ContextInterface.md) &#124; `null`
 
 ### getStore
 
@@ -136,7 +136,7 @@ public function getStore(): StoreInterface|string|null
 
 Get the current store.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L59)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L61)
 
 #### Returns
 
@@ -153,7 +153,7 @@ public function hasContext(): bool
 
 Check if an ambient context is currently active.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L66)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L68)
 
 #### Returns
 
@@ -173,9 +173,9 @@ public function with(
 
 ```
 
-Execute a callable within a new ambient context.
+Execute a callable within a new ambient context. An inner context that sets a different store (compared by ID) and no model does not inherit the outer model, so the server uses that store&#039;s latest model. Inside a context that sets a model, passing `null` as a helper&#039;s model does not select the store&#039;s latest model; pass the model ID explicitly.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L82)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L90)
 
 #### Parameters
 

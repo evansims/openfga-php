@@ -1,6 +1,6 @@
 # HttpRequestSentEvent
 
-Event fired when an HTTP request is sent to the OpenFGA API. This event contains the outgoing request details for telemetry and debugging.
+Event fired when an HTTP request is sent to the OpenFGA API. This event contains the outgoing request details for telemetry and debugging. It never carries credentials: both the request and the payload show the values of the Authorization, Proxy-Authorization and Cookie headers as &#039;[redacted]&#039;.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -76,7 +76,7 @@ public function getModelId(): string|null
 
 Get the model ID for the operation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/HttpRequestSentEvent.php#L46)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/HttpRequestSentEvent.php#L59)
 
 #### Returns
 
@@ -106,7 +106,7 @@ public function getOperation(): string
 
 Get the OpenFGA operation name.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/HttpRequestSentEvent.php#L56)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/HttpRequestSentEvent.php#L69)
 
 #### Returns
 
@@ -136,11 +136,11 @@ public function getRequest(): RequestInterface
 
 Get the HTTP request being sent.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/HttpRequestSentEvent.php#L66)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/HttpRequestSentEvent.php#L79)
 
 #### Returns
 
-[`RequestInterface`](Requests/RequestInterface.md) — The PSR-7 request object
+[`RequestInterface`](Requests/RequestInterface.md) — The PSR-7 request, with &#039;[redacted]&#039; in place of credential header values
 
 ### getStoreId
 
@@ -151,7 +151,7 @@ public function getStoreId(): string|null
 
 Get the store ID for the operation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/HttpRequestSentEvent.php#L76)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/HttpRequestSentEvent.php#L89)
 
 #### Returns
 
