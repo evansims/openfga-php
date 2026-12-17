@@ -327,7 +327,7 @@ Fetch one model by its ID:
 
 ## Troubleshooting common issues
 
-### "My permissions aren't working as expected"
+### "Permissions aren't working as expected"
 
 - Use [`expand()`](Queries.md) to see the permission tree
 - Check if you're using the correct model ID in your checks. Without one, checks use the store's latest model

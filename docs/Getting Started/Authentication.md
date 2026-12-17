@@ -2,7 +2,7 @@ Your OpenFGA server decides who may read and change your authorization data, so 
 
 ## Configurations
 
-### Client Credentials (OIDC)
+### Client credentials (OIDC)
 
 This is the recommended authentication method when using the SDK with [Auth0 FGA](https://auth0.com/fine-grained-authorization), and it also works with a self-hosted OpenFGA server started with `--authn-method=oidc`. With this configuration, the SDK handles OAuth token management automatically.
 
@@ -22,7 +22,7 @@ A bare host gets `https://` and `/oauth/token`, so this issuer becomes `https://
 
 The SDK fetches a token on the first call, reuses it, and fetches a new one 10 seconds before it expires (halfway through its life, for a token that lives less than 20 seconds). The token lives on the `ClientCredentialAuthentication` object, so create the client and strategy once and reuse them for every call. PHP does not keep objects between web requests: under PHP-FPM, each web request that makes an API call makes one token request. A long-running worker that keeps the `Client` reuses the token until shortly before it expires.
 
-### Pre-Shared Keys (API Tokens)
+### Pre-shared keys (API tokens)
 
 For a self-hosted OpenFGA server started with `--authn-method=preshared` and one or more keys in `--authn-preshared-keys`:
 

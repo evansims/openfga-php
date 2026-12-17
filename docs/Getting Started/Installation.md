@@ -16,17 +16,17 @@ The SDK doesn't ship its own HTTP client. It sends requests through the [PSR](ht
 composer require evansims/openfga-php guzzlehttp/guzzle
 ```
 
-## PSR Dependencies
+## PSR dependencies
 
 The SDK is built on [PHP Standards Recommendations (PSRs)](https://www.php-fig.org/psr/) for maximum compatibility with your existing application stack. It needs implementations of:
 
-- [PSR-7](https://www.php-fig.org/psr/psr-7): HTTP message interfaces (requests and responses)
-- [PSR-17](https://www.php-fig.org/psr/psr-17): HTTP factory interfaces (creating PSR-7 objects)
-- [PSR-18](https://www.php-fig.org/psr/psr-18): HTTP client interface (sending HTTP requests)
+- [PSR-7](https://www.php-fig.org/psr/psr-7), the HTTP message interfaces (requests and responses)
+- [PSR-17](https://www.php-fig.org/psr/psr-17), the HTTP factory interfaces (creating PSR-7 objects)
+- [PSR-18](https://www.php-fig.org/psr/psr-18), the HTTP client interface (sending HTTP requests)
 
 If your application already uses a framework like Laravel, Symfony, or Slim, you likely have these implementations installed. If not, Composer refuses to install the SDK until you add them. The SDK finds the installed implementations on its own; to choose them yourself, pass them to the `Client` as `httpClient`, `httpRequestFactory`, `httpResponseFactory`, and `httpStreamFactory`.
 
-### Installing PSR Implementations
+### Installing PSR implementations
 
 [Guzzle](https://github.com/guzzle/guzzle) is a popular choice, and provides all three PSR implementations you'll need:
 
@@ -34,11 +34,11 @@ If your application already uses a framework like Laravel, Symfony, or Slim, you
 composer require guzzlehttp/guzzle
 ```
 
-### Alternative PSR Implementations
+### Alternative PSR implementations
 
 You can choose different implementations based on your needs:
 
-#### Lightweight option: Nyholm
+#### Nyholm
 
 For a more lightweight solution:
 
@@ -46,7 +46,7 @@ For a more lightweight solution:
 composer require nyholm/psr7 php-http/curl-client
 ```
 
-#### Symfony Components
+#### Symfony components
 
 If you're using Symfony or prefer Symfony components:
 
@@ -54,7 +54,7 @@ If you're using Symfony or prefer Symfony components:
 composer require symfony/http-client nyholm/psr7
 ```
 
-#### Laravel Projects
+#### Laravel projects
 
 Laravel projects typically have Guzzle pre-installed. If not:
 
@@ -90,9 +90,9 @@ The SDK fails a call whose response is larger than `httpMaxResponseBytes`, and a
 
 A dropped connection or a busy server shouldn't fail a permission check, so the SDK sends a request again, up to `httpMaxRetries` times. A request that's safe to repeat, such as a check or a listing, is sent again after a transport failure or a `408`, `422`, `502`, `503`, or `504` answer, and any request after a `429`. Each wait follows the server's `Retry-After` header when it sends one, up to 30 seconds, and your `retryStrategy` decides otherwise, so a throttled request can wait up to 90 seconds by default before it fails. In a web request, set `httpMaxRetryAfterWait` to bound the waiting. [Retries and limits](../Features/Retries.md) explains what's retried, how long the SDK waits, and how chunked writes retry.
 
-## Common Installation Issues
+## Common installation issues
 
-### Missing PSR Implementation
+### Missing PSR implementation
 
 **Error:** `evansims/openfga-php[…] require psr/http-client-implementation ^1 -> could not be found in any version`
 
@@ -104,7 +104,7 @@ composer require evansims/openfga-php guzzlehttp/guzzle
 
 If the SDK can't find the client you installed, every call fails with a `NetworkException` whose message ends in `HTTP client is not configured`. Pass your client to the `Client` as `httpClient`.
 
-### PHP Version Too Old
+### PHP version too old
 
 **Error:** `evansims/openfga-php … requires php ^8.3 which does not match your installed version`
 
@@ -120,7 +120,7 @@ If the SDK can't find the client you installed, every call fails with a `Network
 COMPOSER_MEMORY_LIMIT=-1 composer require evansims/openfga-php
 ```
 
-## Development Installation
+## Development installation
 
 For contributing to the SDK or running tests:
 
@@ -133,7 +133,7 @@ composer test
 
 `composer test` includes the integration tests, which need Docker. The [contributing guidelines](https://github.com/evansims/openfga-php/blob/main/.github/CONTRIBUTING.md) cover the rest.
 
-## Docker Installation
+## Docker installation
 
 If you prefer using Docker, create a `Dockerfile` for your application:
 
@@ -167,7 +167,7 @@ docker build -t openfga-php-app .
 docker run --rm openfga-php-app
 ```
 
-## Production Considerations
+## Production considerations
 
 When installing for production, use Composer's `--no-dev` flag to leave out development dependencies, and optimize the autoloader:
 
@@ -175,7 +175,7 @@ When installing for production, use Composer's `--no-dev` flag to leave out deve
 composer install --no-dev --optimize-autoloader
 ```
 
-## Next Steps
+## Next steps
 
 Now that you have the SDK installed:
 

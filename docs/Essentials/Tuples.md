@@ -52,7 +52,7 @@ Use the Client's `readTuples` method to read one page at a time:
 
 [Snippet](../../examples/snippets/tuples-reading.php#client)
 
-Pass each page's `getContinuationToken()` back to get the next one. The last page returns an empty token: OpenFGA v1.23.1 sends `''` rather than `null`, so check for both.
+Pass each page's `getContinuationToken()` back to get the next one. The last page returns an empty token. OpenFGA v1.23.1 sends `''` rather than `null`, so check for both.
 
 ## Advanced patterns
 

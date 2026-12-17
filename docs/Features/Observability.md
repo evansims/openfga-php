@@ -51,7 +51,7 @@ $client = new Client(
 $stores = $client->listStores()->unwrap();
 ```
 
-Every request this client sends now reaches your collector. `serviceName` and `serviceVersion` name the instrumentation scope of the SDK's spans and metrics, shown as `otel_scope_name` and `otel_scope_version` in Prometheus. They default to `openfga-php-sdk` and `1.0.0`. The service your backend groups data by is the resource's `service.name`, which comes from `OTEL_SERVICE_NAME`.
+Every request this client sends now reaches your collector. `serviceName` and `serviceVersion` name the instrumentation scope of the SDK's spans and metrics, shown as `otel_scope_name` and `otel_scope_version` in Prometheus. They default to `openfga-php-sdk` and `1.0.0`. The service your observability platform groups data by is the resource's `service.name`, which comes from `OTEL_SERVICE_NAME`.
 
 ### Configuring the exporters in code
 

@@ -250,7 +250,7 @@ do {
 } while (null !== $token);
 ```
 
-The SDK doesn't fetch further pages for you. Keep the loop even when your server answers in one response: OpenFGA v1.23.1 accepts `pageLimit` but returns every result at once with no page, and a later release may page.
+The SDK doesn't fetch further pages for you. Keep the loop even when your server answers in one response. OpenFGA v1.23.1 accepts `pageLimit` but returns every result at once with no page, and a later release may page.
 
 ## Pinning an authorization model
 

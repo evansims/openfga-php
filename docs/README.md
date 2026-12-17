@@ -10,7 +10,7 @@
 
 <p><br /></p>
 
-## Getting Started
+## Getting started
 
 Build your authorization integration
 

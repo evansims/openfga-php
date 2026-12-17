@@ -40,7 +40,7 @@ Composer refuses to install the SDK on its own when nothing in your project prov
 
 ### 3. Integrate the SDK
 
-#### 3.1. Create a Client
+#### 3.1. Create a client
 
 Begin integrating the SDK by initializing an SDK Client in your application:
 
@@ -48,23 +48,23 @@ Begin integrating the SDK by initializing an SDK Client in your application:
 
 In a production environment you'll want [authentication](Authentication.md) and [error handling](../Features/Results.md). The helpers in this guide, such as `store()` and `write()`, throw when a call fails.
 
-#### 3.2. Create a Store
+#### 3.2. Create a store
 
 [Snippet](../../examples/snippets/introduction-quickstart.php#create-a-store)
 
-#### 3.3 Define a Model
+#### 3.3. Define a model
 
 [Snippet](../../examples/snippets/introduction-quickstart.php#define-a-model)
 
-#### 3.4 Create a Model
+#### 3.4. Create a model
 
 [Snippet](../../examples/snippets/introduction-quickstart.php#create-a-model)
 
-#### 3.5 Grant Permission
+#### 3.5. Grant permission
 
 [Snippet](../../examples/snippets/introduction-quickstart.php#grant-permission)
 
-#### 3.6 Check Permission
+#### 3.6. Check permission
 
 [Snippet](../../examples/snippets/introduction-quickstart.php#check-permission)
 
