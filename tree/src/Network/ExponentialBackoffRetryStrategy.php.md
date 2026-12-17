@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 49 of 49.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Network/ExponentialBackoffRetryStrategy.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Network/ExponentialBackoffRetryStrategy.php) at `2395472`
 
 ## Uncovered lines
 
@@ -75,7 +75,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      58                 private float $backoffFactor = self::DEFAULT_BACKOFF_FACTOR,
      59                 private float $jitterFactor = self::DEFAULT_JITTER_FACTOR,
      60             ) {
-+    61   490x      }
++    61   504x      }
      62
      63             /**
      64              * @inheritDoc
@@ -83,24 +83,24 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      66             #[Override]
      67             public function execute(callable $operation, array $config = []): mixed
      68             {
-+    69    51x          $maxRetries = $this->getConfigInt($config, 'max_retries', $this->maxRetries);
-+    70    51x          $lastException = null;
++    69    64x          $maxRetries = $this->getConfigInt($config, 'max_retries', $this->maxRetries);
++    70    64x          $lastException = null;
      71
-+    72    51x          for ($attempt = 1; $attempt <= $maxRetries + 1; ++$attempt) {
++    72    64x          for ($attempt = 1; $attempt <= $maxRetries + 1; ++$attempt) {
      73                     try {
-+    74    51x                  return $operation();
-+    75    49x              } catch (Throwable $e) {
-+    76    49x                  $lastException = $e;
++    74    64x                  return $operation();
++    75    50x              } catch (Throwable $e) {
++    76    50x                  $lastException = $e;
      77
      78                         // Don't retry if we've exhausted attempts or exception is not retryable
-+    79    49x                  if ($attempt > $maxRetries || ! $this->isRetryable($e)) {
++    79    50x                  if ($attempt > $maxRetries || ! $this->isRetryable($e)) {
 +    80    44x                      throw $e;
      81                         }
      82
      83                         // Wait before retrying
-+    84    10x                  $delay = $this->getRetryDelay($attempt, $config);
++    84    11x                  $delay = $this->getRetryDelay($attempt, $config);
      85
-+    86    10x                  if (0 < $delay) {
++    86    11x                  if (0 < $delay) {
 +    87     4x                      usleep($delay * 1000); // Convert milliseconds to microseconds
      88                         }
      89                     }
@@ -116,25 +116,25 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      99             #[Override]
     100             public function getRetryDelay(int $attempt, array $config = []): int
     101             {
-+   102    14x          $initialDelay = $this->getConfigInt($config, 'initial_delay_ms', $this->initialDelayMs);
-+   103    14x          $maxDelay = $this->getConfigInt($config, 'max_delay_ms', $this->maxDelayMs);
-+   104    14x          $backoffFactor = $this->getConfigFloat($config, 'backoff_factor', $this->backoffFactor);
-+   105    14x          $jitterFactor = $this->getConfigFloat($config, 'jitter_factor', $this->jitterFactor);
++   102    20x          $initialDelay = $this->getConfigInt($config, 'initial_delay_ms', $this->initialDelayMs);
++   103    20x          $maxDelay = $this->getConfigInt($config, 'max_delay_ms', $this->maxDelayMs);
++   104    20x          $backoffFactor = $this->getConfigFloat($config, 'backoff_factor', $this->backoffFactor);
++   105    20x          $jitterFactor = $this->getConfigFloat($config, 'jitter_factor', $this->jitterFactor);
     106
     107                 // Calculate exponential delay
-+   108    14x          $delay = (int) ((float) $initialDelay * $backoffFactor ** (float) ($attempt - 1));
++   108    20x          $delay = (int) ((float) $initialDelay * $backoffFactor ** (float) ($attempt - 1));
     109
     110                 // Cap at maximum delay
-+   111    14x          $delay = min($delay, $maxDelay);
++   111    20x          $delay = min($delay, $maxDelay);
     112
     113                 // Add jitter to prevent thundering herd
-+   114    14x          if (0 < $jitterFactor && 0 < $delay) {
++   114    20x          if (0 < $jitterFactor && 0 < $delay) {
 +   115     2x              $jitterRange = (int) ((float) $delay * $jitterFactor);
 +   116     2x              $jitter = random_int(-$jitterRange, $jitterRange);
 +   117     2x              $delay = max(0, $delay + $jitter);
     118                 }
     119
-+   120    14x          return $delay;
++   120    20x          return $delay;
     121             }
     122
     123             /**
@@ -150,16 +150,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     133             public function isRetryable(Throwable $exception): bool
     134             {
     135                 // Check for PSR network exceptions
-+   136    60x          if ($exception instanceof NetworkExceptionInterface
-+   137    60x              || $exception instanceof RequestExceptionInterface) {
++   136    61x          if ($exception instanceof NetworkExceptionInterface
++   137    61x              || $exception instanceof RequestExceptionInterface) {
 +   138     1x              return true;
     139                 }
     140
     141                 // Check for specific HTTP status codes if available
-+   142    59x          if ($exception instanceof NetworkException) {
-+   143    57x              $response = $exception->response();
++   142    60x          if ($exception instanceof NetworkException) {
++   143    58x              $response = $exception->response();
     144
-+   145    57x              if ($response instanceof ResponseInterface) {
++   145    58x              if ($response instanceof ResponseInterface) {
 +   146     2x                  $statusCode = $response->getStatusCode();
     147
     148                         // Retry on specific status codes
@@ -174,7 +174,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   157     2x                  };
     158                     }
     159
-+   160    55x              return $this->wasTransportFailure($exception->context()['exception'] ?? null);
++   160    56x              return $this->wasTransportFailure($exception->context()['exception'] ?? null);
     161                 }
     162
 +   163     2x          return false;
@@ -190,9 +190,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     173             private function getConfigFloat(array $config, string $key, float $default): float
     174             {
     175                 /** @var mixed $value */
-+   176    14x          $value = $config[$key] ?? null;
++   176    20x          $value = $config[$key] ?? null;
     177
-+   178    14x          return is_float($value) ? $value : $default;
++   178    20x          return is_float($value) ? $value : $default;
     179             }
     180
     181             /**
@@ -205,9 +205,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     188             private function getConfigInt(array $config, string $key, int $default): int
     189             {
     190                 /** @var mixed $value */
-+   191    55x          $value = $config[$key] ?? null;
++   191    68x          $value = $config[$key] ?? null;
     192
-+   193    55x          return is_int($value) ? $value : $default;
++   193    68x          return is_int($value) ? $value : $default;
     194             }
     195
     196             /**
@@ -218,12 +218,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     201              */
     202             private function wasTransportFailure(mixed $class): bool
     203             {
-+   204    55x          if (! is_string($class)) {
++   204    56x          if (! is_string($class)) {
 +   205     5x              return true;
     206                 }
     207
-+   208    50x          return is_a($class, NetworkExceptionInterface::class, true)
-+   209    50x              || is_a($class, RequestExceptionInterface::class, true);
++   208    51x          return is_a($class, NetworkExceptionInterface::class, true)
++   209    51x              || is_a($class, RequestExceptionInterface::class, true);
     210             }
     211         }
 ```

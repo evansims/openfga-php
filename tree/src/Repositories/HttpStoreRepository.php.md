@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 67 of 67.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Repositories/HttpStoreRepository.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Repositories/HttpStoreRepository.php) at `2395472`
 
 ## Uncovered lines
 
@@ -80,7 +80,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      57                 private HttpServiceInterface $httpService,
      58                 private SchemaValidatorInterface $validator,
      59             ) {
-+    60   216x      }
++    60   228x      }
      61
      62             /**
      63              * @inheritDoc
@@ -196,32 +196,32 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     173             ): ResultInterface {
     174                 try {
     175                     // Normalize page size within allowed bounds
-+   176   178x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
++   176   190x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
     177
-+   178   178x              $request = new ListStoresRequest(
-+   179   178x                  continuationToken: $continuationToken,
-+   180   178x                  pageSize: $pageSize,
-+   181   178x                  name: $name,
-+   182   178x              );
++   178   190x              $request = new ListStoresRequest(
++   179   190x                  continuationToken: $continuationToken,
++   180   190x                  pageSize: $pageSize,
++   181   190x                  name: $name,
++   182   190x              );
     183
-+   184   178x              $response = $this->httpService->send($request);
++   184   190x              $response = $this->httpService->send($request);
     185
-+   186    72x              $lastRequest = $this->httpService->getLastRequest();
++   186    84x              $lastRequest = $this->httpService->getLastRequest();
     187
-+   188    72x              if (! $lastRequest instanceof RequestInterface) {
++   188    84x              if (! $lastRequest instanceof RequestInterface) {
 +   189     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request']);
     190                     }
     191
-+   192    71x              $listResponse = ListStoresResponse::fromResponse(
-+   193    71x                  $response,
-+   194    71x                  $lastRequest,
-+   195    71x                  $this->validator,
-+   196    71x              );
++   192    83x              $listResponse = ListStoresResponse::fromResponse(
++   193    83x                  $response,
++   194    83x                  $lastRequest,
++   195    83x                  $this->validator,
++   196    83x              );
     197
     198                     // Return the full response object which includes the stores collection and continuation token
-+   199    67x              return new Success($listResponse);
-+   200   116x          } catch (Throwable $throwable) {
-+   201   116x              return new Failure($throwable);
++   199    71x              return new Success($listResponse);
++   200   124x          } catch (Throwable $throwable) {
++   201   124x              return new Failure($throwable);
     202                 }
     203             }
     204         }

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 20 of 20.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Models/Metadata.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Models/Metadata.php) at `2395472`
 
 ## Uncovered lines
 
@@ -62,14 +62,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45             #[Override]
      46             public static function schema(): SchemaInterface
      47             {
-+    48   921x          return self::$schema ??= new Schema(
-+    49   921x              className: self::class,
-+    50   921x              properties: [
-+    51   921x                  new SchemaProperty(name: 'module', type: 'string', required: false),
-+    52   921x                  new SchemaProperty(name: 'relations', type: 'object', className: RelationMetadataCollection::class, required: false),
-+    53   921x                  new SchemaProperty(name: 'source_info', type: 'object', className: SourceInfo::class, required: false),
-+    54   921x              ],
-+    55   921x          );
++    48   934x          return self::$schema ??= new Schema(
++    49   934x              className: self::class,
++    50   934x              properties: [
++    51   934x                  new SchemaProperty(name: 'module', type: 'string', required: false),
++    52   934x                  new SchemaProperty(name: 'relations', type: 'object', className: RelationMetadataCollection::class, required: false),
++    53   934x                  new SchemaProperty(name: 'source_info', type: 'object', className: SourceInfo::class, required: false),
++    54   934x              ],
++    55   934x          );
      56             }
      57
      58             /**

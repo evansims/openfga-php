@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Exceptions/ExceptionLocationTrait.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Exceptions/ExceptionLocationTrait.php) at `2395472`
 
 ## Uncovered lines
 
@@ -55,23 +55,23 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      38              */
      39             private static function captureThrowLocation(Exception $exception, int $skipFrames = 2): void
      40             {
-+    41  1525x          $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, $skipFrames + 1);
++    41  1534x          $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, $skipFrames + 1);
      42
-+    43  1525x          if (isset($trace[$skipFrames - 1])) {
-+    44  1525x              $reflection = new ReflectionClass($exception);
-+    45  1525x              $traceFrame = $trace[$skipFrames - 1];
++    43  1534x          if (isset($trace[$skipFrames - 1])) {
++    44  1534x              $reflection = new ReflectionClass($exception);
++    45  1534x              $traceFrame = $trace[$skipFrames - 1];
      46
      47                     // PHPStan knows these keys always exist, but Psalm requires the checks
      48                     // @phpstan-ignore-next-line function.alreadyNarrowedType
-+    49  1525x              if (array_key_exists('file', $traceFrame)) {
-+    50  1525x                  $fileProperty = $reflection->getProperty('file');
-+    51  1525x                  $fileProperty->setValue($exception, $traceFrame['file']);
++    49  1534x              if (array_key_exists('file', $traceFrame)) {
++    50  1534x                  $fileProperty = $reflection->getProperty('file');
++    51  1534x                  $fileProperty->setValue($exception, $traceFrame['file']);
      52                     }
      53
      54                     // @phpstan-ignore-next-line function.alreadyNarrowedType
-+    55  1525x              if (array_key_exists('line', $traceFrame)) {
-+    56  1525x                  $lineProperty = $reflection->getProperty('line');
-+    57  1525x                  $lineProperty->setValue($exception, $traceFrame['line']);
++    55  1534x              if (array_key_exists('line', $traceFrame)) {
++    56  1534x                  $lineProperty = $reflection->getProperty('line');
++    57  1534x                  $lineProperty->setValue($exception, $traceFrame['line']);
      58                     }
      59                 }
      60             }

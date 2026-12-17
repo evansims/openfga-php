@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 27 of 27.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Responses/WriteTuplesResponse.php) at `c30c84f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Responses/WriteTuplesResponse.php) at `2395472`
 
 ## Uncovered lines
 
@@ -65,7 +65,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48                  */
      49                 private readonly array $errors = [],
      50             ) {
-+    51   199x      }
++    51   200x      }
      52
      53             /**
      54              * @inheritDoc
@@ -81,9 +81,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      64                 HttpRequestInterface $request,
      65                 SchemaValidatorInterface $validator,
      66             ): WriteTuplesResponseInterface {
-+    67   120x          if (200 === $response->getStatusCode() || 204 === $response->getStatusCode()) {
++    67   121x          if (200 === $response->getStatusCode() || 204 === $response->getStatusCode()) {
      68                     // Simple transactional success
-+    69    72x              return new self;
++    69    73x              return new self;
      70                 }
      71
 +    72    63x          RequestManager::handleResponseException(
@@ -125,7 +125,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     108             #[Override]
     109             public function getSuccessfulChunks(): int
     110             {
-+   111    33x          return $this->successfulChunks;
++   111    34x          return $this->successfulChunks;
     112             }
     113
     114             /**

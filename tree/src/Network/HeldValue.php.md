@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 12 of 12.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Network/HeldValue.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Network/HeldValue.php) at `2395472`
 
 ## Uncovered lines
 
@@ -52,8 +52,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      35              */
      36             public static function httpClient(SensitiveParameterValue $held): HttpClientInterface
      37             {
-+    38   168x          if ($held->getValue() instanceof HttpClientInterface) {
-+    39   167x              return $held->getValue();
++    38   175x          if ($held->getValue() instanceof HttpClientInterface) {
++    39   174x              return $held->getValue();
      40                 }
      41
 +    42     1x          throw new LogicException('The held value must be an HttpClientInterface.');
@@ -70,8 +70,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      53              */
      54             public static function psrClient(SensitiveParameterValue $held): ClientInterface
      55             {
-+    56   562x          if ($held->getValue() instanceof ClientInterface) {
-+    57   561x              return $held->getValue();
++    56   580x          if ($held->getValue() instanceof ClientInterface) {
++    57   579x              return $held->getValue();
      58                 }
      59
 +    60     1x          throw new LogicException('The held value must be a PSR-18 client.');
@@ -88,8 +88,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      71              */
      72             public static function request(SensitiveParameterValue $held): RequestInterface
      73             {
-+    74   449x          if ($held->getValue() instanceof RequestInterface) {
-+    75   448x              return $held->getValue();
++    74   462x          if ($held->getValue() instanceof RequestInterface) {
++    75   461x              return $held->getValue();
      76                 }
      77
 +    78     1x          throw new LogicException('The held value must be a PSR-7 request.');

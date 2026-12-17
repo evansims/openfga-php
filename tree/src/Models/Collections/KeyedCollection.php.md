@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 68 of 68.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Models/Collections/KeyedCollection.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Models/Collections/KeyedCollection.php) at `2395472`
 
 ## Uncovered lines
 
@@ -117,8 +117,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     100             #[Override]
     101             public static function schema(): CollectionSchemaInterface
     102             {
-+   103   923x          if (isset(self::$cachedSchemas[static::class])) {
-+   104   919x              return self::$cachedSchemas[static::class];
++   103   936x          if (isset(self::$cachedSchemas[static::class])) {
++   104   932x              return self::$cachedSchemas[static::class];
     105                 }
     106
 +   107     4x          $reflection = new ReflectionClass(static::class);

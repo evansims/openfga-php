@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Network/RetryAfter.php) at `c30c84f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Network/RetryAfter.php) at `2395472`
 
 ## Uncovered lines
 
@@ -91,7 +91,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      68              */
      69             public static function cap(int $milliseconds): int
      70             {
-+    71    97x          return max(0, min(self::MAX_DELAY_MS, $milliseconds));
++    71   109x          return max(0, min(self::MAX_DELAY_MS, $milliseconds));
      72             }
      73
      74             /**
@@ -110,15 +110,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      87              */
      88             public static function milliseconds(ResponseInterface $response, ?DateTimeImmutable $now = null): ?int
      89             {
-+    90   151x          $headers = array_change_key_case($response->getHeaders(), CASE_LOWER);
-+    91   151x          $value = $headers['retry-after'][0] ?? null;
++    90   163x          $headers = array_change_key_case($response->getHeaders(), CASE_LOWER);
++    91   163x          $value = $headers['retry-after'][0] ?? null;
      92
-+    93   151x          if (! is_string($value)) {
-+    94    47x              return null;
++    93   163x          if (! is_string($value)) {
++    94    52x              return null;
      95                 }
      96
-+    97   104x          if (1 === preg_match('/\A[0-9]{1,9}\z/', $value)) {
-+    98    56x              return self::cap((int) $value * 1000);
++    97   111x          if (1 === preg_match('/\A[0-9]{1,9}\z/', $value)) {
++    98    63x              return self::cap((int) $value * 1000);
      99                 }
     100
 +   101    48x          if (1 !== preg_match(self::IMF_FIXDATE_PATTERN, $value)) {

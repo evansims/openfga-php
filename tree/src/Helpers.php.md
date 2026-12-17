@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 257 of 257.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Helpers.php) at `c30c84f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Helpers.php) at `2395472`
 
 ## Uncovered lines
 
@@ -220,7 +220,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     197          *                                                                     user, relation and object; a condition on them
     198          *                                                                     is not sent
     199          * @param int                                     $maxParallelRequests Chunks sent at once when the HTTP client can send
-    200          *                                                                     asynchronously (default: 1)
+    200          *                                                                     asynchronously, 1 to 20 (default: 1)
     201          * @param int                                     $maxTuplesPerChunk   Maximum tuples per chunk (default: 100)
     202          * @param int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
     203          * @param float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)

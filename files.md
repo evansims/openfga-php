@@ -37,7 +37,7 @@ Most uncovered first.
 | [src/Authentication/ClientCredentialAuthentication.php](tree/src/Authentication/ClientCredentialAuthentication.php.md) | 100.0% | ██████████ | 90 | 90 | 0 |
 | [src/Authentication/PropertyNameUnmangler.php](tree/src/Authentication/PropertyNameUnmangler.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [src/Authentication/TokenAuthentication.php](tree/src/Authentication/TokenAuthentication.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |
-| [src/Client.php](tree/src/Client.php.md) | 100.0% | ██████████ | 427 | 427 | 0 |
+| [src/Client.php](tree/src/Client.php.md) | 100.0% | ██████████ | 429 | 429 | 0 |
 | [src/Context/Context.php](tree/src/Context/Context.php.md) | 100.0% | ██████████ | 33 | 33 | 0 |
 | [src/Dsl/ConditionSyntax.php](tree/src/Dsl/ConditionSyntax.php.md) | 100.0% | ██████████ | 174 | 174 | 0 |
 | [src/Events/AbstractEvent.php](tree/src/Events/AbstractEvent.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
@@ -139,7 +139,7 @@ Most uncovered first.
 | [src/Network/ParallelTaskExecutor.php](tree/src/Network/ParallelTaskExecutor.php.md) | 100.0% | ██████████ | 3 | 3 | 0 |
 | [src/Network/PsrHttpClient.php](tree/src/Network/PsrHttpClient.php.md) | 100.0% | ██████████ | 31 | 31 | 0 |
 | [src/Network/RequestContext.php](tree/src/Network/RequestContext.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
-| [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) | 100.0% | ██████████ | 250 | 250 | 0 |
+| [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) | 100.0% | ██████████ | 261 | 261 | 0 |
 | [src/Network/RequestManagerFactory.php](tree/src/Network/RequestManagerFactory.php.md) | 100.0% | ██████████ | 47 | 47 | 0 |
 | [src/Network/RequestMethod.php](tree/src/Network/RequestMethod.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
 | [src/Network/RequestRedactor.php](tree/src/Network/RequestRedactor.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |

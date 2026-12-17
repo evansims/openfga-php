@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 84 of 84.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Services/EventAwareTelemetryService.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/23954728a8bdd4d60fa11e75cd64014fbaca01a0/src/Services/EventAwareTelemetryService.php) at `2395472`
 
 ## Uncovered lines
 
@@ -48,7 +48,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      31                 private ?TelemetryInterface $telemetry,
      32                 private ?EventDispatcherInterface $eventDispatcher = null,
      33             ) {
-+    34   449x      }
++    34   462x      }
      35
      36             /**
      37              * @inheritDoc
