@@ -40,6 +40,16 @@ describe('WriteTuplesRequest', function (): void {
         expect($request->getDeletes())->toBeNull();
     });
 
+    test('clamps maxParallelRequests to 1 through 20', function (int $given, int $expected): void {
+        $request = new WriteTuplesRequest(store: 'store-id', model: null, transactional: false, maxParallelRequests: $given);
+
+        expect($request->getMaxParallelRequests())->toBe($expected);
+    })->with([
+        'above the cap' => [25, 20],
+        'at the cap' => [20, 20],
+        'below one' => [0, 1],
+    ]);
+
     test('constructs with writes only', function (): void {
         $writes = new TupleKeys(
             new TupleKey('user:anne', 'viewer', 'document:budget.pdf'),

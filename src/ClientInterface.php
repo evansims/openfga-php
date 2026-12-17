@@ -828,7 +828,7 @@ interface ClientInterface
      *                                                                      and object; a condition on them is not sent
      * @param  bool                                    $transactional       Whether to use transactional mode (default: true)
      * @param  int                                     $maxParallelRequests Chunks sent at once when the HTTP client can send
-     *                                                                      asynchronously (non-transactional only, default: 1)
+     *                                                                      asynchronously, 1 to 20 (non-transactional only, default: 1)
      * @param  int                                     $maxTuplesPerChunk   Maximum tuples per chunk (non-transactional only, default: 100)
      * @param  int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
      * @param  float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
