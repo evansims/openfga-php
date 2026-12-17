@@ -40,9 +40,10 @@ interface TelemetryEventListenerInterface
     /**
      * Handle operation completed events.
      *
-     * Records telemetry data when an OpenFGA operation completes, including
-     * success status, operation context, and exception details if the
-     * operation failed.
+     * The `openfga.{operation}` span that TelemetryInterface::startOperation()
+     * starts, and TelemetryInterface::endOperation() ends, covers the operation,
+     * so the SDK's listener records no span for this event. Your own listener
+     * may use it, for example to log the operation's outcome.
      *
      * @param OperationCompletedEvent $event The operation completed event
      */
@@ -51,8 +52,10 @@ interface TelemetryEventListenerInterface
     /**
      * Handle operation started events.
      *
-     * Records telemetry data when an OpenFGA operation begins, including
-     * operation type, store context, and model information.
+     * The `openfga.{operation}` span that TelemetryInterface::startOperation()
+     * starts covers the operation, so the SDK's listener records no span for
+     * this event. Your own listener may use it, for example to log that the
+     * operation began.
      *
      * @param OperationStartedEvent $event The operation started event
      */

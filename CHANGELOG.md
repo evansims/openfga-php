@@ -17,6 +17,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **Serialization:** a `Client` given an HTTP client, a `RequestManager`, and a `PsrHttpClient` can no longer be serialized.
 - **Throttling:** a call refused with 429, or a request that is safe to repeat refused with 408, 422, 502, 503, or 504, failed at once in 1.6.1. It now waits and tries again, and can take up to `httpMaxRetries` × 30 seconds (90 seconds by default) before it fails. Set `httpMaxRetries: 0` to fail at once; that also turns off transport retries. To bound the waiting and keep transport retries, set `httpMaxRetryAfterWait` instead.
 - **Concurrent writes:** if you already pass an HTTPlug async client (Guzzle 7 through `php-http/guzzle7-adapter`, or Symfony's `HttplugClient`) and set `maxParallelRequests` above 1, that many chunk requests are now in flight at once. That puts more load on the server and can bring more 429 responses, and `writeTuples(maxRetries:)` still defaults to 0, so a refused chunk fails unless you raise it.
+- **Telemetry:** every call now records an operation. With a telemetry provider, that adds an `openfga.{operation}` span per call, with the HTTP spans as its children, and data for `openfga.operations.total`, `openfga.operations.duration`, and `openfga.retries.*`. With or without one, `OperationStartedEvent` and `OperationCompletedEvent` reach your dispatcher. Span status now reads `Ok` or `Error` and span kinds changed, so dashboards and alerts on either may change. A `TelemetryInterface` of your own now has `startOperation()`, `endOperation()`, `recordOperationMetrics()`, and `recordRetryAttempt()` called. The client no longer adds listeners to the dispatcher you pass.
 
 ### Security
 
@@ -129,6 +130,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `Client` no longer keeps a service object for every store ID it has seen, so a long-running process that touches many stores does not grow.
 - The SBOM attached to a release lists only the packages `composer require evansims/openfga-php` installs, built with a locked CycloneDX plugin.
 - The contract tests use the API spec OpenFGA v1.23.1 is built from. A workflow fails if the committed spec stops matching it. It runs weekly, on a pull request that changes the pinned server, and on one that changes the spec.
+- `TelemetryEventListener::onOperationStarted()` and `onOperationCompleted()` record nothing. The `openfga.{operation}` span replaces the `openfga.operation.started` and `openfga.operation.completed` spans they recorded.
 
 ### Fixed
 
@@ -165,6 +167,21 @@ Most code needs no change. Check these first; each is detailed below.
 - `streamedListObjects()` stops after 100 lines in a row without a result instead of reading forever.
 - `ModelService::getLatestModel()` and `cloneModel()` threw an `Error`, and `AssertionService::getAssertionStatistics()` returned a `Failure` with placeholder figures, against the SDK's own repositories. They work now, and `getLatestModel()` and `getAssertionStatistics()` return a `Failure` for a store other than their repository's.
 - `maxParallelRequests` had no effect: every chunk of a non-transactional write was sent one after another. With an HTTP client that can send asynchronously, it now sends chunks concurrently (see Added).
+
+#### Telemetry
+
+- Spans end with the OpenTelemetry status values `Ok` and `Error`. 1.6.1 set `OK` and `ERROR`, which exporters reported as unset, and an error span lost its description, such as `HTTP 400`.
+- HTTP and operation spans are Client spans, and event, authentication, and retry spans are Internal. 1.6.1 exported HTTP and operation spans as Producer spans and the rest as Client spans.
+- `OpenTelemetryProvider::startOperation()` makes the operation span the active span until `endOperation()`, so spans started during the operation, such as each HTTP attempt, are its children.
+- `OpenTelemetryProvider` leaves out `openfga.store_id` and `openfga.model_id` on spans, and `store_id` and `model_id` on the operation metrics, when the store or model is empty.
+- A client records only its own HTTP events. 1.6.1 added its telemetry listeners to the event dispatcher you passed, so clients sharing one dispatcher recorded every event once per client. The client no longer adds listeners to your dispatcher.
+- The `http.request.sent` and `http.response.received` spans are recorded when you inject `authenticationService` or `telemetryService`. 1.6.1 recorded them only when the client built its own authentication service. An `httpService` you inject keeps the event dispatcher it was built with, so these two spans are not recorded for its requests.
+- HTTP events name a streamed list of objects `streamedListObjects`, a tuple changes read `listTupleChanges`, and an assertions read or write `assertions`. 1.6.1 named all three `stores`. HTTP events are named from the request path, so a host or base path that holds an endpoint's name, such as `https://changes.example.com` or `https://gw.example.com/check-proxy`, no longer renames them. 1.6.1 matched the whole URL.
+- Every API call, AuthZEN calls included, is recorded as an operation. 1.6.1 never started one, so the `openfga.{operation}` span, the `openfga.operations.total` and `openfga.operations.duration` metrics, and `OperationStartedEvent` and `OperationCompletedEvent` never happened. Operations are named after the client method, such as `check`, `writeTuples`, or `streamedListObjects`, and the AuthZEN ones `authZenEvaluation`, `authZenEvaluations`, `authZenSearchSubjects`, `authZenSearchResources`, `authZenSearchActions`, and `authZenConfiguration`. `dsl()` is not recorded.
+- A `streamedListObjects()` operation ends when its stream is read to the end, throws while it is read, or is dropped unfinished, and is recorded once. Its span is the active span only while `streamedListObjects()` runs, so the calls you make while you read the stream are not its children.
+- What a telemetry provider or telemetry service throws while an operation starts or ends, what the SDK's telemetry listener throws while it records an HTTP or operation event, and what your `OperationStartedEvent` and `OperationCompletedEvent` listeners throw, is dropped, so it does not change the call's result. When one of these throws, the operation is still recorded and `OperationCompletedEvent` still reaches your dispatcher. What your `HttpRequestSentEvent` and `HttpResponseReceivedEvent` listeners throw still fails the call, as in 1.6.1.
+- Retries are recorded. `recordRetryAttempt()` runs before each resend after a refused response, with the wait, and after a transport failure, with the time since the failed attempt and its exception, so `openfga.retries.total`, `openfga.retries.delay`, and the `openfga.retry_attempt` span get data. 1.6.1 never called it.
+- The client has no circuit breaker, so it never calls `recordCircuitBreakerState()` and `openfga.circuit_breaker.state_changes.total` is not emitted. `TelemetryInterface` and `OpenTelemetryProvider` now say so.
 
 ## [1.6.1] - 2026-12-14
 
