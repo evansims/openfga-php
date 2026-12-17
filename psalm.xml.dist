@@ -33,6 +33,7 @@
         <directory name="src" />
         <directory name="tools/release" />
         <directory name="tools/wiki" />
+        <file name="tools/docs/DocumentationGenerator.php" />
         <file name="tools/docs/generate.php" />
         <file name="tools/docs-coverage.php" />
         <file name="tools/docs-lint.php" />
@@ -77,6 +78,7 @@
         <TaintedFile>
             <errorLevel type="suppress">
                 <file name="tools/docs-coverage.php" />
+                <file name="tools/docs/DocumentationGenerator.php" />
                 <file name="tools/docs/generate.php" />
                 <file name="tools/link-checker.php" />
                 <directory name="tools/wiki" />
