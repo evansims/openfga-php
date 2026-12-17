@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-17 07:51 | [#176 chore: release 1.7.1](https://github.com/evansims/openfga-php/pull/176) | 97.9% | no change |  |
 | 2026-12-17 07:48 | [#175 fix: name HTTP operations from the route, and describe errors with no message](https://github.com/evansims/openfga-php/pull/175) | 97.9% | no change | [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) no change, [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) no change |
 | 2026-12-17 07:12 | [#174 chore: name the integration Compose project](https://github.com/evansims/openfga-php/pull/174) | 97.9% | no change |  |
 | 2026-12-17 06:59 | [#173 fix: repair the wiki's links and check them before publishing](https://github.com/evansims/openfga-php/pull/173) | 97.9% | no change |  |

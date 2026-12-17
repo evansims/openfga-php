@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 454 of 454.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/b955ba8666641d044dd006a968a51e36fa4ff0d8/src/Client.php) at `b955ba8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/9a58e1152e293f50a3ce87fed5f12e58742b69f3/src/Client.php) at `9a58e11`
 
 ## Uncovered lines
 
@@ -94,7 +94,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      68             /**
      69              * The version of the OpenFGA PHP SDK.
      70              */
-     71             public const string VERSION = '1.7.0';
+     71             public const string VERSION = '1.7.1';
      72
      73             /**
      74              * The PSR-18 client given to the constructor, held so that only the HTTP service receives it, or null.
