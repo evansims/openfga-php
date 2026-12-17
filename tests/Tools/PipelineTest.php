@@ -16,6 +16,7 @@ use function array_unique;
 use function array_values;
 use function count;
 use function dirname;
+use function escapeshellarg;
 use function explode;
 use function file_get_contents;
 use function implode;
@@ -24,6 +25,7 @@ use function ltrim;
 use function preg_match;
 use function preg_match_all;
 use function scandir;
+use function shell_exec;
 use function sort;
 use function str_ends_with;
 use function strlen;
@@ -317,5 +319,33 @@ describe('Pipeline', function (): void {
         foreach ($steps as ['step' => $step]) {
             expect((string) strstr($step, 'run:'))->not->toContain('${{');
         }
+    });
+
+    it('keeps docs:update away from the wiki and publishes only through docs:wiki', function (): void {
+        $scripts = json_decode(pipelineFile('composer.json'), true, 512, JSON_THROW_ON_ERROR)['scripts'];
+
+        expect($scripts['docs:update'])->toBe([
+            '@php tools/docs/generate.php',
+            '@php tools/llms-generator.php',
+            '@php tools/docs-lint.php',
+        ]);
+        expect($scripts['docs:wiki'])->toBe(['./tools/sync-wiki.sh']);
+    });
+
+    it('reads the Vale configuration without a PHP warning', function (): void {
+        $root = dirname(__DIR__, 2);
+        $output = (string) shell_exec(
+            'cd ' . escapeshellarg($root) . ' && php -d display_errors=1 -d error_reporting=-1 '
+            . 'tools/docs-lint.php README.md 2>&1',
+        );
+
+        expect($output)
+            ->toContain('Styles directory found')
+            ->not->toContain('Warning:')
+            ->not->toContain('parse_ini_file');
+    });
+
+    it('leaves the Contributor Covenant out of the default lint paths', function (): void {
+        expect(pipelineFile('tools/docs-lint.php'))->not->toContain('CODE_OF_CONDUCT');
     });
 });

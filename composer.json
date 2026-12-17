@@ -139,8 +139,10 @@
     "docs:update": [
       "@php tools/docs/generate.php",
       "@php tools/llms-generator.php",
-      "./tools/sync-wiki.sh",
       "@php tools/docs-lint.php"
+    ],
+    "docs:wiki": [
+      "./tools/sync-wiki.sh"
     ],
     "lint": [
       "@php ./vendor/bin/phpstan analyze",

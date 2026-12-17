@@ -26,13 +26,14 @@ If PEST exits with code 255, it means there is a syntax error in the test or cod
 
 ### Code quality
 
-- `composer lint` - Run all our linters (PHPStan, Psalm, Rector and PHP-CS-Fixer, the last two as dry runs)
+- `composer lint` - Run all our linters (PHPStan, Psalm, Rector, and PHP-CS-Fixer, the last two as dry runs)
 - `composer lint:fix` - Run the Rector and PHP-CS-Fixer fixers
 
 ### Documentation
 
 - `composer docs` - Run the documentation checks (coverage, links, lint, metrics)
-- `composer docs:update` - Regenerate the API docs and llms.txt, then sync the wiki
+- `composer docs:update` - Regenerate the API docs and llms.txt, then lint the docs
+- `composer docs:wiki` - Publish docs/ to the GitHub wiki (force-pushes; run after a release)
 
 ### Security
 

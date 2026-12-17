@@ -38,7 +38,6 @@ final class ValeLinter
     private const array DEFAULT_PATHS = [
         'README.md',
         'CHANGELOG.md', 
-        '.github/CODE_OF_CONDUCT.md',
         'CLAUDE.md',
         'docs/',
     ];
@@ -116,7 +115,7 @@ final class ValeLinter
         echo "✅ Vale configuration found: " . self::VALE_CONFIG . "\n";
 
         // Check if styles directory exists
-        $config = parse_ini_file(self::VALE_CONFIG, true);
+        $config = parse_ini_file(self::VALE_CONFIG, true, INI_SCANNER_RAW);
         $stylesPath = $config['StylesPath'] ?? 'styles';
         
         if (!is_dir($stylesPath)) {
