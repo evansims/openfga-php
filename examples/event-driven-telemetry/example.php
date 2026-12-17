@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-use Buzz\Client\FileGetContents;
+use Buzz\Client\Curl;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent, OperationStartedEvent};
@@ -134,6 +134,8 @@ final class MetricsEventListener
     }
 }
 
+$url = $_ENV['FGA_API_URL'] ?? getenv('FGA_API_URL') ?: 'http://localhost:8080';
+
 $storeId = null;
 $client = null;
 $exitCode = 0;
@@ -162,8 +164,8 @@ try {
 
     // Initialize client with event dispatcher
     $client = new Client(
-        url: 'http://localhost:8080',
-        httpClient: new FileGetContents(new Psr17Factory),
+        url: $url,
+        httpClient: new Curl(new Psr17Factory),
         httpResponseFactory: new Psr17Factory,
         httpStreamFactory: new Psr17Factory,
         httpRequestFactory: new Psr17Factory,
@@ -173,10 +175,10 @@ try {
     echo "🎬 Performing operations that will trigger events...\n\n";
 
     // Create workspace - this will trigger events
-    $storeId = store($client, 'telemetry-demo');
+    $storeId = store(name: 'telemetry-demo', client: $client);
 
     // Define authorization model - more events
-    $authModel = dsl($client, '
+    $authModel = dsl(client: $client, dsl: '
         model
           schema 1.1
         type user
@@ -184,13 +186,23 @@ try {
           relations
             define viewer: [user]
     ');
-    $modelId = model($client, $storeId, $authModel);
+    $modelId = model(model: $authModel, client: $client, store: $storeId);
 
     // Write relationship - more events
-    write($client, $storeId, $modelId, tuple('user:alice', 'viewer', 'document:report'));
+    write(
+        tuples: tuple('user:alice', 'viewer', 'document:report'),
+        client: $client,
+        store: $storeId,
+        model: $modelId,
+    );
 
     // Check authorization - final events
-    $canView = allowed($client, $storeId, $modelId, tuple('user:alice', 'viewer', 'document:report'));
+    $canView = allowed(
+        tuple: tuple('user:alice', 'viewer', 'document:report'),
+        client: $client,
+        store: $storeId,
+        model: $modelId,
+    );
     echo '🎯 Authorization Result: Alice ' . ($canView ? 'CAN' : 'CANNOT') . " view the report\n\n";
 
     // Show collected metrics
@@ -221,7 +233,7 @@ try {
     echo "   • Set up alerting based on error rates\n";
 } catch (Throwable $e) {
     echo '❌ Error: ' . $e->getMessage() . "\n";
-    echo '💡 Make sure OpenFGA is running on http://localhost:8080' . "\n";
+    echo "💡 Make sure OpenFGA is running on {$url}\n";
     echo '   You can start it with: docker run -p 8080:8080 openfga/openfga run' . "\n";
 
     $exitCode = 1;

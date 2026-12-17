@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-use Buzz\Client\FileGetContents;
+use Buzz\Client\Curl;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Client;
+use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes};
 
 use function OpenFGA\{dsl, model, store, tuple, tuples, write};
 
@@ -17,6 +18,8 @@ use function OpenFGA\{dsl, model, store, tuple, tuples, write};
  * duplicate tuples and handles delete precedence in write operations.
  */
 
+$url = $_ENV['FGA_API_URL'] ?? getenv('FGA_API_URL') ?: 'http://localhost:8080';
+
 $storeId = null;
 $client = null;
 
@@ -25,8 +28,8 @@ try {
 
     // Initialize client
     $client = new Client(
-        url: 'http://localhost:8080',
-        httpClient: new FileGetContents(new Psr17Factory),
+        url: $url,
+        httpClient: new Curl(new Psr17Factory),
         httpResponseFactory: new Psr17Factory,
         httpStreamFactory: new Psr17Factory,
         httpRequestFactory: new Psr17Factory,
@@ -34,10 +37,10 @@ try {
 
     // Create workspace
     echo "Setting up workspace...\n";
-    $storeId = store($client, 'duplicate-filtering-demo');
+    $storeId = store(name: 'duplicate-filtering-demo', client: $client);
 
     // Define authorization model
-    $authModel = dsl($client, '
+    $authModel = dsl(client: $client, dsl: '
         model
           schema 1.1
         type user
@@ -48,7 +51,7 @@ try {
             define viewer: [user]
             define owner: [user]
     ');
-    $modelId = model($client, $storeId, $authModel);
+    $modelId = model(model: $authModel, client: $client, store: $storeId);
 
     echo "✅ Workspace ready\n\n";
 
@@ -98,6 +101,8 @@ try {
         model: $modelId,
         writes: $writes,
         deletes: $deletes,
+        onDuplicateWrites: OnDuplicateWrites::IGNORE,
+        onMissingDeletes: OnMissingDeletes::IGNORE,
     );
 
     if ($result->succeeded()) {
@@ -126,18 +131,14 @@ try {
     echo 'Input: ' . count($batchTuples) . " tuples (with duplicates)\n";
 
     // Duplicates are filtered before processing, improving efficiency
-    $result = write(
+    write(
         client: $client,
         store: $storeId,
         model: $modelId,
         tuples: $largeBatch,
     );
 
-    if ($result->succeeded()) {
-        echo "✅ Successfully processed batch with automatic duplicate filtering\n\n";
-    } else {
-        echo "❌ Failed to process batch\n\n";
-    }
+    echo "✅ Successfully processed batch with automatic duplicate filtering\n\n";
 
     echo "✨ Duplicate filtering demonstration complete!\n\n";
 
@@ -148,7 +149,7 @@ try {
     echo "   • Works seamlessly with both single and batch operations\n";
 } catch (Throwable $e) {
     echo '❌ Error: ' . $e->getMessage() . "\n";
-    echo "💡 Make sure OpenFGA is running on http://localhost:8080\n";
+    echo "💡 Make sure OpenFGA is running on {$url}\n";
     echo "   You can start it with: docker run -p 8080:8080 openfga/openfga run\n";
 
     exit(1);

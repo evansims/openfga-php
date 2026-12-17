@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-use Buzz\Client\FileGetContents;
+use Buzz\Client\Curl;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Client;
 
@@ -17,6 +17,8 @@ use function OpenFGA\{allowed, dsl, model, store, tuple, tuples, write};
  * creating a store, defining permissions, writing relationships, and checking authorization.
  */
 
+$url = $_ENV['FGA_API_URL'] ?? getenv('FGA_API_URL') ?: 'http://localhost:8080';
+
 try {
     echo "🚀 OpenFGA PHP SDK Quick Start\n\n";
 
@@ -24,8 +26,8 @@ try {
     echo "1️⃣ Initializing OpenFGA client...\n";
 
     $client = new Client(
-        url: 'http://localhost:8080',
-        httpClient: new FileGetContents(new Psr17Factory),
+        url: $url,
+        httpClient: new Curl(new Psr17Factory),
         httpResponseFactory: new Psr17Factory,
         httpStreamFactory: new Psr17Factory,
         httpRequestFactory: new Psr17Factory,
@@ -36,7 +38,7 @@ try {
     // 2. Create a Store
     echo "2️⃣ Creating store...\n";
 
-    $storeId = store($client, 'quick-start-demo');
+    $storeId = store(name: 'quick-start-demo', client: $client);
 
     echo "✅ Store created: {$storeId}\n\n";
 
@@ -56,8 +58,8 @@ try {
             define viewer: [user] or editor or owner
     ';
 
-    $authModel = dsl($client, $modelDsl);
-    $modelId = model($client, $storeId, $authModel);
+    $authModel = dsl(dsl: $modelDsl, client: $client);
+    $modelId = model(model: $authModel, client: $client, store: $storeId);
 
     echo "✅ Authorization model created: {$modelId}\n\n";
 
@@ -130,7 +132,7 @@ try {
     echo "   • Set up authentication: docs/Authentication.md\n";
 } catch (Throwable $e) {
     echo '❌ Error: ' . $e->getMessage() . "\n";
-    echo "💡 Make sure OpenFGA is running on http://localhost:8080\n";
+    echo "💡 Make sure OpenFGA is running on {$url}\n";
     echo "   You can start it with: docker run -p 8080:8080 openfga/openfga run\n";
 
     exit(1);

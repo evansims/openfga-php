@@ -34,3 +34,11 @@ php non-transactional-writes/example.php
 php event-driven-telemetry/example.php
 php observability/example.php
 ```
+
+Each example connects to the OpenFGA server at `FGA_API_URL`, falling back to `http://localhost:8080` when it isn't set:
+
+```bash
+FGA_API_URL=http://openfga.internal:8080 php hello-world/example.php
+```
+
+The integration suite runs every example against its OpenFGA server and fails if one exits with an error or prints one, so a change to the SDK that breaks an example breaks the build. See `tests/Integration/ExamplesTest.php`.
