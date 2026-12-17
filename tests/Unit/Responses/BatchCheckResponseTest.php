@@ -13,7 +13,7 @@ use Psr\Http\Message\{RequestInterface};
 describe('BatchCheckResponse', function (): void {
     beforeEach(function (): void {
         $this->validator = new SchemaValidator;
-        $this->request = $this->createMock(RequestInterface::class);
+        $this->request = $this->createStub(RequestInterface::class);
     });
 
     test('implements BatchCheckResponseInterface', function (): void {

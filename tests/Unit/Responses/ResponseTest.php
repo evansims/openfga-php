@@ -19,9 +19,9 @@ final class ResponseTest extends Response
 
 describe('Response', function (): void {
     beforeEach(function (): void {
-        $this->stream = $this->createMock(StreamInterface::class);
-        $this->response = $this->createMock(ResponseInterface::class);
-        $this->request = $this->createMock(RequestInterface::class);
+        $this->stream = $this->createStub(StreamInterface::class);
+        $this->response = $this->createStub(ResponseInterface::class);
+        $this->request = $this->createStub(RequestInterface::class);
 
         $this->response->method('getBody')->willReturn($this->stream);
     });

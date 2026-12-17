@@ -25,6 +25,7 @@ use OpenFGA\Models\Collections\{
 };
 use OpenFGA\Models\Enums\TypeName;
 use OpenFGA\Services\{AssertionServiceInterface, TupleServiceInterface};
+use OpenFGA\Tests\Support\MemoryLimit;
 use OpenFGA\Translation\Translator;
 use PHPUnit\Framework\TestCase;
 use PsrDiscovery\Implementations\Psr17\{RequestFactories, ResponseFactories, StreamFactories};
@@ -37,6 +38,7 @@ define('OPENFGA_TESTS_DIR', __DIR__);
 require_once implode(DIRECTORY_SEPARATOR, [OPENFGA_TESTS_DIR, '..', 'vendor', 'autoload.php']);
 
 ini_set('zend.exception_ignore_args', '0');
+ini_set('memory_limit', MemoryLimit::atLeast((string) ini_get('memory_limit'), '512M'));
 
 pest()->extend(TestCase::class)->in(__DIR__);
 

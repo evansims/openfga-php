@@ -19,7 +19,7 @@ describe('CreateStoreRequest', function (): void {
     });
 
     test('generates correct request context', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -38,7 +38,7 @@ describe('CreateStoreRequest', function (): void {
 
     test('handles store names with special characters', function (): void {
         $storeName = 'test-store-with-special-chars!@#$%^&*()';
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())

@@ -40,6 +40,8 @@ beforeEach(function (): void {
 
 describe('createStore', function (): void {
     it('validates store name is not empty', function (): void {
+        $this->mockRepository->expects($this->never())->method($this->anything());
+
         $result = $this->service->createStore('');
 
         expect($result)->toBeInstanceOf(Failure::class);
@@ -47,6 +49,8 @@ describe('createStore', function (): void {
     });
 
     it('validates store name is not too long', function (): void {
+        $this->mockRepository->expects($this->never())->method($this->anything());
+
         $longName = str_repeat('a', 257);
 
         $result = $this->service->createStore($longName);

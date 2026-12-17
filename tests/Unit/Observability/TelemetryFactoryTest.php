@@ -60,8 +60,8 @@ describe('TelemetryFactory', function (): void {
 
     describe('createWithCustomProviders()', function (): void {
         it('returns OpenTelemetryProvider with valid providers', function (): void {
-            $tracer = test()->createMock('OpenTelemetry\\API\\Trace\\TracerInterface');
-            $meter = test()->createMock('OpenTelemetry\\API\\Metrics\\MeterInterface');
+            $tracer = $this->createStub('OpenTelemetry\\API\\Trace\\TracerInterface');
+            $meter = $this->createStub('OpenTelemetry\\API\\Metrics\\MeterInterface');
 
             $telemetry = TelemetryFactory::createWithCustomProviders($tracer, $meter);
 
@@ -69,8 +69,8 @@ describe('TelemetryFactory', function (): void {
         });
 
         it('creates new instances for each call', function (): void {
-            $tracer = test()->createMock('OpenTelemetry\\API\\Trace\\TracerInterface');
-            $meter = test()->createMock('OpenTelemetry\\API\\Metrics\\MeterInterface');
+            $tracer = $this->createStub('OpenTelemetry\\API\\Trace\\TracerInterface');
+            $meter = $this->createStub('OpenTelemetry\\API\\Metrics\\MeterInterface');
 
             $telemetry1 = TelemetryFactory::createWithCustomProviders($tracer, $meter);
             $telemetry2 = TelemetryFactory::createWithCustomProviders($tracer, $meter);
@@ -81,10 +81,10 @@ describe('TelemetryFactory', function (): void {
         });
 
         it('accepts different tracer and meter implementations', function (): void {
-            $tracer1 = test()->createMock('OpenTelemetry\\API\\Trace\\TracerInterface');
-            $meter1 = test()->createMock('OpenTelemetry\\API\\Metrics\\MeterInterface');
-            $tracer2 = test()->createMock('OpenTelemetry\\API\\Trace\\TracerInterface');
-            $meter2 = test()->createMock('OpenTelemetry\\API\\Metrics\\MeterInterface');
+            $tracer1 = $this->createStub('OpenTelemetry\\API\\Trace\\TracerInterface');
+            $meter1 = $this->createStub('OpenTelemetry\\API\\Metrics\\MeterInterface');
+            $tracer2 = $this->createStub('OpenTelemetry\\API\\Trace\\TracerInterface');
+            $meter2 = $this->createStub('OpenTelemetry\\API\\Metrics\\MeterInterface');
 
             $telemetry1 = TelemetryFactory::createWithCustomProviders($tracer1, $meter1);
             $telemetry2 = TelemetryFactory::createWithCustomProviders($tracer2, $meter2);
@@ -100,8 +100,8 @@ describe('TelemetryFactory', function (): void {
             // Test that static methods work correctly
             $telemetry1 = TelemetryFactory::create();
 
-            $tracer = test()->createMock('OpenTelemetry\\API\\Trace\\TracerInterface');
-            $meter = test()->createMock('OpenTelemetry\\API\\Metrics\\MeterInterface');
+            $tracer = $this->createStub('OpenTelemetry\\API\\Trace\\TracerInterface');
+            $meter = $this->createStub('OpenTelemetry\\API\\Metrics\\MeterInterface');
             $telemetry2 = TelemetryFactory::createWithCustomProviders($tracer, $meter);
 
             expect(null === $telemetry1 || $telemetry1 instanceof TelemetryInterface)->toBeTrue();

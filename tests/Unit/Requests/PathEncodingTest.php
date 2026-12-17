@@ -26,7 +26,10 @@ dataset('requests with IDs in the path', [
         model: 'model-1',
         tupleKey: new TupleKey('user:anne', 'reader', 'document:budget'),
     ), false],
-    'CreateAuthorizationModelRequest' => [static fn (string $store, string $model): RequestInterface => new CreateAuthorizationModelRequest(
+    'CreateAuthorizationModelRequest' => [static fn (
+        string $store,
+        string $model,
+    ): RequestInterface => new CreateAuthorizationModelRequest(
         store: $store,
         typeDefinitions: new TypeDefinitions,
     ), false],
@@ -38,14 +41,20 @@ dataset('requests with IDs in the path', [
         tupleKey: new TupleKey('user:anne', 'reader', 'document:budget'),
         model: 'model-1',
     ), false],
-    'GetAuthorizationModelRequest' => [static fn (string $store, string $model): RequestInterface => new GetAuthorizationModelRequest(
+    'GetAuthorizationModelRequest' => [static fn (
+        string $store,
+        string $model,
+    ): RequestInterface => new GetAuthorizationModelRequest(
         store: $store,
         model: $model,
     ), true],
     'GetStoreRequest' => [static fn (string $store, string $model): RequestInterface => new GetStoreRequest(
         store: $store,
     ), false],
-    'ListAuthorizationModelsRequest' => [static fn (string $store, string $model): RequestInterface => new ListAuthorizationModelsRequest(
+    'ListAuthorizationModelsRequest' => [static fn (
+        string $store,
+        string $model,
+    ): RequestInterface => new ListAuthorizationModelsRequest(
         store: $store,
         pageSize: 10,
     ), false],
@@ -56,7 +65,10 @@ dataset('requests with IDs in the path', [
         user: 'user:anne',
         model: 'model-1',
     ), false],
-    'ListTupleChangesRequest' => [static fn (string $store, string $model): RequestInterface => new ListTupleChangesRequest(
+    'ListTupleChangesRequest' => [static fn (
+        string $store,
+        string $model,
+    ): RequestInterface => new ListTupleChangesRequest(
         store: $store,
         pageSize: 10,
         startTime: new DateTimeImmutable('2026-01-01T00:00:00Z'),
@@ -76,14 +88,20 @@ dataset('requests with IDs in the path', [
         store: $store,
         tupleKey: new TupleKey('user:anne', 'reader', 'document:budget'),
     ), false],
-    'StreamedListObjectsRequest' => [static fn (string $store, string $model): RequestInterface => new StreamedListObjectsRequest(
+    'StreamedListObjectsRequest' => [static fn (
+        string $store,
+        string $model,
+    ): RequestInterface => new StreamedListObjectsRequest(
         store: $store,
         type: 'document',
         relation: 'reader',
         user: 'user:anne',
         model: 'model-1',
     ), false],
-    'WriteAssertionsRequest' => [static fn (string $store, string $model): RequestInterface => new WriteAssertionsRequest(
+    'WriteAssertionsRequest' => [static fn (
+        string $store,
+        string $model,
+    ): RequestInterface => new WriteAssertionsRequest(
         assertions: new Assertions,
         store: $store,
         model: $model,
@@ -114,8 +132,24 @@ describe('Request path encoding', function (): void {
     test('rejects a model ID of ".." where the path has one', function (Closure $build): void {
         $build('store-1', '..');
     })->with([
-        'GetAuthorizationModelRequest' => [static fn (string $store, string $model): GetAuthorizationModelRequest => new GetAuthorizationModelRequest(store: $store, model: $model)],
-        'ReadAssertionsRequest' => [static fn (string $store, string $model): ReadAssertionsRequest => new ReadAssertionsRequest(store: $store, model: $model)],
-        'WriteAssertionsRequest' => [static fn (string $store, string $model): WriteAssertionsRequest => new WriteAssertionsRequest(assertions: new Assertions, store: $store, model: $model)],
+        'GetAuthorizationModelRequest' => [
+            static fn (string $store, string $model): GetAuthorizationModelRequest => new GetAuthorizationModelRequest(
+                store: $store,
+                model: $model,
+            ),
+        ],
+        'ReadAssertionsRequest' => [
+            static fn (string $store, string $model): ReadAssertionsRequest => new ReadAssertionsRequest(
+                store: $store,
+                model: $model,
+            ),
+        ],
+        'WriteAssertionsRequest' => [
+            static fn (string $store, string $model): WriteAssertionsRequest => new WriteAssertionsRequest(
+                assertions: new Assertions,
+                store: $store,
+                model: $model,
+            ),
+        ],
     ])->throws(ClientException::class);
 });

@@ -129,7 +129,7 @@ describe('ListTupleChangesResponse', function (): void {
             . $change('user:bob', '{"name":"in_region","context":{"0":"us","1":"ca"}}') . ','
             . $change('user:carol', 'null')
             . '],"continuation_token":""}';
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
 
         $read = ListTupleChangesResponse::fromResponse(new SimpleResponse(200, $body), $request, new SchemaValidator);
         $keys = [];
@@ -151,23 +151,29 @@ describe('ListTupleChangesResponse', function (): void {
 
     test('fromResponse handles error responses with non-200 status', function (): void {
         $httpResponse = new SimpleResponse(400, json_encode(['code' => 'invalid_request', 'message' => 'Bad request']));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ListTupleChangesResponse::fromResponse($httpResponse, $request, $validator);
     })->throws(NetworkException::class);
 
     test('fromResponse handles 401 unauthorized error', function (): void {
-        $httpResponse = new SimpleResponse(401, json_encode(['code' => 'unauthenticated', 'message' => 'Unauthorized']));
-        $request = test()->createMock(RequestInterface::class);
+        $httpResponse = new SimpleResponse(
+            401,
+            json_encode(['code' => 'unauthenticated', 'message' => 'Unauthorized']),
+        );
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ListTupleChangesResponse::fromResponse($httpResponse, $request, $validator);
     })->throws(NetworkException::class);
 
     test('fromResponse handles 500 internal server error', function (): void {
-        $httpResponse = new SimpleResponse(500, json_encode(['code' => 'internal_error', 'message' => 'Internal server error']));
-        $request = test()->createMock(RequestInterface::class);
+        $httpResponse = new SimpleResponse(
+            500,
+            json_encode(['code' => 'internal_error', 'message' => 'Internal server error']),
+        );
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ListTupleChangesResponse::fromResponse($httpResponse, $request, $validator);

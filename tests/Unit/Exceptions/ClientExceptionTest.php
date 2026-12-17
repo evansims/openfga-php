@@ -72,7 +72,10 @@ describe('ClientException', function (): void {
 
         // Should not include 'message' key in translation parameters
         $expectedContext = ['config_key' => 'api_url', 'expected_format' => 'valid URL'];
-        $expectedMessage = Translator::trans(DefaultMessages::forClientError(ClientError::Configuration), $expectedContext);
+        $expectedMessage = Translator::trans(
+            DefaultMessages::forClientError(ClientError::Configuration),
+            $expectedContext,
+        );
         expect($exception->getMessage())->toBe($expectedMessage);
     });
 

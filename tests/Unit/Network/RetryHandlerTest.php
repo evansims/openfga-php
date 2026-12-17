@@ -41,14 +41,14 @@ function retryHandlerHttpDate(int $offsetSeconds): string
 describe('RetryHandler', function (): void {
     describe('constructor', function (): void {
         test('creates with default max retries', function (): void {
-            $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
+            $circuitBreaker = $this->createStub(CircuitBreakerInterface::class);
             $handler = new RapidRetryHandler($circuitBreaker);
 
             expect($handler)->toBeInstanceOf(AbstractRetryHandler::class);
         });
 
         test('creates with custom max retries', function (): void {
-            $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
+            $circuitBreaker = $this->createStub(CircuitBreakerInterface::class);
             $handler = new RapidRetryHandler($circuitBreaker, 5);
 
             expect($handler)->toBeInstanceOf(AbstractRetryHandler::class);
@@ -58,8 +58,8 @@ describe('RetryHandler', function (): void {
     describe('executeWithRetry()', function (): void {
         test('returns response on successful first attempt', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $response->method('getStatusCode')->willReturn(200);
@@ -83,8 +83,8 @@ describe('RetryHandler', function (): void {
 
         test('throws when circuit breaker is open', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
 
             $circuitBreaker->expects(test()->once())
                 ->method('shouldRetry')
@@ -101,9 +101,9 @@ describe('RetryHandler', function (): void {
 
         test('retries on 429 status code and succeeds', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $failureResponse->method('getStatusCode')->willReturn(429);
@@ -129,9 +129,9 @@ describe('RetryHandler', function (): void {
 
         test('retries on 502 status code', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $failureResponse->method('getStatusCode')->willReturn(502);
@@ -157,9 +157,9 @@ describe('RetryHandler', function (): void {
 
         test('retries on 503 status code with maintenance delay', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $failureResponse->method('getStatusCode')->willReturn(503);
@@ -186,9 +186,9 @@ describe('RetryHandler', function (): void {
 
         test('retries on 504 status code', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $failureResponse->method('getStatusCode')->willReturn(504);
@@ -213,9 +213,9 @@ describe('RetryHandler', function (): void {
         });
 
         test('does not retry on 400 status code', function (): void {
-            $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $circuitBreaker = $this->createStub(CircuitBreakerInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $failureResponse->method('getStatusCode')->willReturn(400);
@@ -231,9 +231,9 @@ describe('RetryHandler', function (): void {
         });
 
         test('does not retry on 404 status code', function (): void {
-            $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $circuitBreaker = $this->createStub(CircuitBreakerInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $failureResponse->method('getStatusCode')->willReturn(404);
@@ -250,8 +250,8 @@ describe('RetryHandler', function (): void {
 
         test('exhausts retries and throws exception', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $failureResponse->method('getStatusCode')->willReturn(429);
@@ -270,9 +270,9 @@ describe('RetryHandler', function (): void {
 
         test('retries on network exception and succeeds', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $networkException = test()->createMock(NetworkExceptionInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $networkException = $this->createStub(NetworkExceptionInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $response->method('getStatusCode')->willReturn(200);
@@ -300,8 +300,8 @@ describe('RetryHandler', function (): void {
 
         test('throws network exception after max retries', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $networkException = test()->createMock(NetworkExceptionInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $networkException = $this->createStub(NetworkExceptionInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
 
@@ -324,7 +324,7 @@ describe('RetryHandler', function (): void {
 
         test('does not retry non-network exceptions', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
+            $request = $this->createStub(RequestInterface::class);
             $exception = new RuntimeException('Test exception');
 
             $circuitBreaker->method('shouldRetry')->willReturn(true);
@@ -342,9 +342,9 @@ describe('RetryHandler', function (): void {
 
         test('respects retry-after header with seconds', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $failureResponse->method('getStatusCode')->willReturn(429);
@@ -370,9 +370,9 @@ describe('RetryHandler', function (): void {
 
         test('respects retry-after header with HTTP date', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $futureTime = time() + 5;
             $httpDate = gmdate('D, d M Y H:i:s T', $futureTime);
@@ -402,9 +402,9 @@ describe('RetryHandler', function (): void {
 
         test('respects x-rate-limit-reset header', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $resetTime = time() + 5;
 
@@ -433,9 +433,9 @@ describe('RetryHandler', function (): void {
 
         test('handles invalid retry-after header gracefully', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $failureResponse->method('getStatusCode')->willReturn(429);
@@ -461,9 +461,9 @@ describe('RetryHandler', function (): void {
 
         test('handles case insensitive headers', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $failureResponse->method('getStatusCode')->willReturn(429);
@@ -489,9 +489,9 @@ describe('RetryHandler', function (): void {
 
         test('uses fast retry for first network error', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $networkException = test()->createMock(NetworkExceptionInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $networkException = $this->createStub(NetworkExceptionInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $response->method('getStatusCode')->willReturn(200);
@@ -519,9 +519,9 @@ describe('RetryHandler', function (): void {
 
         test('handles non-idempotent methods conservatively for network errors', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $networkException = test()->createMock(NetworkExceptionInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $networkException = $this->createStub(NetworkExceptionInterface::class);
 
             $request->method('getMethod')->willReturn('POST');
             $response->method('getStatusCode')->willReturn(200);
@@ -549,8 +549,8 @@ describe('RetryHandler', function (): void {
 
         test('does not retry non-idempotent methods after first network error', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $networkException = test()->createMock(NetworkExceptionInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $networkException = $this->createStub(NetworkExceptionInterface::class);
 
             $request->method('getMethod')->willReturn('POST');
 
@@ -563,7 +563,7 @@ describe('RetryHandler', function (): void {
 
                 if (1 === $callCount) {
                     // Simulate first attempt succeeding to test second failure
-                    $response = test()->createMock(ResponseInterface::class);
+                    $response = $this->createStub(ResponseInterface::class);
                     $response->method('getStatusCode')->willReturn(429);
                     $response->method('getHeaders')->willReturn(['retry-after' => ['0']]);
 
@@ -585,9 +585,9 @@ describe('RetryHandler', function (): void {
 
         test('retries 429 status for non-idempotent methods', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('POST');
             $failureResponse->method('getStatusCode')->willReturn(429);
@@ -612,9 +612,9 @@ describe('RetryHandler', function (): void {
         });
 
         test('does not retry 502 status for non-idempotent methods', function (): void {
-            $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $circuitBreaker = $this->createStub(CircuitBreakerInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('POST');
             $failureResponse->method('getStatusCode')->willReturn(502);
@@ -631,9 +631,9 @@ describe('RetryHandler', function (): void {
 
         test('doubles the backoff with each attempt', function (): void {
             $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
-            $request = test()->createMock(RequestInterface::class);
-            $response = test()->createMock(ResponseInterface::class);
-            $failureResponse = test()->createMock(ResponseInterface::class);
+            $request = $this->createStub(RequestInterface::class);
+            $response = $this->createStub(ResponseInterface::class);
+            $failureResponse = $this->createStub(ResponseInterface::class);
 
             $request->method('getMethod')->willReturn('GET');
             $failureResponse->method('getStatusCode')->willReturn(502);
@@ -674,7 +674,7 @@ describe('RetryHandler delays read from response headers', function (): void {
     ]);
 
     test('a Retry-After with a null byte falls back to the backoff', function (string $header): void {
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(429);
         $response->method('getHeaders')->willReturn(['Retry-After' => [$header]]);
 

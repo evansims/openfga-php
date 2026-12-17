@@ -37,7 +37,16 @@ describe('Examples', function (): void {
 
     test('runs cleanly', function (string $example): void {
         $process = proc_open(
-            [PHP_BINARY, '-d', 'variables_order=GPCS', '-d', 'display_errors=1', '-d', 'error_reporting=E_ALL', $example],
+            [
+                PHP_BINARY,
+                '-d',
+                'variables_order=GPCS',
+                '-d',
+                'display_errors=1',
+                '-d',
+                'error_reporting=E_ALL',
+                $example,
+            ],
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]],
             $pipes,
             dirname($example),

@@ -38,7 +38,12 @@ describe('PrepareRelease', function (): void {
             ->on(['git', 'rev-parse', 'HEAD'], 0, "0123456789abcdef0123456789abcdef01234567\n");
         $this->console = new FakeConsole;
 
-        $this->release = fn (string $version): int => (new PrepareRelease($this->runner, $this->console, $this->root, '2026-12-15'))->run($version);
+        $this->release = fn (string $version): int => (new PrepareRelease(
+            $this->runner,
+            $this->console,
+            $this->root,
+            '2026-12-15',
+        ))->run($version);
 
         $this->expectStoppedBeforeBranching = function (): void {
             expect(($this->release)('1.6.1'))->toBe(1);
@@ -79,11 +84,27 @@ describe('PrepareRelease', function (): void {
             ['git', 'commit', '-m', 'chore: release 1.6.1'],
             ['git', 'rev-parse', 'HEAD'],
             ['git', 'push', '-u', 'origin', 'release/1.6.1'],
-            ['gh', 'pr', 'create', '--repo', 'evansims/openfga-php', '--base', 'main', '--head', 'release/1.6.1', '--title', 'chore: release 1.6.1', '--body', '- A'],
+            [
+                'gh',
+                'pr',
+                'create',
+                '--repo',
+                'evansims/openfga-php',
+                '--base',
+                'main',
+                '--head',
+                'release/1.6.1',
+                '--title',
+                'chore: release 1.6.1',
+                '--body',
+                '- A',
+            ],
         ]);
         expect($this->runner->workingDirectories)->each->toBe($this->root);
         expect(file_get_contents($this->root . '/CHANGELOG.md'))
-            ->toBe("# Changelog\n\n## [Unreleased]\n\n## [1.6.1] - 2026-12-15\n\n- A\n\n## [1.6.0] - 2025-07-07\n\n- B\n");
+            ->toBe(
+                "# Changelog\n\n## [Unreleased]\n\n## [1.6.1] - 2026-12-15\n\n- A\n\n## [1.6.0] - 2025-07-07\n\n- B\n",
+            );
         expect(file_get_contents($this->root . '/src/Client.php'))->toContain("public const string VERSION = '1.6.1';");
         expect($this->console->lines)->toContain('https://github.com/evansims/openfga-php/pull/141');
         expect($this->console->lines[array_key_last($this->console->lines)])
@@ -193,8 +214,12 @@ describe('PrepareRelease', function (): void {
         $this->runner->on(['git', 'push'], 1, 'denied');
 
         expect(($this->release)('1.6.1'))->toBe(1);
-        expect(array_filter($this->console->lines, static fn (string $line): bool => str_contains($line, 'denied')))->not->toBeEmpty();
-        expect(array_filter($this->console->lines, static fn (string $line): bool => str_contains($line, 'release/1.6.1')))->not->toBeEmpty();
+        expect(
+            array_filter($this->console->lines, static fn (string $line): bool => str_contains($line, 'denied')),
+        )->not->toBeEmpty();
+        expect(
+            array_filter($this->console->lines, static fn (string $line): bool => str_contains($line, 'release/1.6.1')),
+        )->not->toBeEmpty();
         expect($this->runner->ran(['gh', 'pr']))->toBeFalse();
     });
 
@@ -203,7 +228,9 @@ describe('PrepareRelease', function (): void {
 
         expect(($this->release)('1.6.1'))->toBe(1);
         expect($this->console->lines)->toHaveCount(1);
-        expect($this->console->lines[0])->toStartWith('gh pr create failed')->toContain('HTTP 422')->toContain('release/1.6.1')->not->toContain('- A');
+        expect(
+            $this->console->lines[0],
+        )->toStartWith('gh pr create failed')->toContain('HTTP 422')->toContain('release/1.6.1')->not->toContain('- A');
     });
 
     it('links the pull request body to the release commit', function (): void {
@@ -212,7 +239,12 @@ describe('PrepareRelease', function (): void {
 
         expect(($this->release)('1.6.1'))->toBe(0);
 
-        $create = array_values(array_filter($this->runner->commands, static fn (array $command): bool => ['gh', 'pr', 'create'] === array_slice($command, 0, 3)));
+        $create = array_values(
+            array_filter(
+                $this->runner->commands,
+                static fn (array $command): bool => ['gh', 'pr', 'create'] === array_slice($command, 0, 3),
+            ),
+        );
         $body = $create[0][array_key_last($create[0])];
         expect($body)->toBe('- A, see [Retries](https://github.com/evansims/openfga-php/blob/0123456789abcdef0123456789abcdef01234567/docs/Features/Retries.md) and [OpenFGA](https://openfga.dev)');
         expect(file_get_contents($this->root . '/CHANGELOG.md'))->toContain('[Retries](docs/Features/Retries.md)');

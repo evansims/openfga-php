@@ -33,7 +33,7 @@ describe('RequestContext', function (): void {
     });
 
     test('constructs with all parameters', function (): void {
-        $body = test()->createMock(StreamInterface::class);
+        $body = $this->createStub(StreamInterface::class);
         $headers = ['Content-Type' => 'application/json', 'X-Custom' => 'value'];
 
         $context = new RequestContext(
@@ -149,7 +149,7 @@ describe('RequestContext', function (): void {
     });
 
     test('body accepts StreamInterface', function (): void {
-        $body = test()->createMock(StreamInterface::class);
+        $body = $this->createStub(StreamInterface::class);
 
         $context = new RequestContext(
             method: RequestMethod::POST,
@@ -173,7 +173,7 @@ describe('RequestContext', function (): void {
     });
 
     test('represents typical POST request with body', function (): void {
-        $body = test()->createMock(StreamInterface::class);
+        $body = $this->createStub(StreamInterface::class);
 
         $context = new RequestContext(
             method: RequestMethod::POST,

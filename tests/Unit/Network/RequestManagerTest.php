@@ -38,10 +38,10 @@ describe('RequestManager', function (): void {
     });
 
     test('constructs with all parameters', function (): void {
-        $httpClient = test()->createMock(ClientInterface::class);
-        $responseFactory = test()->createMock(ResponseFactoryInterface::class);
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
-        $requestFactory = test()->createMock(RequestFactoryInterface::class);
+        $httpClient = $this->createStub(ClientInterface::class);
+        $responseFactory = $this->createStub(ResponseFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
+        $requestFactory = $this->createStub(RequestFactoryInterface::class);
 
         $manager = new RequestManager(
             url: 'https://api.example.com',
@@ -57,7 +57,7 @@ describe('RequestManager', function (): void {
     });
 
     test('getHttpClient returns provided client', function (): void {
-        $httpClient = test()->createMock(ClientInterface::class);
+        $httpClient = $this->createStub(ClientInterface::class);
 
         $manager = new RequestManager(
             url: 'https://api.example.com',
@@ -69,7 +69,7 @@ describe('RequestManager', function (): void {
     });
 
     test('getHttpRequestFactory returns provided factory', function (): void {
-        $requestFactory = test()->createMock(RequestFactoryInterface::class);
+        $requestFactory = $this->createStub(RequestFactoryInterface::class);
 
         $manager = new RequestManager(
             url: 'https://api.example.com',
@@ -81,7 +81,7 @@ describe('RequestManager', function (): void {
     });
 
     test('getHttpResponseFactory returns provided factory', function (): void {
-        $responseFactory = test()->createMock(ResponseFactoryInterface::class);
+        $responseFactory = $this->createStub(ResponseFactoryInterface::class);
 
         $manager = new RequestManager(
             url: 'https://api.example.com',
@@ -93,7 +93,7 @@ describe('RequestManager', function (): void {
     });
 
     test('getHttpStreamFactory returns provided factory', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $manager = new RequestManager(
             url: 'https://api.example.com',
@@ -105,10 +105,10 @@ describe('RequestManager', function (): void {
     });
 
     test('request creates PSR-7 request with authorization header', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
         $requestFactory = test()->createMock(RequestFactoryInterface::class);
         $psrRequest = test()->createMock(RequestInterface::class);
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $requestContext = new RequestContext(
             method: RequestMethod::POST,
@@ -180,7 +180,9 @@ describe('RequestManager', function (): void {
         $authenticationService = test()->createMock(AuthenticationServiceInterface::class);
         $authenticationService->expects(test()->once())
             ->method('getAuthorizationHeader')
-            ->willReturnCallback(function (StreamFactoryInterface $streamFactory, ?callable $requestSender) use ($factory): string {
+            ->willReturnCallback(function (StreamFactoryInterface $streamFactory, ?callable $requestSender) use (
+                $factory,
+            ): string {
                 expect($requestSender)->not->toBeNull();
 
                 $response = $requestSender(new RequestContext(
@@ -196,7 +198,7 @@ describe('RequestManager', function (): void {
                 return 'Bearer tok';
             });
 
-        $clientRequest = test()->createMock(ClientRequestInterface::class);
+        $clientRequest = $this->createStub(ClientRequestInterface::class);
         $clientRequest->method('getRequest')
             ->willReturn(new RequestContext(method: RequestMethod::GET, url: '/stores'));
 
@@ -222,10 +224,10 @@ describe('RequestManager', function (): void {
     });
 
     test('request handles non-API URLs', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
         $requestFactory = test()->createMock(RequestFactoryInterface::class);
         $psrRequest = test()->createMock(RequestInterface::class);
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $requestContext = new RequestContext(
             method: RequestMethod::GET,
@@ -269,9 +271,9 @@ describe('RequestManager', function (): void {
 
     test('send executes request and returns response', function (): void {
         $httpClient = test()->createMock(ClientInterface::class);
-        $psrRequest = test()->createMock(RequestInterface::class);
-        $psrResponse = test()->createMock(ResponseInterface::class);
-        $uri = test()->createMock(UriInterface::class);
+        $psrRequest = $this->createStub(RequestInterface::class);
+        $psrResponse = $this->createStub(ResponseInterface::class);
+        $uri = $this->createStub(UriInterface::class);
 
         // Mock successful response (status 200)
         $psrResponse->method('getStatusCode')->willReturn(200);
@@ -297,9 +299,9 @@ describe('RequestManager', function (): void {
     });
 
     test('handleResponseException throws appropriate errors', function (): void {
-        $request = test()->createMock(RequestInterface::class);
-        $response = test()->createMock(ResponseInterface::class);
-        $body = test()->createMock(StreamInterface::class);
+        $request = $this->createStub(RequestInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
+        $body = $this->createStub(StreamInterface::class);
 
         $response->method('getStatusCode')->willReturn(400);
         $response->method('getBody')->willReturn($body);
@@ -309,9 +311,9 @@ describe('RequestManager', function (): void {
     })->throws(NetworkException::class);
 
     test('handleResponseException throws error for 401', function (): void {
-        $request = test()->createMock(RequestInterface::class);
-        $response = test()->createMock(ResponseInterface::class);
-        $body = test()->createMock(StreamInterface::class);
+        $request = $this->createStub(RequestInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
+        $body = $this->createStub(StreamInterface::class);
 
         $response->method('getStatusCode')->willReturn(401);
         $response->method('getBody')->willReturn($body);
@@ -321,9 +323,9 @@ describe('RequestManager', function (): void {
     })->throws(NetworkException::class);
 
     test('handleResponseException throws error for unknown status', function (): void {
-        $request = test()->createMock(RequestInterface::class);
-        $response = test()->createMock(ResponseInterface::class);
-        $body = test()->createMock(StreamInterface::class);
+        $request = $this->createStub(RequestInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
+        $body = $this->createStub(StreamInterface::class);
 
         $response->method('getStatusCode')->willReturn(418);
         $response->method('getBody')->willReturn($body);
@@ -356,7 +358,10 @@ describe('RequestManager', function (): void {
     })->with([
         'a JSON string' => ['"deadline exceeded"', 'deadline exceeded'],
         'plain text' => ['deadline exceeded', 'deadline exceeded'],
-        'a JSON object that is not an OpenFGA error' => ['{"detail":"upstream timeout"}', '{"detail":"upstream timeout"}'],
+        'a JSON object that is not an OpenFGA error' => [
+            '{"detail":"upstream timeout"}',
+            '{"detail":"upstream timeout"}',
+        ],
     ]);
 
     test('handleResponseException puts the server message under error and its code under code', function (string $body, int $status, string $error, ?string $code): void {
@@ -369,14 +374,34 @@ describe('RequestManager', function (): void {
                     : expect($exception->context()['code'])->toBe($code);
             });
     })->with([
-        'the usual JSON' => ['{"code":"validation_error","message":"invalid relation: nope"}', 400, 'invalid relation: nope', 'validation_error'],
+        'the usual JSON' => [
+            '{"code":"validation_error","message":"invalid relation: nope"}',
+            400,
+            'invalid relation: nope',
+            'validation_error',
+        ],
         'a JSON object with only a code' => ['{"code":"internal_error"}', 500, 'internal_error', 'internal_error'],
-        'an empty message with a code' => ['{"code":"validation_error","message":""}', 400, 'validation_error', 'validation_error'],
-        'a blank message with a code' => ['{"code":"validation_error","message":"  "}', 400, 'validation_error', 'validation_error'],
+        'an empty message with a code' => [
+            '{"code":"validation_error","message":""}',
+            400,
+            'validation_error',
+            'validation_error',
+        ],
+        'a blank message with a code' => [
+            '{"code":"validation_error","message":"  "}',
+            400,
+            'validation_error',
+            'validation_error',
+        ],
         'an empty message and no code' => ['{"message":""}', 400, 'Bad Request', null],
         'an empty message and an empty code' => ['{"code":"","message":""}', 503, 'Service Unavailable', ''],
         'a code that is not a string and no message' => ['{"code":123}', 500, 'Internal Server Error', null],
-        'a JSON object that is not an OpenFGA error' => ['{"error":"quota exceeded"}', 429, '{"error":"quota exceeded"}', null],
+        'a JSON object that is not an OpenFGA error' => [
+            '{"error":"quota exceeded"}',
+            429,
+            '{"error":"quota exceeded"}',
+            null,
+        ],
         'a code that is not a string' => ['{"code":123,"message":"boom"}', 400, 'boom', null],
         'a message that is not a string' => ['{"code":"x","message":["boom"]}', 400, 'x', 'x'],
         'a JSON array' => ['[1,2]', 400, '[1,2]', null],
@@ -385,20 +410,29 @@ describe('RequestManager', function (): void {
         'a JSON string' => ['"deadline exceeded"', 500, 'deadline exceeded', null],
         'plain text' => ['upstream connect error', 500, 'upstream connect error', null],
         'an empty body' => ['', 400, 'Unknown error', null],
-        'an unexpected status with the usual JSON' => ['{"code":"rate_limit_exceeded","message":"slow down"}', 429, 'slow down', 'rate_limit_exceeded'],
+        'an unexpected status with the usual JSON' => [
+            '{"code":"rate_limit_exceeded","message":"slow down"}',
+            429,
+            'slow down',
+            'rate_limit_exceeded',
+        ],
     ]);
 
     test('handleResponseException describes an unexpected status with an empty body', function (): void {
         expect(fn () => RequestManager::handleResponseException(new Response(418, [], '')))
             ->toThrow(function (NetworkException $exception): void {
-                expect($exception->context()['error'])->toBe(trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => 418]));
+                expect($exception->context()['error'])->toBe(
+                    trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => 418]),
+                );
             });
     });
 
     test('handleResponseException describes an empty message by the status when the response has no reason phrase', function (): void {
         expect(fn () => RequestManager::handleResponseException(new Response(599, [], '{"message":""}')))
             ->toThrow(function (NetworkException $exception): void {
-                expect($exception->context()['error'])->toBe(trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => 599]));
+                expect($exception->context()['error'])->toBe(
+                    trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => 599]),
+                );
             });
     });
 
@@ -416,8 +450,8 @@ describe('RequestManager', function (): void {
 
     test('send throws exception on network failure', function (): void {
         $httpClient = test()->createMock(ClientInterface::class);
-        $psrRequest = test()->createMock(RequestInterface::class);
-        $uri = test()->createMock(UriInterface::class);
+        $psrRequest = $this->createStub(RequestInterface::class);
+        $uri = $this->createStub(UriInterface::class);
 
         // Mock URI for circuit breaker tracking
         $uri->method('__toString')->willReturn('https://api.example.com/test');
@@ -456,10 +490,10 @@ describe('RequestManager', function (): void {
     });
 
     test('handles URL with trailing slash', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
         $requestFactory = test()->createMock(RequestFactoryInterface::class);
-        $psrRequest = test()->createMock(RequestInterface::class);
-        $stream = test()->createMock(StreamInterface::class);
+        $psrRequest = $this->createStub(RequestInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $requestContext = new RequestContext(
             method: RequestMethod::GET,
@@ -779,7 +813,9 @@ describe('RequestManager', function (): void {
     });
 
     test('the SDK has no test-only override', function (): void {
-        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 3) . '/src', FilesystemIterator::SKIP_DOTS));
+        $files = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator(dirname(__DIR__, 3) . '/src', FilesystemIterator::SKIP_DOTS),
+        );
 
         foreach ($files as $file) {
             expect(file_get_contents($file->getPathname()))->not->toContain('OPENFGA_TEST_');

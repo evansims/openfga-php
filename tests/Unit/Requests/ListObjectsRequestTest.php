@@ -37,7 +37,7 @@ describe('ListObjectsRequest', function (): void {
 
     test('can be instantiated with all parameters', function (): void {
         $context = (object) ['key' => 'value'];
-        $contextualTuples = test()->createMock(TupleKeysInterface::class);
+        $contextualTuples = $this->createStub(TupleKeysInterface::class);
 
         $request = new ListObjectsRequest(
             store: 'test-store',
@@ -61,7 +61,7 @@ describe('ListObjectsRequest', function (): void {
     });
 
     test('generates correct request context with minimal parameters', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -89,11 +89,11 @@ describe('ListObjectsRequest', function (): void {
 
     test('generates correct request context with all parameters', function (): void {
         $contextObj = (object) ['key' => 'value'];
-        $contextualTuples = test()->createMock(TupleKeysInterface::class);
+        $contextualTuples = $this->createStub(TupleKeysInterface::class);
         $contextualTuples->method('jsonSerialize')
             ->willReturn([['user' => 'user:2', 'relation' => 'editor', 'object' => 'doc:1']]);
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -128,7 +128,7 @@ describe('ListObjectsRequest', function (): void {
     });
 
     test('handles complex user identifiers', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -154,7 +154,7 @@ describe('ListObjectsRequest', function (): void {
     });
 
     test('filters out null values from request body', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -185,7 +185,7 @@ describe('ListObjectsRequest', function (): void {
     });
 
     test('handles different consistency values', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
 
@@ -236,7 +236,13 @@ describe('ListObjectsRequest', function (): void {
     })->throws(ClientException::class);
 
     test('omits the model when it is null', function (): void {
-        $request = new ListObjectsRequest(store: 'test-store', type: 'document', relation: 'reader', user: 'user:anne', model: null);
+        $request = new ListObjectsRequest(
+            store: 'test-store',
+            type: 'document',
+            relation: 'reader',
+            user: 'user:anne',
+            model: null,
+        );
         $body = json_decode((string) $request->getRequest(new Psr17Factory)->getBody(), true);
 
         expect($request->getModel())->toBeNull();
@@ -244,7 +250,15 @@ describe('ListObjectsRequest', function (): void {
     });
 
     test('still refuses an empty model', function (): void {
-        expect(fn () => new ListObjectsRequest(store: 'test-store', type: 'document', relation: 'reader', user: 'user:anne', model: ''))
+        expect(
+            fn () => new ListObjectsRequest(
+                store: 'test-store',
+                type: 'document',
+                relation: 'reader',
+                user: 'user:anne',
+                model: '',
+            ),
+        )
             ->toThrow(function (ClientException $exception): void {
                 expect($exception->kind())->toBe(ClientError::Validation);
                 expect($exception->getMessage())->toBe(trans(Messages::REQUEST_MODEL_ID_EMPTY));

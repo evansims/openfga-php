@@ -72,7 +72,10 @@ describe('SerializationException', function (): void {
 
         // Should not include 'message' key in translation parameters
         $expectedContext = ['collection' => 'TupleKeys', 'expected_count' => '> 0'];
-        $expectedMessage = Translator::trans(DefaultMessages::forSerializationError(SerializationError::EmptyCollection), $expectedContext);
+        $expectedMessage = Translator::trans(
+            DefaultMessages::forSerializationError(SerializationError::EmptyCollection),
+            $expectedContext,
+        );
         expect($exception->getMessage())->toBe($expectedMessage);
     });
 
@@ -92,7 +95,10 @@ describe('SerializationException', function (): void {
 
     test('preserves exception chaining', function (): void {
         $originalException = new Exception('Collection processing error');
-        $serializationException = new SerializationException(SerializationError::CouldNotAddItemsToCollection, previous: $originalException);
+        $serializationException = new SerializationException(
+            SerializationError::CouldNotAddItemsToCollection,
+            previous: $originalException,
+        );
 
         expect($serializationException->getPrevious())->toBe($originalException);
     });
@@ -133,10 +139,16 @@ describe('SerializationException', function (): void {
             'actual_type' => 'null',
         ];
 
-        $exception = new SerializationException(SerializationError::MissingRequiredConstructorParameter, context: $context);
+        $exception = new SerializationException(
+            SerializationError::MissingRequiredConstructorParameter,
+            context: $context,
+        );
 
         // Should include context parameters in the translated message
-        $expectedMessage = Translator::trans(DefaultMessages::forSerializationError(SerializationError::MissingRequiredConstructorParameter), $context);
+        $expectedMessage = Translator::trans(
+            DefaultMessages::forSerializationError(SerializationError::MissingRequiredConstructorParameter),
+            $context,
+        );
         expect($exception->getMessage())->toBe($expectedMessage);
     });
 

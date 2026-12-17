@@ -298,7 +298,9 @@ describe('Code Snippets', function (): void {
             } elseif ('tuples-groups.php' === $filename) {
                 expect($result['output'])->toContain('✓ Anne added to engineering team');
                 expect($result['output'])->toContain('✓ Engineering team granted editor access to technical specs');
-                expect($result['output'])->toContain('✓ Confirmed: Anne can edit technical-specs through team membership');
+                expect($result['output'])->toContain(
+                    '✓ Confirmed: Anne can edit technical-specs through team membership',
+                );
             }
 
             // Test passed
@@ -307,7 +309,10 @@ describe('Code Snippets', function (): void {
     }
 
     test('snippets read their configuration with getenv()', function () use ($snippetFiles): void {
-        $readingEnv = array_filter($snippetFiles, static fn (string $file): bool => str_contains(file_get_contents($file), '$_ENV'));
+        $readingEnv = array_filter(
+            $snippetFiles,
+            static fn (string $file): bool => str_contains(file_get_contents($file), '$_ENV'),
+        );
 
         expect(array_map('basename', array_values($readingEnv)))->toBe([]);
     });
@@ -317,7 +322,10 @@ describe('Code Snippets', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/quickstart.php';
 
         // Don't set store/model IDs for quickstart as it creates its own
-        $result = executeSnippet($snippetPath, array_diff_key($this->environment, ['FGA_STORE_ID' => true, 'FGA_MODEL_ID' => true]));
+        $result = executeSnippet(
+            $snippetPath,
+            array_diff_key($this->environment, ['FGA_STORE_ID' => true, 'FGA_MODEL_ID' => true]),
+        );
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Created store:');
@@ -333,7 +341,9 @@ describe('Code Snippets', function (): void {
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->not->toContain('Warning');
         expect($result['output'])->toContain('✓ Anne can edit budget-2024 (first attempt)');
-        expect($result['output'])->toContain("✗ Couldn't grant access (second attempt): the server refused the request");
+        expect($result['output'])->toContain(
+            "✗ Couldn't grant access (second attempt): the server refused the request",
+        );
         expect($result['output'])->toContain('cannot write a tuple which already exists');
     });
 
@@ -388,8 +398,12 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain("Permissions for planning-doc:\n- user:anne has viewer access\n- user:bob has editor access");
-        expect($result['output'])->toContain("Anne's documents:\n- viewer on document:planning-doc\n- editor on document:budget");
+        expect($result['output'])->toContain(
+            "Permissions for planning-doc:\n- user:anne has viewer access\n- user:bob has editor access",
+        );
+        expect($result['output'])->toContain(
+            "Anne's documents:\n- viewer on document:planning-doc\n- editor on document:budget",
+        );
     });
 
     test('tuples conditions snippet grants access only within business hours', function (): void {
@@ -448,7 +462,9 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain("Who can view document:budget:\n  - user:bob\n  - everyone with document:budget#editor");
+        expect($result['output'])->toContain(
+            "Who can view document:budget:\n  - user:bob\n  - everyone with document:budget#editor",
+        );
     });
 
     test('queries list objects finds accessible resources', function (): void {
@@ -525,7 +541,9 @@ describe('Code Snippets', function (): void {
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Created model with conditional type:');
         expect($result['output'])->toContain('define editor: [user with business_hours] or owner');
-        expect($result['output'])->toContain('condition business_hours(current_time: timestamp, end_hour: int, start_hour: int, timezone: string) {');
+        expect($result['output'])->toContain(
+            'condition business_hours(current_time: timestamp, end_hour: int, start_hour: int, timezone: string) {',
+        );
         expect($result['output'])->toContain('Conditions read back: 2');
         expect(preg_match('/Created model with conditional type: (\S+)/', $result['output'], $created))->toBe(1);
 
@@ -580,7 +598,9 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain("Anne can view the following documents:\n- document:doc1\n- document:doc2");
+        expect($result['output'])->toContain(
+            "Anne can view the following documents:\n- document:doc1\n- document:doc2",
+        );
         expect($result['output'])->toContain('Bob can edit the following documents:');
     });
 
@@ -696,7 +716,14 @@ describe('Code Snippets', function (): void {
         $broken = tempnam(sys_get_temp_dir(), 'assertions-');
 
         try {
-            file_put_contents($broken, str_replace('expectation: false,', 'expectation: true,', file_get_contents($this->environment['FGA_ASSERTIONS_FILE'])));
+            file_put_contents(
+                $broken,
+                str_replace(
+                    'expectation: false,',
+                    'expectation: true,',
+                    file_get_contents($this->environment['FGA_ASSERTIONS_FILE']),
+                ),
+            );
 
             $failing = executeSnippet($snippetPath, ['FGA_ASSERTIONS_FILE' => $broken] + $this->environment);
         } finally {
@@ -831,7 +858,10 @@ describe('Code Snippets', function (): void {
             $snippetPath = __DIR__ . '/../../examples/snippets/introduction-quickstart.php';
 
             // Don't set store/model IDs as it creates its own
-            $result = executeSnippet($snippetPath, array_diff_key($this->environment, ['FGA_STORE_ID' => true, 'FGA_MODEL_ID' => true]));
+            $result = executeSnippet(
+                $snippetPath,
+                array_diff_key($this->environment, ['FGA_STORE_ID' => true, 'FGA_MODEL_ID' => true]),
+            );
 
             expect($result['returnCode'])->toBe(0);
             expect($result['output'])->toContain('Created store:');
@@ -874,7 +904,9 @@ describe('Code Snippets', function (): void {
             expect($result['returnCode'])->toBe(0);
             expect($result['output'])->toContain('✓ Anne added to engineering team');
             expect($result['output'])->toContain('✓ Engineering team granted editor access to technical specs');
-            expect($result['output'])->toContain('✓ Confirmed: Anne can edit technical-specs through team membership');
+            expect($result['output'])->toContain(
+                '✓ Confirmed: Anne can edit technical-specs through team membership',
+            );
         });
     });
 

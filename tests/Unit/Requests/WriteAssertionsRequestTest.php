@@ -13,8 +13,8 @@ use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
 
 describe('WriteAssertionsRequest', function (): void {
     beforeEach(function (): void {
-        $this->stream = $this->createMock(StreamInterface::class);
-        $this->streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $this->stream = $this->createStub(StreamInterface::class);
+        $this->streamFactory = $this->createStub(StreamFactoryInterface::class);
         $this->streamFactory->method('createStream')->willReturn($this->stream);
     });
 
@@ -69,15 +69,17 @@ describe('WriteAssertionsRequest', function (): void {
         expect($context->useApiUrl())->toBeTrue();
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody)->toHaveKeys(['assertions']);
         expect($capturedBody['assertions'])->toHaveCount(1);
@@ -101,15 +103,17 @@ describe('WriteAssertionsRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody['assertions'])->toBe([]);
     });
@@ -144,15 +148,17 @@ describe('WriteAssertionsRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody['assertions'])->toHaveCount(3);
 
@@ -218,15 +224,17 @@ describe('WriteAssertionsRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody['assertions'])->toHaveCount(5);
 

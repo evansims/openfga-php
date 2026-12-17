@@ -15,7 +15,7 @@ use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
 
 describe('ExpandRequest', function (): void {
     test('can be instantiated with required parameters', function (): void {
-        $tupleKey = test()->createMock(TupleKeyInterface::class);
+        $tupleKey = $this->createStub(TupleKeyInterface::class);
 
         $request = new ExpandRequest(
             store: 'test-store',
@@ -31,8 +31,8 @@ describe('ExpandRequest', function (): void {
     });
 
     test('can be instantiated with all parameters', function (): void {
-        $tupleKey = test()->createMock(TupleKeyInterface::class);
-        $contextualTuples = test()->createMock(TupleKeysInterface::class);
+        $tupleKey = $this->createStub(TupleKeyInterface::class);
+        $contextualTuples = $this->createStub(TupleKeysInterface::class);
 
         $request = new ExpandRequest(
             store: 'test-store',
@@ -50,11 +50,11 @@ describe('ExpandRequest', function (): void {
     });
 
     test('generates correct request context with minimal parameters', function (): void {
-        $tupleKey = test()->createMock(TupleKeyInterface::class);
+        $tupleKey = $this->createStub(TupleKeyInterface::class);
         $tupleKey->method('getRelation')->willReturn('viewer');
         $tupleKey->method('getObject')->willReturn('doc:1');
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -77,15 +77,15 @@ describe('ExpandRequest', function (): void {
     });
 
     test('generates correct request context with all parameters', function (): void {
-        $tupleKey = test()->createMock(TupleKeyInterface::class);
+        $tupleKey = $this->createStub(TupleKeyInterface::class);
         $tupleKey->method('getRelation')->willReturn('viewer');
         $tupleKey->method('getObject')->willReturn('doc:1');
 
-        $contextualTuples = test()->createMock(TupleKeysInterface::class);
+        $contextualTuples = $this->createStub(TupleKeysInterface::class);
         $contextualTuples->method('jsonSerialize')
             ->willReturn([['user' => 'user:2', 'relation' => 'editor', 'object' => 'doc:1']]);
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -114,11 +114,11 @@ describe('ExpandRequest', function (): void {
     });
 
     test('filters out null values from request body', function (): void {
-        $tupleKey = test()->createMock(TupleKeyInterface::class);
+        $tupleKey = $this->createStub(TupleKeyInterface::class);
         $tupleKey->method('getRelation')->willReturn('viewer');
         $tupleKey->method('getObject')->willReturn('doc:1');
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -144,11 +144,11 @@ describe('ExpandRequest', function (): void {
     });
 
     test('handles different consistency values', function (): void {
-        $tupleKey = test()->createMock(TupleKeyInterface::class);
+        $tupleKey = $this->createStub(TupleKeyInterface::class);
         $tupleKey->method('getRelation')->willReturn('viewer');
         $tupleKey->method('getObject')->willReturn('doc:1');
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
 
@@ -180,14 +180,14 @@ describe('ExpandRequest', function (): void {
     });
 
     test('throws when store ID is empty', function (): void {
-        new ExpandRequest(store: '', tupleKey: test()->createMock(TupleKeyInterface::class));
+        new ExpandRequest(store: '', tupleKey: $this->createStub(TupleKeyInterface::class));
     })->throws(ClientException::class);
 
     test('omits empty contextual tuples from request body', function (): void {
         $tupleKey = new TupleKey('user:test', 'viewer', 'doc:1');
         $emptyTuples = new TupleKeys;
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
 
         $capturedBody = null;

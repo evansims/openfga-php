@@ -365,7 +365,11 @@ it('exports one operation span per call, parenting its HTTP spans, and operation
             user: 'user:anne',
         )->unwrap();
 
+        $objects = [];
+
         foreach ($stream as $listed) {
+            $objects[] = $listed->getObject();
+
             expect($client->check(
                 store: $storeId,
                 model: $modelId,
@@ -373,6 +377,7 @@ it('exports one operation span per call, parenting its HTTP spans, and operation
             )->unwrap()->getAllowed())->toBeTrue();
         }
 
+        expect($objects)->toBe(['document:roadmap']);
         expect($client->getStore('01ARZ3NDEKTSV4RRFFQ69G5FAV')->failed())->toBeTrue();
     } finally {
         $client->deleteStore($storeId);

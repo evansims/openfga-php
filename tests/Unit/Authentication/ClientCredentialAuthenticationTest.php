@@ -6,7 +6,7 @@ namespace OpenFGA\Tests\Unit\Authentication;
 
 use const PHP_QUERY_RFC1738;
 
-use Nyholm\Psr7\Stream;
+use Nyholm\Psr7\{Response, Stream};
 use OpenFGA\Authentication\{AccessTokenInterface, AuthenticationInterface, ClientCredentialAuthentication};
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException};
 use OpenFGA\Network\{RequestContext, RequestMethod};
@@ -17,11 +17,7 @@ function createMockResponseForClientCreds(array $data): ResponseInterface
 {
     $stream = Stream::create(json_encode($data));
 
-    $response = test()->createMock(ResponseInterface::class);
-    $response->method('getBody')
-        ->willReturn($stream);
-
-    return $response;
+    return new Response(200, [], $stream);
 }
 
 function base64url_encodeForClientCreds(string $data): string
@@ -88,7 +84,7 @@ describe('ClientCredentialAuthentication', function (): void {
             'audience' => $audience,
         ], '', '&', PHP_QUERY_RFC1738);
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -129,7 +125,7 @@ describe('ClientCredentialAuthentication', function (): void {
             'audience' => $audience,
         ], '', '&', PHP_QUERY_RFC1738);
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -169,7 +165,7 @@ describe('ClientCredentialAuthentication', function (): void {
             'audience' => $longString,
         ], '', '&', PHP_QUERY_RFC1738);
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -191,7 +187,7 @@ describe('ClientCredentialAuthentication', function (): void {
             'issuer',
         );
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->exactly(2))
@@ -439,9 +435,9 @@ describe('ClientCredentialAuthentication', function (): void {
                 'https://auth.example.com',
             );
 
-            $streamFactory = test()->createMock(StreamFactoryInterface::class);
+            $streamFactory = $this->createStub(StreamFactoryInterface::class);
             $streamFactory->method('createStream')
-                ->willReturn(test()->createMock(StreamInterface::class));
+                ->willReturn($this->createStub(StreamInterface::class));
 
             // Trigger authentication request
             $request1 = $auth->getAuthenticationRequest($streamFactory);
@@ -508,15 +504,17 @@ describe('ClientCredentialAuthentication', function (): void {
                 'https://auth.example.com',
             );
 
-            $auth->handleAuthenticationResponse(createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 3]));
+            $auth->handleAuthenticationResponse(
+                createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 3]),
+            );
 
             expect($auth->getAuthorizationHeader())->toBe('Bearer t');
 
             sleep(2);
 
-            $streamFactory = test()->createMock(StreamFactoryInterface::class);
+            $streamFactory = $this->createStub(StreamFactoryInterface::class);
             $streamFactory->method('createStream')
-                ->willReturn(test()->createMock(StreamInterface::class));
+                ->willReturn($this->createStub(StreamInterface::class));
 
             expect($auth->getAuthorizationHeader())->toBeNull();
             expect($auth->getAuthenticationRequest($streamFactory))->toBeInstanceOf(RequestContext::class);
@@ -530,7 +528,9 @@ describe('ClientCredentialAuthentication', function (): void {
                 'https://auth.example.com',
             );
 
-            $auth->handleAuthenticationResponse(createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 1]));
+            $auth->handleAuthenticationResponse(
+                createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 1]),
+            );
 
             expect($auth->getAuthorizationHeader())->toBe('Bearer t');
         });
@@ -544,7 +544,9 @@ describe('ClientCredentialAuthentication', function (): void {
             );
 
             try {
-                $auth->handleAuthenticationResponse(createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => $expiresIn]));
+                $auth->handleAuthenticationResponse(
+                    createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => $expiresIn]),
+                );
                 $thrown = null;
             } catch (AuthenticationException $exception) {
                 $thrown = $exception;
@@ -563,7 +565,9 @@ describe('ClientCredentialAuthentication', function (): void {
                 'https://auth.example.com',
             );
 
-            $auth->handleAuthenticationResponse(createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 3600]));
+            $auth->handleAuthenticationResponse(
+                createMockResponseForClientCreds(['access_token' => 't', 'expires_in' => 3600]),
+            );
             $auth->clearToken();
 
             expect($auth->getAuthorizationHeader())->toBeNull();
@@ -588,9 +592,18 @@ describe('ClientCredentialAuthentication', function (): void {
             expect($thrown->kind())->toBe(AuthenticationError::TokenRequestFailed);
             expect($thrown->getMessage())->toContain($reason);
         })->with([
-            [['clientId' => ' ', 'clientSecret' => 's', 'audience' => 'a', 'issuer' => 'issuer.example.test'], 'the client ID is empty'],
-            [['clientId' => 'c', 'clientSecret' => ' ', 'audience' => 'a', 'issuer' => 'issuer.example.test'], 'the client secret is empty'],
-            [['clientId' => 'c', 'clientSecret' => 's', 'audience' => ' ', 'issuer' => 'issuer.example.test'], 'the audience is empty'],
+            [
+                ['clientId' => ' ', 'clientSecret' => 's', 'audience' => 'a', 'issuer' => 'issuer.example.test'],
+                'the client ID is empty',
+            ],
+            [
+                ['clientId' => 'c', 'clientSecret' => ' ', 'audience' => 'a', 'issuer' => 'issuer.example.test'],
+                'the client secret is empty',
+            ],
+            [
+                ['clientId' => 'c', 'clientSecret' => 's', 'audience' => ' ', 'issuer' => 'issuer.example.test'],
+                'the audience is empty',
+            ],
             [['clientId' => 'c', 'clientSecret' => 's', 'audience' => 'a', 'issuer' => ' '], 'the issuer is empty'],
         ]);
 

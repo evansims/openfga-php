@@ -152,7 +152,10 @@ describe('Tuples Collection', function (): void {
                 user: 'group:admins#member',
                 relation: 'editor',
                 object: 'document:budget',
-                condition: new Condition(name: 'in_business_hours', expression: 'request.time >= "09:00" && request.time <= "17:00"'),
+                condition: new Condition(
+                    name: 'in_business_hours',
+                    expression: 'request.time >= "09:00" && request.time <= "17:00"',
+                ),
             ),
             timestamp: $timestamp,
         );
@@ -197,11 +200,26 @@ describe('Tuples Collection', function (): void {
 
     test('filters tuples by user', function (): void {
         $collection = new Tuples([
-            new Tuple(key: new TupleKey(user: 'user:alice', relation: 'viewer', object: 'doc:1'), timestamp: new DateTimeImmutable),
-            new Tuple(key: new TupleKey(user: 'user:bob', relation: 'editor', object: 'doc:2'), timestamp: new DateTimeImmutable),
-            new Tuple(key: new TupleKey(user: 'user:alice', relation: 'owner', object: 'doc:3'), timestamp: new DateTimeImmutable),
-            new Tuple(key: new TupleKey(user: 'group:eng#member', relation: 'viewer', object: 'doc:4'), timestamp: new DateTimeImmutable),
-            new Tuple(key: new TupleKey(user: 'user:alice', relation: 'viewer', object: 'doc:5'), timestamp: new DateTimeImmutable),
+            new Tuple(
+                key: new TupleKey(user: 'user:alice', relation: 'viewer', object: 'doc:1'),
+                timestamp: new DateTimeImmutable,
+            ),
+            new Tuple(
+                key: new TupleKey(user: 'user:bob', relation: 'editor', object: 'doc:2'),
+                timestamp: new DateTimeImmutable,
+            ),
+            new Tuple(
+                key: new TupleKey(user: 'user:alice', relation: 'owner', object: 'doc:3'),
+                timestamp: new DateTimeImmutable,
+            ),
+            new Tuple(
+                key: new TupleKey(user: 'group:eng#member', relation: 'viewer', object: 'doc:4'),
+                timestamp: new DateTimeImmutable,
+            ),
+            new Tuple(
+                key: new TupleKey(user: 'user:alice', relation: 'viewer', object: 'doc:5'),
+                timestamp: new DateTimeImmutable,
+            ),
         ]);
 
         // Filter tuples for user:alice
@@ -218,11 +236,26 @@ describe('Tuples Collection', function (): void {
 
     test('groups tuples by relation', function (): void {
         $collection = new Tuples([
-            new Tuple(key: new TupleKey(user: 'user:1', relation: 'viewer', object: 'doc:1'), timestamp: new DateTimeImmutable),
-            new Tuple(key: new TupleKey(user: 'user:2', relation: 'editor', object: 'doc:2'), timestamp: new DateTimeImmutable),
-            new Tuple(key: new TupleKey(user: 'user:3', relation: 'viewer', object: 'doc:3'), timestamp: new DateTimeImmutable),
-            new Tuple(key: new TupleKey(user: 'user:4', relation: 'owner', object: 'doc:4'), timestamp: new DateTimeImmutable),
-            new Tuple(key: new TupleKey(user: 'user:5', relation: 'viewer', object: 'doc:5'), timestamp: new DateTimeImmutable),
+            new Tuple(
+                key: new TupleKey(user: 'user:1', relation: 'viewer', object: 'doc:1'),
+                timestamp: new DateTimeImmutable,
+            ),
+            new Tuple(
+                key: new TupleKey(user: 'user:2', relation: 'editor', object: 'doc:2'),
+                timestamp: new DateTimeImmutable,
+            ),
+            new Tuple(
+                key: new TupleKey(user: 'user:3', relation: 'viewer', object: 'doc:3'),
+                timestamp: new DateTimeImmutable,
+            ),
+            new Tuple(
+                key: new TupleKey(user: 'user:4', relation: 'owner', object: 'doc:4'),
+                timestamp: new DateTimeImmutable,
+            ),
+            new Tuple(
+                key: new TupleKey(user: 'user:5', relation: 'viewer', object: 'doc:5'),
+                timestamp: new DateTimeImmutable,
+            ),
         ]);
 
         // Group by relation
@@ -250,7 +283,10 @@ describe('Tuples Collection', function (): void {
                     user: 'user:alice',
                     relation: 'viewer',
                     object: 'doc:sensitive',
-                    condition: new Condition(name: 'in_business_hours', expression: 'request.time >= "09:00" && request.time <= "17:00"'),
+                    condition: new Condition(
+                        name: 'in_business_hours',
+                        expression: 'request.time >= "09:00" && request.time <= "17:00"',
+                    ),
                 ),
                 timestamp: new DateTimeImmutable,
             ),
@@ -302,21 +338,42 @@ describe('Tuples Collection', function (): void {
 
         $collection = new Tuples([
             // Direct user permissions
-            new Tuple(key: new TupleKey(user: 'user:ceo', relation: 'owner', object: $docId), timestamp: new DateTimeImmutable),
-            new Tuple(key: new TupleKey(user: 'user:cfo', relation: 'editor', object: $docId), timestamp: new DateTimeImmutable),
-            new Tuple(key: new TupleKey(user: 'user:analyst1', relation: 'viewer', object: $docId), timestamp: new DateTimeImmutable),
-            new Tuple(key: new TupleKey(user: 'user:analyst2', relation: 'viewer', object: $docId), timestamp: new DateTimeImmutable),
+            new Tuple(
+                key: new TupleKey(user: 'user:ceo', relation: 'owner', object: $docId),
+                timestamp: new DateTimeImmutable,
+            ),
+            new Tuple(
+                key: new TupleKey(user: 'user:cfo', relation: 'editor', object: $docId),
+                timestamp: new DateTimeImmutable,
+            ),
+            new Tuple(
+                key: new TupleKey(user: 'user:analyst1', relation: 'viewer', object: $docId),
+                timestamp: new DateTimeImmutable,
+            ),
+            new Tuple(
+                key: new TupleKey(user: 'user:analyst2', relation: 'viewer', object: $docId),
+                timestamp: new DateTimeImmutable,
+            ),
 
             // Group-based permissions
-            new Tuple(key: new TupleKey(user: 'group:finance#member', relation: 'viewer', object: $docId), timestamp: new DateTimeImmutable),
-            new Tuple(key: new TupleKey(user: 'group:executives#member', relation: 'editor', object: $docId), timestamp: new DateTimeImmutable),
+            new Tuple(
+                key: new TupleKey(user: 'group:finance#member', relation: 'viewer', object: $docId),
+                timestamp: new DateTimeImmutable,
+            ),
+            new Tuple(
+                key: new TupleKey(user: 'group:executives#member', relation: 'editor', object: $docId),
+                timestamp: new DateTimeImmutable,
+            ),
 
             // Conditional permission
             new Tuple(key: new TupleKey(
                 user: 'user:contractor',
                 relation: 'viewer',
                 object: $docId,
-                condition: new Condition(name: 'during_contract_period', expression: 'request.time >= contract.start && request.time <= contract.end'),
+                condition: new Condition(
+                    name: 'during_contract_period',
+                    expression: 'request.time >= contract.start && request.time <= contract.end',
+                ),
             ), timestamp: new DateTimeImmutable),
         ]);
 

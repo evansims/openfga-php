@@ -84,6 +84,7 @@ describe('retry telemetry', function (): void {
 
         expect($http->requests)->toHaveCount(2);
         expect($telemetry->retries)->toHaveCount(1);
+        expect($telemetry->retries[0]['attempt'])->toBe(2);
     });
 
     test('a provider that throws while recording a retry does not change the outcome', function (bool $fail): void {

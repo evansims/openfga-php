@@ -14,7 +14,7 @@ use Psr\Http\Message\RequestInterface;
 
 describe('ActionSearchResponse', function (): void {
     beforeEach(function (): void {
-        $this->request = $this->createMock(RequestInterface::class);
+        $this->request = $this->createStub(RequestInterface::class);
         $this->results = '[{"name":"editor"},{"name":"viewer","properties":{"scope":"read"}}]';
     });
 

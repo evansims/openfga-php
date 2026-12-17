@@ -51,7 +51,7 @@ describe('Client telemetry', function (): void {
         $clientA->listStores();
 
         expect(array_column($a->recordedSpans, 'name'))->toBe(['http.request.sent', 'http.response.received']);
-        expect($b->recordedSpans)->toHaveCount(2);
+        expect(array_column($b->recordedSpans, 'name'))->toBe(['http.request.sent', 'http.response.received']);
     });
 
     test('records each HTTP event once when clients share a dispatcher and a provider', function (): void {
@@ -61,7 +61,12 @@ describe('Client telemetry', function (): void {
         ($this->client)(['telemetry' => $telemetry, 'eventDispatcher' => $shared])->listStores();
         ($this->client)(['telemetry' => $telemetry, 'eventDispatcher' => $shared])->listStores();
 
-        expect($telemetry->recordedSpans)->toHaveCount(4);
+        expect(array_column($telemetry->recordedSpans, 'name'))->toBe([
+            'http.request.sent',
+            'http.response.received',
+            'http.request.sent',
+            'http.response.received',
+        ]);
     });
 
     test('fails the call when your HTTP event listener throws', function (string $event): void {
@@ -106,8 +111,8 @@ describe('Client telemetry', function (): void {
 
         expect(array_column($telemetry->recordedSpans, 'name'))->toBe(['http.request.sent', 'http.response.received']);
     })->with([
-        'authenticationService' => [fn () => ['authenticationService' => new AuthenticationService]],
-        'telemetryService' => [fn () => ['telemetryService' => new TelemetryService(new MockTelemetry)]],
+        'authenticationService' => [static fn () => ['authenticationService' => new AuthenticationService]],
+        'telemetryService' => [static fn () => ['telemetryService' => new TelemetryService(new MockTelemetry)]],
     ]);
 
     test('a provider that throws while recording an HTTP event does not fail the call', function (): void {
@@ -248,7 +253,9 @@ describe('Client telemetry', function (): void {
         expect($completed)->toHaveCount(2);
         expect($started[1]->getOperation())->toBe('listStores');
         expect($started[1]->getStoreId())->toBeNull();
+        expect($started[1]->getModelId())->toBeNull();
         expect($completed[1]->getStoreId())->toBeNull();
+        expect($completed[1]->getModelId())->toBeNull();
     });
 
     test('records operations when the HTTP service is injected', function (): void {
@@ -271,139 +278,139 @@ describe('Client telemetry', function (): void {
 });
 
 dataset('client operations', [
-    'batchCheck()' => [fn (Client $c) => $c->batchCheck(
+    'batchCheck()' => [static fn (Client $c) => $c->batchCheck(
         store: 'store-id',
         model: 'model-id',
         checks: new BatchCheckItems([
             new BatchCheckItem(tuple('user:anne', 'viewer', 'document:roadmap'), 'anne-check'),
         ]),
     ), 'batchCheck', 'store-id', 'model-id'],
-    'check()' => [fn (Client $c) => $c->check(
+    'check()' => [static fn (Client $c) => $c->check(
         store: 'store-id',
         model: 'model-id',
         tuple: tuple('user:anne', 'viewer', 'document:roadmap'),
     ), 'check', 'store-id', 'model-id'],
-    'createAuthorizationModel()' => [fn (Client $c) => $c->createAuthorizationModel(
+    'createAuthorizationModel()' => [static fn (Client $c) => $c->createAuthorizationModel(
         store: 'store-id',
         typeDefinitions: new TypeDefinitions([]),
     ), 'createAuthorizationModel', 'store-id', null],
-    'createStore()' => [fn (Client $c) => $c->createStore(name: 'roadmap'), 'createStore', '', null],
-    'deleteStore()' => [fn (Client $c) => $c->deleteStore(store: 'store-id'), 'deleteStore', 'store-id', null],
-    'executeAssertions()' => [fn (Client $c) => $c->executeAssertions(
+    'createStore()' => [static fn (Client $c) => $c->createStore(name: 'roadmap'), 'createStore', '', null],
+    'deleteStore()' => [static fn (Client $c) => $c->deleteStore(store: 'store-id'), 'deleteStore', 'store-id', null],
+    'executeAssertions()' => [static fn (Client $c) => $c->executeAssertions(
         store: 'store-id',
         model: 'model-id',
     ), 'executeAssertions', 'store-id', 'model-id'],
-    'expand()' => [fn (Client $c) => $c->expand(
+    'expand()' => [static fn (Client $c) => $c->expand(
         store: 'store-id',
         tuple: tuple('user:anne', 'viewer', 'document:roadmap'),
         model: 'model-id',
     ), 'expand', 'store-id', 'model-id'],
-    'getAssertionStatistics()' => [fn (Client $c) => $c->getAssertionStatistics(
+    'getAssertionStatistics()' => [static fn (Client $c) => $c->getAssertionStatistics(
         store: 'store-id',
         model: 'model-id',
     ), 'getAssertionStatistics', 'store-id', 'model-id'],
-    'getAuthorizationModel()' => [fn (Client $c) => $c->getAuthorizationModel(
+    'getAuthorizationModel()' => [static fn (Client $c) => $c->getAuthorizationModel(
         store: 'store-id',
         model: 'model-id',
     ), 'getAuthorizationModel', 'store-id', 'model-id'],
-    'getStore()' => [fn (Client $c) => $c->getStore(store: 'store-id'), 'getStore', 'store-id', null],
+    'getStore()' => [static fn (Client $c) => $c->getStore(store: 'store-id'), 'getStore', 'store-id', null],
     'getTupleStatistics()' => [
-        fn (Client $c) => $c->getTupleStatistics(store: 'store-id'),
+        static fn (Client $c) => $c->getTupleStatistics(store: 'store-id'),
         'getTupleStatistics',
         'store-id',
         null,
     ],
     'listAuthorizationModels()' => [
-        fn (Client $c) => $c->listAuthorizationModels(store: 'store-id'),
+        static fn (Client $c) => $c->listAuthorizationModels(store: 'store-id'),
         'listAuthorizationModels',
         'store-id',
         null,
     ],
-    'listObjects()' => [fn (Client $c) => $c->listObjects(
+    'listObjects()' => [static fn (Client $c) => $c->listObjects(
         store: 'store-id',
         model: 'model-id',
         type: 'document',
         relation: 'viewer',
         user: 'user:anne',
     ), 'listObjects', 'store-id', 'model-id'],
-    'listStores()' => [fn (Client $c) => $c->listStores(), 'listStores', '', null],
+    'listStores()' => [static fn (Client $c) => $c->listStores(), 'listStores', '', null],
     'listTupleChanges()' => [
-        fn (Client $c) => $c->listTupleChanges(store: 'store-id'),
+        static fn (Client $c) => $c->listTupleChanges(store: 'store-id'),
         'listTupleChanges',
         'store-id',
         null,
     ],
-    'listUsers()' => [fn (Client $c) => $c->listUsers(
+    'listUsers()' => [static fn (Client $c) => $c->listUsers(
         store: 'store-id',
         model: 'model-id',
         object: 'document:roadmap',
         relation: 'viewer',
         userFilters: new UserTypeFilters([new UserTypeFilter('user')]),
     ), 'listUsers', 'store-id', 'model-id'],
-    'readAssertions()' => [fn (Client $c) => $c->readAssertions(
+    'readAssertions()' => [static fn (Client $c) => $c->readAssertions(
         store: 'store-id',
         model: 'model-id',
     ), 'readAssertions', 'store-id', 'model-id'],
-    'readTuples()' => [fn (Client $c) => $c->readTuples(store: 'store-id'), 'readTuples', 'store-id', null],
-    'streamedListObjects()' => [fn (Client $c) => $c->streamedListObjects(
+    'readTuples()' => [static fn (Client $c) => $c->readTuples(store: 'store-id'), 'readTuples', 'store-id', null],
+    'streamedListObjects()' => [static fn (Client $c) => $c->streamedListObjects(
         store: 'store-id',
         model: 'model-id',
         type: 'document',
         relation: 'viewer',
         user: 'user:anne',
     ), 'streamedListObjects', 'store-id', 'model-id'],
-    'tupleExists()' => [fn (Client $c) => $c->tupleExists(
+    'tupleExists()' => [static fn (Client $c) => $c->tupleExists(
         store: 'store-id',
         tuple: tuple('user:anne', 'viewer', 'document:roadmap'),
     ), 'tupleExists', 'store-id', null],
-    'writeAssertions()' => [fn (Client $c) => $c->writeAssertions(
+    'writeAssertions()' => [static fn (Client $c) => $c->writeAssertions(
         store: 'store-id',
         model: 'model-id',
         assertions: new Assertions([
             new Assertion(new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'), true),
         ]),
     ), 'writeAssertions', 'store-id', 'model-id'],
-    'writeTuples()' => [fn (Client $c) => $c->writeTuples(
+    'writeTuples()' => [static fn (Client $c) => $c->writeTuples(
         store: 'store-id',
         model: 'model-id',
         writes: tuples(tuple('user:anne', 'viewer', 'document:roadmap')),
     ), 'writeTuples', 'store-id', 'model-id'],
-    'authZen()->evaluate()' => [fn (Client $c) => $c->authZen()->evaluate(
+    'authZen()->evaluate()' => [static fn (Client $c) => $c->authZen()->evaluate(
         store: 'store-id',
         subject: new Subject('user', 'anne'),
         action: new Action('viewer'),
         resource: new Resource('document', 'roadmap'),
         model: 'model-id',
     ), 'authZenEvaluation', 'store-id', 'model-id'],
-    'authZen()->evaluations()' => [fn (Client $c) => $c->authZen()->evaluations(
+    'authZen()->evaluations()' => [static fn (Client $c) => $c->authZen()->evaluations(
         store: 'store-id',
         evaluations: new EvaluationItems([
             new EvaluationItem(new Subject('user', 'anne'), new Action('viewer'), new Resource('document', 'roadmap')),
         ]),
         model: 'model-id',
     ), 'authZenEvaluations', 'store-id', 'model-id'],
-    'authZen()->searchSubjects()' => [fn (Client $c) => $c->authZen()->searchSubjects(
+    'authZen()->searchSubjects()' => [static fn (Client $c) => $c->authZen()->searchSubjects(
         store: 'store-id',
         resource: new Resource('document', 'roadmap'),
         action: new Action('viewer'),
         subject: new SubjectFilter('user'),
         model: 'model-id',
     ), 'authZenSearchSubjects', 'store-id', 'model-id'],
-    'authZen()->searchResources()' => [fn (Client $c) => $c->authZen()->searchResources(
+    'authZen()->searchResources()' => [static fn (Client $c) => $c->authZen()->searchResources(
         store: 'store-id',
         subject: new Subject('user', 'anne'),
         action: new Action('viewer'),
         resource: new ResourceFilter('document'),
         model: 'model-id',
     ), 'authZenSearchResources', 'store-id', 'model-id'],
-    'authZen()->searchActions()' => [fn (Client $c) => $c->authZen()->searchActions(
+    'authZen()->searchActions()' => [static fn (Client $c) => $c->authZen()->searchActions(
         store: 'store-id',
         subject: new Subject('user', 'anne'),
         resource: new Resource('document', 'roadmap'),
         model: 'model-id',
     ), 'authZenSearchActions', 'store-id', 'model-id'],
     'authZen()->configuration()' => [
-        fn (Client $c) => $c->authZen()->configuration(store: 'store-id'),
+        static fn (Client $c) => $c->authZen()->configuration(store: 'store-id'),
         'authZenConfiguration',
         'store-id',
         null,

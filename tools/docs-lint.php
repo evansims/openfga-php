@@ -299,14 +299,14 @@ final class ValeLinter
             "~:Google\\.Headings:'PHPUnit integration' ~",
 
             // File and class names used as headings
-            "~^CLAUDE\\.md:\\d+:\\d+:Google\\.Headings:'CLAUDE\\.md' ~",
+            "~(?:^|/)CLAUDE\\.md:\\d+:\\d+:Google\\.Headings:'CLAUDE\\.md' ~",
             "~:Google\\.Headings:'(?:[A-Z][a-z]+){2,}' ~",
 
             // Release headings in the changelog carry the month name
-            "~^CHANGELOG\\.md:\\d+:\\d+:Google\\.Headings:'\\[\\d+\\.\\d+\\.\\d+\\] - [A-Z][a-z]+ \\d{1,2}, \\d{4}' ~",
+            "~(?:^|/)CHANGELOG\\.md:\\d+:\\d+:Google\\.Headings:'\\[\\d+\\.\\d+\\.\\d+\\] - [A-Z][a-z]+ \\d{1,2}, \\d{4}' ~",
 
             // CLAUDE.md lists the documentation sections by name: "Overview → Concepts → …"
-            "~^CLAUDE\\.md:\\d+:\\d+:Google\\.Colons:': O' ~",
+            "~(?:^|/)CLAUDE\\.md:\\d+:\\d+:Google\\.Colons:': O' ~",
         ];
 
         foreach ($falsePositivePatterns as $pattern) {

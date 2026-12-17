@@ -9,14 +9,14 @@ use ReflectionClass;
 
 describe('RetryHandler (Concrete Class)', function (): void {
     test('uses actual sleep implementation', function (): void {
-        $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
+        $circuitBreaker = $this->createStub(CircuitBreakerInterface::class);
         $handler = new RetryHandler($circuitBreaker);
 
         expect($handler)->toBeInstanceOf(RetryHandler::class);
     });
 
     test('sleep method performs actual delay', function (): void {
-        $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
+        $circuitBreaker = $this->createStub(CircuitBreakerInterface::class);
         $handler = new RetryHandler($circuitBreaker);
 
         // Use reflection to access the protected sleep method
@@ -32,7 +32,7 @@ describe('RetryHandler (Concrete Class)', function (): void {
     });
 
     test('sleep returns at once for a delay of zero or less', function (int $delayMs): void {
-        $circuitBreaker = test()->createMock(CircuitBreakerInterface::class);
+        $circuitBreaker = $this->createStub(CircuitBreakerInterface::class);
         $handler = new RetryHandler($circuitBreaker);
 
         $reflection = new ReflectionClass($handler);

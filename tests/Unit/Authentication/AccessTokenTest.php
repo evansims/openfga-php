@@ -18,11 +18,7 @@ function createMockResponse(array $data): ResponseInterface
 {
     $stream = Stream::create(json_encode($data));
 
-    $response = test()->createMock(ResponseInterface::class);
-    $response->method('getBody')
-        ->willReturn($stream);
-
-    return $response;
+    return new Response(200, [], $stream);
 }
 
 function base64url_encode(string $data): string
@@ -111,7 +107,7 @@ describe('AccessToken', function (): void {
 
         $stream = Stream::create(json_encode($responseData));
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getBody')
             ->willReturn($stream);
 
@@ -134,7 +130,7 @@ describe('AccessToken', function (): void {
 
         $stream = Stream::create(json_encode($responseData));
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getBody')
             ->willReturn($stream);
 
@@ -147,7 +143,7 @@ describe('AccessToken', function (): void {
     test('fromResponse throws on invalid JSON', function (): void {
         $stream = Stream::create('invalid json');
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getBody')
             ->willReturn($stream);
 
@@ -157,7 +153,7 @@ describe('AccessToken', function (): void {
     test('fromResponse throws on non-array response', function (): void {
         $stream = Stream::create('"not an array"');
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getBody')
             ->willReturn($stream);
 
@@ -171,7 +167,7 @@ describe('AccessToken', function (): void {
 
         $stream = Stream::create(json_encode($responseData));
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getBody')
             ->willReturn($stream);
 
@@ -185,7 +181,7 @@ describe('AccessToken', function (): void {
 
         $stream = Stream::create(json_encode($responseData));
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getBody')
             ->willReturn($stream);
 
@@ -200,7 +196,7 @@ describe('AccessToken', function (): void {
 
         $stream = Stream::create(json_encode($responseData));
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getBody')
             ->willReturn($stream);
 
@@ -209,7 +205,10 @@ describe('AccessToken', function (): void {
 
     test('fromResponse throws on a blank access_token', function (string $accessToken): void {
         AccessToken::fromResponse(createMockResponse(['access_token' => $accessToken, 'expires_in' => 3600]));
-    })->with(['', '   ', "\t\n\x0C"])->throws(SerializationException::class, trans(Messages::AUTH_MISSING_REQUIRED_FIELDS));
+    })->with(['', '   ', "\t\n\x0C"])->throws(
+        SerializationException::class,
+        trans(Messages::AUTH_MISSING_REQUIRED_FIELDS),
+    );
 
     test('fromResponse throws on non-integer expires_in', function (): void {
         $responseData = [
@@ -219,7 +218,7 @@ describe('AccessToken', function (): void {
 
         $stream = Stream::create(json_encode($responseData));
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getBody')
             ->willReturn($stream);
 
@@ -235,7 +234,7 @@ describe('AccessToken', function (): void {
 
         $stream = Stream::create(json_encode($responseData));
 
-        $response = test()->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getBody')
             ->willReturn($stream);
 

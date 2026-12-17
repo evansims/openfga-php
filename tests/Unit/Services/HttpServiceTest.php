@@ -27,8 +27,8 @@ use function OpenFGA\{tuple, tuples};
 
 describe('HttpService', function (): void {
     beforeEach(function (): void {
-        $this->mockRequestManager = test()->createMock(RequestManagerInterface::class);
-        $this->mockHttpRequest = test()->createMock(HttpRequestInterface::class);
+        $this->mockRequestManager = $this->createStub(RequestManagerInterface::class);
+        $this->mockHttpRequest = $this->createStub(HttpRequestInterface::class);
         $this->mockHttpResponse = new Response(200);
 
         $this->service = new HttpService($this->mockRequestManager);
@@ -36,25 +36,28 @@ describe('HttpService', function (): void {
 
     describe('send()', function (): void {
         test('converts OpenFGA request to HTTP request and sends it', function (): void {
+            $requestManager = $this->createMock(RequestManagerInterface::class);
+            $service = new HttpService($requestManager);
+
             $checkRequest = new CheckRequest(
                 store: 'store-123',
                 model: 'model-456',
-                tupleKey: test()->createMock(TupleKeyInterface::class),
+                tupleKey: $this->createStub(TupleKeyInterface::class),
             );
 
-            $this->mockRequestManager
+            $requestManager
                 ->expects(test()->once())
                 ->method('request')
                 ->with($checkRequest)
                 ->willReturn($this->mockHttpRequest);
 
-            $this->mockRequestManager
+            $requestManager
                 ->expects(test()->once())
                 ->method('send')
                 ->with($this->mockHttpRequest)
                 ->willReturn($this->mockHttpResponse);
 
-            $response = $this->service->send($checkRequest);
+            $response = $service->send($checkRequest);
 
             expect($response)->toBe($this->mockHttpResponse);
         });
@@ -63,7 +66,7 @@ describe('HttpService', function (): void {
             $checkRequest = new CheckRequest(
                 store: 'store-123',
                 model: 'model-456',
-                tupleKey: test()->createMock(TupleKeyInterface::class),
+                tupleKey: $this->createStub(TupleKeyInterface::class),
             );
 
             $this->mockRequestManager
@@ -90,18 +93,18 @@ describe('HttpService', function (): void {
             $checkRequest1 = new CheckRequest(
                 store: 'store-1',
                 model: 'model-1',
-                tupleKey: test()->createMock(TupleKeyInterface::class),
+                tupleKey: $this->createStub(TupleKeyInterface::class),
             );
 
             $checkRequest2 = new CheckRequest(
                 store: 'store-2',
                 model: 'model-2',
-                tupleKey: test()->createMock(TupleKeyInterface::class),
+                tupleKey: $this->createStub(TupleKeyInterface::class),
             );
 
-            $mockHttpRequest1 = test()->createMock(HttpRequestInterface::class);
+            $mockHttpRequest1 = $this->createStub(HttpRequestInterface::class);
             $mockHttpResponse1 = new Response(200);
-            $mockHttpRequest2 = test()->createMock(HttpRequestInterface::class);
+            $mockHttpRequest2 = $this->createStub(HttpRequestInterface::class);
             $mockHttpResponse2 = new Response(200);
 
             $this->mockRequestManager
@@ -176,7 +179,10 @@ describe('HttpService', function (): void {
         ): void {
             $factory = new Psr17Factory;
             $context = $request->getRequest($factory);
-            $httpRequest = $factory->createRequest($context->getMethod()->value, 'https://api.example.com' . $context->getUrl());
+            $httpRequest = $factory->createRequest(
+                $context->getMethod()->value,
+                'https://api.example.com' . $context->getUrl(),
+            );
 
             $this->mockRequestManager->method('request')->willReturn($httpRequest);
             $this->mockRequestManager->method('send')->willReturn($this->mockHttpResponse);
@@ -203,19 +209,37 @@ describe('HttpService', function (): void {
             expect($received)->toBe([$operation]);
         })->with([
             'evaluation' => [
-                new EvaluationRequest('check', new Subject('user', 'anne'), new Action('viewer'), new Resource('document', 'roadmap')),
+                new EvaluationRequest(
+                    'check',
+                    new Subject('user', 'anne'),
+                    new Action('viewer'),
+                    new Resource('document', 'roadmap'),
+                ),
                 'authZenEvaluation',
             ],
             'evaluations' => [
-                new EvaluationsRequest('check', new EvaluationItems([new EvaluationItem(action: new Action('viewer'))])),
+                new EvaluationsRequest(
+                    'check',
+                    new EvaluationItems([new EvaluationItem(action: new Action('viewer'))]),
+                ),
                 'authZenEvaluations',
             ],
             'subject search' => [
-                new SubjectSearchRequest('check', new Resource('document', 'roadmap'), new Action('viewer'), new SubjectFilter('user')),
+                new SubjectSearchRequest(
+                    'check',
+                    new Resource('document', 'roadmap'),
+                    new Action('viewer'),
+                    new SubjectFilter('user'),
+                ),
                 'authZenSearchSubjects',
             ],
             'resource search' => [
-                new ResourceSearchRequest('check', new Subject('user', 'anne'), new Action('viewer'), new ResourceFilter('document')),
+                new ResourceSearchRequest(
+                    'check',
+                    new Subject('user', 'anne'),
+                    new Action('viewer'),
+                    new ResourceFilter('document'),
+                ),
                 'authZenSearchResources',
             ],
             'action search' => [
@@ -439,12 +463,15 @@ describe('HttpService', function (): void {
         test('a client whose first call sends nothing returns null from both getters', function (
             Closure $call,
         ): void {
-            $this->mockRequestManager->method('request')->willReturn($this->mockHttpRequest);
-            $this->mockRequestManager->method('send')->willReturn($this->mockHttpResponse);
-            $this->service->send(new GetAuthorizationModelRequest(store: 'store-123', model: 'model-456'));
-            $this->mockRequestManager->expects($this->never())->method('send');
+            $requestManager = $this->createMock(RequestManagerInterface::class);
+            $service = new HttpService($requestManager);
 
-            $client = new Client(url: 'https://fga.example.test', httpService: $this->service);
+            $requestManager->method('request')->willReturn($this->mockHttpRequest);
+            $requestManager->method('send')->willReturn($this->mockHttpResponse);
+            $service->send(new GetAuthorizationModelRequest(store: 'store-123', model: 'model-456'));
+            $requestManager->expects($this->never())->method('send');
+
+            $client = new Client(url: 'https://fga.example.test', httpService: $service);
 
             expect($call($client))->toBeTrue();
             expect($client->getLastRequest())->toBeNull();
@@ -513,7 +540,10 @@ describe('HttpService event operation names', function (): void {
             return $named;
         };
 
-        $this->routed = static fn (string $url, bool $useApiUrl = true): RequestInterface => new class($url, $useApiUrl) implements RequestInterface {
+        $this->routed = static fn (
+            string $url,
+            bool $useApiUrl = true,
+        ): RequestInterface => new class($url, $useApiUrl) implements RequestInterface {
             public function __construct(private readonly string $url, private readonly bool $useApiUrl)
             {
             }
@@ -583,7 +613,11 @@ describe('HttpService event operation names', function (): void {
             'model-id',
         ],
         'check' => [
-            new CheckRequest(store: 'store-id', model: 'model-id', tupleKey: tuple('user:anne', 'viewer', 'document:roadmap')),
+            new CheckRequest(
+                store: 'store-id',
+                model: 'model-id',
+                tupleKey: tuple('user:anne', 'viewer', 'document:roadmap'),
+            ),
             'check',
             'store-id',
             null,
@@ -593,7 +627,10 @@ describe('HttpService event operation names', function (): void {
                 store: 'store-id',
                 model: 'model-id',
                 checks: new BatchCheckItems([
-                    new BatchCheckItem(tupleKey: tuple('user:anne', 'viewer', 'document:roadmap'), correlationId: 'anne'),
+                    new BatchCheckItem(
+                        tupleKey: tuple('user:anne', 'viewer', 'document:roadmap'),
+                        correlationId: 'anne',
+                    ),
                 ]),
             ),
             'batchCheck',
@@ -653,7 +690,12 @@ describe('HttpService event operation names', function (): void {
             null,
         ],
         'AuthZEN evaluation' => [
-            new EvaluationRequest('store-id', new Subject('user', 'anne'), new Action('viewer'), new Resource('document', 'roadmap')),
+            new EvaluationRequest(
+                'store-id',
+                new Subject('user', 'anne'),
+                new Action('viewer'),
+                new Resource('document', 'roadmap'),
+            ),
             'authZenEvaluation',
             'store-id',
             null,
@@ -665,13 +707,23 @@ describe('HttpService event operation names', function (): void {
             null,
         ],
         'AuthZEN subject search' => [
-            new SubjectSearchRequest('store-id', new Resource('document', 'roadmap'), new Action('viewer'), new SubjectFilter('user')),
+            new SubjectSearchRequest(
+                'store-id',
+                new Resource('document', 'roadmap'),
+                new Action('viewer'),
+                new SubjectFilter('user'),
+            ),
             'authZenSearchSubjects',
             'store-id',
             null,
         ],
         'AuthZEN resource search' => [
-            new ResourceSearchRequest('store-id', new Subject('user', 'anne'), new Action('viewer'), new ResourceFilter('document')),
+            new ResourceSearchRequest(
+                'store-id',
+                new Subject('user', 'anne'),
+                new Action('viewer'),
+                new ResourceFilter('document'),
+            ),
             'authZenSearchResources',
             'store-id',
             null,
@@ -746,13 +798,22 @@ describe('HttpService event operation names', function (): void {
             'model-id',
         ],
         'check' => [
-            new CheckRequest(store: 'store-id', model: 'model-id', tupleKey: tuple('user:anne', 'viewer', 'document:roadmap')),
+            new CheckRequest(
+                store: 'store-id',
+                model: 'model-id',
+                tupleKey: tuple('user:anne', 'viewer', 'document:roadmap'),
+            ),
             'check',
             'store-id',
             null,
         ],
         'AuthZEN evaluation' => [
-            new EvaluationRequest('store-id', new Subject('user', 'anne'), new Action('viewer'), new Resource('document', 'roadmap')),
+            new EvaluationRequest(
+                'store-id',
+                new Subject('user', 'anne'),
+                new Action('viewer'),
+                new Resource('document', 'roadmap'),
+            ),
             'authZenEvaluation',
             'store-id',
             null,
@@ -763,7 +824,9 @@ describe('HttpService event operation names', function (): void {
     test('names a path through your own request manager that ends in stores after the stores route, with no store', function (): void {
         $named = ['stores', null, null];
 
-        expect(($this->named)(new ListStoresRequest, 'https://gw.example.com/fga/stores', true))->toBe([$named, $named]);
+        expect(($this->named)(new ListStoresRequest, 'https://gw.example.com/fga/stores', true))->toBe(
+            [$named, $named],
+        );
     });
 
     test('names a route with an empty last ID unknown', function (string $url): void {

@@ -146,7 +146,7 @@ describe('TokenAuthentication', function (): void {
         expect($auth->getToken())->toBe($token);
         expect($auth->getAuthorizationHeader())->toBe('Bearer ' . $token);
         expect($auth->requiresAuthentication())->toBeTrue();
-        expect($auth->getAuthenticationRequest(test()->createMock(StreamFactoryInterface::class)))->toBeNull();
+        expect($auth->getAuthenticationRequest($this->createStub(StreamFactoryInterface::class)))->toBeNull();
 
         // Second set of calls should be identical
         expect($auth->getToken())->toBe($token);

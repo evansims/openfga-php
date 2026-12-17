@@ -12,7 +12,7 @@ use Psr\Http\Message\RequestInterface;
 
 describe('ConfigurationResponse', function (): void {
     beforeEach(function (): void {
-        $this->request = $this->createMock(RequestInterface::class);
+        $this->request = $this->createStub(RequestInterface::class);
         $this->base = 'https://fga.example.com/stores/01ARZ3NDEKTSV4RRFFQ69G5FAV';
     });
 

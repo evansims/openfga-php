@@ -6,6 +6,7 @@ namespace OpenFGA\Tests\Unit\Repositories;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use Nyholm\Psr7\{Request, Response};
 use OpenFGA\Exceptions\{ClientException, NetworkError, NetworkException};
 use OpenFGA\Models\Collections\{Stores};
 use OpenFGA\Models\{StoreInterface};
@@ -16,27 +17,19 @@ use OpenFGA\Results\{Failure, Success};
 use OpenFGA\Schemas\SchemaValidator;
 use OpenFGA\Services\HttpServiceInterface;
 use PHPUnit\Framework\MockObject\MockObject;
-use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface, StreamInterface};
+use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
 use RuntimeException;
 
 // Helper function to create a properly formatted HTTP response
 function createHttpResponseForStore(int $statusCode, string $body): HttpResponseInterface
 {
-    $stream = test()->createMock(StreamInterface::class);
-    $stream->method('getContents')->willReturn($body);
-    $stream->method('__toString')->willReturn($body);
-
-    $response = test()->createMock(HttpResponseInterface::class);
-    $response->method('getStatusCode')->willReturn($statusCode);
-    $response->method('getBody')->willReturn($stream);
-
-    return $response;
+    return new Response($statusCode, [], $body);
 }
 
 // Helper function to create a mock HTTP request
 function createHttpRequestForStore(): HttpRequestInterface
 {
-    return test()->createMock(HttpRequestInterface::class);
+    return new Request('GET', 'https://fga.example.test/stores');
 }
 
 describe('HttpStoreRepository', function (): void {
@@ -685,7 +678,9 @@ describe('HttpStoreRepository', function (): void {
 
     describe('dependency injection', function (): void {
         test('requires HttpServiceInterface and SchemaValidator', function (): void {
-            $httpService = test()->createMock(HttpServiceInterface::class);
+            $this->httpService->expects($this->never())->method($this->anything());
+
+            $httpService = $this->createStub(HttpServiceInterface::class);
             $validator = new SchemaValidator;
 
             $repository = new HttpStoreRepository($httpService, $validator);
@@ -699,6 +694,7 @@ describe('HttpStoreRepository', function (): void {
             $exception = new RuntimeException('Unexpected error');
 
             $this->httpService
+                ->expects($this->exactly(4))
                 ->method('send')
                 ->willThrowException($exception);
 
