@@ -4,7 +4,7 @@
 
 ### Upgrading from 1.7.1
 
-- **Translations:** `Translator::addResource()` now merges a file into the messages already loaded for its locale and domain instead of replacing them, and the file added last wins key by key. `Translator::reset()` now also restores English as the default language, so call `setDefaultLanguage()` after it if you want another.
+- **Translations:** `Translator::addResource()` now merges a file into the messages already loaded for its locale and domain instead of replacing them, and the file added last wins key by key. `Translator::reset()` now also restores English as the default language, so call `setDefaultLanguage()` after it if you want another. `reset()` no longer re-reads the bundled translation files, so a long-running worker picks up changes to them only after a restart.
 
 ### Fixed
 

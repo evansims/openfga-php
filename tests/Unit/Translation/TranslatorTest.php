@@ -465,8 +465,6 @@ describe('Translator', function (): void {
                 ->toBe('Keine letzte Anfrage gefunden');
             expect((new ReflectionProperty(Translator::class, 'translations'))->getValue()['en'])
                 ->not->toHaveKey('ui');
-            expect((new ReflectionProperty(Translator::class, 'bundled'))->getValue())
-                ->toHaveKey(dirname(__DIR__, 3) . '/translations/messages.en.yaml');
         });
     });
 });

@@ -190,7 +190,7 @@ final class Translator implements TranslatorInterface
     }
 
     /**
-     * Get the flattened messages of a bundled translation file, parsing it only once per process.
+     * Get the flattened messages of a bundled translation file, parsing it only once per request, or once per worker in long-running runtimes.
      *
      * The parsed messages are kept for the life of the process, and `reset()` keeps them, so
      * reinitializing the translator copies them instead of reading the file again. A file that
@@ -262,7 +262,7 @@ final class Translator implements TranslatorInterface
 
         foreach ($array as $key => $value) {
             if (! is_string($key)) {
-                continue; // Skip non-string keys
+                continue;
             }
 
             $newKey = '' === $prefix ? $key : sprintf('%s.%s', $prefix, $key);

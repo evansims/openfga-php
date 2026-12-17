@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Translation;
 
-use InvalidArgumentException;
+use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\{Language, Messages};
 
 /**
@@ -36,7 +36,7 @@ interface TranslatorInterface
      * @param string $locale   The locale code (for example, 'en', 'es', 'fr')
      * @param string $domain   The translation domain (defaults to 'messages')
      *
-     * @throws InvalidArgumentException If the format is not supported or resource file doesn't exist
+     * @throws ClientThrowable If the format is unsupported, or the file doesn't exist or can't be parsed
      */
     public static function addResource(string $format, string $resource, string $locale, string $domain = 'messages'): void;
 
@@ -99,8 +99,6 @@ interface TranslatorInterface
      * translation methods and determines fallback behavior.
      *
      * @param string $locale The locale code (for example, 'en', 'es', 'fr')
-     *
-     * @throws InvalidArgumentException If the locale format is invalid
      */
     public static function setDefaultLocale(string $locale): void;
 
