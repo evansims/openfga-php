@@ -16,12 +16,6 @@ use OpenFGA\Exceptions\{
     SerializationError,
     SerializationException
 };
-use OpenFGA\Translation\Translator;
-
-beforeEach(function (): void {
-    // Reset translator to ensure consistent state
-    Translator::reset();
-});
 
 describe('Exception default message behavior', function (): void {
     describe('ClientException', function (): void {

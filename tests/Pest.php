@@ -40,13 +40,10 @@ require_once implode(DIRECTORY_SEPARATOR, [OPENFGA_TESTS_DIR, '..', 'vendor', 'a
 ini_set('zend.exception_ignore_args', '0');
 ini_set('memory_limit', MemoryLimit::atLeast((string) ini_get('memory_limit'), '512M'));
 
-pest()->extend(TestCase::class)->in(__DIR__);
-
-// Global beforeEach to reset translator state
-beforeEach(function (): void {
-    // Reset translator to ensure consistent state for tests
+pest()->extend(TestCase::class)->beforeEach(function (): void {
     Translator::reset();
-});
+    Translator::setDefaultLanguage(Language::default());
+})->in(__DIR__);
 
 // Setup integration test factories for all tests in Integration directory
 uses()->beforeEach(function (): void {
