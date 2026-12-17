@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Tools;
 
+use const INI_SCANNER_RAW;
 use const JSON_THROW_ON_ERROR;
 
 use FilesystemIterator;
@@ -16,16 +17,17 @@ use function array_unique;
 use function array_values;
 use function count;
 use function dirname;
-use function escapeshellarg;
 use function explode;
 use function file_get_contents;
 use function implode;
 use function json_decode;
 use function ltrim;
+use function parse_ini_file;
 use function preg_match;
 use function preg_match_all;
+use function restore_error_handler;
 use function scandir;
-use function shell_exec;
+use function set_error_handler;
 use function sort;
 use function str_ends_with;
 use function strlen;
@@ -333,19 +335,27 @@ describe('Pipeline', function (): void {
     });
 
     it('reads the Vale configuration without a PHP warning', function (): void {
-        $root = dirname(__DIR__, 2);
-        $output = (string) shell_exec(
-            'cd ' . escapeshellarg($root) . ' && php -d display_errors=1 -d error_reporting=-1 '
-            . 'tools/docs-lint.php README.md 2>&1',
-        );
+        $warnings = [];
+        set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
 
-        expect($output)
-            ->toContain('Styles directory found')
-            ->not->toContain('Warning:')
-            ->not->toContain('parse_ini_file');
+            return true;
+        });
+
+        try {
+            $config = parse_ini_file(dirname(__DIR__, 2) . '/.vale.ini', true, INI_SCANNER_RAW);
+        } finally {
+            restore_error_handler();
+        }
+
+        expect($warnings)->toBe([]);
+        expect($config)->toBeArray()->toHaveKey('StylesPath');
+        expect(pipelineFile('tools/docs-lint.php'))->toContain('parse_ini_file(self::VALE_CONFIG, true, INI_SCANNER_RAW)');
     });
 
     it('leaves the Contributor Covenant out of the default lint paths', function (): void {
-        expect(pipelineFile('tools/docs-lint.php'))->not->toContain('CODE_OF_CONDUCT');
+        preg_match('/DEFAULT_PATHS = \[(.*?)\];/s', pipelineFile('tools/docs-lint.php'), $match);
+
+        expect($match[1] ?? '')->toContain("'README.md'")->not->toContain('CODE_OF_CONDUCT');
     });
 });
