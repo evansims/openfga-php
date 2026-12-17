@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Tools\Release;
 
 use OpenFGA\Tools\Release\Console;
+use Override;
 
 /**
  * Console that records what is printed and asked, and gives a fixed answer.
@@ -31,6 +32,7 @@ final class FakeConsole implements Console
     /**
      * @inheritDoc
      */
+    #[Override]
     public function confirm(string $question): bool
     {
         $this->questions[] = $question;
@@ -41,6 +43,7 @@ final class FakeConsole implements Console
     /**
      * @inheritDoc
      */
+    #[Override]
     public function line(string $text): void
     {
         $this->lines[] = $text;

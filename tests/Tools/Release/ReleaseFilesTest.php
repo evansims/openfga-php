@@ -9,13 +9,13 @@ use RuntimeException;
 
 require_once __DIR__ . '/../../../tools/release/load.php';
 
-describe('ReleaseFiles', function (): void {
-    beforeEach(function (): void {
-        $this->changelog = "# Changelog\n\n## [Unreleased]\n\n### Fixed\n\n- A, see [Unreleased] notes\n\n## [1.6.10] - 2026-01-01\n\n- Ten\n\n## [1.6.0] - 2025-07-07\n\n- B\n\n## [1.4.0] - June 14, 2025\n\n- Old\n";
-        $this->emptyUnreleased = "# Changelog\n\n## [Unreleased]\n\n## [1.6.0] - 2025-07-07\n\n- B\n";
-        $this->noUnreleased = "# Changelog\n\n## [1.6.0] - 2025-07-07\n";
-    });
+const CHANGELOG = "# Changelog\n\n## [Unreleased]\n\n### Fixed\n\n- A, see [Unreleased] notes\n\n## [1.6.10] - 2026-01-01\n\n- Ten\n\n## [1.6.0] - 2025-07-07\n\n- B\n\n## [1.4.0] - June 14, 2025\n\n- Old\n";
 
+const CHANGELOG_WITH_EMPTY_UNRELEASED = "# Changelog\n\n## [Unreleased]\n\n## [1.6.0] - 2025-07-07\n\n- B\n";
+
+const CHANGELOG_WITHOUT_UNRELEASED = "# Changelog\n\n## [1.6.0] - 2025-07-07\n";
+
+describe('ReleaseFiles', function (): void {
     it('accepts SemVer versions and rejects anything else', function (): void {
         foreach (['1.6.1', '1.7.0-rc.1', '1.2.3+build.5'] as $version) {
             expect(ReleaseFiles::isValidVersion($version))->toBeTrue();
@@ -45,41 +45,37 @@ describe('ReleaseFiles', function (): void {
     });
 
     it('returns the unreleased notes, an empty string when empty and null when absent', function (): void {
-        expect(ReleaseFiles::unreleasedNotes($this->changelog))->toBe("### Fixed\n\n- A, see [Unreleased] notes");
-        expect(ReleaseFiles::unreleasedNotes($this->emptyUnreleased))->toBe('');
-        expect(ReleaseFiles::unreleasedNotes($this->noUnreleased))->toBeNull();
+        expect(ReleaseFiles::unreleasedNotes(CHANGELOG))->toBe("### Fixed\n\n- A, see [Unreleased] notes");
+        expect(ReleaseFiles::unreleasedNotes(CHANGELOG_WITH_EMPTY_UNRELEASED))->toBe('');
+        expect(ReleaseFiles::unreleasedNotes(CHANGELOG_WITHOUT_UNRELEASED))->toBeNull();
     });
 
     it('moves the unreleased notes under a dated version heading', function (): void {
-        expect(ReleaseFiles::releaseUnreleased($this->changelog, '1.6.1', '2026-12-15'))
+        expect(ReleaseFiles::releaseUnreleased(CHANGELOG, '1.6.1', '2026-12-15'))
             ->toBe("# Changelog\n\n## [Unreleased]\n\n## [1.6.1] - 2026-12-15\n\n### Fixed\n\n- A, see [Unreleased] notes\n\n## [1.6.10] - 2026-01-01\n\n- Ten\n\n## [1.6.0] - 2025-07-07\n\n- B\n\n## [1.4.0] - June 14, 2025\n\n- Old\n");
     });
 
     it('refuses to release an empty, absent or already released section', function (): void {
-        expect(fn (): string => ReleaseFiles::releaseUnreleased($this->emptyUnreleased, '1.6.1', '2026-12-15'))->toThrow(
+        expect(fn (): string => ReleaseFiles::releaseUnreleased(CHANGELOG_WITH_EMPTY_UNRELEASED, '1.6.1', '2026-12-15'))->toThrow(
             RuntimeException::class,
         );
-        expect(fn (): string => ReleaseFiles::releaseUnreleased($this->noUnreleased, '1.6.1', '2026-12-15'))->toThrow(
+        expect(fn (): string => ReleaseFiles::releaseUnreleased(CHANGELOG_WITHOUT_UNRELEASED, '1.6.1', '2026-12-15'))->toThrow(
             RuntimeException::class,
         );
-        expect(fn (): string => ReleaseFiles::releaseUnreleased($this->changelog, '1.6.0', '2026-12-15'))->toThrow(
+        expect(fn (): string => ReleaseFiles::releaseUnreleased(CHANGELOG, '1.6.0', '2026-12-15'))->toThrow(
             RuntimeException::class,
         );
     });
 
     it('returns the date and notes of an exactly matching version section', function (): void {
-        expect(ReleaseFiles::releaseNotes($this->changelog, '1.6.10'))->toBe(
-            ['date' => '2026-01-01', 'notes' => '- Ten'],
-        );
-        expect(ReleaseFiles::releaseNotes($this->changelog, '1.6.0'))->toBe(['date' => '2025-07-07', 'notes' => '- B']);
-        expect(ReleaseFiles::releaseNotes($this->changelog, '1.4.0'))->toBe(
-            ['date' => 'June 14, 2025', 'notes' => '- Old'],
-        );
+        expect(ReleaseFiles::releaseNotes(CHANGELOG, '1.6.10'))->toBe(['date' => '2026-01-01', 'notes' => '- Ten']);
+        expect(ReleaseFiles::releaseNotes(CHANGELOG, '1.6.0'))->toBe(['date' => '2025-07-07', 'notes' => '- B']);
+        expect(ReleaseFiles::releaseNotes(CHANGELOG, '1.4.0'))->toBe(['date' => 'June 14, 2025', 'notes' => '- Old']);
     });
 
     it('returns no release notes for a version without its own heading', function (): void {
         foreach (['1.6.1', '1.6', '1.6.', '1x6x0'] as $version) {
-            expect(ReleaseFiles::releaseNotes($this->changelog, $version))->toBeNull();
+            expect(ReleaseFiles::releaseNotes(CHANGELOG, $version))->toBeNull();
         }
     });
 
