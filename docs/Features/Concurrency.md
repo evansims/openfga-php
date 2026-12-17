@@ -2,11 +2,9 @@ Writing thousands of relationship tuples one request at a time is slow. This gui
 
 ## Prerequisites
 
-All examples in this guide assume you have the following setup:
+The examples in this guide assume this setup:
 
 [Snippet](../../examples/snippets/concurrency-setup.php)
-
-With this setup established, the examples below focus on the concurrency features without repetitive boilerplate.
 
 ## Quickstart
 
@@ -14,54 +12,49 @@ Split a large write into chunks and send several at once. Chunks only go out tog
 
 [Snippet](../../examples/snippets/concurrency-parallel.php#parallelism)
 
-## Core concepts
+## How chunks are sent
 
-### Why concurrency matters
+A non-transactional write splits your tuples into chunks of `maxTuplesPerChunk`, at most 100 each. The SDK doesn't use Fibers or threads to run those chunks in parallel. It sends up to `maxParallelRequests` chunks at once only when your PSR-18 client also implements HTTPlug's `HttpAsyncClient` and can send asynchronously. With any other client, the chunks go out one after another.
 
-When managing thousands or millions of authorization tuples, sequential processing becomes a bottleneck. The SDK's concurrency features let you:
-
-- **Reduce latency** by processing multiple operations simultaneously
-- **Maximize throughput** with configurable parallelism levels
-- **Handle failures gracefully** without losing successful operations
-- **Scale efficiently** while respecting API rate limits
-
-### How chunks are sent
-
-A non-transactional write splits your tuples into chunks of `maxTuplesPerChunk`. The SDK doesn't use Fibers or threads to run those chunks in parallel. It sends up to `maxParallelRequests` chunks at once only when your PSR-18 client also implements HTTPlug's `HttpAsyncClient` and can send asynchronously. With a client that can't send asynchronously, the chunks go out one after another; for Symfony's `HttplugClient` without `guzzlehttp/promises`, see [Sending chunks concurrently](#sending-chunks-concurrently).
+A transactional write always sends a single request, so `maxParallelRequests` doesn't apply to it.
 
 ## Bulk write operations
 
-Use the `writes` helper function or `writeTuples` method to process large sets of tuple operations efficiently:
+Use the `writes` helper or the `writeTuples` method with `transactional: false` to write a large set of tuples in chunks. The helper throws when the write fails:
 
 [Snippet](../../examples/snippets/concurrency-bulk-basic.php#helper)
+
+The method returns a `Success` or a `Failure` instead:
 
 [Snippet](../../examples/snippets/concurrency-bulk-basic.php#api)
 
 ### Configuration options
 
-Fine-tune bulk write behavior for your specific needs:
+Both take the same options for writes, deletes, chunking, and retries:
 
 [Snippet](../../examples/snippets/concurrency-bulk-config.php#config)
 
 ## Sending chunks concurrently
 
-When your HTTP client can send asynchronously, a write of 1,000 tuples in chunks of 50 takes roughly the time of 4 round trips with `maxParallelRequests: 5`, instead of 20. Every request in a group is in flight at the same time (over HTTP/1.1, each on its own connection), so `maxParallelRequests` is how many requests the server sees from you at once, and the SDK limits it to 20. Values above 20 are treated as 20. Two clients work out of the box:
+When your HTTP client can send asynchronously, a write of 1,000 tuples in chunks of 50 takes roughly the time of 4 round trips with `maxParallelRequests: 5`, instead of 20. The SDK hands each group of chunks to your HTTP client at once, so `maxParallelRequests` is the most requests the server sees from you at a time. The SDK limits it to 20, and treats higher values as 20. Two clients work out of the box:
 
 - Guzzle 7 through `php-http/guzzle7-adapter` (`Http\Adapter\Guzzle7\Client`)
-- Symfony's `HttplugClient`, which needs `php-http/httplug` and `guzzlehttp/promises` to send asynchronously. Without `guzzlehttp/promises` it still works, but sends each group's requests one at a time: chunks still go in groups of `maxParallelRequests`, and `stopOnFirstError` is checked between groups
+- Symfony's `HttplugClient`, which needs `php-http/httplug` and `guzzlehttp/promises` to send asynchronously. Without `guzzlehttp/promises` it still works, but sends each group's requests one at a time: chunks still go in groups of `maxParallelRequests`, and `stopOnFirstError` is checked between groups.
+
+Your HTTP client can also hold requests back. Symfony's HttpClient opens at most 6 connections to one host unless you raise `maxHostConnections`, so with more than 6 chunks in a group, the rest wait for a free connection.
 
 Give the client to `Client`, then write as usual:
 
 ```php
 use OpenFGA\Client;
-use Symfony\Component\HttpClient\HttplugClient;
+use Symfony\Component\HttpClient\{HttpClient, HttplugClient};
 
 use function OpenFGA\{tuple, tuples, writes};
 
 // composer require symfony/http-client php-http/httplug guzzlehttp/promises
 $client = new Client(
     url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
-    httpClient: new HttplugClient(),
+    httpClient: new HttplugClient(HttpClient::create(maxHostConnections: 10)),
 );
 
 $teamRoster = [
@@ -83,7 +76,7 @@ $result = writes(
     model: $modelId,
     writes: tuples(...$memberships),
     maxTuplesPerChunk: 50,
-    maxParallelRequests: 5,
+    maxParallelRequests: 10,
     maxRetries: 3,
 );
 
@@ -98,78 +91,80 @@ A few things behave differently from a write sent one chunk at a time:
 - **Results:** errors and counts are reported in chunk order, whatever order the responses arrive in, and `getLastRequest()` and `getLastResponse()` hold the last chunk's.
 - **Telemetry:** every chunk gets its own span, but a group's spans close when the whole group settles, so each span's duration is the group's.
 
-Transactional writes always send a single request, so `maxParallelRequests` doesn't apply to them.
+### Choosing a parallelism level
 
-## Parallel processing patterns
-
-The examples in the rest of this guide assume `$client` was built with an async HTTP client, as in [Sending chunks concurrently](#sending-chunks-concurrently). With a client that can't send asynchronously, the chunks go out one after another; that section also covers Symfony's `HttplugClient` without `guzzlehttp/promises`.
-
-### Optimal parallelism levels
-
-Choose parallelism based on your infrastructure and requirements:
-
-```php
-use function OpenFGA\{tuple, tuples, writes};
-
-// Conservative: Good for shared environments
-$result = writes(
-    client: $client,
-    store: $storeId,
-    model: $modelId,
-    writes: $tuplesToWrite,
-    maxParallelRequests: 3
-);
-
-// Moderate: Balanced performance
-$result = writes(
-    client: $client,
-    store: $storeId,
-    model: $modelId,
-    writes: $tuplesToWrite,
-    maxParallelRequests: 5
-);
-
-// Aggressive: Maximum throughput
-$result = writes(
-    client: $client,
-    store: $storeId,
-    model: $modelId,
-    writes: $tuplesToWrite,
-    maxParallelRequests: 10
-);
-```
+More parallel requests finish a large write sooner, but they also put more load on the server at once, and a busy server answers with `429`. Start low, such as 2 to 5, and raise the value while you watch for refused chunks. Give `maxRetries` a value above its default of 0 when you raise it, so a refused chunk is retried instead of failing.
 
 ## Error handling and resilience
 
 ### Partial success handling
 
-In non-transactional mode (which the `writes` helper always uses) the SDK will continue processing even when some operations fail. You get the response as long as the server confirmed at least one chunk. When no chunk was confirmed, `writes()` throws and `writeTuples` returns a `Failure`. An authentication failure part-way through is also a failure, even though earlier chunks may already have been written:
+A non-transactional write keeps going when some chunks fail. You get the response as long as the server confirmed at least one chunk, and it tells you which chunks failed. When no chunk was confirmed, `writes()` throws and `writeTuples` returns a `Failure`. A failure to get an access token part-way through also fails the whole write, even though earlier chunks may already have been written:
 
 ```php
+use function OpenFGA\{tuple, tuples, writes};
+
+$documentShares = tuples(
+    tuple('user:anne', 'viewer', 'document:roadmap'),
+    tuple('user:bob', 'editor', 'document:roadmap'),
+    tuple('user:charlie', 'viewer', 'document:budget'),
+);
+
+$result = writes(
+    client: $client,
+    store: $storeId,
+    model: $modelId,
+    writes: $documentShares,
+    maxTuplesPerChunk: 1,
+    maxRetries: 3, // Retry chunks the server answered with 409, 429, or 5xx
+    stopOnFirstError: false, // Keep sending the remaining chunks after a failure
+);
+
+if ($result->isPartialSuccess()) {
+    echo "{$result->getFailedChunks()} of {$result->getTotalChunks()} chunks failed\n";
+
+    foreach ($result->getErrors() as $error) {
+        error_log('Chunk failed: ' . $error->getMessage());
+    }
+} else {
+    echo "All {$result->getTotalChunks()} chunks written\n";
+}
+```
+
+The response counts chunks, not tuples: `getTotalOperations()` is the number of tuples in the whole write, and `getSuccessRate()` is the share of chunks the server confirmed.
+
+### Running an import again
+
+The server refuses a chunk that writes a tuple it already stores, so running the same import twice fails every chunk the first run wrote. Pass `onDuplicateWrites: OnDuplicateWrites::IGNORE` to skip those tuples instead. A tuple stored with a different condition still fails. `onMissingDeletes: OnMissingDeletes::IGNORE` does the same for deletes of tuples that are already gone:
+
+```php
+use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes};
+
 use function OpenFGA\{tuple, tuples, writes};
 
 $result = writes(
     client: $client,
     store: $storeId,
     model: $modelId,
-    writes: $tuplesToWrite,
-    maxRetries: 3, // Retry chunks the server answered with 409, 429, or 5xx
-    stopOnFirstError: false // Don't stop on first failure
+    writes: tuples(
+        tuple('user:anne', 'viewer', 'document:roadmap'),
+        tuple('user:bob', 'editor', 'document:roadmap'),
+    ),
+    deletes: tuples(
+        tuple('user:dave', 'viewer', 'document:roadmap'),
+    ),
+    onDuplicateWrites: OnDuplicateWrites::IGNORE,
+    onMissingDeletes: OnMissingDeletes::IGNORE,
 );
 
-if ($result->hasErrors()) {
-    echo "Completed with {$result->getFailedChunks()} failed chunks\n";
-    echo "Successfully processed: {$result->getSuccessfulOperations()} tuples\n";
-
-    foreach ($result->getErrors() as $error) {
-        error_log("Chunk failed: " . $error->getMessage());
-    }
-}
+echo $result->isCompleteSuccess() ? "Import is up to date\n" : "Some chunks failed\n";
 ```
 
 ### Retry strategies
 
-A chunk is a write, so the SDK sends it again only when the server answered and asked for another try: `409`, `429`, or a `5xx` status. Any other answer, such as a `400` for a tuple that already exists, fails the chunk at once. A connection failure is never retried either, because the server may have applied the chunk before the connection dropped. `maxRetries` is limited to 10, and no wait is longer than 30 seconds. When the server's answer carries a readable `Retry-After` header, the chunk waits as long as it asks instead of the doubling delay:
+A chunk is a write, so the SDK sends it again only when the server answered and asked for another try: `409`, `429`, or a `5xx` status. Any other answer, such as a `400` for a tuple that already exists, fails the chunk at once. A connection failure is never retried either, because the server may have applied the chunk before the connection dropped. These chunk retries are the only ones a chunk gets: the client's own retry settings, such as `httpMaxRetries`, don't apply to it.
+
+`maxRetries` defaults to 0 and is limited to 10, and no wait is longer than 30 seconds. When the server's answer carries a readable `Retry-After` header, the chunk waits as long as it asks instead of the doubling delay:
 
 ```php
 use function OpenFGA\{tuple, tuples, writes};
@@ -178,10 +173,12 @@ $result = writes(
     client: $client,
     store: $storeId,
     model: $modelId,
-    writes: $tuplesToWrite,
+    writes: tuples(
+        tuple('user:anne', 'viewer', 'document:roadmap'),
+        tuple('user:bob', 'viewer', 'document:roadmap'),
+    ),
     maxRetries: 3, // Retry up to 3 times (at most 10)
     retryDelaySeconds: 1.0, // Start with 1 second delay (at most 30)
-    maxParallelRequests: 5
 );
 
 // Without Retry-After, the SDK uses exponential backoff, capped at 30 seconds per wait:
@@ -191,348 +188,105 @@ $result = writes(
 // With Retry-After, each wait is what the server asks, capped at 30 seconds.
 ```
 
-## Integration with async frameworks
+## Async runtimes
 
-### Using with ReactPHP
+Every SDK call returns its result directly, so it runs to completion before your code continues. In an event loop such as ReactPHP's, nothing else on the loop runs while a write is in progress, and wrapping the call in a promise doesn't change that. Inside a write, the only concurrency comes from an async HTTP client, as [Sending chunks concurrently](#sending-chunks-concurrently) describes.
 
-SDK calls return once their requests finish, so they block the event loop while they run. You can still call them from async frameworks:
+The values you set with `context()` are kept per Fiber. Coroutine runtimes whose coroutines aren't Fibers share one context, so pass `client`, `store`, and `model` to the helpers explicitly there.
 
-```php
-use function OpenFGA\{tuple, tuples, writes};
+## Large imports
 
-use React\EventLoop\Loop;
-use React\Promise\Promise;
+### Writing in batches
 
-// Wrap SDK calls in promises
-function batchTuplesAsync($client, $storeId, $modelId, $writes, $deletes, $options = []) {
-    return new Promise(function ($resolve, $reject) use ($client, $storeId, $modelId, $writes, $deletes, $options) {
-        Loop::futureTick(function () use ($resolve, $reject, $client, $storeId, $modelId, $writes, $deletes, $options) {
-            try {
-                $result = writes(
-                    client: $client,
-                    store: $storeId,
-                    model: $modelId,
-                    writes: $writes,
-                    deletes: $deletes,
-                    maxParallelRequests: $options['maxParallelRequests'] ?? 1
-                );
-                $resolve($result);
-            } catch (\Exception $e) {
-                $reject($e);
-            }
-        });
-    });
-}
-
-// Use in async context
-batchTuplesAsync($client, $storeId, $modelId, $writes, $deletes, ['maxParallelRequests' => 10])
-    ->then(function ($result) {
-        echo "Batch completed: {$result->getSuccessfulOperations()} operations\n";
-    })
-    ->catch(function ($error) {
-        echo "Batch failed: {$error->getMessage()}\n";
-    });
-```
-
-### Using with Swoole
-
-Integrate with Swoole coroutines:
-
-```php
-use Swoole\Coroutine;
-use function OpenFGA\writes;
-
-Coroutine\run(function () use ($client, $storeId, $modelId, $tuplesToWrite) {
-    $result = Coroutine::create(function () use ($client, $storeId, $modelId, $tuplesToWrite) {
-        return writes(
-            client: $client,
-            store: $storeId,
-            model: $modelId,
-            writes: $tuplesToWrite,
-            maxParallelRequests: 10
-        );
-    });
-
-    echo "Processed in coroutine: {$result->getTotalOperations()} tuples\n";
-});
-```
-
-## Performance optimization
-
-### Chunk size optimization
-
-Find the optimal chunk size for your use case:
+`writes()` needs every tuple in memory at once. For millions of tuples, read your source in batches and write each batch:
 
 ```php
 use function OpenFGA\{tuple, tuples, writes};
 
-// Generate test tuples
-$testTuples = [];
-for ($i = 0; $i < 1000; $i++) {
-    $testTuples[] = tuple("user:test_{$i}", 'member', 'org:acme');
+/**
+ * @param iterable<array{employee: string, team: string}> $rows
+ */
+function importMemberships(iterable $rows, int $batchSize = 10_000): Generator
+{
+    $batch = [];
+
+    foreach ($rows as $row) {
+        $batch[] = tuple("user:{$row['employee']}", 'member', "team:{$row['team']}");
+
+        if (count($batch) === $batchSize) {
+            yield tuples(...$batch);
+            $batch = [];
+        }
+    }
+
+    if ($batch !== []) {
+        yield tuples(...$batch);
+    }
 }
-$tuplesToWrite = tuples(...$testTuples);
 
-// Test different chunk sizes
-$chunkSizes = [10, 25, 50, 75, 100];
-$results = [];
+// In a real import, $rows comes from your database or HR system
+$rows = (function (): Generator {
+    foreach (range(1, 25_000) as $employee) {
+        yield ['employee' => "employee-{$employee}", 'team' => 'team-' . ($employee % 40)];
+    }
+})();
 
-foreach ($chunkSizes as $chunkSize) {
-    $start = microtime(true);
+$written = 0;
 
+foreach (importMemberships($rows) as $batch) {
     $result = writes(
         client: $client,
         store: $storeId,
         model: $modelId,
-        writes: $tuplesToWrite,
-        maxTuplesPerChunk: $chunkSize,
-        maxParallelRequests: 5
+        writes: $batch,
+        maxParallelRequests: 5,
+        maxRetries: 3,
     );
 
-    $duration = microtime(true) - $start;
-    $throughput = count($testTuples) / $duration;
-
-    $results[$chunkSize] = [
-        'duration' => $duration,
-        'throughput' => $throughput,
-        'chunks' => $result->getTotalChunks(),
-    ];
-}
-
-// Find optimal chunk size
-$optimal = array_reduce(array_keys($results), function ($carry, $size) use ($results) {
-    return $results[$size]['throughput'] > $results[$carry]['throughput'] ? $size : $carry;
-}, array_key_first($results));
-
-echo "Optimal chunk size: {$optimal} (throughput: {$results[$optimal]['throughput']} tuples/sec)\n";
-```
-
-### Memory management
-
-Handle large datasets efficiently:
-
-```php
-use function OpenFGA\{tuple, tuples, writes};
-
-// Process large datasets in chunks to manage memory
-function processLargeTupleSet($client, $storeId, $modelId, $totalTuples) {
-    $batchSize = 10000;  // Process 10k at a time
-    $processed = 0;
-
-    while ($processed < $totalTuples) {
-        // Generate batch (in real app, fetch from database)
-        $batchTuples = [];
-        $remaining = min($batchSize, $totalTuples - $processed);
-
-        for ($i = 0; $i < $remaining; $i++) {
-            $batchTuples[] = tuple(
-                "user:" . ($processed + $i),
-                'member',
-                'org:acme'
-            );
-        }
-
-        $tuplesToWrite = tuples(...$batchTuples);
-
-        // Process batch with high parallelism
-        $result = writes(
-            client: $client,
-            store: $storeId,
-            model: $modelId,
-            writes: $tuplesToWrite,
-            maxParallelRequests: 10,
-            maxTuplesPerChunk: 100
-        );
-
-        $processed += $remaining;
-        echo "Processed: {$processed}/{$totalTuples}\n";
-
-        // Allow garbage collection between batches
-        unset($batchTuples, $tuplesToWrite, $result);
-    }
+    $written += $result->getTotalOperations();
+    echo "Sent {$written} tuples, {$result->getFailedChunks()} chunks failed in this batch\n";
 }
 ```
 
-## Monitoring and debugging
+### Logging results
 
-### Performance metrics
-
-Track performance metrics for optimization:
+Log each bulk write's counts, and every chunk's error, so you can find and resend what failed. A chunk error's `getMessage()` only names the status, so this also logs the server's explanation, as [What an exception carries](Exceptions.md#what-an-exception-carries) describes:
 
 ```php
-use function OpenFGA\{tuple, tuples, writes};
-
-// Note: This is an example helper class and not part of the SDK.
-class BatchMetrics {
-    public static function track($client, $storeId, $modelId, $tuplesToWrite, $options) {
-        $start = microtime(true);
-        $startMemory = memory_get_usage(true);
-
-        $result = writes(
-            client: $client,
-            store: $storeId,
-            model: $modelId,
-            writes: $tuplesToWrite,
-            maxParallelRequests: $options['parallelism'] ?? 1
-        );
-
-        $duration = microtime(true) - $start;
-        $memoryUsed = memory_get_usage(true) - $startMemory;
-
-        return [
-            'duration' => $duration,
-            'throughput' => count($tuplesToWrite) / $duration,
-            'memory_mb' => $memoryUsed / 1024 / 1024,
-            'chunks' => $result->getTotalChunks(),
-            'failures' => $result->getFailedChunks(),
-            'efficiency' => $result->getSuccessfulOperations() / count($tuplesToWrite),
-        ];
-    }
-}
-
-// Use metrics to compare strategies
-$metrics = BatchMetrics::track($client, $storeId, $modelId, $tuplesToWrite, ['parallelism' => 10]);
-echo "Throughput: {$metrics['throughput']} tuples/sec\n";
-echo "Memory usage: {$metrics['memory_mb']} MB\n";
-echo "Efficiency: " . ($metrics['efficiency'] * 100) . "%\n";
-```
-
-### Debug logging
-
-Enable detailed logging for troubleshooting:
-
-```php
+use OpenFGA\Exceptions\NetworkException;
+use OpenFGA\Responses\WriteTuplesResponseInterface;
 use Psr\Log\LoggerInterface;
 
-// Note: This is an example helper class and not part of the SDK.
-class BatchLogger {
-    private LoggerInterface $logger;
+function logBulkWrite(LoggerInterface $logger, WriteTuplesResponseInterface $result): void
+{
+    $logger->info('Bulk write completed', [
+        'total_operations' => $result->getTotalOperations(),
+        'successful_chunks' => $result->getSuccessfulChunks(),
+        'failed_chunks' => $result->getFailedChunks(),
+    ]);
 
-    public function logBatchOperation($result) {
-        $this->logger->info('Batch operation completed', [
-            'total_operations' => $result->getTotalOperations(),
-            'successful_chunks' => $result->getSuccessfulChunks(),
-            'failed_chunks' => $result->getFailedChunks(),
-            'duration' => $result->getDuration(),
+    foreach ($result->getErrors() as $error) {
+        $serverMessage = $error instanceof NetworkException
+            ? json_decode((string) $error->response()?->getBody(), true)['message'] ?? null
+            : null;
+
+        $logger->error('Chunk failed', [
+            'error' => $error->getMessage(),
+            'server_message' => $serverMessage,
+            'exception' => $error,
         ]);
-
-        if ($result->hasErrors()) {
-            foreach ($result->getErrors() as $error) {
-                $this->logger->error('Chunk failed', [
-                    'error' => $error->getMessage(),
-                    'code' => $error->getCode(),
-                ]);
-            }
-        }
     }
 }
 ```
 
 ## Best practices
 
-### 1. Start conservative, scale up
+- **Set `maxRetries`.** Its default is 0, so without it a throttled chunk fails at once.
+- **Make imports repeatable.** Use `OnDuplicateWrites::IGNORE` and `OnMissingDeletes::IGNORE` so a second run doesn't fail on what the first one wrote.
+- **Check the result.** A write that returns has written at least one chunk, not all of them, so read `getFailedChunks()` or `isCompleteSuccess()`.
 
-Begin with lower parallelism and increase based on monitoring:
+## Related topics
 
-```php
-use function OpenFGA\{tuple, tuples, writes};
-
-// Development environment
-$parallelism = 2;
-
-// Staging environment
-$parallelism = 5;
-
-// Production (after load testing)
-$parallelism = 10;
-```
-
-### 2. Handle rate limits gracefully
-
-Implement backoff when hitting rate limits:
-
-```php
-$result = writes(
-    client: $client,
-    store: $storeId,
-    model: $modelId,
-    writes: $tuplesToWrite,
-    maxParallelRequests: 5,
-    maxRetries: 5, // More retries for rate limits
-    retryDelaySeconds: 2.0, // Longer initial delay
-    stopOnFirstError: false // Continue on error
-);
-```
-
-### 3. Monitor resource usage
-
-Keep an eye on system resources:
-
-```php
-use function OpenFGA\{tuple, tuples, writes};
-
-// Monitor CPU and memory during batch operations
-$cpuBefore = sys_getloadavg()[0];
-$memBefore = memory_get_usage(true);
-
-$result = writes(
-    client: $client,
-    store: $storeId,
-    model: $modelId,
-    writes: $writes,
-    deletes: $deletes,
-    maxParallelRequests: 10
-);
-
-$cpuAfter = sys_getloadavg()[0];
-$memAfter = memory_get_usage(true);
-
-echo "CPU load increase: " . ($cpuAfter - $cpuBefore) . "\n";
-echo "Memory increase: " . (($memAfter - $memBefore) / 1024 / 1024) . " MB\n";
-```
-
-### 4. Use appropriate chunk sizes
-
-Balance between API limits and efficiency:
-
-- **Small chunks (10-25)**: Lower latency per request, more overhead
-- **Medium chunks (50)**: Good balance for most use cases
-- **Large chunks (75-100)**: Maximum efficiency, higher latency per request
-
-### 5. Implement circuit breakers
-
-Protect against cascading failures:
-
-```php
-use function OpenFGA\{tuple, tuples, writes};
-
-// Note: This is an example helper class and not part of the SDK.
-class BatchCircuitBreaker {
-    private int $failures = 0;
-    private int $threshold = 5;
-    private bool $open = false;
-
-    public function executeBatch($client, $storeId, $modelId, $tuplesToWrite) {
-        if ($this->open) {
-            throw new \RuntimeException('Circuit breaker is open');
-        }
-
-        try {
-            $result = writes(
-                client: $client,
-                store: $storeId,
-                model: $modelId,
-                writes: $tuplesToWrite
-            );
-            $this->failures = 0; // Reset on success
-            return $result;
-        } catch (\Exception $e) {
-            $this->failures++;
-            if ($this->failures >= $this->threshold) {
-                $this->open = true;
-            }
-            throw $e;
-        }
-    }
-}
-```
+- [Tuples](../Essentials/Tuples.md) covers writing and deleting single tuples.
+- [Helpers](Helpers.md) lists every option of `writes()`.
+- [Observability](Observability.md) shows how to trace the requests a write sends.

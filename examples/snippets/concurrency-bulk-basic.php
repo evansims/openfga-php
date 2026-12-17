@@ -28,7 +28,7 @@ $result = writes(
 );
 
 echo "Processed {$result->getTotalOperations()} operations\n";
-echo 'Success rate: ' . ($result->getSuccessfulChunks() / $result->getTotalChunks() * 100) . "%\n";
+echo 'Success rate: ' . ($result->getSuccessRate() * 100) . "%\n";
 // end-example: helper
 
 // example: api
@@ -51,7 +51,7 @@ $result = $client->writeTuples(
 )
     ->success(function (WriteTuplesResponseInterface $result): void {
         echo "Processed {$result->getTotalOperations()} operations\n";
-        echo 'Success rate: ' . ($result->getSuccessfulChunks() / $result->getTotalChunks() * 100) . "%\n";
+        echo 'Success rate: ' . ($result->getSuccessRate() * 100) . "%\n";
     })
     ->failure(function (Throwable $error): void {
         echo "Error: {$error->getMessage()}\n";

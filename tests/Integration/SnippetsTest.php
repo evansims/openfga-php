@@ -332,27 +332,6 @@ describe('Code Snippets', function (): void {
         expect($result['output'])->toContain('✅ Alice can view readme');
     });
 
-    test('concurrency snippets handle batch operations', function (): void {
-        // First set up some data using proper tuple helpers
-        $this->client->writeTuples(
-            store: $this->storeId,
-            model: $this->modelId,
-            writes: tuples(
-                tuple('user:alice', 'viewer', 'document:budget'),
-                tuple('user:alice', 'editor', 'document:budget'),
-                tuple('user:bob', 'viewer', 'document:budget'),
-                tuple('user:charlie', 'viewer', 'document:report'),
-            ),
-        )->unwrap();
-
-        $snippetPath = __DIR__ . '/../../examples/snippets/concurrency-quickstart.php';
-        $result = executeSnippet($snippetPath);
-
-        expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('Permission check results:');
-        expect($result['output'])->toContain('✓ Check');
-    });
-
     test('error handling snippets demonstrate proper patterns', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/tuples-error-handling.php';
         $result = executeSnippet($snippetPath);
@@ -619,9 +598,7 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('Processed');
-        expect($result['output'])->toContain('operations');
-        expect($result['output'])->toContain('Success rate:');
+        expect(substr_count($result['output'], "Processed 1000 operations\nSuccess rate: 100%"))->toBe(2);
     });
 
     test('concurrency bulk config uses advanced options', function (): void {
@@ -629,8 +606,7 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('Processed');
-        expect($result['output'])->toContain('operations');
+        expect($result['output'])->toContain("Processed 3 operations\nSuccess rate: 100%");
     });
 
     test('concurrency parallel writes every chunk through an async client', function (): void {

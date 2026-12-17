@@ -39,11 +39,11 @@ $result = writes(
     deletes: $deleteTuples,
     maxParallelRequests: 10, // Chunks sent at once with an async HTTP client (default: 1)
     maxTuplesPerChunk: 50, // Tuples per request (max: 100)
-    maxRetries: 3, // Retry attempts per chunk
-    retryDelaySeconds: 1.0, // Initial retry delay
+    maxRetries: 3, // Retry attempts per chunk (default: 0, max: 10)
+    retryDelaySeconds: 1.0, // Initial retry delay in seconds (max: 30)
     stopOnFirstError: false, // Continue on failures
 );
 
 echo "Processed {$result->getTotalOperations()} operations\n";
-echo 'Success rate: ' . ($result->getSuccessfulChunks() / $result->getTotalChunks() * 100) . "%\n";
+echo 'Success rate: ' . ($result->getSuccessRate() * 100) . "%\n";
 // end-example: config
