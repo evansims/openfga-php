@@ -9,7 +9,7 @@ use OpenFGA\AuthZen\Models\Collections\EvaluationItems;
 use OpenFGA\AuthZen\Models\Enums\EvaluationsSemantic;
 use OpenFGA\Client;
 use OpenFGA\Exceptions\{NetworkError, NetworkException};
-use OpenFGA\Results\FailureInterface;
+use OpenFGA\Results\{FailureInterface, ResultInterface, SuccessInterface};
 
 use function count;
 use function OpenFGA\{tuple, tuples};
@@ -227,21 +227,103 @@ describe('AuthZEN against OpenFGA', function (): void {
             ->toBe($this->modelId);
     });
 
-    test('a server without AuthZEN enabled fails with an undefined endpoint', function (): void {
-        $stock = new Client(url: getOpenFgaUrl());
+    test('every query honours a pinned model and fails for one the store does not have', function (): void {
+        $missingModel = '01JZZZZZZZZZZZZZZZZZZZZZZZ';
+        $anne = new Subject('user', 'anne');
+        $authZen = $this->client->authZen();
+        $store = $this->storeId;
+        $calls = [
+            'evaluate' => static fn (): ResultInterface => $authZen->evaluate(
+                store: $store,
+                subject: $anne,
+                action: new Action('viewer'),
+                resource: new Resource('document', 'roadmap'),
+                model: $missingModel,
+            ),
+            'evaluations' => static fn (): ResultInterface => $authZen->evaluations(
+                store: $store,
+                evaluations: new EvaluationItems([new EvaluationItem(action: new Action('viewer'))]),
+                subject: $anne,
+                resource: new Resource('document', 'roadmap'),
+                model: $missingModel,
+            ),
+            'searchSubjects' => static fn (): ResultInterface => $authZen->searchSubjects(
+                store: $store,
+                resource: new Resource('document', 'roadmap'),
+                action: new Action('viewer'),
+                subject: new SubjectFilter('user'),
+                model: $missingModel,
+            ),
+            'searchResources' => static fn (): ResultInterface => $authZen->searchResources(
+                store: $store,
+                subject: $anne,
+                action: new Action('viewer'),
+                resource: new ResourceFilter('document'),
+                model: $missingModel,
+            ),
+            'searchActions' => static fn (): ResultInterface => $authZen->searchActions(
+                store: $store,
+                subject: $anne,
+                resource: new Resource('document', 'roadmap'),
+                model: $missingModel,
+            ),
+        ];
 
-        $evaluation = $stock->authZen()->evaluate(
-            store: $this->storeId,
+        foreach ($calls as $method => $call) {
+            $result = $call();
+
+            expect($result)->toBeInstanceOf(FailureInterface::class, $method);
+            expect($result->err())->toBeInstanceOf(NetworkException::class, $method);
+            expect($result->err()->kind())->toBe(NetworkError::Invalid, $method);
+            expect((string) $result->err()->response()?->getBody())->toContain('authorization_model_not_found');
+            expect($this->client->getLastRequest()?->getHeaderLine('Openfga-Authorization-Model-Id'))
+                ->toBe($missingModel, $method);
+        }
+    });
+
+    test('a store the AuthZEN server does not have fails as invalid, not as an undefined endpoint', function (): void {
+        $unknownStore = '01JYYYYYYYYYYYYYYYYYYYYYYY';
+
+        $evaluation = $this->client->authZen()->evaluate(
+            store: $unknownStore,
             subject: new Subject('user', 'anne'),
             action: $this->viewer,
             resource: $this->roadmap,
         );
-        $configuration = $stock->authZen()->configuration(store: $this->storeId);
+        $configuration = $this->client->authZen()->configuration(store: $unknownStore);
+
+        expect($evaluation)->toBeInstanceOf(FailureInterface::class);
+        expect($evaluation->err())->toBeInstanceOf(NetworkException::class);
+        expect($evaluation->err()->kind())->toBe(NetworkError::Invalid);
+        expect($configuration)->toBeInstanceOf(SuccessInterface::class);
+        expect($configuration->unwrap()->getAccessEvaluationEndpoint())
+            ->toEndWith('/stores/' . $unknownStore . '/access/v1/evaluation');
+    });
+
+    test('a server without AuthZEN enabled fails with an undefined endpoint', function (): void {
+        $stock = new Client(url: getOpenFgaUrl());
+        $stockStoreId = $stock->createStore(name: 'authzen-stock-test-' . bin2hex(random_bytes(5)))
+            ->rethrow()
+            ->unwrap()
+            ->getId();
+
+        try {
+            $evaluation = $stock->authZen()->evaluate(
+                store: $stockStoreId,
+                subject: new Subject('user', 'anne'),
+                action: $this->viewer,
+                resource: $this->roadmap,
+            );
+            $configuration = $stock->authZen()->configuration(store: $stockStoreId);
+        } finally {
+            $stock->deleteStore(store: $stockStoreId);
+        }
 
         expect($evaluation)->toBeInstanceOf(FailureInterface::class);
         expect($evaluation->err())->toBeInstanceOf(NetworkException::class);
         expect($evaluation->err()->kind())->toBe(NetworkError::UndefinedEndpoint);
         expect($configuration)->toBeInstanceOf(FailureInterface::class);
+        expect($configuration->err())->toBeInstanceOf(NetworkException::class);
         expect($configuration->err()->kind())->toBe(NetworkError::UndefinedEndpoint);
     });
 });
