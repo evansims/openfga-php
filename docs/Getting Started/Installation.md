@@ -88,7 +88,7 @@ The SDK fails a call whose response is larger than `httpMaxResponseBytes`, and a
 
 ### Retries
 
-A dropped connection or a busy server shouldn't fail a permission check, so the SDK sends a request again, up to `httpMaxRetries` times. A request that's safe to repeat, such as a check or a listing, is sent again after a transport failure or a `408`, `422`, `502`, `503`, or `504` answer, and any request after a `429`. Each wait follows the server's `Retry-After` header, up to 30 seconds, so a throttled request can wait up to 90 seconds by default before it fails. In a web request, set `httpMaxRetryAfterWait` to bound the waiting. [Retries and limits](../Features/Retries.md) explains what's retried, how long the SDK waits, and how chunked writes retry.
+A dropped connection or a busy server shouldn't fail a permission check, so the SDK sends a request again, up to `httpMaxRetries` times. A request that's safe to repeat, such as a check or a listing, is sent again after a transport failure or a `408`, `422`, `502`, `503`, or `504` answer, and any request after a `429`. Each wait follows the server's `Retry-After` header when it sends one, up to 30 seconds, and your `retryStrategy` decides otherwise, so a throttled request can wait up to 90 seconds by default before it fails. In a web request, set `httpMaxRetryAfterWait` to bound the waiting. [Retries and limits](../Features/Retries.md) explains what's retried, how long the SDK waits, and how chunked writes retry.
 
 ## Common Installation Issues
 

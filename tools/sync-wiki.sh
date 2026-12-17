@@ -274,6 +274,7 @@ cat > "_Sidebar.md" << 'EOF'
 - **[Framework Integration](Integration)**
 - **[OpenTelemetry Observability](Observability)**
 - **[Result Pattern](Results)**
+- **[Retries and Limits](Retries)**
 
 ## API Reference
 
@@ -360,7 +361,7 @@ cat > "_Footer.md" << 'EOF'
 
 **Essentials:** [Stores](Stores) • [Authorization Models](Models) • [Relationship Tuples](Tuples) • [Permissions Queries](Queries)
 
-**Features:** [Helper Functions](Helpers) • [Concurrency](Concurrency) • [Results](Results) • [Exceptions](Exceptions) • [Observability](Observability) • [Integration](Integration)
+**Features:** [Helper Functions](Helpers) • [Concurrency](Concurrency) • [Results](Results) • [Exceptions](Exceptions) • [Observability](Observability) • [Integration](Integration) • [Retries and limits](Retries)
 
 ## Developer Resources
 

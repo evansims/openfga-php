@@ -1,4 +1,4 @@
-A permission check that fails because one packet went missing, or because the server was briefly busy, is a failure your users notice. The SDK retries those failures for you, within limits you control, and it limits how much it reads from the server, so a slow or misbehaving server can't stall a request forever or exhaust your memory. This page explains what's retried, how long the SDK waits, and the settings that bound both.
+A permission check that fails because one packet went missing, or because the server was briefly busy, is a failure your users notice. The SDK retries those failures for you, within limits you control. It also limits how much it reads from the server, so a misbehaving server can't exhaust your memory. Timeouts are yours to set on your HTTP client, as [Response limits](#response-limits) shows. This page explains what's retried, how long the SDK waits, and the settings that bound both.
 
 ## What's retried
 
