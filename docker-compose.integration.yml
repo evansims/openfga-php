@@ -1,3 +1,5 @@
+name: openfga-php-integration
+
 services:
   openfga:
     container_name: openfga-integration-tests
