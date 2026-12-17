@@ -55,6 +55,47 @@ describe('httpMaxRetryAfterWait', function (): void {
         expect($this->backoff->requests)->toHaveCount(3);
     });
 
+    test('waits that add up to exactly the limit are still made', function (): void {
+        $result = $this->backoff->client(options: [
+            'httpMaxRetries' => 5,
+            'httpMaxRetryAfterWait' => 0.020,
+            'retryStrategy' => $this->tenMilliseconds,
+        ])->listStores();
+
+        expect($result->failed())->toBeTrue();
+        expect($this->backoff->requests)->toHaveCount(3);
+    });
+
+    test('a read refused with 503 whose wait passes the limit fails without a resend', function (): void {
+        $http = new RecordingHttpClient(
+            static fn (RequestInterface $request, int $n): ResponseInterface => 1 === $n
+                ? RecordingHttpClient::json(503, '{}')->withHeader('Retry-After', '10')
+                : RecordingHttpClient::json(200, '{"stores":[]}'),
+        );
+
+        $result = $http->client(options: ['httpMaxRetries' => 3, 'httpMaxRetryAfterWait' => 2.0])->listStores();
+
+        expect($result->failed())->toBeTrue();
+        expect($http->requests)->toHaveCount(1);
+    });
+
+    test('a read refused with 503 is retried while its waits stay within the limit', function (): void {
+        $http = new RecordingHttpClient(
+            static fn (RequestInterface $request, int $n): ResponseInterface => 1 === $n
+                ? RecordingHttpClient::json(503, '{}')
+                : RecordingHttpClient::json(200, '{"stores":[]}'),
+        );
+
+        $result = $http->client(options: [
+            'httpMaxRetries' => 3,
+            'httpMaxRetryAfterWait' => 0.010,
+            'retryStrategy' => $this->tenMilliseconds,
+        ])->listStores();
+
+        expect($result->succeeded())->toBeTrue();
+        expect($http->requests)->toHaveCount(2);
+    });
+
     test('with no limit every refused response is retried', function (?float $limit): void {
         $result = $this->backoff->client(options: [
             'httpMaxRetries' => 5,

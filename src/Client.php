@@ -143,12 +143,14 @@ final class Client implements ClientInterface
      * @param float|null                           $httpMaxRetryAfterWait The most seconds one request may spend waiting
      *                                                                    on Retry-After or backoff before resending a
      *                                                                    refused response (429, or 408, 422, 502, 503
-     *                                                                    or 504 for reads), for example 2.0. A wait
-     *                                                                    that would go past it ends retrying and
-     *                                                                    returns the refused response's failure. Null
-     *                                                                    sets no limit beyond httpMaxRetries and the
-     *                                                                    30-second cap on each wait; 0 turns off
-     *                                                                    response retries.
+     *                                                                    or 504 for one that is safe to repeat), for
+     *                                                                    example 2.0. A wait that would go past it ends
+     *                                                                    retrying and returns the refused response's
+     *                                                                    failure. The limit applies to each HTTP
+     *                                                                    request on its own, a token request included,
+     *                                                                    not to a whole SDK call. Null sets no limit
+     *                                                                    beyond httpMaxRetries and the 30-second cap on
+     *                                                                    each wait; 0 turns off response retries.
      *
      * @throws ConfigurationException   If the URL is not an http or https URL with a host, or it carries user info,
      *                                  a query, a fragment, whitespace or a control character
