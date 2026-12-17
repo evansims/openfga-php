@@ -98,7 +98,7 @@ describe('createStore', function (): void {
 
 describe('findStore', function (): void {
     it('enhances 404 error messages', function (): void {
-        $error = new Exception('Error: 404 Not Found');
+        $error = NetworkError::UndefinedEndpoint->exception(context: ['error' => 'store_id not found']);
 
         $this->mockRepository
             ->expects(test()->once())

@@ -184,6 +184,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `checks()` with the same tuple under different context or contextual tuples was refused by the server for a duplicate correlation ID.
 - An inner `context()` that set a different store and no model sent the outer store's model to that store, which the server refused; it now uses that store's latest model.
 - `users()` dropped wildcards and usersets, so `filter('team', 'member')` always returned `[]`.
+- `getStore()` and `deleteStore()` answered a missing store with a `NetworkException` that had no request, no response, and no server error. The `NetworkError::UndefinedEndpoint` failure keeps its "Store … was not found" message and now carries the request, the response, the server's `context()['error']` and `['code']`, and the original exception as `getPrevious()`. A failure of another kind whose message held "404" or "not found" was also reported as a missing store; it now arrives unchanged.
 
 #### Telemetry
 
