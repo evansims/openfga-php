@@ -132,7 +132,7 @@ Most code needs no change. Check these first; each is detailed below.
 
 ### Fixed
 
-- The helper functions (`store()`, `allowed()`, `write()`, and the rest) are autoloaded again for installed packages. Since 1.5.0 they were only loaded in development, so `use function OpenFGA\...` failed with "Call to undefined function".
+- The helper functions (`store()`, `allowed()`, `write()`, and the rest) are autoloaded again for installed packages. Since 1.5.0 they were only loaded in development, so `use function OpenFGA\...` failed with a "Call to undefined function" error.
 - The SDK now installs alongside PSR-7 implementations of `psr/http-message` 2, such as `guzzlehttp/psr7` 3, which Laravel 13 ships.
 
 #### Conditions
