@@ -526,6 +526,69 @@ final readonly class CachedAuthorization implements AuthorizationInterface
 
 The keys are hashed because PSR-16 reserves characters such as `:` that object IDs contain. Keep the TTL short: a grant or revoke clears only its own key, but it can change other answers too. Removing Anne from a team, for example, changes every check that reached a document through that team.
 
+### Using the cache in Laravel
+
+Laravel's cache implements PSR-16, so the container gives you the default cache store as `CacheInterface`. In `OpenFgaServiceProvider`, bind `AuthorizationInterface` to the decorator, wrapped around the SDK service:
+
+```php
+namespace App\Providers;
+
+use App\Authorization\{AuthorizationInterface, AuthorizationService, CachedAuthorization};
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\ServiceProvider;
+use OpenFGA\Authentication\ClientCredentialAuthentication;
+use OpenFGA\{Client, ClientInterface};
+use Psr\SimpleCache\CacheInterface;
+
+final class OpenFgaServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(ClientInterface::class, static fn (): ClientInterface => new Client(
+            url: config('openfga.url'),
+            authentication: new ClientCredentialAuthentication(
+                clientId: config('openfga.client_id'),
+                clientSecret: config('openfga.client_secret'),
+                audience: config('openfga.audience'),
+                issuer: config('openfga.issuer'),
+            ),
+        ));
+
+        $this->app->singleton(
+            AuthorizationInterface::class,
+            static fn (Application $app): AuthorizationInterface => new CachedAuthorization(
+                authorization: new AuthorizationService(
+                    client: $app->make(ClientInterface::class),
+                    storeId: config('openfga.store_id'),
+                    modelId: config('openfga.model_id'),
+                ),
+                cache: $app->make(CacheInterface::class),
+            ),
+        );
+    }
+}
+```
+
+The middleware, the query scope, and the controller don't change: they ask for `AuthorizationInterface`, and now they get the cached service. A feature test that binds [the fake](#testing) replaces the cache along with the service.
+
+### Using the cache in Symfony
+
+Symfony's cache pools implement PSR-6, so wrap the application's pool, `cache.app`, in a `Psr16Cache`. Then give the decorator the SDK service, and point `AuthorizationInterface` at the decorator. In `config/services.yaml`, replace the last line, the `AuthorizationInterface` alias, with these services:
+
+```yaml
+  Psr\SimpleCache\CacheInterface:
+    class: Symfony\Component\Cache\Psr16Cache
+    arguments: ["@cache.app"]
+
+  App\Authorization\CachedAuthorization:
+    arguments:
+      $authorization: '@App\Authorization\AuthorizationService'
+
+  App\Authorization\AuthorizationInterface: '@App\Authorization\CachedAuthorization'
+```
+
+Name the `$authorization` argument: autowiring would otherwise pass the decorator `AuthorizationInterface`, which is now the decorator itself. The voter and your controllers don't change.
+
 ## Testing
 
 Because your code depends on `AuthorizationInterface`, tests can replace the service with a fake that keeps grants in memory:
