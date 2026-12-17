@@ -89,6 +89,10 @@ interface TelemetryInterface
      * This helps monitor the health of individual API endpoints and the SDK's
      * resilience mechanisms.
      *
+     * The client has no circuit breaker and never calls this, so
+     * `openfga.circuit_breaker.state_changes.total` is emitted only when your
+     * own code calls it.
+     *
      * @param string $endpoint    The API endpoint this circuit breaker protects
      * @param string $state       The new circuit breaker state ('open', 'closed', 'half_open')
      * @param int    $failures    The current failure count

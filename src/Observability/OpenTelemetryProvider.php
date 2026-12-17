@@ -25,7 +25,7 @@ use function is_string;
  * This class provides comprehensive telemetry capabilities for the OpenFGA SDK
  * using OpenTelemetry APIs. It creates structured traces for all operations,
  * records performance metrics, and tracks reliability indicators such as retry
- * attempts and circuit breaker state changes.
+ * attempts.
  *
  * The implementation follows OpenTelemetry semantic conventions for HTTP clients
  * and RPC operations, ensuring compatibility with standard observability tools
@@ -356,6 +356,10 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
 
     /**
      * @inheritDoc
+     *
+     * The client has no circuit breaker and never calls this, so
+     * `openfga.circuit_breaker.state_changes.total` is emitted only when your
+     * own code calls it.
      */
     #[Override]
     public function recordCircuitBreakerState(

@@ -17,6 +17,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **Serialization:** a `Client` given an HTTP client, a `RequestManager`, and a `PsrHttpClient` can no longer be serialized.
 - **Throttling:** a call refused with 429, or a request that is safe to repeat refused with 408, 422, 502, 503, or 504, failed at once in 1.6.1. It now waits and tries again, and can take up to `httpMaxRetries` × 30 seconds (90 seconds by default) before it fails. Set `httpMaxRetries: 0` to fail at once; that also turns off transport retries. To bound the waiting and keep transport retries, set `httpMaxRetryAfterWait` instead.
 - **Concurrent writes:** if you already pass an HTTPlug async client (Guzzle 7 through `php-http/guzzle7-adapter`, or Symfony's `HttplugClient`) and set `maxParallelRequests` above 1, that many chunk requests are now in flight at once. That puts more load on the server and can bring more 429 responses, and `writeTuples(maxRetries:)` still defaults to 0, so a refused chunk fails unless you raise it.
+- **Telemetry:** every call now records an operation. With a telemetry provider, that adds an `openfga.{operation}` span per call, with the HTTP spans as its children, and data for `openfga.operations.total`, `openfga.operations.duration`, and `openfga.retries.*`. With or without one, `OperationStartedEvent` and `OperationCompletedEvent` reach your dispatcher. Span status now reads `Ok` or `Error` and span kinds changed, so dashboards and alerts on either may change. A `TelemetryInterface` of your own now has `startOperation()`, `endOperation()`, `recordOperationMetrics()`, and `recordRetryAttempt()` called. The client no longer adds listeners to the dispatcher you pass.
 
 ### Security
 
@@ -180,6 +181,7 @@ Most code needs no change. Check these first; each is detailed below.
 - A `streamedListObjects()` operation ends when its stream is read to the end, throws while it is read, or is dropped unfinished, and is recorded once. Its span stays the active span until then.
 - What a telemetry provider, telemetry service, or event listener throws while an operation starts or ends, or while an HTTP or operation event is recorded, is dropped, so it does not change the call's result.
 - Retries are recorded. `recordRetryAttempt()` runs before each resend after a refused response, with the wait, and after a transport failure, with the time since the failed attempt and its exception, so `openfga.retries.total`, `openfga.retries.delay`, and the `openfga.retry_attempt` span get data. 1.6.1 never called it.
+- The client has no circuit breaker, so it never calls `recordCircuitBreakerState()` and `openfga.circuit_breaker.state_changes.total` is not emitted. `TelemetryInterface` and `OpenTelemetryProvider` now say so.
 
 ## [1.6.1] - 2026-12-14
 
