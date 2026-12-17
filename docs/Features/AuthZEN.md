@@ -175,7 +175,7 @@ The three search methods turn an access question around. Each one leaves out one
 `searchSubjects()` finds the subjects of a type that may perform an action on a resource. `SubjectFilter` names the type to look for:
 
 ```php
-use OpenFGA\AuthZen\Models\{Action, Resource, SubjectFilter, SubjectInterface};
+use OpenFGA\AuthZen\Models\{Action, Resource, SubjectFilter};
 
 $viewers = $authZen->searchSubjects(
     store: $storeId,
@@ -254,7 +254,7 @@ The SDK doesn't fetch further pages for you. Keep the loop even when your server
 
 ## Pinning an authorization model
 
-Every AuthZEN method takes `model` last. Without it, OpenFGA answers from the store's latest model. Pass a model, or its ID, to answer from a specific one, for example the model your deployment was tested against:
+`evaluate()`, `evaluations()`, `searchSubjects()`, `searchResources()`, and `searchActions()` take `model` last; `configuration()` has none. Without it, OpenFGA answers from the store's latest model. Pass a model, or its ID, to answer from a specific one, for example the model your deployment was tested against:
 
 ```php
 $canView = $authZen->evaluate(
@@ -266,7 +266,7 @@ $canView = $authZen->evaluate(
 )->unwrap()->getDecision();
 ```
 
-The SDK sends the ID in the `Openfga-Authorization-Model-Id` header. An empty model ID fails with `ClientError::Validation` before anything is sent.
+The SDK sends the ID in the `Openfga-Authorization-Model-Id` header, and OpenFGA v1.23.1 honours it on all five methods: a model the store doesn't have fails with `NetworkError::Invalid` (the server answers `400 authorization_model_not_found`) rather than falling back to the latest model. An empty model ID fails with `ClientError::Validation` before anything is sent.
 
 ## Reading the configuration
 
