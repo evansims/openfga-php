@@ -4,6 +4,16 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Contract;
 
+use OpenFGA\AuthZen\Models\{
+    Action,
+    EvaluationItem,
+    EvaluationResult,
+    Page,
+    Resource,
+    ResourceFilter,
+    Subject,
+    SubjectFilter,
+};
 use OpenFGA\Models\{
     Assertion,
     AssertionTupleKey,
@@ -716,6 +726,26 @@ describe('OpenAPI Contract Validation', function (): void {
         expect($properties)->toHaveKey('relation');
     });
 
+    test('AuthZEN model schemas match their OpenAPI definitions', function (string $model): void {
+        $openApiSchema = $this->openApiSpec['definitions'][$model::OPENAPI_MODEL] ?? null;
+        expect($openApiSchema)->not->toBeNull();
+
+        $schemaProperties = $model::schema()->getProperties();
+        $required = array_keys(array_filter($schemaProperties, static fn ($property): bool => $property->required));
+
+        expect(array_keys($schemaProperties))->toEqualCanonicalizing(array_keys($openApiSchema['properties'] ?? []));
+        expect($required)->toEqualCanonicalizing($openApiSchema['required'] ?? []);
+    })->with([
+        Action::class,
+        EvaluationItem::class,
+        EvaluationResult::class,
+        Page::class,
+        Resource::class,
+        ResourceFilter::class,
+        Subject::class,
+        SubjectFilter::class,
+    ]);
+
     test('models without OpenAPI definitions are SDK-specific', function (): void {
         $sdkSpecificModels = [
             'BatchTupleOperation',
@@ -733,6 +763,7 @@ describe('OpenAPI Contract Validation', function (): void {
 
     test('all models with OPENAPI_MODEL have corresponding tests', function (): void {
         $modelsWithOpenApiModel = [
+            Action::class => Action::OPENAPI_MODEL,
             Assertion::class => Assertion::OPENAPI_MODEL,
             AssertionTupleKey::class => AssertionTupleKey::OPENAPI_MODEL,
             AuthorizationModel::class => AuthorizationModel::OPENAPI_MODEL,
@@ -744,15 +775,22 @@ describe('OpenAPI Contract Validation', function (): void {
             ConditionMetadata::class => ConditionMetadata::OPENAPI_MODEL,
             ConditionParameter::class => ConditionParameter::OPENAPI_MODEL,
             DifferenceV1::class => DifferenceV1::OPENAPI_MODEL,
+            EvaluationItem::class => EvaluationItem::OPENAPI_MODEL,
+            EvaluationResult::class => EvaluationResult::OPENAPI_MODEL,
             Leaf::class => Leaf::OPENAPI_MODEL,
             Metadata::class => Metadata::OPENAPI_MODEL,
             Node::class => Node::OPENAPI_MODEL,
             ObjectRelation::class => ObjectRelation::OPENAPI_MODEL,
+            Page::class => Page::OPENAPI_MODEL,
             RelationMetadata::class => RelationMetadata::OPENAPI_MODEL,
             RelationReference::class => RelationReference::OPENAPI_MODEL,
             RelationshipCondition::class => RelationshipCondition::OPENAPI_MODEL,
+            Resource::class => Resource::OPENAPI_MODEL,
+            ResourceFilter::class => ResourceFilter::OPENAPI_MODEL,
             SourceInfo::class => SourceInfo::OPENAPI_MODEL,
             Store::class => Store::OPENAPI_MODEL,
+            Subject::class => Subject::OPENAPI_MODEL,
+            SubjectFilter::class => SubjectFilter::OPENAPI_MODEL,
             Tuple::class => Tuple::OPENAPI_MODEL,
             TupleChange::class => TupleChange::OPENAPI_MODEL,
             TupleKey::class => TupleKey::OPENAPI_MODEL,
