@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-17 08:27 | [#179 chore: hold the tools to the same lint standard as src](https://github.com/evansims/openfga-php/pull/179) | 97.9% | no change |  |
 | 2026-12-17 08:24 | [#178 chore: silence PHPUnit notices, fit the unit suite in 128M, and pin coverlint v1.8.0](https://github.com/evansims/openfga-php/pull/178) | 97.9% | no change | [src/Observability/OpenTelemetryProvider.php](tree/src/Observability/OpenTelemetryProvider.php.md) no change |
 | 2026-12-17 08:16 | [#177 docs: framework cache examples, accurate 429 guidance, and wiki anchor checks](https://github.com/evansims/openfga-php/pull/177) | 97.9% | no change |  |
 | 2026-12-17 07:51 | [#176 chore: release 1.7.1](https://github.com/evansims/openfga-php/pull/176) | 97.9% | no change |  |
