@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Schemas/SchemaProperty.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Schemas/SchemaProperty.php) at `6b05b0c`
 
 ## Uncovered lines
 
@@ -68,7 +68,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      51                 public ?string $className = null,
      52                 public ?string $parameterName = null,
      53             ) {
-+    54   169x      }
++    54   177x      }
      55
      56             /**
      57              * @inheritDoc

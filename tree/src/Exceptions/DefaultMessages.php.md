@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Exceptions/DefaultMessages.php) at `c30c84f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Exceptions/DefaultMessages.php) at `6b05b0c`
 
 ## Uncovered lines
 
@@ -134,7 +134,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     117             #[Override]
     118             public static function forConfigurationError(ConfigurationError $error): Messages
     119             {
-+   120    76x          return self::CONFIGURATION_ERROR_MESSAGES[$error->value];
++   120    77x          return self::CONFIGURATION_ERROR_MESSAGES[$error->value];
     121             }
     122
     123             /**
@@ -158,7 +158,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     141             #[Override]
     142             public static function forNetworkError(NetworkError $error): Messages
     143             {
-+   144   395x          return self::NETWORK_ERROR_MESSAGES[$error->value];
++   144   408x          return self::NETWORK_ERROR_MESSAGES[$error->value];
     145             }
     146
     147             /**
@@ -167,7 +167,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     150             #[Override]
     151             public static function forSerializationError(SerializationError $error): Messages
     152             {
-+   153   124x          return self::SERIALIZATION_ERROR_MESSAGES[$error->value];
++   153   134x          return self::SERIALIZATION_ERROR_MESSAGES[$error->value];
     154             }
     155         }
 ```

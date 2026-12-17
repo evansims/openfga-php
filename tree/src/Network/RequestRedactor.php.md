@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 16 of 16.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Network/RequestRedactor.php) at `c30c84f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Network/RequestRedactor.php) at `6b05b0c`
 
 ## Uncovered lines
 
@@ -63,14 +63,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      46              */
      47             public static function headers(#[SensitiveParameter] array $headers): array
      48             {
-+    49   445x          $redacted = [];
++    49   499x          $redacted = [];
      50
-+    51   445x          foreach ($headers as $name => $values) {
-+    52   419x              $sensitive = in_array(strtolower((string) $name), self::CREDENTIAL_HEADERS, true);
-+    53   419x              $redacted[$name] = $sensitive ? [self::PLACEHOLDER] : $values;
++    51   499x          foreach ($headers as $name => $values) {
++    52   473x              $sensitive = in_array(strtolower((string) $name), self::CREDENTIAL_HEADERS, true);
++    53   473x              $redacted[$name] = $sensitive ? [self::PLACEHOLDER] : $values;
      54                 }
      55
-+    56   445x          return $redacted;
++    56   499x          return $redacted;
      57             }
      58
      59             /**
@@ -89,11 +89,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      72              */
      73             public static function request(#[SensitiveParameter] RequestInterface $request): RequestInterface
      74             {
-+    75   445x          $headers = $request->getHeaders();
-+    76   445x          $redacted = self::headers($headers);
++    75   499x          $headers = $request->getHeaders();
++    76   499x          $redacted = self::headers($headers);
      77
-+    78   445x          if ($redacted === $headers) {
-+    79   404x              return $request;
++    78   499x          if ($redacted === $headers) {
++    79   458x              return $request;
      80                 }
      81
 +    82   121x          foreach (array_keys($headers) as $name) {
@@ -121,7 +121,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     104              */
     105             public static function url(#[SensitiveParameter] UriInterface $uri): string
     106             {
-+   107   300x          return (string) $uri->withUserInfo('')->withQuery('')->withFragment('');
++   107   354x          return (string) $uri->withUserInfo('')->withQuery('')->withFragment('');
     108             }
     109
     110             /**

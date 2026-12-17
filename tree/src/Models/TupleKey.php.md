@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 31 of 31.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Models/TupleKey.php) at `c30c84f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Models/TupleKey.php) at `6b05b0c`
 
 ## Uncovered lines
 
@@ -65,11 +65,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48             ) {
      49                 // Validate that identifiers don't contain internal whitespace
      50                 // We check for whitespace between non-whitespace characters, not leading/trailing
-+    51   713x          if (1 === preg_match('/\S\s+\S/', $this->user)) {
++    51   714x          if (1 === preg_match('/\S\s+\S/', $this->user)) {
 +    52     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => $this->user, ])]);
      53                 }
      54
-+    55   712x          if (1 === preg_match('/\S\s+\S/', $this->object)) {
++    55   713x          if (1 === preg_match('/\S\s+\S/', $this->object)) {
 +    56     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => $this->object, ])]);
      57                 }
      58             }
@@ -111,7 +111,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      94             #[Override]
      95             public function getObject(): string
      96             {
-+    97   249x          return $this->object;
++    97   250x          return $this->object;
      98             }
      99
     100             /**
@@ -120,7 +120,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     103             #[Override]
     104             public function getRelation(): string
     105             {
-+   106   259x          return $this->relation;
++   106   260x          return $this->relation;
     107             }
     108
     109             /**
@@ -129,7 +129,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     112             #[Override]
     113             public function getUser(): string
     114             {
-+   115   274x          return $this->user;
++   115   275x          return $this->user;
     116             }
     117
     118             /**

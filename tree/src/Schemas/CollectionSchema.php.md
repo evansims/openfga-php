@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Schemas/CollectionSchema.php) at `c30c84f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Schemas/CollectionSchema.php) at `6b05b0c`
 
 ## Uncovered lines
 
@@ -57,11 +57,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      40                 private bool $requireItems = false,
      41                 private ?string $wrapperKey = null,
      42             ) {
-+    43    20x          if (! class_exists($this->className)) {
++    43    25x          if (! class_exists($this->className)) {
 +    44     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::SCHEMA_CLASS_NOT_FOUND, ['className' => $this->className])]);
      45                 }
      46
-+    47    19x          if (! class_exists($this->itemType)) {
++    47    24x          if (! class_exists($this->itemType)) {
 +    48     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::SCHEMA_ITEM_TYPE_NOT_FOUND, ['itemType' => $this->itemType])]);
      49                 }
      50             }
@@ -72,7 +72,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      55             #[Override]
      56             public function getClassName(): string
      57             {
-+    58   919x          return $this->className;
++    58   994x          return $this->className;
      59             }
      60
      61             /**
@@ -81,7 +81,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      64             #[Override]
      65             public function getItemType(): string
      66             {
-+    67   422x          return $this->itemType;
++    67   475x          return $this->itemType;
      68             }
      69
      70             /**
@@ -110,7 +110,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      93             #[Override]
      94             public function getWrapperKey(): ?string
      95             {
-+    96   417x          return $this->wrapperKey;
++    96   465x          return $this->wrapperKey;
      97             }
      98
      99             /**
@@ -119,7 +119,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     102             #[Override]
     103             public function requiresItems(): bool
     104             {
-+   105   419x          return $this->requireItems;
++   105   472x          return $this->requireItems;
     106             }
     107         }
 ```

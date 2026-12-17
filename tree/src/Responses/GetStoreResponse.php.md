@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 31 of 31.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Responses/GetStoreResponse.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Responses/GetStoreResponse.php) at `6b05b0c`
 
 ## Uncovered lines
 
@@ -78,12 +78,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      61                 SchemaValidatorInterface $validator,
      62             ): GetStoreResponseInterface {
      63                 // Handle successful responses
-+    64     9x          if (200 === $response->getStatusCode()) {
-+    65     1x              $data = self::parseResponse($response, $request);
++    64    16x          if (200 === $response->getStatusCode()) {
++    65     8x              $data = self::parseResponse($response, $request);
      66
-+    67     1x              $validator->registerSchema(self::schema());
++    67     8x              $validator->registerSchema(self::schema());
      68
-+    69     1x              return $validator->validateAndTransform($data, self::class);
++    69     8x              return $validator->validateAndTransform($data, self::class);
      70                 }
      71
      72                 // Handle network errors
@@ -99,16 +99,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      82             #[Override]
      83             public static function schema(): SchemaInterface
      84             {
-+    85     3x          return self::$schema ??= new Schema(
-+    86     3x              className: self::class,
-+    87     3x              properties: [
-+    88     3x                  new SchemaProperty(name: 'id', type: 'string', required: true),
-+    89     3x                  new SchemaProperty(name: 'name', type: 'string', required: true),
-+    90     3x                  new SchemaProperty(name: 'created_at', type: 'string', format: 'datetime', required: true),
-+    91     3x                  new SchemaProperty(name: 'updated_at', type: 'string', format: 'datetime', required: true),
-+    92     3x                  new SchemaProperty(name: 'deleted_at', type: 'string', format: 'datetime', required: false),
-+    93     3x              ],
-+    94     3x          );
++    85    10x          return self::$schema ??= new Schema(
++    86    10x              className: self::class,
++    87    10x              properties: [
++    88    10x                  new SchemaProperty(name: 'id', type: 'string', required: true),
++    89    10x                  new SchemaProperty(name: 'name', type: 'string', required: true),
++    90    10x                  new SchemaProperty(name: 'created_at', type: 'string', format: 'datetime', required: true),
++    91    10x                  new SchemaProperty(name: 'updated_at', type: 'string', format: 'datetime', required: true),
++    92    10x                  new SchemaProperty(name: 'deleted_at', type: 'string', format: 'datetime', required: false),
++    93    10x              ],
++    94    10x          );
      95             }
      96
      97             /**

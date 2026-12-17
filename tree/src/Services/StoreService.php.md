@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 92 of 92.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Services/StoreService.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Services/StoreService.php) at `6b05b0c`
 
 ## Uncovered lines
 
@@ -72,7 +72,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      55             public function __construct(
      56                 private StoreRepositoryInterface $storeRepository,
      57             ) {
-+    58   209x      }
++    58   216x      }
      59
      60             /**
      61              * @inheritDoc
@@ -150,15 +150,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     133             #[Override]
     134             public function findStore(string $storeId): FailureInterface | SuccessInterface
     135             {
-+   136    15x          $result = $this->storeRepository->get($storeId);
++   136    22x          $result = $this->storeRepository->get($storeId);
     137
-+   138    15x          $finalResult = $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
++   138    22x          $finalResult = $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
     139
-+   140    15x          $recoveredResult = $finalResult->recover(static function (Throwable $error): Failure {
++   140    22x          $recoveredResult = $finalResult->recover(static function (Throwable $error): Failure {
     141                     // Enhance error messages for common cases
-+   142    13x              $message = $error->getMessage();
++   142    20x              $message = $error->getMessage();
     143
-+   144    13x              if (str_contains($message, '404') || str_contains($message, 'not found')) {
++   144    20x              if (str_contains($message, '404') || str_contains($message, 'not found')) {
 +   145     2x                  return new Failure(
 +   146     2x                      NetworkError::UndefinedEndpoint->exception(
 +   147     2x                          context: [
@@ -171,10 +171,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   154     2x                  );
     155                     }
     156
-+   157    11x              return new Failure($error);
-+   158    15x          });
++   157    18x              return new Failure($error);
++   158    22x          });
     159
-+   160    15x          return $recoveredResult instanceof FailureInterface || $recoveredResult instanceof SuccessInterface ? $recoveredResult : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
++   160    22x          return $recoveredResult instanceof FailureInterface || $recoveredResult instanceof SuccessInterface ? $recoveredResult : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
     161             }
     162
     163             /**

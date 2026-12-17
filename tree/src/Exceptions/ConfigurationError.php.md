@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 21 of 21.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Exceptions/ConfigurationError.php) at `c30c84f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Exceptions/ConfigurationError.php) at `6b05b0c`
 
 ## Uncovered lines
 
@@ -88,10 +88,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      71                 array $context = [],
      72                 ?Throwable $prev = null,
      73             ): ConfigurationException {
-+    74    82x          $exception = new ConfigurationException($this, $request, $response, $context, $prev);
-+    75    82x          self::captureThrowLocation($exception);
++    74    83x          $exception = new ConfigurationException($this, $request, $response, $context, $prev);
++    75    83x          self::captureThrowLocation($exception);
      76
-+    77    82x          return $exception;
++    77    83x          return $exception;
      78             }
      79
      80             /**

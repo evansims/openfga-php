@@ -1,0 +1,119 @@
+[evansims/openfga-php](../../../../README.md) / [src](../../README.md) / [AuthZen](../README.md) / [Models](README.md) / `EvaluationResult.php`
+
+# `src/AuthZen/Models/EvaluationResult.php`
+
+**100.0%** of lines covered: 14 of 14.
+
+[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/AuthZen/Models/EvaluationResult.php) at `6b05b0c`
+
+## Uncovered lines
+
+None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-17 | added | 100.0% | [#162 feat: add an experimental AuthZEN client](https://github.com/evansims/openfga-php/pull/162) |
+
+## Source
+
+Lines starting with + (green) ran during the tests, lines starting with - (red) never ran, and unmarked lines are not executable. The column after the line number is how many times the line ran.
+
+```diff
+      1         <?php
+      2
+      3         declare(strict_types=1);
+      4
+      5         namespace OpenFGA\AuthZen\Models;
+      6
+      7         use OpenFGA\Models\JsonObject;
+      8         use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
+      9         use Override;
+     10
+     11         /**
+     12          * The answer to one AuthZEN evaluation, as the server returns it.
+     13          *
+     14          * Read `getDecision()` to learn whether the subject may perform the action on the resource. A result the
+     15          * server sends without a decision reads as a denial.
+     16          *
+     17          * @experimental Experimental in OpenFGA; may change in a minor release.
+     18          *
+     19          * @see EvaluationResultInterface
+     20          * @see https://openid.net/specs/authorization-api-1_0.html AuthZEN Authorization API
+     21          */
+     22         final class EvaluationResult implements EvaluationResultInterface
+     23         {
+     24             public const string OPENAPI_MODEL = 'EvaluationResponse';
+     25
+     26             private static ?SchemaInterface $schema = null;
+     27
+     28             /**
+     29              * @param bool                      $decision Whether the subject may perform the action on the resource
+     30              * @param array<string, mixed>|null $context  Optional details the server returned, for example
+     31              *                                            `['reason' => 'not an owner']`
+     32              *
+     33              * @experimental Experimental in OpenFGA; may change in a minor release.
+     34              */
+     35             public function __construct(
+     36                 private readonly bool $decision,
+     37                 private readonly ?array $context = null,
+     38             ) {
++    39    15x      }
+     40
+     41             /**
+     42              * @inheritDoc
+     43              *
+     44              * @experimental Experimental in OpenFGA; may change in a minor release.
+     45              */
+     46             #[Override]
+     47             public static function schema(): SchemaInterface
+     48             {
++    49    12x          return self::$schema ??= new Schema(
++    50    12x              className: self::class,
++    51    12x              properties: [
++    52    12x                  new SchemaProperty(name: 'decision', type: 'boolean', required: false, default: false),
++    53    12x                  new SchemaProperty(name: 'context', type: 'object', format: 'map', required: false),
++    54    12x              ],
++    55    12x          );
+     56             }
+     57
+     58             /**
+     59              * @inheritDoc
+     60              *
+     61              * @experimental Experimental in OpenFGA; may change in a minor release.
+     62              */
+     63             #[Override]
+     64             public function getContext(): ?array
+     65             {
++    66     3x          return $this->context;
+     67             }
+     68
+     69             /**
+     70              * @inheritDoc
+     71              *
+     72              * @experimental Experimental in OpenFGA; may change in a minor release.
+     73              */
+     74             #[Override]
+     75             public function getDecision(): bool
+     76             {
++    77     4x          return $this->decision;
+     78             }
+     79
+     80             /**
+     81              * @inheritDoc
+     82              *
+     83              * @experimental Experimental in OpenFGA; may change in a minor release.
+     84              */
+     85             #[Override]
+     86             public function jsonSerialize(): array
+     87             {
++    88     2x          return array_filter([
++    89     2x              'decision' => $this->decision,
++    90     2x              'context' => null === $this->context ? null : JsonObject::from($this->context),
++    91     2x          ], static fn ($value): bool => null !== $value);
+     92             }
+     93         }
+```
+
+<sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

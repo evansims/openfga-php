@@ -2,10 +2,11 @@
 
 # `src/`
 
-**100.0%** covered: 6,982 of 6,982.
+**100.0%** covered: 7,535 of 7,535.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
+| [AuthZen/](AuthZen/README.md) | 100.0% | ██████████ | 538 | 538 | 0 |
 | [Authentication/](Authentication/README.md) | 100.0% | ██████████ | 180 | 180 | 0 |
 | [Context/](Context/README.md) | 100.0% | ██████████ | 33 | 33 | 0 |
 | [Dsl/](Dsl/README.md) | 100.0% | ██████████ | 174 | 174 | 0 |
@@ -20,9 +21,9 @@
 | [Responses/](Responses/README.md) | 100.0% | ██████████ | 445 | 445 | 0 |
 | [Results/](Results/README.md) | 100.0% | ██████████ | 37 | 37 | 0 |
 | [Schemas/](Schemas/README.md) | 100.0% | ██████████ | 411 | 411 | 0 |
-| [Services/](Services/README.md) | 100.0% | ██████████ | 1,042 | 1,042 | 0 |
+| [Services/](Services/README.md) | 100.0% | ██████████ | 1,052 | 1,052 | 0 |
 | [Translation/](Translation/README.md) | 100.0% | ██████████ | 122 | 122 | 0 |
-| [Client.php](Client.php.md) | 100.0% | ██████████ | 422 | 422 | 0 |
+| [Client.php](Client.php.md) | 100.0% | ██████████ | 427 | 427 | 0 |
 | [Helpers.php](Helpers.php.md) | 100.0% | ██████████ | 257 | 257 | 0 |
 | [Language.php](Language.php.md) | 100.0% | ██████████ | 56 | 56 | 0 |
 | [Messages.php](Messages.php.md) | 100.0% | ██████████ | 115 | 115 | 0 |

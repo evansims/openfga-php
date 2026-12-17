@@ -1,0 +1,119 @@
+[evansims/openfga-php](../../../../README.md) / [src](../../README.md) / [AuthZen](../README.md) / [Models](README.md) / `Action.php`
+
+# `src/AuthZen/Models/Action.php`
+
+**100.0%** of lines covered: 14 of 14.
+
+[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/AuthZen/Models/Action.php) at `6b05b0c`
+
+## Uncovered lines
+
+None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-17 | added | 100.0% | [#162 feat: add an experimental AuthZEN client](https://github.com/evansims/openfga-php/pull/162) |
+
+## Source
+
+Lines starting with + (green) ran during the tests, lines starting with - (red) never ran, and unmarked lines are not executable. The column after the line number is how many times the line ran.
+
+```diff
+      1         <?php
+      2
+      3         declare(strict_types=1);
+      4
+      5         namespace OpenFGA\AuthZen\Models;
+      6
+      7         use OpenFGA\Models\JsonObject;
+      8         use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
+      9         use Override;
+     10
+     11         /**
+     12          * The action an AuthZEN request asks about, named after a relation in your authorization model.
+     13          *
+     14          * Create one with a relation's name, such as `new Action('can_read')`, to ask whether a subject may perform it
+     15          * on a resource. An action search returns its results as actions too.
+     16          *
+     17          * @experimental Experimental in OpenFGA; may change in a minor release.
+     18          *
+     19          * @see ActionInterface
+     20          * @see https://openid.net/specs/authorization-api-1_0.html AuthZEN Authorization API
+     21          */
+     22         final class Action implements ActionInterface
+     23         {
+     24             public const string OPENAPI_MODEL = 'Action';
+     25
+     26             private static ?SchemaInterface $schema = null;
+     27
+     28             /**
+     29              * @param string                    $name       The relation to check, for example `'can_read'`
+     30              * @param array<string, mixed>|null $properties Optional attributes of the action, for example
+     31              *                                              `['method' => 'GET']`; always sent as a JSON object
+     32              *
+     33              * @experimental Experimental in OpenFGA; may change in a minor release.
+     34              */
+     35             public function __construct(
+     36                 private readonly string $name,
+     37                 private readonly ?array $properties = null,
+     38             ) {
++    39   117x      }
+     40
+     41             /**
+     42              * @inheritDoc
+     43              *
+     44              * @experimental Experimental in OpenFGA; may change in a minor release.
+     45              */
+     46             #[Override]
+     47             public static function schema(): SchemaInterface
+     48             {
++    49    18x          return self::$schema ??= new Schema(
++    50    18x              className: self::class,
++    51    18x              properties: [
++    52    18x                  new SchemaProperty(name: 'name', type: 'string', required: true),
++    53    18x                  new SchemaProperty(name: 'properties', type: 'object', format: 'map', required: false),
++    54    18x              ],
++    55    18x          );
+     56             }
+     57
+     58             /**
+     59              * @inheritDoc
+     60              *
+     61              * @experimental Experimental in OpenFGA; may change in a minor release.
+     62              */
+     63             #[Override]
+     64             public function getName(): string
+     65             {
++    66     3x          return $this->name;
+     67             }
+     68
+     69             /**
+     70              * @inheritDoc
+     71              *
+     72              * @experimental Experimental in OpenFGA; may change in a minor release.
+     73              */
+     74             #[Override]
+     75             public function getProperties(): ?array
+     76             {
++    77     3x          return $this->properties;
+     78             }
+     79
+     80             /**
+     81              * @inheritDoc
+     82              *
+     83              * @experimental Experimental in OpenFGA; may change in a minor release.
+     84              */
+     85             #[Override]
+     86             public function jsonSerialize(): array
+     87             {
++    88    63x          return array_filter([
++    89    63x              'name' => $this->name,
++    90    63x              'properties' => null === $this->properties ? null : JsonObject::from($this->properties),
++    91    63x          ], static fn ($value): bool => null !== $value);
+     92             }
+     93         }
+```
+
+<sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

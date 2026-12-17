@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 6 of 6.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/c30c84f82bbd555639931078447b1c9bb1fbf7d9/src/Exceptions/ConfigurationException.php) at `c30c84f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Exceptions/ConfigurationException.php) at `6b05b0c`
 
 ## Uncovered lines
 
@@ -61,18 +61,18 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      44                 private readonly ?Throwable $previous = null,
      45             ) {
      46                 /** @var string $message */
-+    47    82x          $message = $context['message'] ?? '';
++    47    83x          $message = $context['message'] ?? '';
      48
      49                 // If no message was provided, use the default message for this error kind
-+    50    82x          if ('' === $message) {
++    50    83x          if ('' === $message) {
      51                     // Remove 'message' from context to avoid circular reference
-+    52    74x              $parameters = $context;
-+    53    74x              unset($parameters['message']);
++    52    75x              $parameters = $context;
++    53    75x              unset($parameters['message']);
      54
-+    55    74x              $message = Translator::trans(DefaultMessages::forConfigurationError($kind), $parameters);
++    55    75x              $message = Translator::trans(DefaultMessages::forConfigurationError($kind), $parameters);
      56                 }
      57
-+    58    82x          parent::__construct($message, 0, $previous);
++    58    83x          parent::__construct($message, 0, $previous);
      59             }
      60         }
 ```

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 97 of 97.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Services/AuthorizationService.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Services/AuthorizationService.php) at `6b05b0c`
 
 ## Uncovered lines
 
@@ -70,7 +70,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      47             public function __construct(
      48                 private HttpServiceInterface $httpService,
      49             ) {
-+    50    79x          $this->validator = new SchemaValidator;
++    50    80x          $this->validator = new SchemaValidator;
      51             }
      52
      53             /**
@@ -122,17 +122,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      99                 ?Consistency $consistency = null,
     100             ): FailureInterface | SuccessInterface {
     101                 try {
-+   102    13x              $request = new CheckRequest(
-+   103    13x                  store: $this->getStoreId($store),
-+   104    13x                  model: $this->getModelId($model),
-+   105    13x                  tupleKey: $tupleKey,
-+   106    13x                  trace: $trace,
-+   107    13x                  context: $context,
-+   108    13x                  contextualTuples: $contextualTuples,
-+   109    13x                  consistency: $consistency,
-+   110    13x              );
++   102    14x              $request = new CheckRequest(
++   103    14x                  store: $this->getStoreId($store),
++   104    14x                  model: $this->getModelId($model),
++   105    14x                  tupleKey: $tupleKey,
++   106    14x                  trace: $trace,
++   107    14x                  context: $context,
++   108    14x                  contextualTuples: $contextualTuples,
++   109    14x                  consistency: $consistency,
++   110    14x              );
     111
-+   112    12x              $response = $this->httpService->send($request);
++   112    13x              $response = $this->httpService->send($request);
 +   113     6x              $lastRequest = $this->httpService->getLastRequest();
     114
 +   115     6x              if (! $lastRequest instanceof HttpRequestInterface) {
@@ -140,8 +140,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     117                     }
     118
 +   119     5x              return new Success(CheckResponse::fromResponse($response, $lastRequest, $this->getValidator()));
-+   120    11x          } catch (Throwable $throwable) {
-+   121    11x              return new Failure($throwable);
++   120    12x          } catch (Throwable $throwable) {
++   121    12x              return new Failure($throwable);
     122                 }
     123             }
     124
@@ -316,11 +316,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     293              */
     294             private function getModelId(AuthorizationModelInterface | string | null $model): ?string
     295             {
-+   296    63x          if ($model instanceof AuthorizationModelInterface) {
++   296    64x          if ($model instanceof AuthorizationModelInterface) {
 +   297     6x              return $model->getId();
     298                 }
     299
-+   300    62x          return $model;
++   300    63x          return $model;
     301             }
     302
     303             /**
@@ -335,11 +335,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     312              */
     313             private function getStoreId(StoreInterface | string $store): string
     314             {
-+   315    63x          if ($store instanceof StoreInterface) {
++   315    64x          if ($store instanceof StoreInterface) {
 +   316     2x              return $store->getId();
     317                 }
     318
-+   319    61x          return $store;
++   319    62x          return $store;
     320             }
     321
     322             /**

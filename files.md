@@ -1,16 +1,43 @@
 [evansims/openfga-php](README.md) / All files
 
-# All 189 files
+# All 217 files
 
 Most uncovered first.
 
 | File | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
+| [src/AuthZen/AuthZen.php](tree/src/AuthZen/AuthZen.php.md) | 100.0% | ██████████ | 80 | 80 | 0 |
+| [src/AuthZen/Models/Action.php](tree/src/AuthZen/Models/Action.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
+| [src/AuthZen/Models/Collections/Actions.php](tree/src/AuthZen/Models/Collections/Actions.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
+| [src/AuthZen/Models/Collections/EvaluationItems.php](tree/src/AuthZen/Models/Collections/EvaluationItems.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
+| [src/AuthZen/Models/Collections/EvaluationResults.php](tree/src/AuthZen/Models/Collections/EvaluationResults.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
+| [src/AuthZen/Models/Collections/Resources.php](tree/src/AuthZen/Models/Collections/Resources.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
+| [src/AuthZen/Models/Collections/Subjects.php](tree/src/AuthZen/Models/Collections/Subjects.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
+| [src/AuthZen/Models/EvaluationItem.php](tree/src/AuthZen/Models/EvaluationItem.php.md) | 100.0% | ██████████ | 21 | 21 | 0 |
+| [src/AuthZen/Models/EvaluationResult.php](tree/src/AuthZen/Models/EvaluationResult.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
+| [src/AuthZen/Models/Page.php](tree/src/AuthZen/Models/Page.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
+| [src/AuthZen/Models/Resource.php](tree/src/AuthZen/Models/Resource.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
+| [src/AuthZen/Models/ResourceFilter.php](tree/src/AuthZen/Models/ResourceFilter.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
+| [src/AuthZen/Models/Subject.php](tree/src/AuthZen/Models/Subject.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
+| [src/AuthZen/Models/SubjectFilter.php](tree/src/AuthZen/Models/SubjectFilter.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
+| [src/AuthZen/Requests/ActionSearchRequest.php](tree/src/AuthZen/Requests/ActionSearchRequest.php.md) | 100.0% | ██████████ | 27 | 27 | 0 |
+| [src/AuthZen/Requests/ConfigurationRequest.php](tree/src/AuthZen/Requests/ConfigurationRequest.php.md) | 100.0% | ██████████ | 10 | 10 | 0 |
+| [src/AuthZen/Requests/EvaluationRequest.php](tree/src/AuthZen/Requests/EvaluationRequest.php.md) | 100.0% | ██████████ | 25 | 25 | 0 |
+| [src/AuthZen/Requests/EvaluationsRequest.php](tree/src/AuthZen/Requests/EvaluationsRequest.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |
+| [src/AuthZen/Requests/Paging.php](tree/src/AuthZen/Requests/Paging.php.md) | 100.0% | ██████████ | 9 | 9 | 0 |
+| [src/AuthZen/Requests/ResourceSearchRequest.php](tree/src/AuthZen/Requests/ResourceSearchRequest.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |
+| [src/AuthZen/Requests/SubjectSearchRequest.php](tree/src/AuthZen/Requests/SubjectSearchRequest.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |
+| [src/AuthZen/Responses/ActionSearchResponse.php](tree/src/AuthZen/Responses/ActionSearchResponse.php.md) | 100.0% | ██████████ | 21 | 21 | 0 |
+| [src/AuthZen/Responses/ConfigurationResponse.php](tree/src/AuthZen/Responses/ConfigurationResponse.php.md) | 100.0% | ██████████ | 36 | 36 | 0 |
+| [src/AuthZen/Responses/EvaluationResponse.php](tree/src/AuthZen/Responses/EvaluationResponse.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
+| [src/AuthZen/Responses/EvaluationsResponse.php](tree/src/AuthZen/Responses/EvaluationsResponse.php.md) | 100.0% | ██████████ | 23 | 23 | 0 |
+| [src/AuthZen/Responses/ResourceSearchResponse.php](tree/src/AuthZen/Responses/ResourceSearchResponse.php.md) | 100.0% | ██████████ | 21 | 21 | 0 |
+| [src/AuthZen/Responses/SubjectSearchResponse.php](tree/src/AuthZen/Responses/SubjectSearchResponse.php.md) | 100.0% | ██████████ | 21 | 21 | 0 |
 | [src/Authentication/AccessToken.php](tree/src/Authentication/AccessToken.php.md) | 100.0% | ██████████ | 55 | 55 | 0 |
 | [src/Authentication/ClientCredentialAuthentication.php](tree/src/Authentication/ClientCredentialAuthentication.php.md) | 100.0% | ██████████ | 90 | 90 | 0 |
 | [src/Authentication/PropertyNameUnmangler.php](tree/src/Authentication/PropertyNameUnmangler.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [src/Authentication/TokenAuthentication.php](tree/src/Authentication/TokenAuthentication.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |
-| [src/Client.php](tree/src/Client.php.md) | 100.0% | ██████████ | 422 | 422 | 0 |
+| [src/Client.php](tree/src/Client.php.md) | 100.0% | ██████████ | 427 | 427 | 0 |
 | [src/Context/Context.php](tree/src/Context/Context.php.md) | 100.0% | ██████████ | 33 | 33 | 0 |
 | [src/Dsl/ConditionSyntax.php](tree/src/Dsl/ConditionSyntax.php.md) | 100.0% | ██████████ | 174 | 174 | 0 |
 | [src/Events/AbstractEvent.php](tree/src/Events/AbstractEvent.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
@@ -179,7 +206,7 @@ Most uncovered first.
 | [src/Services/AuthenticationService.php](tree/src/Services/AuthenticationService.php.md) | 100.0% | ██████████ | 80 | 80 | 0 |
 | [src/Services/AuthorizationService.php](tree/src/Services/AuthorizationService.php.md) | 100.0% | ██████████ | 97 | 97 | 0 |
 | [src/Services/EventAwareTelemetryService.php](tree/src/Services/EventAwareTelemetryService.php.md) | 100.0% | ██████████ | 84 | 84 | 0 |
-| [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) | 100.0% | ██████████ | 139 | 139 | 0 |
+| [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) | 100.0% | ██████████ | 149 | 149 | 0 |
 | [src/Services/ModelService.php](tree/src/Services/ModelService.php.md) | 100.0% | ██████████ | 60 | 60 | 0 |
 | [src/Services/StoreService.php](tree/src/Services/StoreService.php.md) | 100.0% | ██████████ | 92 | 92 | 0 |
 | [src/Services/TelemetryService.php](tree/src/Services/TelemetryService.php.md) | 100.0% | ██████████ | 55 | 55 | 0 |
@@ -189,6 +216,7 @@ Most uncovered first.
 | [src/Transformer.php](tree/src/Transformer.php.md) | 100.0% | ██████████ | 335 | 335 | 0 |
 | [src/Translation/Translator.php](tree/src/Translation/Translator.php.md) | 100.0% | ██████████ | 73 | 73 | 0 |
 | [src/Translation/YamlParser.php](tree/src/Translation/YamlParser.php.md) | 100.0% | ██████████ | 49 | 49 | 0 |
+| [src/AuthZen/Models/Enums/EvaluationsSemantic.php](tree/src/AuthZen/Models/Enums/EvaluationsSemantic.php.md) | n/a |  |  |  |  |
 | [src/Models/Collections/Computeds.php](tree/src/Models/Collections/Computeds.php.md) | n/a |  |  |  |  |
 | [src/Models/Collections/ConditionGenericTypes.php](tree/src/Models/Collections/ConditionGenericTypes.php.md) | n/a |  |  |  |  |
 | [src/Models/Collections/RelationReferences.php](tree/src/Models/Collections/RelationReferences.php.md) | n/a |  |  |  |  |
