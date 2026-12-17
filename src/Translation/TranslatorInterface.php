@@ -25,9 +25,11 @@ interface TranslatorInterface
     /**
      * Add a translation resource to the translator.
      *
-     * Registers a translation file with the translator for a specific locale and domain.
-     * This allows the translator to load and use translations from various file formats
-     * and organize them by locale and domain for better maintainability.
+     * Merges a translation file into the messages already loaded for its locale and domain,
+     * so you can reword a few messages without copying the whole file. A key in the file
+     * replaces the same key already loaded, every other message is kept, and the file added
+     * last wins. The SDK's bundled translations load first, even when you call this before the
+     * first translation, so your messages always take precedence over the bundled ones.
      *
      * @param string $format   The file format (for example, 'yaml', 'json', 'php')
      * @param string $resource The path to the translation file
@@ -71,9 +73,10 @@ interface TranslatorInterface
     /**
      * Reset the translator instance.
      *
-     * Clears the current translator instance and forces reinitialization on next use.
-     * This is particularly useful for testing scenarios where you need to start with
-     * a clean slate or when dynamically switching translation configurations.
+     * Drops every translation you added, restores English as the default language, and
+     * reloads the SDK's bundled translations on next use. This is particularly useful for
+     * testing scenarios where you need to start with a clean slate or when dynamically
+     * switching translation configurations.
      */
     public static function reset(): void;
 

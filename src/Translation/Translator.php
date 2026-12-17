@@ -11,8 +11,12 @@ use OpenFGA\{Language, Messages};
 use Override;
 use ReflectionException;
 
+use function array_combine;
 use function array_key_exists;
+use function array_keys;
+use function array_map;
 use function array_merge;
+use function array_replace;
 use function basename;
 use function dirname;
 use function file_exists;
@@ -69,8 +73,8 @@ final class Translator implements TranslatorInterface
             throw ClientError::Configuration->exception(context: ['message' => self::trans(Messages::TRANSLATION_FILE_NOT_FOUND, ['resource' => $resource])]);
         }
 
-        $data = YamlParser::parseFile($resource);
-        self::addTranslations($data, $locale, $domain);
+        self::ensureInitialized();
+        self::addTranslations(YamlParser::parseFile($resource), $locale, $domain);
     }
 
     /**
@@ -111,6 +115,7 @@ final class Translator implements TranslatorInterface
     {
         self::$translations = [];
         self::$initialized = false;
+        self::$defaultLocale = Language::default()->locale();
     }
 
     /**
@@ -139,16 +144,15 @@ final class Translator implements TranslatorInterface
     {
         $locale = $language instanceof Language ? $language->locale() : null;
 
-        // Convert parameter keys to %key% format
-        /** @var array<string, mixed> $formattedParameters */
-        $formattedParameters = [];
-
-        /** @var mixed $value */
-        foreach ($parameters as $key => $value) {
-            $formattedKey = str_starts_with($key, '%') && str_ends_with($key, '%') ? $key : sprintf('%%%s%%', $key);
-            // Assign mixed parameter value to translation parameters array
-            self::assignMixed($formattedParameters, $formattedKey, $value);
-        }
+        $formattedParameters = array_combine(
+            array_map(
+                static fn (string $key): string => str_starts_with($key, '%') && str_ends_with($key, '%')
+                    ? $key
+                    : sprintf('%%%s%%', $key),
+                array_keys($parameters),
+            ),
+            $parameters,
+        );
 
         return self::translate($message->key(), $formattedParameters, 'messages', $locale);
     }
@@ -163,7 +167,10 @@ final class Translator implements TranslatorInterface
     }
 
     /**
-     * Add translations from an array.
+     * Merge translations from an array over those already loaded for a locale and domain.
+     *
+     * Keys in the new translations replace the same keys already loaded, and every other
+     * loaded key is kept, so the most recently added translations win key by key.
      *
      * @param array<string, mixed> $translations The translation data
      * @param string               $locale       The locale for these translations
@@ -171,29 +178,10 @@ final class Translator implements TranslatorInterface
      */
     private static function addTranslations(array $translations, string $locale, string $domain = 'messages'): void
     {
-        if (! array_key_exists($locale, self::$translations)) {
-            self::$translations[$locale] = [];
-        }
-
-        if (! array_key_exists($domain, self::$translations[$locale])) {
-            self::$translations[$locale][$domain] = [];
-        }
-
-        self::$translations[$locale][$domain] = self::flattenArray($translations);
-    }
-
-    /**
-     * Safely assign a mixed value to an array to satisfy Psalm.
-     *
-     * @param array<string, mixed> $array The target array
-     * @param string               $key   The array key
-     * @param mixed                $value The value to assign
-     *
-     * @psalm-suppress MixedAssignment
-     */
-    private static function assignMixed(array &$array, string $key, mixed $value): void
-    {
-        $array[$key] = $value;
+        self::$translations[$locale][$domain] = array_replace(
+            self::$translations[$locale][$domain] ?? [],
+            self::flattenArray($translations),
+        );
     }
 
     /**
@@ -212,15 +200,10 @@ final class Translator implements TranslatorInterface
 
         self::$initialized = true;
 
-        // Load available translations
-        $translationsDir = dirname(__DIR__, 2) . '/translations';
-
-        // Dynamically discover all available translation files
-        $translationFiles = glob($translationsDir . '/messages.*.yaml');
+        $translationFiles = glob(dirname(__DIR__, 2) . '/translations/messages.*.yaml');
 
         if (is_array($translationFiles)) {
             foreach ($translationFiles as $translationFile) {
-                // Extract locale from filename (messages.locale.yaml)
                 $filename = basename($translationFile);
 
                 if (1 === preg_match('/^messages\.([a-z]{2}(?:[_-][A-Z]{2})?)\.yaml$/', $filename, $matches)) {

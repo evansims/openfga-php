@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Upgrading from 1.7.1
+
+- **Translations:** `Translator::addResource()` now merges a file into the messages already loaded for its locale and domain instead of replacing them, and the file added last wins key by key. `Translator::reset()` now also restores English as the default language, so call `setDefaultLanguage()` after it if you want another.
+
+### Fixed
+
+- `Translator::addResource()` merges a translation file over the messages already loaded, so a file that rewords a few messages keeps every other message in that language instead of leaving them to fall back to their raw keys. A file added before the first translation is no longer overwritten when the SDK loads its bundled translations, so your messages always win.
+- `Translator::reset()` restores English as the default language, as its documentation promised, instead of keeping the language set before it.
+
 ## [1.7.1] - 2026-12-17
 
 ### Upgrading from 1.7.0
