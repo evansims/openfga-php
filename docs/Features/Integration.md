@@ -521,12 +521,14 @@ final readonly class CachedAuthorization implements AuthorizationInterface
 
     private function key(string $userId, string $relation, string $object): string
     {
-        return 'openfga.' . hash('xxh128', "{$this->storeId}|{$this->modelId}|{$userId}|{$relation}|{$object}");
+        $parts = [$this->storeId, $this->modelId, $userId, $relation, $object];
+
+        return hash('sha256', json_encode($parts, JSON_THROW_ON_ERROR));
     }
 }
 ```
 
-With the store and model IDs in the key, two stores, or two models of one store, can share a cache without answering for each other. The keys are hashed because PSR-16 reserves characters such as `:` that object IDs contain. Keep the TTL short: a grant or revoke clears only its own key, but it can change other answers too. Removing Anne from a team, for example, changes every check that reached a document through that team.
+With the store and model IDs in the key, two stores, or two models of one store, can share a cache without answering for each other. The parts are encoded as JSON, so a `|` or any other character inside an ID can't make two keys collide. They're hashed because PSR-16 reserves characters such as `:` that object IDs contain, and a SHA-256 digest is 64 characters, the longest key every PSR-16 cache must accept. Keep the TTL short: a grant or revoke clears only its own key, but it can change other answers too. Removing Anne from a team, for example, changes every check that reached a document through that team.
 
 ### Using the cache in Laravel
 
@@ -587,16 +589,17 @@ framework:
         adapter: cache.app
 ```
 
-Symfony's cache pools implement PSR-6, so wrap the pool in a `Psr16Cache`. Then give the decorator the SDK service and the same store and model IDs, and point `AuthorizationInterface` at the decorator. In `config/services.yaml`, replace the last line, the `AuthorizationInterface` alias, with these services:
+Symfony's cache pools implement PSR-6, so wrap the pool in a `Psr16Cache` service of its own, `openfga.cache`. An ID of its own, instead of `Psr\SimpleCache\CacheInterface`, keeps services that autowire a PSR-16 cache off this pool, so clearing the pool clears only cached checks. Then give the decorator that cache, the SDK service and the same store and model IDs, and point `AuthorizationInterface` at the decorator. In `config/services.yaml`, replace the last line, the `AuthorizationInterface` alias, with these services:
 
 ```yaml
-  Psr\SimpleCache\CacheInterface:
+  openfga.cache:
     class: Symfony\Component\Cache\Psr16Cache
     arguments: ["@cache.openfga"]
 
   App\Authorization\CachedAuthorization:
     arguments:
       $authorization: '@App\Authorization\AuthorizationService'
+      $cache: "@openfga.cache"
       $storeId: "%env(FGA_STORE_ID)%"
       $modelId: "%env(FGA_MODEL_ID)%"
 
