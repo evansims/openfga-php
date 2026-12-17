@@ -93,7 +93,7 @@ A few things behave differently from a write sent one chunk at a time:
 
 ### Choosing a parallelism level
 
-More parallel requests finish a large write sooner, but they also put more load on the server at once, and a busy server can refuse requests with `429`. Start low, such as 2 to 5, and raise the value while you watch for refused chunks. Give `maxRetries` a value above its default of 0 when you raise it, so a refused chunk is retried instead of failing.
+More parallel requests finish a large write sooner, but they also put more load on the server and its database at once. OpenFGA doesn't refuse writes for coming too fast: v1.23.1 has no rate-limit setting, and its throttling settings, such as `--check-dispatch-throttling-enabled`, apply only to Check, ListObjects, and ListUsers queries. A `429` comes from something in front of the server instead, such as an API gateway or a hosted service with request quotas. Start low, such as 2 to 5, and raise the value while you watch for refused chunks and slower responses. Give `maxRetries` a value above its default of 0 when you raise it, so a chunk refused with `409`, `429`, or `5xx` is retried instead of failing.
 
 ## Error handling and resilience
 
