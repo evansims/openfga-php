@@ -14,10 +14,10 @@ use OpenFGA\AuthZen\Requests\{ActionSearchRequest, ConfigurationRequest, Evaluat
 use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
 use OpenFGA\Exceptions\NetworkException;
-use OpenFGA\Models\Collections\Assertions;
-use OpenFGA\Models\{TupleKey, TupleKeyInterface};
-use OpenFGA\Network\{RequestContext, RequestManagerInterface};
-use OpenFGA\Requests\{CheckRequest, GetAuthorizationModelRequest, GetStoreRequest, ListObjectsRequest, ListTupleChangesRequest, ReadAssertionsRequest, ReadTuplesRequest, RequestInterface, StreamedListObjectsRequest, WriteAssertionsRequest};
+use OpenFGA\Models\{BatchCheckItem, TupleKey, TupleKeyInterface, TypeDefinition, UserTypeFilter};
+use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, TypeDefinitions, UserTypeFilters};
+use OpenFGA\Network\{RequestContext, RequestManager, RequestManagerInterface, RequestMethod};
+use OpenFGA\Requests\{BatchCheckRequest, CheckRequest, CreateAuthorizationModelRequest, CreateStoreRequest, DeleteStoreRequest, ExpandRequest, GetAuthorizationModelRequest, GetStoreRequest, ListAuthorizationModelsRequest, ListObjectsRequest, ListStoresRequest, ListTupleChangesRequest, ListUsersRequest, ReadAssertionsRequest, ReadTuplesRequest, RequestInterface, StreamedListObjectsRequest, WriteAssertionsRequest, WriteTuplesRequest};
 use OpenFGA\Services\HttpService;
 use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface, StreamFactoryInterface};
@@ -471,24 +471,27 @@ describe('HttpService event operation names', function (): void {
     beforeEach(function (): void {
         $this->named = function (RequestInterface $request, string $baseUrl = 'https://api.example.com'): array {
             $factory = new Psr17Factory;
-            $context = $request->getRequest($factory);
-            $httpRequest = $factory->createRequest($context->getMethod()->value, $baseUrl . $context->getUrl());
-            $requestManager = $this->createStub(RequestManagerInterface::class);
-            $requestManager->method('request')->willReturn($httpRequest);
-            $requestManager->method('send')->willReturn(new Response(200));
+            $requestManager = new RequestManager(
+                url: $baseUrl,
+                maxRetries: 0,
+                httpClient: new RecordingHttpClient(static fn (): ResponseInterface => new Response(200)),
+                httpResponseFactory: $factory,
+                httpStreamFactory: $factory,
+                httpRequestFactory: $factory,
+            );
 
             $named = [];
             $dispatcher = new EventDispatcher;
             $dispatcher->addListener(
                 HttpRequestSentEvent::class,
                 static function (HttpRequestSentEvent $event) use (&$named): void {
-                    $named[] = $event->getOperation();
+                    $named[] = [$event->getOperation(), $event->getStoreId(), $event->getModelId()];
                 },
             );
             $dispatcher->addListener(
                 HttpResponseReceivedEvent::class,
                 static function (HttpResponseReceivedEvent $event) use (&$named): void {
-                    $named[] = $event->getOperation();
+                    $named[] = [$event->getOperation(), $event->getStoreId(), $event->getModelId()];
                 },
             );
 
@@ -496,68 +499,206 @@ describe('HttpService event operation names', function (): void {
 
             return $named;
         };
+
+        $this->routed = static fn (string $url, bool $useApiUrl = true): RequestInterface => new class($url, $useApiUrl) implements RequestInterface {
+            public function __construct(private readonly string $url, private readonly bool $useApiUrl)
+            {
+            }
+
+            public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
+            {
+                return new RequestContext(RequestMethod::POST, $this->url, useApiUrl: $this->useApiUrl);
+            }
+        };
     });
 
-    test('names streamed list objects, tuple changes and assertions after the client method', function (
-        RequestInterface $request,
-        string $operation,
-    ): void {
-        expect(($this->named)($request))->toBe([$operation, $operation]);
-    })->with([
-        'streamed list objects' => [
-            new StreamedListObjectsRequest(
-                store: 'store-id',
-                type: 'document',
-                relation: 'viewer',
-                user: 'user:anne',
-                model: 'model-id',
-            ),
-            'streamedListObjects',
-        ],
-        'list objects' => [
-            new ListObjectsRequest(
-                store: 'store-id',
-                type: 'document',
-                relation: 'viewer',
-                user: 'user:anne',
-                model: 'model-id',
-            ),
-            'listObjects',
-        ],
-        'tuple changes' => [new ListTupleChangesRequest(store: 'store-id'), 'listTupleChanges'],
-        'read assertions' => [new ReadAssertionsRequest(store: 'store-id', model: 'model-id'), 'assertions'],
-        'write assertions' => [
-            new WriteAssertionsRequest(assertions: new Assertions([]), store: 'store-id', model: 'model-id'),
-            'assertions',
-        ],
-    ]);
-
-    test('names an operation from the request path, whatever the host or base path holds', function (
+    test('names every route after its operation and reads its IDs from the path, whatever the base URL holds', function (
         string $baseUrl,
         RequestInterface $request,
         string $operation,
+        ?string $storeId,
+        ?string $modelId,
     ): void {
-        expect(($this->named)($request, $baseUrl))->toBe([$operation, $operation]);
+        $named = [$operation, $storeId, $modelId];
+
+        expect(($this->named)($request, $baseUrl))->toBe([$named, $named]);
     })->with([
-        'a host named after an operation' => [
-            'https://changes.example.com',
+        'a plain host' => 'https://api.example.com',
+        'a host named after an operation' => 'https://changes.example.com',
+        'a base path named after an operation' => 'https://gw.example.com/check-proxy',
+        'a base path prefix' => 'https://gw.example.com/fga/v1',
+        'a base path shaped like a route' => 'https://gw.example.com/stores/other-store/authorization-models/other-model',
+        'a base path shaped like an AuthZEN route' => 'https://gw.example.com/stores/other-store/access/v1/evaluations',
+        'a base path with a trailing slash' => 'https://gw.example.com/fga/',
+        'a root path' => 'https://api.example.com/',
+    ])->with([
+        'create store' => [new CreateStoreRequest(name: 'documents'), 'stores', null, null],
+        'list stores' => [new ListStoresRequest(continuationToken: 'token', pageSize: 10), 'stores', null, null],
+        'get store' => [new GetStoreRequest(store: 'store-id'), 'stores', 'store-id', null],
+        'delete store' => [new DeleteStoreRequest(store: 'store-id'), 'stores', 'store-id', null],
+        'create authorization model' => [
+            new CreateAuthorizationModelRequest(
+                store: 'store-id',
+                typeDefinitions: new TypeDefinitions([new TypeDefinition(type: 'user')]),
+            ),
+            'authorizationModels',
+            'store-id',
+            null,
+        ],
+        'list authorization models' => [
+            new ListAuthorizationModelsRequest(store: 'store-id', pageSize: 10),
+            'authorizationModels',
+            'store-id',
+            null,
+        ],
+        'get authorization model' => [
+            new GetAuthorizationModelRequest(store: 'store-id', model: 'model-id'),
+            'authorizationModels',
+            'store-id',
+            'model-id',
+        ],
+        'read assertions' => [
+            new ReadAssertionsRequest(store: 'store-id', model: 'model-id'),
+            'assertions',
+            'store-id',
+            'model-id',
+        ],
+        'write assertions' => [
+            new WriteAssertionsRequest(assertions: new Assertions([]), store: 'store-id', model: 'model-id'),
+            'assertions',
+            'store-id',
+            'model-id',
+        ],
+        'check' => [
+            new CheckRequest(store: 'store-id', model: 'model-id', tupleKey: tuple('user:anne', 'viewer', 'document:roadmap')),
+            'check',
+            'store-id',
+            null,
+        ],
+        'batch check' => [
+            new BatchCheckRequest(
+                store: 'store-id',
+                model: 'model-id',
+                checks: new BatchCheckItems([
+                    new BatchCheckItem(tupleKey: tuple('user:anne', 'viewer', 'document:roadmap'), correlationId: 'anne'),
+                ]),
+            ),
+            'batchCheck',
+            'store-id',
+            null,
+        ],
+        'expand' => [
+            new ExpandRequest(store: 'store-id', tupleKey: tuple('user:anne', 'viewer', 'document:roadmap')),
+            'expand',
+            'store-id',
+            null,
+        ],
+        'list objects' => [
+            new ListObjectsRequest(store: 'store-id', type: 'document', relation: 'viewer', user: 'user:anne'),
+            'listObjects',
+            'store-id',
+            null,
+        ],
+        'streamed list objects' => [
+            new StreamedListObjectsRequest(store: 'store-id', type: 'document', relation: 'viewer', user: 'user:anne'),
+            'streamedListObjects',
+            'store-id',
+            null,
+        ],
+        'list users' => [
+            new ListUsersRequest(
+                store: 'store-id',
+                model: 'model-id',
+                object: 'document:roadmap',
+                relation: 'viewer',
+                userFilters: new UserTypeFilters([new UserTypeFilter(type: 'user')]),
+            ),
+            'listUsers',
+            'store-id',
+            null,
+        ],
+        'read tuples' => [
             new ReadTuplesRequest(store: 'store-id', tupleKey: tuple('user:anne', 'viewer', 'document:roadmap')),
             'readTuples',
+            'store-id',
+            null,
         ],
-        'a base path named after an operation' => [
-            'https://gw.example.com/check-proxy',
-            new ReadTuplesRequest(store: 'store-id', tupleKey: tuple('user:anne', 'viewer', 'document:roadmap')),
-            'readTuples',
+        'write tuples' => [
+            new WriteTuplesRequest(
+                store: 'store-id',
+                model: 'model-id',
+                writes: tuples(tuple('user:anne', 'viewer', 'document:roadmap')),
+            ),
+            'writeTuples',
+            'store-id',
+            null,
         ],
-        'a base path named after another operation' => [
-            'https://gw.example.com/read-proxy',
-            new ListTupleChangesRequest(store: 'store-id'),
+        'list tuple changes' => [
+            new ListTupleChangesRequest(store: 'store-id', type: 'document'),
             'listTupleChanges',
+            'store-id',
+            null,
         ],
-        'a store read under a base path named after an operation' => [
-            'https://gw.example.com/write-proxy',
-            new GetStoreRequest(store: 'store-id'),
-            'stores',
+        'AuthZEN evaluation' => [
+            new EvaluationRequest('store-id', new Subject('user', 'anne'), new Action('viewer'), new Resource('document', 'roadmap')),
+            'authZenEvaluation',
+            'store-id',
+            null,
         ],
+        'AuthZEN evaluations' => [
+            new EvaluationsRequest('store-id', new EvaluationItems([new EvaluationItem(action: new Action('viewer'))])),
+            'authZenEvaluations',
+            'store-id',
+            null,
+        ],
+        'AuthZEN subject search' => [
+            new SubjectSearchRequest('store-id', new Resource('document', 'roadmap'), new Action('viewer'), new SubjectFilter('user')),
+            'authZenSearchSubjects',
+            'store-id',
+            null,
+        ],
+        'AuthZEN resource search' => [
+            new ResourceSearchRequest('store-id', new Subject('user', 'anne'), new Action('viewer'), new ResourceFilter('document')),
+            'authZenSearchResources',
+            'store-id',
+            null,
+        ],
+        'AuthZEN action search' => [
+            new ActionSearchRequest('store-id', new Subject('user', 'anne'), new Resource('document', 'roadmap')),
+            'authZenSearchActions',
+            'store-id',
+            null,
+        ],
+        'AuthZEN configuration' => [new ConfigurationRequest('store-id'), 'authZenConfiguration', 'store-id', null],
+    ]);
+
+    test('names a call with an empty store ID after its endpoint and reports no store', function (
+        string $url,
+        string $operation,
+        ?string $modelId,
+    ): void {
+        $named = [$operation, null, $modelId];
+
+        expect(($this->named)(($this->routed)($url), 'https://gw.example.com/fga'))->toBe([$named, $named]);
+    })->with([
+        'check' => ['/stores//check', 'check', null],
+        'read tuples' => ['/stores//read', 'readTuples', null],
+        'write tuples' => ['/stores//write', 'writeTuples', null],
+        'list authorization models' => ['/stores//authorization-models', 'authorizationModels', null],
+        'get authorization model' => ['/stores//authorization-models/model-id', 'authorizationModels', 'model-id'],
+        'read assertions' => ['/stores//assertions/model-id', 'assertions', 'model-id'],
+        'AuthZEN evaluation' => ['/stores//access/v1/evaluation', 'authZenEvaluation', null],
+    ]);
+
+    test('names a path that is no OpenFGA route unknown, with no IDs', function (string $url, bool $useApiUrl): void {
+        $named = ['unknown', null, null];
+
+        expect(($this->named)(($this->routed)($url, $useApiUrl), 'https://gw.example.com/fga'))
+            ->toBe([$named, $named]);
+    })->with([
+        'an endpoint OpenFGA does not have' => ['/stores/store-id/check/extra', true],
+        'a path with no route' => ['/healthz', true],
+        'a route name without its store' => ['/check', true],
+        'a route outside the base path' => ['https://gw.example.com/other/stores/store-id/check', false],
     ]);
 });

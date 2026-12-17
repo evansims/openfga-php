@@ -20,7 +20,7 @@ openfga.check
 └── http.response.received
 ```
 
-`deleteStore()` reads the store before it deletes it, so its span holds two requests. A `streamedListObjects()` span stays open until you read the stream to its end or drop it, but it's the active span only while `streamedListObjects()` runs, so the calls you make while you read the stream aren't its children.
+`deleteStore()` reads the store before it deletes it, so its span holds two requests. A `streamedListObjects()` span stays open until you read the stream to its end or drop it, but it's the active span only while `streamedListObjects()` runs, so the calls you make while you read the stream aren't its children. A stream you keep until the script ends can lose its span: see [The span of a streamed call is missing](#the-span-of-a-streamed-call-is-missing).
 
 The [reference](#span-and-metric-reference) at the end lists every attribute.
 
@@ -228,9 +228,9 @@ The request events have these methods:
 
 | Method | Returns |
 | ------ | ------- |
-| `getOperation()` | The operation, from the request path: for example `check`, `batchCheck`, `listObjects`, `writeTuples`, `readTuples`, `authorizationModels`, `stores`, or `authZenEvaluation`. So `deleteStore()` sends `stores` requests |
-| `getStoreId()` | The store ID in the path, or `null` |
-| `getModelId()` | The model ID in the path, or `null`. Most calls send the model in the body, so this is set only for paths such as `/stores/{id}/authorization-models/{id}` |
+| `getOperation()` | The operation, from the request path under the client's base URL: for example `check`, `batchCheck`, `listObjects`, `writeTuples`, `readTuples`, `authorizationModels`, `assertions`, `stores`, or `authZenEvaluation`, and `unknown` for a path that isn't an OpenFGA endpoint. So `deleteStore()` sends `stores` requests |
+| `getStoreId()` | The store ID in the path, or `null` when the path has none or it's empty |
+| `getModelId()` | The model ID in the path, or `null`. Most calls send the model in the body, so this is set only for paths such as `/stores/{id}/authorization-models/{id}` and `/stores/{id}/assertions/{id}` |
 | `getRequest()` | The PSR-7 request, with the `Authorization`, `Proxy-Authorization`, and `Cookie` headers shown as `[redacted]` |
 | `getPayload()` | The same details as an array, with the URI's query string and user info left out |
 | `getEventId()`, `getOccurredAt()` | A unique ID and the time the event fired |
@@ -425,6 +425,36 @@ Client credentials authentication reuses its token until shortly before it expir
 ### Each call is its own trace
 
 Nothing was active when the call started, so its `openfga.{operation}` span started a new trace. See [Grouping spans into one trace](#grouping-spans-into-one-trace).
+
+### The span of a streamed call is missing
+
+A `streamedListObjects()` span ends when you read the stream to its end, when reading it throws, or when you drop the stream. Stop reading early and keep the stream until the script ends, and PHP drops it during shutdown, after the shutdown functions have run. The OpenTelemetry SDK shuts its tracer provider down in one of those functions, so the span ends after the exporter has stopped, and it's lost without an error. Calling `shutdown()` on the tracer provider yourself while you still hold the stream loses it the same way. In a long-running worker, a stream you keep holds its span open until you drop it.
+
+Read the stream to its end, or drop it before the tracer provider shuts down. Dropping it means letting go of every variable that holds it, including the `Success` that `streamedListObjects()` returned if you kept that too. The span then ends at once, with the status Ok:
+
+```php
+$stream = $client->streamedListObjects(
+    store: $storeId,
+    model: $modelId,
+    type: 'document',
+    relation: 'viewer',
+    user: 'user:anne',
+)->unwrap();
+
+$canViewRoadmap = false;
+
+foreach ($stream as $streamed) {
+    if ('document:roadmap' === $streamed->getObject()) {
+        $canViewRoadmap = true;
+
+        break;
+    }
+}
+
+unset($stream);
+```
+
+The `objects()` helper reads the stream to its end before it returns, so its span always ends.
 
 ## Related topics
 

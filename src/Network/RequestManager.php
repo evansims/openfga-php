@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Network;
 
 use const JSON_THROW_ON_ERROR;
+use const PHP_URL_PATH;
 
 use InvalidArgumentException;
 use JsonException;
@@ -40,6 +41,7 @@ use function in_array;
 use function is_array;
 use function is_nan;
 use function is_string;
+use function parse_url;
 use function sprintf;
 use function strcasecmp;
 
@@ -234,6 +236,20 @@ final class RequestManager implements RequestManagerInterface
             : Translator::trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => $status]);
 
         throw $kind->exception(request: $request, response: $response, context: self::parseError($response, $fallback));
+    }
+
+    /**
+     * Read the path of the base URL every API request is sent under.
+     *
+     * @internal Only HttpService calls this, to name the operation a request path addresses
+     *
+     * @return string The base URL's path (for example '/fga' for 'https://gw.example/fga'), or '' when it has none
+     */
+    public function basePath(): string
+    {
+        $path = parse_url($this->url, PHP_URL_PATH);
+
+        return is_string($path) ? $path : '';
     }
 
     /**

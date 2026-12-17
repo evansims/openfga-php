@@ -20,8 +20,15 @@ use RuntimeException;
 use Throwable;
 
 use function array_map;
+use function array_slice;
+use function count;
+use function explode;
+use function implode;
+use function ltrim;
 use function min;
 use function preg_match;
+use function rawurldecode;
+use function rtrim;
 use function strcmp;
 use function strlen;
 
@@ -35,18 +42,30 @@ use function strlen;
 final class HttpService implements HttpServiceInterface
 {
     /**
-     * The operation each endpoint under a store is named after, keyed by the path segment after the store ID.
+     * The OpenFGA routes, each a pattern for the request path under the base URL with its operation name.
+     *
+     * The store and model IDs are the `store` and `model` groups, each exactly one path segment.
      */
-    private const array STORE_ENDPOINT_OPERATIONS = [
-        '/batch-check' => 'batchCheck',
-        '/changes' => 'listTupleChanges',
-        '/check' => 'check',
-        '/expand' => 'expand',
-        '/list-objects' => 'listObjects',
-        '/list-users' => 'listUsers',
-        '/read' => 'readTuples',
-        '/streamed-list-objects' => 'streamedListObjects',
-        '/write' => 'writeTuples',
+    private const array ROUTES = [
+        '#\Astores\z#' => 'stores',
+        '#\Astores/(?<store>[^/]*)\z#' => 'stores',
+        '#\Astores/(?<store>[^/]*)/authorization-models(?:/(?<model>[^/]*))?\z#' => 'authorizationModels',
+        '#\Astores/(?<store>[^/]*)/assertions/(?<model>[^/]*)\z#' => 'assertions',
+        '#\Astores/(?<store>[^/]*)/batch-check\z#' => 'batchCheck',
+        '#\Astores/(?<store>[^/]*)/changes\z#' => 'listTupleChanges',
+        '#\Astores/(?<store>[^/]*)/check\z#' => 'check',
+        '#\Astores/(?<store>[^/]*)/expand\z#' => 'expand',
+        '#\Astores/(?<store>[^/]*)/list-objects\z#' => 'listObjects',
+        '#\Astores/(?<store>[^/]*)/list-users\z#' => 'listUsers',
+        '#\Astores/(?<store>[^/]*)/read\z#' => 'readTuples',
+        '#\Astores/(?<store>[^/]*)/streamed-list-objects\z#' => 'streamedListObjects',
+        '#\Astores/(?<store>[^/]*)/write\z#' => 'writeTuples',
+        '#\Astores/(?<store>[^/]*)/access/v1/evaluation\z#' => 'authZenEvaluation',
+        '#\Astores/(?<store>[^/]*)/access/v1/evaluations\z#' => 'authZenEvaluations',
+        '#\Astores/(?<store>[^/]*)/access/v1/search/action\z#' => 'authZenSearchActions',
+        '#\Astores/(?<store>[^/]*)/access/v1/search/resource\z#' => 'authZenSearchResources',
+        '#\Astores/(?<store>[^/]*)/access/v1/search/subject\z#' => 'authZenSearchSubjects',
+        '#\A\.well-known/authzen-configuration/(?<store>[^/]*)\z#' => 'authZenConfiguration',
     ];
 
     /**
@@ -211,6 +230,17 @@ final class HttpService implements HttpServiceInterface
     }
 
     /**
+     * Decode an ID read from one path segment.
+     *
+     * @param  string      $segment The encoded segment (for example 'a%2Fb')
+     * @return string|null The ID (for example 'a/b'), or null for an empty segment
+     */
+    private static function pathId(string $segment): ?string
+    {
+        return '' === $segment ? null : rawurldecode($segment);
+    }
+
+    /**
      * Accept a response: hold its body to the limit, record it and fire the response received event.
      *
      * A streamed list of objects answered with 200 is exempt from the limit.
@@ -239,15 +269,29 @@ final class HttpService implements HttpServiceInterface
             $this->lastResponse = $response;
         }
 
+        [$operation, $storeId, $modelId] = $this->route($safeRequest);
+
         $this->eventDispatcher?->dispatch(new HttpResponseReceivedEvent(
             request: $safeRequest,
             response: $response,
-            operation: $this->extractOperation($safeRequest),
-            storeId: $this->extractStoreId($safeRequest),
-            modelId: $this->extractModelId($safeRequest),
+            operation: $operation,
+            storeId: $storeId,
+            modelId: $modelId,
         ));
 
         return $response;
+    }
+
+    /**
+     * Read the path of the base URL the request manager sends requests under.
+     *
+     * Only the SDK's own request manager tells its base URL; for any other the path is empty.
+     *
+     * @return string The base URL's path (for example '/fga'), or '' when it has none
+     */
+    private function basePath(): string
+    {
+        return $this->requestManager instanceof RequestManager ? $this->requestManager->basePath() : '';
     }
 
     /**
@@ -273,107 +317,6 @@ final class HttpService implements HttpServiceInterface
         }
 
         return 0 < strcmp($declared, $limit);
-    }
-
-    /**
-     * Name the AuthZEN operation a request path addresses.
-     *
-     * AuthZEN paths sit under a store, so they are named before any other path is matched.
-     * A store ID is encoded as one path segment, so it cannot itself hold these paths.
-     *
-     * @param  string      $path The request path (for example '/stores/01J/access/v1/evaluation')
-     * @return string|null The operation name (for example 'authZenEvaluation'), or null for a path that is not AuthZEN
-     */
-    private function extractAuthZenOperation(string $path): ?string
-    {
-        return match (true) {
-            str_contains($path, '/access/v1/evaluations') => 'authZenEvaluations',
-            str_contains($path, '/access/v1/evaluation') => 'authZenEvaluation',
-            str_contains($path, '/access/v1/search/subject') => 'authZenSearchSubjects',
-            str_contains($path, '/access/v1/search/resource') => 'authZenSearchResources',
-            str_contains($path, '/access/v1/search/action') => 'authZenSearchActions',
-            str_contains($path, '/.well-known/authzen-configuration/') => 'authZenConfiguration',
-            default => null,
-        };
-    }
-
-    /**
-     * Extract model ID from request URL.
-     *
-     * @param HttpRequestInterface $request
-     */
-    private function extractModelId(HttpRequestInterface $request): ?string
-    {
-        $path = (string) $request->getUri();
-
-        // Extract model ID from URL pattern .../authorization-models/{model_id}/...
-        $result = preg_match('/\/authorization-models\/([^\/]+)/', $path, $matches);
-
-        if (1 === $result && isset($matches[1])) {
-            return rawurldecode($matches[1]);
-        }
-
-        return null;
-    }
-
-    /**
-     * Name the operation a request addresses, from the request path.
-     *
-     * Only the path is matched, so a host or base path that holds an endpoint's name, such as
-     * https://changes.example.com or https://gw.example.com/check-proxy, cannot rename the
-     * operation. An endpoint that acts on a store is matched as the segment after the store ID,
-     * at the end of the path, so a store ID cannot rename it either.
-     *
-     * @param  HttpRequestInterface $request The request with its credentials redacted
-     * @return string               The operation name (for example 'readTuples'), or 'unknown'
-     */
-    private function extractOperation(HttpRequestInterface $request): string
-    {
-        $path = $request->getUri()->getPath();
-
-        $authZenOperation = $this->extractAuthZenOperation($path);
-
-        if (null !== $authZenOperation) {
-            return $authZenOperation;
-        }
-
-        if (1 === preg_match('#/stores/[^/]+(/[a-z-]+)$#', $path, $matches)
-            && isset(self::STORE_ENDPOINT_OPERATIONS[$matches[1]])) {
-            return self::STORE_ENDPOINT_OPERATIONS[$matches[1]];
-        }
-
-        if (str_contains($path, '/stores')) {
-            if (str_contains($path, '/authorization-models')) {
-                return str_contains($path, '/assertions') ? 'assertions' : 'authorizationModels';
-            }
-
-            if (str_contains($path, '/assertions/')) {
-                return 'assertions';
-            }
-
-            return 'stores';
-        }
-
-        return 'unknown';
-    }
-
-    /**
-     * Extract store ID from request URL.
-     *
-     * @param HttpRequestInterface $request
-     */
-    private function extractStoreId(HttpRequestInterface $request): ?string
-    {
-        $path = (string) $request->getUri();
-
-        // Extract store ID from URL pattern /stores/{store_id}/...
-        $result = preg_match('/\/stores\/([^\/]+)/', $path, $matches);
-
-        if (1 === $result && isset($matches[1])) {
-            return rawurldecode($matches[1]);
-        }
-
-        return null;
     }
 
     /**
@@ -467,6 +410,29 @@ final class HttpService implements HttpServiceInterface
     }
 
     /**
+     * Read the part of a request path under the base URL's path.
+     *
+     * The request manager sends each request to the base URL followed by its route, so the
+     * path starts with the segments of the base URL's path, compared decoded. Empty segments
+     * left by a base URL that ends in a slash are dropped.
+     *
+     * @param  string      $path The request path (for example '/fga/stores/01J/check' under 'https://gw.example/fga')
+     * @return string|null The route (for example 'stores/01J/check'), or null for a path outside the base path
+     */
+    private function relativePath(string $path): ?string
+    {
+        $base = explode('/', rtrim($this->basePath(), '/'));
+        $segments = explode('/', $path);
+        $prefix = array_slice($segments, 0, count($base));
+
+        if (array_map(rawurldecode(...), $prefix) !== array_map(rawurldecode(...), $base)) {
+            return null;
+        }
+
+        return ltrim(implode('/', array_slice($segments, count($base))), '/');
+    }
+
+    /**
      * Record a request as the last one sent and fire its request sent event.
      *
      * @param HttpRequestInterface $safeRequest The request with its credentials redacted
@@ -478,11 +444,13 @@ final class HttpService implements HttpServiceInterface
         $this->lastRequest = $safeRequest;
         $this->lastResponse = null;
 
+        [$operation, $storeId, $modelId] = $this->route($safeRequest);
+
         $this->eventDispatcher?->dispatch(new HttpRequestSentEvent(
             request: $safeRequest,
-            operation: $this->extractOperation($safeRequest),
-            storeId: $this->extractStoreId($safeRequest),
-            modelId: $this->extractModelId($safeRequest),
+            operation: $operation,
+            storeId: $storeId,
+            modelId: $modelId,
         ));
     }
 
@@ -519,14 +487,16 @@ final class HttpService implements HttpServiceInterface
             $this->lastResponse = $outcome->response();
         }
 
+        [$operation, $storeId, $modelId] = $this->route($safeRequest);
+
         try {
             $this->eventDispatcher?->dispatch(new HttpResponseReceivedEvent(
                 request: $safeRequest,
                 response: $this->lastResponse,
                 exception: $outcome,
-                operation: $this->extractOperation($safeRequest),
-                storeId: $this->extractStoreId($safeRequest),
-                modelId: $this->extractModelId($safeRequest),
+                operation: $operation,
+                storeId: $storeId,
+                modelId: $modelId,
             ));
         } catch (Throwable $throwable) {
             return $throwable;
@@ -551,6 +521,34 @@ final class HttpService implements HttpServiceInterface
         return NetworkError::Unexpected->exception(request: $request, response: $response, context: [
             'message' => Translator::trans(Messages::NETWORK_RESPONSE_TOO_LARGE, ['limit' => $this->maxResponseBytes]),
         ]);
+    }
+
+    /**
+     * Name the operation a request addresses, with the store and model IDs its path holds.
+     *
+     * Only the request path under the base URL's path is matched, and it must match an OpenFGA
+     * route exactly, so neither the host nor the base path can rename the operation or supply
+     * an ID. An empty ID is reported as null.
+     *
+     * @param  HttpRequestInterface                    $request The request with its credentials redacted
+     * @return array{string, string|null, string|null} The operation name (for example 'readTuples', or 'unknown'),
+     *                                                 the store ID and the model ID, decoded
+     */
+    private function route(HttpRequestInterface $request): array
+    {
+        $path = $this->relativePath($request->getUri()->getPath());
+
+        if (null === $path) {
+            return ['unknown', null, null];
+        }
+
+        foreach (self::ROUTES as $pattern => $operation) {
+            if (1 === preg_match($pattern, $path, $matches)) {
+                return [$operation, self::pathId($matches['store'] ?? ''), self::pathId($matches['model'] ?? '')];
+            }
+        }
+
+        return ['unknown', null, null];
     }
 
     /**
