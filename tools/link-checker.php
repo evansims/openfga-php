@@ -40,26 +40,33 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tools;
 
+use JsonException;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RegexIterator;
 
 /**
  * Link checker for documentation and source code.
+ *
+ * @psalm-type LinkResult = array{file: string, link: string, type: string, status: string, message: string|null}
  */
 final class LinkChecker
 {
     private const DEFAULT_TIMEOUT = 30;
     private const DEFAULT_USER_AGENT = 'OpenFGA-PHP-SDK-Link-Checker/1.0';
 
+    /** @var list<string> */
     private array $paths;
     private bool $checkExternal;
     private int $timeout;
+    /** @var list<string> */
     private array $excludePatterns;
     private string $outputFormat;
     private ?string $outputFile;
     private string $userAgent;
+    /** @var list<LinkResult> */
     private array $results = [];
+    /** @var array{total_links: int, valid_links: int, broken_links: int, skipped_links: int} */
     private array $stats = [
         'total_links' => 0,
         'valid_links' => 0,
@@ -67,21 +74,30 @@ final class LinkChecker
         'skipped_links' => 0,
     ];
 
+    /**
+     * @param array<string, string|true> $options
+     * @param list<string>               $paths
+     */
     public function __construct(array $options = [], array $paths = [])
     {
-        $this->paths = empty($paths) ? ['docs/', 'src/', 'README.md'] : $paths;
-        $this->checkExternal = $options['external'] ?? false;
+        $exclude = self::stringOption($options, 'exclude');
+
+        $this->paths = [] === $paths ? ['docs/', 'src/', 'README.md'] : $paths;
+        $this->checkExternal = isset($options['external']);
         $this->timeout = (int)($options['timeout'] ?? self::DEFAULT_TIMEOUT);
-        $this->excludePatterns = isset($options['exclude']) ? [$options['exclude']] : [
+        $this->excludePatterns = null !== $exclude ? [$exclude] : [
             'https://example.com*',
             'https://placeholder.com*',
             'http://localhost*',
         ];
-        $this->outputFormat = $options['format'] ?? 'table';
-        $this->outputFile = $options['output'] ?? null;
-        $this->userAgent = $options['user-agent'] ?? self::DEFAULT_USER_AGENT;
+        $this->outputFormat = self::stringOption($options, 'format') ?? 'table';
+        $this->outputFile = self::stringOption($options, 'output');
+        $this->userAgent = self::stringOption($options, 'user-agent') ?? self::DEFAULT_USER_AGENT;
     }
 
+    /**
+     * @throws JsonException
+     */
     public function check(): int
     {
         // Only show header if not in JSON mode
@@ -95,7 +111,7 @@ final class LinkChecker
         
         // For JSON format, output the JSON and exit early
         if ($this->outputFormat === 'json') {
-            echo $this->formatAsJson();
+            fwrite(STDOUT, $this->formatAsJson());
             return $this->stats['broken_links'] > 0 ? 1 : 0;
         }
         
@@ -119,8 +135,12 @@ final class LinkChecker
                 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path));
                 $files = new RegexIterator($iterator, '/\.(md|php)$/');
 
-                foreach ($files as $file) {
-                    $this->extractLinksFromFile($file->getRealPath());
+                foreach ($files as $_) {
+                    $realPath = $iterator->getRealPath();
+
+                    if (false !== $realPath) {
+                        $this->extractLinksFromFile($realPath);
+                    }
                 }
             }
         }
@@ -133,24 +153,33 @@ final class LinkChecker
     private function extractLinksFromFile(string $filePath): void
     {
         $content = file_get_contents($filePath);
+
+        if (false === $content) {
+            return;
+        }
+
         $links = [];
-        $relativePath = str_replace(getcwd() . '/', '', $filePath);
+        $workingDirectory = getcwd();
+        $relativePath = false === $workingDirectory ? $filePath : str_replace($workingDirectory . '/', '', $filePath);
 
         // Extract markdown links: [text](url)
         preg_match_all('/\[([^\]]*)\]\(([^)]+)\)/', $content, $markdownMatches);
-        foreach ($markdownMatches[2] as $url) {
+        [, , $markdownUrls] = $markdownMatches;
+        foreach ($markdownUrls as $url) {
             $links[] = trim((string) preg_replace('/\s+("[^"]*"|\'[^\']*\')\s*$/', '', $url));
         }
 
         // Extract HTML links: <a href="url">
         preg_match_all('/<a[^>]+href=["\']([^"\']+)["\'][^>]*>/', $content, $htmlMatches);
-        foreach ($htmlMatches[1] as $url) {
+        [, $htmlUrls] = $htmlMatches;
+        foreach ($htmlUrls as $url) {
             $links[] = trim($url);
         }
 
         // Extract @see references in PHPDoc (only URLs, not class references)
         preg_match_all('/@see\s+(https?:\/\/[^\s]+)/', $content, $seeMatches);
-        foreach ($seeMatches[1] as $url) {
+        [, $seeUrls] = $seeMatches;
+        foreach ($seeUrls as $url) {
             $links[] = trim($url);
         }
 
@@ -158,12 +187,13 @@ final class LinkChecker
         $lines = explode("\n", $content);
         foreach ($lines as $line) {
             // Skip code blocks and inline code
-            if (preg_match('/^```|^    |`[^`]*`/', $line)) {
+            if (1 === preg_match('/^```|^    |`[^`]*`/', $line)) {
                 continue;
             }
 
             preg_match_all('/https?:\/\/[^\s\)>\]]+/', $line, $urlMatches);
-            foreach ($urlMatches[0] as $url) {
+            [$rawUrls] = $urlMatches;
+            foreach ($rawUrls as $url) {
                 // Clean up URLs that might have trailing punctuation from code examples
                 $url = rtrim($url, '\'",;:');
                 $links[] = trim($url);
@@ -214,6 +244,11 @@ final class LinkChecker
         }
     }
 
+    /**
+     * @param LinkResult $result
+     *
+     * @param-out LinkResult $result
+     */
     private function validateExternalLink(array &$result): void
     {
         $context = stream_context_create([
@@ -232,7 +267,8 @@ final class LinkChecker
             $result['message'] = 'Failed to retrieve headers';
             $this->stats['broken_links']++;
         } else {
-            $statusCode = $this->extractStatusCode($headers[0]);
+            $statusLine = reset($headers);
+            $statusCode = $this->extractStatusCode(is_string($statusLine) ? $statusLine : '');
             if ($statusCode >= 200 && $statusCode < 400) {
                 $result['status'] = 'valid';
                 $this->stats['valid_links']++;
@@ -244,6 +280,11 @@ final class LinkChecker
         }
     }
 
+    /**
+     * @param LinkResult $result
+     *
+     * @param-out LinkResult $result
+     */
     private function validateInternalLink(array &$result): void
     {
         if ($this->hasUnencodedSpace($result)) {
@@ -260,7 +301,7 @@ final class LinkChecker
             $fullPath = realpath($link);
         }
 
-        if ($fullPath && file_exists($fullPath)) {
+        if (false !== $fullPath && file_exists($fullPath)) {
             $result['status'] = 'valid';
             $this->stats['valid_links']++;
         } else {
@@ -270,6 +311,11 @@ final class LinkChecker
         }
     }
 
+    /**
+     * @param LinkResult $result
+     *
+     * @param-out LinkResult $result
+     */
     private function validateAnchorLink(array &$result): void
     {
         if ($this->hasUnencodedSpace($result)) {
@@ -277,10 +323,10 @@ final class LinkChecker
         }
 
         $link = $this->decodedPath($result['link']);
-        [$filePart, $anchor] = explode('#', $link, 2);
+        [$filePart, $anchor] = explode('#', $link, 2) + [1 => ''];
 
         // If no file part, assume current file
-        if (empty($filePart)) {
+        if ('' === $filePart) {
             $targetFile = $result['file'];
         } else {
             $basePath = dirname($result['file']);
@@ -300,24 +346,26 @@ final class LinkChecker
 
         // Check if anchor exists in target file
         $content = file_get_contents($targetFile);
+
+        if (false === $content) {
+            $result['status'] = 'broken';
+            $result['message'] = 'Target file not found';
+            $this->stats['broken_links']++;
+            return;
+        }
+
         $anchorFound = false;
 
         // Check for markdown headers that would generate the anchor
         // GitHub automatically converts "## Core Principles" to anchor "#core-principles"
-        $normalizedAnchor = strtolower(trim($anchor));
-        $normalizedAnchor = preg_replace('/[^a-z0-9\-]/', '-', $normalizedAnchor);
-        $normalizedAnchor = preg_replace('/-+/', '-', $normalizedAnchor);
-        $normalizedAnchor = trim($normalizedAnchor, '-');
+        $normalizedAnchor = $this->anchorSlug(strtolower(trim($anchor)));
 
         // Create regex pattern that matches headers that would generate this anchor
         $lines = explode("\n", $content);
         foreach ($lines as $line) {
-            if (preg_match('/^#+\s+(.+)$/', $line, $matches)) {
+            if (1 === preg_match('/^#+\s+(.+)$/', $line, $matches)) {
                 $headerText = trim($matches[1]);
-                $headerAnchor = strtolower($headerText);
-                $headerAnchor = preg_replace('/[^a-z0-9\-]/', '-', $headerAnchor);
-                $headerAnchor = preg_replace('/-+/', '-', $headerAnchor);
-                $headerAnchor = trim($headerAnchor, '-');
+                $headerAnchor = $this->anchorSlug(strtolower($headerText));
 
                 if ($headerAnchor === $normalizedAnchor) {
                     $anchorFound = true;
@@ -327,7 +375,7 @@ final class LinkChecker
         }
 
         // Also check for explicit HTML anchors
-        if (!$anchorFound && preg_match('/<[^>]+id=["\']' . preg_quote($anchor, '/') . '["\'][^>]*>/', $content)) {
+        if (!$anchorFound && 1 === preg_match('/<[^>]+id=["\']' . preg_quote($anchor, '/') . '["\'][^>]*>/', $content)) {
             $anchorFound = true;
         }
 
@@ -342,7 +390,7 @@ final class LinkChecker
             ];
             
             foreach ($patterns as $pattern) {
-                if (preg_match($pattern, $content)) {
+                if (1 === preg_match($pattern, $content)) {
                     $anchorFound = true;
                     break;
                 }
@@ -360,11 +408,25 @@ final class LinkChecker
     }
 
     /**
+     * Turn lower-case heading or anchor text into the anchor GitHub generates for it.
+     */
+    private function anchorSlug(string $text): string
+    {
+        $slug = preg_replace(['/[^a-z0-9\-]/', '/-+/'], '-', $text) ?? '';
+
+        return trim($slug, '-');
+    }
+
+    /**
      * Mark a link broken when its destination holds an unencoded space, which Markdown does not read as a link.
+     *
+     * @param LinkResult $result
+     *
+     * @param-out LinkResult $result
      */
     private function hasUnencodedSpace(array &$result): bool
     {
-        if (str_starts_with($result['link'], '<') || !preg_match('/\s/', $result['link'])) {
+        if (str_starts_with($result['link'], '<') || 1 !== preg_match('/\s/', $result['link'])) {
             return false;
         }
 
@@ -430,12 +492,25 @@ final class LinkChecker
         return false;
     }
 
+    /**
+     * @param array<string, string|true> $options
+     */
+    private static function stringOption(array $options, string $name): ?string
+    {
+        $value = $options[$name] ?? null;
+
+        return is_string($value) ? $value : null;
+    }
+
     private function extractStatusCode(string $statusLine): int
     {
         preg_match('/HTTP\/\d+\.\d+\s+(\d+)/', $statusLine, $matches);
         return isset($matches[1]) ? (int)$matches[1] : 0;
     }
 
+    /**
+     * @throws JsonException
+     */
     private function outputResults(): void
     {
         echo "\n📊 Link Validation Summary:\n";
@@ -448,28 +523,33 @@ final class LinkChecker
             echo "\n💥 Broken Links:\n";
             foreach ($this->results as $result) {
                 if ($result['status'] === 'broken') {
-                    echo "  - {$result['link']} in {$result['file']} ({$result['message']})\n";
+                    fwrite(STDOUT, "  - {$result['link']} in {$result['file']} ({$result['message']})\n");
                 }
             }
         }
 
-        if ($this->outputFile) {
+        $outputFile = $this->outputFile;
+
+        if (null !== $outputFile && '' !== $outputFile) {
             $output = match($this->outputFormat) {
                 'json' => $this->formatAsJson(),
                 default => $this->formatAsTable(),
             };
-            file_put_contents($this->outputFile, $output);
-            echo "\n📄 Report saved to: {$this->outputFile}\n";
+            file_put_contents($outputFile, $output);
+            fwrite(STDOUT, "\n📄 Report saved to: {$outputFile}\n");
         }
     }
 
+    /**
+     * @throws JsonException
+     */
     private function formatAsJson(): string
     {
         return json_encode([
             'stats' => $this->stats,
             'results' => $this->results,
             'timestamp' => date('c'),
-        ], JSON_PRETTY_PRINT);
+        ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
     }
 
     private function formatAsTable(): string
@@ -496,13 +576,11 @@ final class LinkChecker
 }
 
 // CLI execution
-if (basename($_SERVER['SCRIPT_NAME']) === 'link-checker.php') {
+if (isset($argv[0]) && basename($argv[0]) === 'link-checker.php') {
     $options = [];
     $paths = [];
 
-    foreach ($_SERVER['argv'] as $i => $arg) {
-        if ($i === 0) continue; // Skip script name
-
+    foreach (array_slice($argv, 1) as $arg) {
         if (str_starts_with($arg, '--')) {
             [$key, $value] = explode('=', substr($arg, 2), 2) + [null, true];
             $options[$key] = $value;
@@ -515,7 +593,7 @@ if (basename($_SERVER['SCRIPT_NAME']) === 'link-checker.php') {
         $checker = new LinkChecker($options, $paths);
         exit($checker->check());
     } catch (\Exception $e) {
-        echo "❌ Error: " . $e->getMessage() . "\n";
+        fwrite(STDOUT, "❌ Error: " . $e->getMessage() . "\n");
         exit(2);
     }
 }
