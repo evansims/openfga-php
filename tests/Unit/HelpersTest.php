@@ -2697,6 +2697,34 @@ condition condition1(region: string) {
             expect($result)->toBe(['user:anne']);
         });
 
+        test('users inside a nested context that switches store lists against its latest model', function (): void {
+            $response = $this->createStub(ListUsersResponseInterface::class);
+            $response->method('getUsers')->willReturn(new Users([new User(object: 'user:anne')]));
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('listUsers')
+                ->with(
+                    $this->equalTo('store-b'),
+                    $this->isNull(),
+                    $this->equalTo('document:1'),
+                    $this->equalTo('reader'),
+                )
+                ->willReturn(new Success($response));
+
+            $result = context(
+                fn (): array => context(
+                    fn (): array => users('document:1', 'reader', filter('user')),
+                    store: 'store-b',
+                ),
+                client: $client,
+                store: 'store-a',
+                model: 'model-a',
+            );
+
+            expect($result)->toBe(['user:anne']);
+        });
+
         test('checks inside a context without a model checks against the latest model', function (): void {
             $response = test()->createMock(BatchCheckResponseInterface::class);
             $response->method('getResult')->willReturn(['anne-check' => new BatchCheckSingleResult(allowed: true)]);

@@ -1566,7 +1566,9 @@ function trans(Messages $message, array $parameters = [], ?Language $language = 
  * This helper provides a convenient way to set client, store, and model values
  * that can be used implicitly by other helper functions within the callable.
  * Contexts support inheritance - child contexts automatically inherit values
- * from their parent context unless explicitly overridden.
+ * from their parent context unless explicitly overridden. An inner context that
+ * sets a different store (compared by ID) and no model does not inherit the outer
+ * model, so the server uses that store's latest model.
  *
  * Inside a context that sets a model, passing `null` as a helper's model does not select the
  * store's latest model; pass the model ID explicitly.
@@ -1599,13 +1601,17 @@ function trans(Messages $message, array $parameters = [], ?Language $language = 
  *     }, model: $model2);
  *
  * }, client: $client, store: $store, model: $model1);
- * @example Partial context override
+ * @example Switching store in a nested context
  * context(function() {
- *     // Set base client and store
  *     context(function() {
- *         // Override just the store for this operation
+ *         // A different store and no model: uses $adminStore's latest model
  *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
  *     }, store: $adminStore);
+ *
+ *     context(function() {
+ *         // A different store with a model: uses $adminModel
+ *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
+ *     }, store: $adminStore, model: $adminModel);
  * }, client: $client, store: $userStore, model: $model);
  */
 /**

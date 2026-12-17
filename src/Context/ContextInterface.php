@@ -70,6 +70,9 @@ interface ContextInterface
     /**
      * Execute a callable within a new ambient context.
      *
+     * An inner context that sets a different store (compared by ID) and no model does not inherit
+     * the outer model, so the server uses that store's latest model.
+     *
      * Inside a context that sets a model, passing `null` as a helper's model does not select the
      * store's latest model; pass the model ID explicitly.
      *

@@ -22,6 +22,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **Empty URL:** `new Client(url: '')` throws `ConfigurationException` (`ConfigurationError::InvalidUrl`) with a translated message, like any other invalid URL. Code that catches `InvalidArgumentException` for a missing URL must catch `ConfigurationException`.
 - **No HTTP client:** when no PSR-18 client is given and none can be discovered, calls fail with `ConfigurationException` (`ConfigurationError::HttpClientMissing`, "HTTP client is not configured") instead of `NetworkException` (`NetworkError::Request`), and no `HTTP {METHOD}` request span is opened for them. With client-credentials authentication the token request fails first, as `AuthenticationException` (`TokenRequestFailed`) naming the missing client.
 - **Batch checks:** `check()` builds its automatic correlation ID from the whole check, so an item with context or contextual tuples gets a different ID than in 1.6.1; items without them keep theirs. `checks()` sends identical items once (one result key), and throws `ClientException` (`ClientError::Validation`) before sending when one correlation ID is given to two different checks. The server refused both batches in 1.6.1.
+- **Nested `context()`:** an inner `context()` that sets a different store (compared by ID) and no model no longer inherits the outer model, so the server uses that store's latest model. 1.6.1 sent the outer store's model to the new store, which the server refused.
 
 ### Security
 
@@ -176,6 +177,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `getContinuationToken()` returned `''` on the last page of `listStores()`, `readTuples()`, `listAuthorizationModels()`, and `listTupleChanges()`, and `listAuthorizationModels()` sent an empty token and returned the first page again; it now returns `null` there, and `listAuthorizationModels()` refuses an empty token with `ClientError::Validation`.
 - A helper called without a client, outside `context()`, threw a `ClientException` that said only "Configuration error detected". It now says to pass `$client` to the helper or call it inside `context()` with a client; `kind()` is still `ClientError::Configuration`.
 - `checks()` with the same tuple under different context or contextual tuples was refused by the server for a duplicate correlation ID.
+- An inner `context()` that set a different store and no model sent the outer store's model to that store, which the server refused; it now uses that store's latest model.
 
 ## [1.6.1] - 2026-12-14
 
