@@ -12,6 +12,7 @@ use OpenFGA\Tools\Release\TagRelease;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
+use function array_column;
 use function array_filter;
 use function array_unique;
 use function array_values;
@@ -357,5 +358,23 @@ describe('Pipeline', function (): void {
         preg_match('/DEFAULT_PATHS = \[(.*?)\];/s', pipelineFile('tools/docs-lint.php'), $match);
 
         expect($match[1] ?? '')->toContain("'README.md'")->not->toContain('CODE_OF_CONDUCT');
+    });
+
+    it('runs the documentation checks in CI with the pinned Vale release', function (): void {
+        $path = '.github/workflows/quality-static-analysis.yml';
+        $docs = array_values(array_filter(
+            pipelineSteps($path),
+            static fn (array $item): bool => 'documentation' === $item['job'],
+        ));
+        $workflow = implode("\n", array_column($docs, 'step'));
+        $release = 'https://github.com/errata-ai/vale/releases/download/v3.31.0/vale_3.31.0_Linux_64-bit.tar.gz';
+
+        expect(pipelineFile($path))->toContain("  documentation:\n    name: \"Documentation\"\n");
+        expect($workflow)
+            ->toContain($release)
+            ->toContain('78a1eb4c3ba135e90867cad31d4c3833aa14fb996a1ac1c8c15b1bdadf95c407  vale_3.31.0_Linux_64-bit.tar.gz')
+            ->toContain('sha256sum -c')
+            ->toContain("run: composer docs\n")
+            ->not->toContain('--external');
     });
 });
