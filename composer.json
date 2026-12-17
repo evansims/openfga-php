@@ -74,15 +74,15 @@
   "autoload": {
     "psr-4": {
       "OpenFGA\\": "src/"
-    }
-  },
-  "autoload-dev": {
-    "psr-4": {
-      "OpenFGA\\Tests\\": "tests/"
     },
     "files": [
       "src/Helpers.php"
     ]
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "OpenFGA\\Tests\\": "tests/"
+    }
   },
   "config": {
     "allow-plugins": {

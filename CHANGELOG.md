@@ -131,6 +131,8 @@ Most code needs no change. Check these first; each is detailed below.
 
 ### Fixed
 
+- The helper functions (`store()`, `allowed()`, `write()`, and the rest) are autoloaded again for installed packages. Since 1.5.0 they were only loaded in development, so `use function OpenFGA\...` failed with "Call to undefined function".
+
 #### Conditions
 
 1.6.1 could not round-trip a model, tuple, or assertion with conditions.
