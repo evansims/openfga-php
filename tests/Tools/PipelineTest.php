@@ -447,4 +447,8 @@ describe('Pipeline', function (): void {
         expect($exitCode)->toBe(0);
         expect($output)->toContain('No documentation style issues found');
     });
+
+    it('names the integration Compose project so any checkout can stop the containers', function (): void {
+        expect(pipelineFile('docker-compose.integration.yml'))->toStartWith("name: openfga-php-integration\n");
+    });
 });
