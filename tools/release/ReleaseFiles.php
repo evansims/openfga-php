@@ -83,30 +83,6 @@ final class ReleaseFiles
     }
 
     /**
-     * Point the relative links in release notes at a fixed revision of the repository.
-     *
-     * Release notes keep links such as [Retries](docs/Features/Retries.md), which work in
-     * CHANGELOG.md and in a GitHub release but break in a pull request body. Links with a
-     * scheme, a leading slash or only an anchor, and images, are left as they are.
-     *
-     * @param  string $notes The release notes
-     * @param  string $base  The URL to put in front, for example https://github.com/owner/repo/blob/<commit>
-     * @return string The notes with every relative link made absolute
-     */
-    public static function withAbsoluteLinks(string $notes, string $base): string
-    {
-        return preg_replace_callback(
-            '~(?<!!)(\[[^\]]*\])\((?![a-z][a-z0-9+.-]*:|/|#)(?:\./)?([^)\s]+)((?:\s+"[^"]*")?)\)~i',
-            static function (array $match) use ($base): string {
-                [, $label, $path, $title] = $match;
-
-                return $label . '(' . rtrim($base, '/') . '/' . $path . $title . ')';
-            },
-            $notes,
-        ) ?? $notes;
-    }
-
-    /**
      * Return the date and notes of the released version's changelog section.
      *
      * The section is the one headed `## [<version>] - <date>`; it ends at the
@@ -202,6 +178,30 @@ final class ReleaseFiles
         }
 
         return $matches[2];
+    }
+
+    /**
+     * Point the relative links in release notes at a fixed revision of the repository.
+     *
+     * Release notes keep links such as [Retries](docs/Features/Retries.md), which work in
+     * CHANGELOG.md and in a GitHub release but break in a pull request body. Links with a
+     * scheme, a leading slash or only an anchor, and images, are left as they are.
+     *
+     * @param  string $notes The release notes
+     * @param  string $base  The URL to put in front, for example https://github.com/owner/repo/blob/<commit>
+     * @return string The notes with every relative link made absolute
+     */
+    public static function withAbsoluteLinks(string $notes, string $base): string
+    {
+        return preg_replace_callback(
+            '~(?<!!)(\[[^\]]*\])\((?![a-z][a-z0-9+.-]*:|/|#)(?:\./)?([^)\s]+)((?:\s+"[^"]*")?)\)~i',
+            static function (array $match) use ($base): string {
+                [, $label, $path, $title] = $match;
+
+                return $label . '(' . rtrim($base, '/') . '/' . $path . $title . ')';
+            },
+            $notes,
+        ) ?? $notes;
     }
 
     /**

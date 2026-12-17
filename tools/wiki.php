@@ -22,6 +22,11 @@ use OpenFGA\Tools\Release\ReleaseFiles;
 use OpenFGA\Tools\Wiki\{WikiBuilder, WikiLinkCheck};
 use RuntimeException;
 
+use function array_slice;
+use function count;
+use function dirname;
+use function in_array;
+
 require_once __DIR__ . '/wiki/load.php';
 
 $arguments = array_slice($argv ?? [], 1);

@@ -26,6 +26,11 @@ namespace OpenFGA\Tools;
 
 use OpenFGA\Tools\Release\{PrepareRelease, ProcessCommandRunner, StdConsole, TagRelease};
 
+use function array_slice;
+use function count;
+use function dirname;
+use function in_array;
+
 require_once __DIR__ . '/release/load.php';
 
 $arguments = array_slice($argv ?? [], 1);

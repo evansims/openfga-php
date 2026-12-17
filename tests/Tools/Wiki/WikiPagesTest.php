@@ -36,7 +36,7 @@ describe('WikiPages', function (): void {
     });
 
     it('refuses two docs files that become the same page', function (): void {
-        expect(fn () => WikiPages::names(['Essentials/Models.md', 'Features/Models.md']))
+        expect(fn (): array => WikiPages::names(['Essentials/Models.md', 'Features/Models.md']))
             ->toThrow(
                 RuntimeException::class,
                 'docs/Essentials/Models.md and docs/Features/Models.md both become the wiki page Models',
@@ -44,7 +44,7 @@ describe('WikiPages', function (): void {
     });
 
     it('refuses pages whose names differ only in case', function (): void {
-        expect(fn () => WikiPages::names(['Essentials/Models.md', 'Features/models.md']))
+        expect(fn (): array => WikiPages::names(['Essentials/Models.md', 'Features/models.md']))
             ->toThrow(RuntimeException::class, 'both become the wiki page');
     });
 });

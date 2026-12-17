@@ -29,7 +29,7 @@ use function trim;
  * tagged commit, then finishes the draft and the SBOM without tagging again.
  * Publishing the draft is left to a person.
  */
-final class TagRelease
+final readonly class TagRelease
 {
     public const string SBOM_ARTIFACT = 'sbom';
 
@@ -59,11 +59,11 @@ final class TagRelease
      * @param string        $scratchDirectory A fresh directory for the SBOM download, created when it is needed
      */
     public function __construct(
-        private readonly CommandRunner $runner,
-        private readonly Console $console,
-        private readonly string $projectRoot,
-        private readonly string $today,
-        private readonly string $scratchDirectory,
+        private CommandRunner $runner,
+        private Console $console,
+        private string $projectRoot,
+        private string $today,
+        private string $scratchDirectory,
     ) {
     }
 
