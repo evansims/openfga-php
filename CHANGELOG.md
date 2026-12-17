@@ -129,6 +129,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `Client` no longer keeps a service object for every store ID it has seen, so a long-running process that touches many stores does not grow.
 - The SBOM attached to a release lists only the packages `composer require evansims/openfga-php` installs, built with a locked CycloneDX plugin.
 - The contract tests use the API spec OpenFGA v1.23.1 is built from. A workflow fails if the committed spec stops matching it. It runs weekly, on a pull request that changes the pinned server, and on one that changes the spec.
+- `TelemetryEventListener::onOperationStarted()` and `onOperationCompleted()` record nothing. The `openfga.{operation}` span replaces the `openfga.operation.started` and `openfga.operation.completed` spans they recorded.
 
 ### Fixed
 
@@ -172,6 +173,9 @@ Most code needs no change. Check these first; each is detailed below.
 - HTTP and operation spans are Client spans, and event, authentication, and retry spans are Internal. 1.6.1 exported HTTP and operation spans as Producer spans and the rest as Client spans.
 - `OpenTelemetryProvider::startOperation()` makes the operation span the active span until `endOperation()`, so spans started during the operation, such as each HTTP attempt, are its children.
 - `OpenTelemetryProvider` leaves out `openfga.store_id` and `openfga.model_id` on spans, and `store_id` and `model_id` on the operation metrics, when the store or model is empty.
+- A client records only its own HTTP events. 1.6.1 added its telemetry listeners to the event dispatcher you passed, so clients sharing one dispatcher recorded every event once per client. The client no longer adds listeners to your dispatcher.
+- The `http.request.sent` and `http.response.received` spans are recorded when you inject `authenticationService` or `telemetryService`. 1.6.1 recorded them only when the client built its own authentication service.
+- HTTP events name a streamed list of objects `streamedListObjects`, a tuple changes read `listTupleChanges`, and an assertions read or write `assertions`. 1.6.1 named all three `stores`.
 
 ## [1.6.1] - 2026-12-14
 

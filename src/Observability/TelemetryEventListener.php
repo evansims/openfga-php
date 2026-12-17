@@ -70,38 +70,29 @@ final readonly class TelemetryEventListener implements TelemetryEventListenerInt
     }
 
     /**
-     * @inheritDoc
+     * Record nothing for the end of an operation.
+     *
+     * The `openfga.{operation}` span that TelemetryInterface::startOperation() starts, and
+     * TelemetryInterface::endOperation() ends, covers the operation, so the SDK's listener
+     * records no span of its own for this event.
+     *
+     * @param OperationCompletedEvent $event The operation completed event
      */
     #[Override]
     public function onOperationCompleted(OperationCompletedEvent $event): void
     {
-        $attributes = [
-            'openfga.operation' => $event->getOperation(),
-            'openfga.operation.success' => $event->isSuccessful(),
-            'openfga.store_id' => $event->getStoreId(),
-            'openfga.model_id' => $event->getModelId(),
-            'openfga.context' => $event->getContext(),
-        ];
-
-        if ($event->getException() instanceof Throwable) {
-            $attributes['exception.type'] = $event->getException()::class;
-            $attributes['exception.message'] = $event->getException()->getMessage();
-        }
-
-        $this->telemetry?->recordSpan('openfga.operation.completed', $attributes);
     }
 
     /**
-     * @inheritDoc
+     * Record nothing for the start of an operation.
+     *
+     * The `openfga.{operation}` span that TelemetryInterface::startOperation() starts covers
+     * the operation, so the SDK's listener records no span of its own for this event.
+     *
+     * @param OperationStartedEvent $event The operation started event
      */
     #[Override]
     public function onOperationStarted(OperationStartedEvent $event): void
     {
-        $this->telemetry?->recordSpan('openfga.operation.started', [
-            'openfga.operation' => $event->getOperation(),
-            'openfga.store_id' => $event->getStoreId(),
-            'openfga.model_id' => $event->getModelId(),
-            'openfga.context' => $event->getContext(),
-        ]);
     }
 }

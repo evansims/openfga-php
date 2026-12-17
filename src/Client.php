@@ -9,13 +9,13 @@ use InvalidArgumentException;
 use LogicException;
 use OpenFGA\Authentication\AuthenticationInterface;
 use OpenFGA\AuthZen\{AuthZen, AuthZenInterface};
-use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface, HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent, OperationStartedEvent};
+use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface};
 use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, ConfigurationException};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, ConditionsInterface, TupleKeysInterface, TypeDefinitionsInterface, UserTypeFiltersInterface};
 use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Network\{HeldValue, HttpUrl, RequestManager, RequestRedactor, RetryStrategyInterface};
-use OpenFGA\Observability\{TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
+use OpenFGA\Observability\{TelemetryEventDispatcher, TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
 use OpenFGA\Repositories\{HttpAssertionRepository, HttpModelRepository, HttpStoreRepository, HttpTupleRepository, StoreRepositoryInterface, TupleRepositoryInterface};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
 use OpenFGA\Schemas\{AuthorizationModelSchemas, SchemaValidator, SchemaValidatorInterface};
@@ -82,6 +82,11 @@ final class Client implements ClientInterface
      * held where dumps cannot read it.
      */
     private ?SensitiveParameterValue $requestBeforeCall = null;
+
+    /**
+     * The dispatcher the client dispatches its own events through, created on first use.
+     */
+    private ?TelemetryEventDispatcher $telemetryEventDispatcher = null;
 
     /**
      * The tuple service, created on first use and shared by every store.
@@ -172,7 +177,7 @@ final class Client implements ClientInterface
         private readonly ?RequestFactoryInterface $httpRequestFactory = null,
         private readonly ?TelemetryInterface $telemetry = null,
         private readonly ?RetryStrategyInterface $retryStrategy = null,
-        private ?EventDispatcherInterface $eventDispatcher = null,
+        private readonly ?EventDispatcherInterface $eventDispatcher = null,
         private ?AuthenticationServiceInterface $authenticationService = null,
         private ?AuthorizationServiceInterface $authorizationService = null,
         private ?HttpServiceInterface $httpService = null,
@@ -1093,52 +1098,18 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Create telemetry service with event listeners.
+     * Create the telemetry service.
+     *
+     * The service dispatches operation events through the client's event dispatcher, so the
+     * client's telemetry listener hears them. Nothing is registered on the dispatcher you pass.
      *
      * @throws LogicException If required services are not available
      */
     private function createTelemetryService(): TelemetryServiceInterface
     {
-        $eventDispatcher = $this->getEventDispatcher();
-        $telemetryListener = $this->getTelemetryListener();
-
-        // Register telemetry event listeners
-        $eventDispatcher->addListener(
-            'OpenFGA\\Events\\HttpRequestSentEvent',
-            static function (object $event) use ($telemetryListener): void {
-                if ($event instanceof HttpRequestSentEvent) {
-                    $telemetryListener->onHttpRequestSent($event);
-                }
-            },
-        );
-        $eventDispatcher->addListener(
-            'OpenFGA\\Events\\HttpResponseReceivedEvent',
-            static function (object $event) use ($telemetryListener): void {
-                if ($event instanceof HttpResponseReceivedEvent) {
-                    $telemetryListener->onHttpResponseReceived($event);
-                }
-            },
-        );
-        $eventDispatcher->addListener(
-            'OpenFGA\\Events\\OperationStartedEvent',
-            static function (object $event) use ($telemetryListener): void {
-                if ($event instanceof OperationStartedEvent) {
-                    $telemetryListener->onOperationStarted($event);
-                }
-            },
-        );
-        $eventDispatcher->addListener(
-            'OpenFGA\\Events\\OperationCompletedEvent',
-            static function (object $event) use ($telemetryListener): void {
-                if ($event instanceof OperationCompletedEvent) {
-                    $telemetryListener->onOperationCompleted($event);
-                }
-            },
-        );
-
         return new EventAwareTelemetryService(
             $this->telemetry,
-            $eventDispatcher,
+            $this->getEventDispatcher(),
         );
     }
 
@@ -1203,11 +1174,19 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Get the event dispatcher instance.
+     * Get the event dispatcher the client dispatches its own events through.
+     *
+     * It hands each of the client's HTTP and operation events to the client's telemetry
+     * listener, then to the dispatcher you passed (or a new one). The client's telemetry
+     * listener therefore hears this client's events only, and nothing is added to your
+     * dispatcher, so clients that share one dispatcher do not record each other's events.
      */
     private function getEventDispatcher(): EventDispatcherInterface
     {
-        return $this->eventDispatcher ??= new EventDispatcher;
+        return $this->telemetryEventDispatcher ??= new TelemetryEventDispatcher(
+            $this->eventDispatcher ?? new EventDispatcher,
+            $this->getTelemetryListener(),
+        );
     }
 
     /**

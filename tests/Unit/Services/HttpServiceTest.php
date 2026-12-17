@@ -14,9 +14,10 @@ use OpenFGA\AuthZen\Requests\{ActionSearchRequest, ConfigurationRequest, Evaluat
 use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
 use OpenFGA\Exceptions\NetworkException;
+use OpenFGA\Models\Collections\Assertions;
 use OpenFGA\Models\{TupleKey, TupleKeyInterface};
 use OpenFGA\Network\{RequestContext, RequestManagerInterface};
-use OpenFGA\Requests\{CheckRequest, GetAuthorizationModelRequest, RequestInterface};
+use OpenFGA\Requests\{CheckRequest, GetAuthorizationModelRequest, ListObjectsRequest, ListTupleChangesRequest, ReadAssertionsRequest, RequestInterface, StreamedListObjectsRequest, WriteAssertionsRequest};
 use OpenFGA\Services\HttpService;
 use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface, StreamFactoryInterface};
@@ -222,6 +223,54 @@ describe('HttpService', function (): void {
                 'authZenSearchActions',
             ],
             'configuration' => [new ConfigurationRequest('check'), 'authZenConfiguration'],
+        ]);
+
+        test('names streamed list objects, tuple changes and assertions after the client method', function (
+            RequestInterface $request,
+            string $operation,
+        ): void {
+            $factory = new Psr17Factory;
+            $context = $request->getRequest($factory);
+            $httpRequest = $factory->createRequest($context->getMethod()->value, 'https://api.example.com' . $context->getUrl());
+
+            $this->mockRequestManager->method('request')->willReturn($httpRequest);
+            $this->mockRequestManager->method('send')->willReturn($this->mockHttpResponse);
+
+            $sent = [];
+            $received = [];
+            $dispatcher = new EventDispatcher;
+            $dispatcher->addListener(
+                HttpRequestSentEvent::class,
+                static function (HttpRequestSentEvent $event) use (&$sent): void {
+                    $sent[] = $event->getOperation();
+                },
+            );
+            $dispatcher->addListener(
+                HttpResponseReceivedEvent::class,
+                static function (HttpResponseReceivedEvent $event) use (&$received): void {
+                    $received[] = $event->getOperation();
+                },
+            );
+
+            (new HttpService($this->mockRequestManager, $dispatcher))->send($request);
+
+            expect($sent)->toBe([$operation]);
+            expect($received)->toBe([$operation]);
+        })->with([
+            'streamed list objects' => [
+                new StreamedListObjectsRequest(store: 'store-id', type: 'document', relation: 'viewer', user: 'user:anne', model: 'model-id'),
+                'streamedListObjects',
+            ],
+            'list objects' => [
+                new ListObjectsRequest(store: 'store-id', type: 'document', relation: 'viewer', user: 'user:anne', model: 'model-id'),
+                'listObjects',
+            ],
+            'tuple changes' => [new ListTupleChangesRequest(store: 'store-id'), 'listTupleChanges'],
+            'read assertions' => [new ReadAssertionsRequest(store: 'store-id', model: 'model-id'), 'assertions'],
+            'write assertions' => [
+                new WriteAssertionsRequest(assertions: new Assertions([]), store: 'store-id', model: 'model-id'),
+                'assertions',
+            ],
         ]);
     });
 

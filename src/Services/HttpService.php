@@ -316,6 +316,14 @@ final class HttpService implements HttpServiceInterface
             return $authZenOperation;
         }
 
+        if (str_contains($path, '/streamed-list-objects')) {
+            return 'streamedListObjects';
+        }
+
+        if (str_contains($path, '/changes')) {
+            return 'listTupleChanges';
+        }
+
         // Extract operation from URL path
         if (str_contains($path, '/check')) {
             return 'check';
@@ -348,6 +356,10 @@ final class HttpService implements HttpServiceInterface
         if (str_contains($path, '/stores')) {
             if (str_contains($path, '/authorization-models')) {
                 return str_contains($path, '/assertions') ? 'assertions' : 'authorizationModels';
+            }
+
+            if (str_contains($path, '/assertions/')) {
+                return 'assertions';
             }
 
             return 'stores';

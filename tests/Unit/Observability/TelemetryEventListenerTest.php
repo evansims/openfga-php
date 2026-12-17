@@ -43,44 +43,30 @@ describe('TelemetryEventListener', function (): void {
         expect($telemetry->recordedSpans[0]['attributes']['http.url'])->toBe('https://fga.example.test/stores');
     });
 
-    test('onOperationStarted records operation start telemetry', function (): void {
+    test('onOperationStarted records nothing', function (): void {
         $telemetry = new MockTelemetry;
-        $listener = new TelemetryEventListener($telemetry);
 
-        $event = new OperationStartedEvent(
+        (new TelemetryEventListener($telemetry))->onOperationStarted(new OperationStartedEvent(
             operation: 'check',
             storeId: 'store-123',
             modelId: 'model-456',
             context: ['trace' => true],
-        );
+        ));
 
-        $listener->onOperationStarted($event);
-
-        expect($telemetry->recordedSpans)->toHaveCount(1);
-        expect($telemetry->recordedSpans[0]['name'])->toBe('openfga.operation.started');
-        expect($telemetry->recordedSpans[0]['attributes']['openfga.operation'])->toBe('check');
-        expect($telemetry->recordedSpans[0]['attributes']['openfga.store_id'])->toBe('store-123');
+        expect($telemetry->recordedSpans)->toBe([]);
     });
 
-    test('onOperationCompleted records successful operation telemetry', function (): void {
+    test('onOperationCompleted records nothing', function (): void {
         $telemetry = new MockTelemetry;
-        $listener = new TelemetryEventListener($telemetry);
 
-        $result = new stdClass;
-
-        $event = new OperationCompletedEvent(
+        (new TelemetryEventListener($telemetry))->onOperationCompleted(new OperationCompletedEvent(
             operation: 'expand',
             success: true,
             storeId: 'store-123',
             context: ['consistency' => 'eventual'],
-            result: $result,
-        );
+            result: new stdClass,
+        ));
 
-        $listener->onOperationCompleted($event);
-
-        expect($telemetry->recordedSpans)->toHaveCount(1);
-        expect($telemetry->recordedSpans[0]['name'])->toBe('openfga.operation.completed');
-        expect($telemetry->recordedSpans[0]['attributes']['openfga.operation'])->toBe('expand');
-        expect($telemetry->recordedSpans[0]['attributes']['openfga.operation.success'])->toBeTrue();
+        expect($telemetry->recordedSpans)->toBe([]);
     });
 });
