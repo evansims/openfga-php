@@ -1347,17 +1347,18 @@ function checks(
  * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the request fails
  *
- * @return array<string> Array of user identifiers who have the specified relationship
+ * @return array<string> The users who have the relationship, in the server's order: 'type:id' for an object,
+ *                       'type:*' for a wildcard, and 'type:id#relation' for a userset
  *
  * @example Find all users who can view a document with explicit parameters
  * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
  * // Returns: ['user:anne', 'user:bob', 'user:charlie']
  * @example Find both users and groups with edit access
  * $editors = users('document:budget', 'editor',
- *     filters(filter('user'), filter('group')),
+ *     filters(filter('user'), filter('group', 'member')),
  *     $client, $store, $model
  * );
- * // Returns: ['user:anne', 'group:engineering', 'user:david']
+ * // Returns: ['user:*', 'user:anne', 'group:engineering#member']
  * @example Using with context (no explicit client/store/model needed)
  * context(function() {
  *     return users('document:budget', 'viewer', filter('user'));
@@ -1407,11 +1408,17 @@ function users(
 
     foreach ($response->getUsers() as $user) {
         $object = $user->getObject();
+        $wildcard = $user->getWildcard();
+        $userset = $user->getUserset();
 
         if (is_string($object)) {
             $users[] = $object;
         } elseif ($object instanceof UserObjectInterface) {
             $users[] = (string) $object;
+        } elseif (null !== $wildcard) {
+            $users[] = $wildcard->getType() . ':*';
+        } elseif (null !== $userset) {
+            $users[] = $userset->getType() . ':' . $userset->getId() . '#' . $userset->getRelation();
         }
     }
 
@@ -1440,7 +1447,7 @@ function users(
  * @example Filter for organization admins
  * $orgAdminFilter = filter('organization', 'admin');
  * @example Using with users() helper
- * $viewers = users($client, $store, $model, 'document:budget', 'viewer', filter('user'));
+ * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
  *
  * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
  */

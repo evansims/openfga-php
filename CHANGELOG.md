@@ -23,6 +23,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **No HTTP client:** when no PSR-18 client is given and none can be discovered, calls fail with `ConfigurationException` (`ConfigurationError::HttpClientMissing`, "HTTP client is not configured") instead of `NetworkException` (`NetworkError::Request`), and no `HTTP {METHOD}` request span is opened for them. With client-credentials authentication the token request fails first, as `AuthenticationException` (`TokenRequestFailed`) naming the missing client.
 - **Batch checks:** `check()` builds its automatic correlation ID from the whole check, so an item with context or contextual tuples gets a different ID than in 1.6.1; items without them keep theirs. `checks()` sends identical items once (one result key), and throws `ClientException` (`ClientError::Validation`) before sending when one correlation ID is given to two different checks. The server refused both batches in 1.6.1.
 - **Nested `context()`:** an inner `context()` that sets a different store (compared by ID) and no model no longer inherits the outer model, so the server uses that store's latest model. 1.6.1 sent the outer store's model to the new store, which the server refused.
+- **`users()`** also returns wildcards as `type:*` and usersets as `type:id#relation`, which 1.6.1 dropped. Code that splits each entry on `:` to get an ID sees `*` or `id#relation` for those.
 
 ### Security
 
@@ -178,6 +179,7 @@ Most code needs no change. Check these first; each is detailed below.
 - A helper called without a client, outside `context()`, threw a `ClientException` that said only "Configuration error detected". It now says to pass `$client` to the helper or call it inside `context()` with a client; `kind()` is still `ClientError::Configuration`.
 - `checks()` with the same tuple under different context or contextual tuples was refused by the server for a duplicate correlation ID.
 - An inner `context()` that set a different store and no model sent the outer store's model to that store, which the server refused; it now uses that store's latest model.
+- `users()` dropped wildcards and usersets, so `filter('team', 'member')` always returned `[]`.
 
 ## [1.6.1] - 2026-12-14
 

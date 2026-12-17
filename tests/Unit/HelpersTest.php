@@ -21,8 +21,11 @@ use OpenFGA\Models\{
     TupleChangeInterface,
     TupleKey,
     TupleKeyInterface,
+    TypedWildcard,
     User,
+    UserObject,
     UserTypeFilter,
+    UsersetUser,
 };
 use OpenFGA\Models\Collections\{
     BatchCheckItemsInterface,
@@ -2308,6 +2311,50 @@ condition condition1(region: string) {
             expect($result)->toBeArray();
             expect($result)->toHaveCount(3);
             expect($result)->toBe(['user:anne', 'user:bob', 'user:charlie']);
+        });
+
+        test('returns wildcards and usersets alongside objects', function (): void {
+            $userFilters = $this->createStub(UserTypeFiltersInterface::class);
+
+            $response = $this->createStub(ListUsersResponseInterface::class);
+            $response->method('getUsers')->willReturn(new Users([
+                new User(wildcard: new TypedWildcard('user')),
+                new User(object: 'user:anne'),
+                new User(object: new UserObject('user', 'bob')),
+                new User(userset: new UsersetUser('team', 'eng', 'member')),
+            ]));
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('listUsers')
+                ->willReturn(new Success($response));
+
+            $result = \OpenFGA\users('document:roadmap', 'viewer', $userFilters, $client, 'store-users', 'model-users');
+
+            expect($result)->toBe(['user:*', 'user:anne', 'user:bob', 'team:eng#member']);
+        });
+
+        test('returns usersets for a filter with a relation', function (): void {
+            $response = $this->createStub(ListUsersResponseInterface::class);
+            $response->method('getUsers')->willReturn(new Users([
+                new User(userset: new UsersetUser('team', 'eng', 'member')),
+            ]));
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('listUsers')
+                ->willReturn(new Success($response));
+
+            $result = \OpenFGA\users(
+                'document:roadmap',
+                'viewer',
+                filter('team', 'member'),
+                $client,
+                'store-users',
+                'model-users',
+            );
+
+            expect($result)->toBe(['team:eng#member']);
         });
 
         test('returns empty array when no users found', function (): void {
