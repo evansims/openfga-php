@@ -36,7 +36,6 @@ describe('Snippet Coverage Report', function (): void {
                 'concurrency-bulk-basic.php',
                 'concurrency-bulk-config.php',
                 'concurrency-parallel.php',
-                'concurrency-quickstart.php',
                 'concurrency-setup.php',
                 'introduction-quickstart.php',
                 'models-conditions.php',

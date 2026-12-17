@@ -8,17 +8,31 @@ Before working with assertions, ensure you have the following setup:
 
 ## What are assertions
 
-Assertions are test cases that specify expected outcomes for permission checks. Each assertion says "user X should (or shouldn't) have permission Y on resource Z" and verifies this against your authorization model.
+Assertions are test cases that specify expected outcomes for permission checks. Each assertion says "user X should (or shouldn't) have permission Y on resource Z." You store them with a model and run them against it.
+
+An assertion can carry contextual tuples: the relationships that exist for that one check. Give each assertion the tuples it needs, so it tests your model rather than whatever happens to be stored.
 
 ## Writing your first test
 
-Let's say you're building a document management system. You want to test that owners can edit documents but viewers cannot:
+Let's say you're building a document management system. You want to test that owners can edit documents but viewers can't. Write the assertions with `writeAssertions()`, which stores them with the model:
 
 [Snippet](../../examples/snippets/assertions-basic.php#quickstart)
 
+`writeAssertions()` replaces every assertion stored for the model, so always pass the complete set.
+
+## Running your assertions
+
+`executeAssertions()` runs a model's stored assertions and reports what passed:
+
+[Snippet](../../examples/snippets/assertions-basic.php#run)
+
+It checks each assertion against the tuples in the store plus the assertion's contextual tuples, 50 assertions per request. The report holds `total`, `passed`, `failed`, `success_rate` and `results`. Each result holds the `assertion`, what was `expected`, the server's `actual` answer, whether it `passed`, and the server's `error` when it couldn't check it, such as for a relation the model doesn't define. Test `failed === 0` rather than `success_rate`, which is rounded.
+
+Pass `assertions:` to run a set without storing it, as the next examples do.
+
 ## Testing permission inheritance
 
-Complex authorization models often have inherited permissions. Test these relationships to ensure they work as expected:
+Complex authorization models often have inherited permissions. Test that access flows through teams and from stronger relations to weaker ones:
 
 [Snippet](../../examples/snippets/assertions-basic.php#inheritance)
 
@@ -30,9 +44,13 @@ Test boundary conditions and special cases in your permission model:
 
 ## Managing test data
 
-Organize your assertions logically and keep them maintainable:
+As your suite grows, group assertions by role in one class, so each role's expectations sit together:
 
-[Snippet](../../examples/snippets/assertions-test-class.php#intro)
+[Snippet](../../examples/snippets/assertions-test-class.php#class)
+
+Store them and read them back with `readAssertions()`:
+
+[Snippet](../../examples/snippets/assertions-test-class.php#reading-assertions)
 
 ## Best practices
 
@@ -46,11 +64,13 @@ Organize your assertions logically and keep them maintainable:
 
 **Validate before deployment**: run assertions in your CI/CD pipeline to catch permission regressions before they reach production.
 
-## CI/CD Integration
+**Give each assertion its own tuples**: `executeAssertions()` also sees the tuples in the store. A suite built on contextual tuples, run in a new store as the script below does, gives the same answer every time.
 
-Integrate assertion testing into your deployment pipeline to catch permission regressions before they reach production.
+## CI/CD integration
 
-### GitHub actions example
+Integrate assertion testing into your deployment pipeline to catch permission regressions before they reach production. These examples keep the model in `authorization-models/main.fga` and its assertions in `authorization-models/document-system.assertions.php`.
+
+### GitHub Actions example
 
 ```yaml
 # .github/workflows/authorization-tests.yml
@@ -85,7 +105,7 @@ jobs:
         run: |
           docker run -d --name openfga \
             -p 8080:8080 \
-            openfga/openfga:latest \
+            openfga/openfga:v1.23.1 \
             run --playground-enabled
 
       - name: Wait for OpenFGA
@@ -100,22 +120,26 @@ jobs:
 
 ### Test runner script
 
+The script creates a store, writes the model, runs the assertions, deletes the store, and exits with `1` when any assertion fails. Set `FGA_MODEL_FILE` and `FGA_ASSERTIONS_FILE` to read other files:
+
 [Snippet](../../examples/snippets/assertions-test-runner.php)
+
+### Model file example
+
+[Snippet](../../examples/snippets/assertions-model.fga)
 
 ### Model assertions file example
 
 [Snippet](../../examples/snippets/assertions-model-file.php)
 
-### Integration with Testing Frameworks
+### Integration with testing frameworks
 
-#### PHPUnit Integration
+#### PHPUnit integration
 
 [Snippet](../../examples/snippets/assertions-phpunit.php)
 
-### Docker Compose for Local Testing
+### Docker Compose for local testing
 
 [Snippet](../../examples/snippets/assertions-docker-compose.yml)
 
-Run with: `docker-compose -f docker-compose.test.yml up --build`
-
-Remember: assertions replace all existing tests for a model when you call `writeAssertions()`. Always include your complete test suite in each call.
+Run with: `docker compose -f docker-compose.test.yml up --build`

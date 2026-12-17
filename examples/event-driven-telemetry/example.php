@@ -32,8 +32,10 @@ final class LoggingEventListener
 
     public function onHttpResponseReceived(HttpResponseReceivedEvent $event): void
     {
-        $status = $event->getResponse() ? $event->getResponse()->getStatusCode() : 'N/A';
-        $success = $event->isSuccessful() ? '✅' : '❌';
+        // isSuccessful() is false only when no usable response arrived, so read the status for a 4xx or 5xx
+        $status = $event->getResponse()?->getStatusCode();
+        $success = null !== $status && 400 > $status ? '✅' : '❌';
+        $status ??= 'N/A';
 
         echo '[' . date('H:i:s') . "] 📥 HTTP Response: {$event->getOperation()}\n";
         echo "  Status: {$success} {$status}\n";
@@ -67,14 +69,14 @@ final class LoggingEventListener
 // Create a metrics collection listener
 final class MetricsEventListener
 {
-    private array $operationTimes = [];
+    private array $operationCounts = [];
 
-    private array $requestCounts = [];
+    private array $operationTimes = [];
 
     public function getMetrics(): array
     {
         return [
-            'request_counts' => $this->requestCounts,
+            'operation_counts' => $this->operationCounts,
             'active_operations' => count($this->operationTimes),
         ];
     }
@@ -94,10 +96,10 @@ final class MetricsEventListener
         $operation = $event->getOperation();
 
         // Count operations
-        if (! isset($this->requestCounts[$operation])) {
-            $this->requestCounts[$operation] = 0;
+        if (! isset($this->operationCounts[$operation])) {
+            $this->operationCounts[$operation] = 0;
         }
-        $this->requestCounts[$operation]++;
+        $this->operationCounts[$operation]++;
 
         // Track timing - always clean up regardless of success/failure
         $operationKey = $this->createOperationKey($event);
@@ -134,7 +136,7 @@ final class MetricsEventListener
     }
 }
 
-$url = $_ENV['FGA_API_URL'] ?? getenv('FGA_API_URL') ?: 'http://localhost:8080';
+$url = getenv('FGA_API_URL') ?: 'http://localhost:8080';
 
 $storeId = null;
 $client = null;
@@ -203,13 +205,23 @@ try {
         store: $storeId,
         model: $modelId,
     );
-    echo '🎯 Authorization Result: Alice ' . ($canView ? 'CAN' : 'CANNOT') . " view the report\n\n";
+    echo $canView
+        ? "🎯 ✅ Alice CAN view the report\n\n"
+        : "🎯 ❌ Alice CANNOT view the report, or the check failed\n\n";
 
     // Show collected metrics
     echo "📊 Collected Metrics:\n";
     echo "====================\n";
     $metrics = $metricsListener->getMetrics();
     echo json_encode($metrics, JSON_PRETTY_PRINT) . "\n\n";
+
+    // Each call above fires one OperationStartedEvent and one OperationCompletedEvent
+    $expectedCounts = ['check' => 1, 'createAuthorizationModel' => 1, 'createStore' => 1, 'writeTuples' => 1];
+    $operationCounts = $metrics['operation_counts'];
+    ksort($operationCounts);
+    echo $expectedCounts === $operationCounts && 0 === $metrics['active_operations']
+        ? "✅ Every call fired its operation events\n\n"
+        : "❌ Some calls didn't fire their operation events\n\n";
 
     echo "✨ Event-driven telemetry demonstration complete!\n\n";
 
@@ -242,7 +254,7 @@ try {
     if (null !== $storeId && null !== $client) {
         try {
             echo "\n🧹 Cleaning up...\n";
-            $client->deleteStore(store: $storeId);
+            $client->deleteStore(store: $storeId)->unwrap();
             echo "✅ Store deleted successfully\n";
         } catch (Throwable $cleanupError) {
             echo '⚠️  Failed to delete store: ' . $cleanupError->getMessage() . "\n";

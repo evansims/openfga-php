@@ -1,327 +1,183 @@
+**Every Client method that calls OpenFGA returns a result: a `Success` that holds the response, or a `Failure` that holds the exception explaining what went wrong.** You decide where a failure is handled, instead of discovering an uncaught exception halfway through a request.
+
 ## Prerequisites
 
-The examples in this guide assume you have the following setup:
+The examples on this page use this setup:
 
 ```php
-use OpenFGA\{Client, ClientInterface};
-use OpenFGA\Models\{Store, AuthorizationModel};
-use OpenFGA\Exceptions\{ClientError, ClientException, NetworkError, NetworkException};
+<?php
 
-use function OpenFGA\{result, ok, err, unwrap, success, failure, tuple, allowed};
+declare(strict_types=1);
 
-$client = new Client(url: 'http://localhost:8080');
+use OpenFGA\Client;
 
-$storeId = $_ENV['FGA_STORE_ID'] ?? 'your-store-id';
-$modelId = $_ENV['FGA_MODEL_ID'] ?? 'your-model-id';
+$client = new Client(
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
+);
 
-$store = $client->getStore($storeId)->unwrap();
-$model = $client->getAuthorizationModel($storeId, $modelId)->unwrap();
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
 ```
 
-## Why use Results
+## Why results
 
-The OpenFGA SDK uses Results to make error handling explicit and chainable:
+A call to OpenFGA can fail in many ways: the store doesn't exist, the relation isn't in your model, or the server is down. The Client doesn't throw for any of them. It returns a [`Failure`](../API/Results/Failure.md), or a [`Success`](../API/Results/Success.md) when the call works. Both implement `ResultInterface`, so you handle them with the same methods:
 
 ```php
-// Instead of this mess:
-try {
-    $store = $client->getStore($storeId);
-    try {
-        $model = $client->getAuthorizationModel($store->getId(), $modelId);
-        // Do something with $model
-    } catch (Exception $e) {
-        // Handle model error
-    }
-} catch (Exception $e) {
-    // Handle store error
-}
+use OpenFGA\Responses\GetStoreResponseInterface;
 
-// You get this:
-$client->getStore($storeId)
-    ->then(fn($store) => $client->getAuthorizationModel($store->getId(), $modelId))
-    ->success(fn($model) => $this->processModel($model))
-    ->failure(fn($error) => $this->logError($error));
+$client->getStore(store: $storeId)
+    ->success(fn (GetStoreResponseInterface $store) => printf("Using the %s store\n", $store->getName()))
+    ->failure(fn (Throwable $error) => printf("Can't read the store: %s\n", $error->getMessage()));
 ```
 
-All SDK methods return either [`Success`](../API/Results/Success.md) or [`Failure`](../API/Results/Failure.md) objects instead of throwing exceptions for expected failures like "not found" or validation errors.
+The exception in a `Failure` is one of the SDK's [exceptions](Exceptions.md), such as a `NetworkException` for a store that doesn't exist. The [helper functions](Helpers.md) work differently: they unwrap the result for you and throw that exception, except `allowed()`, which returns `false`.
 
-## Basic usage
+## Getting the value
 
-The most common patterns you'll need:
-
-### Just get the value
+`unwrap()` returns the value of a `Success` and throws the exception of a `Failure`. Use it where a failure should stop the work, such as in a script or a queued job:
 
 ```php
-// Get the value or throw on failure
-$store = $client->getStore($storeId)->unwrap();
+$store = $client->getStore(store: $storeId)->unwrap();
+```
 
-// Get the value with a fallback
-$store = $client->getStore($storeId)->unwrap(
-    fn($storeOrError) => $storeOrError instanceof Throwable ? null : $storeOrError,
+To fall back to a default instead, turn the failure into a success with `recover()` before you unwrap:
+
+```php
+use OpenFGA\Responses\GetStoreResponseInterface;
+
+$storeName = $client->getStore(store: $storeId)
+    ->then(fn (GetStoreResponseInterface $store) => $store->getName())
+    ->recover(fn (Throwable $error) => 'Unknown store')
+    ->unwrap();
+```
+
+`unwrap()` also takes a callback, which receives the value on success and the exception on failure. `unwrap()` returns what the callback returns, so the callback has to handle both:
+
+```php
+use OpenFGA\Responses\GetStoreResponseInterface;
+
+$storeName = $client->getStore(store: $storeId)->unwrap(
+    fn (GetStoreResponseInterface | Throwable $outcome) => $outcome instanceof Throwable ? 'Unknown store' : $outcome->getName(),
 );
 ```
 
-### Handle success and failure
+## Branching on the outcome
+
+`succeeded()` and `failed()` tell you which one you have. `val()` returns the value of a `Success`, and `err()` returns the exception of a `Failure`:
 
 ```php
-$result = $client->createStore(name: 'my-store');
-
-$result
-    ->success(fn($store) => logger()->info("Created store: {$store->getId()}"))
-    ->failure(fn($error) => logger()->error("Failed: {$error->getMessage()}"));
-```
-
-### Check the outcome
-
-```php
-if ($result->succeeded()) {
-    $store = $result->unwrap();
-    // Do something with $store
-}
+$result = $client->getStore(store: $storeId);
 
 if ($result->failed()) {
-    $error = $result->err();
-    // Handle the error
+    echo "Can't read the store: {$result->err()->getMessage()}\n";
+} else {
+    echo "Using the {$result->val()->getName()} store\n";
 }
 ```
+
+Calling `err()` on a `Success` or `val()` on a `Failure` throws a `ClientException` (`ClientError::Validation`), so check first.
 
 ## Chaining operations
 
-Results really shine when you need to chain multiple operations:
+Each method below returns a result, so you can chain them. Each callback runs only for the outcome the table names, and the chain passes the other outcome along untouched.
 
-### Transform success values with `then()`
+| Method | Runs on | Its callback receives | Returns |
+| --- | --- | --- | --- |
+| `success($fn)` | `Success` | The value | The same result |
+| `failure($fn)` | `Failure` | The exception | The same result |
+| `then($fn)` | `Success` | The value | A `Success` of what the callback returns, or the result it returns |
+| `recover($fn)` | `Failure` | The exception | A `Success` of what the callback returns, or the result it returns |
+| `rethrow($error)` | `Failure` | No callback | Throws `$error`, or the failure's exception when you pass none |
+| `unwrap($fn)` | Either | The value or the exception | The value, or what the callback returns |
+
+Because `then()` accepts a result from its callback, you can chain one call to the next. The second call only runs if the first succeeds:
 
 ```php
-$result = $client->getStore($storeId)
-    ->then(fn($store) => $client->getAuthorizationModel($store->getId(), $modelId))
-    ->then(fn($model) => $this->processModel($model));
-```
+use OpenFGA\Responses\{GetAuthorizationModelResponseInterface, GetStoreResponseInterface};
 
-### Provide fallbacks with `recover()`
-
-```php
-$model = $client->getAuthorizationModel($storeId, $modelId)
-    ->recover(fn($error) => $this->getDefaultModel())
+$model = $client->getStore(store: $storeId)
+    ->then(fn (GetStoreResponseInterface $store) => $client->getAuthorizationModel(store: $store->getId(), model: $modelId))
+    ->then(fn (GetAuthorizationModelResponseInterface $response) => $response->getModel())
+    ->failure(fn (Throwable $error) => error_log("Can't load the model: {$error->getMessage()}"))
     ->unwrap();
 ```
 
-### Pipeline with side effects
+The result doesn't catch what your callbacks throw: an exception thrown inside `then()` or `recover()` leaves the chain at once. That's how you turn a failure into an exception of your own:
 
 ```php
-$tuples = [/* your tuples here */];
-
-$client->writeTuples($store, $model, $tuples)
-    ->success(fn($response) => $this->logSuccess($response))
-    ->failure(fn($error) => $this->logError($error))
-    ->then(fn($response) => $this->notifyWebhooks($response))
-    ->recover(fn($error) => $this->handleFailure($error));
-```
-
-## Error handling patterns
-
-### Fail gracefully with helper functions
-
-```php
-// Return a sensible default when things go wrong
-function getUserPermissions(string $userId): array
-{
-    return result(function() use ($userId) {
-        return $this->client->listObjects(
-            user: $userId,
-            relation: 'can_access'
-        );
-    })
-    ->then(fn($response) => $response->getObjects())
-    ->recover(function(Throwable $error) {
-        logger()->warning('Failed to get user permissions', [
-            'error_type' => $error::class,
-            'message' => $error->getMessage()
-        ]);
-        return []; // Empty permissions on error
-    })
-    ->unwrap();
-}
-```
-
-### Handling specific error types with enum-based exceptions
-
-```php
-function canUserAccess(string $userId, string $documentId): bool
-{
-    // Call client->check() to get a ResultInterface object
-    $result = $this->client->check(
-        store: $this->storeId,
-        model: $this->modelId,
-        tupleKey: tuple("user:{$userId}", 'viewer', "document:{$documentId}")
-    );
-
-    // Check if the operation failed
-    if ($result->failed()) {
-        $error = $result->err(); // Get the actual error/exception
-
-        // Handle specific enum-based ClientException errors
-        if ($error instanceof ClientException) {
-            return match($error->getError()) { // getError() returns the enum
-                // Network errors can be retried
-                ClientError::Network => $this->retryAfterDelay(function() use ($userId, $documentId) {
-                    // Recursive call or re-attempt logic
-                    return $this->canUserAccess($userId, $documentId);
-                }, $maxRetries = 3),
-
-                // Authentication errors should trigger re-auth
-                ClientError::Authentication => $this->handleAuthError($error), // Pass the error object
-
-                // Fall back to cached permissions for other client errors
-                default => $this->getCachedPermission($userId, $documentId, false)
-            };
-        }
-
-        // Handle other types of Throwable or log unexpected errors
-        logger()->error('Unexpected error checking permissions', [
-            'error_type' => $error::class,
-            'message' => $error->getMessage(),
-            'user' => $userId,
-            'document' => $documentId
-        ]);
-
-        return false; // Secure default for unhandled errors
-    }
-
-    // If successful, unwrap to get the CheckResponse and then getAllowed()
-    return $result->unwrap()->getAllowed();
-}
-```
-
-### Collect multiple results
-
-```php
-$userId = 'user:anne';
-$resourceId = 'document:budget-2024';
-
-$permissions = collect(['read', 'write', 'delete'])
-    ->map(fn($action) => $client->check(user: $userId, relation: $action, object: $resourceId))
-    ->filter(fn($result) => $result->succeeded())
-    ->map(fn($result) => $result->unwrap()->getAllowed())
-    ->toArray();
-```
-
-### Add context to errors
-
-```php
-$tuples = [/* your tuples here */];
-
-$result = $client->writeTuples($store, $model, $tuples)
-    ->failure(function(Throwable $e) use ($store, $tuples) {
-        logger()->error("Failed to write tuples to store {$store->getId()}", [
-            'error' => $e->getMessage(),
-            'tuples_count' => count($tuples)
-        ]);
-    });
-```
-
-### Convert errors to application exceptions
-
-```php
-$model = $client->getAuthorizationModel($storeId, $modelId)
-    ->recover(fn($error) => throw new ModelNotFoundException($modelId, previous: $error))
+$model = $client->getAuthorizationModel(store: $storeId, model: $modelId)
+    ->recover(fn (Throwable $error) => throw new RuntimeException("Model {$modelId} is unavailable", previous: $error))
     ->unwrap();
 ```
 
-## Advanced patterns
+## Handling a failed check
 
-### Retry with exponential backoff
+`allowed()` returns `false` both when the user has no access and when the check fails. When you need to tell those apart, call `check()` and look at the `Failure`. The exception's `kind()` names what went wrong:
 
 ```php
-function checkWithRetry(string $user, string $relation, string $object): bool
-{
-    return retry(3, function() use ($user, $relation, $object) {
-        return $this->client->check(
-            user: $user,
-            relation: $relation,
-            object: $object
-        )->unwrap()->getAllowed();
-    }, sleepMilliseconds: fn($attempt) => $attempt * 1000);
+use OpenFGA\Exceptions\{NetworkError, NetworkException};
+
+use function OpenFGA\tuple;
+
+$result = $client->check(
+    store: $storeId,
+    model: $modelId,
+    tuple: tuple('user:anne', 'viewer', 'document:budget'),
+);
+
+if ($result->succeeded()) {
+    echo $result->unwrap()->getAllowed() ? "Anne can view the budget\n" : "Anne can't view the budget\n";
+} else {
+    $error = $result->err();
+
+    $reason = match (true) {
+        $error instanceof NetworkException && NetworkError::Invalid === $error->kind() => 'the server refused the request',
+        $error instanceof NetworkException && NetworkError::Request === $error->kind() => 'the server could not be reached',
+        default => $error->getMessage(),
+    };
+
+    echo "The check failed: {$reason}\n";
 }
 ```
 
-### Batch operations with partial failures
+A relation your model doesn't define, or a condition missing from the context, comes back as `NetworkError::Invalid`. [Exceptions](Exceptions.md) lists every kind and how to read the server's explanation.
+
+You rarely need to retry a call yourself. The client already resends requests that are safe to repeat after a transport failure or a refusal from a busy server, as [Retries and limits](Retries.md) explains.
+
+## Results in your own code
+
+`ok()` and `err()` build a `Success` and a `Failure`, and `result()` runs a closure and returns its outcome as a result. Use `result()` to handle a helper's exception the same way as a Client failure:
 
 ```php
-function batchCheck(array $checks): array
-{
-    return collect($checks)
-        ->map(fn($check) => $this->client->check(...$check))
-        ->map(fn($result, $index) => [
-            'index' => $index,
-            'allowed' => $result->succeeded() && $result->unwrap()->getAllowed(),
-            'error' => $result->failed() ? $result->err()->getMessage() : null
-        ])
-        ->toArray();
-}
+use function OpenFGA\{objects, result};
+
+$documents = result(fn () => objects(
+    type: 'document',
+    relation: 'viewer',
+    user: 'user:anne',
+    client: $client,
+    store: $storeId,
+    model: $modelId,
+));
+
+$documents
+    ->success(fn (array $objects) => printf("Anne can view %d documents\n", count($objects)))
+    ->failure(fn (Throwable $error) => error_log("Listing Anne's documents failed: {$error->getMessage()}"));
 ```
 
-### Framework integration
+[Result helpers](Helpers.md#result-helpers) covers `ok()`, `err()`, `result()`, and their companions.
 
-#### Laravel Service
+## Choosing a method
 
-```php
-// Note: This is an example helper class for a Laravel application and not part of the SDK.
-class PermissionService
-{
-    public function __construct(
-        private ClientInterface $client,
-        private string $storeId,
-        private string $modelId
-    ) {}
+- **`unwrap()`** when a failure should become an exception
+- **`success()` and `failure()`** for side effects such as logging, without changing the result
+- **`then()`** to transform a value or chain another call
+- **`recover()`** to fall back to a default, or to throw an exception of your own
+- **`succeeded()` or `failed()`** with `val()` and `err()` when you branch on the outcome
 
-    public function can(string $user, string $action, string $resource): bool
-    {
-        return $this->client
-            ->check(
-                store: $this->storeId,
-                model: $this->modelId,
-                tupleKey: tuple($user, $action, $resource)
-            )
-            ->then(fn($response) => $response->getAllowed())
-            ->recover(function(Throwable $e) {
-                Log::warning('Permission check failed', [
-                    'user' => $user,
-                    'action' => $action,
-                    'resource' => $resource,
-                    'error' => $e->getMessage()
-                ]);
-                return false; // Fail closed
-            })
-            ->unwrap();
-    }
-}
-```
+## Related topics
 
-#### Symfony Voter
-
-```php
-class FgaVoter extends Voter
-{
-    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
-    {
-        return $this->client
-            ->check(
-                store: $this->store,
-                model: $this->model,
-                tupleKey: tuple($token->getUserIdentifier(), $attribute, $subject->getId())
-            )
-            ->then(fn($response) => $response->getAllowed())
-            ->recover(fn() => false) // Deny on error
-            ->unwrap();
-    }
-}
-```
-
-## When to use what
-
-- **`unwrap()`** **unwrap()** - When you want simple exception-based error handling
-- **`success()`** **success()** **/** **`failure()`** **failure()** - For side effects like logging without changing the result
-- **`then()`** **then()** - To transform success values or chain operations
-- **`recover()`** **recover()** - To provide fallbacks or convert failures to successes
-
-The Result pattern makes error handling explicit and composable. Chain operations confidently knowing failures won't break your pipeline.
+- [Exceptions](Exceptions.md) explains what's inside a `Failure` and how to tell failures apart.
+- [Helper functions](Helpers.md) shows the shortcuts that unwrap results for you.
+- [Integration](Integration.md) shows the SDK in Laravel and Symfony applications.

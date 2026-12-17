@@ -7,7 +7,7 @@ use OpenFGA\Client;
 use function OpenFGA\{allowed, dsl, model, store, tuple, write};
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
 $storeId = store(
@@ -58,4 +58,4 @@ $canView = allowed(
     tuple: tuple('user:alice', 'viewer', 'document:readme'),
 );
 
-echo $canView ? '✅ Alice can view readme' : '❌ Access denied';
+echo $canView ? '✅ Alice can view readme' : '❌ Alice cannot view readme, or the check failed';

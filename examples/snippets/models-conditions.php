@@ -7,10 +7,10 @@ use OpenFGA\Client;
 use function OpenFGA\{dsl, model};
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-$storeId = $_ENV['FGA_STORE_ID'];
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
 
 // example: conditions
 $modelWithConditions = <<<'DSL'
@@ -34,8 +34,18 @@ $modelWithConditions = <<<'DSL'
     }
     DSL;
 
-$authorizationModel = dsl($modelWithConditions, $client);
-$modelId = model($authorizationModel, $client, $storeId);
+$authorizationModel = dsl(dsl: $modelWithConditions, client: $client);
+$modelId = model(model: $authorizationModel, client: $client, store: $storeId);
 
 echo "Created model with conditional type: {$modelId}\n";
 // end-example: conditions
+
+// example: round-trip
+$stored = $client->getAuthorizationModel(store: $storeId, model: $modelId)->unwrap()->getModel();
+
+$written = $stored->dsl();
+echo $written . "\n";
+
+$reread = dsl(dsl: $written, client: $client);
+echo 'Conditions read back: ' . count($reread->getConditions() ?? []) . "\n";
+// end-example: round-trip

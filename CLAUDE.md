@@ -162,7 +162,7 @@ Our documentation follows these core principles:
    use function OpenFGA\{dsl, model, store, tuple, write, allowed};
 
    $client = new Client(
-       url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080'
+       url: getenv('FGA_API_URL') ?: 'http://localhost:8080'
    );
 
    $storeId = store(

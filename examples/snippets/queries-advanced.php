@@ -5,19 +5,18 @@ declare(strict_types=1);
 use OpenFGA\Client;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-$storeId = $_ENV['FGA_STORE_ID'];
-$modelId = $_ENV['FGA_MODEL_ID'];
-
-use OpenFGA\Exceptions\{AuthenticationException, ClientException, NetworkException};
-use OpenFGA\Exceptions\{ClientError, NetworkError};
-use OpenFGA\Models\TupleKey;
-use RuntimeException;
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
 
 // example: error-handling
-// Advanced error handling service
+use OpenFGA\Exceptions\{AuthenticationException, NetworkError, NetworkException};
+
+use function OpenFGA\{objects, tuple};
+
+// Fail closed: deny when the answer is unknown, but never hide a broken credential
 final class PermissionService
 {
     public function __construct(
@@ -27,252 +26,141 @@ final class PermissionService
     ) {
     }
 
-    public function checkAccess(string $user, string $relation, string $object): bool
+    public function canAccess(string $user, string $relation, string $object): bool
     {
         $result = $this->client->check(
             store: $this->storeId,
             model: $this->modelId,
-            tuple: new TupleKey($user, $relation, $object),
+            tuple: tuple($user, $relation, $object),
         );
 
-        // Handle specific error cases
-        if ($result->failed()) {
-            $error = $result->err();
-
-            if ($error instanceof NetworkException) {
-                // Handle network-specific errors
-                match ($error->kind()) {
-                    NetworkError::Timeout => $this->logTimeout($user, $object),
-                    NetworkError::Server => $this->alertOpsTeam(),
-                    NetworkError::Request => $this->logGenericNetworkError($error),
-                    default => $this->logGenericNetworkError($error),
-                };
-
-                // Fallback to cached permissions or safe default
-                return $this->getCachedPermission($user, $relation, $object) ?? false;
-            }
-
-            if ($error instanceof AuthenticationException) {
-                // Authentication errors should be fatal
-                throw new RuntimeException('Service authentication failed');
-            }
-
-            if ($error instanceof ClientException) {
-                // Handle client errors
-                match ($error->kind()) {
-                    ClientError::Validation => $this->logInvalidRequest($error),
-                    ClientError::Configuration => $this->reconfigureStore(),
-                    default => $this->logClientError($error),
-                };
-
-                return false;
-            }
-
-            // Unknown error type - log and deny access
-            $this->logUnknownError($error);
-
-            return false;
+        if ($result->succeeded()) {
+            return $result->unwrap()->getAllowed() ?? false;
         }
 
-        return $result->unwrap()->getAllowed();
-    }
+        $error = $result->err();
+        $kind = $error instanceof NetworkException ? $error->kind() : null;
 
-    private function alertOpsTeam(): void
-    {
-        // Send alert to operations team
-    }
+        if ($error instanceof AuthenticationException
+            || NetworkError::Unauthenticated === $kind
+            || NetworkError::Forbidden === $kind) {
+            throw $error;
+        }
 
-    private function getCachedPermission(string $user, string $relation, string $object): ?bool
-    {
-        // Check cache for recent permission result
-        return null;
-    }
+        $reason = match ($kind) {
+            NetworkError::Invalid => 'invalid check',
+            NetworkError::Request, NetworkError::Server => 'OpenFGA unavailable',
+            default => 'check failed',
+        };
 
-    private function logClientError(Throwable $error): void
-    {
-        error_log('Client error: ' . $error->getMessage());
-    }
+        error_log("{$reason} for {$user} {$relation} {$object}: {$error->getMessage()}");
 
-    private function logGenericNetworkError(Throwable $error): void
-    {
-        error_log('Network error: ' . $error->getMessage());
-    }
-
-    private function logInvalidRequest(Throwable $error): void
-    {
-        error_log('Invalid request: ' . $error->getMessage());
-    }
-
-    private function logTimeout(string $user, string $object): void
-    {
-        error_log("Permission check timeout for {$user} on {$object}");
-    }
-
-    private function logUnknownError(Throwable $error): void
-    {
-        error_log('Unknown error: ' . $error::class . ' - ' . $error->getMessage());
-    }
-
-    private function reconfigureStore(): void
-    {
-        // Attempt to reconfigure with valid store
+        return false;
     }
 }
 // end-example: error-handling
 
 // example: permission-gates
-// Usage
-$service = new PermissionService($client, $storeId, $modelId);
-$canAccess = $service->checkAccess('user:alice', 'viewer', 'document:roadmap');
-
-// Permission-aware middleware
-final class FgaAuthMiddleware
+// Map each HTTP method to a relation, then deny unless it's allowed
+function authorizeRequest(PermissionService $permissions, string $userId, string $method, string $documentId): void
 {
-    public function __construct(
-        private Client $client,
-        private string $storeId,
-        private string $modelId,
-    ) {
+    $relation = match ($method) {
+        'GET' => 'viewer',
+        'PUT', 'PATCH' => 'editor',
+        'DELETE' => 'owner',
+        default => throw new InvalidArgumentException("Unsupported method: {$method}"),
+    };
+
+    if (! $permissions->canAccess("user:{$userId}", $relation, "document:{$documentId}")) {
+        throw new RuntimeException("user:{$userId} may not {$method} document:{$documentId}");
     }
+}
 
-    public function handle($request, $next)
-    {
-        $user = $request->user();
-        $resource = $request->route('resource');
-        $action = $this->mapHttpMethodToRelation($request->method());
+$permissions = new PermissionService($client, $storeId, $modelId);
 
-        $allowed = $this->client->check(
-            store: $this->storeId,
-            model: $this->modelId,
-            tuple: new TupleKey("user:{$user->id}", $action, "document:{$resource}"),
-        )->unwrap()->getAllowed();
+foreach ([['alice', 'GET', 'sensitive'], ['bob', 'DELETE', 'public']] as [$userId, $method, $documentId]) {
+    try {
+        authorizeRequest($permissions, $userId, $method, $documentId);
 
-        if (! $allowed) {
-            throw new RuntimeException('Access denied');
-        }
-
-        return $next($request);
-    }
-
-    private function mapHttpMethodToRelation(string $method): string
-    {
-        return match ($method) {
-            'GET' => 'viewer',
-            'PUT', 'PATCH' => 'editor',
-            'DELETE' => 'owner',
-            default => 'viewer',
-        };
+        echo "✓ user:{$userId} may {$method} document:{$documentId}\n";
+    } catch (RuntimeException $denied) {
+        echo "✗ Denied: {$denied->getMessage()}\n";
     }
 }
 // end-example: permission-gates
 
 // example: data-filtering
-// Efficient data filtering
-function getEditableDocuments(Client $client, string $storeId, string $modelId, string $userId): array
+// Ask OpenFGA which documents to load, then query only those
+function editableDocumentIds(Client $client, string $storeId, string $modelId, string $userId): array
 {
-    // Get all documents the user can edit
-    $result = $client->streamedListObjects(
+    $documents = objects(
+        type: 'document',
+        relation: 'editor',
+        user: "user:{$userId}",
+        client: $client,
         store: $storeId,
         model: $modelId,
-        user: "user:{$userId}",
-        relation: 'editor',
-        type: 'document',
     );
 
-    if ($result->failed()) {
-        return [];
-    }
-
-    $generator = $result->unwrap();
-    $documentIds = [];
-
-    foreach ($generator as $streamedResponse) {
-        $documentIds[] = $streamedResponse->getObject();
-    }
-
-    // Convert to your document IDs
     return array_map(
-        fn ($objectId) => str_replace('document:', '', $objectId),
-        $documentIds,
+        static fn (string $document): string => substr($document, strlen('document:')),
+        $documents,
     );
 }
+
+$editable = editableDocumentIds($client, $storeId, $modelId, 'alice');
+
+echo 'Alice can edit: ' . implode(', ', $editable) . "\n";
 // end-example: data-filtering
 
 // example: debugging
-// Debugging permission issues
-function debugUserAccess(Client $client, string $storeId, string $modelId, string $user, string $object): void
+use OpenFGA\Models\NodeUnionInterface;
+
+// Follow expand() through relations that grant other relations, down to the user
+function accessPath(Client $client, string $storeId, string $modelId, string $user, string $userset): ?array
 {
-    echo "Debugging access for {$user} on {$object}\n";
+    [$object, $relation] = explode('#', $userset, 2);
 
-    // Check all possible relations
-    $relations = ['viewer', 'editor', 'owner'];
+    $tree = $client->expand(
+        store: $storeId,
+        model: $modelId,
+        tuple: tuple(user: '', relation: $relation, object: $object),
+    )->unwrap()->getTree();
 
-    foreach ($relations as $relation) {
-        $result = $client->check(
-            store: $storeId,
-            model: $modelId,
-            tuple: new TupleKey($user, $relation, $object),
-        );
-
-        if ($result->succeeded()) {
-            $allowed = $result->unwrap()->getAllowed() ? '✓' : '✗';
-            echo "{$relation}: {$allowed}\n";
-
-            if ($allowed) {
-                // Expand to see why they have access
-                $tree = $client->expand(
-                    store: $storeId,
-                    tuple: new TupleKey($user, $relation, $object),
-                    model: $modelId,
-                )->unwrap()->getTree();
-
-                echo '  Access path: ';
-                // Analyze tree structure to show access path
-                analyzeAccessPath($tree, $user);
-                echo "\n";
-            }
-        }
-    }
-}
-
-function analyzeAccessPath($tree, $targetUser, $path = []): bool
-{
     if (null === $tree) {
-        return false;
+        return null;
     }
 
-    // Check leaf nodes for direct user assignment
-    if (null !== $tree->getLeaf()) {
-        $users = $tree->getLeaf()->getUsers();
+    $root = $tree->getRoot();
+    $union = $root->getUnion();
+    $nodes = $union instanceof NodeUnionInterface ? $union->getNodes() : [$root];
 
-        if (null !== $users) {
-            foreach ($users as $user) {
-                if ($user->getUser() === $targetUser) {
-                    echo implode(' → ', array_merge($path, [$targetUser]));
+    foreach ($nodes as $node) {
+        $leaf = $node->getLeaf();
 
-                    return true;
-                }
+        foreach ($leaf?->getUsers() ?? [] as $direct) {
+            if ($direct->getUser() === $user) {
+                return [$userset, $user];
+            }
+        }
+
+        $computed = $leaf?->getComputed()?->getUserset();
+
+        if (null !== $computed) {
+            $path = accessPath($client, $storeId, $modelId, $user, $computed);
+
+            if (null !== $path) {
+                return [$userset, ...$path];
             }
         }
     }
 
-    // Check union nodes (OR relationships)
-    if (null !== $tree->getUnion()) {
-        $nodes = $tree->getUnion()->getNodes();
-
-        foreach ($nodes as $index => $node) {
-            $nodePath = $path;
-
-            if (1 < count($nodes)) {
-                $nodePath[] = "branch_{$index}";
-            }
-
-            if (analyzeAccessPath($node, $targetUser, $nodePath)) {
-                return true;
-            }
-        }
-    }
-
-    return false;
+    return null;
 }
+
+$path = accessPath($client, $storeId, $modelId, 'user:alice', 'document:sensitive#viewer');
+
+echo null === $path
+    ? "No path found for user:alice\n"
+    : 'Access path: ' . implode(' → ', $path) . "\n";
 // end-example: debugging

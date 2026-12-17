@@ -268,12 +268,14 @@ cat > "_Sidebar.md" << 'EOF'
 - **[Testing with Assertions](Assertions)**
 
 ## Features
+- **[AuthZEN](AuthZEN)**
 - **[Helper Functions](Helpers)**
 - **[Concurrency](Concurrency)**
 - **[Error Handling](Exceptions)**
 - **[Framework Integration](Integration)**
 - **[OpenTelemetry Observability](Observability)**
 - **[Result Pattern](Results)**
+- **[Retries and Limits](Retries)**
 
 ## API Reference
 
@@ -358,15 +360,15 @@ cat > "_Footer.md" << 'EOF'
 
 **Getting Started:** [Introduction](Introduction) • [Installation](Installation) • [Authentication](Authentication)
 
-**Essentials:** [Stores](Stores) • [Authorization Models](Models) • [Relationship Tuples](Tuples) • [Permissions Queries](Queries)
+**Essentials:** [Stores](Stores) • [Authorization Models](Models) • [Relationship Tuples](Tuples) • [Permissions Queries](Queries) • [Assertions](Assertions)
 
-**Features:** [Helper Functions](Helpers) • [Concurrency](Concurrency) • [Results](Results) • [Exceptions](Exceptions) • [Observability](Observability) • [Integration](Integration)
+**Features:** [AuthZEN](AuthZEN) • [Helper Functions](Helpers) • [Concurrency](Concurrency) • [Results](Results) • [Exceptions](Exceptions) • [Observability](Observability) • [Integration](Integration) • [Retries and limits](Retries)
 
 ## Developer Resources
 
 - **[API Reference](API-README)** - Full class and method documentation
-- **[Quickstart](Introduction#build-your-first-authorization-system)** - Get up and running in minutes
-- **[Helpers](Introduction#helper-functions)** - Convenient shortcuts for common operations
+- **[Quickstart](Introduction#quickstart)** - Get up and running in minutes
+- **[Helpers](Helpers)** - Convenient shortcuts for common operations
 - **[Testing Guide](Integration#testing)** - Unit testing with the SDK
 - **[Performance Guide](Concurrency)** - Optimize for high-scale applications
 

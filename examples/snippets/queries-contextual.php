@@ -5,18 +5,29 @@ declare(strict_types=1);
 use OpenFGA\Client;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-$storeId = $_ENV['FGA_STORE_ID'];
-$modelId = $_ENV['FGA_MODEL_ID'];
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
+
+// Setup: the engineering team can view the report
+use OpenFGA\Models\Collections\TupleKeys;
+use OpenFGA\Models\TupleKey;
+
+$client->writeTuples(
+    store: $storeId,
+    model: $modelId,
+    writes: new TupleKeys([
+        new TupleKey('team:engineering#member', 'viewer', 'document:report'),
+    ]),
+)->unwrap();
 
 // example: client
 use function OpenFGA\{tuple, tuples};
 
-// Test "what-if" scenarios without permanently saving relationships
-// What if anne was in the engineering team?
-$wouldHaveAccess = $client->check(
+// What if Anne joined the engineering team?
+$result = $client->check(
     store: $storeId,
     model: $modelId,
     tuple: tuple('user:anne', 'viewer', 'document:report'),
@@ -25,24 +36,22 @@ $wouldHaveAccess = $client->check(
     ),
 );
 
-if ($wouldHaveAccess->succeeded() && $wouldHaveAccess->unwrap()->getAllowed()) {
+if ($result->failed()) {
+    echo "Couldn't check: {$result->err()->getMessage()}\n";
+} elseif ($result->unwrap()->getAllowed()) {
     echo "Anne would have viewer access through team membership\n";
 } else {
     echo "Anne would not have viewer access through team membership\n";
 }
 // end-example: client
 
-// Test multiple contextual tuples
-$contextualCheck = $client->check(
+// The contextual tuple was never stored
+$stored = $client->check(
     store: $storeId,
     model: $modelId,
-    tuple: tuple('user:bob', 'editor', 'document:roadmap'),
-    contextualTuples: tuples(
-        tuple('team:product#member', 'member', 'user:bob'),
-        tuple('team:product#member', 'editor', 'document:roadmap'),
-    ),
-);
+    tuple: tuple('user:anne', 'viewer', 'document:report'),
+)->unwrap();
 
-if ($contextualCheck->succeeded() && $contextualCheck->unwrap()->getAllowed()) {
-    echo "Bob WOULD have editor access through team membership\n";
-}
+echo $stored->getAllowed()
+    ? "Anne can view the report\n"
+    : "Anne still can't view the report\n";

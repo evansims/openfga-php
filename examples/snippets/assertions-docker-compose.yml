@@ -1,9 +1,7 @@
 # docker-compose.test.yml
-version: "3.8"
-
 services:
   openfga:
-    image: openfga/openfga:latest
+    image: openfga/openfga:v1.23.1
     command: run --playground-enabled
     ports:
       - "8080:8080"

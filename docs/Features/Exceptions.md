@@ -1,8 +1,8 @@
-This guide explains how to properly handle errors in the OpenFGA PHP SDK using our Result type system and enum-based exceptions.
+**When a call fails, the SDK tells you why with an exception whose `kind()` is an enum case, so your code can react to the failure without parsing a message.** This page lists the exceptions the SDK raises, shows how to tell failures apart, and explains what each exception carries.
 
 ## Prerequisites
 
-The examples in this guide assume you have the following imports and setup:
+The examples on this page use this setup:
 
 ```php
 <?php
@@ -12,138 +12,180 @@ declare(strict_types=1);
 use OpenFGA\Client;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-$storeId = $_ENV['FGA_STORE_ID'];
-$modelId = $_ENV['FGA_MODEL_ID'];
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
 ```
 
-## Overview
+## Where exceptions come from
 
-The OpenFGA PHP SDK uses a modern approach to error handling that emphasizes type safety, predictability, and internationalization support. Instead of throwing exceptions for expected error cases, we return `Result` types that explicitly model success and failure states.
+You meet the SDK's exceptions in three places:
 
-### Philosophy
+- **Client methods** don't throw. They return a `Failure` that holds the exception: `err()` returns it and `unwrap()` throws it. [Results](Results.md) covers this.
+- **Helper functions** such as `write()` and `objects()` throw the exception. `allowed()` is the one exception to that rule: it returns `false` when the check fails.
+- **The `Client` constructor** throws a `ConfigurationException` (`ConfigurationError::InvalidUrl`) for a URL it can't use: an empty one, or one that isn't an `http` or `https` URL with a host.
 
-Our error handling philosophy is built on three core principles:
+Every exception class of the SDK implements `OpenFGA\Exceptions\ClientThrowable`, so `instanceof ClientThrowable` tells you the SDK raised it.
 
-1. **Explicit over implicit** - Errors are part of the return type, not hidden exceptions
-2. **Type-safe over dynamic** - Use enums for error types, not string comparisons
-3. **Composable over nested** - Chain operations with Result methods, not try/catch blocks
+## Exception types
 
-### Why result types
+There are five exception classes, and each one's `kind()` returns a case of its own enum:
 
-Traditional exception handling has several drawbacks:
+```text
+ClientThrowable (interface)
+├── NetworkException          kind(): NetworkError
+├── ClientException           kind(): ClientError
+├── AuthenticationException   kind(): AuthenticationError
+├── ConfigurationException    kind(): ConfigurationError
+└── SerializationException    kind(): SerializationError
+```
+
+### NetworkException
+
+Most failures you handle are a `NetworkException`: the server refused the request, or it couldn't be reached. Its kind follows the HTTP status:
+
+| Kind | When |
+| --- | --- |
+| `NetworkError::Invalid` | `400`. The server refused the request. Causes include a relation your model doesn't define, a duplicate write, a delete of a missing tuple, and a check without a condition's context. |
+| `NetworkError::Unauthenticated` | `401`. The credentials are missing or wrong, such as a wrong pre-shared key. |
+| `NetworkError::Forbidden` | `403`. The server accepted the credentials but doesn't allow them this request. |
+| `NetworkError::UndefinedEndpoint` | `404`. A store that doesn't exist, or an AuthZEN call to a server without AuthZEN. |
+| `NetworkError::Conflict` | `409`. For example, a write with `OnDuplicateWrites::IGNORE` of a tuple stored with a different condition. |
+| `NetworkError::Timeout` | `422`. Despite its name, a timeout in your HTTP client is `Request`, not `Timeout`. |
+| `NetworkError::Server` | `500`. |
+| `NetworkError::Request` | Your HTTP client couldn't complete the request, for example the connection was refused or timed out. |
+| `NetworkError::Unexpected` | Any other status, such as a `429` or `503` that the client's [retries](Retries.md) didn't get past, and a response larger than `httpMaxResponseBytes`. |
+
+### The other exception types
+
+- **`ClientException`**: the SDK refused to send the request. `ClientError::Validation` covers input it rejects, such as an empty store ID, and calling `err()` on a `Success`. `ClientError::Configuration` means a helper had no client, because you passed none and no `context()` set one. Its message says so and tells you to pass `$client` or call the helper inside `context()`. The SDK also uses `ClientError::Network` and `ClientError::Serialization` for a few internal failures.
+- **`AuthenticationException`**: the client credentials flow failed. `AuthenticationError::TokenRequestFailed` means the issuer gave no token, `TokenInvalid` means a token or its response couldn't be used, and `TokenExpired` means a token has expired.
+- **`ConfigurationException`**: the SDK can't work with how it's set up. The constructor throws `ConfigurationError::InvalidUrl`, and every call fails with `ConfigurationError::HttpClientMissing` (`HTTP client is not configured`) when you passed no PSR-18 client and none can be discovered. With client credentials authentication, the token request fails first, as an `AuthenticationException` (`TokenRequestFailed`) whose message ends in `HTTP client is not configured`.
+- **`SerializationException`**: a response or model couldn't be read. `SerializationError::Response` means a response body wasn't what the API returns.
+
+A wrong pre-shared key is a `NetworkException` of kind `Unauthenticated`, not an `AuthenticationException`: the server refuses the key, and no token flow is involved.
+
+## Telling failures apart
+
+Catch the exception class you expect, then branch on `kind()`. This write fails when Anne can already view the budget:
 
 ```php
-// ❌ Errors are hidden
+use OpenFGA\Exceptions\{NetworkError, NetworkException};
+
+use function OpenFGA\{tuple, write};
+
 try {
-    $response = $client->check($user, $relation, $object);
-    // How do we know what errors this might throw?
-} catch (Exception $e) {
-    // Generic catch loses type information
+    write(
+        tuples: tuple('user:anne', 'viewer', 'document:budget'),
+        client: $client,
+        store: $storeId,
+        model: $modelId,
+    );
+
+    echo "Anne can now view the budget\n";
+} catch (NetworkException $error) {
+    $explanation = $error->context()['error'] ?? $error->getMessage();
+
+    echo match ($error->kind()) {
+        NetworkError::Invalid => "OpenFGA refused the write: {$explanation}\n",
+        NetworkError::Unauthenticated, NetworkError::Forbidden => "Check the client's credentials\n",
+        NetworkError::Request => "OpenFGA can't be reached right now\n",
+        default => "The write failed: {$error->getMessage()}\n",
+    };
 }
 ```
 
-Our Result type makes errors explicit:
+`kind()` is declared on `ClientThrowable`, so a single `match` can cover every exception type. This works for the exception of a `Failure` too:
 
 ```php
-// ✅ Errors are visible in the type signature
-$result = $client->check(
-    user: 'user:anne',
-    relation: 'reader',
-    object: 'document:budget'
-);
+use OpenFGA\Exceptions\{AuthenticationError, ClientError, ClientThrowable, NetworkError};
 
-// The type system tells us this returns Result<CheckResponse, ClientThrowable>
+function describeFailure(Throwable $error): string
+{
+    if (! $error instanceof ClientThrowable) {
+        return "Unexpected error: {$error->getMessage()}";
+    }
+
+    return match ($error->kind()) {
+        NetworkError::Request => 'OpenFGA is unreachable',
+        NetworkError::Unauthenticated,
+        AuthenticationError::TokenRequestFailed,
+        AuthenticationError::TokenInvalid,
+        AuthenticationError::TokenExpired => 'The client could not authenticate',
+        NetworkError::UndefinedEndpoint => 'The store or endpoint does not exist',
+        ClientError::Validation => "The SDK refused the request: {$error->getMessage()}",
+        default => "The call failed: {$error->getMessage()}",
+    };
+}
+
+$result = $client->getStore(store: $storeId);
+
+if ($result->failed()) {
+    echo describeFailure($result->err()) . "\n";
+}
 ```
 
-## Using the result type
+## What an exception carries
 
-The `Result` type represents a successful value or a failure, and provides a rich API for handling both cases elegantly.
+- **`getMessage()`** is a short message in the client's language. For an HTTP error it's the status line, such as `Bad Request (400): The request is invalid`, not the server's explanation.
+- **`kind()`** is the enum case. Branch on it rather than on the message.
+- **`response()`** is the PSR-7 response when the server answered.
+- **`request()`** is the PSR-7 request that failed. The `Authorization`, `Proxy-Authorization`, and `Cookie` headers read `[redacted]`, so you can log it.
+- **`context()`** holds extra details. Its keys vary by failure. When the server answered with an error, `error` holds its explanation, such as `cannot write a tuple which already exists: …`, and `code` its error code, such as `write_failed_due_to_invalid_input`. The server writes both in English. For `NetworkError::Request`, `exception` names the class your HTTP client threw. When `getStore()` or `deleteStore()` can't find a store, the `NetworkError::UndefinedEndpoint` failure's message names the store ID, as in `Store 01JDZ4M9V8Q3T6R2W5X7Y1K0BC was not found`, `code` is `store_id_not_found`, and the failure keeps the request, the response, and `error`, with the server's original exception as `previous()`. Any other `404`, such as one from a wrong base URL, is a plain `UndefinedEndpoint` failure.
+- **`previous()`** is the exception this one wraps, if any. What your HTTP client throws isn't kept, so the client's credentials can't leak through it. Read `context()` instead.
+
+## Error messages in your language
+
+Pass a `Language` to the client, and the SDK's messages come back in that language. The server's explanation in `context()['error']` stays in English:
 
 ```php
-// All Client methods return Result types
-$result = $client->check(
+use OpenFGA\{Client, Language};
+use OpenFGA\Exceptions\NetworkException;
+
+use function OpenFGA\tuple;
+
+$spanishClient = new Client(
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
+    language: Language::Spanish,
+);
+
+$result = $spanishClient->check(
     store: $storeId,
     model: $modelId,
-    tuple: new TupleKey(user: 'user:anne', relation: 'reader', object: 'document:budget'),
+    tuple: tuple('user:anne', 'approver', 'document:budget'),
 );
 
-// Check if the operation succeeded
-if ($result->succeeded()) {
-    $response = $result->unwrap();
-    echo "Access allowed: " . ($response->getAllowed() ? 'Yes' : 'No');
-}
+$result->failure(function (Throwable $error): void {
+    echo $error->getMessage() . "\n";
 
-// Or check if it failed
-if ($result->failed()) {
-    $error = $result->err();
-    echo "Operation failed: " . $error->getMessage();
-}
+    if ($error instanceof NetworkException && isset($error->context()['error'])) {
+        echo $error->context()['error'] . "\n";
+    }
+});
 ```
 
-### Chaining operations
+`document` has no `approver` relation, so this prints:
 
-Result types support fluent chaining for elegant error handling:
-
-```php
-$result = $client->check(/* ... */)
-    ->success(function ($response) {
-        // Optional side effect on success
-        logger()->info('Authorization check completed', [
-            'allowed' => $response->getAllowed()
-        ]);
-    })
-    ->failure(function ($error) {
-        // Optional side effect on failure
-        logger()->error('Authorization check failed', [
-            'error' => $error->getMessage()
-        ]);
-    })
-    ->then(function ($response) {
-        // Transform successful value
-        return $response->getAllowed() ? 'GRANTED' : 'DENIED';
-    })
-    ->recover(function ($error) {
-        // Recover from specific errors
-        if ($error instanceof NetworkException) {
-            return 'UNKNOWN'; // Fail open on network errors
-        }
-        throw $error; // Re-throw other errors
-    });
-
-// Get the final value
-$accessStatus = $result->unwrap(); // 'GRANTED', 'DENIED', or 'UNKNOWN'
+```text
+Solicitud incorrecta (400): La solicitud no es válida
+invalid relation: relation 'document#approver' not found
 ```
 
-### Unwrapping patterns
+The SDK ships translations for Chinese (Simplified), Dutch, English, French, German, Italian, Japanese, Korean, Portuguese (Brazil), Russian, Spanish, Swedish, Turkish, and Ukrainian. The language changes the message, never the kind, which is one more reason to compare `kind()` instead of `getMessage()`. The [`lang()` and `trans()` helpers](Helpers.md#language-helpers) look up a language and translate a message.
 
-There are several ways to extract values from Results:
+## Testing error paths
 
-```php
-// 1. Simple unwrap - throws on failure
-$response = $result->unwrap();
-
-// 2. Unwrap with default - never throws
-$response = $result->unwrap(fn() => new CheckResponse(['allowed' => false]));
-
-// 3. Pattern matching
-$allowed = match(true) {
-    $result->succeeded() => $result->unwrap()->getAllowed(),
-    $result->failed() => false, // Default to denied on error
-};
-```
-
-### Error propagation
-
-Use `rethrow()` to convert Result failures back to exceptions when needed:
+Your failure handling deserves tests as much as your happy path. Every enum case has an `exception()` method, so you can hand your code a `Failure` without a server. Take a class that refuses access and logs when a check fails:
 
 ```php
 use OpenFGA\ClientInterface;
-use OpenFGA\Models\TupleKey;
+use OpenFGA\Responses\CheckResponseInterface;
 
-final class DocumentPermissions
+use function OpenFGA\tuple;
+
+final readonly class DocumentAccess
 {
     public function __construct(
         private ClientInterface $client,
@@ -152,533 +194,53 @@ final class DocumentPermissions
     ) {
     }
 
-    public function canUserRead(string $userId, string $documentId): bool
+    public function canView(string $user, string $document): bool
     {
         return $this->client->check(
             store: $this->storeId,
             model: $this->modelId,
-            tuple: new TupleKey(user: $userId, relation: 'reader', object: $documentId),
+            tuple: tuple($user, 'viewer', $document),
         )
-        ->rethrow() // Throws the underlying exception if failed
-        ->unwrap()
-        ->getAllowed();
+            ->failure(fn (Throwable $error) => error_log("Check failed for {$user} on {$document}: {$error->getMessage()}"))
+            ->then(fn (CheckResponseInterface $response) => $response->getAllowed() ?? false)
+            ->recover(fn (Throwable $error) => false)
+            ->unwrap();
     }
 }
 ```
 
-## Enum-based exception system
-
-The SDK uses enum-backed exceptions for type-safe error handling. Each exception type extends from specific enum cases:
-
-### Exception hierarchy
-
-```
-ClientThrowable (interface)
-├── ClientException
-│   └── Backed by ClientError enum:
-│       ├── Validation
-│       ├── Configuration
-│       ├── Authentication
-│       ├── Network
-│       └── Serialization
-├── NetworkException
-│   └── Backed by NetworkError enum:
-│       ├── Timeout
-│       ├── Conflict
-│       ├── Forbidden
-│       ├── Invalid
-│       ├── Request
-│       ├── Server
-│       ├── Unauthenticated
-│       ├── UndefinedEndpoint
-│       └── Unexpected
-├── AuthenticationException
-│   └── Backed by AuthenticationError enum:
-│       ├── TokenExpired
-│       ├── TokenInvalid
-│       └── TokenRequestFailed (no token could be obtained from the issuer)
-├── ConfigurationException
-│   └── Backed by ConfigurationError enum:
-│       ├── HttpClientMissing
-│       ├── HttpRequestFactoryMissing
-│       ├── HttpResponseFactoryMissing
-│       └── HttpStreamFactoryMissing
-└── SerializationException
-    └── Backed by SerializationError enum:
-        ├── Response
-        ├── MissingRequiredParam
-        ├── InvalidItemType
-        ├── UndefinedItemType
-        ├── EmptyCollection
-        └── CouldNotAddItems
-```
-
-### When to use each exception type
-
-#### ClientException
-
-General client-side errors that don't fit other categories:
+A PHPUnit test can stub `ClientInterface` to return a `Failure`:
 
 ```php
-// Validation errors
-throw ClientError::Validation->exception(context: [
-    'message' => 'Store ID cannot be empty'
-]);
+use OpenFGA\ClientInterface;
+use OpenFGA\Exceptions\NetworkError;
+use OpenFGA\Results\Failure;
+use PHPUnit\Framework\TestCase;
 
-// Generic client errors
-throw ClientError::Network->exception(context: [
-    'message' => 'Unable to connect to OpenFGA'
-]);
-```
-
-#### NetworkException
-
-HTTP and network-related errors:
-
-```php
-// From HTTP status codes
-$error = match($statusCode) {
-    400 => NetworkError::Invalid,
-    401 => NetworkError::Unauthenticated,
-    403 => NetworkError::Forbidden,
-    404 => NetworkError::UndefinedEndpoint,
-    409 => NetworkError::Conflict,
-    422 => NetworkError::Timeout,
-    500 => NetworkError::Server,
-    default => NetworkError::Unexpected,
-};
-
-throw $error->exception(
-    request: $request,
-    response: $response
-);
-```
-
-#### AuthenticationException
-
-OAuth/token-related errors:
-
-```php
-// Token validation
-if ($token->isExpired()) {
-    throw AuthenticationError::TokenExpired->exception();
-}
-
-if (!$token->isValid()) {
-    throw AuthenticationError::TokenInvalid->exception();
-}
-```
-
-#### ConfigurationException
-
-Setup and configuration errors:
-
-```php
-// Missing dependencies
-if ($httpClient === null) {
-    throw ConfigurationError::HttpClientMissing->exception();
-}
-```
-
-#### SerializationException
-
-JSON encoding/decoding and data transformation errors:
-
-```php
-// Invalid response data
-if (!is_array($data)) {
-    throw SerializationError::Response->exception(context: [
-        'message' => 'Expected array, got ' . gettype($data)
-    ]);
-}
-```
-
-## Pattern matching with `match`
-
-PHP 8.3's match expression provides elegant error handling:
-
-### Basic pattern matching
-
-```php
-$result = $client->check(/* ... */);
-
-$accessLevel = match(true) {
-    $result->failed() => 'ERROR',
-    $result->unwrap()->getAllowed() => 'ALLOWED',
-    default => 'DENIED',
-};
-```
-
-### Matching on exception types
-
-```php
-$result->failure(function ($error) {
-    $response = match($error::class) {
-        NetworkException::class => handleNetworkError($error),
-        AuthenticationException::class => refreshTokenAndRetry(),
-        ClientException::class => logClientError($error),
-        default => throw $error,
-    };
-});
-```
-
-### Matching on error enums
-
-```php
-$result->failure(function ($error) {
-    if ($error instanceof NetworkException) {
-        $action = match($error->kind) {
-            NetworkError::Timeout => retry(),
-            NetworkError::Unauthenticated => authenticate(),
-            NetworkError::Forbidden => requestAccess(),
-            NetworkError::Server => notifyOps(),
-            default => logError($error),
-        };
-    }
-});
-```
-
-### Exhaustive matching
-
-Use match for exhaustive error handling:
-
-```php
-function translateError(ClientException $error): string
+final class DocumentAccessTest extends TestCase
 {
-    return match($error->kind()) {
-        ClientError::Validation => 'Invalid input provided',
-        ClientError::Configuration => 'SDK is not properly configured',
-        ClientError::Authentication => 'Authentication failed',
-        ClientError::Network => 'Network error occurred',
-        ClientError::Serialization => 'Data format error',
-        // No default - ensures all cases are handled
-    };
-}
-```
-
-### Benefits over if/else
-
-```php
-// ❌ Verbose if/else chains
-if ($error instanceof NetworkException) {
-    if ($error->kind === NetworkError::Timeout) {
-        return retry();
-    } elseif ($error->kind === NetworkError::Unauthenticated) {
-        return authenticate();
-    } else {
-        return logError($error);
-    }
-}
-
-// ✅ Concise match expression
-return match([$error::class, $error->kind ?? null]) {
-    [NetworkException::class, NetworkError::Timeout] => retry(),
-    [NetworkException::class, NetworkError::Unauthenticated] => authenticate(),
-    [NetworkException::class, $_] => logError($error),
-    default => throw $error,
-};
-```
-
-## Anti-patterns to avoid
-
-### ❌ String comparison
-
-Never compare error messages as strings:
-
-```php
-// ❌ BAD - Breaks with i18n, brittle
-try {
-    $client->check(/* ... */);
-} catch (Exception $e) {
-    if ($e->getMessage() === 'Store not found') {
-        // This breaks when messages are translated!
-    }
-}
-
-// ✅ GOOD - Type-safe enum comparison
-$result = $client->check(/* ... */);
-$result->failure(function ($error) {
-    if ($error instanceof NetworkException &&
-        $error->kind === NetworkError::UndefinedEndpoint) {
-        // Handle store not found
-    }
-});
-```
-
-### ❌ Catching generic exception
-
-Avoid catching overly broad exception types:
-
-```php
-// ❌ BAD - Catches everything, loses type information
-try {
-    $response = $client->check(/* ... */)->unwrap();
-} catch (Exception $e) {
-    logger()->error('Something went wrong');
-}
-
-// ✅ GOOD - Handle specific error types
-$client->check(/* ... */)
-    ->failure(function ($error) {
-        match($error::class) {
-            NetworkException::class => logger()->error('Network error', ['kind' => $error->kind]),
-            AuthenticationException::class => logger()->error('Auth error'),
-            default => logger()->error('Unexpected error', ['type' => $error::class]),
-        };
-    });
-```
-
-### ❌ Ignoring result types
-
-Never ignore the Result wrapper:
-
-```php
-// ❌ BAD - Ignores potential failures
-$response = $client->check(/* ... */)->unwrap(); // Throws on failure!
-
-// ✅ GOOD - Handle both success and failure
-$result = $client->check(/* ... */);
-if ($result->succeeded()) {
-    $response = $result->unwrap();
-    // Use response
-} else {
-    // Handle error appropriately
-}
-```
-
-### ❌ String-based error handling
-
-Avoid string-based error detection due to i18n:
-
-```php
-// ❌ BAD - Breaks with different locales
-if (str_contains($error->getMessage(), 'expired')) {
-    // Assumes English error messages!
-}
-
-// ✅ GOOD - Use enum-based detection
-if ($error instanceof AuthenticationException &&
-    $error->kind === AuthenticationError::TokenExpired) {
-    // Works regardless of locale
-}
-```
-
-## Internationalization (i18n) support
-
-The OpenFGA PHP SDK fully supports internationalization of error messages. This means your application can display error messages in multiple languages without changing your error handling logic.
-
-### How i18n works
-
-1. Error messages are defined in YAML translation files (`translations/messages.{locale}.yaml`)
-2. Exceptions use translation keys instead of hardcoded messages
-3. The Client's language setting determines which translations are used
-4. Error enum cases remain the same regardless of language
-
-### Setting the language
-
-```php
-use OpenFGA\Language;
-
-// Create a client with Spanish error messages
-$client = new Client(
-    url: 'https://api.openfga.example',
-    language: Language::Spanish
-);
-
-// Or set the language later
-$client->setLanguage(Language::French); // Switch to French
-```
-
-### Example: Same error in multiple languages
-
-This shows how the same error appears differently based on language context:
-
-```php
-use OpenFGA\Language;
-
-// Create clients with different languages
-$englishClient = new Client(url: 'https://api.openfga.example', language: Language::English);
-$spanishClient = new Client(url: 'https://api.openfga.example', language: Language::Spanish);
-
-try {
-    // Try an invalid operation with English client
-    $englishClient->check(
-        tupleKey: tuple('', 'viewer', 'document:report')
-    )->unwrap();
-} catch (Throwable $e) {
-    echo $e->getMessage(); // "User identifier cannot be empty"
-}
-
-try {
-    // Same invalid operation with Spanish client
-    $spanishClient->check(
-        tupleKey: tuple('', 'viewer', 'document:report')
-    )->unwrap();
-} catch (Throwable $e) {
-    echo $e->getMessage(); // "El identificador del usuario no puede estar vacío"
-}
-```
-
-### Type-safe error handling with i18n
-
-The enum-based approach ensures that error handling remains consistent regardless of language:
-
-```php
-$result = $client->check(/* ... */);
-
-$result->failure(function ($error) {
-    if ($error instanceof ClientException) {
-        // Works the same way regardless of language setting
-        match($error->getError()) {
-            ClientError::InvalidConfiguration => notifyAdmin(),
-            ClientError::Authentication => redirectToLogin(),
-            ClientError::Network => retryOperation(),
-            default => logUnexpectedError($error)
-        };
-    }
-});
-```
-
-## Code examples
-
-### Complete error handling flow
-
-Here's a real-world example showing proper error handling:
-
-```php
-// Note: The AccessResult class used within AuthorizationService is an example
-// value object for illustration and not part of the SDK.
-class AuthorizationService
-{
-    private Client $client;
-
-    public function checkAccess(string $userId, string $resource): AccessResult
+    public function testRefusesAccessWhenOpenFgaIsUnreachable(): void
     {
-        return $this->client->check(
-            tupleKey: new TupleKey($userId, 'reader', $resource)
-        )
-        ->then(function ($response) {
-            // Transform successful response
-            return new AccessResult(
-                allowed: $response->getAllowed(),
-                reason: $response->getAllowed() ? 'GRANTED' : 'DENIED'
-            );
-        })
-        ->recover(function ($error) {
-            // Handle specific errors gracefully
-            return match([$error::class, $error->kind ?? null]) {
-                // Network timeouts - fail open
-                [NetworkException::class, NetworkError::Timeout] =>
-                    new AccessResult(true, 'TIMEOUT_FAIL_OPEN'),
+        $client = $this->createStub(ClientInterface::class);
+        $client->method('check')->willReturn(new Failure(NetworkError::Request->exception()));
 
-                // Authentication errors - deny access
-                [AuthenticationException::class, $_] =>
-                    new AccessResult(false, 'AUTH_ERROR'),
+        $access = new DocumentAccess($client, storeId: 'store-id', modelId: 'model-id');
 
-                // Server errors - check cache
-                [NetworkException::class, NetworkError::Server] =>
-                    $this->checkCachedAccess() ?? new AccessResult(false, 'SERVER_ERROR'),
-
-                // Everything else - deny by default
-                default => new AccessResult(false, 'UNKNOWN_ERROR'),
-            };
-        })
-        ->success(function ($result) {
-            // Log successful checks
-            $this->logger->info('Access check completed', [
-                'allowed' => $result->allowed,
-                'reason' => $result->reason,
-            ]);
-        })
-        ->failure(function ($error) {
-            // Log errors with context
-            $this->logger->error('Access check failed', [
-                'error_type' => $error::class,
-                'error_kind' => $error->kind ?? null,
-                'message' => $error->getMessage(),
-            ]);
-        })
-        ->unwrap();
-    }
-
-    public function grantAccess(string $userId, string $resource): void
-    {
-        $this->client->writeTuples(
-            writes: new TupleKeys(
-                new TupleKey($userId, 'reader', $resource)
-            )
-        )
-        ->failure(function ($error) use ($userId, $resource) {
-            // Log with translated message
-            $this->logger->error(
-                Translator::trans(Messages::CLIENT_ERROR_NETWORK),
-                [
-                    'user' => $userId,
-                    'resource' => $resource,
-                    'error' => $error::class,
-                ]
-            );
-        })
-        ->rethrow(); // Convert to exception if failed
+        $this->assertFalse($access->canView('user:anne', 'document:budget'));
     }
 }
 ```
 
-### Testing error conditions
+## Best practices
 
-```php
-// Note: The following example assumes a testing environment like Pest or PHPUnit,
-// using assertions like expect() and extending a base TestCase.
-// The AuthorizationService class being tested is also an example helper class.
-class AuthorizationServiceTest extends TestCase
-{
-    public function testHandlesNetworkTimeout(): void
-    {
-        $client = $this->createMock(Client::class);
-        $client->method('check')
-            ->willReturn(new Failure(
-                new NetworkException(
-                    kind: NetworkError::Timeout,
-                    request: $this->createMock(RequestInterface::class)
-                )
-            ));
+- **Compare `kind()`, never the message.** Messages change with the client's language.
+- **Read the server's explanation from `context()['error']`.** `getMessage()` only names the status.
+- **Catch the narrowest type you can handle**, and `ClientThrowable` when you mean any SDK failure.
+- **Don't let a default hide a failure.** `allowed()` returns `false` when a check fails, and `recover()` turns any failure into a value, so log the error where you do either.
+- **Test your failure paths** with a `Failure` built from an enum case.
 
-        $service = new AuthorizationService($client);
-        $result = $service->checkAccess('user:anne', 'document:budget');
+## Related topics
 
-        // Should fail open on timeout
-        expect($result->allowed)->toBeTrue();
-        expect($result->reason)->toBe('TIMEOUT_FAIL_OPEN');
-    }
-
-    public function testHandlesValidationErrors(): void
-    {
-        $client = $this->createMock(Client::class);
-        $client->method('check')
-            ->willReturn(new Failure(
-                ClientError::Validation->exception(context: [
-                    'message' => 'Invalid user format'
-                ])
-            ));
-
-        $service = new AuthorizationService($client);
-        $result = $service->checkAccess('invalid-user', 'document:budget');
-
-        // Should deny on validation errors
-        expect($result->allowed)->toBeFalse();
-        expect($result->reason)->toBe('UNKNOWN_ERROR');
-    }
-}
-```
-
-## Best practices summary
-
-1. **Always handle Result types** - Never call `unwrap()` without checking success first
-2. **Use enum comparisons** - Compare error types and kinds, not message strings
-3. **Leverage match expressions** - Use PHP 8.3+ match for clean error handling
-4. **Log with context** - Include error type, kind, and relevant data
-5. **Fail safely** - Define sensible defaults for error cases
-6. **Test error paths** - Write tests for failure scenarios
-7. **Use type hints** - Let the type system help catch errors at compile time
-
-Remember: The goal is to make errors impossible to ignore, easy to handle, and consistent across locales.
+- [Results](Results.md) shows how to handle a `Failure` without exceptions.
+- [Helper functions](Helpers.md) lists which helpers throw.
+- [Retries and limits](Retries.md) explains which failures the client retries before you see them.

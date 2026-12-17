@@ -17,7 +17,7 @@ use function OpenFGA\{allowed, dsl, model, store, tuple, write};
  * This example demonstrates the core concept in just a few lines.
  */
 
-$url = $_ENV['FGA_API_URL'] ?? getenv('FGA_API_URL') ?: 'http://localhost:8080';
+$url = getenv('FGA_API_URL') ?: 'http://localhost:8080';
 
 try {
     echo "👋 OpenFGA Hello World\n\n";
@@ -67,18 +67,20 @@ try {
 
     // Show result
     echo "\n🎯 Result:\n";
-    echo $canView ? '✅ Alice CAN view the budget document!' : '❌ Alice CANNOT view the budget document';
+    echo $canView
+        ? '✅ Alice CAN view the budget document!'
+        : '❌ Alice CANNOT view the budget document, or the check failed';
     echo "\n\n";
 
     echo "🧹 Cleaning up...\n";
-    $client->deleteStore(store: $storeId);
+    $client->deleteStore(store: $storeId)->unwrap();
 
     echo "✨ That's it! You've just implemented authorization with OpenFGA.\n\n";
 
     echo "🚀 Next steps:\n";
     echo "   • Try the comprehensive quick-start: examples/quick-start/example.php\n";
     echo "   • Read the documentation: docs/README.md\n";
-    echo "   • Learn about authorization models: docs/Models.md\n";
+    echo "   • Learn about authorization models: docs/Essentials/Models.md\n";
 } catch (Throwable $e) {
     echo '❌ Error: ' . $e->getMessage() . "\n";
     echo "💡 Make sure OpenFGA is running on {$url}\n";

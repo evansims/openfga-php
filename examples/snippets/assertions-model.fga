@@ -1,0 +1,20 @@
+model
+  schema 1.1
+
+type user
+
+type team
+  relations
+    define member: [user]
+
+type document
+  relations
+    define viewer: [user, team#member] or editor
+    define editor: [user, team#member] or owner
+    define owner: [user]
+
+type folder
+  relations
+    define viewer: [user, team#member] or editor
+    define editor: [user, team#member] or owner
+    define owner: [user]

@@ -47,7 +47,7 @@ use OpenFGA\Client;
 
 use function OpenFGA\{dsl, model, store, tuple, tuples, write};
 
-$client = new Client(url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080');
+$client = new Client(url: getenv('FGA_API_URL') ?: 'http://localhost:8080');
 
 $storeId = store(name: 'document-system', client: $client);
 
@@ -250,7 +250,7 @@ do {
 } while (null !== $token);
 ```
 
-The SDK doesn't fetch further pages for you. Keep the loop even when your server answers in one response: OpenFGA v1.23.1 accepts `pageLimit` but returns every result at once with no page, and a later release may page.
+The SDK doesn't fetch further pages for you. Keep the loop even when your server answers in one response. OpenFGA v1.23.1 accepts `pageLimit` but returns every result at once with no page, and a later release may page.
 
 ## Pinning an authorization model
 
@@ -284,12 +284,12 @@ The URLs start with the server's `--authzen-base-url`. The optional endpoints an
 
 ## Handling a server without AuthZEN
 
-A server that doesn't have AuthZEN enabled fails each call with `NetworkError::UndefinedEndpoint`. Check for it when you can fall back to `check()`:
+A server that doesn't have AuthZEN enabled fails each call with `NetworkError::UndefinedEndpoint`. Check for it when you can fall back to `check()`. Any other failure still throws from `unwrap()`, so an outage doesn't turn into a denial:
 
 ```php
 use OpenFGA\Exceptions\{NetworkError, NetworkException};
 
-use function OpenFGA\{allowed, tuple};
+use function OpenFGA\tuple;
 
 $result = $authZen->evaluate(
     store: $storeId,
@@ -301,12 +301,11 @@ $result = $authZen->evaluate(
 if ($result->failed()
     && $result->err() instanceof NetworkException
     && NetworkError::UndefinedEndpoint === $result->err()->kind()) {
-    $canView = allowed(
-        client: $client,
+    $canView = $client->check(
         store: $storeId,
         model: $modelId,
         tuple: tuple('user:anne', 'viewer', 'document:roadmap'),
-    );
+    )->unwrap()->getAllowed();
 } else {
     $canView = $result->unwrap()->getDecision();
 }

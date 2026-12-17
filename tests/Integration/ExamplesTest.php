@@ -8,6 +8,7 @@ use function basename;
 use function dirname;
 use function fclose;
 use function feof;
+use function file_get_contents;
 use function getenv;
 use function glob;
 use function hrtime;
@@ -30,9 +31,13 @@ describe('Examples', function (): void {
         expect($examples)->not->toBeEmpty();
     });
 
+    test('read their configuration with getenv()', function (string $example): void {
+        expect(file_get_contents($example))->not->toContain('$_ENV');
+    })->with($examples);
+
     test('runs cleanly', function (string $example): void {
         $process = proc_open(
-            [PHP_BINARY, '-d', 'display_errors=1', '-d', 'error_reporting=E_ALL', $example],
+            [PHP_BINARY, '-d', 'variables_order=GPCS', '-d', 'display_errors=1', '-d', 'error_reporting=E_ALL', $example],
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]],
             $pipes,
             dirname($example),

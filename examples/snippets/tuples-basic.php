@@ -5,11 +5,11 @@ declare(strict_types=1);
 use OpenFGA\Client;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-$storeId = $_ENV['FGA_STORE_ID'];
-$modelId = $_ENV['FGA_MODEL_ID'];
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
 
 // example: write
 use function OpenFGA\{delete, tuple, tuples, write};
@@ -58,3 +58,32 @@ delete(
     model: $modelId,
 );
 // end-example: delete
+
+// example: ignore
+use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes};
+
+// A nightly sync can grant and revoke the same access again without failing
+foreach (['first', 'second'] as $run) {
+    write(
+        tuples: tuple('user:anne', 'viewer', 'document:planning-doc'),
+        client: $client,
+        store: $storeId,
+        model: $modelId,
+        onDuplicateWrites: OnDuplicateWrites::IGNORE,
+    );
+
+    echo "✓ Anne can view the planning document ({$run} sync)\n";
+}
+
+foreach (['first', 'second'] as $run) {
+    delete(
+        tuples: tuple('user:anne', 'viewer', 'document:planning-doc'),
+        client: $client,
+        store: $storeId,
+        model: $modelId,
+        onMissingDeletes: OnMissingDeletes::IGNORE,
+    );
+
+    echo "✓ Anne's view access is revoked ({$run} sync)\n";
+}
+// end-example: ignore

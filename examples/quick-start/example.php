@@ -17,7 +17,7 @@ use function OpenFGA\{allowed, dsl, model, store, tuple, tuples, write};
  * creating a store, defining permissions, writing relationships, and checking authorization.
  */
 
-$url = $_ENV['FGA_API_URL'] ?? getenv('FGA_API_URL') ?: 'http://localhost:8080';
+$url = getenv('FGA_API_URL') ?: 'http://localhost:8080';
 
 try {
     echo "🚀 OpenFGA PHP SDK Quick Start\n\n";
@@ -104,18 +104,27 @@ try {
         tuple: tuple('user:bob', 'viewer', 'document:roadmap'),
     );
 
-    $canBobEdit = allowed(
-        client: $client,
+    // allowed() also returns false when the check fails, so it can't prove a denial.
+    // check() returns a Failure instead, and unwrap() throws it.
+    $canBobEdit = $client->check(
         store: $storeId,
         model: $modelId,
         tuple: tuple('user:bob', 'editor', 'document:roadmap'),
-    );
+    )->unwrap()->getAllowed();
 
-    echo "✅ Authorization results:\n";
-    echo '   • Anne can view roadmap: ' . ($canAnneView ? 'YES' : 'NO') . " (owner inherits viewer)\n";
-    echo '   • Anne can edit roadmap: ' . ($canAnneEdit ? 'YES' : 'NO') . " (owner inherits editor)\n";
-    echo '   • Bob can view roadmap: ' . ($canBobView ? 'YES' : 'NO') . " (explicit viewer)\n";
-    echo '   • Bob can edit roadmap: ' . ($canBobEdit ? 'YES' : 'NO') . " (not an editor)\n\n";
+    echo "Authorization results:\n";
+    echo $canAnneView
+        ? "   ✅ Anne can view the roadmap (owner inherits viewer)\n"
+        : "   ❌ Anne can't view the roadmap, or the check failed\n";
+    echo $canAnneEdit
+        ? "   ✅ Anne can edit the roadmap (owner inherits editor)\n"
+        : "   ❌ Anne can't edit the roadmap, or the check failed\n";
+    echo $canBobView
+        ? "   ✅ Bob can view the roadmap (explicit viewer)\n"
+        : "   ❌ Bob can't view the roadmap, or the check failed\n";
+    echo $canBobEdit
+        ? "   ❌ Bob can edit the roadmap, but he's only a viewer\n\n"
+        : "   ✅ Bob can't edit the roadmap (viewers don't inherit editor)\n\n";
 
     // 6. Clean up (delete the temporary store)
     echo "6️⃣ Cleaning up...\n";
@@ -127,9 +136,9 @@ try {
 
     echo "📖 Next steps:\n";
     echo "   • Read the documentation: docs/README.md\n";
-    echo "   • Learn about authorization models: docs/Models.md\n";
-    echo "   • Explore advanced queries: docs/Queries.md\n";
-    echo "   • Set up authentication: docs/Authentication.md\n";
+    echo "   • Learn about authorization models: docs/Essentials/Models.md\n";
+    echo "   • Explore advanced queries: docs/Essentials/Queries.md\n";
+    echo "   • Set up authentication: docs/Getting Started/Authentication.md\n";
 } catch (Throwable $e) {
     echo '❌ Error: ' . $e->getMessage() . "\n";
     echo "💡 Make sure OpenFGA is running on {$url}\n";

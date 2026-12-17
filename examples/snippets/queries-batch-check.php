@@ -5,11 +5,11 @@ declare(strict_types=1);
 use OpenFGA\Client;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-$storeId = $_ENV['FGA_STORE_ID'];
-$modelId = $_ENV['FGA_MODEL_ID'];
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
 
 // example: helper
 use OpenFGA\Models\Collections\BatchCheckItems;
@@ -54,21 +54,25 @@ $result = $client->batchCheck(
     model: $modelId,
     checks: new BatchCheckItems([
         check(
+            correlation: 'bob-strategy-viewer',
             user: 'user:bob',
             relation: 'viewer',
             object: 'document:strategy',
         ),
         check(
+            correlation: 'bob-strategy-editor',
             user: 'user:bob',
             relation: 'editor',
             object: 'document:strategy',
         ),
         check(
+            correlation: 'bob-strategy-owner',
             user: 'user:bob',
             relation: 'owner',
             object: 'document:strategy',
         ),
         check(
+            correlation: 'bob-roadmap-viewer',
             user: 'user:bob',
             relation: 'viewer',
             object: 'document:roadmap',

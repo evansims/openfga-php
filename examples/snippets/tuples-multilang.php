@@ -3,58 +3,41 @@
 declare(strict_types=1);
 
 use OpenFGA\{Client, Language};
-use OpenFGA\Exceptions\{ClientError, ClientException};
+use OpenFGA\Exceptions\{NetworkError, NetworkException};
 
-use function OpenFGA\{tuple, tuples, write};
+use function OpenFGA\{tuple, tuples};
 
-// Create a client with Spanish error messages
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
+
+// A client whose messages are in Spanish
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     language: Language::Spanish,
 );
 
-// Store configuration
-$storeId = $_ENV['FGA_STORE_ID'];
-$modelId = $_ENV['FGA_MODEL_ID'];
+$grant = tuples(tuple('user:anne', 'viewer', 'document:report'));
 
-// Attempt to write an invalid tuple
-try {
-    // This will throw a validation exception because of invalid identifier format
-    $tupleKey = tuple('user: anne', 'viewer', 'document:report');
-} catch (ClientException $e) {
-    // The error message will be in Spanish
-    echo "Error (Spanish): {$e->getMessage()}\n";
+$client->writeTuples(store: $storeId, model: $modelId, writes: $grant)->unwrap();
 
-    // But the error enum remains the same for consistent handling
-    if (ClientError::Validation === $e->kind()) {
-        echo "Validation error detected\n";
-    }
-}
+// Writing the same tuple again is refused
+$client->writeTuples(store: $storeId, model: $modelId, writes: $grant)
+    ->failure(function (Throwable $error): void {
+        echo "Error (Spanish): {$error->getMessage()}\n";
 
-// Switch to French for another example
+        // The error kind is the same in every language
+        if ($error instanceof NetworkException && NetworkError::Invalid === $error->kind()) {
+            echo "✓ Duplicate write detected\n";
+        }
+    });
+
+// The same refusal from a client that speaks French
 $frenchClient = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     language: Language::French,
 );
 
-$frenchResult = $frenchClient->writeTuples(
-    store: $storeId,
-    model: $modelId,
-    writes: tuples(
-        tuple('user:bob', 'invalid_relation', 'document:test'),
-    ),
-);
-
-if ($frenchResult->failed()) {
-    $error = $frenchResult->err();
-
-    if ($error instanceof ClientException) {
-        // Error message in French
+$frenchClient->writeTuples(store: $storeId, model: $modelId, writes: $grant)
+    ->failure(function (Throwable $error): void {
         echo "Error (French): {$error->getMessage()}\n";
-
-        // Same enum-based handling works regardless of language
-        if (ClientError::Validation === $error->kind()) {
-            echo "✓ Invalid relation error detected\n";
-        }
-    }
-}
+    });

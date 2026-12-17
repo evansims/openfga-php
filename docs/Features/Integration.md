@@ -1,71 +1,165 @@
-Ready to integrate OpenFGA into your existing application? This guide shows you how to add authorization to popular PHP frameworks and patterns.
+Your application already has users, routes, and controllers. This guide shows you how to put OpenFGA checks behind them in Laravel, Symfony, or plain PHP, through one small authorization service that the rest of your code depends on instead of the SDK.
 
 ## Prerequisites
 
-Before integrating with your framework, you'll need these common OpenFGA imports and setup patterns used throughout the examples:
+The examples connect with client credentials, read from these environment variables:
+
+- `FGA_API_URL`: your OpenFGA server's URL
+- `FGA_CLIENT_ID` and `FGA_CLIENT_SECRET`: your client credentials
+- `FGA_ISSUER`: the token issuer, such as `auth.fga.dev`
+- `FGA_AUDIENCE`: the token audience
+- `FGA_STORE_ID`: your store's ID
+- `FGA_MODEL_ID`: your authorization model's ID
+
+For a pre-shared key or a server without authentication, change only the `authentication` argument, as [Authentication](../Getting Started/Authentication.md) shows. The examples also assume a model with `user` and `document` types, where a document has `viewer` and `editor` relations.
+
+## An authorization service
+
+Controllers and middleware need answers, such as whether Anne can edit this document, not SDK calls. Put those answers behind an interface of your own. Your framework code depends on it, and you can add a cache or swap in a fake for tests without touching that code:
 
 ```php
-use OpenFGA\{Client, ClientInterface};
-use OpenFGA\Authentication\ClientCredentialAuthentication;
+namespace App\Authorization;
 
-use function OpenFGA\{tuple, tuples, allowed, write, delete};
+interface AuthorizationInterface
+{
+    public function can(string $userId, string $relation, string $object): bool;
 
-$client = new Client(
-    url: $_ENV['FGA_API_URL'],
-    authentication: new ClientCredentialAuthentication(
-        clientId: $_ENV['FGA_CLIENT_ID'],
-        clientSecret: $_ENV['FGA_CLIENT_SECRET'],
-        issuer: $_ENV['FGA_ISSUER'],
-        audience: $_ENV['FGA_AUDIENCE'],
-    ),
-);
+    public function grant(string $userId, string $relation, string $object): void;
 
-$storeId = $_ENV['FGA_STORE_ID'];
-$modelId = $_ENV['FGA_MODEL_ID'];
+    public function revoke(string $userId, string $relation, string $object): void;
+
+    /**
+     * @return list<string> The IDs of the objects of $type the user has $relation to, without the type prefix
+     */
+    public function objectIds(string $userId, string $relation, string $type): array;
+}
 ```
 
-**Environment Variables:**
-All examples assume these environment variables are configured:
-
-- `FGA_API_URL` - Your OpenFGA server URL
-- `FGA_CLIENT_ID` - Client credentials ID
-- `FGA_CLIENT_SECRET` - Client credentials secret
-- `FGA_ISSUER` - Token issuer URL
-- `FGA_AUDIENCE` - Token audience
-- `FGA_STORE_ID` - Your store identifier
-- `FGA_MODEL_ID` - Your authorization model ID
-
-## Laravel Integration
-
-### Service Provider Setup
-
-Create a service provider to configure OpenFGA:
+The SDK implementation takes a client, a store, and a model:
 
 ```php
-namespace App\Providers;
+namespace App\Authorization;
 
-use Illuminate\Support\ServiceProvider;
+use OpenFGA\ClientInterface;
+use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes};
 
-class OpenFgaServiceProvider extends ServiceProvider
+use function OpenFGA\{grant, revoke, tuple};
+
+final readonly class AuthorizationService implements AuthorizationInterface
 {
-    public function register(): void
+    public function __construct(
+        private ClientInterface $client,
+        private string $storeId,
+        private ?string $modelId = null,
+    ) {
+    }
+
+    public function can(string $userId, string $relation, string $object): bool
     {
-        $this->app->singleton(ClientInterface::class, function () {
-            return new Client(
-                url: config('openfga.url'),
-                authentication: new ClientCredentialAuthentication(
-                    clientId: config('openfga.client_id'),
-                    clientSecret: config('openfga.client_secret'),
-                    issuer: config('openfga.issuer'),
-                    audience: config('openfga.audience'),
-                ),
-            );
-        });
+        $response = $this->client->check(
+            store: $this->storeId,
+            model: $this->modelId,
+            tuple: tuple("user:{$userId}", $relation, $object),
+        )->unwrap();
+
+        return true === $response->getAllowed();
+    }
+
+    public function grant(string $userId, string $relation, string $object): void
+    {
+        grant(
+            tuples: tuple("user:{$userId}", $relation, $object),
+            client: $this->client,
+            store: $this->storeId,
+            model: $this->modelId,
+            onDuplicateWrites: OnDuplicateWrites::IGNORE,
+        );
+    }
+
+    public function revoke(string $userId, string $relation, string $object): void
+    {
+        revoke(
+            tuples: tuple("user:{$userId}", $relation, $object),
+            client: $this->client,
+            store: $this->storeId,
+            model: $this->modelId,
+            onMissingDeletes: OnMissingDeletes::IGNORE,
+        );
+    }
+
+    public function objectIds(string $userId, string $relation, string $type): array
+    {
+        $response = $this->client->listObjects(
+            store: $this->storeId,
+            model: $this->modelId,
+            type: $type,
+            relation: $relation,
+            user: "user:{$userId}",
+        )->unwrap();
+
+        return array_values(array_map(
+            static fn (string $object): string => substr($object, strlen($type) + 1),
+            $response->getObjects(),
+        ));
     }
 }
 ```
 
-Add to your `config/openfga.php`:
+A few choices here matter in a web application:
+
+- **A failed check throws.** `can()` unwraps the result of `check()`, so an unreachable server or a wrong store ID becomes an exception your framework logs and reports as a server error. The `allowed()` helper returns `false` both when access is denied and when the check fails, so behind a route it would turn an outage into a stream of "403 Forbidden" responses that look like ordinary denials.
+- **Granting and revoking are idempotent.** `OnDuplicateWrites::IGNORE` lets you grant access the user already has, and `OnMissingDeletes::IGNORE` lets you revoke access that's already gone. Without them, both throw.
+- **Object IDs lose their type.** OpenFGA returns objects such as `document:roadmap`, and `objectIds()` returns `roadmap`, ready for a database query. The server returns at most 1,000 objects by default, so for larger sets, filter in the database first and check each object instead.
+- **No model ID** means the server uses the store's latest model.
+
+## Laravel
+
+These examples use Laravel 13. Laravel ships Guzzle, which gives the SDK the HTTP client and factories it needs, so install only the SDK:
+
+```bash
+composer require evansims/openfga-php
+```
+
+### Service provider
+
+Bind the client and the service in a service provider, and register it in `bootstrap/providers.php`:
+
+```php
+namespace App\Providers;
+
+use App\Authorization\{AuthorizationInterface, AuthorizationService};
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\ServiceProvider;
+use OpenFGA\Authentication\ClientCredentialAuthentication;
+use OpenFGA\{Client, ClientInterface};
+
+final class OpenFgaServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(ClientInterface::class, static fn (): ClientInterface => new Client(
+            url: config('openfga.url'),
+            authentication: new ClientCredentialAuthentication(
+                clientId: config('openfga.client_id'),
+                clientSecret: config('openfga.client_secret'),
+                audience: config('openfga.audience'),
+                issuer: config('openfga.issuer'),
+            ),
+        ));
+
+        $this->app->singleton(
+            AuthorizationInterface::class,
+            static fn (Application $app): AuthorizationInterface => new AuthorizationService(
+                client: $app->make(ClientInterface::class),
+                storeId: config('openfga.store_id'),
+                modelId: config('openfga.model_id'),
+            ),
+        );
+    }
+}
+```
+
+Read the settings in `config/openfga.php`:
 
 ```php
 return [
@@ -79,588 +173,456 @@ return [
 ];
 ```
 
-### Permission Middleware
+### Permission middleware
 
-Create middleware for route-level authorization:
+A route middleware checks the signed-in user against the object the route names. It takes the relation and the object type, and reads the object's ID from the route parameter of the same name:
 
 ```php
 namespace App\Http\Middleware;
 
+use App\Authorization\AuthorizationInterface;
 use Closure;
-use Illuminate\Http\{JsonResponse, Request, Response};
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
-class CheckPermission
+final class CheckPermission
 {
-    private array $routeToResourceMap;
-
-    public function __construct(private ClientInterface $client, array $routeToResourceMap = [])
-    {
-        $this->routeToResourceMap = $routeToResourceMap ?: [
-            'documents.*' => 'document',
-            'users.*' => 'user',
-            'projects.*' => 'project',
-            'teams.*' => 'team',
-            // Add more mappings as needed
-        ];
+    public function __construct(
+        private AuthorizationInterface $authorization,
+    ) {
     }
 
-    public function handle(Request $request, Closure $next, string $relation, ?string $resourceParam = null): Response|JsonResponse
+    public function handle(Request $request, Closure $next, string $relation, string $type): Response
     {
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['error' => 'Unauthenticated'], 401);
+        $objectId = $request->route()?->originalParameter($type);
+
+        if (null === $user || null === $objectId) {
+            abort(403);
         }
 
-        // Extract resource from route parameter or use a default pattern
-        $resource = $resourceParam
-            ? $request->route($resourceParam)
-            : $this->extractResourceFromRoute($request);
-
-        $canAccess = allowed(
-            client: $this->client,
-            store: config('openfga.store_id'),
-            model: config('openfga.model_id'),
-            tuple: tuple("user:{$user->id}", $relation, $resource)
-        );
-
-        if (!$canAccess) {
-            return response()->json(['error' => 'Forbidden'], 403);
+        if (! $this->authorization->can((string) $user->getAuthIdentifier(), $relation, "{$type}:{$objectId}")) {
+            abort(403);
         }
 
         return $next($request);
     }
-
-    protected function extractResourceFromRoute(Request $request): string
-    {
-        $routeName = $request->route()->getName();
-        $resourceType = $this->resolveResourceType($routeName, $request);
-        $resourceId = $request->route('id') ?? $request->route('uuid') ?? $request->route('document') ?? $request->route('project');
-
-        return "{$resourceType}:{$resourceId}";
-    }
-
-    protected function resolveResourceType(string $routeName, Request $request): string
-    {
-        // Check if route name matches any configured patterns
-        foreach ($this->routeToResourceMap as $pattern => $resourceType) {
-            if (fnmatch($pattern, $routeName)) {
-                return $resourceType;
-            }
-        }
-
-        // Fallback: extract resource type from route name
-        // For routes like 'documents.show', 'users.edit', etc.
-        $parts = explode('.', $routeName);
-        if (count($parts) >= 2) {
-            return rtrim($parts[0], 's'); // Remove trailing 's' for plurals
-        }
-
-        // Last resort: use the first segment of the URL path
-        $pathSegments = explode('/', trim($request->path(), '/'));
-        return rtrim($pathSegments[0] ?? 'resource', 's');
-    }
 }
 ```
 
-Use in your routes:
+`originalParameter()` reads the ID from the URL even when route model binding has already replaced the parameter with a model. Give the middleware an alias in the `withMiddleware()` call of `bootstrap/app.php`. The rest of the file is as Laravel 13 creates it:
 
 ```php
-// routes/web.php
-Route::middleware(['auth', 'permission:editor,document'])->group(function () {
-    Route::put('/documents/{document}', [DocumentController::class, 'update']);
-    Route::delete('/documents/{document}', [DocumentController::class, 'destroy']);
-});
+use App\Http\Middleware\CheckPermission;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\{Exceptions, Middleware};
+use Illuminate\Http\Request;
 
-Route::middleware(['auth', 'permission:viewer,document'])->group(function () {
-    Route::get('/documents/{document}', [DocumentController::class, 'show']);
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__ . '/../routes/web.php',
+        commands: __DIR__ . '/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias(['permission' => CheckPermission::class]);
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+    })
+    ->create();
+```
+
+Then protect your routes in `routes/web.php`:
+
+```php
+use App\Http\Controllers\DocumentController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/documents', [DocumentController::class, 'index']);
+
+    Route::get('/documents/{document}', [DocumentController::class, 'show'])
+        ->middleware('permission:viewer,document');
+
+    Route::put('/documents/{document}', [DocumentController::class, 'update'])
+        ->middleware('permission:editor,document');
 });
 ```
 
-### Eloquent Model Integration
+### Eloquent query scope
 
-Add authorization helpers to your models:
+A local scope limits a query to the documents a user can reach:
 
 ```php
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Authorization\AuthorizationInterface;
+use Illuminate\Database\Eloquent\{Builder, Model};
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Document extends Model
 {
-    public function userCan(User $user, string $relation): bool
+    use HasFactory;
+
+    protected $fillable = ['title'];
+
+    public function scopeAccessibleBy(Builder $query, User $user, string $relation): void
     {
-        $client = app(ClientInterface::class);
+        $ids = app(AuthorizationInterface::class)->objectIds((string) $user->id, $relation, 'document');
 
-        return allowed(
-            client: $client,
-            store: config('openfga.store_id'),
-            model: config('openfga.model_id'),
-            tuple: tuple("user:{$user->id}", $relation, "document:{$this->id}")
-        );
-    }
-
-    public function scopeAccessibleBy($query, User $user, string $relation)
-    {
-        $client = app(ClientInterface::class);
-
-        $accessibleIds = $client->listObjects(
-            store: config('openfga.store_id'),
-            model: config('openfga.model_id'),
-            user: "user:{$user->id}",
-            relation: $relation,
-            type: 'document'
-        )->unwrap()->getObjects();
-
-        return $query->whereIn('id', $accessibleIds);
+        $query->whereKey($ids);
     }
 }
 ```
 
-Usage in controllers:
+The controller lists, shows, and updates documents. The middleware has already checked `show` and `update`:
 
 ```php
 namespace App\Http\Controllers;
 
 use App\Models\Document;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 
-class DocumentController extends Controller
+final class DocumentController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Collection
     {
-        // Only show documents the user can view
-        $documents = Document::accessibleBy($request->user(), 'viewer')->get();
-
-        return view('documents.index', compact('documents'));
+        return Document::accessibleBy($request->user(), 'viewer')->get();
     }
 
-    public function show(Document $document, Request $request)
+    public function show(Document $document): Document
     {
-        // Middleware already checked permission, but you could double-check here
-        if (!$document->userCan($request->user(), 'viewer')) {
-            abort(403);
-        }
+        return $document;
+    }
 
-        return view('documents.show', compact('document'));
+    public function update(Request $request, Document $document): Document
+    {
+        $document->update($request->validate(['title' => ['required', 'string', 'max:255']]));
+
+        return $document;
     }
 }
 ```
 
-## Symfony Integration
+## Symfony
 
-### Service Configuration
+These examples use Symfony 8 with the security bundle (`composer require symfony/security-bundle`). `Document` is a Doctrine entity, which Doctrine's entity value resolver loads from the `{id}` in the route.
 
-Configure OpenFGA as a service in `config/services.yaml`:
+### Service configuration
+
+Configure the client and the service in `config/services.yaml`. The last line points `AuthorizationInterface` at `AuthorizationService`, so autowiring still knows which one to inject once you add a second implementation, such as the [caching decorator](#caching-checks):
 
 ```yaml
 # config/services.yaml
 services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  App\:
+    resource: "../src/"
+
+  OpenFGA\Authentication\ClientCredentialAuthentication:
+    arguments:
+      $clientId: "%env(FGA_CLIENT_ID)%"
+      $clientSecret: "%env(FGA_CLIENT_SECRET)%"
+      $audience: "%env(FGA_AUDIENCE)%"
+      $issuer: "%env(FGA_ISSUER)%"
+
   OpenFGA\ClientInterface:
     class: OpenFGA\Client
     arguments:
       $url: "%env(FGA_API_URL)%"
-      $authentication: "@openfga.authentication"
+      $authentication: '@OpenFGA\Authentication\ClientCredentialAuthentication'
 
-  openfga.authentication:
-    class: OpenFGA\Authentication\ClientCredentialAuthentication
+  App\Authorization\AuthorizationService:
     arguments:
-      $clientId: "%env(FGA_CLIENT_ID)%"
-      $clientSecret: "%env(FGA_CLIENT_SECRET)%"
-      $issuer: "%env(FGA_ISSUER)%"
-      $audience: "%env(FGA_AUDIENCE)%"
+      $storeId: "%env(FGA_STORE_ID)%"
+      $modelId: "%env(FGA_MODEL_ID)%"
 
-parameters:
-  openfga.store_id: "%env(FGA_STORE_ID)%"
-  openfga.model_id: "%env(FGA_MODEL_ID)%"
+  App\Authorization\AuthorizationInterface: '@App\Authorization\AuthorizationService'
 ```
 
-### Voter Implementation
+Autowiring also gives the client your application's PSR-18 HTTP client and PSR-17 factories, when it has them, such as Symfony's `Psr18Client`.
 
-Create a custom voter for authorization decisions:
+### Voter
+
+A voter answers `isGranted()` and `#[IsGranted]` for attributes such as `openfga.viewer`. It builds the object from the subject's short class name and `getId()`, so a `Document` entity with ID `42` becomes `document:42`:
 
 ```php
 namespace App\Security\Voter;
 
+use App\Authorization\AuthorizationInterface;
+use ReflectionClass;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Authorization\Voter\Voter;
+use Symfony\Component\Security\Core\Authorization\Voter\{Vote, Voter};
 use Symfony\Component\Security\Core\User\UserInterface;
 
-class OpenFgaVoter extends Voter
+/**
+ * @extends Voter<string, object>
+ */
+final class OpenFgaVoter extends Voter
 {
+    private const string PREFIX = 'openfga.';
+
     public function __construct(
-        private ClientInterface $client,
-        private string $storeId,
-        private string $modelId,
-    ) {}
+        private readonly AuthorizationInterface $authorization,
+    ) {
+    }
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        // Support any attribute that follows the pattern "openfga.{relation}"
-        return str_starts_with($attribute, 'openfga.');
+        return str_starts_with($attribute, self::PREFIX)
+            && is_object($subject)
+            && method_exists($subject, 'getId');
     }
 
-    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
+    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $user = $token->getUser();
-        if (!$user instanceof UserInterface) {
+
+        if (! $user instanceof UserInterface) {
             return false;
         }
 
-        // Extract relation from attribute (for example "openfga.edit" -> "edit")
-        $relation = substr($attribute, 7);
+        $relation = substr($attribute, strlen(self::PREFIX));
+        $type = strtolower((new ReflectionClass($subject))->getShortName());
 
-        // Build resource identifier from subject
-        $resource = $this->buildResourceIdentifier($subject);
-
-        return allowed(
-            client: $this->client,
-            store: $this->storeId,
-            model: $this->modelId,
-            tuple: tuple("user:{$user->getUserIdentifier()}", $relation, $resource)
-        );
-    }
-
-    private function buildResourceIdentifier(mixed $subject): string
-    {
-        if (is_string($subject)) {
-            return $subject;
-        }
-
-        if (is_object($subject) && method_exists($subject, 'getId')) {
-            $type = strtolower((new \ReflectionClass($subject))->getShortName());
-            return "{$type}:{$subject->getId()}";
-        }
-
-        throw new \InvalidArgumentException('Cannot build resource identifier from subject');
+        return $this->authorization->can($user->getUserIdentifier(), $relation, "{$type}:{$subject->getId()}");
     }
 }
 ```
 
-Use in your controllers:
+Use it from your controllers:
 
 ```php
 namespace App\Controller;
 
 use App\Entity\Document;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-class DocumentController extends AbstractController
+final class DocumentController extends AbstractController
 {
     #[Route('/documents/{id}', methods: ['GET'])]
-    public function show(Document $document): Response
+    #[IsGranted('openfga.viewer', subject: 'document')]
+    public function show(Document $document): JsonResponse
     {
-        $this->denyAccessUnlessGranted('openfga.viewer', $document);
-
-        return $this->render('document/show.html.twig', [
-            'document' => $document,
-        ]);
+        return $this->json(['id' => $document->getId(), 'title' => $document->getTitle()]);
     }
 
-    #[Route('/documents/{id}/edit', methods: ['GET', 'POST'])]
-    public function edit(Document $document): Response
+    #[Route('/documents/{id}', methods: ['PUT'])]
+    public function update(Document $document): JsonResponse
     {
         $this->denyAccessUnlessGranted('openfga.editor', $document);
 
-        // Edit logic here
-        return $this->render('document/edit.html.twig', [
-            'document' => $document,
-        ]);
+        // Apply the changes here
+        return $this->json(['id' => $document->getId(), 'title' => $document->getTitle()]);
     }
 }
 ```
 
-## Generic PHP Integration
+## Plain PHP
 
-### Simple Authorization Service
-
-For frameworks without built-in DI, create a simple service:
+Without a container, build the service once at startup and pass it to the code that needs it:
 
 ```php
-namespace App\Services;
+use App\Authorization\AuthorizationService;
+use OpenFGA\Authentication\ClientCredentialAuthentication;
+use OpenFGA\Client;
 
-class AuthorizationService
-{
-    private ClientInterface $client;
-    private string $storeId;
-    private string $modelId;
+$env = static fn (string $name): string => getenv($name)
+    ?: throw new RuntimeException("Set the {$name} environment variable.");
 
-    public function __construct(array $config)
-    {
-        $this->client = new Client(
-            url: $config['url'],
-            authentication: new ClientCredentialAuthentication(
-                clientId: $config['client_id'],
-                clientSecret: $config['client_secret'],
-                issuer: $config['issuer'],
-                audience: $config['audience'],
-            ),
-        );
+$authorization = new AuthorizationService(
+    client: new Client(
+        url: $env('FGA_API_URL'),
+        authentication: new ClientCredentialAuthentication(
+            clientId: $env('FGA_CLIENT_ID'),
+            clientSecret: $env('FGA_CLIENT_SECRET'),
+            audience: $env('FGA_AUDIENCE'),
+            issuer: $env('FGA_ISSUER'),
+        ),
+    ),
+    storeId: $env('FGA_STORE_ID'),
+    modelId: $env('FGA_MODEL_ID'),
+);
 
-        $this->storeId = $config['store_id'];
-        $this->modelId = $config['model_id'];
-    }
+$currentUserId = (string) $_SESSION['user_id'];
 
-    public function can(string $userId, string $relation, string $resource): bool
-    {
-        return allowed(
-            client: $this->client,
-            store: $this->storeId,
-            model: $this->modelId,
-            tuple: tuple("user:{$userId}", $relation, $resource)
-        );
-    }
-
-    public function grant(string $userId, string $relation, string $resource): void
-    {
-        write(
-            client: $this->client,
-            store: $this->storeId,
-            model: $this->modelId,
-            tuples: tuples(tuple("user:{$userId}", $relation, $resource))
-        );
-    }
-
-    public function revoke(string $userId, string $relation, string $resource): void
-    {
-        delete(
-            client: $this->client,
-            store: $this->storeId,
-            model: $this->modelId,
-            tuples: tuples(tuple("user:{$userId}", $relation, $resource))
-        );
-    }
-
-    public function listUserResources(string $userId, string $relation, string $type): array
-    {
-        return $this->client->listObjects(
-            store: $this->storeId,
-            model: $this->modelId,
-            user: "user:{$userId}",
-            relation: $relation,
-            type: $type
-        )->unwrap()->getObjects();
-    }
-}
-```
-
-Usage:
-
-```php
-// Bootstrap
-$config = [
-    'url' => $_ENV['FGA_API_URL'],
-    'store_id' => $_ENV['FGA_STORE_ID'],
-    'model_id' => $_ENV['FGA_MODEL_ID'],
-    'client_id' => $_ENV['FGA_CLIENT_ID'],
-    'client_secret' => $_ENV['FGA_CLIENT_SECRET'],
-    'issuer' => $_ENV['FGA_ISSUER'],
-    'audience' => $_ENV['FGA_AUDIENCE'],
-];
-
-$auth = new AuthorizationService($config);
-
-// Check permissions
-if (!$auth->can($currentUserId, 'editor', 'document:readme')) {
+if (! $authorization->can($currentUserId, 'editor', 'document:roadmap')) {
     http_response_code(403);
     echo json_encode(['error' => 'Forbidden']);
     exit;
 }
 
-// Grant permission
-$auth->grant($newUserId, 'viewer', 'document:readme');
+$authorization->grant('bob', 'viewer', 'document:roadmap');
 
-// List accessible documents
-$editableDocuments = $auth->listUserResources($currentUserId, 'editor', 'document');
+$editableDocumentIds = $authorization->objectIds($currentUserId, 'editor', 'document');
 ```
 
-## Common Integration Patterns
+## Caching checks
 
-### Caching Layer
-
-Add caching to improve performance:
+The same check often repeats within a few seconds, such as on every request for a page. A decorator caches answers in any PSR-16 cache:
 
 ```php
+namespace App\Authorization;
+
 use Psr\SimpleCache\CacheInterface;
 
-class CachedAuthorizationService
+final readonly class CachedAuthorization implements AuthorizationInterface
 {
     public function __construct(
-        private AuthorizationService $auth,
+        private AuthorizationInterface $authorization,
         private CacheInterface $cache,
-        private int $ttl = 300 // 5 minutes
-    ) {}
+        private int $ttl = 30,
+    ) {
+    }
 
-    public function can(string $userId, string $relation, string $resource): bool
+    public function can(string $userId, string $relation, string $object): bool
     {
-        $cacheKey = "auth:{$userId}:{$relation}:{$resource}";
+        $key = $this->key($userId, $relation, $object);
+        $cached = $this->cache->get($key);
 
-        $cached = $this->cache->get($cacheKey);
-        if ($cached !== null) {
+        if (is_bool($cached)) {
             return $cached;
         }
 
-        $result = $this->auth->can($userId, $relation, $resource);
+        $allowed = $this->authorization->can($userId, $relation, $object);
+        $this->cache->set($key, $allowed, $this->ttl);
 
-        // Cache the result and maintain the user index
-        $this->cache->set($cacheKey, $result, $this->ttl);
-        $this->addToUserCacheIndex($userId, $cacheKey);
-
-        return $result;
+        return $allowed;
     }
 
-    public function grant(string $userId, string $relation, string $resource): void
+    public function grant(string $userId, string $relation, string $object): void
     {
-        $this->auth->grant($userId, $relation, $resource);
-
-        // Invalidate related cache entries
-        $this->invalidateUserCache($userId);
+        $this->authorization->grant($userId, $relation, $object);
+        $this->cache->delete($this->key($userId, $relation, $object));
     }
 
-    private function invalidateUserCache(string $userId): void
+    public function revoke(string $userId, string $relation, string $object): void
     {
-        $userIndexKey = "auth:index:{$userId}";
-        $userCacheKeys = $this->cache->get($userIndexKey, []);
-
-        if (!empty($userCacheKeys)) {
-            // Delete all cached permissions for this user
-            $this->cache->deleteMultiple($userCacheKeys);
-
-            // Clear the index
-            $this->cache->delete($userIndexKey);
-        }
+        $this->authorization->revoke($userId, $relation, $object);
+        $this->cache->delete($this->key($userId, $relation, $object));
     }
 
-    private function addToUserCacheIndex(string $userId, string $cacheKey): void
+    public function objectIds(string $userId, string $relation, string $type): array
     {
-        $userIndexKey = "auth:index:{$userId}";
-        $userCacheKeys = $this->cache->get($userIndexKey, []);
+        return $this->authorization->objectIds($userId, $relation, $type);
+    }
 
-        if (!in_array($cacheKey, $userCacheKeys)) {
-            $userCacheKeys[] = $cacheKey;
-            $this->cache->set($userIndexKey, $userCacheKeys, 86400); // 24 hours
-        }
+    private function key(string $userId, string $relation, string $object): string
+    {
+        return 'openfga.' . hash('xxh128', "{$userId}|{$relation}|{$object}");
     }
 }
 ```
 
-### Middleware Factory
+The keys are hashed because PSR-16 reserves characters such as `:` that object IDs contain. Keep the TTL short: a grant or revoke clears only its own key, but it can change other answers too. Removing Anne from a team, for example, changes every check that reached a document through that team.
 
-Create reusable middleware for different frameworks:
+## Testing
+
+Because your code depends on `AuthorizationInterface`, tests can replace the service with a fake that keeps grants in memory:
 
 ```php
-class AuthorizationMiddlewareFactory
-{
-    public static function createLaravelMiddleware(AuthorizationService $auth): \Closure
-    {
-        return function ($request, $next, $relation, $resourceParam = 'id') use ($auth) {
-            $user = $request->user();
-            $resourceId = $request->route($resourceParam);
-            $resourceType = $request->route()->getActionName();
+namespace Tests\Fakes;
 
-            if (!$auth->can($user->id, $relation, "{$resourceType}:{$resourceId}")) {
-                abort(403);
+use App\Authorization\AuthorizationInterface;
+
+final class FakeAuthorization implements AuthorizationInterface
+{
+    /** @var array<string, true> */
+    private array $grants = [];
+
+    public function can(string $userId, string $relation, string $object): bool
+    {
+        return isset($this->grants["{$userId}|{$relation}|{$object}"]);
+    }
+
+    public function grant(string $userId, string $relation, string $object): void
+    {
+        $this->grants["{$userId}|{$relation}|{$object}"] = true;
+    }
+
+    public function revoke(string $userId, string $relation, string $object): void
+    {
+        unset($this->grants["{$userId}|{$relation}|{$object}"]);
+    }
+
+    public function objectIds(string $userId, string $relation, string $type): array
+    {
+        $ids = [];
+
+        foreach (array_keys($this->grants) as $grant) {
+            [$grantedUser, $grantedRelation, $object] = explode('|', $grant);
+
+            if ($grantedUser === $userId && $grantedRelation === $relation && str_starts_with($object, "{$type}:")) {
+                $ids[] = substr($object, strlen($type) + 1);
             }
+        }
 
-            return $next($request);
-        };
-    }
-
-    public static function createSymfonyEventListener(AuthorizationService $auth): \Closure
-    {
-        return function ($event) use ($auth) {
-            $request = $event->getRequest();
-            $relation = $request->attributes->get('_openfga_relation');
-
-            if (!$relation) {
-                return; // No authorization required
-            }
-
-            // Extract user and resource from request
-            // Implementation depends on your setup
-        };
+        return $ids;
     }
 }
 ```
 
-## Testing Integration
-
-### Mock Service for Tests
-
-Create a mock authorization service for testing:
+The fake grants exactly what you tell it to: unlike OpenFGA, it doesn't know that an editor is also a viewer. In a Laravel feature test, bind it in the container. This test assumes a `DocumentFactory` for the `Document` model:
 
 ```php
-class MockAuthorizationService implements AuthorizationInterface
+namespace Tests\Feature;
+
+use App\Authorization\AuthorizationInterface;
+use App\Models\{Document, User};
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Fakes\FakeAuthorization;
+use Tests\TestCase;
+
+final class DocumentAccessTest extends TestCase
 {
-    private array $permissions = [];
+    use RefreshDatabase;
 
-    public function __construct() {}
-
-    public function can(string $userId, string $relation, string $resource): bool
-    {
-        return $this->permissions["{$userId}:{$relation}:{$resource}"] ?? false;
-    }
-
-    public function grant(string $userId, string $relation, string $resource): void
-    {
-        $this->permissions["{$userId}:{$relation}:{$resource}"] = true;
-    }
-
-    public function revoke(string $userId, string $relation, string $resource): void
-    {
-        unset($this->permissions["{$userId}:{$relation}:{$resource}"]);
-    }
-
-    // Test helper methods
-    public function grantPermission(string $userId, string $relation, string $resource): void
-    {
-        $this->grant($userId, $relation, $resource);
-    }
-
-    public function clearPermissions(): void
-    {
-        $this->permissions = [];
-    }
-}
-```
-
-Use in your tests:
-
-```php
-class DocumentControllerTest extends TestCase
-{
-    private MockAuthorizationService $auth;
+    private FakeAuthorization $authorization;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->auth = new MockAuthorizationService([]);
-        $this->app->instance(AuthorizationService::class, $this->auth);
+        $this->authorization = new FakeAuthorization();
+        $this->app->instance(AuthorizationInterface::class, $this->authorization);
     }
 
-    public function testUserCanViewDocument(): void
+    public function test_a_viewer_can_open_the_document(): void
     {
         $user = User::factory()->create();
         $document = Document::factory()->create();
 
-        // Grant permission in mock
-        $this->auth->grantPermission($user->id, 'viewer', "document:{$document->id}");
+        $this->authorization->grant((string) $user->id, 'viewer', "document:{$document->id}");
 
-        $response = $this->actingAs($user)->get("/documents/{$document->id}");
-
-        $response->assertOk();
+        $this->actingAs($user)->getJson("/documents/{$document->id}")->assertOk();
     }
 
-    public function testUserCannotEditWithoutPermission(): void
+    public function test_a_viewer_cannot_edit_the_document(): void
     {
         $user = User::factory()->create();
         $document = Document::factory()->create();
 
-        $response = $this->actingAs($user)->put("/documents/{$document->id}");
+        $this->authorization->grant((string) $user->id, 'viewer', "document:{$document->id}");
 
-        $response->assertForbidden();
+        $this->actingAs($user)
+            ->putJson("/documents/{$document->id}", ['title' => 'Q3 roadmap'])
+            ->assertForbidden();
     }
 }
 ```
+
+## Related topics
+
+- [Authentication](../Getting Started/Authentication.md) covers client credentials and pre-shared keys.
+- [Queries](../Essentials/Queries.md) explains `check()` and `listObjects()` in depth.
+- [Results](Results.md) shows how to handle a `Failure` instead of unwrapping it.

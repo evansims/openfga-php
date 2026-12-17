@@ -5,16 +5,13 @@ declare(strict_types=1);
 use OpenFGA\Client;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-$storeId = $_ENV['FGA_STORE_ID'];
-$modelId = $_ENV['FGA_MODEL_ID'];
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
 
 // example: helper
-use OpenFGA\Models\Collections\UserTypeFilters;
-use OpenFGA\Models\UserTypeFilter;
-
 use function OpenFGA\{filter, users};
 
 // Find users with permission using the helper
@@ -35,31 +32,30 @@ foreach ($viewers as $user) {
 // end-example: helper
 
 // example: client
-// Find users using the client directly
+use OpenFGA\Models\Collections\UserTypeFilters;
+use OpenFGA\Models\UserTypeFilter;
+
+// Find the teams whose members can edit, using the client directly
 $result = $client->listUsers(
     store: $storeId,
     model: $modelId,
-    object: 'document:budget-2024',
+    object: 'document:budget',
     relation: 'editor',
     userFilters: new UserTypeFilters([
-        new UserTypeFilter('user'),
         new UserTypeFilter('team', 'member'),
     ]),
 );
 
-if ($result->succeeded()) {
-    $response = $result->unwrap();
-    $users = $response->getUsers();
+if ($result->failed()) {
+    echo "Couldn't list the budget's editors: {$result->err()->getMessage()}\n";
+} else {
+    echo "Teams whose members can edit document:budget:\n";
 
-    echo "Users and teams who can edit budget-2024:\n";
+    foreach ($result->unwrap()->getUsers() as $user) {
+        $userset = $user->getUserset();
 
-    foreach ($users as $user) {
-        $identifier = $user->getObject();
-
-        if ($user->getRelation()) {
-            echo "- {$identifier} (relation: {$user->getRelation()})\n";
-        } else {
-            echo "- {$identifier}\n";
+        if (null !== $userset) {
+            echo "- {$userset->getType()}:{$userset->getId()}#{$userset->getRelation()}\n";
         }
     }
 }

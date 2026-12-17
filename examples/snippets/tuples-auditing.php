@@ -5,34 +5,33 @@ declare(strict_types=1);
 use OpenFGA\Client;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-$storeId = $_ENV['FGA_STORE_ID'];
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
 
 // example: auditing
-// Simple example to demonstrate listing changes
-echo "Recent permission changes:\n";
+use function OpenFGA\changes;
 
-$result = $client->listTupleChanges(
+// Every change to documents in the last 24 hours, oldest first
+$recentChanges = changes(
+    client: $client,
     store: $storeId,
-    pageSize: 2,
+    type: 'document',
+    startTime: new DateTimeImmutable('-24 hours'),
 );
 
-if ($result->succeeded()) {
-    $response = $result->unwrap();
-    $changes = $response->getChanges();
+echo "Permission changes in the last 24 hours:\n";
 
-    if (0 < count($changes)) {
-        foreach ($changes as $change) {
-            $tuple = $change->getTupleKey();
-            $timestamp = $change->getTimestamp()->format('Y-m-d H:i:s');
-            $operation = $change->getOperation()->value;
+foreach ($recentChanges as $change) {
+    $tuple = $change->getTupleKey();
+    $timestamp = $change->getTimestamp()->format('Y-m-d H:i:s');
+    $operation = $change->getOperation()->value;
 
-            echo "[{$timestamp}] {$operation}: {$tuple->getUser()} {$tuple->getRelation()} {$tuple->getObject()}\n";
-        }
-    } else {
-        echo "No changes found in the store.\n";
-    }
+    echo "[{$timestamp}] {$operation}: {$tuple->getUser()} {$tuple->getRelation()} {$tuple->getObject()}\n";
+}
+
+if ([] === $recentChanges) {
+    echo "No changes found.\n";
 }
 // end-example: auditing
