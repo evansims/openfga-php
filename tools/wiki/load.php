@@ -20,6 +20,8 @@ require_once __DIR__ . '/Snippets.php';
 
 require_once __DIR__ . '/WikiMarkdown.php';
 
+require_once __DIR__ . '/WikiAnchors.php';
+
 require_once __DIR__ . '/WikiLinkCheck.php';
 
 require_once __DIR__ . '/WikiBuilder.php';

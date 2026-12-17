@@ -15,7 +15,7 @@ describe('WikiLinkCheck', function (): void {
                 . "[Here](#top) [Web](https://openfga.dev)\n"
                 . "[Gone](Gone) [Spaced](Getting Started/Introduction) [Image](logo.png) [Old](Introduction.md)\n"
                 . "```\n[Code](Nowhere)\n```\n",
-            'Introduction.md' => "[Home](<Home>) [Encoded](Home%20Page)\n",
+            'Introduction.md' => "## Quickstart\n\n[Home](<Home>) [Encoded](Home%20Page)\n",
             '_Sidebar.md' => "- **[Helpers](API-Helpers)**\n- **[Home](Home)**\n",
         ]);
     });
@@ -28,7 +28,7 @@ describe('WikiLinkCheck', function (): void {
         $result = WikiLinkCheck::check($this->directory);
 
         expect($result['pages'])->toBe(3);
-        expect($result['links'])->toBe(10);
+        expect($result['links'])->toBe(11);
         expect($result['broken'])->toBe([
             'Home.md: Gone does not name a page',
             'Home.md: Getting Started/Introduction has a space; write it as %20',
@@ -61,9 +61,32 @@ describe('WikiLinkCheck', function (): void {
         WikiFixture::remove($this->directory);
         $this->directory = WikiFixture::repository([
             'Home.md' => "[Intro](Introduction#quickstart)\n",
-            'Introduction.md' => "[Home](Home)\n",
+            'Introduction.md' => "## Quickstart\n\n[Home](Home)\n",
         ]);
 
         expect(WikiLinkCheck::check($this->directory)['broken'])->toBe([]);
+    });
+
+    it('reports an anchor that names no heading or HTML anchor of its page', function (): void {
+        WikiFixture::remove($this->directory);
+        $this->directory = WikiFixture::repository([
+            'Home.md' => "## Local\n\n[Here](#local) [Top](#top) [Gone](#gone) [Page](Introduction#)\n"
+                . "[Intro](Introduction#quickstart) [Again](Introduction#quickstart-1)\n"
+                . "[Café](Introduction#caf%C3%A9)\n"
+                . "[Custom](<Introduction#custom>) [Missing](Introduction#missing) [Case](Introduction#Quickstart)\n"
+                . "[Code](Introduction#in-code)\n",
+            'Introduction.md' => "## Quickstart\n\n## Quickstart\n\n## Café\n\n<a id=\"custom\"></a>\n"
+                . "```\n## In code\n```\n",
+        ]);
+
+        $result = WikiLinkCheck::check($this->directory);
+
+        expect($result['links'])->toBe(11);
+        expect($result['broken'])->toBe([
+            'Home.md: #gone names no heading or anchor on Home',
+            'Home.md: Introduction#missing names no heading or anchor on Introduction',
+            'Home.md: Introduction#Quickstart names no heading or anchor on Introduction',
+            'Home.md: Introduction#in-code names no heading or anchor on Introduction',
+        ]);
     });
 });

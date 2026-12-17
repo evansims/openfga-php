@@ -64,6 +64,23 @@ describe('link-checker.php', function (): void {
             ->not->toContain('Unencoded space');
     });
 
+    it('reads a destination or a title that holds parentheses whole', function (): void {
+        $result = ($this->runChecker)([
+            'docs/README.md' => "- [Store](Store.md \"Store (old)\")\n- [Again](Store.md 'Store (old)')\n"
+                . "- [Titled](Store.md (Store))\n- [Draft](Notes_(draft).md)\n"
+                . "- [Section](Store.md#store \"See (store)\")\n- [Gone](Gone_(old).md \"Gone (old)\")\n",
+            'docs/Store.md' => "# Store\n",
+            'docs/Notes_(draft).md' => "# Notes\n",
+        ]);
+
+        expect($result['exitCode'])->toBe(1);
+        expect($result['output'])
+            ->toContain('Total: 6')
+            ->toContain('Broken: 1')
+            ->toContain('Gone_(old).md in docs/README.md (File not found)')
+            ->not->toContain('Unencoded space');
+    });
+
     it('accepts the same destination with the space encoded or in angle brackets', function (): void {
         $result = ($this->runChecker)([
             'docs/README.md' => "- [Introduction](Getting%20Started/Introduction.md)\n"

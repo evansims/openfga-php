@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tools\Wiki;
 
 use function array_keys;
+use function array_map;
 use function array_values;
 use function count;
 use function explode;
@@ -26,7 +27,7 @@ use function strlen;
  */
 final class MarkdownLinks
 {
-    private const string CODE_SPAN = '/(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)/';
+    public const string CODE_SPAN = '/(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)/';
 
     private const string FENCE = '/^[ \t]*(`{3,}|~{3,})/';
 
@@ -36,6 +37,25 @@ final class MarkdownLinks
         . '|([^()\n]+)())\)/';
 
     /**
+     * List the lines of a page outside fenced code blocks, as written.
+     *
+     * @param  string       $markdown The page
+     * @return list<string> The lines outside code blocks, in order
+     */
+    public static function lines(string $markdown): array
+    {
+        $lines = [];
+
+        self::walk($markdown, static function (string $line) use (&$lines): string {
+            $lines[] = $line;
+
+            return $line;
+        });
+
+        return $lines;
+    }
+
+    /**
      * List the lines of a page outside fenced code blocks, with their inline code removed.
      *
      * @param  string       $markdown The page
@@ -43,15 +63,10 @@ final class MarkdownLinks
      */
     public static function prose(string $markdown): array
     {
-        $prose = [];
-
-        self::walk($markdown, static function (string $line) use (&$prose): string {
-            $prose[] = (string) preg_replace(self::CODE_SPAN, '', $line);
-
-            return $line;
-        });
-
-        return $prose;
+        return array_map(
+            static fn (string $line): string => (string) preg_replace(self::CODE_SPAN, '', $line),
+            self::lines($markdown),
+        );
     }
 
     /**

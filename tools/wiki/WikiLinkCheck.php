@@ -17,10 +17,11 @@ use function sort;
 use function str_ends_with;
 use function str_starts_with;
 use function strpos;
+use function strtolower;
 use function substr;
 
 /**
- * Checks that every relative link of a built wiki names a built page.
+ * Checks that every relative link of a built wiki names a built page, and that its anchor names a heading there.
  */
 final class WikiLinkCheck
 {
@@ -32,10 +33,12 @@ final class WikiLinkCheck
      * Check every relative link and image of the pages in a directory, sidebar and footer included.
      *
      * A link counts when it names a page exactly, for example Introduction or
-     * API-Models-Store#methods. Absolute URLs, mail links and anchor-only links
-     * are not checked, and neither is the anchor itself. Code is skipped. A
-     * relative reference-style definition or HTML href or src is always
-     * broken, because the build does not convert it.
+     * API-Models-Store#methods, and its anchor, if any, names a heading or an
+     * explicit HTML anchor of that page. An anchor-only link such as #methods
+     * names the page that holds it, and #top always counts. Absolute URLs and
+     * mail links are not checked. Code is skipped. A relative reference-style
+     * definition or HTML href or src is always broken, because the build does
+     * not convert it.
      *
      * @param  string                                              $directory The built wiki, one .md file per page
      * @return array{pages: int, links: int, broken: list<string>} The pages and relative links checked,
@@ -47,27 +50,32 @@ final class WikiLinkCheck
         $files = false === $files ? [] : $files;
         sort($files);
 
-        $pages = [];
+        $contents = [];
+        $anchors = [];
 
         foreach ($files as $file) {
-            $pages[basename($file, '.md')] = true;
+            $name = basename($file, '.md');
+            $contents[$name] = (string) file_get_contents($file);
+            $anchors[$name] = WikiAnchors::of($contents[$name]);
         }
 
         $links = 0;
         $broken = [];
 
-        foreach ($files as $file) {
-            $page = basename($file);
+        foreach ($contents as $name => $markdown) {
+            $page = "{$name}.md";
 
             MarkdownLinks::replace(
-                (string) file_get_contents($file),
-                static function (string $destination) use ($page, $pages, &$links, &$broken): string {
-                    if (! self::isRelative($destination)) {
+                $markdown,
+                static function (string $destination) use ($name, $page, $anchors, &$links, &$broken): string {
+                    $target = self::target($destination, $name);
+
+                    if (null === $target) {
                         return $destination;
                     }
 
                     ++$links;
-                    $problem = self::problem($destination, $pages);
+                    $problem = self::problem($destination, $target, $anchors);
 
                     if (null !== $problem) {
                         $broken[] = "{$page}: {$problem}";
@@ -77,7 +85,7 @@ final class WikiLinkCheck
                 },
             );
 
-            foreach (MarkdownLinks::prose((string) file_get_contents($file)) as $line) {
+            foreach (MarkdownLinks::prose($markdown) as $line) {
                 foreach (self::unconvertedLinks($line) as $problem) {
                     ++$links;
                     $broken[] = "{$page}: {$problem}";
@@ -86,6 +94,20 @@ final class WikiLinkCheck
         }
 
         return ['pages' => count($files), 'links' => $links, 'broken' => $broken];
+    }
+
+    /**
+     * Read the anchor of a destination, decoded.
+     *
+     * @param  string      $destination The destination as written, for example Introduction#caf%C3%A9
+     * @return string|null The anchor without its #, for example café, or null when there is none
+     */
+    private static function anchor(string $destination): ?string
+    {
+        $written = self::unwrapped($destination);
+        $hash = strpos($written, '#');
+
+        return false === $hash ? null : rawurldecode(substr($written, $hash + 1));
     }
 
     /**
@@ -108,28 +130,53 @@ final class WikiLinkCheck
      */
     private static function path(string $destination): string
     {
-        $written = str_starts_with($destination, '<') && str_ends_with($destination, '>')
-            ? substr($destination, 1, -1)
-            : $destination;
+        $written = self::unwrapped($destination);
         $hash = strpos($written, '#');
 
         return false === $hash ? $written : substr($written, 0, $hash);
     }
 
     /**
-     * Find what is wrong with a relative destination.
+     * Find what is wrong with a destination that names a page.
      *
-     * @param  string              $destination The destination as written
-     * @param  array<string, true> $pages       The built pages
-     * @return string|null         The problem, or null when the destination names a page
+     * @param  string                             $destination The destination as written
+     * @param  string                             $target      The page it names, for example Introduction
+     * @param  array<string, array<string, true>> $anchors     The anchors of each built page, keyed by page
+     * @return string|null                        The problem, or null when the page and its anchor exist
      */
-    private static function problem(string $destination, array $pages): ?string
+    private static function problem(string $destination, string $target, array $anchors): ?string
     {
         if (! str_starts_with($destination, '<') && 1 === preg_match('/\s/', $destination)) {
             return "{$destination} has a space; write it as %20";
         }
 
-        return isset($pages[rawurldecode(self::path($destination))]) ? null : "{$destination} does not name a page";
+        if (! isset($anchors[$target])) {
+            return "{$destination} does not name a page";
+        }
+
+        $anchor = self::anchor($destination);
+
+        if (null === $anchor || '' === $anchor || 'top' === strtolower($anchor) || isset($anchors[$target][$anchor])) {
+            return null;
+        }
+
+        return "{$destination} names no heading or anchor on {$target}";
+    }
+
+    /**
+     * Find the page a destination names.
+     *
+     * @param  string      $destination The destination as written
+     * @param  string      $page        The page that holds the link, which an anchor alone names
+     * @return string|null The page, or null for an absolute URL, a mail link or an empty destination
+     */
+    private static function target(string $destination, string $page): ?string
+    {
+        if (self::isRelative($destination)) {
+            return rawurldecode(self::path($destination));
+        }
+
+        return '' === self::path($destination) && null !== self::anchor($destination) ? $page : null;
     }
 
     /**
@@ -156,5 +203,17 @@ final class WikiLinkCheck
         }
 
         return $problems;
+    }
+
+    /**
+     * Read a destination without the angle brackets it may be written in.
+     *
+     * @param string $destination The destination as written, for example <Home#top>
+     */
+    private static function unwrapped(string $destination): string
+    {
+        return str_starts_with($destination, '<') && str_ends_with($destination, '>')
+            ? substr($destination, 1, -1)
+            : $destination;
     }
 }
