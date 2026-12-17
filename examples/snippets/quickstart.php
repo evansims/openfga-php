@@ -58,4 +58,4 @@ $canView = allowed(
     tuple: tuple('user:alice', 'viewer', 'document:readme'),
 );
 
-echo $canView ? '✅ Alice can view readme' : '❌ Access denied';
+echo $canView ? '✅ Alice can view readme' : '❌ Alice cannot view readme, or the check failed';

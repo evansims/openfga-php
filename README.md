@@ -31,29 +31,25 @@ composer require evansims/openfga-php
 
 ## Quickstart
 
+Instead of checks like `$user->isAdmin() || $user->owns($document)` scattered through your controllers, ask OpenFGA:
+
 ```php
 use OpenFGA\Client;
+
 use function OpenFGA\{allowed, tuple};
 
-$client = new Client(url: 'http://localhost:8080');
+$client = new Client(url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080');
 
-// Instead of scattered if statements in your controllers:
-if ($user->isAdmin() || $user->owns($document) || $user->team->canEdit($document)) {
-    // ...
-}
-
-// Ask OpenFGA:
 $canEdit = allowed(
     client: $client,
-    store: 'my-store',
-    model: 'my-model',
-    tuple: tuple('user:alice', 'editor', 'document:readme')
+    store: $_ENV['FGA_STORE_ID'],
+    tuple: tuple('user:alice', 'editor', 'document:readme'),
 );
-
-// Zero business logic coupling. Pure authorization.
 ```
 
-See [the documentation](https://github.com/evansims/openfga-php/wiki) to get started.
+Without a model, OpenFGA uses the store's latest one. `allowed()` also returns `false` when the check itself fails, so use `$client->check()` when you need to tell a denial from an error.
+
+[The introduction](https://github.com/evansims/openfga-php/wiki/Introduction) walks you through creating a store, a model, and your first permission check, and [the documentation](https://github.com/evansims/openfga-php/wiki) covers the rest.
 
 <p><br /></p>
 

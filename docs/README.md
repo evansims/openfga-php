@@ -17,9 +17,9 @@ Build your authorization integration
 - [Introduction](Getting Started/Introduction.md)<br />
   Start here to get your first authorization check working.
 - [Installation](Getting Started/Installation.md)<br />
-  Install the SDK and set up required dependencies for your environment.
+  Install the SDK with an HTTP client, and configure the client's timeouts, response limits, and retries.
 - [Authentication](Getting Started/Authentication.md)<br />
-  Set up authentication for production environments and managed services.
+  Connect with a pre-shared key or client credentials, and keep your credentials out of logs.
 
 ## Essentials
 
@@ -32,7 +32,7 @@ Learn the core concepts and patterns
 - [Relationship Tuples](Essentials/Tuples.md)<br />
   Understand how to grant and revoke specific permissions between users and resources.
 - [Permission Queries](Essentials/Queries.md)<br />
-  Master the four types of queries: check permissions, list objects, find users, and expand relationships.
+  Check one permission or many at once, list the objects a user can access, find the users with access, and expand relationships.
 - [Assertions](Essentials/Assertions.md)<br />
   Define test cases to verify your authorization model.
 
@@ -45,7 +45,7 @@ Explore advanced features and patterns
 - [AuthZEN](Features/AuthZEN.md)<br />
   Answer AuthZEN evaluation and search requests from gateways and services with OpenFGA's experimental AuthZEN endpoints.
 - [Concurrency](Features/Concurrency.md)<br />
-  Leveraging the SDK's powerful concurrency features to improve performance when working with large-scale authorization operations.
+  Write thousands of tuples quickly by splitting them into chunks, sending chunks concurrently, and handling chunks that fail.
 - [Exceptions](Features/Exceptions.md)<br />
   Handling errors and exceptions in your authorization system.
 - [Integration](Features/Integration.md)<br />
