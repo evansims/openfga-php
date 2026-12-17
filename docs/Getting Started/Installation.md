@@ -99,7 +99,7 @@ $client = new OpenFGA\Client(url: $_ENV['FGA_API_URL'], httpClient: $httpClient,
 
 ### Retries
 
-A dropped connection or a busy server shouldn't fail a permission check, so the SDK sends a request again, up to `httpMaxRetries` times. A request that is safe to repeat, such as a check or a listing, is sent again after a transport failure or a `408`, `422`, `502`, `503`, or `504` answer, and any request is sent again after a `429`. Before resending a refused request, the SDK waits as long as the server's `Retry-After` header asks, up to 30 seconds, so a throttled call can take up to `httpMaxRetries` × 30 seconds (90 seconds by default) before it fails.
+A dropped connection or a busy server shouldn't fail a permission check, so the SDK sends a request again, up to `httpMaxRetries` times. A request that is safe to repeat, such as a check or a listing, is sent again after a transport failure or a `408`, `422`, `502`, `503`, or `504` answer, and any request is sent again after a `429`. Before resending a refused request, the SDK waits as long as the server's `Retry-After` header asks, up to 30 seconds. Without that header, your `retryStrategy` decides: by default, a backoff that starts at 100 milliseconds and stays under about 5.5 seconds (5 seconds, plus up to 10% jitter). So a throttled call can take up to `httpMaxRetries` × 30 seconds (90 seconds by default) before it fails.
 
 `createStore()`, `createAuthorizationModel()`, and a transactional `writeTuples()` are sent again only after a `429`, because the server may already have applied a first attempt whose answer was lost. A non-transactional `writeTuples()` retries its chunks itself, as [Concurrency](../Features/Concurrency.md#retry-strategies) explains.
 
