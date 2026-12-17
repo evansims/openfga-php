@@ -7,6 +7,7 @@ namespace OpenFGA\Tests\Unit\Translation;
 use ErrorException;
 use OpenFGA\{Language, Messages};
 use OpenFGA\Translation\{Translator, TranslatorInterface};
+use ReflectionProperty;
 
 use function dirname;
 
@@ -320,5 +321,140 @@ describe('Translator', function (): void {
             rmdir($unreadablePath);
             Translator::reset();
         }
+    });
+
+    describe('custom resources', function (): void {
+        beforeEach(function (): void {
+            $this->resources = [];
+            $this->resource = function (string $yaml): string {
+                $path = tempnam(sys_get_temp_dir(), 'openfga-translator-');
+                file_put_contents($path, $yaml);
+                $this->resources[] = $path;
+
+                return $path;
+            };
+        });
+
+        afterEach(function (): void {
+            foreach ($this->resources as $path) {
+                if (file_exists($path)) {
+                    unlink($path);
+                }
+            }
+
+            Translator::reset();
+        });
+
+        test('a partial file added after first use overrides only its own keys', function (): void {
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('No last request found');
+
+            Translator::addResource(
+                'yaml',
+                ($this->resource)("client:\n  no_last_request_found: 'Nothing has been sent yet'\n"),
+                'en',
+            );
+
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('Nothing has been sent yet');
+            expect(Translator::trans(Messages::AUTH_INVALID_RESPONSE_FORMAT))->toBe('Invalid response format');
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND, [], Language::German))
+                ->toBe('Keine letzte Anfrage gefunden');
+        });
+
+        test('a partial file added before first use still wins once the bundled files load', function (): void {
+            Translator::addResource(
+                'yaml',
+                ($this->resource)("client:\n  no_last_request_found: 'Nothing has been sent yet'\n"),
+                'en',
+            );
+
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('Nothing has been sent yet');
+            expect(Translator::trans(Messages::AUTH_INVALID_RESPONSE_FORMAT))->toBe('Invalid response format');
+            expect(Translator::has(Messages::AUTH_INVALID_RESPONSE_FORMAT, 'de'))->toBeTrue();
+        });
+
+        test('a file added later wins for the keys it shares with an earlier one', function (): void {
+            Translator::addResource(
+                'yaml',
+                ($this->resource)("billing:\n  invoice_sent: 'Invoice sent'\n  invoice_paid: 'Invoice paid'\n"),
+                'en',
+            );
+            Translator::addResource(
+                'yaml',
+                ($this->resource)("billing:\n  invoice_sent: 'Invoice emailed to %email%'\n"),
+                'en',
+            );
+
+            expect(Translator::transKey('billing.invoice_sent', ['%email%' => 'anne@example.com']))
+                ->toBe('Invoice emailed to anne@example.com');
+            expect(Translator::transKey('billing.invoice_paid'))->toBe('Invoice paid');
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('No last request found');
+        });
+
+        test('a file added to another domain merges into that domain', function (): void {
+            Translator::addResource(
+                'yaml',
+                ($this->resource)("labels:\n  viewer: 'Viewer'\n  editor: 'Editor'\n"),
+                'en',
+                'ui',
+            );
+            Translator::addResource(
+                'yaml',
+                ($this->resource)("labels:\n  editor: 'Can edit'\n"),
+                'en',
+                'ui',
+            );
+
+            $translations = (new ReflectionProperty(Translator::class, 'translations'))->getValue();
+
+            expect($translations['en']['ui'])->toBe([
+                'labels.viewer' => 'Viewer',
+                'labels.editor' => 'Can edit',
+            ]);
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('No last request found');
+        });
+
+        test('reset() restores English as the default language and drops added files', function (): void {
+            Translator::addResource(
+                'yaml',
+                ($this->resource)("client:\n  no_last_request_found: 'Nothing has been sent yet'\n"),
+                'en',
+            );
+            Translator::setDefaultLanguage(Language::German);
+
+            Translator::reset();
+
+            expect(Translator::getDefaultLanguage())->toBe(Language::English);
+            expect(Translator::getDefaultLocale())->toBe('en');
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('No last request found');
+        });
+
+        test('reset() drops every added file but keeps the bundled translations', function (): void {
+            Translator::trans(Messages::NO_LAST_REQUEST_FOUND);
+            Translator::addResource(
+                'yaml',
+                ($this->resource)("client:\n  no_last_request_found: 'Nothing has been sent yet'\n"),
+                'en',
+            );
+            Translator::addResource(
+                'yaml',
+                ($this->resource)("billing:\n  invoice_sent: 'Invoice sent'\n"),
+                'en',
+            );
+            Translator::addResource(
+                'yaml',
+                ($this->resource)("labels:\n  viewer: 'Viewer'\n"),
+                'en',
+                'ui',
+            );
+
+            Translator::reset();
+
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND))->toBe('No last request found');
+            expect(Translator::transKey('billing.invoice_sent'))->toBe('billing.invoice_sent');
+            expect(Translator::trans(Messages::NO_LAST_REQUEST_FOUND, [], Language::German))
+                ->toBe('Keine letzte Anfrage gefunden');
+            expect((new ReflectionProperty(Translator::class, 'translations'))->getValue()['en'])
+                ->not->toHaveKey('ui');
+        });
     });
 });
