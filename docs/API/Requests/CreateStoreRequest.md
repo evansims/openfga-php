@@ -31,8 +31,8 @@ Request for creating a new OpenFGA store. Stores provide data isolation for diff
 
 ## Related Classes
 
-- [CreateStoreResponse](Responses/CreateStoreResponse.md) (response)
-- [CreateStoreRequestInterface](Requests/CreateStoreRequestInterface.md) (interface)
+- [CreateStoreResponse](../Responses/CreateStoreResponse.md) (response)
+- [CreateStoreRequestInterface](../Requests/CreateStoreRequestInterface.md) (interface)
 
 ## Methods
 
@@ -70,4 +70,4 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution

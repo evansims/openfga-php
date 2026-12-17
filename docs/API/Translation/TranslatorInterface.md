@@ -21,4 +21,4 @@ Translation service interface for OpenFGA SDK messages. This interface defines t
 
 ## Related Classes
 
-- [Translator](Translation/Translator.md) (implementation)
+- [Translator](../Translation/Translator.md) (implementation)

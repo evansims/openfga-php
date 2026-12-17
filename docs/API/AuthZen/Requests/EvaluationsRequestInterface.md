@@ -33,12 +33,12 @@ Asks several AuthZEN access questions in one request. This is AuthZEN&#039;s Acc
 
 ## Implements
 
-- [`RequestInterface`](../Requests/RequestInterface.md)
+- [`RequestInterface`](../../Requests/RequestInterface.md)
 
 ## Related Classes
 
-- [EvaluationsResponseInterface](../AuthZen/Responses/EvaluationsResponseInterface.md) (response)
-- [EvaluationsRequest](../AuthZen/Requests/EvaluationsRequest.md) (implementation)
+- [EvaluationsResponseInterface](../../AuthZen/Responses/EvaluationsResponseInterface.md) (response)
+- [EvaluationsRequest](../../AuthZen/Requests/EvaluationsRequest.md) (implementation)
 
 ## Methods
 

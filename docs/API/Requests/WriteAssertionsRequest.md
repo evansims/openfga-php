@@ -33,8 +33,8 @@ Request for writing test assertions to validate authorization model behavior. Th
 
 ## Related Classes
 
-- [WriteAssertionsResponse](Responses/WriteAssertionsResponse.md) (response)
-- [WriteAssertionsRequestInterface](Requests/WriteAssertionsRequestInterface.md) (interface)
+- [WriteAssertionsResponse](../Responses/WriteAssertionsResponse.md) (response)
+- [WriteAssertionsRequestInterface](../Requests/WriteAssertionsRequestInterface.md) (interface)
 
 ## Methods
 
@@ -51,7 +51,7 @@ Get the test assertions to write to the authorization model. Returns a collectio
 
 #### Returns
 
-[`AssertionsInterface`](Models/Collections/AssertionsInterface.md) — Collection of test assertions to validate authorization model behavior
+[`AssertionsInterface`](../Models/Collections/AssertionsInterface.md) — Collection of test assertions to validate authorization model behavior
 
 ### getModel
 
@@ -87,7 +87,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getStore
 

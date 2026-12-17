@@ -37,7 +37,7 @@ Represents a single property definition within a schema. This class defines the 
 
 ## Related Classes
 
-- [SchemaPropertyInterface](Schemas/SchemaPropertyInterface.md) (interface)
+- [SchemaPropertyInterface](../Schemas/SchemaPropertyInterface.md) (interface)
 
 ## Methods
 

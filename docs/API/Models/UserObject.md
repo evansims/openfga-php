@@ -36,7 +36,7 @@ Represents a specific user object with type and identifier. A UserObject provide
 
 ## Related Classes
 
-- [UserObjectInterface](Models/UserObjectInterface.md) (interface)
+- [UserObjectInterface](../Models/UserObjectInterface.md) (interface)
 
 ## Constants
 

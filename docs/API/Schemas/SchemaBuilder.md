@@ -37,7 +37,7 @@ Fluent builder for creating JSON schemas for data validation and transformation.
 
 ## Related Classes
 
-- [SchemaBuilderInterface](Schemas/SchemaBuilderInterface.md) (interface)
+- [SchemaBuilderInterface](../Schemas/SchemaBuilderInterface.md) (interface)
 
 ## Methods
 

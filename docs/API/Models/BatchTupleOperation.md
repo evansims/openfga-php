@@ -39,7 +39,7 @@ Represents a batch tuple operation containing both writes and deletes. This mode
 
 ## Related Classes
 
-- [BatchTupleOperationInterface](Models/BatchTupleOperationInterface.md) (interface)
+- [BatchTupleOperationInterface](../Models/BatchTupleOperationInterface.md) (interface)
 
 ## Constants
 
@@ -84,7 +84,7 @@ Get the tuples to delete in this operation.
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` — Collection of tuples to delete, or null if none
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` — Collection of tuples to delete, or null if none
 
 ### getTotalOperations
 
@@ -114,7 +114,7 @@ Get the tuples to write in this operation.
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` — Collection of tuples to write, or null if none
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` — Collection of tuples to write, or null if none
 
 ### isEmpty
 

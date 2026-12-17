@@ -49,8 +49,8 @@ Collection interface for OpenFGA relation metadata objects. This interface defin
 
 ## Related Classes
 
-- [RelationMetadataCollection](../Models/Collections/RelationMetadataCollection.md) (implementation)
-- [RelationMetadataInterface](../Models/RelationMetadataInterface.md) (item)
+- [RelationMetadataCollection](../../Models/Collections/RelationMetadataCollection.md) (implementation)
+- [RelationMetadataInterface](../../Models/RelationMetadataInterface.md) (item)
 
 ## Methods
 

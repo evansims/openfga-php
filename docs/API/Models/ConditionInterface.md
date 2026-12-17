@@ -36,7 +36,7 @@ Represents a condition that enables dynamic authorization in OpenFGA. Conditions
 
 ## Related Classes
 
-- [Condition](Models/Condition.md) (implementation)
+- [Condition](../Models/Condition.md) (implementation)
 
 ## Methods
 
@@ -113,7 +113,7 @@ Get the parameters available to the condition expression. These parameters defin
 
 #### Returns
 
-[`ConditionParametersInterface`](Models/Collections/ConditionParametersInterface.md) &#124; `null` — The parameters keyed by name, or null if none were given
+[`ConditionParametersInterface`](../Models/Collections/ConditionParametersInterface.md) &#124; `null` — The parameters keyed by name, or null if none were given
 
 ### jsonSerialize
 

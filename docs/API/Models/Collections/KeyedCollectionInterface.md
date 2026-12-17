@@ -8,7 +8,6 @@ Represents a collection that is indexed by a string, like a JSON object.
 - [Namespace](#namespace)
 - [Source](#source)
 - [Implements](#implements)
-- [Related Classes](#related-classes)
 - [Methods](#methods)
 
 - [`add()`](#add)
@@ -45,10 +44,6 @@ Represents a collection that is indexed by a string, like a JSON object.
 - `Iterator`
 - `JsonSerializable`
 - `Traversable`
-
-## Related Classes
-
-- [KeyedCollection](../Models/Collections/KeyedCollection.md) (implementation)
 
 ## Methods
 

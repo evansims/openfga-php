@@ -49,7 +49,7 @@ The typed parameters of a condition, keyed by parameter name. A condition&#039;s
 
 ## Related Classes
 
-- [ConditionParameters](../Models/Collections/ConditionParameters.md) (implementation)
+- [ConditionParameters](../../Models/Collections/ConditionParameters.md) (implementation)
 
 ## Methods
 

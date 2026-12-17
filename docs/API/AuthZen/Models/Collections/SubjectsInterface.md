@@ -46,7 +46,7 @@ A list of the subjects an AuthZEN subject search returns. Each subject may perfo
 
 ## Implements
 
-- [`IndexedCollectionInterface`](../../Models/Collections/IndexedCollectionInterface.md)
+- [`IndexedCollectionInterface`](../../../Models/Collections/IndexedCollectionInterface.md)
 - `Traversable`
 - `JsonSerializable`
 - `Iterator`
@@ -55,7 +55,7 @@ A list of the subjects an AuthZEN subject search returns. Each subject may perfo
 
 ## Related Classes
 
-- [Subjects](../../AuthZen/Models/Collections/Subjects.md) (implementation)
+- [Subjects](../../../AuthZen/Models/Collections/Subjects.md) (implementation)
 
 ## Methods
 

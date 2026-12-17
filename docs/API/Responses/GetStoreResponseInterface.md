@@ -34,8 +34,8 @@ Interface for store retrieval response objects. This interface defines the contr
 
 ## Related Classes
 
-- [GetStoreResponse](Responses/GetStoreResponse.md) (implementation)
-- [GetStoreRequestInterface](Requests/GetStoreRequestInterface.md) (request)
+- [GetStoreResponse](../Responses/GetStoreResponse.md) (implementation)
+- [GetStoreRequestInterface](../Requests/GetStoreRequestInterface.md) (request)
 
 ## Methods
 
@@ -112,7 +112,7 @@ Get the complete store object. Returns the full store object containing all stor
 
 #### Returns
 
-[`StoreInterface`](Models/StoreInterface.md) — The complete store object
+[`StoreInterface`](../Models/StoreInterface.md) — The complete store object
 
 ### getUpdatedAt
 

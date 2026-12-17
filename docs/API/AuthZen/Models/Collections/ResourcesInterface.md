@@ -46,7 +46,7 @@ A list of the resources an AuthZEN resource search returns. The searched subject
 
 ## Implements
 
-- [`IndexedCollectionInterface`](../../Models/Collections/IndexedCollectionInterface.md)
+- [`IndexedCollectionInterface`](../../../Models/Collections/IndexedCollectionInterface.md)
 - `Traversable`
 - `JsonSerializable`
 - `Iterator`
@@ -55,7 +55,7 @@ A list of the resources an AuthZEN resource search returns. The searched subject
 
 ## Related Classes
 
-- [Resources](../../AuthZen/Models/Collections/Resources.md) (implementation)
+- [Resources](../../../AuthZen/Models/Collections/Resources.md) (implementation)
 
 ## Methods
 

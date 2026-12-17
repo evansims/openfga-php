@@ -46,7 +46,7 @@ A list of the evaluations in an AuthZEN batch request. Each item sets what diffe
 
 ## Implements
 
-- [`IndexedCollectionInterface`](../../Models/Collections/IndexedCollectionInterface.md)
+- [`IndexedCollectionInterface`](../../../Models/Collections/IndexedCollectionInterface.md)
 - `Traversable`
 - `JsonSerializable`
 - `Iterator`
@@ -55,7 +55,7 @@ A list of the evaluations in an AuthZEN batch request. Each item sets what diffe
 
 ## Related Classes
 
-- [EvaluationItems](../../AuthZen/Models/Collections/EvaluationItems.md) (implementation)
+- [EvaluationItems](../../../AuthZen/Models/Collections/EvaluationItems.md) (implementation)
 
 ## Methods
 

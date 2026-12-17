@@ -47,7 +47,7 @@ A list of the subjects an AuthZEN subject search returns. Each subject may perfo
 
 ## Implements
 
-- [`IndexedCollectionInterface`](../../Models/Collections/IndexedCollectionInterface.md)
+- [`IndexedCollectionInterface`](../../../Models/Collections/IndexedCollectionInterface.md)
 - `Traversable`
 - `JsonSerializable`
 - `Iterator`
@@ -57,7 +57,7 @@ A list of the subjects an AuthZEN subject search returns. Each subject may perfo
 
 ## Related Classes
 
-- [SubjectsInterface](../../AuthZen/Models/Collections/SubjectsInterface.md) (interface)
+- [SubjectsInterface](../../../AuthZen/Models/Collections/SubjectsInterface.md) (interface)
 
 ## Methods
 
@@ -121,7 +121,7 @@ public function current(): OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../../Models/ModelInterface.md)
+[`ModelInterface`](../../../Models/ModelInterface.md)
 
 ### every
 
@@ -295,7 +295,7 @@ public function offsetGet(mixed $offset): ?OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../../Models/ModelInterface.md) &#124; `null`
+[`ModelInterface`](../../../Models/ModelInterface.md) &#124; `null`
 
 ### offsetSet
 

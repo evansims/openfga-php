@@ -31,8 +31,8 @@ Request for permanently deleting a store and all its data. This request removes 
 
 ## Related Classes
 
-- [DeleteStoreResponse](Responses/DeleteStoreResponse.md) (response)
-- [DeleteStoreRequestInterface](Requests/DeleteStoreRequestInterface.md) (interface)
+- [DeleteStoreResponse](../Responses/DeleteStoreResponse.md) (response)
+- [DeleteStoreRequestInterface](../Requests/DeleteStoreRequestInterface.md) (interface)
 
 ## Methods
 
@@ -55,7 +55,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getStore
 

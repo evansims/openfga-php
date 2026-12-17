@@ -38,8 +38,8 @@ Request for listing objects that a user has a specific relationship with. This r
 
 ## Related Classes
 
-- [ListObjectsResponse](Responses/ListObjectsResponse.md) (response)
-- [ListObjectsRequestInterface](Requests/ListObjectsRequestInterface.md) (interface)
+- [ListObjectsResponse](../Responses/ListObjectsResponse.md) (response)
+- [ListObjectsRequestInterface](../Requests/ListObjectsRequestInterface.md) (interface)
 
 ## Methods
 
@@ -56,7 +56,7 @@ Get the read consistency level for the list operation. Determines the consistenc
 
 #### Returns
 
-[`Consistency`](Models/Enums/Consistency.md) &#124; `null` — The consistency level for the operation, or null to use the default consistency setting
+[`Consistency`](../Models/Enums/Consistency.md) &#124; `null` — The consistency level for the operation, or null to use the default consistency setting
 
 ### getContext
 
@@ -86,7 +86,7 @@ Get additional tuples to consider during the list operation. Returns a collectio
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` — Additional relationship tuples for evaluation, or null if none provided
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` — Additional relationship tuples for evaluation, or null if none provided
 
 ### getModel
 
@@ -137,7 +137,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getStore
 

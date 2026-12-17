@@ -53,7 +53,7 @@
 
 ## Related Classes
 
-- [Nodes](../Models/Collections/Nodes.md) (implementation)
+- [Nodes](../../Models/Collections/Nodes.md) (implementation)
 
 ## Methods
 

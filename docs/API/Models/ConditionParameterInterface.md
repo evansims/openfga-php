@@ -32,7 +32,7 @@ Defines a parameter type for use in authorization conditions. ConditionParameter
 
 ## Related Classes
 
-- [ConditionParameter](Models/ConditionParameter.md) (implementation)
+- [ConditionParameter](../Models/ConditionParameter.md) (implementation)
 
 ## Methods
 
@@ -49,7 +49,7 @@ Get the generic type parameters for complex types like maps and lists. This prov
 
 #### Returns
 
-[`ConditionGenericTypesInterface`](Models/Collections/ConditionGenericTypesInterface.md) &#124; `null`
+[`ConditionGenericTypesInterface`](../Models/Collections/ConditionGenericTypesInterface.md) &#124; `null`
 
 ### getTypeName
 
@@ -64,7 +64,7 @@ Get the primary type name of the parameter. This returns the fundamental type of
 
 #### Returns
 
-[`TypeName`](Models/Enums/TypeName.md) — The type name enum value for this parameter
+[`TypeName`](../Models/Enums/TypeName.md) — The type name enum value for this parameter
 
 ### jsonSerialize
 

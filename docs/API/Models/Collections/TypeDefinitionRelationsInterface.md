@@ -47,7 +47,7 @@
 
 ## Related Classes
 
-- [TypeDefinitionRelations](../Models/Collections/TypeDefinitionRelations.md) (implementation)
+- [TypeDefinitionRelations](../../Models/Collections/TypeDefinitionRelations.md) (implementation)
 
 ## Methods
 

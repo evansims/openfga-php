@@ -30,8 +30,8 @@ Response confirming successful writing of test assertions. This response indicat
 
 ## Related Classes
 
-- [WriteAssertionsResponseInterface](Responses/WriteAssertionsResponseInterface.md) (interface)
-- [WriteAssertionsRequest](Requests/WriteAssertionsRequest.md) (request)
+- [WriteAssertionsResponseInterface](../Responses/WriteAssertionsResponseInterface.md) (interface)
+- [WriteAssertionsRequest](../Requests/WriteAssertionsRequest.md) (request)
 
 ## Methods
 

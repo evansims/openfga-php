@@ -75,9 +75,9 @@ Handle the authentication response and update internal state. This method is cal
 
 #### Parameters
 
-| Name        | Type                                                  | Description                 |
-| ----------- | ----------------------------------------------------- | --------------------------- |
-| `$response` | [`ResponseInterface`](Responses/ResponseInterface.md) | The authentication response |
+| Name        | Type                                                     | Description                 |
+| ----------- | -------------------------------------------------------- | --------------------------- |
+| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) | The authentication response |
 
 #### Returns
 

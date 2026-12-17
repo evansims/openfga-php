@@ -34,7 +34,7 @@ Represents an assertion used to test authorization model correctness. Assertions
 
 ## Related Classes
 
-- [Assertion](Models/Assertion.md) (implementation)
+- [Assertion](../Models/Assertion.md) (implementation)
 
 ## Methods
 
@@ -66,7 +66,7 @@ Get the contextual tuples for this assertion. Contextual tuples provide addition
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`
 
 ### getExpectation
 

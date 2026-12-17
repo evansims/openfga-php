@@ -45,7 +45,7 @@ Create a new store with the specified name. Creates a new OpenFGA store which se
 
 #### Returns
 
-[`ResultInterface`](Results/ResultInterface.md) — Success containing the created Store, or Failure with error details
+[`ResultInterface`](../Results/ResultInterface.md) — Success containing the created Store, or Failure with error details
 
 ### delete
 
@@ -66,7 +66,7 @@ Delete an existing store by ID. Permanently removes a store and all its associat
 
 #### Returns
 
-[`ResultInterface`](Results/ResultInterface.md) — Success with null value, or Failure with error details
+[`ResultInterface`](../Results/ResultInterface.md) — Success with null value, or Failure with error details
 
 ### get
 
@@ -87,7 +87,7 @@ Get a store by ID. Retrieves the details of an existing store including its name
 
 #### Returns
 
-[`ResultInterface`](Results/ResultInterface.md) — Success containing the Store, or Failure with error details
+[`ResultInterface`](../Results/ResultInterface.md) — Success containing the Store, or Failure with error details
 
 ### list
 
@@ -114,4 +114,4 @@ List available stores with optional pagination. Retrieves a paginated list of al
 
 #### Returns
 
-[`ResultInterface`](Results/ResultInterface.md) — Success containing Stores collection, or Failure with error details
+[`ResultInterface`](../Results/ResultInterface.md) — Success containing Stores collection, or Failure with error details

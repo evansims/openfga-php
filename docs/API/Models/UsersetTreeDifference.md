@@ -35,7 +35,7 @@ Represents a difference operation node in authorization evaluation trees. Userse
 
 ## Related Classes
 
-- [UsersetTreeDifferenceInterface](Models/UsersetTreeDifferenceInterface.md) (interface)
+- [UsersetTreeDifferenceInterface](../Models/UsersetTreeDifferenceInterface.md) (interface)
 
 ## Constants
 

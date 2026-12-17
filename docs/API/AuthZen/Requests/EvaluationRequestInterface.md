@@ -31,12 +31,12 @@ Asks whether one subject may perform one action on one resource, the AuthZEN way
 
 ## Implements
 
-- [`RequestInterface`](../Requests/RequestInterface.md)
+- [`RequestInterface`](../../Requests/RequestInterface.md)
 
 ## Related Classes
 
-- [EvaluationResponseInterface](../AuthZen/Responses/EvaluationResponseInterface.md) (response)
-- [EvaluationRequest](../AuthZen/Requests/EvaluationRequest.md) (implementation)
+- [EvaluationResponseInterface](../../AuthZen/Responses/EvaluationResponseInterface.md) (response)
+- [EvaluationRequest](../../AuthZen/Requests/EvaluationRequest.md) (implementation)
 
 ## Methods
 

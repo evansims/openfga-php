@@ -36,7 +36,7 @@ Represents a tuple key used for testing authorization model assertions. An Asser
 
 ## Related Classes
 
-- [AssertionTupleKeyInterface](Models/AssertionTupleKeyInterface.md) (interface)
+- [AssertionTupleKeyInterface](../Models/AssertionTupleKeyInterface.md) (interface)
 
 ## Constants
 

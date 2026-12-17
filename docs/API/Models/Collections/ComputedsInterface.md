@@ -53,7 +53,7 @@
 
 ## Related Classes
 
-- [Computeds](../Models/Collections/Computeds.md) (implementation)
+- [Computeds](../../Models/Collections/Computeds.md) (implementation)
 
 ## Methods
 

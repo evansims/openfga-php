@@ -32,7 +32,7 @@ Interface for building schema definitions using the builder pattern. This interf
 
 ## Related Classes
 
-- [SchemaBuilder](Schemas/SchemaBuilder.md) (implementation)
+- [SchemaBuilder](../Schemas/SchemaBuilder.md) (implementation)
 
 ## Methods
 

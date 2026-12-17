@@ -55,7 +55,7 @@ Represents a specialized collection for userset union operations. This collectio
 
 ## Related Classes
 
-- [UsersetUnion](../Models/Collections/UsersetUnion.md) (implementation)
+- [UsersetUnion](../../Models/Collections/UsersetUnion.md) (implementation)
 
 ## Methods
 

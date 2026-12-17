@@ -31,11 +31,11 @@ The answer to one AuthZEN evaluation, as the server returns it. Read `getDecisio
 
 - [`EvaluationResultInterface`](EvaluationResultInterface.md)
 - `JsonSerializable`
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 
 ## Related Classes
 
-- [EvaluationResultInterface](../AuthZen/Models/EvaluationResultInterface.md) (interface)
+- [EvaluationResultInterface](../../AuthZen/Models/EvaluationResultInterface.md) (interface)
 
 ## Constants
 

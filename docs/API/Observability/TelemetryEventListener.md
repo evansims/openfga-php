@@ -32,7 +32,7 @@ Event listener that forwards domain events to the telemetry provider. This decou
 
 ## Related Classes
 
-- [TelemetryEventListenerInterface](Observability/TelemetryEventListenerInterface.md) (interface)
+- [TelemetryEventListenerInterface](../Observability/TelemetryEventListenerInterface.md) (interface)
 
 ## Methods
 
@@ -49,9 +49,9 @@ Handle HTTP request sent events. Records telemetry data when an HTTP request is 
 
 #### Parameters
 
-| Name     | Type                                                     | Description                 |
-| -------- | -------------------------------------------------------- | --------------------------- |
-| `$event` | [`HttpRequestSentEvent`](Events/HttpRequestSentEvent.md) | The HTTP request sent event |
+| Name     | Type                                                        | Description                 |
+| -------- | ----------------------------------------------------------- | --------------------------- |
+| `$event` | [`HttpRequestSentEvent`](../Events/HttpRequestSentEvent.md) | The HTTP request sent event |
 
 #### Returns
 
@@ -70,9 +70,9 @@ Handle HTTP response received events. Records telemetry data when an HTTP respon
 
 #### Parameters
 
-| Name     | Type                                                               | Description                      |
-| -------- | ------------------------------------------------------------------ | -------------------------------- |
-| `$event` | [`HttpResponseReceivedEvent`](Events/HttpResponseReceivedEvent.md) | The HTTP response received event |
+| Name     | Type                                                                  | Description                      |
+| -------- | --------------------------------------------------------------------- | -------------------------------- |
+| `$event` | [`HttpResponseReceivedEvent`](../Events/HttpResponseReceivedEvent.md) | The HTTP response received event |
 
 #### Returns
 

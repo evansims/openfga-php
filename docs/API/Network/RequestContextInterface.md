@@ -28,7 +28,7 @@ Represents the context for an HTTP request to the OpenFGA API. This interface en
 
 ## Related Classes
 
-- [RequestContext](Network/RequestContext.md) (implementation)
+- [RequestContext](../Network/RequestContext.md) (implementation)
 
 ## Methods
 

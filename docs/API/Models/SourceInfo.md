@@ -34,7 +34,7 @@ Represents source file information for debugging and development tools. SourceIn
 
 ## Related Classes
 
-- [SourceInfoInterface](Models/SourceInfoInterface.md) (interface)
+- [SourceInfoInterface](../Models/SourceInfoInterface.md) (interface)
 
 ## Constants
 

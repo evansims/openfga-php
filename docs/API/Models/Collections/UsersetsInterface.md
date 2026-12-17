@@ -55,7 +55,7 @@ Represents a collection of usersets used in authorization model operations. This
 
 ## Related Classes
 
-- [Usersets](../Models/Collections/Usersets.md) (implementation)
+- [Usersets](../../Models/Collections/Usersets.md) (implementation)
 
 ## Methods
 

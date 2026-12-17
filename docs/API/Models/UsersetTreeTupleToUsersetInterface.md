@@ -32,7 +32,7 @@ Defines a tuple-to-userset operation node in authorization evaluation trees. Use
 
 ## Related Classes
 
-- [UsersetTreeTupleToUserset](Models/UsersetTreeTupleToUserset.md) (implementation)
+- [UsersetTreeTupleToUserset](../Models/UsersetTreeTupleToUserset.md) (implementation)
 
 ## Methods
 

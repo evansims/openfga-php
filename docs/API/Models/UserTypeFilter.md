@@ -35,7 +35,7 @@ Represents a filter for limiting users by type and optional relation. UserTypeFi
 
 ## Related Classes
 
-- [UserTypeFilterInterface](Models/UserTypeFilterInterface.md) (interface)
+- [UserTypeFilterInterface](../Models/UserTypeFilterInterface.md) (interface)
 
 ## Constants
 

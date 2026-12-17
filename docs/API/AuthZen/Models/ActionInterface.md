@@ -27,12 +27,12 @@ Represents the action of an AuthZEN request: what a subject wants to do with a r
 
 ## Implements
 
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 - `JsonSerializable`
 
 ## Related Classes
 
-- [Action](../AuthZen/Models/Action.md) (implementation)
+- [Action](../../AuthZen/Models/Action.md) (implementation)
 
 ## Methods
 

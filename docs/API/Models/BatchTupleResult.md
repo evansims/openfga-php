@@ -45,7 +45,7 @@ Represents the result of a batch tuple operation. This model tracks the results 
 
 ## Related Classes
 
-- [BatchTupleResultInterface](Models/BatchTupleResultInterface.md) (interface)
+- [BatchTupleResultInterface](../Models/BatchTupleResultInterface.md) (interface)
 
 ## Constants
 

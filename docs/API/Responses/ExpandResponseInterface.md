@@ -29,8 +29,8 @@ Interface for relationship expansion response objects. This interface defines th
 
 ## Related Classes
 
-- [ExpandResponse](Responses/ExpandResponse.md) (implementation)
-- [ExpandRequestInterface](Requests/ExpandRequestInterface.md) (request)
+- [ExpandResponse](../Responses/ExpandResponse.md) (implementation)
+- [ExpandRequestInterface](../Requests/ExpandRequestInterface.md) (request)
 
 ## Methods
 
@@ -47,4 +47,4 @@ Get the expansion tree for the queried relationship. Returns a hierarchical tree
 
 #### Returns
 
-[`UsersetTreeInterface`](Models/UsersetTreeInterface.md) &#124; `null` — The relationship expansion tree, or null if no relationships found
+[`UsersetTreeInterface`](../Models/UsersetTreeInterface.md) &#124; `null` — The relationship expansion tree, or null if no relationships found

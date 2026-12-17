@@ -36,7 +36,7 @@ Represents the result of a single check within a batch check response. Each resu
 
 ## Related Classes
 
-- [BatchCheckSingleResultInterface](Models/BatchCheckSingleResultInterface.md) (interface)
+- [BatchCheckSingleResultInterface](../Models/BatchCheckSingleResultInterface.md) (interface)
 
 ## Constants
 

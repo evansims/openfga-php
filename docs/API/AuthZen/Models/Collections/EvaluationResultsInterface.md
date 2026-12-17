@@ -46,7 +46,7 @@ A list of the results of an AuthZEN batch evaluation. The results are in the ord
 
 ## Implements
 
-- [`IndexedCollectionInterface`](../../Models/Collections/IndexedCollectionInterface.md)
+- [`IndexedCollectionInterface`](../../../Models/Collections/IndexedCollectionInterface.md)
 - `Traversable`
 - `JsonSerializable`
 - `Iterator`
@@ -55,7 +55,7 @@ A list of the results of an AuthZEN batch evaluation. The results are in the ord
 
 ## Related Classes
 
-- [EvaluationResults](../../AuthZen/Models/Collections/EvaluationResults.md) (implementation)
+- [EvaluationResults](../../../AuthZen/Models/Collections/EvaluationResults.md) (implementation)
 
 ## Methods
 

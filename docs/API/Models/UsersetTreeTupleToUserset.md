@@ -35,7 +35,7 @@ Represents a tuple-to-userset operation node in authorization evaluation trees. 
 
 ## Related Classes
 
-- [UsersetTreeTupleToUsersetInterface](Models/UsersetTreeTupleToUsersetInterface.md) (interface)
+- [UsersetTreeTupleToUsersetInterface](../Models/UsersetTreeTupleToUsersetInterface.md) (interface)
 
 ## Constants
 

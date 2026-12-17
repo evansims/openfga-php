@@ -26,12 +26,12 @@ The actions an AuthZEN action search found, a page at a time. Read `getResults()
 
 ## Implements
 
-- [`ResponseInterface`](../Responses/ResponseInterface.md)
+- [`ResponseInterface`](../../Responses/ResponseInterface.md)
 
 ## Related Classes
 
-- [ActionSearchResponse](../AuthZen/Responses/ActionSearchResponse.md) (implementation)
-- [ActionSearchRequestInterface](../AuthZen/Requests/ActionSearchRequestInterface.md) (request)
+- [ActionSearchResponse](../../AuthZen/Responses/ActionSearchResponse.md) (implementation)
+- [ActionSearchRequestInterface](../../AuthZen/Requests/ActionSearchRequestInterface.md) (request)
 
 ## Methods
 

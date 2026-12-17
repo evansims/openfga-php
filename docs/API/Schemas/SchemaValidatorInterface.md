@@ -26,7 +26,7 @@ Interface for schema validation and object transformation in the OpenFGA system.
 
 ## Related Classes
 
-- [SchemaValidator](Schemas/SchemaValidator.md) (implementation)
+- [SchemaValidator](../Schemas/SchemaValidator.md) (implementation)
 
 ## Methods
 

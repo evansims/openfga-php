@@ -33,7 +33,7 @@ Represents a change event for a relationship tuple in OpenFGA. Tuple changes cap
 
 ## Related Classes
 
-- [TupleChange](Models/TupleChange.md) (implementation)
+- [TupleChange](../Models/TupleChange.md) (implementation)
 
 ## Methods
 
@@ -50,7 +50,7 @@ Get the type of operation performed on the tuple. Operations indicate whether th
 
 #### Returns
 
-[`TupleOperation`](Models/Enums/TupleOperation.md) — The operation type (write or delete)
+[`TupleOperation`](../Models/Enums/TupleOperation.md) — The operation type (write or delete)
 
 ### getTimestamp
 

@@ -46,7 +46,7 @@ A list of the actions an AuthZEN action search returns. The searched subject may
 
 ## Implements
 
-- [`IndexedCollectionInterface`](../../Models/Collections/IndexedCollectionInterface.md)
+- [`IndexedCollectionInterface`](../../../Models/Collections/IndexedCollectionInterface.md)
 - `Traversable`
 - `JsonSerializable`
 - `Iterator`
@@ -55,7 +55,7 @@ A list of the actions an AuthZEN action search returns. The searched subject may
 
 ## Related Classes
 
-- [Actions](../../AuthZen/Models/Collections/Actions.md) (implementation)
+- [Actions](../../../AuthZen/Models/Collections/Actions.md) (implementation)
 
 ## Methods
 

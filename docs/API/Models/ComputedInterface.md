@@ -31,7 +31,7 @@ Represents a computed userset in OpenFGA authorization models. Computed usersets
 
 ## Related Classes
 
-- [Computed](Models/Computed.md) (implementation)
+- [Computed](../Models/Computed.md) (implementation)
 
 ## Methods
 

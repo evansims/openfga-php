@@ -36,8 +36,8 @@ Interface for authorization check request specifications. This interface defines
 
 ## Related Classes
 
-- [CheckResponseInterface](Responses/CheckResponseInterface.md) (response)
-- [CheckRequest](Requests/CheckRequest.md) (implementation)
+- [CheckResponseInterface](../Responses/CheckResponseInterface.md) (response)
+- [CheckRequest](../Requests/CheckRequest.md) (implementation)
 
 ## Methods
 
@@ -69,7 +69,7 @@ Get the consistency level for the check operation. This determines the read cons
 
 #### Returns
 
-[`Consistency`](Models/Enums/Consistency.md) &#124; `null` — The consistency level, or null to use the default consistency setting
+[`Consistency`](../Models/Enums/Consistency.md) &#124; `null` — The consistency level, or null to use the default consistency setting
 
 ### getContext
 
@@ -99,7 +99,7 @@ Get additional tuples to consider during the check. These contextual tuples are 
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` — Additional relationship tuples for evaluation, or null if none provided
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` — Additional relationship tuples for evaluation, or null if none provided
 
 ### getRequest
 
@@ -165,4 +165,4 @@ Get the relationship tuple to check for permission. This defines the specific re
 
 #### Returns
 
-[`TupleKeyInterface`](Models/TupleKeyInterface.md) — The relationship tuple specifying what permission to check
+[`TupleKeyInterface`](../Models/TupleKeyInterface.md) — The relationship tuple specifying what permission to check

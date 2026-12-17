@@ -36,8 +36,8 @@ Represents a type definition in your authorization model. A TypeDefinition defin
 
 ## Related Classes
 
-- [TypeDefinitionInterface](Models/TypeDefinitionInterface.md) (interface)
-- [TypeDefinitions](Models/Collections/TypeDefinitions.md) (collection)
+- [TypeDefinitionInterface](../Models/TypeDefinitionInterface.md) (interface)
+- [TypeDefinitions](../Models/Collections/TypeDefinitions.md) (collection)
 
 ## Constants
 
@@ -75,7 +75,7 @@ Get the collection of relations defined for this type. Relations define the auth
 
 #### Returns
 
-[`TypeDefinitionRelationsInterface`](Models/Collections/TypeDefinitionRelationsInterface.md) &#124; `null` — The relations collection or null if no relations are defined
+[`TypeDefinitionRelationsInterface`](../Models/Collections/TypeDefinitionRelationsInterface.md) &#124; `null` — The relations collection or null if no relations are defined
 
 ### getType
 

@@ -36,7 +36,7 @@ The error OpenFGA reports for one check of a batch check. A check inside `batchC
 
 ## Related Classes
 
-- [CheckErrorInterface](Models/CheckErrorInterface.md) (interface)
+- [CheckErrorInterface](../Models/CheckErrorInterface.md) (interface)
 
 ## Constants
 

@@ -69,7 +69,7 @@ Get an authentication request context if this strategy requires token acquisitio
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) &#124; `null` — The authentication request context, or null if not needed
+[`RequestContext`](../Network/RequestContext.md) &#124; `null` — The authentication request context, or null if not needed
 
 ### getAuthorizationHeader
 
@@ -114,9 +114,9 @@ Handle the authentication response and update the stored token. Processes the OA
 
 #### Parameters
 
-| Name        | Type                                                  | Description                                       |
-| ----------- | ----------------------------------------------------- | ------------------------------------------------- |
-| `$response` | [`ResponseInterface`](Responses/ResponseInterface.md) | The authentication response from the OAuth server |
+| Name        | Type                                                     | Description                                       |
+| ----------- | -------------------------------------------------------- | ------------------------------------------------- |
+| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) | The authentication response from the OAuth server |
 
 #### Returns
 

@@ -30,7 +30,7 @@ Service implementation for managing authentication in OpenFGA operations. This s
 
 ## Related Classes
 
-- [AuthenticationServiceInterface](Services/AuthenticationServiceInterface.md) (interface)
+- [AuthenticationServiceInterface](../Services/AuthenticationServiceInterface.md) (interface)
 
 ## Methods
 
@@ -75,10 +75,10 @@ Send an authentication request using a pre-built RequestContext. Handles the com
 
 #### Parameters
 
-| Name             | Type                                          | Description                        |
-| ---------------- | --------------------------------------------- | ---------------------------------- |
-| `$context`       | [`RequestContext`](Network/RequestContext.md) | The authentication request context |
-| `$requestSender` | `callable`                                    |                                    |
+| Name             | Type                                             | Description                        |
+| ---------------- | ------------------------------------------------ | ---------------------------------- |
+| `$context`       | [`RequestContext`](../Network/RequestContext.md) | The authentication request context |
+| `$requestSender` | `callable`                                       |                                    |
 
 #### Returns
 

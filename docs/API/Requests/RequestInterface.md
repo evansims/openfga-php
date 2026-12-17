@@ -24,7 +24,7 @@ Base interface for all OpenFGA API request objects. This interface defines the c
 
 ## Related Classes
 
-- [ResponseInterface](Responses/ResponseInterface.md) (response)
+- [ResponseInterface](../Responses/ResponseInterface.md) (response)
 
 ## Methods
 

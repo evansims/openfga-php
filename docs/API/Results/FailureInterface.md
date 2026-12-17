@@ -38,7 +38,7 @@ Represents a failed result containing an error. Failure results indicate that an
 
 ## Related Classes
 
-- [Failure](Results/Failure.md) (implementation)
+- [Failure](../Results/Failure.md) (implementation)
 
 ## Methods
 

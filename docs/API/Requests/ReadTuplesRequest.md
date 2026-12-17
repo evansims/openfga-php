@@ -35,8 +35,8 @@ Request for reading relationship tuples that match specified criteria. This requ
 
 ## Related Classes
 
-- [ReadTuplesResponse](Responses/ReadTuplesResponse.md) (response)
-- [ReadTuplesRequestInterface](Requests/ReadTuplesRequestInterface.md) (interface)
+- [ReadTuplesResponse](../Responses/ReadTuplesResponse.md) (response)
+- [ReadTuplesRequestInterface](../Requests/ReadTuplesRequestInterface.md) (interface)
 
 ## Methods
 
@@ -53,7 +53,7 @@ Get the read consistency level for the read operation. Determines the consistenc
 
 #### Returns
 
-[`Consistency`](Models/Enums/Consistency.md) &#124; `null` — The consistency level for the operation, or null to use the default consistency setting
+[`Consistency`](../Models/Enums/Consistency.md) &#124; `null` — The consistency level for the operation, or null to use the default consistency setting
 
 ### getContinuationToken
 
@@ -104,7 +104,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getStore
 
@@ -134,4 +134,4 @@ Get the tuple key pattern for filtering results. Specifies the relationship patt
 
 #### Returns
 
-[`TupleKeyInterface`](Models/TupleKeyInterface.md) — The relationship tuple pattern for filtering results
+[`TupleKeyInterface`](../Models/TupleKeyInterface.md) — The relationship tuple pattern for filtering results

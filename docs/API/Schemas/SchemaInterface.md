@@ -26,7 +26,7 @@ Base interface for schema definitions in the OpenFGA system. This interface defi
 
 ## Related Classes
 
-- [Schema](Schemas/Schema.md) (implementation)
+- [Schema](../Schemas/Schema.md) (implementation)
 
 ## Methods
 

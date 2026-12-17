@@ -33,7 +33,7 @@ Represents a type definition in an OpenFGA authorization model. Type definitions
 
 ## Related Classes
 
-- [TypeDefinition](Models/TypeDefinition.md) (implementation)
+- [TypeDefinition](../Models/TypeDefinition.md) (implementation)
 
 ## Methods
 
@@ -65,7 +65,7 @@ Get the collection of relations defined for this type. Relations define the auth
 
 #### Returns
 
-[`TypeDefinitionRelationsInterface`](Models/Collections/TypeDefinitionRelationsInterface.md) &#124; `null` — The relations collection or null if no relations are defined
+[`TypeDefinitionRelationsInterface`](../Models/Collections/TypeDefinitionRelationsInterface.md) &#124; `null` — The relations collection or null if no relations are defined
 
 ### getType
 

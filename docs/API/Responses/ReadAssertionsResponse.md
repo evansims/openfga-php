@@ -33,8 +33,8 @@ Response containing test assertions associated with an authorization model. This
 
 ## Related Classes
 
-- [ReadAssertionsResponseInterface](Responses/ReadAssertionsResponseInterface.md) (interface)
-- [ReadAssertionsRequest](Requests/ReadAssertionsRequest.md) (request)
+- [ReadAssertionsResponseInterface](../Responses/ReadAssertionsResponseInterface.md) (interface)
+- [ReadAssertionsRequest](../Requests/ReadAssertionsRequest.md) (request)
 
 ## Methods
 
@@ -80,7 +80,7 @@ Get the collection of assertions from the authorization model. Returns a type-sa
 
 #### Returns
 
-[`AssertionsInterface`](Models/Collections/AssertionsInterface.md) &#124; `null` — The collection of assertions, or null if no assertions are defined
+[`AssertionsInterface`](../Models/Collections/AssertionsInterface.md) &#124; `null` — The collection of assertions, or null if no assertions are defined
 
 ### getModel
 

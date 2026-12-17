@@ -21,4 +21,4 @@ Interface for mapping exception error enums to their default message keys. Provi
 
 ## Related Classes
 
-- [DefaultMessages](Exceptions/DefaultMessages.md) (implementation)
+- [DefaultMessages](../Exceptions/DefaultMessages.md) (implementation)

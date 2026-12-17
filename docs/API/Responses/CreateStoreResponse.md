@@ -35,8 +35,8 @@ Response confirming successful creation of a new store. This response provides t
 
 ## Related Classes
 
-- [CreateStoreResponseInterface](Responses/CreateStoreResponseInterface.md) (interface)
-- [CreateStoreRequest](Requests/CreateStoreRequest.md) (request)
+- [CreateStoreResponseInterface](../Responses/CreateStoreResponseInterface.md) (interface)
+- [CreateStoreRequest](../Requests/CreateStoreRequest.md) (request)
 
 ## Methods
 

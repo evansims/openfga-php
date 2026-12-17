@@ -35,7 +35,7 @@ Contains metadata information about conditions in your authorization model. Cond
 
 ## Related Classes
 
-- [ConditionMetadataInterface](Models/ConditionMetadataInterface.md) (interface)
+- [ConditionMetadataInterface](../Models/ConditionMetadataInterface.md) (interface)
 
 ## Constants
 

@@ -33,8 +33,8 @@ Response containing a paginated list of authorization models. This response prov
 
 ## Related Classes
 
-- [ListAuthorizationModelsResponseInterface](Responses/ListAuthorizationModelsResponseInterface.md) (interface)
-- [ListAuthorizationModelsRequest](Requests/ListAuthorizationModelsRequest.md) (request)
+- [ListAuthorizationModelsResponseInterface](../Responses/ListAuthorizationModelsResponseInterface.md) (interface)
+- [ListAuthorizationModelsRequest](../Requests/ListAuthorizationModelsRequest.md) (request)
 
 ## Methods
 
@@ -95,7 +95,7 @@ Get the collection of authorization models. Returns a type-safe collection conta
 
 #### Returns
 
-[`AuthorizationModelsInterface`](Models/Collections/AuthorizationModelsInterface.md) — The collection of authorization models
+[`AuthorizationModelsInterface`](../Models/Collections/AuthorizationModelsInterface.md) — The collection of authorization models
 
 ### schema
 

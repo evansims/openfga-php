@@ -32,8 +32,8 @@ Response containing a list of objects that a user has a specific relationship wi
 
 ## Related Classes
 
-- [ListObjectsResponseInterface](Responses/ListObjectsResponseInterface.md) (interface)
-- [ListObjectsRequest](Requests/ListObjectsRequest.md) (request)
+- [ListObjectsResponseInterface](../Responses/ListObjectsResponseInterface.md) (interface)
+- [ListObjectsRequest](../Requests/ListObjectsRequest.md) (request)
 
 ## Methods
 

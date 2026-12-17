@@ -29,8 +29,8 @@ Interface for authorization model retrieval response objects. This interface def
 
 ## Related Classes
 
-- [GetAuthorizationModelResponse](Responses/GetAuthorizationModelResponse.md) (implementation)
-- [GetAuthorizationModelRequestInterface](Requests/GetAuthorizationModelRequestInterface.md) (request)
+- [GetAuthorizationModelResponse](../Responses/GetAuthorizationModelResponse.md) (implementation)
+- [GetAuthorizationModelRequestInterface](../Requests/GetAuthorizationModelRequestInterface.md) (request)
 
 ## Methods
 
@@ -47,4 +47,4 @@ Get the retrieved authorization model. Returns the complete authorization model 
 
 #### Returns
 
-[`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` — The authorization model, or null if not found
+[`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` — The authorization model, or null if not found

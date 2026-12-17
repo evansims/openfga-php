@@ -35,7 +35,7 @@ Represents a node in a userset tree structure. Nodes are fundamental building bl
 
 ## Related Classes
 
-- [Node](Models/Node.md) (implementation)
+- [Node](../Models/Node.md) (implementation)
 
 ## Methods
 

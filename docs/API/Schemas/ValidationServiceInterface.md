@@ -27,7 +27,7 @@ Service for validating data against schemas. This service encapsulates the valid
 
 ## Related Classes
 
-- [ValidationService](Schemas/ValidationService.md) (implementation)
+- [ValidationService](../Schemas/ValidationService.md) (implementation)
 
 ## Methods
 

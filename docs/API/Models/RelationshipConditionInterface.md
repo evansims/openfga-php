@@ -32,7 +32,7 @@ Represents the condition a relationship tuple is written with. A conditional rel
 
 ## Related Classes
 
-- [RelationshipCondition](Models/RelationshipCondition.md) (implementation)
+- [RelationshipCondition](../Models/RelationshipCondition.md) (implementation)
 
 ## Methods
 

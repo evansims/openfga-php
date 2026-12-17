@@ -34,8 +34,8 @@ Interface for listing historical changes to relationship tuples. This interface 
 
 ## Related Classes
 
-- [ListTupleChangesResponseInterface](Responses/ListTupleChangesResponseInterface.md) (response)
-- [ListTupleChangesRequest](Requests/ListTupleChangesRequest.md) (implementation)
+- [ListTupleChangesResponseInterface](../Responses/ListTupleChangesResponseInterface.md) (response)
+- [ListTupleChangesRequest](../Requests/ListTupleChangesRequest.md) (implementation)
 
 ## Methods
 

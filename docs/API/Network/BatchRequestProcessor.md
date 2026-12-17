@@ -68,13 +68,13 @@ Process a write tuples request. An empty request is a Success with zero counts a
 
 #### Parameters
 
-| Name       | Type                                                   | Description            |
-| ---------- | ------------------------------------------------------ | ---------------------- |
-| `$request` | [`WriteTuplesRequest`](Requests/WriteTuplesRequest.md) | The request to process |
+| Name       | Type                                                      | Description            |
+| ---------- | --------------------------------------------------------- | ---------------------- |
+| `$request` | [`WriteTuplesRequest`](../Requests/WriteTuplesRequest.md) | The request to process |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
 
 ```php
 Success with a WriteTuplesResponse when the server confirmed the

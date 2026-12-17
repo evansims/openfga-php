@@ -30,8 +30,8 @@ Interface for creating a new OpenFGA store. This interface defines the contract 
 
 ## Related Classes
 
-- [CreateStoreResponseInterface](Responses/CreateStoreResponseInterface.md) (response)
-- [CreateStoreRequest](Requests/CreateStoreRequest.md) (implementation)
+- [CreateStoreResponseInterface](../Responses/CreateStoreResponseInterface.md) (response)
+- [CreateStoreRequest](../Requests/CreateStoreRequest.md) (implementation)
 
 ## Methods
 

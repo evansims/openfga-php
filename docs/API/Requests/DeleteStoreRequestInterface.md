@@ -30,8 +30,8 @@ Interface for deleting an OpenFGA store. This interface defines the contract for
 
 ## Related Classes
 
-- [DeleteStoreResponseInterface](Responses/DeleteStoreResponseInterface.md) (response)
-- [DeleteStoreRequest](Requests/DeleteStoreRequest.md) (implementation)
+- [DeleteStoreResponseInterface](../Responses/DeleteStoreResponseInterface.md) (response)
+- [DeleteStoreRequest](../Requests/DeleteStoreRequest.md) (implementation)
 
 ## Methods
 

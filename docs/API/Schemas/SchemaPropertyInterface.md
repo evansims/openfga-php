@@ -32,7 +32,7 @@ Interface for schema property definitions. This interface defines the contract f
 
 ## Related Classes
 
-- [SchemaProperty](Schemas/SchemaProperty.md) (implementation)
+- [SchemaProperty](../Schemas/SchemaProperty.md) (implementation)
 
 ## Methods
 

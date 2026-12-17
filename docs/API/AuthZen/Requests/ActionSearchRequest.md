@@ -33,12 +33,12 @@ Request for an AuthZEN action search: which actions may this subject perform on 
 ## Implements
 
 - [`ActionSearchRequestInterface`](ActionSearchRequestInterface.md)
-- [`RequestInterface`](../Requests/RequestInterface.md)
+- [`RequestInterface`](../../Requests/RequestInterface.md)
 
 ## Related Classes
 
-- [ActionSearchResponse](../AuthZen/Responses/ActionSearchResponse.md) (response)
-- [ActionSearchRequestInterface](../AuthZen/Requests/ActionSearchRequestInterface.md) (interface)
+- [ActionSearchResponse](../../AuthZen/Responses/ActionSearchResponse.md) (response)
+- [ActionSearchRequestInterface](../../AuthZen/Requests/ActionSearchRequestInterface.md) (interface)
 
 ## Methods
 
@@ -121,7 +121,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getResource
 
@@ -136,7 +136,7 @@ Get the resource to act on.
 
 #### Returns
 
-[`ResourceInterface`](../AuthZen/Models/ResourceInterface.md) — The resource, for example `document` `roadmap`
+[`ResourceInterface`](../../AuthZen/Models/ResourceInterface.md) — The resource, for example `document` `roadmap`
 
 ### getStore
 
@@ -166,4 +166,4 @@ Get the subject asking for access.
 
 #### Returns
 
-[`SubjectInterface`](../AuthZen/Models/SubjectInterface.md) — The subject, for example `user` `bob`
+[`SubjectInterface`](../../AuthZen/Models/SubjectInterface.md) — The subject, for example `user` `bob`

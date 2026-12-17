@@ -26,12 +26,12 @@ The answer to an AuthZEN access evaluation. Read `getDecision()` to learn whethe
 
 ## Implements
 
-- [`ResponseInterface`](../Responses/ResponseInterface.md)
+- [`ResponseInterface`](../../Responses/ResponseInterface.md)
 
 ## Related Classes
 
-- [EvaluationResponse](../AuthZen/Responses/EvaluationResponse.md) (implementation)
-- [EvaluationRequestInterface](../AuthZen/Requests/EvaluationRequestInterface.md) (request)
+- [EvaluationResponse](../../AuthZen/Responses/EvaluationResponse.md) (implementation)
+- [EvaluationRequestInterface](../../AuthZen/Requests/EvaluationRequestInterface.md) (request)
 
 ## Methods
 

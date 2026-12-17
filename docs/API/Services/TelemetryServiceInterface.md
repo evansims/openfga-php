@@ -29,7 +29,7 @@ Service interface for managing telemetry and observability in OpenFGA operations
 
 ## Related Classes
 
-- [TelemetryService](Services/TelemetryService.md) (implementation)
+- [TelemetryService](../Services/TelemetryService.md) (implementation)
 
 ## Methods
 
@@ -103,12 +103,12 @@ Record an HTTP request/response pair with automatic span management. Handles the
 
 #### Parameters
 
-| Name         | Type                                                                | Description                       |
-| ------------ | ------------------------------------------------------------------- | --------------------------------- |
-| `$request`   | [`RequestInterface`](Requests/RequestInterface.md)                  | The HTTP request being tracked    |
-| `$response`  | [`ResponseInterface`](Responses/ResponseInterface.md) &#124; `null` | The HTTP response received        |
-| `$exception` | `Throwable` &#124; `null`                                           | Optional exception that occurred  |
-| `$duration`  | `float` &#124; `null`                                               | Optional manual duration override |
+| Name         | Type                                                                   | Description                       |
+| ------------ | ---------------------------------------------------------------------- | --------------------------------- |
+| `$request`   | [`RequestInterface`](../Requests/RequestInterface.md)                  | The HTTP request being tracked    |
+| `$response`  | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The HTTP response received        |
+| `$exception` | `Throwable` &#124; `null`                                              | Optional exception that occurred  |
+| `$duration`  | `float` &#124; `null`                                                  | Optional manual duration override |
 
 #### Returns
 
@@ -133,13 +133,13 @@ Record operational metrics for performance monitoring. Tracks operation-level me
 
 #### Parameters
 
-| Name          | Type                                                                                                 | Description                   |
-| ------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `$operation`  | `string`                                                                                             | The operation name            |
-| `$duration`   | `float`                                                                                              | Operation duration in seconds |
-| `$store`      | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store context             |
-| `$model`      | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | Optional model context        |
-| `$attributes` | `array&lt;`string`, `mixed`&gt;`                                                                     |                               |
+| Name          | Type                                                                                                    | Description                   |
+| ------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `$operation`  | `string`                                                                                                | The operation name            |
+| `$duration`   | `float`                                                                                                 | Operation duration in seconds |
+| `$store`      | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store context             |
+| `$model`      | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | Optional model context        |
+| `$attributes` | `array&lt;`string`, `mixed`&gt;`                                                                        |                               |
 
 #### Returns
 
@@ -185,12 +185,12 @@ Start tracking a business operation. Creates a new telemetry context for trackin
 
 #### Parameters
 
-| Name          | Type                                                                                                 | Description            |
-| ------------- | ---------------------------------------------------------------------------------------------------- | ---------------------- |
-| `$operation`  | `string`                                                                                             | The operation name     |
-| `$store`      | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store context      |
-| `$model`      | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | Optional model context |
-| `$attributes` | `array&lt;`string`, `mixed`&gt;`                                                                     |                        |
+| Name          | Type                                                                                                    | Description            |
+| ------------- | ------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `$operation`  | `string`                                                                                                | The operation name     |
+| `$store`      | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store context      |
+| `$model`      | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | Optional model context |
+| `$attributes` | `array&lt;`string`, `mixed`&gt;`                                                                        |                        |
 
 #### Returns
 

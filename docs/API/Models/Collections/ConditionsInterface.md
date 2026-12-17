@@ -55,7 +55,7 @@ Collection interface for OpenFGA condition objects. This interface defines a col
 
 ## Related Classes
 
-- [Conditions](../Models/Collections/Conditions.md) (implementation)
+- [Conditions](../../Models/Collections/Conditions.md) (implementation)
 
 ## Methods
 

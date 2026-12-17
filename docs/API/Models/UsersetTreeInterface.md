@@ -31,7 +31,7 @@ Defines a tree structure for representing complex userset operations. UsersetTre
 
 ## Related Classes
 
-- [UsersetTree](Models/UsersetTree.md) (implementation)
+- [UsersetTree](../Models/UsersetTree.md) (implementation)
 
 ## Methods
 

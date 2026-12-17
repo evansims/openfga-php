@@ -32,7 +32,7 @@ Represents a filter for limiting users by their relationships to specific object
 
 ## Related Classes
 
-- [UserTypeFilter](Models/UserTypeFilter.md) (implementation)
+- [UserTypeFilter](../Models/UserTypeFilter.md) (implementation)
 
 ## Methods
 

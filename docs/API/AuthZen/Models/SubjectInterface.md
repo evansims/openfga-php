@@ -28,12 +28,12 @@ Represents the subject of an AuthZEN request: the user, service or other princip
 
 ## Implements
 
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 - `JsonSerializable`
 
 ## Related Classes
 
-- [Subject](../AuthZen/Models/Subject.md) (implementation)
+- [Subject](../../AuthZen/Models/Subject.md) (implementation)
 
 ## Methods
 

@@ -35,7 +35,7 @@ The condition a relationship tuple is written with: a condition&#039;s name and 
 
 ## Related Classes
 
-- [RelationshipConditionInterface](Models/RelationshipConditionInterface.md) (interface)
+- [RelationshipConditionInterface](../Models/RelationshipConditionInterface.md) (interface)
 
 ## Constants
 

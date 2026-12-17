@@ -35,7 +35,7 @@ Represents a user entry in a users list response. UsersListUser provides a simpl
 
 ## Related Classes
 
-- [UsersListUserInterface](Models/UsersListUserInterface.md) (interface)
+- [UsersListUserInterface](../Models/UsersListUserInterface.md) (interface)
 
 ## Constants
 

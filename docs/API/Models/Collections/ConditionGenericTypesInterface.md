@@ -55,7 +55,7 @@ The generic types of a condition parameter&#039;s list or map type, in order. Us
 
 ## Related Classes
 
-- [ConditionGenericTypes](../Models/Collections/ConditionGenericTypes.md) (implementation)
+- [ConditionGenericTypes](../../Models/Collections/ConditionGenericTypes.md) (implementation)
 
 ## Methods
 

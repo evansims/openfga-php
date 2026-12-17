@@ -31,7 +31,7 @@ Centralized registry for managing schema definitions across the OpenFGA system. 
 
 ## Related Classes
 
-- [SchemaRegistryInterface](Schemas/SchemaRegistryInterface.md) (interface)
+- [SchemaRegistryInterface](../Schemas/SchemaRegistryInterface.md) (interface)
 
 ## Methods
 

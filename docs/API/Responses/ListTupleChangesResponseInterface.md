@@ -30,8 +30,8 @@ Interface for tuple changes listing response objects. This interface defines the
 
 ## Related Classes
 
-- [ListTupleChangesResponse](Responses/ListTupleChangesResponse.md) (implementation)
-- [ListTupleChangesRequestInterface](Requests/ListTupleChangesRequestInterface.md) (request)
+- [ListTupleChangesResponse](../Responses/ListTupleChangesResponse.md) (implementation)
+- [ListTupleChangesRequestInterface](../Requests/ListTupleChangesRequestInterface.md) (request)
 
 ## Methods
 
@@ -48,7 +48,7 @@ Get the collection of tuple changes. Returns a type-safe collection containing t
 
 #### Returns
 
-[`TupleChangesInterface`](Models/Collections/TupleChangesInterface.md) — The collection of tuple changes
+[`TupleChangesInterface`](../Models/Collections/TupleChangesInterface.md) — The collection of tuple changes
 
 ### getContinuationToken
 

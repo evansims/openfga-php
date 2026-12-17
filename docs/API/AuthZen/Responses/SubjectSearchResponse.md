@@ -29,12 +29,12 @@ The subjects an AuthZEN subject search found, decoded from the server&#039;s res
 ## Implements
 
 - [`SubjectSearchResponseInterface`](SubjectSearchResponseInterface.md)
-- [`ResponseInterface`](../Responses/ResponseInterface.md)
+- [`ResponseInterface`](../../Responses/ResponseInterface.md)
 
 ## Related Classes
 
-- [SubjectSearchResponseInterface](../AuthZen/Responses/SubjectSearchResponseInterface.md) (interface)
-- [SubjectSearchRequest](../AuthZen/Requests/SubjectSearchRequest.md) (request)
+- [SubjectSearchResponseInterface](../../AuthZen/Responses/SubjectSearchResponseInterface.md) (interface)
+- [SubjectSearchRequest](../../AuthZen/Requests/SubjectSearchRequest.md) (request)
 
 ## Methods
 
@@ -80,7 +80,7 @@ Get the paging details of this page.
 
 #### Returns
 
-[`PageInterface`](../AuthZen/Models/PageInterface.md) &#124; `null`
+[`PageInterface`](../../AuthZen/Models/PageInterface.md) &#124; `null`
 
 ```php
 The page, whose next token is empty on the last page, or null when the server does
@@ -101,7 +101,7 @@ Get the subjects in this page. Each subject may perform the searched action on t
 
 #### Returns
 
-[`SubjectsInterface`](../AuthZen/Models/Collections/SubjectsInterface.md) — The subjects, empty when nothing matched
+[`SubjectsInterface`](../../AuthZen/Models/Collections/SubjectsInterface.md) — The subjects, empty when nothing matched
 
 ### schema
 

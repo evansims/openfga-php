@@ -158,7 +158,7 @@ Get the HTTP request that was sent.
 
 #### Returns
 
-[`RequestInterface`](Requests/RequestInterface.md) — The PSR-7 request, with &#039;[redacted]&#039; in place of credential header values
+[`RequestInterface`](../Requests/RequestInterface.md) — The PSR-7 request, with &#039;[redacted]&#039; in place of credential header values
 
 ### getResponse
 
@@ -173,7 +173,7 @@ Get the HTTP response received.
 
 #### Returns
 
-[`ResponseInterface`](Responses/ResponseInterface.md) &#124; `null` — The PSR-7 response object or null if an exception occurred
+[`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` — The PSR-7 response object or null if an exception occurred
 
 ### getStoreId
 

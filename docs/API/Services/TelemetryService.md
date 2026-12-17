@@ -34,7 +34,7 @@ Service implementation for managing telemetry and observability in OpenFGA opera
 
 ## Related Classes
 
-- [TelemetryServiceInterface](Services/TelemetryServiceInterface.md) (interface)
+- [TelemetryServiceInterface](../Services/TelemetryServiceInterface.md) (interface)
 
 ## Methods
 
@@ -142,13 +142,13 @@ Record operational metrics for performance monitoring. Tracks operation-level me
 
 #### Parameters
 
-| Name          | Type                                                                                                               | Description                   |
-| ------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
-| `$operation`  | `string`                                                                                                           | The operation name            |
-| `$duration`   | `float`                                                                                                            | Operation duration in seconds |
-| `$store`      | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store context             |
-| `$model`      | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | Optional model context        |
-| `$attributes` | `array`                                                                                                            |                               |
+| Name          | Type                                                                                                                  | Description                   |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `$operation`  | `string`                                                                                                              | The operation name            |
+| `$duration`   | `float`                                                                                                               | Operation duration in seconds |
+| `$store`      | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                                       | The store context             |
+| `$model`      | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | Optional model context        |
+| `$attributes` | `array`                                                                                                               |                               |
 
 #### Returns
 
@@ -194,12 +194,12 @@ Start tracking a business operation. Creates a new telemetry context for trackin
 
 #### Parameters
 
-| Name          | Type                                                                                                               | Description            |
-| ------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------- |
-| `$operation`  | `string`                                                                                                           | The operation name     |
-| `$store`      | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store context      |
-| `$model`      | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | Optional model context |
-| `$attributes` | `array`                                                                                                            |                        |
+| Name          | Type                                                                                                                  | Description            |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `$operation`  | `string`                                                                                                              | The operation name     |
+| `$store`      | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                                       | The store context      |
+| `$model`      | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | Optional model context |
+| `$attributes` | `array`                                                                                                               |                        |
 
 #### Returns
 

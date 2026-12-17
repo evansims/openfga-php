@@ -32,8 +32,8 @@ Request for reading test assertions associated with an authorization model. This
 
 ## Related Classes
 
-- [ReadAssertionsResponse](Responses/ReadAssertionsResponse.md) (response)
-- [ReadAssertionsRequestInterface](Requests/ReadAssertionsRequestInterface.md) (interface)
+- [ReadAssertionsResponse](../Responses/ReadAssertionsResponse.md) (response)
+- [ReadAssertionsRequestInterface](../Requests/ReadAssertionsRequestInterface.md) (interface)
 
 ## Methods
 
@@ -71,7 +71,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getStore
 

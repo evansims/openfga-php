@@ -171,7 +171,7 @@ Get the HTTP request associated with this exception. Returns the PSR-7 HTTP requ
 
 #### Returns
 
-[`RequestInterface`](Requests/RequestInterface.md) &#124; `null` — The PSR-7 HTTP request that triggered the exception, or null if not applicable
+[`RequestInterface`](../Requests/RequestInterface.md) &#124; `null` — The PSR-7 HTTP request that triggered the exception, or null if not applicable
 
 ### response
 
@@ -186,4 +186,4 @@ Get the HTTP response associated with this exception. Returns the PSR-7 HTTP res
 
 #### Returns
 
-[`ResponseInterface`](Responses/ResponseInterface.md) &#124; `null` — The PSR-7 HTTP response received from the API, or null if no response was received
+[`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` — The PSR-7 HTTP response received from the API, or null if no response was received

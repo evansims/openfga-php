@@ -32,7 +32,7 @@ Defines a difference operation node in authorization evaluation trees. UsersetTr
 
 ## Related Classes
 
-- [UsersetTreeDifference](Models/UsersetTreeDifference.md) (implementation)
+- [UsersetTreeDifference](../Models/UsersetTreeDifference.md) (implementation)
 
 ## Methods
 

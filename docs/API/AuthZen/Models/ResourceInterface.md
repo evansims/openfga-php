@@ -28,12 +28,12 @@ Represents the resource of an AuthZEN request: the object a subject wants to act
 
 ## Implements
 
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 - `JsonSerializable`
 
 ## Related Classes
 
-- [Resource](../AuthZen/Models/Resource.md) (implementation)
+- [Resource](../../AuthZen/Models/Resource.md) (implementation)
 
 ## Methods
 

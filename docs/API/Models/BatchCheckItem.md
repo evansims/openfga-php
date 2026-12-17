@@ -38,8 +38,8 @@ Represents a single item in a batch check request. Each batch check item contain
 
 ## Related Classes
 
-- [BatchCheckItemInterface](Models/BatchCheckItemInterface.md) (interface)
-- [BatchCheckItems](Models/Collections/BatchCheckItems.md) (collection)
+- [BatchCheckItemInterface](../Models/BatchCheckItemInterface.md) (interface)
+- [BatchCheckItems](../Models/Collections/BatchCheckItems.md) (collection)
 
 ## Constants
 
@@ -77,7 +77,7 @@ Get the contextual tuples for this check. These are additional tuples that are e
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`
 
 ### getCorrelationId
 

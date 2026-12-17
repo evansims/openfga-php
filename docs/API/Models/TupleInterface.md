@@ -32,7 +32,7 @@ Represents a relationship tuple in the OpenFGA authorization system. Tuples are 
 
 ## Related Classes
 
-- [Tuple](Models/Tuple.md) (implementation)
+- [Tuple](../Models/Tuple.md) (implementation)
 
 ## Methods
 

@@ -33,8 +33,8 @@ Response containing the result of an authorization check. This response indicate
 
 ## Related Classes
 
-- [CheckResponseInterface](Responses/CheckResponseInterface.md) (interface)
-- [CheckRequest](Requests/CheckRequest.md) (request)
+- [CheckResponseInterface](../Responses/CheckResponseInterface.md) (interface)
+- [CheckRequest](../Requests/CheckRequest.md) (request)
 
 ## Methods
 

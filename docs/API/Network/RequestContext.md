@@ -35,7 +35,7 @@ Implementation of request context for OpenFGA API operations. This class provide
 
 ## Related Classes
 
-- [RequestContextInterface](Network/RequestContextInterface.md) (interface)
+- [RequestContextInterface](../Network/RequestContextInterface.md) (interface)
 
 ## Methods
 

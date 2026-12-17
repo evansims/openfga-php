@@ -33,7 +33,7 @@ Simple event dispatcher implementation. Manages event listeners and dispatches e
 
 ## Related Classes
 
-- [EventDispatcherInterface](Events/EventDispatcherInterface.md) (interface)
+- [EventDispatcherInterface](../Events/EventDispatcherInterface.md) (interface)
 
 ## Methods
 

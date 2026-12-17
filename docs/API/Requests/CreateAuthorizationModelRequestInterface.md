@@ -33,8 +33,8 @@ Interface for creating new authorization models in OpenFGA. This interface defin
 
 ## Related Classes
 
-- [CreateAuthorizationModelResponseInterface](Responses/CreateAuthorizationModelResponseInterface.md) (response)
-- [CreateAuthorizationModelRequest](Requests/CreateAuthorizationModelRequest.md) (implementation)
+- [CreateAuthorizationModelResponseInterface](../Responses/CreateAuthorizationModelResponseInterface.md) (response)
+- [CreateAuthorizationModelRequest](../Requests/CreateAuthorizationModelRequest.md) (implementation)
 
 ## Methods
 
@@ -51,7 +51,7 @@ Get the conditional rules for the authorization model. Returns a collection of c
 
 #### Returns
 
-[`ConditionsInterface`](Models/Collections/ConditionsInterface.md) &#124; `null` — Collection of conditional rules for dynamic authorization, or null if no conditions are defined
+[`ConditionsInterface`](../Models/Collections/ConditionsInterface.md) &#124; `null` — Collection of conditional rules for dynamic authorization, or null if no conditions are defined
 
 ### getRequest
 
@@ -87,7 +87,7 @@ Get the schema version for the authorization model. Specifies which version of t
 
 #### Returns
 
-[`SchemaVersion`](Models/Enums/SchemaVersion.md) — The modeling language schema version for this authorization model
+[`SchemaVersion`](../Models/Enums/SchemaVersion.md) — The modeling language schema version for this authorization model
 
 ### getStore
 
@@ -117,4 +117,4 @@ Get the type definitions for the authorization model. Returns a collection of ty
 
 #### Returns
 
-[`TypeDefinitionsInterface`](Models/Collections/TypeDefinitionsInterface.md) — Collection of object type definitions that define the authorization schema
+[`TypeDefinitionsInterface`](../Models/Collections/TypeDefinitionsInterface.md) — Collection of object type definitions that define the authorization schema

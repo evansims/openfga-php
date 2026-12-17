@@ -36,8 +36,8 @@ Represents a change to a relationship tuple in your authorization store. When yo
 
 ## Related Classes
 
-- [TupleChangeInterface](Models/TupleChangeInterface.md) (interface)
-- [TupleChanges](Models/Collections/TupleChanges.md) (collection)
+- [TupleChangeInterface](../Models/TupleChangeInterface.md) (interface)
+- [TupleChanges](../Models/Collections/TupleChanges.md) (collection)
 
 ## Constants
 
@@ -60,7 +60,7 @@ Get the type of operation performed on the tuple. Operations indicate whether th
 
 #### Returns
 
-[`TupleOperation`](Models/Enums/TupleOperation.md) — The operation type (write or delete)
+[`TupleOperation`](../Models/Enums/TupleOperation.md) — The operation type (write or delete)
 
 ### getTimestamp
 

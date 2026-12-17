@@ -34,12 +34,12 @@ Request for an AuthZEN resource search: which resources of a type may this subje
 ## Implements
 
 - [`ResourceSearchRequestInterface`](ResourceSearchRequestInterface.md)
-- [`RequestInterface`](../Requests/RequestInterface.md)
+- [`RequestInterface`](../../Requests/RequestInterface.md)
 
 ## Related Classes
 
-- [ResourceSearchResponse](../AuthZen/Responses/ResourceSearchResponse.md) (response)
-- [ResourceSearchRequestInterface](../AuthZen/Requests/ResourceSearchRequestInterface.md) (interface)
+- [ResourceSearchResponse](../../AuthZen/Responses/ResourceSearchResponse.md) (response)
+- [ResourceSearchRequestInterface](../../AuthZen/Requests/ResourceSearchRequestInterface.md) (interface)
 
 ## Methods
 
@@ -56,7 +56,7 @@ Get the action the subject may perform.
 
 #### Returns
 
-[`ActionInterface`](../AuthZen/Models/ActionInterface.md) — The action, whose name is a relation in your model, for example `viewer`
+[`ActionInterface`](../../AuthZen/Models/ActionInterface.md) — The action, whose name is a relation in your model, for example `viewer`
 
 ### getContext
 
@@ -137,7 +137,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getResource
 
@@ -152,7 +152,7 @@ Get the type of resource to find.
 
 #### Returns
 
-[`ResourceFilterInterface`](../AuthZen/Models/ResourceFilterInterface.md) — The resource filter, for example the type `document`
+[`ResourceFilterInterface`](../../AuthZen/Models/ResourceFilterInterface.md) — The resource filter, for example the type `document`
 
 ### getStore
 
@@ -182,4 +182,4 @@ Get the subject asking for access.
 
 #### Returns
 
-[`SubjectInterface`](../AuthZen/Models/SubjectInterface.md) — The subject, for example `user` `anne`
+[`SubjectInterface`](../../AuthZen/Models/SubjectInterface.md) — The subject, for example `user` `anne`

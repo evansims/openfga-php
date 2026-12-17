@@ -34,7 +34,7 @@ Represents a union of multiple nodes in an authorization model tree. When OpenFG
 
 ## Related Classes
 
-- [NodeUnionInterface](Models/NodeUnionInterface.md) (interface)
+- [NodeUnionInterface](../Models/NodeUnionInterface.md) (interface)
 
 ## Constants
 

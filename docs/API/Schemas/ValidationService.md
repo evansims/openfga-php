@@ -32,7 +32,7 @@ Service for validating data against schemas. This service encapsulates validatio
 
 ## Related Classes
 
-- [ValidationServiceInterface](Schemas/ValidationServiceInterface.md) (interface)
+- [ValidationServiceInterface](../Schemas/ValidationServiceInterface.md) (interface)
 
 ## Methods
 

@@ -51,7 +51,7 @@ The typed parameters of a condition, keyed by parameter name. A condition&#039;s
 
 ## Related Classes
 
-- [ConditionParametersInterface](../Models/Collections/ConditionParametersInterface.md) (interface)
+- [ConditionParametersInterface](../../Models/Collections/ConditionParametersInterface.md) (interface)
 
 ## Methods
 
@@ -68,10 +68,10 @@ Add an item to the collection with the specified key. This method associates an 
 
 #### Parameters
 
-| Name    | Type                                            | Description                               |
-| ------- | ----------------------------------------------- | ----------------------------------------- |
-| `$key`  | `string`                                        | The string key to associate with the item |
-| `$item` | [`ModelInterface`](../Models/ModelInterface.md) | The item to add to the collection         |
+| Name    | Type                                               | Description                               |
+| ------- | -------------------------------------------------- | ----------------------------------------- |
+| `$key`  | `string`                                           | The string key to associate with the item |
+| `$item` | [`ModelInterface`](../../Models/ModelInterface.md) | The item to add to the collection         |
 
 #### Returns
 
@@ -101,7 +101,7 @@ public function current(): OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../Models/ModelInterface.md)
+[`ModelInterface`](../../Models/ModelInterface.md)
 
 ### get
 
@@ -239,7 +239,7 @@ Get an item by its offset key.
 
 #### Returns
 
-[`ModelInterface`](../Models/ModelInterface.md) &#124; `null`
+[`ModelInterface`](../../Models/ModelInterface.md) &#124; `null`
 
 ### offsetSet
 

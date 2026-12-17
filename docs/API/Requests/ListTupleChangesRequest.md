@@ -35,8 +35,8 @@ Request for listing changes to relationship tuples over time. This request retri
 
 ## Related Classes
 
-- [ListTupleChangesResponse](Responses/ListTupleChangesResponse.md) (response)
-- [ListTupleChangesRequestInterface](Requests/ListTupleChangesRequestInterface.md) (interface)
+- [ListTupleChangesResponse](../Responses/ListTupleChangesResponse.md) (response)
+- [ListTupleChangesRequestInterface](../Requests/ListTupleChangesRequestInterface.md) (interface)
 
 ## Methods
 
@@ -89,7 +89,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getStartTime
 

@@ -30,8 +30,8 @@ Interface for tuple reading response objects. This interface defines the contrac
 
 ## Related Classes
 
-- [ReadTuplesResponse](Responses/ReadTuplesResponse.md) (implementation)
-- [ReadTuplesRequestInterface](Requests/ReadTuplesRequestInterface.md) (request)
+- [ReadTuplesResponse](../Responses/ReadTuplesResponse.md) (implementation)
+- [ReadTuplesRequestInterface](../Requests/ReadTuplesRequestInterface.md) (request)
 
 ## Methods
 
@@ -63,4 +63,4 @@ Get the collection of relationship tuples. Returns a type-safe collection contai
 
 #### Returns
 
-[`TuplesInterface`](Models/Collections/TuplesInterface.md) — The collection of relationship tuples
+[`TuplesInterface`](../Models/Collections/TuplesInterface.md) — The collection of relationship tuples

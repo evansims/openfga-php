@@ -21,4 +21,4 @@ Manages ambient context for OpenFGA operations. This interface provides a way to
 
 ## Related Classes
 
-- [Context](Context/Context.md) (implementation)
+- [Context](../Context/Context.md) (implementation)

@@ -57,7 +57,7 @@ Collection implementation for OpenFGA condition objects. This class provides a c
 
 ## Related Classes
 
-- [ConditionsInterface](../Models/Collections/ConditionsInterface.md) (interface)
+- [ConditionsInterface](../../Models/Collections/ConditionsInterface.md) (interface)
 
 ## Methods
 
@@ -121,7 +121,7 @@ public function current(): OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../Models/ModelInterface.md)
+[`ModelInterface`](../../Models/ModelInterface.md)
 
 ### every
 
@@ -295,7 +295,7 @@ public function offsetGet(mixed $offset): ?OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../Models/ModelInterface.md) &#124; `null`
+[`ModelInterface`](../../Models/ModelInterface.md) &#124; `null`
 
 ### offsetSet
 

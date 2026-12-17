@@ -53,7 +53,7 @@
 
 ## Related Classes
 
-- [UsersList](../Models/Collections/UsersList.md) (implementation)
+- [UsersList](../../Models/Collections/UsersList.md) (implementation)
 
 ## Methods
 

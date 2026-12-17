@@ -42,7 +42,7 @@ Interface for batch tuple operation results. Defines the contract for tracking a
 
 ## Related Classes
 
-- [BatchTupleResult](Models/BatchTupleResult.md) (implementation)
+- [BatchTupleResult](../Models/BatchTupleResult.md) (implementation)
 
 ## Methods
 

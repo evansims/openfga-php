@@ -29,7 +29,7 @@ Concrete implementation of the retry handler using standard sleep delays. This f
 
 ## Related Classes
 
-- [RetryHandlerInterface](Network/RetryHandlerInterface.md) (interface)
+- [RetryHandlerInterface](../Network/RetryHandlerInterface.md) (interface)
 
 ## Methods
 

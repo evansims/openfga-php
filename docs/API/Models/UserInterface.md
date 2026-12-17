@@ -34,7 +34,7 @@ Represents a user in an OpenFGA authorization model. In OpenFGA, users are flexi
 
 ## Related Classes
 
-- [User](Models/User.md) (implementation)
+- [User](../Models/User.md) (implementation)
 
 ## Methods
 

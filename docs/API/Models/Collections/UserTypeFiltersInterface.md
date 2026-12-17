@@ -53,7 +53,7 @@
 
 ## Related Classes
 
-- [UserTypeFilters](../Models/Collections/UserTypeFilters.md) (implementation)
+- [UserTypeFilters](../../Models/Collections/UserTypeFilters.md) (implementation)
 
 ## Methods
 

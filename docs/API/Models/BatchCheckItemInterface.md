@@ -34,7 +34,7 @@ Represents a single item in a batch check request. Each batch check item contain
 
 ## Related Classes
 
-- [BatchCheckItem](Models/BatchCheckItem.md) (implementation)
+- [BatchCheckItem](../Models/BatchCheckItem.md) (implementation)
 
 ## Methods
 
@@ -66,7 +66,7 @@ Get the contextual tuples for this check. These are additional tuples that are e
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`
 
 ### getCorrelationId
 

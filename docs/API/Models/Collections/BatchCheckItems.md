@@ -57,7 +57,7 @@ Collection of batch check items for batch authorization requests. This collectio
 
 ## Related Classes
 
-- [BatchCheckItemsInterface](../Models/Collections/BatchCheckItemsInterface.md) (interface)
+- [BatchCheckItemsInterface](../../Models/Collections/BatchCheckItemsInterface.md) (interface)
 
 ## Methods
 
@@ -121,7 +121,7 @@ public function current(): OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../Models/ModelInterface.md)
+[`ModelInterface`](../../Models/ModelInterface.md)
 
 ### every
 
@@ -295,7 +295,7 @@ public function offsetGet(mixed $offset): ?OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../Models/ModelInterface.md) &#124; `null`
+[`ModelInterface`](../../Models/ModelInterface.md) &#124; `null`
 
 ### offsetSet
 

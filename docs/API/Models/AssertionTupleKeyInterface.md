@@ -33,7 +33,7 @@ Defines the contract for assertion tuple keys used in authorization model testin
 
 ## Related Classes
 
-- [AssertionTupleKey](Models/AssertionTupleKey.md) (implementation)
+- [AssertionTupleKey](../Models/AssertionTupleKey.md) (implementation)
 
 ## Methods
 

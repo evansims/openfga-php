@@ -48,11 +48,11 @@ End tracing for an HTTP request. Completes the HTTP request span, recording the 
 
 #### Parameters
 
-| Name         | Type                                                                | Description                                         |
-| ------------ | ------------------------------------------------------------------- | --------------------------------------------------- |
-| `$span`      | `object` &#124; `null`                                              | The span identifier returned by startHttpRequest()  |
-| `$response`  | [`ResponseInterface`](Responses/ResponseInterface.md) &#124; `null` | The HTTP response received, if any                  |
-| `$exception` | `Throwable` &#124; `null`                                           | Optional exception that occurred during the request |
+| Name         | Type                                                                   | Description                                         |
+| ------------ | ---------------------------------------------------------------------- | --------------------------------------------------- |
+| `$span`      | `object` &#124; `null`                                                 | The span identifier returned by startHttpRequest()  |
+| `$response`  | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The HTTP response received, if any                  |
+| `$exception` | `Throwable` &#124; `null`                                              | Optional exception that occurred during the request |
 
 #### Returns
 
@@ -164,13 +164,13 @@ Record performance metrics for OpenFGA operations. Records timing and throughput
 
 #### Parameters
 
-| Name          | Type                                                                                                 | Description                       |
-| ------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `$operation`  | `string`                                                                                             | The OpenFGA operation name        |
-| `$duration`   | `float`                                                                                              | The operation duration in seconds |
-| `$store`      | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store being operated on       |
-| `$model`      | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model used      |
-| `$attributes` | `array&lt;`string`, `mixed`&gt;`                                                                     |                                   |
+| Name          | Type                                                                                                    | Description                       |
+| ------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `$operation`  | `string`                                                                                                | The OpenFGA operation name        |
+| `$duration`   | `float`                                                                                                 | The operation duration in seconds |
+| `$store`      | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store being operated on       |
+| `$model`      | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model used      |
+| `$attributes` | `array&lt;`string`, `mixed`&gt;`                                                                        |                                   |
 
 #### Returns
 
@@ -242,9 +242,9 @@ Start tracing an HTTP request. Creates a new trace span for an outgoing HTTP req
 
 #### Parameters
 
-| Name       | Type                                               | Description                 |
-| ---------- | -------------------------------------------------- | --------------------------- |
-| `$request` | [`RequestInterface`](Requests/RequestInterface.md) | The HTTP request being sent |
+| Name       | Type                                                  | Description                 |
+| ---------- | ----------------------------------------------------- | --------------------------- |
+| `$request` | [`RequestInterface`](../Requests/RequestInterface.md) | The HTTP request being sent |
 
 #### Returns
 
@@ -268,12 +268,12 @@ Start tracing an OpenFGA API operation. Creates a new trace span for a high-leve
 
 #### Parameters
 
-| Name          | Type                                                                                                 | Description                                                                                              |
-| ------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `$operation`  | `string`                                                                                             | The OpenFGA operation name (for example &#039;check&#039;, &#039;expand&#039;, &#039;write_tuples&#039;) |
-| `$store`      | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store being operated on                                                                              |
-| `$model`      | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model being used                                                                       |
-| `$attributes` | `array&lt;`string`, `mixed`&gt;`                                                                     |                                                                                                          |
+| Name          | Type                                                                                                    | Description                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `$operation`  | `string`                                                                                                | The OpenFGA operation name (for example &#039;check&#039;, &#039;expand&#039;, &#039;write_tuples&#039;) |
+| `$store`      | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store being operated on                                                                              |
+| `$model`      | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model being used                                                                       |
+| `$attributes` | `array&lt;`string`, `mixed`&gt;`                                                                        |                                                                                                          |
 
 #### Returns
 

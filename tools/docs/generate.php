@@ -783,7 +783,7 @@ class DocumentationGenerator
                     $targetPath = basename($relativePath) . '.md';
                 } elseif ($currentDir !== '.') {
                     // Calculate relative path between different directories
-                    $currentDepth = substr_count($currentDir, '/');
+                    $currentDepth = substr_count($currentDir, '/') + 1;
                     $targetPath = str_repeat('../', $currentDepth) . $targetPath;
                 }
             }
@@ -1229,7 +1229,7 @@ class DocumentationGenerator
         $shortName = $class->getShortName();
 
         foreach ($this->classMap as $otherClassName => $filePath) {
-            if ($otherClassName === $className) {
+            if ($otherClassName === $className || ! $this->isDocumented($otherClassName)) {
                 continue;
             }
 
@@ -1264,20 +1264,30 @@ class DocumentationGenerator
     }
 
     /**
+     * Tell whether a class gets its own page, which every class but an abstract one does.
+     */
+    private function isDocumented(string $className): bool
+    {
+        $reflection = new ReflectionClass($className);
+
+        return ! $reflection->isAbstract() || $reflection->isInterface() || $reflection->isEnum();
+    }
+
+    /**
      * Generate markdown link for related class
      */
     private function generateRelatedClassLink(string $targetClassName, string $currentNamespace): string
     {
         $targetPath = str_replace('OpenFGA\\', '', $targetClassName);
         $targetPath = str_replace('\\', '/', $targetPath);
-        $currentPath = str_replace('OpenFGA\\', '', $currentNamespace);
+        $currentPath = 'OpenFGA' === $currentNamespace ? '' : str_replace('OpenFGA\\', '', $currentNamespace);
         $currentPath = str_replace('\\', '/', $currentPath);
 
         $targetShortName = substr($targetClassName, strrpos($targetClassName, '\\') + 1);
 
         // Calculate relative path
         if ($currentPath !== '') {
-            $currentDepth = substr_count($currentPath, '/');
+            $currentDepth = substr_count($currentPath, '/') + 1;
             $relativePath = str_repeat('../', $currentDepth) . $targetPath . '.md';
         } else {
             $relativePath = $targetPath . '.md';

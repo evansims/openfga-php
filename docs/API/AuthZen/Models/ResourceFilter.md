@@ -32,11 +32,11 @@ The type of resource an AuthZEN resource search returns. Use one to ask, for exa
 
 - [`ResourceFilterInterface`](ResourceFilterInterface.md)
 - `JsonSerializable`
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 
 ## Related Classes
 
-- [ResourceFilterInterface](../AuthZen/Models/ResourceFilterInterface.md) (interface)
+- [ResourceFilterInterface](../../AuthZen/Models/ResourceFilterInterface.md) (interface)
 
 ## Constants
 

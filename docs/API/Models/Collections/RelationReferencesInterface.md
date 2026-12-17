@@ -53,7 +53,7 @@
 
 ## Related Classes
 
-- [RelationReferences](../Models/Collections/RelationReferences.md) (implementation)
+- [RelationReferences](../../Models/Collections/RelationReferences.md) (implementation)
 
 ## Methods
 

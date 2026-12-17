@@ -35,12 +35,12 @@ A store&#039;s AuthZEN configuration, decoded from the server&#039;s response.
 ## Implements
 
 - [`ConfigurationResponseInterface`](ConfigurationResponseInterface.md)
-- [`ResponseInterface`](../Responses/ResponseInterface.md)
+- [`ResponseInterface`](../../Responses/ResponseInterface.md)
 
 ## Related Classes
 
-- [ConfigurationResponseInterface](../AuthZen/Responses/ConfigurationResponseInterface.md) (interface)
-- [ConfigurationRequest](../AuthZen/Requests/ConfigurationRequest.md) (request)
+- [ConfigurationResponseInterface](../../AuthZen/Responses/ConfigurationResponseInterface.md) (interface)
+- [ConfigurationRequest](../../AuthZen/Requests/ConfigurationRequest.md) (request)
 
 ## Methods
 

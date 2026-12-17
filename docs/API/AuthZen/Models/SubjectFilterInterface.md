@@ -28,12 +28,12 @@ Represents the subject side of an AuthZEN subject search: the type of subject yo
 
 ## Implements
 
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 - `JsonSerializable`
 
 ## Related Classes
 
-- [SubjectFilter](../AuthZen/Models/SubjectFilter.md) (implementation)
+- [SubjectFilter](../../AuthZen/Models/SubjectFilter.md) (implementation)
 
 ## Methods
 

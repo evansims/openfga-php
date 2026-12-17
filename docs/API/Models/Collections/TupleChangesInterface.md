@@ -53,7 +53,7 @@
 
 ## Related Classes
 
-- [TupleChanges](../Models/Collections/TupleChanges.md) (implementation)
+- [TupleChanges](../../Models/Collections/TupleChanges.md) (implementation)
 
 ## Methods
 

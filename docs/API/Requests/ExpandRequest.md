@@ -35,8 +35,8 @@ Request for expanding a relationship to show all users who have that relationshi
 
 ## Related Classes
 
-- [ExpandResponse](Responses/ExpandResponse.md) (response)
-- [ExpandRequestInterface](Requests/ExpandRequestInterface.md) (interface)
+- [ExpandResponse](../Responses/ExpandResponse.md) (response)
+- [ExpandRequestInterface](../Requests/ExpandRequestInterface.md) (interface)
 
 ## Methods
 
@@ -53,7 +53,7 @@ Get the read consistency level for the expand operation. Determines the consiste
 
 #### Returns
 
-[`Consistency`](Models/Enums/Consistency.md) &#124; `null` — The consistency level for the operation, or null to use the default consistency setting
+[`Consistency`](../Models/Enums/Consistency.md) &#124; `null` — The consistency level for the operation, or null to use the default consistency setting
 
 ### getContextualTuples
 
@@ -68,7 +68,7 @@ Get additional tuples to consider during the expansion. Returns a collection of 
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` — Additional relationship tuples for evaluation, or null if none provided
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` — Additional relationship tuples for evaluation, or null if none provided
 
 ### getModel
 
@@ -104,7 +104,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getStore
 
@@ -134,4 +134,4 @@ Get the relationship tuple to expand. Specifies the starting point for the relat
 
 #### Returns
 
-[`TupleKeyInterface`](Models/TupleKeyInterface.md) — The relationship tuple specifying what to expand (object and relation)
+[`TupleKeyInterface`](../Models/TupleKeyInterface.md) — The relationship tuple specifying what to expand (object and relation)

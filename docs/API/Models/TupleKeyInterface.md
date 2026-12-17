@@ -34,7 +34,7 @@ Represents a tuple key that defines the components of a relationship in OpenFGA.
 
 ## Related Classes
 
-- [TupleKey](Models/TupleKey.md) (implementation)
+- [TupleKey](../Models/TupleKey.md) (implementation)
 
 ## Methods
 

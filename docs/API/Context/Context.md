@@ -36,7 +36,7 @@ Ambient Context Manager. Provides Python-style context management for PHP, allow
 
 ## Related Classes
 
-- [ContextInterface](Context/ContextInterface.md) (interface)
+- [ContextInterface](../Context/ContextInterface.md) (interface)
 
 ## Methods
 
@@ -89,7 +89,7 @@ Get the current client.
 
 #### Returns
 
-[`ClientInterface`](ClientInterface.md) &#124; `null` — The current client instance or null if not set
+[`ClientInterface`](../ClientInterface.md) &#124; `null` — The current client instance or null if not set
 
 ### getModel
 
@@ -106,7 +106,7 @@ Get the current authorization model.
 
 #### Returns
 
-[`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` — The current model instance, model ID, or null if not set
+[`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` — The current model instance, model ID, or null if not set
 
 ### getPrevious
 
@@ -140,7 +140,7 @@ Get the current store.
 
 #### Returns
 
-[`StoreInterface`](Models/StoreInterface.md) &#124; `string` &#124; `null` — The current store instance, store ID, or null if not set
+[`StoreInterface`](../Models/StoreInterface.md) &#124; `string` &#124; `null` — The current store instance, store ID, or null if not set
 
 ### hasContext
 
@@ -179,12 +179,12 @@ Execute a callable within a new ambient context. An inner context that sets a di
 
 #### Parameters
 
-| Name      | Type                                                                                                 | Description                     |
-| --------- | ---------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `$fn`     | `callable`                                                                                           |                                 |
-| `$client` | [`ClientInterface`](ClientInterface.md) &#124; `null`                                                | Optional client for the context |
-| `$store`  | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` &#124; `null`                           | Optional store for the context  |
-| `$model`  | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | Optional model for the context  |
+| Name      | Type                                                                                                    | Description                     |
+| --------- | ------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `$fn`     | `callable`                                                                                              |                                 |
+| `$client` | [`ClientInterface`](../ClientInterface.md) &#124; `null`                                                | Optional client for the context |
+| `$store`  | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string` &#124; `null`                           | Optional store for the context  |
+| `$model`  | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | Optional model for the context  |
 
 #### Returns
 

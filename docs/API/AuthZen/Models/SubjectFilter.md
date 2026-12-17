@@ -32,11 +32,11 @@ The type of subject an AuthZEN subject search returns. Use one to ask, for examp
 
 - [`SubjectFilterInterface`](SubjectFilterInterface.md)
 - `JsonSerializable`
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 
 ## Related Classes
 
-- [SubjectFilterInterface](../AuthZen/Models/SubjectFilterInterface.md) (interface)
+- [SubjectFilterInterface](../../AuthZen/Models/SubjectFilterInterface.md) (interface)
 
 ## Constants
 

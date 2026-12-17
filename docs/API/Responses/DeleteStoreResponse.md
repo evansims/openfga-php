@@ -30,8 +30,8 @@ Response confirming successful deletion of a store. This response is returned wh
 
 ## Related Classes
 
-- [DeleteStoreResponseInterface](Responses/DeleteStoreResponseInterface.md) (interface)
-- [DeleteStoreRequest](Requests/DeleteStoreRequest.md) (request)
+- [DeleteStoreResponseInterface](../Responses/DeleteStoreResponseInterface.md) (interface)
+- [DeleteStoreRequest](../Requests/DeleteStoreRequest.md) (request)
 
 ## Methods
 

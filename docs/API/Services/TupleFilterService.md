@@ -29,7 +29,7 @@ Default implementation of TupleFilterServiceInterface. Deduplicates writes on th
 
 ## Related Classes
 
-- [TupleFilterServiceInterface](Services/TupleFilterServiceInterface.md) (interface)
+- [TupleFilterServiceInterface](../Services/TupleFilterServiceInterface.md) (interface)
 
 ## Methods
 
@@ -49,10 +49,10 @@ Filter duplicate tuples from writes and deletes collections. Two writes with the
 
 #### Parameters
 
-| Name       | Type                                                                           | Description                   |
-| ---------- | ------------------------------------------------------------------------------ | ----------------------------- |
-| `$writes`  | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` | The writes, such as user:anne |
-| `$deletes` | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` | The deletes, such as user:bob |
+| Name       | Type                                                                              | Description                   |
+| ---------- | --------------------------------------------------------------------------------- | ----------------------------- |
+| `$writes`  | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` | The writes, such as user:anne |
+| `$deletes` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` | The deletes, such as user:bob |
 
 #### Returns
 

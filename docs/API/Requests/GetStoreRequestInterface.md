@@ -30,8 +30,8 @@ Interface for retrieving information about an OpenFGA store. This interface defi
 
 ## Related Classes
 
-- [GetStoreResponseInterface](Responses/GetStoreResponseInterface.md) (response)
-- [GetStoreRequest](Requests/GetStoreRequest.md) (implementation)
+- [GetStoreResponseInterface](../Responses/GetStoreResponseInterface.md) (response)
+- [GetStoreRequest](../Requests/GetStoreRequest.md) (implementation)
 
 ## Methods
 

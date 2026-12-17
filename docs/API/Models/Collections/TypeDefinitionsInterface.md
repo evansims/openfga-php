@@ -55,7 +55,7 @@ Collection interface for OpenFGA type definition objects. This interface defines
 
 ## Related Classes
 
-- [TypeDefinitions](../Models/Collections/TypeDefinitions.md) (implementation)
+- [TypeDefinitions](../../Models/Collections/TypeDefinitions.md) (implementation)
 
 ## Methods
 

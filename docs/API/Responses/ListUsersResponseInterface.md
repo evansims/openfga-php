@@ -29,8 +29,8 @@ Interface for user listing response objects. This interface defines the contract
 
 ## Related Classes
 
-- [ListUsersResponse](Responses/ListUsersResponse.md) (implementation)
-- [ListUsersRequestInterface](Requests/ListUsersRequestInterface.md) (request)
+- [ListUsersResponse](../Responses/ListUsersResponse.md) (implementation)
+- [ListUsersRequestInterface](../Requests/ListUsersRequestInterface.md) (request)
 
 ## Methods
 
@@ -47,4 +47,4 @@ Get the collection of users with the specified relationship. Returns a type-safe
 
 #### Returns
 
-[`UsersInterface`](Models/Collections/UsersInterface.md) — The collection of users with the relationship
+[`UsersInterface`](../Models/Collections/UsersInterface.md) — The collection of users with the relationship

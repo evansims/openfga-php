@@ -33,8 +33,8 @@ Request for listing all available stores with pagination support. This request r
 
 ## Related Classes
 
-- [ListStoresResponse](Responses/ListStoresResponse.md) (response)
-- [ListStoresRequestInterface](Requests/ListStoresRequestInterface.md) (interface)
+- [ListStoresResponse](../Responses/ListStoresResponse.md) (response)
+- [ListStoresRequestInterface](../Requests/ListStoresRequestInterface.md) (interface)
 
 ## Methods
 
@@ -102,4 +102,4 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution

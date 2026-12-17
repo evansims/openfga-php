@@ -31,8 +31,8 @@ Interface for reading test assertions from an authorization model. This interfac
 
 ## Related Classes
 
-- [ReadAssertionsResponseInterface](Responses/ReadAssertionsResponseInterface.md) (response)
-- [ReadAssertionsRequest](Requests/ReadAssertionsRequest.md) (implementation)
+- [ReadAssertionsResponseInterface](../Responses/ReadAssertionsResponseInterface.md) (response)
+- [ReadAssertionsRequest](../Requests/ReadAssertionsRequest.md) (implementation)
 
 ## Methods
 

@@ -25,12 +25,12 @@ The answers to a batch of AuthZEN access evaluations. The results are in the ord
 
 ## Implements
 
-- [`ResponseInterface`](../Responses/ResponseInterface.md)
+- [`ResponseInterface`](../../Responses/ResponseInterface.md)
 
 ## Related Classes
 
-- [EvaluationsResponse](../AuthZen/Responses/EvaluationsResponse.md) (implementation)
-- [EvaluationsRequestInterface](../AuthZen/Requests/EvaluationsRequestInterface.md) (request)
+- [EvaluationsResponse](../../AuthZen/Responses/EvaluationsResponse.md) (implementation)
+- [EvaluationsRequestInterface](../../AuthZen/Requests/EvaluationsRequestInterface.md) (request)
 
 ## Methods
 

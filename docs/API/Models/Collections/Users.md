@@ -55,7 +55,7 @@
 
 ## Related Classes
 
-- [UsersInterface](../Models/Collections/UsersInterface.md) (interface)
+- [UsersInterface](../../Models/Collections/UsersInterface.md) (interface)
 
 ## Methods
 
@@ -119,7 +119,7 @@ public function current(): OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../Models/ModelInterface.md)
+[`ModelInterface`](../../Models/ModelInterface.md)
 
 ### every
 
@@ -293,7 +293,7 @@ public function offsetGet(mixed $offset): ?OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../Models/ModelInterface.md) &#124; `null`
+[`ModelInterface`](../../Models/ModelInterface.md) &#124; `null`
 
 ### offsetSet
 

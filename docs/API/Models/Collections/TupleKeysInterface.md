@@ -55,7 +55,7 @@ A collection of relationship tuple keys. This interface represents a type-safe c
 
 ## Related Classes
 
-- [TupleKeys](../Models/Collections/TupleKeys.md) (implementation)
+- [TupleKeys](../../Models/Collections/TupleKeys.md) (implementation)
 
 ## Methods
 

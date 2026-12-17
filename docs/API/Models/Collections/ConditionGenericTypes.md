@@ -57,7 +57,7 @@ The generic types of a condition parameter&#039;s list or map type, in order. A 
 
 ## Related Classes
 
-- [ConditionGenericTypesInterface](../Models/Collections/ConditionGenericTypesInterface.md) (interface)
+- [ConditionGenericTypesInterface](../../Models/Collections/ConditionGenericTypesInterface.md) (interface)
 
 ## Methods
 
@@ -121,7 +121,7 @@ public function current(): OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../Models/ModelInterface.md)
+[`ModelInterface`](../../Models/ModelInterface.md)
 
 ### every
 
@@ -295,7 +295,7 @@ public function offsetGet(mixed $offset): ?OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../Models/ModelInterface.md) &#124; `null`
+[`ModelInterface`](../../Models/ModelInterface.md) &#124; `null`
 
 ### offsetSet
 

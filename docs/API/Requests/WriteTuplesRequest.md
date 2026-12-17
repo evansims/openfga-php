@@ -46,8 +46,8 @@ Request for writing and deleting relationship tuples in OpenFGA. This request en
 
 ## Related Classes
 
-- [WriteTuplesResponse](Responses/WriteTuplesResponse.md) (response)
-- [WriteTuplesRequestInterface](Requests/WriteTuplesRequestInterface.md) (interface)
+- [WriteTuplesResponse](../Responses/WriteTuplesResponse.md) (response)
+- [WriteTuplesRequestInterface](../Requests/WriteTuplesRequestInterface.md) (interface)
 
 ## Constants
 
@@ -91,7 +91,7 @@ Get the relationship tuples to delete from the store. Returns a collection of re
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` — Collection of relationship tuples to remove, or null if no deletions are requested
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` — Collection of relationship tuples to remove, or null if no deletions are requested
 
 ### getMaxParallelRequests
 
@@ -172,7 +172,7 @@ Get how the server treats a write of a tuple that is already stored. With OnDupl
 
 #### Returns
 
-[`OnDuplicateWrites`](Models/Enums/OnDuplicateWrites.md) &#124; `null` — The setting, or null for the server&#039;s default
+[`OnDuplicateWrites`](../Models/Enums/OnDuplicateWrites.md) &#124; `null` — The setting, or null for the server&#039;s default
 
 ### getOnMissingDeletes
 
@@ -187,7 +187,7 @@ Get how the server treats a delete of a tuple that does not exist. With OnMissin
 
 #### Returns
 
-[`OnMissingDeletes`](Models/Enums/OnMissingDeletes.md) &#124; `null` — The setting, or null for the server&#039;s default
+[`OnMissingDeletes`](../Models/Enums/OnMissingDeletes.md) &#124; `null` — The setting, or null for the server&#039;s default
 
 ### getRequest
 
@@ -208,7 +208,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getRetryDelaySeconds
 
@@ -283,7 +283,7 @@ Get the relationship tuples to write to the store. Returns a collection of relat
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` — Collection of relationship tuples to add, or null if no writes are requested
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` — Collection of relationship tuples to add, or null if no writes are requested
 
 ### isEmpty
 

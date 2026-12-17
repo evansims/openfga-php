@@ -27,12 +27,12 @@ Represents the answer to one AuthZEN evaluation: whether the subject may perform
 
 ## Implements
 
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 - `JsonSerializable`
 
 ## Related Classes
 
-- [EvaluationResult](../AuthZen/Models/EvaluationResult.md) (implementation)
+- [EvaluationResult](../../AuthZen/Models/EvaluationResult.md) (implementation)
 
 ## Methods
 

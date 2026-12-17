@@ -30,8 +30,8 @@ Interface for stores listing response objects. This interface defines the contra
 
 ## Related Classes
 
-- [ListStoresResponse](Responses/ListStoresResponse.md) (implementation)
-- [ListStoresRequestInterface](Requests/ListStoresRequestInterface.md) (request)
+- [ListStoresResponse](../Responses/ListStoresResponse.md) (implementation)
+- [ListStoresRequestInterface](../Requests/ListStoresRequestInterface.md) (request)
 
 ## Methods
 
@@ -63,4 +63,4 @@ Get the collection of stores. Returns a type-safe collection containing the stor
 
 #### Returns
 
-[`StoresInterface`](Models/Collections/StoresInterface.md) — The collection of stores
+[`StoresInterface`](../Models/Collections/StoresInterface.md) — The collection of stores

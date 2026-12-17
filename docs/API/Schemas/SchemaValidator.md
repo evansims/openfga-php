@@ -31,7 +31,7 @@ Validates and transforms data according to registered JSON schemas. This validat
 
 ## Related Classes
 
-- [SchemaValidatorInterface](Schemas/SchemaValidatorInterface.md) (interface)
+- [SchemaValidatorInterface](../Schemas/SchemaValidatorInterface.md) (interface)
 
 ## Methods
 

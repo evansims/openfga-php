@@ -34,7 +34,7 @@ Service implementation for managing OpenFGA authorization model assertions. Prov
 
 ## Related Classes
 
-- [AssertionServiceInterface](Services/AssertionServiceInterface.md) (interface)
+- [AssertionServiceInterface](../Services/AssertionServiceInterface.md) (interface)
 
 ## Methods
 
@@ -59,7 +59,7 @@ Clear all assertions from an authorization model. Removes all test assertions fr
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success if cleared, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success if cleared, or Failure with error details
 
 ### executeAssertions
 
@@ -77,14 +77,14 @@ Run assertions against an authorization model and report which ones hold. Use th
 
 #### Parameters
 
-| Name                    | Type                                                                             | Description                                  |
-| ----------------------- | -------------------------------------------------------------------------------- | -------------------------------------------- |
-| `$authorizationModelId` | `string`                                                                         | The authorization model to test, for example |
-| `$assertions`           | [`AssertionsInterface`](Models/Collections/AssertionsInterface.md) &#124; `null` | The assertions to run, or null to run        |
+| Name                    | Type                                                                                | Description                                  |
+| ----------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------- |
+| `$authorizationModelId` | `string`                                                                            | The authorization model to test, for example |
+| `$assertions`           | [`AssertionsInterface`](../Models/Collections/AssertionsInterface.md) &#124; `null` | The assertions to run, or null to run        |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
 
 ```php
 Success with the counts and each assertion&#039;s result, or Failure
@@ -108,14 +108,14 @@ Report which types and relations a model&#039;s assertions cover. Use this to fi
 
 #### Parameters
 
-| Name                    | Type                                                         | Description                                 |
-| ----------------------- | ------------------------------------------------------------ | ------------------------------------------- |
-| `$store`                | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store the model belongs to, for example |
-| `$authorizationModelId` | `string`                                                     | The authorization model whose assertions to |
+| Name                    | Type                                                            | Description                                 |
+| ----------------------- | --------------------------------------------------------------- | ------------------------------------------- |
+| `$store`                | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string` | The store the model belongs to, for example |
+| `$authorizationModelId` | `string`                                                        | The authorization model whose assertions to |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the coverage statistics, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the coverage statistics, or Failure with error details
 
 ### readAssertions
 
@@ -138,7 +138,7 @@ Read assertions from an authorization model. Retrieves all test assertions defin
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
 
 ```php
 Success with the ReadAssertionsResponseInterface, or Failure with error
@@ -162,14 +162,14 @@ Validate assertion syntax and logic. Checks that assertions are properly formatt
 
 #### Parameters
 
-| Name                    | Type                                                               | Description                                 |
-| ----------------------- | ------------------------------------------------------------------ | ------------------------------------------- |
-| `$assertions`           | [`AssertionsInterface`](Models/Collections/AssertionsInterface.md) | The assertions to validate                  |
-| `$authorizationModelId` | `string`                                                           | The authorization model to validate against |
+| Name                    | Type                                                                  | Description                                 |
+| ----------------------- | --------------------------------------------------------------------- | ------------------------------------------- |
+| `$assertions`           | [`AssertionsInterface`](../Models/Collections/AssertionsInterface.md) | The assertions to validate                  |
+| `$authorizationModelId` | `string`                                                              | The authorization model to validate against |
 
 #### Returns
 
-[`Failure`](Results/Failure.md) &#124; [`Success`](Results/Success.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success if valid, or Failure with validation errors
+[`Failure`](../Results/Failure.md) &#124; [`Success`](../Results/Success.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success if valid, or Failure with validation errors
 
 ### writeAssertions
 
@@ -187,11 +187,11 @@ Write assertions to an authorization model. Updates the test assertions for the 
 
 #### Parameters
 
-| Name                    | Type                                                               | Description                          |
-| ----------------------- | ------------------------------------------------------------------ | ------------------------------------ |
-| `$authorizationModelId` | `string`                                                           | The authorization model ID to update |
-| `$assertions`           | [`AssertionsInterface`](Models/Collections/AssertionsInterface.md) | The assertions to write              |
+| Name                    | Type                                                                  | Description                          |
+| ----------------------- | --------------------------------------------------------------------- | ------------------------------------ |
+| `$authorizationModelId` | `string`                                                              | The authorization model ID to update |
+| `$assertions`           | [`AssertionsInterface`](../Models/Collections/AssertionsInterface.md) | The assertions to write              |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success if written, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success if written, or Failure with error details

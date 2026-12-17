@@ -29,12 +29,12 @@ Represents one evaluation in an AuthZEN batch request. A batch request can set a
 
 ## Implements
 
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 - `JsonSerializable`
 
 ## Related Classes
 
-- [EvaluationItem](../AuthZen/Models/EvaluationItem.md) (implementation)
+- [EvaluationItem](../../AuthZen/Models/EvaluationItem.md) (implementation)
 
 ## Methods
 

@@ -32,8 +32,8 @@ Response containing a specific authorization model from the store. This response
 
 ## Related Classes
 
-- [GetAuthorizationModelResponseInterface](Responses/GetAuthorizationModelResponseInterface.md) (interface)
-- [GetAuthorizationModelRequest](Requests/GetAuthorizationModelRequest.md) (request)
+- [GetAuthorizationModelResponseInterface](../Responses/GetAuthorizationModelResponseInterface.md) (interface)
+- [GetAuthorizationModelRequest](../Requests/GetAuthorizationModelRequest.md) (request)
 
 ## Methods
 
@@ -79,7 +79,7 @@ Get the retrieved authorization model. Returns the complete authorization model 
 
 #### Returns
 
-[`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` — The authorization model, or null if not found
+[`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` — The authorization model, or null if not found
 
 ### schema
 

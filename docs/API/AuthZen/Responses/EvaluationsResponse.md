@@ -28,12 +28,12 @@ The answers to a batch of AuthZEN access evaluations, decoded from the server&#0
 ## Implements
 
 - [`EvaluationsResponseInterface`](EvaluationsResponseInterface.md)
-- [`ResponseInterface`](../Responses/ResponseInterface.md)
+- [`ResponseInterface`](../../Responses/ResponseInterface.md)
 
 ## Related Classes
 
-- [EvaluationsResponseInterface](../AuthZen/Responses/EvaluationsResponseInterface.md) (interface)
-- [EvaluationsRequest](../AuthZen/Requests/EvaluationsRequest.md) (request)
+- [EvaluationsResponseInterface](../../AuthZen/Responses/EvaluationsResponseInterface.md) (interface)
+- [EvaluationsRequest](../../AuthZen/Requests/EvaluationsRequest.md) (request)
 
 ## Methods
 
@@ -79,7 +79,7 @@ Get the answer to each evaluation.
 
 #### Returns
 
-[`EvaluationResultsInterface`](../AuthZen/Models/Collections/EvaluationResultsInterface.md)
+[`EvaluationResultsInterface`](../../AuthZen/Models/Collections/EvaluationResultsInterface.md)
 
 ```php
 The results, in the order the server returned them, which is the order of

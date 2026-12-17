@@ -36,7 +36,7 @@ Contains metadata information about type definitions in your authorization model
 
 ## Related Classes
 
-- [MetadataInterface](Models/MetadataInterface.md) (interface)
+- [MetadataInterface](../Models/MetadataInterface.md) (interface)
 
 ## Constants
 
@@ -74,7 +74,7 @@ Get the collection of relation metadata. Relation metadata provides additional c
 
 #### Returns
 
-[`RelationMetadataCollection`](Models/Collections/RelationMetadataCollection.md) &#124; `null` — The relation metadata collection, or null if not specified
+[`RelationMetadataCollection`](../Models/Collections/RelationMetadataCollection.md) &#124; `null` — The relation metadata collection, or null if not specified
 
 ### getSourceInfo
 

@@ -28,7 +28,7 @@ Event dispatcher interface for handling domain events. The event dispatcher deco
 
 ## Related Classes
 
-- [EventDispatcher](Events/EventDispatcher.md) (implementation)
+- [EventDispatcher](../Events/EventDispatcher.md) (implementation)
 
 ## Methods
 

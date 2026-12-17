@@ -32,12 +32,12 @@ The user, service or other principal an AuthZEN request asks about. Create one w
 
 - [`SubjectInterface`](SubjectInterface.md)
 - `JsonSerializable`
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 
 ## Related Classes
 
-- [Subjects](../AuthZen/Models/Collections/Subjects.md) (collection)
-- [SubjectInterface](../AuthZen/Models/SubjectInterface.md) (interface)
+- [Subjects](../../AuthZen/Models/Collections/Subjects.md) (collection)
+- [SubjectInterface](../../AuthZen/Models/SubjectInterface.md) (interface)
 
 ## Constants
 

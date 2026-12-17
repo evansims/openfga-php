@@ -28,12 +28,12 @@ Represents the resource side of an AuthZEN resource search: the type of resource
 
 ## Implements
 
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 - `JsonSerializable`
 
 ## Related Classes
 
-- [ResourceFilter](../AuthZen/Models/ResourceFilter.md) (implementation)
+- [ResourceFilter](../../AuthZen/Models/ResourceFilter.md) (implementation)
 
 ## Methods
 
