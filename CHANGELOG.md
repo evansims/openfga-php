@@ -12,6 +12,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **Writes:** `writeTuples()` refuses a request that writes and deletes one tuple with different conditions, or writes one tuple twice with different conditions. Requests that create something are no longer resent after a transport error.
 - **Exceptions:** what the HTTP client throws arrives as a `NetworkException` without `getPrevious()`, validation stops at the first missing property, and some `context()` keys changed.
 - **Your own implementations** of `ClientInterface`, `TupleServiceInterface`, `AuthorizationServiceInterface`, `StoreServiceInterface`, `AssertionServiceInterface`, `BatchCheckSingleResultInterface`, the condition collections, the request interfaces (`BatchCheckRequestInterface`, `CheckRequestInterface`, `ListStoresRequestInterface`, `ListUsersRequestInterface`, `WriteTuplesRequestInterface`), or the repository interfaces need the changes under Changed, Extending the SDK.
+- **Helpers:** if your code requires `src/Helpers.php` itself (a workaround for the helpers not loading), remove that line or use `require_once`; a plain `require` now redeclares the functions and fails.
 - **No model:** helpers called without a model, and with none set by `context()`, act on the store's latest model, where 1.6.1's `allowed()` returned `false` and the others failed. So do `TupleService::write()`, `delete()`, and `deleteBatch()` called without `model`; 1.6.1's did nothing.
 - **Serialization:** a `Client` given an HTTP client, a `RequestManager`, and a `PsrHttpClient` can no longer be serialized.
 - **Throttling:** a call refused with 429, or a request that is safe to repeat refused with 408, 422, 502, 503, or 504, failed at once in 1.6.1. It now waits and tries again, and can take up to `httpMaxRetries` × 30 seconds (90 seconds by default) before it fails. Set `httpMaxRetries: 0` to fail at once; that also turns off transport retries. To bound the waiting and keep transport retries, set `httpMaxRetryAfterWait` instead.
@@ -130,6 +131,9 @@ Most code needs no change. Check these first; each is detailed below.
 - The contract tests use the API spec OpenFGA v1.23.1 is built from. A workflow fails if the committed spec stops matching it. It runs weekly, on a pull request that changes the pinned server, and on one that changes the spec.
 
 ### Fixed
+
+- The helper functions (`store()`, `allowed()`, `write()`, and the rest) are autoloaded again for installed packages. Since 1.5.0 they were only loaded in development, so `use function OpenFGA\...` failed with a "Call to undefined function" error.
+- The SDK now installs alongside PSR-7 implementations of `psr/http-message` 2, such as `guzzlehttp/psr7` 3, which Laravel 13 ships.
 
 #### Conditions
 
