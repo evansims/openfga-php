@@ -73,6 +73,7 @@ request:
   transactional_limit_exceeded: '트랜잭션 writeTuples가 제한을 초과했습니다: %count%개 작업 (최대 100개). 비트랜잭션 모드를 사용하거나 여러 요청으로 분할하세요.'
   continuation_token_empty: '연속 토큰은 비어있을 수 없습니다'
   page_size_invalid: '%className%에 잘못된 pageSize가 제공되었습니다'
+  authzen_page_limit_invalid: 'AuthZEN 페이지 제한은 1에서 1000 사이여야 합니다. 받은 값: %limit%'
   object_type_empty: '객체 타입은 비어있을 수 없습니다'
   relation_empty: '관계는 비어있을 수 없습니다'
   user_empty: '사용자는 비어있을 수 없습니다'

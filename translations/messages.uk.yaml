@@ -73,6 +73,7 @@ request:
   transactional_limit_exceeded: 'Транзакційний writeTuples перевищив ліміт: %count% операцій (максимум 100). Використовуйте нетранзакційний режим або розділіть на кілька запитів.'
   continuation_token_empty: 'Токен продовження не може бути порожнім'
   page_size_invalid: 'Недійсний pageSize надано для %className%'
+  authzen_page_limit_invalid: 'Ліміт сторінки AuthZEN має бути від 1 до 1000, отримано %limit%'
   object_type_empty: "Тип об'єкта не може бути порожнім"
   relation_empty: 'Відношення не може бути порожнім'
   user_empty: 'Користувач не може бути порожнім'

@@ -41,11 +41,12 @@ final readonly class SubjectSearchRequest implements SubjectSearchRequestInterfa
      * @param object|null            $context   Values for conditions, for example `(object) ['ip' => '10.0.0.1']`; sent
      *                                          as `json_encode()` writes it, as for `check()`
      * @param string|null            $pageToken The next token of the previous page, or null for the first page
-     * @param int|null               $pageLimit The most results the page may hold, or null for the server's default
+     * @param int|null               $pageLimit The most results the page may hold, from 1 to 1000, or null for the
+     *                                          server's default
      * @param string|null            $model     The authorization model ID, or null for the store's latest model
      *
-     * @throws ClientThrowable          If the store ID or the model ID (when given) is empty, or the store ID is "." or
-     *                                  ".."
+     * @throws ClientThrowable          If the store ID or the model ID (when given) is empty, the store ID is "." or
+     *                                  "..", or the page limit is outside 1 to 1000
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      *
@@ -70,6 +71,8 @@ final readonly class SubjectSearchRequest implements SubjectSearchRequestInterfa
         if ('' === $this->model) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
         }
+
+        PageRequest::assertLimit($this->pageLimit);
     }
 
     /**
@@ -137,17 +140,12 @@ final readonly class SubjectSearchRequest implements SubjectSearchRequestInterfa
     #[Override]
     public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     {
-        $page = array_filter(
-            ['token' => $this->pageToken, 'limit' => $this->pageLimit],
-            static fn ($value): bool => null !== $value,
-        );
-
         $body = array_filter([
             'resource' => $this->resource->jsonSerialize(),
             'action' => $this->action->jsonSerialize(),
             'subject' => $this->subject->jsonSerialize(),
             'context' => $this->context,
-            'page' => [] === $page ? null : $page,
+            'page' => PageRequest::body($this->pageToken, $this->pageLimit),
         ], static fn ($value): bool => null !== $value);
 
         return new RequestContext(

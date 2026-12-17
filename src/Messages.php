@@ -222,6 +222,8 @@ enum Messages: string
     // Client validation messages
     case NO_LAST_REQUEST_FOUND = 'client.no_last_request_found';
 
+    case REQUEST_AUTHZEN_PAGE_LIMIT_INVALID = 'request.authzen_page_limit_invalid';
+
     case REQUEST_CONTINUATION_TOKEN_EMPTY = 'request.continuation_token_empty';
 
     case REQUEST_MODEL_ID_EMPTY = 'request.model_id_empty';

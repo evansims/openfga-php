@@ -177,4 +177,34 @@ describe('ResourceSearchRequest', function (): void {
             expect($exception->getMessage())->toBe(Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY));
         }
     });
+
+    test('rejects a page limit outside 1 to 1000', function (int $limit): void {
+        try {
+            new ResourceSearchRequest(
+                'store-1',
+                $this->subject,
+                $this->action,
+                $this->resource,
+                pageLimit: $limit,
+            );
+            $this->fail('Expected a validation error');
+        } catch (ClientException $exception) {
+            expect($exception->kind())->toBe(ClientError::Validation);
+            expect($exception->getMessage())
+                ->toBe(Translator::trans(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID, ['limit' => $limit]));
+        }
+    })->with([0, 1001, -1, PHP_INT_MAX]);
+
+    test('sends a page limit of 1 or 1000', function (int $limit): void {
+        $request = new ResourceSearchRequest(
+            'store-1',
+            $this->subject,
+            $this->action,
+            $this->resource,
+            pageLimit: $limit,
+        );
+
+        expect((string) $request->getRequest($this->streamFactory)->getBody())
+            ->toBe('{' . $this->body . ',"page":{"limit":' . $limit . '}}');
+    })->with([1, 1000]);
 });

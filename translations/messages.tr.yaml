@@ -73,6 +73,7 @@ request:
   transactional_limit_exceeded: 'İşlemsel writeTuples sınırı aştı: %count% işlem (maksimum 100). İşlemsel olmayan modu kullanın veya birden fazla isteğe bölün.'
   continuation_token_empty: 'Devam tokeni boş olamaz'
   page_size_invalid: '%className% için geçersiz pageSize sağlandı'
+  authzen_page_limit_invalid: 'AuthZEN sayfa sınırı 1 ile 1000 arasında olmalıdır, alınan: %limit%'
   object_type_empty: 'Nesne türü boş olamaz'
   relation_empty: 'İlişki boş olamaz'
   user_empty: 'Kullanıcı boş olamaz'

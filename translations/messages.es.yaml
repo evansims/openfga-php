@@ -70,6 +70,7 @@ request:
   transactional_limit_exceeded: "WriteTuples transaccional excedió el límite: %count% operaciones (máx. 100). Use modo no transaccional o divida en múltiples solicitudes."
   continuation_token_empty: "El token de continuación no puede estar vacío"
   page_size_invalid: "pageSize inválido proporcionado a %className%"
+  authzen_page_limit_invalid: "El límite de página de AuthZEN debe estar entre 1 y 1000, se recibió %limit%"
   object_type_empty: "El tipo de objeto no puede estar vacío"
   relation_empty: "La relación no puede estar vacía"
   user_empty: "El usuario no puede estar vacío"

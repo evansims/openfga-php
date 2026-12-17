@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 use LogicException;
 use OpenFGA\Authentication\AuthenticationInterface;
+use OpenFGA\AuthZen\{AuthZen, AuthZenInterface};
 use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface, HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent, OperationStartedEvent};
 use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, ConfigurationException};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
@@ -73,6 +74,11 @@ final class Client implements ClientInterface
      * The PSR-18 client given to the constructor, held so that only the HTTP service receives it, or null.
      */
     private readonly ?SensitiveParameterValue $httpClient;
+
+    /**
+     * The AuthZEN calls, created on first use.
+     */
+    private ?AuthZenInterface $authZen = null;
 
     /**
      * The request the HTTP service held as its last when the most recent call began, or null.
@@ -228,6 +234,26 @@ final class Client implements ClientInterface
             'retryStrategy' => null === $this->retryStrategy ? null : get_debug_type($this->retryStrategy),
             'telemetry' => null === $this->telemetry ? null : get_debug_type($this->telemetry),
         ];
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @throws ClientThrowable          If the schema validator cannot be built
+     * @throws InvalidArgumentException If the schema validator cannot be built
+     * @throws LogicException           If the HTTP service cannot be built
+     * @throws ReflectionException      If the schema validator cannot be built
+     *
+     * @experimental Experimental in OpenFGA; may change in a minor release.
+     */
+    #[Override]
+    public function authZen(): AuthZenInterface
+    {
+        return $this->authZen ??= new AuthZen(
+            httpService: $this->getHttpService(),
+            validator: $this->getSchemaValidator(),
+            runCall: $this->runCall(...),
+        );
     }
 
     /**

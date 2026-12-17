@@ -73,6 +73,7 @@ request:
   transactional_limit_exceeded: 'Transaktionell writeTuples överskred gränsen: %count% operationer (max 100). Använd icke-transaktionellt läge eller dela upp i flera förfrågningar.'
   continuation_token_empty: 'Fortsättningstoken kan inte vara tomt'
   page_size_invalid: 'Ogiltig pageSize tillhandahållen till %className%'
+  authzen_page_limit_invalid: 'AuthZEN-sidgränsen måste vara mellan 1 och 1000, fick %limit%'
   object_type_empty: 'Objekttyp kan inte vara tom'
   relation_empty: 'Relation kan inte vara tom'
   user_empty: 'Användare kan inte vara tom'

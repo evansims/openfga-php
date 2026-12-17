@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAuthentication};
+use OpenFGA\AuthZen\AuthZenInterface;
 use OpenFGA\{Client, ClientInterface, Messages};
 use OpenFGA\Exceptions\{ClientError, ClientException, ConfigurationError, ConfigurationException, NetworkError};
 use OpenFGA\Language;
@@ -33,6 +34,13 @@ describe('Client', function (): void {
         $client = new Client('https://api.example.com');
 
         expect($client)->toBeInstanceOf(ClientInterface::class);
+    });
+
+    test('authZen() returns the same AuthZEN client every time', function (): void {
+        $client = new Client('https://api.example.com');
+
+        expect($client->authZen())->toBeInstanceOf(AuthZenInterface::class);
+        expect($client->authZen())->toBe($client->authZen());
     });
 
     test('Client constructor requires non-empty URL', function (): void {

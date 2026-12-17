@@ -8,6 +8,9 @@ use Closure;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use OpenFGA\Authentication\AuthenticationInterface;
+use OpenFGA\AuthZen\Models\{Action, EvaluationItem, Resource, ResourceFilter, Subject, SubjectFilter};
+use OpenFGA\AuthZen\Models\Collections\EvaluationItems;
+use OpenFGA\AuthZen\Requests\{ActionSearchRequest, ConfigurationRequest, EvaluationRequest, EvaluationsRequest, ResourceSearchRequest, SubjectSearchRequest};
 use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
 use OpenFGA\Exceptions\NetworkException;
@@ -162,6 +165,63 @@ describe('HttpService', function (): void {
                 'a/b?c',
                 '50% é',
             ],
+        ]);
+    });
+
+    describe('operation names', function (): void {
+        test('names each AuthZEN operation in its events, even for a store ID that names another operation', function (
+            RequestInterface $request,
+            string $operation,
+        ): void {
+            $factory = new Psr17Factory;
+            $context = $request->getRequest($factory);
+            $httpRequest = $factory->createRequest($context->getMethod()->value, 'https://api.example.com' . $context->getUrl());
+
+            $this->mockRequestManager->method('request')->willReturn($httpRequest);
+            $this->mockRequestManager->method('send')->willReturn($this->mockHttpResponse);
+
+            $sent = [];
+            $received = [];
+            $dispatcher = new EventDispatcher;
+            $dispatcher->addListener(
+                HttpRequestSentEvent::class,
+                static function (HttpRequestSentEvent $event) use (&$sent): void {
+                    $sent[] = $event->getOperation();
+                },
+            );
+            $dispatcher->addListener(
+                HttpResponseReceivedEvent::class,
+                static function (HttpResponseReceivedEvent $event) use (&$received): void {
+                    $received[] = $event->getOperation();
+                },
+            );
+
+            (new HttpService($this->mockRequestManager, $dispatcher))->send($request);
+
+            expect($sent)->toBe([$operation]);
+            expect($received)->toBe([$operation]);
+        })->with([
+            'evaluation' => [
+                new EvaluationRequest('check', new Subject('user', 'anne'), new Action('viewer'), new Resource('document', 'roadmap')),
+                'authZenEvaluation',
+            ],
+            'evaluations' => [
+                new EvaluationsRequest('check', new EvaluationItems([new EvaluationItem(action: new Action('viewer'))])),
+                'authZenEvaluations',
+            ],
+            'subject search' => [
+                new SubjectSearchRequest('check', new Resource('document', 'roadmap'), new Action('viewer'), new SubjectFilter('user')),
+                'authZenSearchSubjects',
+            ],
+            'resource search' => [
+                new ResourceSearchRequest('check', new Subject('user', 'anne'), new Action('viewer'), new ResourceFilter('document')),
+                'authZenSearchResources',
+            ],
+            'action search' => [
+                new ActionSearchRequest('check', new Subject('user', 'anne'), new Resource('document', 'roadmap')),
+                'authZenSearchActions',
+            ],
+            'configuration' => [new ConfigurationRequest('check'), 'authZenConfiguration'],
         ]);
     });
 
