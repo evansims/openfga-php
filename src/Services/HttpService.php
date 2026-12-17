@@ -546,7 +546,8 @@ final class HttpService implements HttpServiceInterface
      * has no candidate. With it unknown, as for a request manager you supply, every suffix
      * that starts at a segment boundary is a candidate, longest first, so a route under a
      * prefix still resolves; a path that ends in `stores` is the stores route alone, because
-     * a prefix such as '/fga/stores' cannot be told from a store ID. Empty segments at the start of a candidate are dropped.
+     * a prefix such as '/fga/stores' cannot be told from a store ID. Empty segments at the
+     * start of a candidate are dropped.
      *
      * @param  string       $path The request path (for example '/fga/stores/01J/check' under 'https://gw.example/fga')
      * @return list<string> The candidate routes (for example ['stores/01J/check'])
