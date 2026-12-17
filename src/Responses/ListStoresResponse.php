@@ -91,7 +91,7 @@ final class ListStoresResponse extends Response implements ListStoresResponseInt
     #[Override]
     public function getContinuationToken(): ?string
     {
-        return $this->continuationToken;
+        return '' === $this->continuationToken ? null : $this->continuationToken;
     }
 
     /**

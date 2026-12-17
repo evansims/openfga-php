@@ -17,6 +17,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **Serialization:** a `Client` given an HTTP client, a `RequestManager`, and a `PsrHttpClient` can no longer be serialized.
 - **Throttling:** a call refused with 429, or a request that is safe to repeat refused with 408, 422, 502, 503, or 504, failed at once in 1.6.1. It now waits and tries again, and can take up to `httpMaxRetries` × 30 seconds (90 seconds by default) before it fails. Set `httpMaxRetries: 0` to fail at once; that also turns off transport retries. To bound the waiting and keep transport retries, set `httpMaxRetryAfterWait` instead.
 - **Concurrent writes:** if you already pass an HTTPlug async client (Guzzle 7 through `php-http/guzzle7-adapter`, or Symfony's `HttplugClient`) and set `maxParallelRequests` above 1, that many chunk requests are now in flight at once. That puts more load on the server and can bring more 429 responses, and `writeTuples(maxRetries:)` still defaults to 0, so a refused chunk fails unless you raise it.
+- **Continuation tokens:** `getContinuationToken()` returns `null` on the last page of `listStores()`, `readTuples()`, `listAuthorizationModels()`, and `listTupleChanges()`, where 1.6.1 returned `''`. `listAuthorizationModels(continuationToken: '')` fails with `ClientError::Validation`; 1.6.1 sent it and got the first page again, so a paging loop never ended.
 
 ### Security
 
@@ -165,6 +166,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `streamedListObjects()` stops after 100 lines in a row without a result instead of reading forever.
 - `ModelService::getLatestModel()` and `cloneModel()` threw an `Error`, and `AssertionService::getAssertionStatistics()` returned a `Failure` with placeholder figures, against the SDK's own repositories. They work now, and `getLatestModel()` and `getAssertionStatistics()` return a `Failure` for a store other than their repository's.
 - `maxParallelRequests` had no effect: every chunk of a non-transactional write was sent one after another. With an HTTP client that can send asynchronously, it now sends chunks concurrently (see Added).
+- `getContinuationToken()` returned `''` on the last page of `listStores()`, `readTuples()`, `listAuthorizationModels()`, and `listTupleChanges()`, and `listAuthorizationModels()` sent an empty token and returned the first page again; it now returns `null` there, and `listAuthorizationModels()` refuses an empty token with `ClientError::Validation`.
 
 ## [1.6.1] - 2026-12-14
 

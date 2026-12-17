@@ -117,7 +117,7 @@ describe('ListTupleChangesResponse', function (): void {
         $changes = new TupleChanges([]);
         $response = new ListTupleChangesResponse($changes, '');
 
-        expect($response->getContinuationToken())->toBe('');
+        expect($response->getContinuationToken())->toBeNull();
     });
 
     test('a tuple change with a condition is read', function (): void {
@@ -146,6 +146,7 @@ describe('ListTupleChangesResponse', function (): void {
         expect($keys[1]->getCondition()->getContext())->toBe(['us', 'ca']);
         expect(json_encode($keys[1]))->toContain('"condition":{"name":"in_region","context":{"0":"us","1":"ca"}}');
         expect($keys[2]->getCondition())->toBeNull();
+        expect($read->getContinuationToken())->toBeNull();
     });
 
     test('fromResponse handles error responses with non-200 status', function (): void {

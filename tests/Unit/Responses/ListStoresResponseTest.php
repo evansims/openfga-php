@@ -142,7 +142,7 @@ describe('ListStoresResponse', function (): void {
         $stores = new Stores;
         $response = new ListStoresResponse($stores, '');
 
-        expect($response->getContinuationToken())->toBe('');
+        expect($response->getContinuationToken())->toBeNull();
     });
 
     test('handles stores with various timestamps', function (): void {

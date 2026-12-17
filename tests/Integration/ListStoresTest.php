@@ -202,6 +202,13 @@ describe('List Stores', function (): void {
         expect($stores->first()->getId())->toBe($alpha->getId());
     });
 
+    test('the last page has no continuation token', function (): void {
+        $result = $this->client->listStores(name: 'no-such-store-' . bin2hex(random_bytes(8)))->rethrow()->unwrap();
+
+        expect($result->getStores()->count())->toBe(0);
+        expect($result->getContinuationToken())->toBeNull();
+    });
+
     test('list stores metadata fields', function (): void {
         $result = $this->client->listStores(pageSize: 1)->rethrow()->unwrap();
 

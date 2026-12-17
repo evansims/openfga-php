@@ -92,7 +92,7 @@ final class ReadTuplesResponse extends Response implements ReadTuplesResponseInt
     #[Override]
     public function getContinuationToken(): ?string
     {
-        return $this->continuationToken;
+        return '' === $this->continuationToken ? null : $this->continuationToken;
     }
 
     /**
