@@ -51,6 +51,8 @@ final class LinkChecker
 {
     private const DEFAULT_TIMEOUT = 30;
     private const DEFAULT_USER_AGENT = 'OpenFGA-PHP-SDK-Link-Checker/1.0';
+    private const MARKDOWN_LINK = '/\[[^\]]*\]\((?|\s*(<[^<>\n]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)'
+        . '(?:\s+(?:"[^"\n]*"|\'[^\'\n]*\'|\([^()\n]*\)))?\s*|([^()\n]+))\)/';
 
     private array $paths;
     private bool $checkExternal;
@@ -137,8 +139,8 @@ final class LinkChecker
         $relativePath = str_replace(getcwd() . '/', '', $filePath);
 
         // Extract markdown links: [text](url)
-        preg_match_all('/\[([^\]]*)\]\(([^)]+)\)/', $content, $markdownMatches);
-        foreach ($markdownMatches[2] as $url) {
+        preg_match_all(self::MARKDOWN_LINK, $content, $markdownMatches);
+        foreach ($markdownMatches[1] as $url) {
             $links[] = trim((string) preg_replace('/\s+("[^"]*"|\'[^\']*\')\s*$/', '', $url));
         }
 

@@ -348,7 +348,13 @@ describe('Code Snippets', function (): void {
     });
 
     test('stores management snippet creates and lists stores', function (): void {
-        $previewStoreId = $this->client->createStore(name: 'document-system-preview')->unwrap()->getId();
+        $morePreviewStoresThanOnePage = 51;
+        $previewStoreIds = [];
+
+        for ($created = 0; $created < $morePreviewStoresThanOnePage; ++$created) {
+            $previewStoreIds[] = $this->client->createStore(name: 'document-system-preview')->unwrap()->getId();
+        }
+
         $snippetPath = __DIR__ . '/../../examples/snippets/stores-management.php';
         $result = executeSnippet($snippetPath, $this->environment);
 
@@ -356,7 +362,12 @@ describe('Code Snippets', function (): void {
         expect($result['output'])->not->toContain('Warning');
         expect(preg_match('/FGA_STORE_ID for production: (\S+)/', $result['output'], $production))->toBe(1);
         expect($result['output'])->toContain("Found document-system-production: {$production[1]}");
-        expect($result['output'])->toContain("Deleted document-system-preview (ID: {$previewStoreId})");
+
+        foreach ($previewStoreIds as $previewStoreId) {
+            expect($result['output'])->toContain("Deleted document-system-preview (ID: {$previewStoreId})");
+        }
+
+        expect($this->client->listStores(name: 'document-system-preview')->unwrap()->getStores())->toHaveCount(0);
         expect($result['output'])->toContain('Total stores:');
 
         $again = executeSnippet($snippetPath, $this->environment);

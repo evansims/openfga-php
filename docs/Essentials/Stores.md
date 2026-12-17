@@ -52,7 +52,7 @@ Pass `name` to get only the stores with exactly that name. Because names can rep
 
 [Snippet](../../examples/snippets/stores-management.php#delete)
 
-This deletes every store with that name. Names can repeat, so in production delete by the store ID you saved instead.
+This deletes every store with that name. It reads every page of them before it deletes any, because deleting while you page through them can change the pages still to come. Names can repeat, so in production delete by the store ID you saved instead.
 
 The server can still answer checks and reads for a deleted store's ID, so don't rely on deleting a store to revoke access. Remove the ID from your configuration as well.
 
