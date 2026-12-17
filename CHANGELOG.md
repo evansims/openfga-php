@@ -5,10 +5,12 @@
 ### Upgrading from 1.7.0
 
 - **Telemetry:** the operation on `HttpRequestSentEvent`, `HttpResponseReceivedEvent`, and the `http.request.sent` and `http.response.received` spans now comes only from the request path under the client's base URL. Dashboards and alerts that filter on `openfga.operation` see the right name where 1.7.0 got it wrong: under a base URL whose path holds `/stores`, `/authorization-models`, `/assertions/`, or an AuthZEN path, and for a request with an empty store ID, which 1.7.0 named `stores`. A path that isn't an OpenFGA endpoint is named `unknown`.
+- **Errors:** code that compares `context()['error']` with the raw JSON of an error that has a `code` but no usable `message` now gets the code.
 
 ### Fixed
 
 - HTTP request events and spans name the operation from the request path under the base URL, matched exactly against OpenFGA's endpoints, so a host or base path such as `https://changes.example.com` or `https://gw.example.com/check-proxy` can't rename it. They read the store and model IDs from those path segments only. A request with an empty store ID is named after its endpoint, such as `check`, with no store ID. Assertions requests now report their model ID, and the AuthZEN configuration request its store ID.
+- When the server answers an error with an empty or missing `message`, `context()['error']` on the `NetworkException` holds the server's `code`, or else the HTTP reason phrase, such as `Bad Request`, instead of `''` or the raw JSON. A JSON body with neither a `message` nor a `code` is still shown as it is.
 - The observability guide explains why the span of a `streamedListObjects()` stream kept until the script ends can be lost, and how to avoid it.
 - The GitHub wiki's links work: links between API reference pages, from the home page and between guides, and in the sidebar now open their pages, links to repository files open them on GitHub, and the API section pages keep their endings. In `docs/API`, links between pages in different folders now work on GitHub too.
 
