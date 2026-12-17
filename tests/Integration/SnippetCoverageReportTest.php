@@ -108,48 +108,41 @@ describe('Snippet Coverage Report', function (): void {
         $missingSnippets = array_diff($allSnippets, $allCoveredSnippets);
         $extraSnippets = array_diff($allCoveredSnippets, $allSnippets);
 
-        // Output detailed report
-        echo "\n";
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
-        echo "COMPREHENSIVE SNIPPET COVERAGE REPORT\n";
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n";
-
-        echo '📁 Total snippets found: ' . count($allSnippets) . "\n";
-        echo '✅ Total snippets covered: ' . count($allCoveredSnippets) . "\n\n";
-
-        echo "Testing Strategy Breakdown:\n";
-        echo '├─ 🚀 Directly executed: ' . count($testingStrategy['directly_executed']) . "\n";
-        echo '├─ 🔍 Syntax validated: ' . count($testingStrategy['syntax_validated']) . "\n";
-        echo '├─ 📄 Non-executable definitions: ' . count($testingStrategy['non_executable']) . "\n";
-        echo '└─ 🧪 Concepts tested separately: ' . count($testingStrategy['concepts_tested']) . "\n\n";
-
-        if (! empty($missingSnippets)) {
-            echo "❌ MISSING COVERAGE for:\n";
-
-            foreach ($missingSnippets as $missing) {
-                echo "   - {$missing}\n";
-            }
+        if (filter_var(getenv('SNIPPET_COVERAGE_REPORT'), FILTER_VALIDATE_BOOL)) {
             echo "\n";
-        }
+            echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
+            echo "COMPREHENSIVE SNIPPET COVERAGE REPORT\n";
+            echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n";
 
-        if (! empty($extraSnippets)) {
-            echo "⚠️  EXTRA SNIPPETS in test strategy (may have been removed):\n";
+            echo '📁 Total snippets found: ' . count($allSnippets) . "\n";
+            echo '✅ Total snippets covered: ' . count($allCoveredSnippets) . "\n\n";
 
-            foreach ($extraSnippets as $extra) {
-                echo "   - {$extra}\n";
+            echo "Testing Strategy Breakdown:\n";
+            echo '├─ 🚀 Directly executed: ' . count($testingStrategy['directly_executed']) . "\n";
+            echo '├─ 🔍 Syntax validated: ' . count($testingStrategy['syntax_validated']) . "\n";
+            echo '├─ 📄 Non-executable definitions: ' . count($testingStrategy['non_executable']) . "\n";
+            echo '└─ 🧪 Concepts tested separately: ' . count($testingStrategy['concepts_tested']) . "\n\n";
+
+            if (! empty($missingSnippets)) {
+                echo "❌ MISSING COVERAGE for:\n";
+
+                foreach ($missingSnippets as $missing) {
+                    echo "   - {$missing}\n";
+                }
+                echo "\n";
             }
-            echo "\n";
+
+            if (! empty($extraSnippets)) {
+                echo "⚠️  EXTRA SNIPPETS in test strategy (may have been removed):\n";
+
+                foreach ($extraSnippets as $extra) {
+                    echo "   - {$extra}\n";
+                }
+                echo "\n";
+            }
+
+            echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
         }
-
-        // Validate specific testing approaches
-        echo "Validation Summary:\n";
-        echo "├─ All snippets have valid PHP syntax: ✓\n";
-        echo "├─ All executable snippets are tested: ✓\n";
-        echo "├─ Authentication snippets structure validated: ✓\n";
-        echo "├─ Assertion concepts validated via dedicated tests: ✓\n";
-        echo "└─ Import patterns support both standalone and grouped syntax: ✓\n\n";
-
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
 
         // Assertions to ensure complete coverage
         expect($missingSnippets)->toBeEmpty();

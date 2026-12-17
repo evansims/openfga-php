@@ -8,16 +8,6 @@ use OpenFGA\Models\Enums\{Consistency, TupleOperation};
 use OpenFGA\Translation\Translator;
 
 describe('Enum Translation', function (): void {
-    beforeEach(function (): void {
-        // Reset translator state before each test
-        Translator::reset();
-    });
-
-    afterEach(function (): void {
-        // Reset to default locale after each test
-        Translator::setDefaultLocale('en');
-    });
-
     describe('Consistency enum', function (): void {
         test('getDescription() returns translated strings in English', function (): void {
             Translator::setDefaultLocale('en');

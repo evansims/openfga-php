@@ -16,6 +16,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `composer test:integration:start` - Start the four OpenFGA containers (no authentication, pre-shared key, OIDC, AuthZEN), the mock OAuth 2.0 issuer and the OpenTelemetry collector with Docker Compose
 - `composer test:integration:run` - Run the integration suite against services that are already running
 - `composer test:integration:stop` - Stop the integration containers without removing them
+- `SNIPPET_COVERAGE_REPORT=1 composer test:integration:run` - Also print the snippet coverage report from `tests/Integration/SnippetCoverageReportTest.php`, which stays quiet otherwise
 - `composer test:contract` - Run OpenAPI contract tests
 - `composer test:tools` - Run tools tests
 - Run a single test: `./vendor/bin/pest tests/Unit/Path/To/Test.php --filter="test name"`

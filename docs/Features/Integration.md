@@ -15,7 +15,7 @@ For a pre-shared key or a server without authentication, change only the `authen
 
 ## An authorization service
 
-Controllers and middleware need answers, such as whether Anne can edit this document, not SDK calls. Put those answers behind an interface of your own. Your framework code depends on it, and you can add a cache or swap in a fake for tests without touching that code:
+Controllers and middleware need answers, such as whether Anne can edit this document, not SDK calls. Put those answers behind an interface of your own. Your framework code depends on it, and you can add a cache or swap in a fake for tests without touching that code. The interface also names the store and model it checks against, so a [cache](#caching-checks) can keep each one's answers apart:
 
 ```php
 namespace App\Authorization;
@@ -32,6 +32,10 @@ interface AuthorizationInterface
      * @return list<string> The IDs of the objects of $type the user has $relation to, without the type prefix
      */
     public function objectIds(string $userId, string $relation, string $type): array;
+
+    public function storeId(): string;
+
+    public function modelId(): ?string;
 }
 ```
 
@@ -101,6 +105,16 @@ final readonly class AuthorizationService implements AuthorizationInterface
             static fn (string $object): string => substr($object, strlen($type) + 1),
             $response->getObjects(),
         ));
+    }
+
+    public function storeId(): string
+    {
+        return $this->storeId;
+    }
+
+    public function modelId(): ?string
+    {
+        return $this->modelId;
     }
 }
 ```
@@ -469,7 +483,7 @@ $editableDocumentIds = $authorization->objectIds($currentUserId, 'editor', 'docu
 
 ## Caching checks
 
-The same check often repeats within a few seconds, such as on every request for a page. A decorator caches answers in any PSR-16 cache. It takes the same store and model IDs as the service it wraps, so they become part of each key:
+The same check often repeats within a few seconds, such as on every request for a page. A decorator caches answers in any PSR-16 cache. It asks the service it wraps for the store and model IDs and puts them in each key, so the key always names the store and model that gave the answer:
 
 ```php
 namespace App\Authorization;
@@ -481,8 +495,6 @@ final readonly class CachedAuthorization implements AuthorizationInterface
     public function __construct(
         private AuthorizationInterface $authorization,
         private CacheInterface $cache,
-        private string $storeId,
-        private ?string $modelId = null,
         private int $ttl = 30,
     ) {
     }
@@ -519,9 +531,19 @@ final readonly class CachedAuthorization implements AuthorizationInterface
         return $this->authorization->objectIds($userId, $relation, $type);
     }
 
+    public function storeId(): string
+    {
+        return $this->authorization->storeId();
+    }
+
+    public function modelId(): ?string
+    {
+        return $this->authorization->modelId();
+    }
+
     private function key(string $userId, string $relation, string $object): string
     {
-        $parts = [$this->storeId, $this->modelId, $userId, $relation, $object];
+        $parts = [$this->storeId(), $this->modelId(), $userId, $relation, $object];
 
         return hash('sha256', json_encode($parts, JSON_THROW_ON_ERROR));
     }
@@ -567,8 +589,6 @@ final class OpenFgaServiceProvider extends ServiceProvider
                     modelId: config('openfga.model_id'),
                 ),
                 cache: $app->make(CacheInterface::class),
-                storeId: config('openfga.store_id'),
-                modelId: config('openfga.model_id'),
             ),
         );
     }
@@ -589,7 +609,7 @@ framework:
         adapter: cache.app
 ```
 
-Symfony's cache pools implement PSR-6, so wrap the pool in a `Psr16Cache` service of its own, `openfga.cache`. An ID of its own, instead of `Psr\SimpleCache\CacheInterface`, keeps services that autowire a PSR-16 cache off this pool, so clearing the pool clears only cached checks. Then give the decorator that cache, the SDK service and the same store and model IDs, and point `AuthorizationInterface` at the decorator. In `config/services.yaml`, replace the last line, the `AuthorizationInterface` alias, with these services:
+Symfony's cache pools implement PSR-6, so wrap the pool in a `Psr16Cache` service of its own, `openfga.cache`. An ID of its own, instead of `Psr\SimpleCache\CacheInterface`, keeps services that autowire a PSR-16 cache off this pool, so clearing the pool clears only cached checks. Then give the decorator that cache and the SDK service, and point `AuthorizationInterface` at the decorator. In `config/services.yaml`, replace the last line, the `AuthorizationInterface` alias, with these services:
 
 ```yaml
   openfga.cache:
@@ -600,8 +620,6 @@ Symfony's cache pools implement PSR-6, so wrap the pool in a `Psr16Cache` servic
     arguments:
       $authorization: '@App\Authorization\AuthorizationService'
       $cache: "@openfga.cache"
-      $storeId: "%env(FGA_STORE_ID)%"
-      $modelId: "%env(FGA_MODEL_ID)%"
 
   App\Authorization\AuthorizationInterface: '@App\Authorization\CachedAuthorization'
 ```
@@ -650,6 +668,16 @@ final class FakeAuthorization implements AuthorizationInterface
         }
 
         return $ids;
+    }
+
+    public function storeId(): string
+    {
+        return 'fake-store';
+    }
+
+    public function modelId(): ?string
+    {
+        return null;
     }
 }
 ```

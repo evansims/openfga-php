@@ -5,12 +5,6 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Exceptions;
 
 use OpenFGA\Exceptions\SerializationError;
-use OpenFGA\Translation\Translator;
-
-beforeEach(function (): void {
-    // Reset translator to ensure consistent state
-    Translator::reset();
-});
 
 describe('Exception template messages with context parameters', function (): void {
     it('substitutes context parameters in serialization error messages', function (): void {

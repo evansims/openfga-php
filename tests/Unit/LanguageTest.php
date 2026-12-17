@@ -9,15 +9,6 @@ use OpenFGA\Language;
 use OpenFGA\Translation\Translator;
 
 describe('Language', function (): void {
-    beforeEach(function (): void {
-        Translator::reset();
-    });
-
-    afterEach(function (): void {
-        Translator::reset();
-        Translator::setDefaultLocale('en');
-    });
-
     test('Language enum has all expected cases', function (): void {
         $cases = Language::cases();
         $values = array_map(fn ($case) => $case->value, $cases);
