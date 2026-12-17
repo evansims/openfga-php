@@ -98,7 +98,9 @@ describe('createStore', function (): void {
 
 describe('findStore', function (): void {
     it('enhances 404 error messages', function (): void {
-        $error = new Exception('Error: 404 Not Found');
+        $error = NetworkError::UndefinedEndpoint->exception(
+            context: ['error' => 'Store ID not found', 'code' => 'store_id_not_found'],
+        );
 
         $this->mockRepository
             ->expects(test()->once())
@@ -111,6 +113,7 @@ describe('findStore', function (): void {
         expect($result)->toBeInstanceOf(Failure::class);
 
         $result->failure(function ($error): void {
+            expect($error->getMessage())->toContain('store-123');
             expect($error->getMessage())->toContain('was not found');
         });
     });
@@ -348,7 +351,9 @@ describe('deleteStore', function (): void {
     });
 
     it('returns failure if store not found during confirmation', function (): void {
-        $error = new Exception('Error: 404 Not Found');
+        $error = NetworkError::UndefinedEndpoint->exception(
+            context: ['error' => 'Store ID not found', 'code' => 'store_id_not_found'],
+        );
 
         $this->mockRepository
             ->expects(test()->once())
@@ -363,6 +368,9 @@ describe('deleteStore', function (): void {
         $result = $this->service->deleteStore('store-123', true);
 
         expect($result)->toBeInstanceOf(Failure::class);
+        expect($result->err()->kind())->toBe(NetworkError::UndefinedEndpoint);
+        expect($result->err()->getMessage())->toContain('store-123');
+        expect($result->err()->getPrevious())->toBe($error);
     });
 });
 

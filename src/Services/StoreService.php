@@ -7,7 +7,7 @@ namespace OpenFGA\Services;
 use const FNM_CASEFOLD;
 
 use InvalidArgumentException;
-use OpenFGA\Exceptions\{ClientError, ClientThrowable, NetworkError};
+use OpenFGA\Exceptions\{ClientError, ClientThrowable, NetworkError, NetworkException};
 use OpenFGA\Messages;
 use OpenFGA\Models\Collections\Stores;
 use OpenFGA\Models\Store;
@@ -23,7 +23,6 @@ use Throwable;
 use function fnmatch;
 use function mb_strlen;
 use function sprintf;
-use function str_contains;
 use function trim;
 
 /**
@@ -46,6 +45,12 @@ final readonly class StoreService implements StoreServiceInterface
      * Maximum allowed length for store names.
      */
     private const int MAX_STORE_NAME_LENGTH = 256;
+
+    /**
+     * The error code the server sends with a 404 for a store that does not exist; any other 404,
+     * such as one from a wrong base URL or a proxy, is not a missing store.
+     */
+    private const string STORE_NOT_FOUND_CODE = 'store_id_not_found';
 
     /**
      * Create a new store service instance.
@@ -137,24 +142,26 @@ final readonly class StoreService implements StoreServiceInterface
 
         $finalResult = $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
 
-        $recoveredResult = $finalResult->recover(static function (Throwable $error): Failure {
-            // Enhance error messages for common cases
-            $message = $error->getMessage();
-
-            if (str_contains($message, '404') || str_contains($message, 'not found')) {
-                return new Failure(
-                    NetworkError::UndefinedEndpoint->exception(
-                        context: [
-                            'message' => sprintf(
-                                Translator::trans(Messages::STORE_NOT_FOUND),
-                                'with the specified ID',
-                            ),
-                        ],
-                    ),
-                );
+        $recoveredResult = $finalResult->recover(static function (Throwable $error) use ($storeId): Failure {
+            if (
+                ! $error instanceof NetworkException
+                || NetworkError::UndefinedEndpoint !== $error->kind()
+                || self::STORE_NOT_FOUND_CODE !== ($error->context()['code'] ?? null)
+            ) {
+                return new Failure($error);
             }
 
-            return new Failure($error);
+            return new Failure(
+                NetworkError::UndefinedEndpoint->exception(
+                    request: $error->request(),
+                    response: $error->response(),
+                    context: [
+                        ...$error->context(),
+                        'message' => sprintf(Translator::trans(Messages::STORE_NOT_FOUND), $storeId),
+                    ],
+                    prev: $error,
+                ),
+            );
         });
 
         return $recoveredResult instanceof FailureInterface || $recoveredResult instanceof SuccessInterface ? $recoveredResult : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
