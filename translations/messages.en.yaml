@@ -2,7 +2,9 @@
 # These messages correspond to the Messages enum cases
 
 client:
+  helper_client_missing: 'No client to send this request with. Pass $client to the helper, or call it inside context() with a client.'
   no_last_request_found: 'No last request found'
+  url_required: 'URL is required. Pass the URL of your OpenFGA server, for example http://localhost:8080.'
 
 dsl:
   parse_failed: 'Failed to parse DSL input'
@@ -83,6 +85,7 @@ request:
 validation:
   batch_check_empty: 'Batch check request cannot be empty'
   invalid_correlation_id: 'Correlation ID "%correlationId%" is invalid. Must match pattern: %pattern%'
+  duplicate_correlation_id: 'Correlation ID "%correlationId%" is used by two different checks in one batch. Give each check its own correlation ID.'
   batch_tuple_chunk_size_positive: 'Chunk size must be a positive integer'
   batch_tuple_chunk_size_exceeded: 'Chunk size cannot exceed %max_size%'
 

@@ -88,7 +88,7 @@ final class ListAuthorizationModelsResponse extends Response implements ListAuth
     #[Override]
     public function getContinuationToken(): ?string
     {
-        return $this->continuationToken;
+        return '' === $this->continuationToken ? null : $this->continuationToken;
     }
 
     /**

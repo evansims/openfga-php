@@ -107,6 +107,22 @@ describe('YamlParser', function (): void {
         ]);
     });
 
+    test('reads a doubled single quote inside a single-quoted string as one quote', function (): void {
+        $yaml = <<<'YAML'
+            apostrophe: 'L''ID de l''utilisateur'
+            quote_only: ''''
+            double_quoted: "L''ID"
+            YAML;
+
+        $result = YamlParser::parseString($yaml);
+
+        expect($result)->toBe([
+            'apostrophe' => "L'ID de l'utilisateur",
+            'quote_only' => "'",
+            'double_quoted' => "L''ID",
+        ]);
+    });
+
     test('ignores comments and empty lines', function (): void {
         $yaml = <<<'YAML'
             # This is a comment

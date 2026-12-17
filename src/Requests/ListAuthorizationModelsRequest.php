@@ -32,7 +32,8 @@ final readonly class ListAuthorizationModelsRequest implements ListAuthorization
      * @param string|null $continuationToken Token for pagination to get the next page of results
      * @param int|null    $pageSize          Maximum number of models to return per page
      *
-     * @throws ClientThrowable          If the store ID is empty, "." or ".."
+     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the continuation token is empty
+     *                                  (but not null)
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
@@ -46,6 +47,10 @@ final readonly class ListAuthorizationModelsRequest implements ListAuthorization
         }
 
         PathSegment::assertStore($this->store);
+
+        if ('' === $this->continuationToken) {
+            throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY)]);
+        }
     }
 
     /**

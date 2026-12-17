@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace OpenFGA;
 
+use const JSON_THROW_ON_ERROR;
+
 use Closure;
 use DateTimeImmutable;
 use Generator;
 use InvalidArgumentException;
-use OpenFGA\Context\Context;
+use JsonException;
+use OpenFGA\Context\{ClientResolver, Context};
 use OpenFGA\Exceptions\{ClientError, ClientException, ClientThrowable, NetworkException};
 use OpenFGA\Models\{
     AuthorizationModelInterface,
@@ -103,7 +106,8 @@ function tuples(TupleKey ...$tuples): TupleKeysInterface
  * This helper simplifies the creation of BatchCheckItem instances for use with
  * the batchCheck API endpoint. It provides a convenient way to create individual
  * check items with optional context and contextual tuples. When no correlation ID
- * is provided, one is automatically generated based on the tuple key.
+ * is provided, one is generated from the whole check (the tuple key, contextual
+ * tuples, and context), so identical checks share an ID.
  *
  * You can pass either a TupleKey object or individual user, relation, and object parameters:
  *
@@ -120,6 +124,7 @@ function tuples(TupleKey ...$tuples): TupleKeysInterface
  *
  * @throws ClientThrowable          If the correlation ID is invalid
  * @throws InvalidArgumentException If neither tuple nor user/relation/object parameters are provided
+ * @throws JsonException            If the context cannot be encoded as JSON
  * @throws ReflectionException      If exception location capture fails
  *
  * @return BatchCheckItemInterface The created batch check item
@@ -157,7 +162,16 @@ function check(
 
     // Auto-generate correlation ID if not provided
     if (null === $correlation) {
-        $correlation = substr(hash('sha256', $tupleKey->getUser() . ':' . $tupleKey->getRelation() . ':' . $tupleKey->getObject()), 0, 36);
+        $basis = $tupleKey->getUser() . ':' . $tupleKey->getRelation() . ':' . $tupleKey->getObject();
+
+        if (null !== $contextualTuples || null !== $context) {
+            $basis .= ':' . json_encode(
+                ['contextual_tuples' => $contextualTuples?->jsonSerialize(), 'context' => $context],
+                JSON_THROW_ON_ERROR,
+            );
+        }
+
+        $correlation = substr(hash('sha256', $basis), 0, 36);
     }
 
     return new BatchCheckItem($tupleKey, $correlation, $contextualTuples, $context);
@@ -249,7 +263,7 @@ function writes(
     ?OnMissingDeletes $onMissingDeletes = null,
 ): WriteTuplesResponseInterface {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
 
@@ -299,7 +313,7 @@ function writes(
 function store(string $name, ?ClientInterface $client = null): string
 {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
 
     /** @var Responses\CreateStoreResponseInterface $response */
     $response = $client->createStore(name: $name)
@@ -336,7 +350,7 @@ function store(string $name, ?ClientInterface $client = null): string
 function dsl(string $dsl, ?ClientInterface $client = null): AuthorizationModelInterface
 {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
 
     /** @var AuthorizationModelInterface */
     return $client->dsl($dsl)
@@ -511,7 +525,7 @@ function write(
     ?OnDuplicateWrites $onDuplicateWrites = null,
 ): void {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
 
@@ -648,7 +662,7 @@ function delete(
     ?OnMissingDeletes $onMissingDeletes = null,
 ): void {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
 
@@ -787,7 +801,7 @@ function read(
         $pageSize = 50;
     }
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
 
     $allTuples = [];
@@ -878,7 +892,7 @@ function changes(
         $pageSize = 50;
     }
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
 
     $allChanges = [];
@@ -973,7 +987,7 @@ function allowed(
 ): bool {
     try {
         // Fall back to context if parameters not provided
-        $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+        $client = ClientResolver::resolve($client);
         $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
         $model ??= Context::getModel();
 
@@ -1034,7 +1048,7 @@ function allowed(
 function model(AuthorizationModelInterface $model, ?ClientInterface $client = null, StoreInterface | string | null $store = null): string
 {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
 
     /** @var Responses\CreateAuthorizationModelResponseInterface $response */
@@ -1105,7 +1119,7 @@ function objects(
     ?TupleKeysInterface $contextualTuples = null,
     ?Consistency $consistency = null,
 ): array {
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
 
@@ -1170,7 +1184,7 @@ function models(
     StoreInterface | string | null $store = null,
 ): array {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
 
     $allModels = [];
@@ -1210,6 +1224,10 @@ function models(
  * in a single request using BatchCheckItem instances. It automatically handles
  * BatchCheckItems collection creation, making batch checks more approachable.
  *
+ * Identical items, with the same correlation ID and the same check, are sent once
+ * and appear once in the result. Give each different check its own correlation ID:
+ * one ID given to two different checks throws before anything is sent.
+ *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
  * Without a model here or in the context, the server uses the store's latest model.
@@ -1225,9 +1243,11 @@ function models(
  *                                                           tuple is sent without its condition, so put the values a
  *                                                           condition needs in its context
  *
- * @throws ClientException          If the client or store is missing and not available in context
+ * @throws ClientException          If the client or store is missing and not available in context, or one
+ *                                  correlation ID is given to two different checks
  * @throws ClientThrowable          If batch item validation fails
  * @throws InvalidArgumentException If check specification is invalid
+ * @throws JsonException            If a check's context cannot be encoded as JSON
  * @throws ReflectionException      If schema reflection fails
  * @throws Throwable                If the batch check operation fails
  *
@@ -1258,11 +1278,31 @@ function checks(
     BatchCheckItemInterface ...$checks,
 ): array {
     // Fall back to context if parameters not provided
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
 
-    $batchCheckItems = new Models\Collections\BatchCheckItems($checks);
+    $unique = [];
+
+    foreach ($checks as $check) {
+        $id = $check->getCorrelationId();
+
+        if (! isset($unique[$id])) {
+            $unique[$id] = $check;
+
+            continue;
+        }
+
+        $encoded = json_encode($check->jsonSerialize(), JSON_THROW_ON_ERROR);
+
+        if ($encoded !== json_encode($unique[$id]->jsonSerialize(), JSON_THROW_ON_ERROR)) {
+            $message = trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => $id]);
+
+            throw new ClientException(ClientError::Validation, context: ['message' => $message]);
+        }
+    }
+
+    $batchCheckItems = new Models\Collections\BatchCheckItems(array_values($unique));
 
     /** @var Responses\BatchCheckResponseInterface $response */
     $response = $client->batchCheck(
@@ -1307,17 +1347,18 @@ function checks(
  * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the request fails
  *
- * @return array<string> Array of user identifiers who have the specified relationship
+ * @return array<string> The users who have the relationship, in the server's order: 'type:id' for an object,
+ *                       'type:*' for a wildcard, and 'type:id#relation' for a userset
  *
  * @example Find all users who can view a document with explicit parameters
  * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
  * // Returns: ['user:anne', 'user:bob', 'user:charlie']
  * @example Find both users and groups with edit access
  * $editors = users('document:budget', 'editor',
- *     filters(filter('user'), filter('group')),
+ *     filters(filter('user'), filter('group', 'member')),
  *     $client, $store, $model
  * );
- * // Returns: ['user:anne', 'group:engineering', 'user:david']
+ * // Returns: ['user:*', 'user:anne', 'group:engineering#member']
  * @example Using with context (no explicit client/store/model needed)
  * context(function() {
  *     return users('document:budget', 'viewer', filter('user'));
@@ -1343,7 +1384,7 @@ function users(
     ?TupleKeysInterface $contextualTuples = null,
     ?Consistency $consistency = null,
 ): array {
-    $client ??= Context::getClient() ?? throw new ClientException(ClientError::Configuration);
+    $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
 
@@ -1367,11 +1408,17 @@ function users(
 
     foreach ($response->getUsers() as $user) {
         $object = $user->getObject();
+        $wildcard = $user->getWildcard();
+        $userset = $user->getUserset();
 
         if (is_string($object)) {
             $users[] = $object;
         } elseif ($object instanceof UserObjectInterface) {
             $users[] = (string) $object;
+        } elseif (null !== $wildcard) {
+            $users[] = $wildcard->getType() . ':*';
+        } elseif (null !== $userset) {
+            $users[] = $userset->getType() . ':' . $userset->getId() . '#' . $userset->getRelation();
         }
     }
 
@@ -1400,7 +1447,7 @@ function users(
  * @example Filter for organization admins
  * $orgAdminFilter = filter('organization', 'admin');
  * @example Using with users() helper
- * $viewers = users($client, $store, $model, 'document:budget', 'viewer', filter('user'));
+ * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
  *
  * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
  */
@@ -1433,20 +1480,22 @@ function filter(string $type, ?string $relation = null): UserTypeFilterInterface
  *     filter('organization', 'admin')
  * );
  * @example Using with users() helper
- * $editors = users($client, $store, $model, 'document:budget', 'editor',
+ * $editors = users('document:budget', 'editor',
  *     filters(
  *         filter('user'),
  *         filter('group', 'member')
- *     )
+ *     ),
+ *     $client, $store, $model
  * );
  * @example Complex authorization queries
- * $contributors = users($client, $store, $model, 'project:website', 'contributor',
+ * $contributors = users('project:website', 'contributor',
  *     filters(
  *         filter('user'),
  *         filter('service_account'),
  *         filter('team', 'member'),
  *         filter('organization', 'developer')
- *     )
+ *     ),
+ *     $client, $store, $model
  * );
  *
  * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
@@ -1526,7 +1575,9 @@ function trans(Messages $message, array $parameters = [], ?Language $language = 
  * This helper provides a convenient way to set client, store, and model values
  * that can be used implicitly by other helper functions within the callable.
  * Contexts support inheritance - child contexts automatically inherit values
- * from their parent context unless explicitly overridden.
+ * from their parent context unless explicitly overridden. An inner context that
+ * sets a different store (compared by ID) and no model does not inherit the outer
+ * model, so the server uses that store's latest model.
  *
  * Inside a context that sets a model, passing `null` as a helper's model does not select the
  * store's latest model; pass the model ID explicitly.
@@ -1559,13 +1610,17 @@ function trans(Messages $message, array $parameters = [], ?Language $language = 
  *     }, model: $model2);
  *
  * }, client: $client, store: $store, model: $model1);
- * @example Partial context override
+ * @example Switching store in a nested context
  * context(function() {
- *     // Set base client and store
  *     context(function() {
- *         // Override just the store for this operation
+ *         // A different store and no model: uses $adminStore's latest model
  *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
  *     }, store: $adminStore);
+ *
+ *     context(function() {
+ *         // A different store with a model: uses $adminModel
+ *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
+ *     }, store: $adminStore, model: $adminModel);
  * }, client: $client, store: $userStore, model: $model);
  */
 /**

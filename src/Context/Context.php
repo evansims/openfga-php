@@ -48,13 +48,17 @@ use WeakMap;
  *     }, model: $model2);
  *
  * }, client: $client, store: $store, model: $model1);
- * @example Partial context override
+ * @example Switching store in a nested context
  * context(function() {
- *     // Set base client and store
  *     context(function() {
- *         // Override just the store for this operation
+ *         // A different store and no model: uses $adminStore's latest model
  *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
  *     }, store: $adminStore);
+ *
+ *     context(function() {
+ *         // A different store with a model: uses $adminModel
+ *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
+ *     }, store: $adminStore, model: $adminModel);
  * }, client: $client, store: $userStore, model: $model);
  * @example Error handling
  * try {
@@ -162,10 +166,14 @@ final class Context implements ContextInterface
         AuthorizationModelInterface | string | null $model = null,
     ): mixed {
         $previous = self::active();
+        $inherited = $previous?->store;
+        $switchesStore = null !== $store
+            && null !== $inherited
+            && self::storeId($store) !== self::storeId($inherited);
         $context = new self(
             client: $client ?? $previous?->client,
-            store: $store ?? $previous?->store,
-            model: $model ?? $previous?->model,
+            store: $store ?? $inherited,
+            model: $model ?? ($switchesStore ? null : $previous?->model),
             previous: $previous,
             level: ($previous->level ?? 0) + 1,
         );
@@ -219,5 +227,16 @@ final class Context implements ContextInterface
         }
 
         return self::$fibers[$fiber] ?? self::$current;
+    }
+
+    /**
+     * Get the ID of a store given as a store object or as an ID.
+     *
+     * @param  StoreInterface|string|null $store The store object, store ID, or null
+     * @return string|null                The store ID, or null when no store is given
+     */
+    private static function storeId(StoreInterface | string | null $store): ?string
+    {
+        return $store instanceof StoreInterface ? $store->getId() : $store;
     }
 }

@@ -2,7 +2,9 @@
 # Эти сообщения соответствуют случаям перечисления Messages
 
 client:
+  helper_client_missing: 'Нет клиента для отправки этого запроса. Передайте $client во вспомогательную функцию или вызовите её внутри context() с клиентом.'
   no_last_request_found: 'Последний запрос не найден'
+  url_required: 'URL обязателен. Укажите URL вашего сервера OpenFGA, например http://localhost:8080.'
 
 dsl:
   parse_failed: 'Не удалось разобрать ввод DSL'
@@ -83,6 +85,7 @@ request:
 validation:
   batch_check_empty: 'Запрос пакетной проверки не может быть пустым'
   invalid_correlation_id: 'ID корреляции "%correlationId%" недопустим. Должен соответствовать шаблону: %pattern%'
+  duplicate_correlation_id: 'ID корреляции "%correlationId%" используется двумя разными проверками в одном пакете. Задайте каждой проверке собственный ID корреляции.'
   batch_tuple_chunk_size_positive: 'Размер блока должен быть положительным целым числом'
   batch_tuple_chunk_size_exceeded: 'Размер блока не может превышать %max_size%'
 

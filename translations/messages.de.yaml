@@ -2,7 +2,9 @@
 # Diese Nachrichten entsprechen den Messages-Enum-Fällen
 
 client:
+  helper_client_missing: "Kein Client zum Senden dieser Anfrage. Übergeben Sie $client an den Helper oder rufen Sie ihn innerhalb von context() mit einem Client auf."
   no_last_request_found: "Keine letzte Anfrage gefunden"
+  url_required: "URL ist erforderlich. Übergeben Sie die URL Ihres OpenFGA-Servers, zum Beispiel http://localhost:8080."
 
 dsl:
   parse_failed: "DSL-Eingabe konnte nicht geparst werden"
@@ -83,6 +85,7 @@ request:
 validation:
   batch_check_empty: "Batch-Check-Anfrage darf nicht leer sein"
   invalid_correlation_id: "Korrelations-ID '%correlationId%' ist ungültig. Muss dem Muster entsprechen: %pattern%"
+  duplicate_correlation_id: "Korrelations-ID '%correlationId%' wird in einem Batch von zwei verschiedenen Prüfungen verwendet. Geben Sie jeder Prüfung eine eigene Korrelations-ID."
   batch_tuple_chunk_size_positive: "Chunk-Größe muss eine positive Ganzzahl sein"
   batch_tuple_chunk_size_exceeded: "Chunk-Größe darf %max_size% nicht überschreiten"
 

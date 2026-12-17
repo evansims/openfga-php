@@ -352,4 +352,39 @@ describe('Messages', function (): void {
             ->not->toContain('%limit%')
             ->not->toBe(Translator::trans(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID, ['limit' => 1001], Language::English));
     })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
+
+    test('the URL required message reads as given', function (): void {
+        expect(Translator::trans(Messages::CLIENT_URL_REQUIRED, [], Language::English))
+            ->toBe('URL is required. Pass the URL of your OpenFGA server, for example http://localhost:8080.');
+    });
+
+    test('the URL required message is translated into every language', function (Language $language): void {
+        expect(Translator::trans(Messages::CLIENT_URL_REQUIRED, [], $language))
+            ->toContain('http://localhost:8080')
+            ->not->toBe(Translator::trans(Messages::CLIENT_URL_REQUIRED, [], Language::English));
+    })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
+
+    test('the helper client missing message reads as given', function (): void {
+        expect(Translator::trans(Messages::HELPER_CLIENT_MISSING, [], Language::English))
+            ->toBe('No client to send this request with. Pass $client to the helper, or call it inside context() with a client.');
+    });
+
+    test('the helper client missing message is translated into every language', function (Language $language): void {
+        expect(Translator::trans(Messages::HELPER_CLIENT_MISSING, [], $language))
+            ->toContain('$client')
+            ->toContain('context()')
+            ->not->toBe(Translator::trans(Messages::HELPER_CLIENT_MISSING, [], Language::English));
+    })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
+
+    test('the duplicate correlation ID message reads as given', function (): void {
+        expect(Translator::trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => 'anne-check'], Language::English))
+            ->toBe('Correlation ID "anne-check" is used by two different checks in one batch. Give each check its own correlation ID.');
+    });
+
+    test('the duplicate correlation ID message is translated into every language', function (Language $language): void {
+        expect(Translator::trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => 'anne-check'], $language))
+            ->toContain('anne-check')
+            ->not->toContain('%correlationId%')
+            ->not->toBe(Translator::trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => 'anne-check'], Language::English));
+    })->with(array_values(array_filter(Language::cases(), static fn (Language $language): bool => Language::English !== $language)));
 });

@@ -13,6 +13,7 @@ use function count;
 use function explode;
 use function file_get_contents;
 use function ltrim;
+use function str_replace;
 use function strlen;
 use function substr;
 use function trim;
@@ -152,8 +153,11 @@ final class YamlParser
         $value = trim($value);
 
         // Handle quoted strings
-        if ((str_starts_with($value, "'") && str_ends_with($value, "'"))
-            || (str_starts_with($value, '"') && str_ends_with($value, '"'))) {
+        if (str_starts_with($value, "'") && str_ends_with($value, "'")) {
+            return str_replace("''", "'", substr($value, 1, -1));
+        }
+
+        if (str_starts_with($value, '"') && str_ends_with($value, '"')) {
             return substr($value, 1, -1);
         }
 

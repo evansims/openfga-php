@@ -2,7 +2,9 @@
 # Deze berichten komen overeen met de Messages enum cases
 
 client:
+  helper_client_missing: 'Geen client om dit verzoek mee te verzenden. Geef $client door aan de helper, of roep hem aan binnen context() met een client.'
   no_last_request_found: 'Geen laatste verzoek gevonden'
+  url_required: 'URL is verplicht. Geef de URL van je OpenFGA-server op, bijvoorbeeld http://localhost:8080.'
 
 dsl:
   parse_failed: 'Verwerken van DSL-invoer is mislukt'
@@ -83,6 +85,7 @@ request:
 validation:
   batch_check_empty: 'Batchcontrole verzoek kan niet leeg zijn'
   invalid_correlation_id: 'Correlatie-ID "%correlationId%" is ongeldig. Moet overeenkomen met patroon: %pattern%'
+  duplicate_correlation_id: 'Correlatie-ID "%correlationId%" wordt in één batch door twee verschillende controles gebruikt. Geef elke controle een eigen correlatie-ID.'
   batch_tuple_chunk_size_positive: 'Chunkgrootte moet een positief geheel getal zijn'
   batch_tuple_chunk_size_exceeded: 'Chunkgrootte kan %max_size% niet overschrijden'
 

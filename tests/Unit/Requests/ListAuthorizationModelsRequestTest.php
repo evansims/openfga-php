@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Requests;
 
 use OpenFGA\Exceptions\ClientException;
+use OpenFGA\Messages;
 use OpenFGA\Network\RequestMethod;
 use OpenFGA\Requests\ListAuthorizationModelsRequest;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -114,4 +115,8 @@ describe('ListAuthorizationModelsRequest', function (): void {
     test('throws when store ID is empty', function (): void {
         new ListAuthorizationModelsRequest(store: '');
     })->throws(ClientException::class);
+
+    test('throws when continuation token is empty', function (): void {
+        new ListAuthorizationModelsRequest(store: 'store-1', continuationToken: '');
+    })->throws(ClientException::class, trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY));
 });

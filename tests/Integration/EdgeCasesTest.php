@@ -255,7 +255,8 @@ describe('Edge Cases', function (): void {
 
         expect($result->failed())->toBeTrue();
         expect($result->err())->toBeInstanceOf(NetworkException::class);
-        expect($result->err()->context()['%error%'])->toContain('cannot delete a tuple which does not exist');
+        expect($result->err()->context()['error'])->toContain('cannot delete a tuple which does not exist');
+        expect($result->err()->context()['code'])->toBeString()->not->toBeEmpty();
     });
 
     test('write existing tuple', function (): void {
@@ -277,7 +278,8 @@ describe('Edge Cases', function (): void {
 
         expect($result->failed())->toBeTrue();
         expect($result->err())->toBeInstanceOf(NetworkException::class);
-        expect($result->err()->context()['%error%'])->toContain('cannot write a tuple which already exists');
+        expect($result->err()->context()['error'])->toContain('cannot write a tuple which already exists');
+        expect($result->err()->context()['code'])->toBeString()->not->toBeEmpty();
     });
 
     test('mixed writes and deletes', function (): void {

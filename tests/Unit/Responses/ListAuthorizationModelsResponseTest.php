@@ -132,7 +132,7 @@ describe('ListAuthorizationModelsResponse', function (): void {
         $models = new AuthorizationModels;
         $response = new ListAuthorizationModelsResponse($models, '');
 
-        expect($response->getContinuationToken())->toBe('');
+        expect($response->getContinuationToken())->toBeNull();
     });
 
     test('handles long continuation token', function (): void {

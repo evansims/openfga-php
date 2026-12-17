@@ -2,7 +2,9 @@
 # これらのメッセージはMessages列挙型のケースに対応しています
 
 client:
+  helper_client_missing: 'このリクエストを送信するクライアントがありません。ヘルパーに $client を渡すか、クライアントを指定した context() の中で呼び出してください。'
   no_last_request_found: '最後のリクエストが見つかりません'
+  url_required: 'URLは必須です。OpenFGAサーバーのURLを指定してください。例: http://localhost:8080'
 
 dsl:
   parse_failed: 'DSL入力の解析に失敗しました'
@@ -83,6 +85,7 @@ request:
 validation:
   batch_check_empty: 'バッチチェックリクエストを空にすることはできません'
   invalid_correlation_id: '相関ID「%correlationId%」は無効です。パターンと一致する必要があります: %pattern%'
+  duplicate_correlation_id: '相関ID「%correlationId%」が1つのバッチ内の2つの異なるチェックで使用されています。チェックごとに個別の相関IDを指定してください。'
   batch_tuple_chunk_size_positive: 'チャンクサイズは正の整数である必要があります'
   batch_tuple_chunk_size_exceeded: 'チャンクサイズは%max_size%を超えることはできません'
 

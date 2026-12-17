@@ -103,6 +103,6 @@ final class ListTupleChangesResponse extends Response implements ListTupleChange
     #[Override]
     public function getContinuationToken(): ?string
     {
-        return $this->continuationToken;
+        return '' === $this->continuationToken ? null : $this->continuationToken;
     }
 }

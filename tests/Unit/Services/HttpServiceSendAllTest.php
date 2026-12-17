@@ -12,11 +12,9 @@ use OpenFGA\Exceptions\{NetworkError, NetworkException};
 use OpenFGA\Network\{RequestManager, RequestManagerInterface};
 use OpenFGA\Requests\ListStoresRequest;
 use OpenFGA\Services\{AuthenticationServiceInterface, HttpService};
-use OpenFGA\Tests\Support\Http\{AsyncHttpClient, TransportException};
+use OpenFGA\Tests\Support\Http\{AsyncHttpClient, TransportException, UndiscoverableHttpClient};
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
-use PsrDiscovery\Collections\CandidatesCollection;
-use PsrDiscovery\Implementations\Psr18\Clients;
 use PsrMock\Psr18\Client as MockClient;
 use RuntimeException;
 
@@ -249,17 +247,11 @@ describe('HttpService::sendAll()', function (): void {
     });
 
     test('a service whose HTTP client cannot be discovered does not send concurrently', function (): void {
-        $candidates = CandidatesCollection::create(Clients::candidates()->all());
-        $using = Clients::using();
-        Clients::use(null);
-        Clients::set(CandidatesCollection::create());
+        $manager = $this->manager;
 
-        try {
-            expect((new HttpService(($this->manager)(null)))->sendsConcurrently())->toBeFalse();
-        } finally {
-            Clients::set($candidates);
-            Clients::use($using);
-        }
+        expect(UndiscoverableHttpClient::during(
+            static fn (): bool => (new HttpService($manager(null)))->sendsConcurrently(),
+        ))->toBeFalse();
     });
 
     test('an empty list sends nothing and leaves the last request alone', function (): void {

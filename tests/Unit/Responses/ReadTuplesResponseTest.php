@@ -135,7 +135,7 @@ describe('ReadTuplesResponse', function (): void {
         $tuples = new Tuples;
         $response = new ReadTuplesResponse($tuples, '');
 
-        expect($response->getContinuationToken())->toBe('');
+        expect($response->getContinuationToken())->toBeNull();
     });
 
     test('handles tuples with different timestamps', function (): void {
@@ -190,6 +190,7 @@ describe('ReadTuplesResponse', function (): void {
         expect($keys[1]->getCondition()->getName())->toBe('in_region');
         expect($keys[1]->getCondition()->getContext())->toBe(['allowed' => ['us']]);
         expect($keys[2]->getCondition())->toBeNull();
+        expect($read->getContinuationToken())->toBeNull();
     });
 
     test('fromResponse handles error responses with non-200 status', function (): void {

@@ -2,7 +2,9 @@
 # Bu mesajlar Messages enum durumlarına karşılık gelir
 
 client:
+  helper_client_missing: 'Bu isteği gönderecek bir istemci yok. Yardımcı işleve $client iletin veya onu bir istemciyle context() içinde çağırın.'
   no_last_request_found: 'Son istek bulunamadı'
+  url_required: 'URL gereklidir. OpenFGA sunucunuzun URL adresini iletin, örneğin http://localhost:8080.'
 
 dsl:
   parse_failed: 'DSL girişi ayrıştırılamadı'
@@ -83,6 +85,7 @@ request:
 validation:
   batch_check_empty: 'Toplu kontrol isteği boş olamaz'
   invalid_correlation_id: 'Korelasyon ID "%correlationId%" geçersiz. Desene uymalı: %pattern%'
+  duplicate_correlation_id: 'Korelasyon ID "%correlationId%" bir toplu istekte iki farklı kontrol tarafından kullanılıyor. Her kontrol için ayrı bir korelasyon ID kullanın.'
   batch_tuple_chunk_size_positive: 'Parça boyutu pozitif bir tamsayı olmalıdır'
   batch_tuple_chunk_size_exceeded: 'Parça boyutu %max_size% değerini aşamaz'
 

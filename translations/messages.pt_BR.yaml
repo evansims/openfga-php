@@ -2,7 +2,9 @@
 # Estas mensagens correspondem aos casos de enumeração Messages
 
 client:
+  helper_client_missing: 'Nenhum cliente para enviar esta requisição. Passe $client para o helper ou chame-o dentro de context() com um cliente.'
   no_last_request_found: 'Nenhuma última requisição encontrada'
+  url_required: 'A URL é obrigatória. Informe a URL do seu servidor OpenFGA, por exemplo http://localhost:8080.'
 
 dsl:
   parse_failed: 'Falha ao analisar entrada DSL'
@@ -83,6 +85,7 @@ request:
 validation:
   batch_check_empty: 'Requisição de verificação em lote não pode estar vazia'
   invalid_correlation_id: 'ID de correlação "%correlationId%" é inválido. Deve corresponder ao padrão: %pattern%'
+  duplicate_correlation_id: 'O ID de correlação "%correlationId%" é usado por duas verificações diferentes no mesmo lote. Dê a cada verificação seu próprio ID de correlação.'
   batch_tuple_chunk_size_positive: 'Tamanho do chunk deve ser um inteiro positivo'
   batch_tuple_chunk_size_exceeded: 'Tamanho do chunk não pode exceder %max_size%'
 

@@ -7,9 +7,10 @@ namespace OpenFGA\Tests\Unit;
 use DateTimeImmutable;
 use Exception;
 use InvalidArgumentException;
-use OpenFGA\{ClientInterface, Language};
+use OpenFGA\{ClientInterface, Language, Messages};
 use OpenFGA\Exceptions\{ClientError, ClientException, NetworkError};
 use OpenFGA\Models\{
+    AuthorizationModel,
     AuthorizationModelInterface,
     BatchCheckItem,
     BatchCheckSingleResult,
@@ -21,10 +22,14 @@ use OpenFGA\Models\{
     TupleChangeInterface,
     TupleKey,
     TupleKeyInterface,
+    TypedWildcard,
     User,
+    UserObject,
     UserTypeFilter,
+    UsersetUser,
 };
 use OpenFGA\Models\Collections\{
+    BatchCheckItemsInterface,
     ConditionParameters,
     Conditions,
     TupleChanges,
@@ -66,17 +71,20 @@ use function OpenFGA\{
     filters,
     lang,
     model,
+    models,
     objects,
     ok,
     read,
     result,
     store,
     success,
+    trans,
     tuple,
     tuples,
     unwrap,
     users,
-    write
+    write,
+    writes
 };
 
 describe('Helper Functions', function (): void {
@@ -349,6 +357,63 @@ describe('Helper Functions', function (): void {
             $batchCheckItem2 = check(tuple: $tupleKey2);
 
             expect($batchCheckItem1->getCorrelationId())->not->toBe($batchCheckItem2->getCorrelationId());
+        });
+
+        test('keeps the 1.6.1 correlation ID for a check without context or contextual tuples', function (): void {
+            expect(check(user: 'user:anne', relation: 'viewer', object: 'document:budget')->getCorrelationId())
+                ->toBe('f765706259fa8c0af243d620a272507087fb');
+        });
+
+        test('generates different correlation IDs for the same tuple with different context', function (): void {
+            $a = check(user: 'user:anne', relation: 'viewer', object: 'document:budget', context: (object) ['ip' => '10.0.0.1']);
+            $b = check(user: 'user:anne', relation: 'viewer', object: 'document:budget', context: (object) ['ip' => '10.0.0.2']);
+
+            expect($a->getCorrelationId())->not->toBe($b->getCorrelationId());
+            expect($a->getCorrelationId())->toMatch('/^[\w\d-]{1,36}$/');
+        });
+
+        test('generates different correlation IDs for the same tuple with different contextual tuples', function (): void {
+            $a = check(
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:budget',
+                contextualTuples: tuples(tuple('user:anne', 'member', 'team:finance')),
+            );
+            $b = check(
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:budget',
+                contextualTuples: tuples(tuple('user:anne', 'member', 'team:legal')),
+            );
+
+            expect($a->getCorrelationId())->not->toBe($b->getCorrelationId());
+            expect($a->getCorrelationId())->toMatch('/^[\w\d-]{1,36}$/');
+        });
+
+        test('generates the same correlation ID for the same tuple with the same context', function (): void {
+            $a = check(
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:budget',
+                contextualTuples: tuples(tuple('user:anne', 'member', 'team:finance')),
+                context: (object) ['ip' => '10.0.0.1'],
+            );
+            $b = check(
+                user: 'user:anne',
+                relation: 'viewer',
+                object: 'document:budget',
+                contextualTuples: tuples(tuple('user:anne', 'member', 'team:finance')),
+                context: (object) ['ip' => '10.0.0.1'],
+            );
+
+            expect($a->getCorrelationId())->toBe($b->getCorrelationId());
+        });
+
+        test('generates different correlation IDs for the same tuple with and without context', function (): void {
+            $plain = check(user: 'user:anne', relation: 'viewer', object: 'document:budget');
+            $withContext = check(user: 'user:anne', relation: 'viewer', object: 'document:budget', context: (object) ['ip' => '10.0.0.1']);
+
+            expect($plain->getCorrelationId())->not->toBe($withContext->getCorrelationId());
         });
 
         test('creates BatchCheckItem with context', function (): void {
@@ -2249,6 +2314,57 @@ condition condition1(region: string) {
             expect($result)->toBe(['user:anne', 'user:bob', 'user:charlie']);
         });
 
+        test('returns wildcards and usersets alongside objects', function (): void {
+            $userFilters = $this->createStub(UserTypeFiltersInterface::class);
+
+            $response = $this->createStub(ListUsersResponseInterface::class);
+            $response->method('getUsers')->willReturn(new Users([
+                new User(wildcard: new TypedWildcard('user')),
+                new User(object: 'user:anne'),
+                new User(object: new UserObject('user', 'bob')),
+                new User(userset: new UsersetUser('team', 'eng', 'member')),
+            ]));
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('listUsers')
+                ->willReturn(new Success($response));
+
+            $result = \OpenFGA\users('document:roadmap', 'viewer', $userFilters, $client, 'store-users', 'model-users');
+
+            expect($result)->toBe(['user:*', 'user:anne', 'user:bob', 'team:eng#member']);
+        });
+
+        test('returns usersets for a filter with a relation', function (): void {
+            $response = $this->createStub(ListUsersResponseInterface::class);
+            $response->method('getUsers')->willReturn(new Users([
+                new User(userset: new UsersetUser('team', 'eng', 'member')),
+            ]));
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('listUsers')
+                ->with(
+                    $this->anything(),
+                    $this->anything(),
+                    $this->anything(),
+                    $this->anything(),
+                    $this->callback(static fn (UserTypeFiltersInterface $filters): bool => [['type' => 'team', 'relation' => 'member']] === $filters->jsonSerialize()),
+                )
+                ->willReturn(new Success($response));
+
+            $result = \OpenFGA\users(
+                'document:roadmap',
+                'viewer',
+                filter('team', 'member'),
+                $client,
+                'store-users',
+                'model-users',
+            );
+
+            expect($result)->toBe(['team:eng#member']);
+        });
+
         test('returns empty array when no users found', function (): void {
             $storeId = 'store-empty';
             $modelId = 'model-empty';
@@ -2636,6 +2752,34 @@ condition condition1(region: string) {
             expect($result)->toBe(['user:anne']);
         });
 
+        test('users inside a nested context that switches store lists against its latest model', function (): void {
+            $response = $this->createStub(ListUsersResponseInterface::class);
+            $response->method('getUsers')->willReturn(new Users([new User(object: 'user:anne')]));
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('listUsers')
+                ->with(
+                    $this->equalTo('store-b'),
+                    $this->isNull(),
+                    $this->equalTo('document:1'),
+                    $this->equalTo('reader'),
+                )
+                ->willReturn(new Success($response));
+
+            $result = context(
+                fn (): array => context(
+                    fn (): array => users('document:1', 'reader', filter('user')),
+                    store: 'store-b',
+                ),
+                client: $client,
+                store: 'store-a',
+                model: 'model-a',
+            );
+
+            expect($result)->toBe(['user:anne']);
+        });
+
         test('checks inside a context without a model checks against the latest model', function (): void {
             $response = test()->createMock(BatchCheckResponseInterface::class);
             $response->method('getResult')->willReturn(['anne-check' => new BatchCheckSingleResult(allowed: true)]);
@@ -2656,6 +2800,106 @@ condition condition1(region: string) {
             );
 
             expect($result)->toBe(['anne-check' => true]);
+        });
+    });
+
+    describe('checks() function', function (): void {
+        test('checks sends identical items once', function (): void {
+            $item = check(user: 'user:anne', relation: 'viewer', object: 'document:1');
+            $id = $item->getCorrelationId();
+
+            $response = $this->createStub(BatchCheckResponseInterface::class);
+            $response->method('getResult')->willReturn([$id => new BatchCheckSingleResult(allowed: true)]);
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('batchCheck')
+                ->with(
+                    $this->equalTo('store-1'),
+                    $this->isNull(),
+                    $this->callback(static fn (BatchCheckItemsInterface $items): bool => 1 === $items->count()),
+                )
+                ->willReturn(new Success($response));
+
+            $results = checks(
+                $client,
+                'store-1',
+                null,
+                check(user: 'user:anne', relation: 'viewer', object: 'document:1'),
+                check(user: 'user:anne', relation: 'viewer', object: 'document:1'),
+            );
+
+            expect($results)->toHaveCount(1);
+            expect($results)->toBe([$id => true]);
+        });
+
+        test('checks treats items that differ only in the unsent tuple condition as identical', function (): void {
+            $response = $this->createStub(BatchCheckResponseInterface::class);
+            $response->method('getResult')->willReturn(['same-id' => new BatchCheckSingleResult(allowed: false)]);
+
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->once())
+                ->method('batchCheck')
+                ->with(
+                    $this->equalTo('store-1'),
+                    $this->isNull(),
+                    $this->callback(static fn (BatchCheckItemsInterface $items): bool => 1 === $items->count()),
+                )
+                ->willReturn(new Success($response));
+
+            $results = checks(
+                $client,
+                'store-1',
+                null,
+                new BatchCheckItem(tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('c1')), 'same-id'),
+                new BatchCheckItem(tuple('user:anne', 'viewer', 'document:1', new RelationshipCondition('c2')), 'same-id'),
+            );
+
+            expect($results)->toHaveCount(1);
+            expect($results)->toBe(['same-id' => false]);
+        });
+
+        test('checks refuses one correlation ID given to two different checks before sending', function (): void {
+            $client = test()->createMock(ClientInterface::class);
+            $client->expects($this->never())->method('batchCheck');
+
+            expect(fn (): array => checks(
+                $client,
+                'store-1',
+                null,
+                new BatchCheckItem(tuple('user:anne', 'viewer', 'document:1'), 'same-id'),
+                new BatchCheckItem(tuple('user:bob', 'viewer', 'document:1'), 'same-id'),
+            ))->toThrow(function (ClientException $exception): void {
+                expect($exception->kind())->toBe(ClientError::Validation);
+                expect($exception->getMessage())
+                    ->toBe(trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => 'same-id']));
+            });
+        });
+    });
+
+    describe('helpers without a client', function (): void {
+        test('a helper called without a client outside context() says how to fix it', function (callable $helper): void {
+            expect($helper)->toThrow(function (ClientException $exception): void {
+                expect($exception->kind())->toBe(ClientError::Configuration);
+                expect($exception->getMessage())->toBe(trans(Messages::HELPER_CLIENT_MISSING));
+            });
+        })->with([
+            'writes' => [fn () => writes(store: 'store-1', writes: tuples(tuple('user:anne', 'viewer', 'document:1')))],
+            'store' => [fn () => store('demo')],
+            'dsl' => [fn () => dsl("model\n  schema 1.1\ntype user")],
+            'write' => [fn () => write(tuple('user:anne', 'viewer', 'document:1'), store: 'store-1')],
+            'delete' => [fn () => delete(tuple('user:anne', 'viewer', 'document:1'), store: 'store-1')],
+            'read' => [fn () => read(store: 'store-1')],
+            'changes' => [fn () => changes(store: 'store-1')],
+            'model' => [fn () => model(new AuthorizationModel('model-1', SchemaVersion::V1_1, new TypeDefinitions([])), store: 'store-1')],
+            'objects' => [fn () => objects('document', 'viewer', 'user:anne', store: 'store-1')],
+            'models' => [fn () => models(store: 'store-1')],
+            'checks' => [fn () => checks(null, 'store-1', null, check(user: 'user:anne', relation: 'viewer', object: 'document:1'))],
+            'users' => [fn () => users('document:1', 'viewer', filter('user'), store: 'store-1')],
+        ]);
+
+        test('allowed without a client outside context() still returns false', function (): void {
+            expect(allowed(user: 'user:anne', relation: 'viewer', object: 'document:1', store: 'store-1'))->toBeFalse();
         });
     });
 });

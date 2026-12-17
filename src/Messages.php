@@ -68,6 +68,8 @@ enum Messages: string
 
     case CLIENT_ERROR_VALIDATION = 'exception.client.validation';
 
+    case CLIENT_URL_REQUIRED = 'client.url_required';
+
     case COLLECTION_INVALID_ITEM_INSTANCE = 'collection.invalid_item_instance';
 
     case COLLECTION_INVALID_ITEM_TYPE_INTERFACE = 'collection.invalid_item_type_interface';
@@ -140,10 +142,14 @@ enum Messages: string
 
     case DSL_UNRECOGNIZED_TERM = 'dsl.unrecognized_term';
 
+    case HELPER_CLIENT_MISSING = 'client.helper_client_missing';
+
     // Batch check validation messages
     case INVALID_BATCH_CHECK_EMPTY = 'validation.batch_check_empty';
 
     case INVALID_CORRELATION_ID = 'validation.invalid_correlation_id';
+
+    case INVALID_CORRELATION_ID_DUPLICATE = 'validation.duplicate_correlation_id';
 
     case JWT_INVALID_AUDIENCE = 'auth.jwt.invalid_audience';
 

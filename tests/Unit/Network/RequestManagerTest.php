@@ -8,12 +8,13 @@ use Exception;
 use FilesystemIterator;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
-use OpenFGA\Client;
-use OpenFGA\Exceptions\{NetworkException};
+use OpenFGA\{Client, Messages};
+use OpenFGA\Exceptions\{ConfigurationError, ConfigurationException, NetworkException};
 use OpenFGA\Network\{RequestContext, RequestManager, RequestMethod};
 use OpenFGA\Requests\RequestInterface as ClientRequestInterface;
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
 use OpenFGA\Services\AuthenticationServiceInterface;
+use OpenFGA\Tests\Support\Http\UndiscoverableHttpClient;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, RequestInterface, ResponseFactoryInterface, ResponseInterface, StreamFactoryInterface, StreamInterface};
@@ -23,6 +24,7 @@ use RecursiveIteratorIterator;
 
 use function dirname;
 use function file_get_contents;
+use function OpenFGA\trans;
 use function strlen;
 
 describe('RequestManager', function (): void {
@@ -333,7 +335,7 @@ describe('RequestManager', function (): void {
     test('handleResponseException cuts long server error text to 8 KiB without splitting a character', function (string $body): void {
         expect(fn () => RequestManager::handleResponseException(new Response(500, [], $body)))
             ->toThrow(function (NetworkException $exception): void {
-                $error = $exception->context()['%error%'];
+                $error = $exception->context()['error'];
 
                 expect(strlen($error))->toBeLessThanOrEqual(8_192);
                 expect(strlen($error))->toBeGreaterThan(8_188);
@@ -349,13 +351,55 @@ describe('RequestManager', function (): void {
     test('handleResponseException keeps short server error text as it is', function (string $body, string $expected): void {
         expect(fn () => RequestManager::handleResponseException(new Response(500, [], $body)))
             ->toThrow(function (NetworkException $exception) use ($expected): void {
-                expect($exception->context()['%error%'])->toBe($expected);
+                expect($exception->context()['error'])->toBe($expected);
             });
     })->with([
         'a JSON string' => ['"deadline exceeded"', 'deadline exceeded'],
         'plain text' => ['deadline exceeded', 'deadline exceeded'],
         'a JSON object' => ['{"code":"internal_error"}', '{"code":"internal_error"}'],
     ]);
+
+    test('handleResponseException puts the server message under error and its code under code', function (string $body, int $status, string $error, ?string $code): void {
+        expect(fn () => RequestManager::handleResponseException(new Response($status, [], $body)))
+            ->toThrow(function (NetworkException $exception) use ($error, $code): void {
+                expect($exception->context())->not->toHaveKey('%error%');
+                expect($exception->context()['error'])->toBe($error);
+                null === $code
+                    ? expect($exception->context())->not->toHaveKey('code')
+                    : expect($exception->context()['code'])->toBe($code);
+            });
+    })->with([
+        'the usual JSON' => ['{"code":"validation_error","message":"invalid relation: nope"}', 400, 'invalid relation: nope', 'validation_error'],
+        'a JSON object with only a code' => ['{"code":"internal_error"}', 500, '{"code":"internal_error"}', 'internal_error'],
+        'a code that is not a string' => ['{"code":123,"message":"boom"}', 400, 'boom', null],
+        'a message that is not a string' => ['{"code":"x","message":["boom"]}', 400, '{"code":"x","message":["boom"]}', 'x'],
+        'a JSON array' => ['[1,2]', 400, '[1,2]', null],
+        'JSON null' => ['null', 500, 'null', null],
+        'a JSON number' => ['42', 500, '42', null],
+        'a JSON string' => ['"deadline exceeded"', 500, 'deadline exceeded', null],
+        'plain text' => ['upstream connect error', 500, 'upstream connect error', null],
+        'an empty body' => ['', 400, 'Unknown error', null],
+        'an unexpected status with the usual JSON' => ['{"code":"rate_limit_exceeded","message":"slow down"}', 429, 'slow down', 'rate_limit_exceeded'],
+    ]);
+
+    test('handleResponseException describes an unexpected status with an empty body', function (): void {
+        expect(fn () => RequestManager::handleResponseException(new Response(418, [], '')))
+            ->toThrow(function (NetworkException $exception): void {
+                expect($exception->context()['error'])->toBe(trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => 418]));
+            });
+    });
+
+    test('handleResponseException cuts a long server message inside JSON to 8 KiB', function (): void {
+        $body = json_encode(['code' => 'internal_error', 'message' => str_repeat('é', 9_000)]);
+
+        expect(fn () => RequestManager::handleResponseException(new Response(500, [], $body)))
+            ->toThrow(function (NetworkException $exception): void {
+                $error = $exception->context()['error'];
+                expect(strlen($error))->toBeLessThanOrEqual(8_192)->toBeGreaterThan(8_188);
+                expect(mb_check_encoding($error, 'UTF-8'))->toBeTrue();
+                expect($exception->context()['code'])->toBe('internal_error');
+            });
+    });
 
     test('send throws exception on network failure', function (): void {
         $httpClient = test()->createMock(ClientInterface::class);
@@ -379,6 +423,17 @@ describe('RequestManager', function (): void {
 
         $manager->send($psrRequest);
     })->throws(Exception::class, 'Network error');
+
+    test('send throws a configuration error when no HTTP client is given and none can be discovered', function (): void {
+        UndiscoverableHttpClient::during(static function (): void {
+            $manager = new RequestManager(url: 'https://api.example.com', maxRetries: 3);
+            $request = (new Psr17Factory)->createRequest('GET', 'https://api.example.com/stores');
+
+            expect(fn () => $manager->send($request))->toThrow(function (ConfigurationException $exception): void {
+                expect($exception->kind())->toBe(ConfigurationError::HttpClientMissing);
+            });
+        });
+    });
 
     test('RequestMethod enum has correct values', function (): void {
         expect(RequestMethod::DELETE->value)->toBe('DELETE');

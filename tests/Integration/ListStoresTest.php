@@ -8,7 +8,6 @@ use DateTimeInterface;
 use OpenFGA\{Client, Messages};
 use OpenFGA\Exceptions\ClientException;
 
-use function count;
 use function OpenFGA\trans;
 use function sprintf;
 
@@ -16,19 +15,15 @@ describe('List Stores', function (): void {
     beforeEach(function (): void {
         $this->client = new Client(url: getOpenFgaUrl());
 
+        $this->runName = sprintf('pagination-test-%d-%s', time(), bin2hex(random_bytes(4)));
         $this->createdStoreIds = [];
-        $timestamp = time();
 
         for ($i = 0; 15 > $i; ++$i) {
-            $name = sprintf('pagination-test-%d-%s', $timestamp, bin2hex(random_bytes(3)));
-            $store = $this->client->createStore(name: $name)
+            $store = $this->client->createStore(name: $this->runName)
                 ->rethrow()
                 ->unwrap();
             $this->createdStoreIds[] = $store->getId();
         }
-
-        // Give stores time to be fully persisted
-        usleep(200000); // 200ms delay after creating all stores
     });
 
     afterEach(function (): void {
@@ -38,117 +33,97 @@ describe('List Stores', function (): void {
     });
 
     test('list stores without pagination', function (): void {
-        $result = $this->client->listStores()->rethrow()->unwrap();
+        $result = $this->client->listStores(name: $this->runName)->rethrow()->unwrap();
 
         expect($result->getStores())->not->toBeNull();
-        expect($result->getStores()->count())->toBeGreaterThanOrEqual(15);
+        expect($result->getStores()->count())->toBe(15);
     });
 
     test('list stores with page size', function (): void {
-        $result = $this->client->listStores(pageSize: 5)->rethrow()->unwrap();
+        $result = $this->client->listStores(pageSize: 5, name: $this->runName)->rethrow()->unwrap();
 
         expect($result->getStores())->not->toBeNull();
-        expect($result->getStores()->count())->toBeLessThanOrEqual(5);
+        expect($result->getStores()->count())->toBe(5);
 
         $continuationToken = $result->getContinuationToken();
 
-        if ($continuationToken) {
-            expect($continuationToken)->toBeString();
-            expect($continuationToken)->not->toBeEmpty();
-        }
+        expect($continuationToken)->toBeString();
+        expect($continuationToken)->not->toBeEmpty();
     });
 
     test('list stores with continuation token', function (): void {
-        $firstPage = $this->client->listStores(pageSize: 5)->rethrow()->unwrap();
+        $firstPage = $this->client->listStores(pageSize: 5, name: $this->runName)->rethrow()->unwrap();
 
         expect($firstPage->getStores())->not->toBeNull();
-        $firstPageCount = $firstPage->getStores()->count();
-        expect($firstPageCount)->toBeLessThanOrEqual(5);
+        expect($firstPage->getStores()->count())->toBe(5);
 
         $continuationToken = $firstPage->getContinuationToken();
 
-        if ($continuationToken) {
-            $secondPage = $this->client->listStores(
-                pageSize: 5,
-                continuationToken: $continuationToken,
-            )->rethrow()->unwrap();
+        expect($continuationToken)->toBeString();
 
-            expect($secondPage->getStores())->not->toBeNull();
+        $secondPage = $this->client->listStores(
+            continuationToken: $continuationToken,
+            pageSize: 5,
+            name: $this->runName,
+        )->rethrow()->unwrap();
 
-            $firstPageIds = [];
+        expect($secondPage->getStores())->not->toBeNull();
+        expect($secondPage->getStores()->count())->toBe(5);
 
-            foreach ($firstPage->getStores() as $store) {
-                $firstPageIds[] = $store->getId();
-            }
+        $firstPageIds = [];
 
-            $secondPageIds = [];
-
-            foreach ($secondPage->getStores() as $store) {
-                $secondPageIds[] = $store->getId();
-            }
-
-            $overlap = array_intersect($firstPageIds, $secondPageIds);
-            expect($overlap)->toBeEmpty();
+        foreach ($firstPage->getStores() as $store) {
+            $firstPageIds[] = $store->getId();
         }
+
+        $secondPageIds = [];
+
+        foreach ($secondPage->getStores() as $store) {
+            $secondPageIds[] = $store->getId();
+        }
+
+        expect(array_intersect($firstPageIds, $secondPageIds))->toBeEmpty();
     });
 
     test('list stores iterate through all pages', function (): void {
-        // Give stores time to be fully persisted
-        usleep(100000); // 100ms delay
-
-        $allStores = [];
-        $pageSize = 3;
+        $seenStoreIds = [];
         $continuationToken = null;
         $pageCount = 0;
-        $maxPages = 20; // Safety limit
 
         do {
             $result = $this->client->listStores(
-                pageSize: $pageSize,
                 continuationToken: $continuationToken,
+                pageSize: 3,
+                name: $this->runName,
             )->rethrow()->unwrap();
 
-            $stores = $result->getStores();
-            expect($stores)->not->toBeNull();
-
-            foreach ($stores as $store) {
-                $allStores[] = $store->getId();
+            foreach ($result->getStores() as $store) {
+                $seenStoreIds[] = $store->getId();
             }
 
             $continuationToken = $result->getContinuationToken();
             ++$pageCount;
-        } while ($continuationToken && $pageCount < $maxPages);
+        } while (null !== $continuationToken && 10 > $pageCount);
 
-        $testStoresFound = array_intersect($allStores, $this->createdStoreIds);
+        expect($continuationToken)->toBeNull();
 
-        // If we don't find all stores, retry once after a delay
-        if (15 > count($testStoresFound)) {
-            usleep(500000); // 500ms delay
+        $expectedStoreIds = $this->createdStoreIds;
+        sort($expectedStoreIds);
+        sort($seenStoreIds);
 
-            // Try listing again with a larger page size
-            $retryResult = $this->client->listStores(pageSize: 100)->rethrow()->unwrap();
-            $retryStores = [];
-
-            foreach ($retryResult->getStores() as $store) {
-                $retryStores[] = $store->getId();
-            }
-            $testStoresFound = array_intersect($retryStores, $this->createdStoreIds);
-        }
-
-        // Allow for some stores to be missing due to timing, but most should be found
-        expect(count($testStoresFound))->toBeGreaterThanOrEqual(13);
+        expect($seenStoreIds)->toBe($expectedStoreIds);
     });
 
     test('list stores with large page size', function (): void {
-        $result = $this->client->listStores(pageSize: 100)->rethrow()->unwrap();
+        $result = $this->client->listStores(pageSize: 100, name: $this->runName)->rethrow()->unwrap();
 
         expect($result->getStores())->not->toBeNull();
-
-        expect($result->getStores()->count())->toBeGreaterThanOrEqual(15);
+        expect($result->getStores()->count())->toBe(15);
+        expect($result->getContinuationToken())->toBeNull();
     });
 
     test('list stores with page size of 1', function (): void {
-        $result = $this->client->listStores(pageSize: 1)->rethrow()->unwrap();
+        $result = $this->client->listStores(pageSize: 1, name: $this->runName)->rethrow()->unwrap();
 
         expect($result->getStores())->not->toBeNull();
         expect($result->getStores()->count())->toBe(1);
@@ -158,33 +133,49 @@ describe('List Stores', function (): void {
 
     test('empty continuation token validation', function (): void {
         $this->client->listStores(
-            pageSize: 5,
             continuationToken: '',
+            pageSize: 5,
+            name: $this->runName,
         )->rethrow();
     })->throws(ClientException::class, trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY));
 
     test('store deletion during pagination', function (): void {
-        $firstPage = $this->client->listStores(pageSize: 5)->rethrow()->unwrap();
+        $firstPage = $this->client->listStores(pageSize: 5, name: $this->runName)->rethrow()->unwrap();
+
+        $seenStoreIds = [];
+
+        foreach ($firstPage->getStores() as $store) {
+            $seenStoreIds[] = $store->getId();
+        }
+
+        $deletedStoreId = array_pop($this->createdStoreIds);
+        $this->client->deleteStore(store: $deletedStoreId)->rethrow()->unwrap();
+
         $continuationToken = $firstPage->getContinuationToken();
+        $pageCount = 1;
 
-        if ($continuationToken && 0 < count($this->createdStoreIds)) {
-            $storeToDelete = array_pop($this->createdStoreIds);
-            $this->client->deleteStore(store: $storeToDelete)->rethrow()->unwrap();
-
-            $secondPage = $this->client->listStores(
-                pageSize: 5,
+        while (null !== $continuationToken && 10 > $pageCount) {
+            $result = $this->client->listStores(
                 continuationToken: $continuationToken,
+                pageSize: 5,
+                name: $this->runName,
             )->rethrow()->unwrap();
 
-            expect($secondPage->getStores())->not->toBeNull();
-
-            $secondPageIds = [];
-
-            foreach ($secondPage->getStores() as $store) {
-                $secondPageIds[] = $store->getId();
+            foreach ($result->getStores() as $store) {
+                $seenStoreIds[] = $store->getId();
             }
-            expect($secondPageIds)->not->toContain($storeToDelete);
+
+            $continuationToken = $result->getContinuationToken();
+            ++$pageCount;
         }
+
+        $remainingStoreIds = $this->createdStoreIds;
+        sort($remainingStoreIds);
+        sort($seenStoreIds);
+
+        expect($continuationToken)->toBeNull();
+        expect($seenStoreIds)->not->toContain($deletedStoreId);
+        expect($seenStoreIds)->toBe($remainingStoreIds);
     });
 
     test('list stores filtered by name', function (): void {
@@ -202,8 +193,15 @@ describe('List Stores', function (): void {
         expect($stores->first()->getId())->toBe($alpha->getId());
     });
 
+    test('the last page has no continuation token', function (): void {
+        $result = $this->client->listStores(name: 'no-such-store-' . bin2hex(random_bytes(8)))->rethrow()->unwrap();
+
+        expect($result->getStores()->count())->toBe(0);
+        expect($result->getContinuationToken())->toBeNull();
+    });
+
     test('list stores metadata fields', function (): void {
-        $result = $this->client->listStores(pageSize: 1)->rethrow()->unwrap();
+        $result = $this->client->listStores(pageSize: 1, name: $this->runName)->rethrow()->unwrap();
 
         expect($result->getStores())->not->toBeNull();
         expect($result->getStores()->count())->toBe(1);
@@ -212,7 +210,7 @@ describe('List Stores', function (): void {
         expect($store)->not->toBeNull();
 
         expect($store->getId())->toBeString();
-        expect($store->getName())->toBeString();
+        expect($store->getName())->toBe($this->runName);
         expect($store->getCreatedAt())->toBeInstanceOf(DateTimeInterface::class);
         expect($store->getUpdatedAt())->toBeInstanceOf(DateTimeInterface::class);
 
