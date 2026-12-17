@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-17
+
 ### Upgrading from 1.6.1
 
 Most code needs no change. Check this list first; the sections below give the details.
