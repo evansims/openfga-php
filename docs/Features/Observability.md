@@ -1,979 +1,369 @@
-The OpenFGA PHP SDK includes comprehensive OpenTelemetry support for observability, providing distributed tracing, metrics collection, and telemetry data to help you monitor, debug, and optimize your authorization workflows. Whether you're troubleshooting performance issues or gaining insights into your application's authorization patterns, the SDK's telemetry features give you the visibility you need.
+When an authorization call is slow or fails, you want to know which request it was, how long it took, and what the server said. The SDK answers that two ways: it records OpenTelemetry spans and metrics for every request it sends, and it fires events you can listen to in plain PHP. This guide shows you how to turn both on and what you get from each.
 
-**New to OpenTelemetry?** It's an open-source observability framework that helps you collect, process, and export telemetry data (metrics, logs, and traces) from your applications. Think of it as a way to understand what your application is doing under the hood.
+## What the SDK records
 
-**Already using OpenTelemetry?** The SDK integrates seamlessly with your existing setup - just configure your telemetry provider and start getting insights into your OpenFGA operations automatically.
+Give the client a telemetry provider, and it records:
 
-## What you get
+- **A span for every HTTP request**, named `HTTP {METHOD}` (for example `HTTP POST`). A retried request gets one span per attempt, and the token request of client credentials authentication gets its own.
+- **Two short spans for every call**, `http.request.sent` and `http.response.received`, carrying the OpenFGA operation and store the call was for.
+- **Authentication spans**, `openfga.auth.token_request` when client credentials authentication fetches a token and `openfga.auth.auth_failure` when authentication fails.
+- **Three metrics**: `openfga.http.requests.total`, `openfga.auth.events.total`, and `openfga.auth.duration`.
 
-The SDK automatically instruments and provides telemetry for:
+The [reference](#span-and-metric-reference) at the end lists every attribute.
 
-- **HTTP Requests:** All API calls to OpenFGA, including timing, status codes, and errors
-- **OpenFGA Operations:** Business-level operations like `check()`, `listObjects()`, `writeTuples()`, etc.
-- **Retry Logic:** Failed requests, retry attempts, and backoff delays
-- **Circuit Breaker:** State changes and failure rate tracking
-- **Authentication:** Token requests, refreshes, and authentication events
+The SDK doesn't record a span for each client method such as `check()`. `TelemetryInterface` also declares operation, retry, and circuit breaker methods, with the `openfga.operations.*`, `openfga.retries.*`, and `openfga.circuit_breaker.*` metrics, but the client doesn't call them, so you won't see that data.
 
-## Prerequisites
+## Installing OpenTelemetry
 
-All examples in this guide assume the following setup:
+The SDK depends only on the OpenTelemetry API, and only when you use it. Install the OpenTelemetry SDK, plus the OTLP exporter to send data to a collector:
 
-**Requirements:**
+```bash
+composer require open-telemetry/sdk open-telemetry/exporter-otlp
+```
 
-- **PHP 8.3+** with the OpenFGA PHP SDK installed
-- **OpenTelemetry PHP packages** (optional, but recommended for full functionality):
+Without the `open-telemetry/api` package, which `open-telemetry/sdk` installs, `TelemetryFactory::create()` returns `null` and the client works as before, without telemetry.
 
-  ```bash
-  composer require open-telemetry/api open-telemetry/sdk
-  ```
+## Sending telemetry to a collector
 
-- **An OpenTelemetry processing/exporting setup.** While not strictly required to enable telemetry in the SDK, you'll need a way to process and view your telemetry data. This can range from a simple console exporter for local development, a local Jaeger/Zipkin instance, to a full cloud-based observability service.
+The quickest setup lets the OpenTelemetry SDK configure itself from environment variables. Set them in the environment PHP runs in, before Composer's autoloader loads:
 
-**Common imports and setup code:**
+```bash
+export OTEL_PHP_AUTOLOAD_ENABLED=true
+export OTEL_SERVICE_NAME=document-service
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+```
+
+Then give the client a provider from `TelemetryFactory::create()`. It uses the global tracer and meter providers the OpenTelemetry SDK registered:
 
 ```php
-require_once __DIR__ . '/vendor/autoload.php';
-
-// OpenFGA SDK imports
 use OpenFGA\Client;
 use OpenFGA\Observability\TelemetryFactory;
 
-// OpenTelemetry imports (when using full OpenTelemetry setup)
-use OpenTelemetry\API\Globals;
-use OpenTelemetry\API\Trace\Propagation\TraceContextPropagator;
-use OpenTelemetry\API\Trace\Span;
-use OpenTelemetry\Contrib\Otlp\SpanExporter;
-use OpenTelemetry\SDK\Trace\SpanProcessor\SimpleSpanProcessor;
+$client = new Client(
+    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    telemetry: TelemetryFactory::create(
+        serviceName: 'document-service',
+        serviceVersion: '2.4.0',
+    ),
+);
+
+$stores = $client->listStores()->unwrap();
+```
+
+Every request this client sends now reaches your collector. `serviceName` and `serviceVersion` name the instrumentation scope of the SDK's spans and metrics, shown as `otel_scope_name` and `otel_scope_version` in Prometheus. They default to `openfga-php-sdk` and `1.0.0`. The service your backend groups data by is the resource's `service.name`, which comes from `OTEL_SERVICE_NAME`.
+
+### Configuring the exporters in code
+
+To configure the exporters in PHP instead, build the providers and register them as the globals before you create the client:
+
+```php
+use OpenFGA\Client;
+use OpenFGA\Observability\TelemetryFactory;
+use OpenTelemetry\Contrib\Otlp\{MetricExporter, OtlpHttpTransportFactory, SpanExporter};
+use OpenTelemetry\SDK\Common\Attribute\Attributes;
+use OpenTelemetry\SDK\Metrics\MeterProvider;
+use OpenTelemetry\SDK\Metrics\MetricReader\ExportingReader;
+use OpenTelemetry\SDK\Resource\{ResourceInfo, ResourceInfoFactory};
+use OpenTelemetry\SDK\Sdk;
+use OpenTelemetry\SDK\Trace\SpanProcessor\BatchSpanProcessor;
 use OpenTelemetry\SDK\Trace\TracerProvider;
 
-// Event-driven telemetry imports
-use OpenFGA\Events\{
-    EventDispatcher,
-    HttpRequestSentEvent,
-    HttpResponseReceivedEvent,
-    OperationCompletedEvent,
-    OperationStartedEvent
-};
+$collector = $_ENV['OTEL_EXPORTER_OTLP_ENDPOINT'] ?? 'http://localhost:4318';
+$transports = new OtlpHttpTransportFactory();
 
-// Helper functions for common operations
-use function OpenFGA\{allowed, dsl, model, store, tuple, tuples, write};
-
-// Basic client configuration (customize for your environment)
-$apiUrl = $_ENV['FGA_API_URL'] ?? 'http://localhost:8080';
-$storeId =  $_ENV['FGA_STORE_ID'] ?? 'your-store-id';
-$modelId = $_ENV['FGA_MODEL_ID'] ?? 'your-model-id';
-```
-
-## Quickstart
-
-For production use with a telemetry backend, install the OpenTelemetry packages and configure them:
-
-```bash
-composer require open-telemetry/api open-telemetry/sdk
-```
-
-```php
-// Configure OpenTelemetry (this is a basic example)
-$tracerProvider = new TracerProvider([
-    new SimpleSpanProcessor(
-        new SpanExporter($_ENV['OTEL_EXPORTER_OTLP_ENDPOINT'] ?? 'http://localhost:4317')
-    )
-]);
-
-Globals::registerInitializer(function () use ($tracerProvider) {
-    return \OpenTelemetry\SDK\Registry::get()->tracerProvider($tracerProvider);
-});
-
-// Create telemetry with your service information
-$telemetry = TelemetryFactory::create(
-    serviceName: 'my-authorization-service',
-    serviceVersion: '1.2.3'
+$resource = ResourceInfoFactory::defaultResource()->merge(
+    ResourceInfo::create(Attributes::create(['service.name' => 'document-service'])),
 );
 
-// Configure client
-$client = new Client(
-    url: $apiUrl,
-    telemetry: $telemetry
-);
+$tracerProvider = TracerProvider::builder()
+    ->setResource($resource)
+    ->addSpanProcessor(BatchSpanProcessor::builder(
+        new SpanExporter($transports->create("{$collector}/v1/traces", 'application/x-protobuf')),
+    )->build())
+    ->build();
 
-// Operations are now traced and exported to your backend
-$result = $client->listObjects(
-    store: $storeId,
-    model: $modelId,
-    user: 'user:anne',
-    relation: 'viewer',
-    type: 'document'
-);
-```
+$meterProvider = MeterProvider::builder()
+    ->setResource($resource)
+    ->addReader(new ExportingReader(
+        new MetricExporter($transports->create("{$collector}/v1/metrics", 'application/x-protobuf')),
+    ))
+    ->build();
 
-## Telemetry data collected
-
-### HTTP request telemetry
-
-Every HTTP request to the OpenFGA API is automatically instrumented:
-
-**Traces (Spans):**
-
-- Span name: `HTTP {METHOD}` (for example `HTTP POST`)
-- Duration of the entire HTTP request/response cycle
-- HTTP method, URL, status code, response size
-- Error details if the request fails
-
-**Metrics:**
-
-- `openfga.http.requests.total` - Counter of HTTP requests by method, status code, and success/failure
-
-**Example span attributes:**
-
-```
-http.method: POST
-http.url: https://api.fga.example/stores/123/check
-http.scheme: https
-http.host: api.fga.example
-http.status_code: 200
-http.response.size: 1024
-openfga.sdk.name: openfga-php
-openfga.sdk.version: 1.0.0
-```
-
-### OpenFGA operation telemetry
-
-Business-level operations provide higher-level observability:
-
-**Traces (Spans):**
-
-- Span name: `openfga.{operation}` (for example `openfga.check`, `openfga.write_tuples`)
-- Duration of the business operation (may include multiple HTTP calls)
-- Store ID, model ID, and operation-specific metadata
-
-**Metrics:**
-
-- `openfga.operations.total` - Counter of operations by type, store, success/failure
-- `openfga.operations.duration` - Histogram of operation durations
-
-**Example operation span:**
-
-```
-openfga.operation: check
-openfga.store_id: store_01H1234567890ABCDEF
-openfga.model_id: model_01H1234567890ABCDEF
-openfga.sdk.name: openfga-php
-openfga.sdk.version: 1.0.0
-```
-
-### Retry and reliability telemetry
-
-The SDK automatically tracks retry attempts and circuit breaker behavior:
-
-**Retry Metrics:**
-
-- `openfga.retries.total` - Counter of retry attempts by endpoint and outcome
-- `openfga.retries.delay` - Histogram of retry delays in milliseconds
-
-**Circuit Breaker Metrics:**
-
-- `openfga.circuit_breaker.state_changes.total` - Counter of state changes (open/closed)
-
-**Authentication Telemetry:**
-
-- `openfga.auth.events.total` - Counter of authentication events
-- `openfga.auth.duration` - Histogram of authentication operation durations
-
-## Configuration options
-
-### Service identification
-
-Configure your service information for better observability:
-
-```php
-$telemetry = TelemetryFactory::create(
-    serviceName: 'user-management-api',     // Your service name
-    serviceVersion: '2.1.0'                 // Your service version
-);
-```
-
-### Custom telemetry Providers
-
-You can provide your own configured OpenTelemetry tracer and meter:
-
-```php
-// Get your configured tracer and meter
-$tracer = Globals::tracerProvider()->getTracer('my-service', '1.0.0');
-$meter = Globals::meterProvider()->getMeter('my-service', '1.0.0');
-
-// Create telemetry with custom providers
-$telemetry = TelemetryFactory::createWithCustomProviders($tracer, $meter);
+Sdk::builder()
+    ->setTracerProvider($tracerProvider)
+    ->setMeterProvider($meterProvider)
+    ->setAutoShutdown(true)
+    ->buildAndRegisterGlobal();
 
 $client = new Client(
-    url: $apiUrl,
-    telemetry: $telemetry
+    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    telemetry: TelemetryFactory::create(
+        serviceName: 'document-service',
+        serviceVersion: '2.4.0',
+    ),
 );
 ```
 
-## Common integration Patterns
+`setAutoShutdown(true)` flushes what the batch processor and the metric reader hold when the script ends, so a short script still exports its data.
 
-### Jaeger (Local development)
+## Grouping spans into one trace
 
-For local development with Jaeger:
-
-```bash
-# Start Jaeger with Docker
-docker run -d --name jaeger \
-  -p 16686:16686 \
-  -p 14250:14250 \
-  jaegertracing/all-in-one:latest
-```
+The SDK's spans join whatever span is active when you make the call. With no active span, each of them starts a trace of its own, which is hard to read. Activate a span around the work, and the SDK's spans become its children. With the client from above, and a store and model that hold Anne's tuple:
 
 ```php
-use OpenTelemetry\Contrib\Jaeger\Exporter as JaegerExporter;
+use OpenTelemetry\API\Globals;
 
-$tracerProvider = new TracerProvider([
-    new SimpleSpanProcessor(
-        new JaegerExporter(
-            'my-service',
-            'http://localhost:14268/api/traces'
-        )
-    )
-]);
+use function OpenFGA\tuple;
 
-Globals::registerInitializer(function () use ($tracerProvider) {
-    return \OpenTelemetry\SDK\Registry::get()->tracerProvider($tracerProvider);
-});
-
-$telemetry = TelemetryFactory::create('my-service', '1.0.0');
-```
-
-### Cloud providers
-
-For cloud-based observability services:
-
-```php
-// AWS X-Ray, Google Cloud Trace, Azure Monitor, etc.
-$exporter = new SpanExporter($_ENV['OTEL_EXPORTER_OTLP_ENDPOINT']);
-// Configure with your cloud provider's specific settings
-```
-
-### Existing openTelemetry Setup
-
-If you already have OpenTelemetry configured in your application:
-
-```php
-// The SDK will automatically use your existing global configuration
-$telemetry = TelemetryFactory::create('my-authorization-service');
-
-$client = new Client(
-    url: $apiUrl,
-    telemetry: $telemetry
-);
-
-// Traces will be included in your existing observability setup
-```
-
-## Example: Complete authorization workflow with tracing
-
-Here's a complete example showing how telemetry works throughout an authorization workflow:
-
-```php
-// Configure telemetry (assumes OpenTelemetry is set up)
-$telemetry = TelemetryFactory::create(
-    serviceName: 'document-service',
-    serviceVersion: '1.0.0'
-);
-
-$client = new Client(
-    url: $apiUrl,
-    telemetry: $telemetry
-);
+$tracer = Globals::tracerProvider()->getTracer('document-service');
+$span = $tracer->spanBuilder('GET /documents/roadmap')->startSpan();
+$scope = $span->activate();
 
 try {
-    // Each operation creates its own span with timing and metadata
-
-    // 1. Create store - traced as "openfga.create_store"
-    $store = $client->createStore(name: 'document-service-store')
-        ->unwrap();
-
-    // 2. Create model - traced as "openfga.create_authorization_model"
-    $model = $client->createAuthorizationModel(
-        store: $store->getId(),
-        typeDefinitions: $authModel->getTypeDefinitions()
-    )->unwrap();
-
-    // 3. Write relationships - traced as "openfga.write_tuples"
-    $client->writeTuples(
-        store: $store->getId(),
-        model: $model->getId(),
-        writes: tuples(
-            tuple(user: 'user:anne', relation: 'viewer', object: 'document:readme'),
-            tuple(user: 'user:bob', relation: 'editor', object: 'document:readme')
-        )
-    )->unwrap();
-
-    // 4. Check authorization - traced as "openfga.check"
-    $allowed = $client->check(
-        store: $store->getId(),
-        model: $model->getId(),
-        tupleKey: tuple(user: 'user:anne', relation: 'viewer', object: 'document:readme')
-    )->unwrap();
-
-    // 5. List accessible objects - traced as "openfga.list_objects"
-    $documents = $client->listObjects(
-        store: $store->getId(),
-        model: $model->getId(),
-        user: 'user:anne',
-        relation: 'viewer',
-        type: 'document'
-    )->unwrap();
-
-    echo "Authorization check complete. Anne can view document: " .
-         ($allowed->getAllowed() ? 'Yes' : 'No') . "\n";
-    echo "Documents Anne can view: " . count($documents->getObjects()) . "\n";
-
-} catch (Throwable $e) {
-    // Errors are automatically recorded in spans
-    echo "Authorization failed: " . $e->getMessage() . "\n";
+    $canView = $client->check(
+        store: $storeId,
+        model: $modelId,
+        tuple: tuple('user:anne', 'viewer', 'document:roadmap'),
+    )->unwrap()->getAllowed();
+} finally {
+    $scope->detach();
+    $span->end();
 }
 ```
 
-## Viewing your Telemetry Data
+## Spotting failed requests
 
-### In jaeger UI
+Read failures from the `http.status_code` attribute, or from the `success` attribute of `openfga.http.requests.total`. The SDK sets a span status, but in a form OpenTelemetry exporters don't recognize, so every span arrives with the status Unset.
 
-1. Open http://localhost:16686 in your browser
-2. Select your service name from the dropdown
-3. Click "Find Traces" to see recent authorization operations
-4. Click on a trace to see the detailed span timeline
+A request that got no response, such as one refused by a closed port, has no `http.status_code`, and its metric has `status_code` `0`.
 
-### Key things to Look For
+## Testing your instrumentation
 
-**Performance Analysis:**
+`TelemetryFactory::createWithCustomProviders()` takes a tracer and a meter you built, so a test can collect the SDK's spans in memory and check them:
 
-- Which operations take the longest?
-- Are there patterns in slow requests?
-- How do retry attempts affect overall timing?
+```php
+use OpenFGA\Client;
+use OpenFGA\Observability\TelemetryFactory;
+use OpenTelemetry\SDK\Metrics\MeterProvider;
+use OpenTelemetry\SDK\Trace\SpanDataInterface;
+use OpenTelemetry\SDK\Trace\SpanExporter\InMemoryExporter;
+use OpenTelemetry\SDK\Trace\SpanProcessor\SimpleSpanProcessor;
+use OpenTelemetry\SDK\Trace\TracerProvider;
 
-**Error Investigation:**
+test('listing stores sends one traced request', function (): void {
+    $spans = new InMemoryExporter();
+    $tracerProvider = new TracerProvider(new SimpleSpanProcessor($spans));
 
-- What HTTP status codes are you getting?
-- Which OpenFGA operations are failing?
-- Are authentication issues causing problems?
+    $client = new Client(
+        url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+        telemetry: TelemetryFactory::createWithCustomProviders(
+            tracer: $tracerProvider->getTracer('document-service'),
+            meter: MeterProvider::builder()->build()->getMeter('document-service'),
+        ),
+    );
 
-**Usage Patterns:**
+    $client->listStores()->unwrap();
 
-- Which stores and models are accessed most frequently?
-- What types of authorization checks are most common?
-- How often do retries occur?
+    $names = array_map(
+        static fn (SpanDataInterface $span): string => $span->getName(),
+        $spans->getSpans(),
+    );
 
-## Troubleshooting
-
-### No telemetry Data
-
-1. **Check if OpenTelemetry is properly installed:**
-
-   ```bash
-   composer show | grep open-telemetry
-   ```
-
-2. **Verify your exporter configuration:**
-
-   ```php
-   // Add debug output
-   $telemetry = TelemetryFactory::create('test-service');
-   if ($telemetry instanceof \OpenFGA\Observability\OpenTelemetryProvider) {
-       echo "Using OpenTelemetry provider\n";
-   } elseif ($telemetry === null) {
-       echo "No telemetry configured\n";
-   }
-   ```
-
-3. **Check your backend connectivity:**
-
-   - Ensure your OTLP endpoint is reachable
-   - Verify authentication if required
-   - Check firewall and network settings
-
-### Performance impact
-
-The telemetry overhead is minimal in production:
-
-- **No-op mode:** Virtually zero overhead when telemetry is disabled
-- **OpenTelemetry mode:** Low overhead (~1-2% typically) with async exporters
-- **Graceful degradation:** Continues working even if telemetry backend is unavailable
-
-### Environment variables
-
-Common OpenTelemetry environment variables that work with the SDK:
-
-```bash
-# Service identification
-export OTEL_SERVICE_NAME="my-authorization-service"
-export OTEL_SERVICE_VERSION="1.0.0"
-
-# Exporter configuration
-export OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4317"
-export OTEL_EXPORTER_OTLP_HEADERS="api-key=your-api-key"
-
-# Sampling (to reduce overhead in high-traffic scenarios)
-export OTEL_TRACES_SAMPLER="traceidratio"
-export OTEL_TRACES_SAMPLER_ARG="0.1"  # Sample 10% of traces
+    expect($names)->toBe(['http.request.sent', 'HTTP GET', 'http.response.received']);
+});
 ```
 
 ## Event-driven telemetry
 
-The SDK provides a powerful event-driven telemetry system that allows you to create custom observability solutions without tight coupling to the main client functionality. This approach lets you build specialized listeners for different concerns like logging, metrics collection, alerting, or custom analytics.
+Events give you the same moments without OpenTelemetry. Listen to them to log requests, count failures, or feed a monitoring system you already run.
 
 ### Available events
 
-The SDK emits events at key points during operation execution:
+The client fires two events for each call it sends:
 
-- **`OperationStartedEvent`** **OperationStartedEvent** - When an OpenFGA operation begins (check, write, etc.)
-- **`OperationCompletedEvent`** **OperationCompletedEvent** - When an operation finishes (success or failure)
-- **`HttpRequestSentEvent`** **HttpRequestSentEvent** - When HTTP requests are sent to the OpenFGA API
-- **`HttpResponseReceivedEvent`** **HttpResponseReceivedEvent** - When HTTP responses are received
+- **`HttpRequestSentEvent`**, before the request goes out.
+- **`HttpResponseReceivedEvent`**, after a response arrives or the request fails.
 
-### Creating custom Event Listeners
+They fire once per call. Retries happen in between and don't fire them again. Both events are in the `OpenFGA\Events` namespace and have these methods:
 
-Here's how to create and register custom event listeners:
+| Method | Returns |
+| ------ | ------- |
+| `getOperation()` | The operation, from the request path: for example `check`, `batchCheck`, `listObjects`, `writeTuples`, `readTuples`, `authorizationModels`, `stores`, or `authZenEvaluation` |
+| `getStoreId()` | The store ID in the path, or `null` |
+| `getModelId()` | The model ID in the path, or `null`. Most calls send the model in the body, so this is set only for paths such as `/stores/{id}/authorization-models/{id}` |
+| `getRequest()` | The PSR-7 request, with the `Authorization`, `Proxy-Authorization`, and `Cookie` headers shown as `[redacted]` |
+| `getPayload()` | The same details as an array, with the URI's query string and user info left out |
+| `getEventId()`, `getOccurredAt()` | A unique ID and the time the event fired |
+
+`HttpResponseReceivedEvent` adds:
+
+| Method | Returns |
+| ------ | ------- |
+| `getResponse()` | The PSR-7 response, or `null` when none arrived |
+| `getException()` | What failed the request, such as a `NetworkException`, or `null` |
+| `isSuccessful()` | `false` when the request failed without a response the SDK could use, such as a transport error or a body over `httpMaxResponseBytes`. A `400` or `500` response counts as successful here, so read `getResponse()->getStatusCode()` |
+
+`OperationStartedEvent` and `OperationCompletedEvent` also exist in that namespace, but the client doesn't fire them.
+
+### Listening to events
+
+Create an `EventDispatcher`, add a listener for each event class, and pass the dispatcher to the client. This listener logs every call and counts the ones that failed:
 
 ```php
-// Create a logging listener
-// Note: This is an example helper class and not part of the SDK.
-final class LoggingEventListener
+use OpenFGA\Client;
+use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
+
+use function OpenFGA\{dsl, model, store, tuple, tuples, write};
+
+final class AuthorizationCallLog
 {
-    public function onHttpRequestSent(HttpRequestSentEvent $event): void
+    private int $failures = 0;
+
+    public function onRequestSent(HttpRequestSentEvent $event): void
     {
-        echo "[{$event->getOperation()}] HTTP Request: {$event->getRequest()->getMethod()} {$event->getRequest()->getUri()}\n";
+        echo "-> {$event->getOperation()} ({$event->getRequest()->getMethod()})\n";
     }
 
-    public function onHttpResponseReceived(HttpResponseReceivedEvent $event): void
+    public function onResponseReceived(HttpResponseReceivedEvent $event): void
     {
-        $status = $event->getResponse() ? $event->getResponse()->getStatusCode() : 'N/A';
-        $success = $event->isSuccessful() ? '✅' : '❌';
-        echo "[{$event->getOperation()}] HTTP Response: {$success} {$status}\n";
-    }
+        $status = $event->getResponse()?->getStatusCode();
 
-    public function onOperationStarted(OperationStartedEvent $event): void
-    {
-        echo "[{$event->getOperation()}] Started - Store: {$event->getStoreId()}\n";
-    }
+        if (null === $status || 400 <= $status) {
+            ++$this->failures;
+            $reason = $event->getException()?->getMessage() ?? "HTTP {$status}";
+            echo "<- {$event->getOperation()} failed: {$reason}\n";
 
-    public function onOperationCompleted(OperationCompletedEvent $event): void
-    {
-        $success = $event->isSuccessful() ? '✅' : '❌';
-        echo "[{$event->getOperation()}] Completed: {$success}\n";
-    }
-}
-
-// Create a metrics listener
-// Note: This is an example helper class and not part of the SDK.
-final class MetricsEventListener
-{
-    private array $operationTimes = [];
-    private array $requestCounts = [];
-
-    public function onOperationStarted(OperationStartedEvent $event): void
-    {
-        $this->operationTimes[$event->getEventId()] = microtime(true);
-    }
-
-    public function onOperationCompleted(OperationCompletedEvent $event): void
-    {
-        $operation = $event->getOperation();
-
-        // Count operations
-        $this->requestCounts[$operation] = ($this->requestCounts[$operation] ?? 0) + 1;
-
-        // Track timing
-        if (isset($this->operationTimes[$event->getEventId()])) {
-            $duration = microtime(true) - $this->operationTimes[$event->getEventId()];
-            echo "[{$operation}] completed in " . round($duration * 1000, 2) . "ms\n";
-            unset($this->operationTimes[$event->getEventId()]);
+            return;
         }
+
+        echo "<- {$event->getOperation()}: {$status}\n";
     }
 
-    public function getMetrics(): array
+    public function failures(): int
     {
-        return [
-            'request_counts' => $this->requestCounts,
-            'active_operations' => count($this->operationTimes),
-        ];
+        return $this->failures;
     }
 }
-```
 
-### Registering event Listeners
+$log = new AuthorizationCallLog();
 
-Register your listeners with the event dispatcher:
-
-```php
-// Create event dispatcher and listeners
-$eventDispatcher = new EventDispatcher();
-$loggingListener = new LoggingEventListener();
-$metricsListener = new MetricsEventListener();
-
-// Register listeners for different events
-$eventDispatcher->addListener(HttpRequestSentEvent::class, [$loggingListener, 'onHttpRequestSent']);
-$eventDispatcher->addListener(HttpResponseReceivedEvent::class, [$loggingListener, 'onHttpResponseReceived']);
-$eventDispatcher->addListener(OperationStartedEvent::class, [$loggingListener, 'onOperationStarted']);
-$eventDispatcher->addListener(OperationCompletedEvent::class, [$loggingListener, 'onOperationCompleted']);
-
-// Register metrics listener
-$eventDispatcher->addListener(OperationStartedEvent::class, [$metricsListener, 'onOperationStarted']);
-$eventDispatcher->addListener(OperationCompletedEvent::class, [$metricsListener, 'onOperationCompleted']);
-
-// Note: In production, you would configure the event dispatcher through dependency injection
-// The above example shows the concept for educational purposes
-```
-
-### Complete event-Driven Example
-
-Here's a complete example showing event-driven telemetry in action:
-
-```php
-// Your custom listeners (defined above)
-$eventDispatcher = new EventDispatcher();
-$loggingListener = new LoggingEventListener();
-$metricsListener = new MetricsEventListener();
-
-// Register all listeners
-$eventDispatcher->addListener(HttpRequestSentEvent::class, [$loggingListener, 'onHttpRequestSent']);
-$eventDispatcher->addListener(HttpResponseReceivedEvent::class, [$loggingListener, 'onHttpResponseReceived']);
-$eventDispatcher->addListener(OperationStartedEvent::class, [$loggingListener, 'onOperationStarted']);
-$eventDispatcher->addListener(OperationCompletedEvent::class, [$loggingListener, 'onOperationCompleted']);
-$eventDispatcher->addListener(OperationStartedEvent::class, [$metricsListener, 'onOperationStarted']);
-$eventDispatcher->addListener(OperationCompletedEvent::class, [$metricsListener, 'onOperationCompleted']);
+$events = new EventDispatcher();
+$events->addListener(HttpRequestSentEvent::class, $log->onRequestSent(...));
+$events->addListener(HttpResponseReceivedEvent::class, $log->onResponseReceived(...));
 
 $client = new Client(
-    url: $apiUrl,
-    eventDispatcher: $eventDispatcher,
+    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    eventDispatcher: $events,
 );
 
-// Perform operations - events will be triggered automatically
-$storeId = store($client, 'telemetry-demo');
+$storeId = store(name: 'document-service', client: $client);
 
-$authModel = dsl($client, '
-    model
-      schema 1.1
-    type user
-    type document
-      relations
-        define viewer: [user]
-');
-$modelId = model($client, $storeId, $authModel);
+$modelId = model(
+    model: dsl(
+        dsl: <<<DSL
+        model
+          schema 1.1
 
-write($client, $storeId, $modelId, tuple('user:alice', 'viewer', 'document:report'));
-$canView = allowed($client, $storeId, $modelId, tuple('user:alice', 'viewer', 'document:report'));
+        type user
 
-// View collected metrics
-echo "Collected Metrics:\n";
-print_r($metricsListener->getMetrics());
-```
+        type document
+          relations
+            define viewer: [user]
+        DSL,
+        client: $client,
+    ),
+    store: $storeId,
+    client: $client,
+);
 
-### Production use Cases
-
-**Custom Alerting:**
-
-```php
-// Note: This is an example helper class and not part of the SDK.
-final class AlertingEventListener
-{
-    public function onOperationCompleted(OperationCompletedEvent $event): void
-    {
-        if (!$event->isSuccessful()) {
-            // Send alert to your monitoring system
-            $this->sendAlert([
-                'operation' => $event->getOperation(),
-                'store_id' => $event->getStoreId(),
-                'error' => $event->getException()?->getMessage(),
-            ]);
-        }
-    }
-
-    private function sendAlert(array $data): void
-    {
-        // Integration with your alerting system
-        // Example: PagerDuty, Slack, email, etc.
-        $alertPayload = json_encode([
-            'severity' => 'warning',
-            'summary' => "OpenFGA operation failed: {$data['operation']}",
-            'details' => $data,
-            'timestamp' => date('c'),
-        ]);
-
-        // Send to your alerting endpoint
-        // curl_post($alertingEndpoint, $alertPayload);
-    }
-}
-```
-
-**Security Monitoring:**
-
-```php
-// Note: This is an example helper class and not part of the SDK.
-final class SecurityEventListener
-{
-    public function onOperationStarted(OperationStartedEvent $event): void
-    {
-        if ($event->getOperation() === 'check') {
-            // Log authorization attempts for security analysis
-            $this->logSecurityEvent([
-                'timestamp' => time(),
-                'operation' => $event->getOperation(),
-                'store_id' => $event->getStoreId(),
-                'user_ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown',
-                'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'unknown',
-            ]);
-        }
-    }
-
-    private function logSecurityEvent(array $event): void
-    {
-        // Send to security information and event management (SIEM) system
-        $securityLog = json_encode([
-            'event_type' => 'authorization_check',
-            'metadata' => $event,
-        ]);
-
-        // Log to security monitoring system
-        error_log($securityLog, 3, '/var/log/security/openfga.log');
-    }
-}
-```
-
-**Performance Analytics:**
-
-```php
-// Note: This is an example helper class and not part of the SDK.
-final class PerformanceEventListener
-{
-    private array $operationTimings = [];
-
-    public function onOperationStarted(OperationStartedEvent $event): void
-    {
-        $this->operationTimings[$event->getEventId()] = microtime(true);
-    }
-
-    public function onOperationCompleted(OperationCompletedEvent $event): void
-    {
-        $timing = $this->calculateTiming($event);
-
-        // Export to your analytics platform
-        $this->exportToAnalytics([
-            'operation' => $event->getOperation(),
-            'duration_ms' => $timing,
-            'store_id' => $event->getStoreId(),
-            'success' => $event->isSuccessful(),
-            'timestamp' => time(),
-        ]);
-    }
-
-    private function calculateTiming(OperationCompletedEvent $event): float
-    {
-        $startTime = $this->operationTimings[$event->getEventId()] ?? microtime(true);
-        return (microtime(true) - $startTime) * 1000; // Convert to milliseconds
-    }
-
-    private function exportToAnalytics(array $data): void
-    {
-        // Send to analytics platform (Google Analytics, Mixpanel, etc.)
-        $analyticsPayload = json_encode([
-            'event_name' => 'openfga_operation',
-            'properties' => $data,
-        ]);
-
-        // Send to analytics endpoint
-        // $this->analyticsClient->track($analyticsPayload);
-    }
-}
-```
-
-### Benefits of event-driven telemetry
-
-- **Decoupling:** Observability logic is separate from business logic
-- **Flexibility:** Add multiple listeners for the same events
-- **Specialization:** Create focused listeners for different concerns
-- **Testability:** Easy to unit test telemetry functionality in isolation
-- **Extensibility:** Add new observability features without changing core code
-- **Custom Integration:** Perfect for integrating with proprietary monitoring systems
-
-### Integration with dependency injection
-
-In production applications, register listeners through your DI container:
-
-```php
-// In your service provider or DI configuration
-$container->singleton(EventDispatcher::class, function () {
-    $dispatcher = new EventDispatcher();
-
-    // Register all your listeners
-    $dispatcher->addListener(OperationStartedEvent::class, [LoggingEventListener::class, 'onOperationStarted']);
-    $dispatcher->addListener(OperationCompletedEvent::class, [MetricsEventListener::class, 'onOperationCompleted']);
-    $dispatcher->addListener(OperationCompletedEvent::class, [AlertingEventListener::class, 'onOperationCompleted']);
-    $dispatcher->addListener(OperationStartedEvent::class, [SecurityEventListener::class, 'onOperationStarted']);
-    // ... more listeners
-
-    return $dispatcher;
-});
-
-// Configure the client to use the dispatcher
-$container->singleton(Client::class, function ($container) {
-    return new Client(
-        url: $apiUrl,
-        eventDispatcher: $container->get(EventDispatcher::class),
-    );
-});
-```
-
-## Advanced openTelemetry Integration
-
-### Custom attributes
-
-Add custom context to your authorization operations:
-
-```php
-// The SDK automatically includes relevant attributes, but you can add more context
-// when configuring your service or through OpenTelemetry's context propagation
-
-// Add custom attributes to the current span
-$span = Span::getCurrent();
-$span->setAttribute('user.department', 'engineering');
-$span->setAttribute('request.source', 'mobile-app');
-$span->setAttribute('tenant.id', $tenantId);
-$span->setAttribute('session.id', $sessionId);
-
-// Now perform your authorization check
-$result = $client->check(
+write(
+    tuples: tuples(tuple('user:anne', 'viewer', 'document:roadmap')),
+    client: $client,
     store: $storeId,
     model: $modelId,
-    tupleKey: tuple(user: 'user:anne', relation: 'viewer', object: 'document:readme')
 );
-```
 
-### Correlation with application traces
-
-The SDK integrates with your application's existing traces:
-
-```php
-// If you have an existing span (for example from a web request)
-$parentSpan = $yourFramework->getCurrentSpan();
-
-// OpenFGA operations will automatically become child spans
-$result = $client->check(
+$canView = $client->check(
     store: $storeId,
     model: $modelId,
-    tupleKey: tuple(user: 'user:anne', relation: 'viewer', object: 'document:readme')
-); // This becomes a child of $parentSpan
+    tuple: tuple('user:anne', 'viewer', 'document:roadmap'),
+)->unwrap()->getAllowed();
+
+echo $canView ? "Anne can view the roadmap\n" : "Anne can't view the roadmap\n";
+echo "Failed calls: {$log->failures()}\n";
 ```
 
-### Distributed tracing Across Services
+It prints a line for each request and response:
 
-When your authorization spans multiple services:
-
-```php
-// Service A: Create a span and propagate context
-$tracer = Globals::tracerProvider()->getTracer('user-service');
-$span = $tracer->spanBuilder('authorize_user_access')->startSpan();
-
-// Inject trace context into headers for service-to-service calls
-$headers = [];
-TraceContextPropagator::getInstance()->inject($headers);
-
-// Service B: Extract context and continue the trace
-$extractedContext = TraceContextPropagator::getInstance()->extract($headers);
-Context::storage()->attach($extractedContext);
-
-// OpenFGA operations will continue the distributed trace
-$allowed = $client->check(
-    store: $storeId,
-    model: $modelId,
-    tupleKey: tuple(user: 'user:anne', relation: 'viewer', object: 'document:readme')
-);
+```text
+-> stores (POST)
+<- stores: 201
+-> authorizationModels (POST)
+<- authorizationModels: 201
+-> writeTuples (POST)
+<- writeTuples: 200
+-> check (POST)
+<- check: 200
+Anne can view the roadmap
+Failed calls: 0
 ```
 
-### Metrics-only mode
+Listeners run in the order you add them, inside the call, so keep them quick: send slow work, such as an HTTP call to an alerting service, to a queue. A listener that throws fails the call.
 
-If you only want metrics without distributed tracing:
+You can pass the same dispatcher to every client you build, and use it together with `telemetry`. The client adds its own listeners to it to record the event spans.
 
-```php
-// Configure OpenTelemetry with metrics only
-use OpenTelemetry\SDK\Metrics\MeterProvider;
-use OpenTelemetry\Contrib\Otlp\MetricExporter;
+## Span and metric reference
 
-$meterProvider = new MeterProvider([
-    new MetricExporter($_ENV['OTEL_EXPORTER_OTLP_ENDPOINT'])
-]);
+### Spans
 
-// Don't configure a tracer provider - only metrics will be collected
-$telemetry = TelemetryFactory::create('my-service');
-```
+| Span | Kind | Attributes |
+| ---- | ---- | ---------- |
+| `HTTP {METHOD}` | Client | `http.method`, `http.url`, `http.scheme`, `http.host`, `http.target`, `http.user_agent`, `net.peer.port` (when the URL has a port), `openfga.sdk.name`, `openfga.sdk.version`, and with a response `http.status_code` and `http.response.size` (from `Content-Length`, `0` without it) |
+| `http.request.sent` | Internal | `http.method`, `http.url`, `http.request.body.size`, `openfga.operation`, `openfga.store_id`, `openfga.model_id` |
+| `http.response.received` | Internal | `openfga.operation`, `openfga.store_id`, `openfga.model_id`, `http.status_code`, `http.response.body.size`, and on failure `exception.type` and `exception.message` |
+| `openfga.auth.token_request` | Internal | `event`, `success`, `strategy` (`client_credentials`), `auth.duration` in seconds |
+| `openfga.auth.auth_failure` | Internal | `event`, `success`, `strategy` (the authentication class), `error` (the error kind, such as `token_request_failed`), `auth.duration` |
 
-### Custom sampling Strategies
+`http.url` and `http.target` leave out the query string and user info. An attribute without a value, such as `openfga.store_id` on `POST /stores`, is left out.
 
-For high-traffic applications, implement custom sampling:
+Client credentials authentication reuses its token until shortly before it expires, so `openfga.auth.token_request` appears only when it fetches a new one. A pre-shared key records no authentication spans or metrics.
 
-```php
-// Custom sampler based on operation type
-use OpenTelemetry\SDK\Trace\Sampler\ParentBased;
-use OpenTelemetry\SDK\Trace\Sampler\TraceIdRatioBasedSampler;
+### Metrics
 
-$customSampler = new ParentBased(
-    new TraceIdRatioBasedSampler(0.1) // Sample 10% of traces
-);
+| Metric | Type | Unit | Attributes |
+| ------ | ---- | ---- | ---------- |
+| `openfga.http.requests.total` | Counter | requests | `method`, `status_code` (`0` with no response), `success` (`true` below `400`) |
+| `openfga.auth.events.total` | Counter | events | `event`, `success`, `strategy`, and `error` on failure |
+| `openfga.auth.duration` | Histogram | seconds | as `openfga.auth.events.total` |
 
-$tracerProvider = new TracerProvider([
-    new SimpleSpanProcessor($exporter)
-], sampler: $customSampler);
-```
+`openfga.http.requests.total` counts attempts, so a request retried once counts twice. Prometheus shows it as `openfga_http_requests_total`.
 
-## Advanced monitoring Patterns
+## Troubleshooting
 
-### Circuit breaker Monitoring
+### No data reaches the collector
 
-Monitor and alert on circuit breaker state changes:
+1. Check what the factory returned. `null` means `open-telemetry/api` isn't installed.
+2. Check the global tracer provider. With the API installed but the OpenTelemetry SDK not configured, `TelemetryFactory::create()` still returns a provider, and its spans go nowhere:
 
-```php
-// Note: This is an example helper class and not part of the SDK.
-final class CircuitBreakerEventListener
-{
-    public function onOperationCompleted(OperationCompletedEvent $event): void
-    {
-        // Check if the failure rate indicates circuit breaker activation
-        $failureRate = $this->calculateFailureRate($event->getStoreId());
+   ```php
+   use OpenTelemetry\API\Globals;
+   use OpenTelemetry\API\Trace\NoopTracerProvider;
 
-        if ($failureRate > 0.5) { // 50% failure threshold
-            $this->alertCircuitBreakerRisk([
-                'store_id' => $event->getStoreId(),
-                'failure_rate' => $failureRate,
-                'operation' => $event->getOperation(),
-            ]);
-        }
-    }
+   if (Globals::tracerProvider() instanceof NoopTracerProvider) {
+       echo "OpenTelemetry isn't configured: set OTEL_PHP_AUTOLOAD_ENABLED or register providers in code\n";
+   }
+   ```
 
-    private function calculateFailureRate(string $storeId): float
-    {
-        // Calculate failure rate for the store over recent operations
-        // This would integrate with your metrics storage
-        return 0.0; // Placeholder
-    }
-}
-```
+3. Create the client after OpenTelemetry is configured. `TelemetryFactory::create()` reads the global providers once, when you call it.
 
-### A/B Testing Integration
+### Each span is its own trace
 
-Track authorization model performance across different versions:
+Nothing was active when the SDK started its spans. See [Grouping spans into one trace](#grouping-spans-into-one-trace).
 
-```php
-// Note: This is an example helper class and not part of the SDK.
-final class ABTestingEventListener
-{
-    public function onOperationCompleted(OperationCompletedEvent $event): void
-    {
-        $this->trackModelPerformance([
-            'model_id' => $event->getModelId(),
-            'operation' => $event->getOperation(),
-            'duration_ms' => $event->getDuration(),
-            'success' => $event->isSuccessful(),
-            'variant' => $this->getModelVariant($event->getModelId()),
-        ]);
-    }
+## Related topics
 
-    private function getModelVariant(string $modelId): string
-    {
-        // Determine which A/B test variant this model represents
-        return 'control'; // or 'treatment'
-    }
-}
-```
-
-### SLA Monitoring
-
-Track service level objectives:
-
-```php
-// Note: This is an example helper class and not part of the SDK.
-final class SLAEventListener
-{
-    private const SLO_LATENCY_MS = 100; // 100ms SLO
-    private const SLO_SUCCESS_RATE = 0.999; // 99.9% success rate
-
-    public function onOperationCompleted(OperationCompletedEvent $event): void
-    {
-        $this->recordSLAMetrics([
-            'operation' => $event->getOperation(),
-            'latency_slo_met' => $event->getDuration() <= self::SLO_LATENCY_MS,
-            'success_slo_met' => $event->isSuccessful(),
-            'timestamp' => time(),
-        ]);
-    }
-
-    private function recordSLAMetrics(array $metrics): void
-    {
-        // Send to SLA monitoring dashboard
-        // Track error budget consumption
-    }
-}
-```
-
-## Testing advanced Observability
-
-### Unit testing Event Listeners
-
-```php
-use PHPUnit\Framework\TestCase;
-
-class SecurityEventListenerTest extends TestCase
-{
-    public function testLogsSecurityEventForCheckOperations(): void
-    {
-        $listener = new SecurityEventListener();
-        $event = new OperationStartedEvent(
-            eventId: 'test-123',
-            operation: 'check',
-            storeId: 'store-123'
-        );
-
-        // Capture log output
-        ob_start();
-        $listener->onOperationStarted($event);
-        $output = ob_get_clean();
-
-        $this->assertStringContainsString('authorization_check', $output);
-        $this->assertStringContainsString('store-123', $output);
-    }
-}
-```
-
-### Integration testing with Telemetry
-
-```php
-class TelemetryIntegrationTest extends TestCase
-{
-    public function testOperationCreatesExpectedSpans(): void
-    {
-        // Configure test tracer
-        $spanProcessor = new InMemorySpanProcessor();
-        $tracerProvider = new TracerProvider([$spanProcessor]);
-
-        $telemetry = TelemetryFactory::createWithCustomProviders(
-            $tracerProvider->getTracer('test'),
-            null
-        );
-
-        $client = new Client(
-            url: 'http://localhost:8080',
-            telemetry: $telemetry
-        );
-
-        // Perform operation
-        $client->check(
-            store: 'test-store',
-            model: 'test-model',
-            tupleKey: tuple('user:test', 'viewer', 'doc:test')
-        );
-
-        // Assert spans were created
-        $spans = $spanProcessor->getSpans();
-        $this->assertCount(2, $spans); // HTTP + operation spans
-        $this->assertEquals('openfga.check', $spans[1]->getName());
-    }
-}
-```
+- [Installation](../Getting Started/Installation.md) lists the `telemetry` and `eventDispatcher` options on `Client`.
+- [Exceptions](Exceptions.md) explains the `NetworkException` an event or span reports.
+- [Concurrency](Concurrency.md) covers bulk writes, which send one request per chunk.
+- The [OpenTelemetry PHP documentation](https://opentelemetry.io/docs/languages/php/) covers exporters, sampling, and the `OTEL_*` variables.

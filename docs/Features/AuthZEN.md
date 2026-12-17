@@ -284,12 +284,12 @@ The URLs start with the server's `--authzen-base-url`. The optional endpoints an
 
 ## Handling a server without AuthZEN
 
-A server that doesn't have AuthZEN enabled fails each call with `NetworkError::UndefinedEndpoint`. Check for it when you can fall back to `check()`:
+A server that doesn't have AuthZEN enabled fails each call with `NetworkError::UndefinedEndpoint`. Check for it when you can fall back to `check()`. Any other failure still throws from `unwrap()`, so an outage doesn't turn into a denial:
 
 ```php
 use OpenFGA\Exceptions\{NetworkError, NetworkException};
 
-use function OpenFGA\{allowed, tuple};
+use function OpenFGA\tuple;
 
 $result = $authZen->evaluate(
     store: $storeId,
@@ -301,12 +301,11 @@ $result = $authZen->evaluate(
 if ($result->failed()
     && $result->err() instanceof NetworkException
     && NetworkError::UndefinedEndpoint === $result->err()->kind()) {
-    $canView = allowed(
-        client: $client,
+    $canView = $client->check(
         store: $storeId,
         model: $modelId,
         tuple: tuple('user:anne', 'viewer', 'document:roadmap'),
-    );
+    )->unwrap()->getAllowed();
 } else {
     $canView = $result->unwrap()->getDecision();
 }
