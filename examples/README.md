@@ -18,6 +18,8 @@ This directory contains example code for the OpenFGA PHP SDK.
 
 To run the examples, you will need to have a running OpenFGA instance. See [docs/Introduction](../docs/Introduction.md) for instructions on how to get started.
 
+The examples send their requests through Buzz's cURL client, so they need the `curl` PHP extension (ext-curl).
+
 Install the Composer dependencies from the SDK's root directory:
 
 ```bash

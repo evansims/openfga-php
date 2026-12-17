@@ -35,6 +35,8 @@ If PEST exits with code 255, it means there is a syntax error in the test or cod
 - `composer docs:update` - Regenerate the API docs and llms.txt, then lint the docs
 - `composer docs:wiki` - Publish docs/ to the GitHub wiki (force-pushes; run after a release)
 
+`composer docs` runs Vale, so install it locally first. CI pins Vale 3.31.0; use that version locally to get the same findings.
+
 ### Security
 
 - `composer security` - Check that every GitHub Actions workflow reference is pinned to a commit (offline; Dependabot updates the pins)
@@ -146,6 +148,8 @@ Our documentation follows these core principles:
    - Follow a consistent structure: Overview → Concepts → Examples → Reference → Related Topics
 
 3. **Code Examples in Documentation:**
+
+   Every `php` code block in `README.md` and `docs/` (outside `docs/API/`) must pass `php -l`. Only a visibly partial block, such as a class body or a single expression, may carry `<!-- fragment -->` on the line before its fence. `tests/Integration/DocumentationSnippetsTest.php` enforces this.
 
    ```php
    // BAD: Abstract example

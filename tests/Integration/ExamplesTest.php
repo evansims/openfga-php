@@ -22,9 +22,13 @@ use function stream_set_blocking;
 describe('Examples', function (): void {
     $examples = [];
 
-    foreach (glob(dirname(__DIR__, 2) . '/examples/*/example.php') as $path) {
+    foreach (glob(dirname(__DIR__, 2) . '/examples/*/example.php') ?: [] as $path) {
         $examples[basename(dirname($path))] = $path;
     }
+
+    test('are found', function () use ($examples): void {
+        expect($examples)->not->toBeEmpty();
+    });
 
     test('runs cleanly', function (string $example): void {
         $process = proc_open(
@@ -61,7 +65,7 @@ describe('Examples', function (): void {
         fclose($pipes[1]);
         $exitCode = proc_close($process);
 
-        preg_match_all('/❌|Failure|Fatal error|Uncaught/u', $output, $errors);
+        preg_match_all('/❌|Failure|Fatal error|Uncaught|Warning:|Deprecated:|Notice:/u', $output, $errors);
 
         expect($exitCode)->toBe(0, $output)
             ->and($errors[0])->toBe([], $output);

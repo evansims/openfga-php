@@ -42,7 +42,7 @@ describe('Documentation Snippets', function (): void {
             $count = count($lines);
 
             for ($number = 0; $number < $count; ++$number) {
-                if (1 !== preg_match('/^(\s*)```php\s*$/', $lines[$number], $fence)) {
+                if (1 !== preg_match('/^(\s*)```php\b[^`]*$/i', $lines[$number], $fence)) {
                     if ('' !== trim($lines[$number])) {
                         $previous = trim($lines[$number]);
                     }

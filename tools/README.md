@@ -70,6 +70,8 @@ php tools/docs-metrics.php --format=html --output=dashboard.html
 
 `docs-lint.php` - Lints documentation files for style consistency using Vale with Google and Microsoft style guides.
 
+**Requirements:** Vale must be installed locally for `composer docs` to run. CI pins Vale 3.31.0, so use that version to get the same findings.
+
 **Features:**
 - Grammar and style checking
 - Technical writing best practices
