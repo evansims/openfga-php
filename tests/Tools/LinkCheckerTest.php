@@ -93,6 +93,52 @@ describe('link-checker.php', function (): void {
         expect($result['exitCode'])->toBe(0);
     });
 
+    it('reads a destination with parentheses nested at any depth whole', function (): void {
+        $result = runLinkChecker([
+            'docs/README.md' => "- [Draft](Notes_((draft)).md)\n- [Deeper](Notes_(((v2))).md#notes)\n"
+                . "- [Gone](Gone_((old)).md)\n",
+            'docs/Notes_((draft)).md' => "# Notes\n",
+            'docs/Notes_(((v2))).md' => "# Notes\n",
+        ]);
+
+        expect($result['exitCode'])->toBe(1);
+        expect($result['output'])
+            ->toContain('Total: 3')
+            ->toContain('Broken: 1')
+            ->toContain('Gone_((old)).md in docs/README.md (File not found)');
+    });
+
+    it('reads a backslash-escaped parenthesis as part of the destination', function (): void {
+        $result = runLinkChecker([
+            'docs/README.md' => "- [Closed](Notes\\)draft.md)\n- [Open](Notes\\(draft.md \"Notes (draft)\")\n"
+                . "- [Gone](Gone\\).md)\n",
+            'docs/Notes)draft.md' => "# Notes\n",
+            'docs/Notes(draft.md' => "# Notes\n",
+        ]);
+
+        expect($result['exitCode'])->toBe(1);
+        expect($result['output'])
+            ->toContain('Total: 3')
+            ->toContain('Broken: 1')
+            ->toContain('Gone\\).md in docs/README.md (File not found)');
+    });
+
+    it('reports an unencoded space as broken when the title holds parentheses', function (): void {
+        $result = runLinkChecker([
+            'docs/README.md' => "- [Intro](Getting Started/Introduction.md \"Introduction (start here)\")\n"
+                . "- [Again](Getting Started/Introduction.md (Introduction))\n",
+            'docs/Getting Started/Introduction.md' => "# Introduction\n",
+        ]);
+        $problem = '(Unencoded space in the link destination; write it as %20)';
+
+        expect($result['exitCode'])->toBe(1);
+        expect($result['output'])
+            ->toContain('Total: 2')
+            ->toContain('Broken: 2')
+            ->toContain("Getting Started/Introduction.md in docs/README.md {$problem}");
+        expect($result['output'])->not->toContain('start here');
+    });
+
     it('refuses an option that needs a value but has none', function (string $message, string ...$arguments): void {
         $result = runLinkChecker(['docs/README.md' => "# Docs\n"], array_values($arguments));
 

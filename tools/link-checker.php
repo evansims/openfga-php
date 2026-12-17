@@ -58,12 +58,16 @@ use function is_string;
  */
 final class LinkChecker
 {
+    private const BACKSLASH_ESCAPE = '/\\\\([!-\/:-@\[-`{-~])/';
+
     private const DEFAULT_TIMEOUT = 30;
 
     private const DEFAULT_USER_AGENT = 'OpenFGA-PHP-SDK-Link-Checker/1.0';
 
-    private const MARKDOWN_LINK = '/\[[^\]]*\]\((?|\s*(<[^<>\n]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)'
-        . '(?:\s+(?:"[^"\n]*"|\'[^\'\n]*\'|\([^()\n]*\)))?\s*|([^()\n]+))\)/';
+    private const MARKDOWN_LINK = '/\[[^\]]*\]\((?|\s*(<(?:[^<>\n\\\\]|\\\\.)*>|(?&part)*+)(?:\s+(?&title))?\s*'
+        . '|\s*((?&part)++(?:[ \t]+(?&part)++)+?)(?:\s+(?&title))?\s*)\)'
+        . '(?(DEFINE)(?<part>[^\s()\\\\]|\\\\\S?+|\((?&part)*+\))'
+        . '(?<title>"(?:[^"\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\n]|\\\\.)*\'|\((?:[^()\\\\\n]|\\\\.)*\)))/';
 
     private readonly bool $checkExternal;
 
@@ -210,7 +214,8 @@ final class LinkChecker
     }
 
     /**
-     * Read the file path of a destination, without angle brackets and with %20 and the like decoded.
+     * Read the file path of a destination, without angle brackets, with backslash escapes removed and with %20 and
+     * the like decoded.
      *
      * @param string $link
      */
@@ -220,7 +225,7 @@ final class LinkChecker
             $link = substr($link, 1, -1);
         }
 
-        return rawurldecode($link);
+        return rawurldecode((string) preg_replace(self::BACKSLASH_ESCAPE, '$1', $link));
     }
 
     private function extractLinksFromFile(string $filePath): void
@@ -240,7 +245,7 @@ final class LinkChecker
         [, $markdownUrls] = $markdownMatches;
 
         foreach ($markdownUrls as $url) {
-            $links[] = trim((string) preg_replace('/\s+("[^"]*"|\'[^\']*\')\s*$/', '', $url));
+            $links[] = trim($url);
         }
 
         // Extract HTML links: <a href="url">
