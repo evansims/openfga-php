@@ -12,6 +12,7 @@ use FilesystemIterator;
 use OpenFGA\Tools\Release\TagRelease;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use SimpleXMLElement;
 
 use function array_column;
 use function array_filter;
@@ -42,6 +43,7 @@ use function rmdir;
 use function scandir;
 use function set_error_handler;
 use function sort;
+use function str_starts_with;
 use function str_ends_with;
 use function stream_get_contents;
 use function strlen;
@@ -92,6 +94,36 @@ function pipelineWorkflows(): array
     expect($files)->not->toBeEmpty();
 
     return $files;
+}
+
+/**
+ * Lists where psalm.xml.dist lets a taint issue through, so a taint handler can be held to the tools.
+ *
+ * @return list<string> The file or directory of each suppression, such as 'tools/link-checker.php', or the issue
+ *                      name followed by ' everywhere' for a handler that sets its level for the whole project
+ */
+function pipelineTaintScopes(): array
+{
+    $handlers = (new SimpleXMLElement(pipelineFile('psalm.xml.dist')))->issueHandlers->children();
+    $scopes = [];
+
+    foreach ($handlers as $name => $handler) {
+        if (! str_starts_with($name, 'Tainted')) {
+            continue;
+        }
+
+        if (isset($handler['errorLevel'])) {
+            $scopes[] = $name . ' everywhere';
+        }
+
+        foreach ($handler->errorLevel as $level) {
+            foreach ($level->children() as $scope) {
+                $scopes[] = (string) $scope['name'];
+            }
+        }
+    }
+
+    return $scopes;
 }
 
 /**
@@ -183,8 +215,8 @@ describe('Pipeline', function (): void {
         expect(pipelineFile('psalm.xml.dist'))
             ->toContain('runTaintAnalysis="true"')
             ->not->toContain('errorBaseline')
-            ->not->toContain('<Tainted')
             ->not->toContain('<ignoreFiles');
+        expect(pipelineTaintScopes())->each->toStartWith('tools/');
     });
 
     it('checks workflow pins on every pull request', function (): void {

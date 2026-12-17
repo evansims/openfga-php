@@ -25,7 +25,20 @@ parameters:
     # Readonly properties support (PHP 8.1+)
     checkDynamicProperties: true
 
-    ignoreErrors: []
+    ignoreErrors:
+        -
+            message: '#^Parameter \#2 \$descriptor_spec of function proc_open expects #'
+            identifier: argument.type
+            path: tools/release/CommandRunner.php
+            count: 1
 
     paths:
         - src
+        - tools
+
+    excludePaths:
+        - tools/docs/vendor (?)
+        - tools/sbom/vendor (?)
+
+    bootstrapFiles:
+        - tools/docs/vendor/autoload.php

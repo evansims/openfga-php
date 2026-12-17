@@ -26,10 +26,22 @@
     ensureArrayIntOffsetsExist="true"
     checkForThrowsDocblock="true"
     checkForThrowsInGlobalScope="true"
-    runTaintAnalysis="true">
+    runTaintAnalysis="true"
+    autoloader="tools/docs/vendor/autoload.php">
 
     <projectFiles>
         <directory name="src" />
+        <directory name="tools/release" />
+        <directory name="tools/wiki" />
+        <file name="tools/docs/generate.php" />
+        <file name="tools/docs-coverage.php" />
+        <file name="tools/docs-lint.php" />
+        <file name="tools/docs-metrics.php" />
+        <file name="tools/link-checker.php" />
+        <file name="tools/llms-generator.php" />
+        <file name="tools/release.php" />
+        <file name="tools/wiki.php" />
+        <file name="tools/workflow-security-audit.php" />
     </projectFiles>
 
     <stubs>
@@ -61,5 +73,19 @@
         <MissingParamType errorLevel="error" />
         <MissingReturnType errorLevel="error" />
         <MissingPropertyType errorLevel="error" />
+
+        <TaintedFile>
+            <errorLevel type="suppress">
+                <file name="tools/docs-coverage.php" />
+                <file name="tools/docs/generate.php" />
+                <file name="tools/link-checker.php" />
+                <directory name="tools/wiki" />
+            </errorLevel>
+        </TaintedFile>
+        <TaintedSSRF>
+            <errorLevel type="suppress">
+                <file name="tools/link-checker.php" />
+            </errorLevel>
+        </TaintedSSRF>
     </issueHandlers>
 </psalm>

@@ -147,11 +147,11 @@
     "lint": [
       "@php ./vendor/bin/phpstan analyze",
       "@php ./vendor/bin/psalm",
-      "@php ./vendor/bin/rector process src --dry-run",
+      "@php ./vendor/bin/rector process src tools tests/Tools --dry-run",
       "@php ./vendor/bin/php-cs-fixer fix --dry-run --diff"
     ],
     "lint:fix": [
-      "@php ./vendor/bin/rector process src",
+      "@php ./vendor/bin/rector process src tools tests/Tools",
       "@php ./vendor/bin/php-cs-fixer fix"
     ],
     "release": [

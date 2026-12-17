@@ -132,8 +132,11 @@ return RectorConfig::configure()
         __DIR__ . '/src',
         __DIR__ . '/tests',
         __DIR__ . '/examples',
+        __DIR__ . '/tools',
     ])
     ->withSkip([
+        __DIR__ . '/tools/docs/vendor',
+        __DIR__ . '/tools/sbom/vendor',
         RemoveEmptyClassMethodRector::class => [
             __DIR__ . '/src/Observability/OpenTelemetryProvider.php',
         ],

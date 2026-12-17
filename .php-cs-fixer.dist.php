@@ -378,6 +378,7 @@ return (new PhpCsFixer\Config())
                 __DIR__ . '/src/',
                 __DIR__ . '/tests/',
                 __DIR__ . '/examples/',
+                __DIR__ . '/tools/',
             ])
             ->append([__DIR__ . '/rector.php']),
     );
