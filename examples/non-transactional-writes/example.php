@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-use Buzz\Client\FileGetContents;
+use Buzz\Client\Curl;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Client;
 use OpenFGA\Models\Collections\TupleKeys;
@@ -21,6 +21,8 @@ use function OpenFGA\{dsl, model, store};
  * (Symfony's HttplugClient with guzzlehttp/promises installed).
  */
 
+$url = $_ENV['FGA_API_URL'] ?? getenv('FGA_API_URL') ?: 'http://localhost:8080';
+
 $storeId = null;
 $client = null;
 
@@ -29,8 +31,8 @@ try {
 
     // Initialize client
     $client = new Client(
-        url: 'http://localhost:8080',
-        httpClient: new FileGetContents(new Psr17Factory),
+        url: $url,
+        httpClient: new Curl(new Psr17Factory),
         httpResponseFactory: new Psr17Factory,
         httpStreamFactory: new Psr17Factory,
         httpRequestFactory: new Psr17Factory,
@@ -96,7 +98,7 @@ try {
     // Example 2: Concurrent chunks through an async HTTP client
     echo "⚡ Example 2: Concurrent Chunks (async HTTP client)\n";
     $asyncClient = new Client(
-        url: 'http://localhost:8080',
+        url: $url,
         httpClient: new HttplugClient,
         httpResponseFactory: new Psr17Factory,
         httpStreamFactory: new Psr17Factory,
@@ -176,7 +178,7 @@ try {
     echo "   • maxRetries: Handle transient failures\n";
 } catch (Throwable $e) {
     echo '❌ Error: ' . $e->getMessage() . "\n";
-    echo '💡 Make sure OpenFGA is running on http://localhost:8080' . "\n";
+    echo "💡 Make sure OpenFGA is running on {$url}\n";
     echo '   You can start it with: docker run -p 8080:8080 openfga/openfga run' . "\n";
 
     exit(1);

@@ -65,7 +65,7 @@ class DocumentationGenerator
             $filePath = $file->getRealPath();
             $className = $this->getClassNameFromFile($filePath);
 
-            if ($className) {
+            if ($className && !$this->isInternal((new ReflectionClass($className))->getDocComment())) {
                 $this->classMap[$className] = $filePath;
                 $processedFiles++;
 
@@ -229,7 +229,7 @@ class DocumentationGenerator
         if (!$isInterface) {
             $reflectionConstants = $reflection->getReflectionConstants();
             foreach ($reflectionConstants as $constant) {
-                if ($constant->isPublic()) {
+                if ($constant->isPublic() && !$this->isInternal($constant->getDocComment())) {
                     $classData['constants'][] = [
                         'name' => $constant->getName(),
                         'value' => $this->formatConstantValue($constant->getValue()),
@@ -244,6 +244,10 @@ class DocumentationGenerator
             $reflectionEnum = new \ReflectionEnum($className);
             $isBacked = $reflectionEnum->isBacked();
             foreach ($reflectionEnum->getCases() as $case) {
+                if ($this->isInternal($case->getDocComment())) {
+                    continue;
+                }
+
                 $value = null;
                 if ($isBacked && $case instanceof \ReflectionEnumBackedCase) {
                     $value = $case->getBackingValue();
@@ -269,6 +273,14 @@ class DocumentationGenerator
             }
 
             if (str_starts_with($method->getName(), '__')) {
+                continue;
+            }
+
+            if (
+                $this->isInternal($method->getDocComment())
+                || ($method->hasPrototype() && $this->isInternal($method->getPrototype()->getDocComment()))
+            ) {
+                unset($interfaceMethods[$method->getName()]);
                 continue;
             }
 
@@ -417,7 +429,7 @@ class DocumentationGenerator
                 $methodName = $method->getName();
 
                 // Skip magic methods and constructors
-                if (str_starts_with($methodName, '__')) {
+                if (str_starts_with($methodName, '__') || $this->isInternal($method->getDocComment())) {
                     continue;
                 }
 
@@ -457,6 +469,20 @@ class DocumentationGenerator
         }
 
         return $interfaceMethods;
+    }
+
+    /**
+     * Whether a docblock marks what it documents as internal to the SDK.
+     *
+     * Only an `@internal` tag at the start of a docblock line counts, so prose or an inline tag that
+     * mentions it does not. Internal classes, methods, constants and cases are left out of the API docs.
+     *
+     * @param string|false $docComment The docblock, or false when there is none
+     * @return bool True when the docblock has an `@internal` tag
+     */
+    private function isInternal(string|false $docComment): bool
+    {
+        return $docComment !== false && preg_match('/^[\s\/*]*@internal(?![\w-])/m', $docComment) === 1;
     }
 
     private function getMethodSignature(ReflectionMethod $method): string
@@ -688,21 +714,21 @@ class DocumentationGenerator
         }
 
         // Check if it's a class in our SDK
-        $isInternalClass = false;
+        $isDocumentedClass = false;
         $relativePath = '';
         $fullTypeName = $type;
         $displayName = $type;
 
         // Handle fully qualified class names
         if (str_starts_with($type, 'OpenFGA\\')) {
-            $isInternalClass = array_key_exists($type, $this->classMap);
+            $isDocumentedClass = array_key_exists($type, $this->classMap);
             $relativePath = str_replace('OpenFGA\\', '', $type);
             $relativePath = str_replace('\\', '/', $relativePath);
             $displayName = substr($type, strrpos($type, '\\') + 1);
         }
         // Handle relative class names (already in our SDK)
         elseif (array_key_exists('OpenFGA\\' . $type, $this->classMap)) {
-            $isInternalClass = true;
+            $isDocumentedClass = true;
             $fullTypeName = 'OpenFGA\\' . $type;
             $relativePath = str_replace('\\', '/', $type);
             $displayName = $type;
@@ -712,7 +738,7 @@ class DocumentationGenerator
             // Try to find the class in the provided namespace
             $possibleFullName = $currentNamespace . '\\' . $type;
             if (array_key_exists($possibleFullName, $this->classMap)) {
-                $isInternalClass = true;
+                $isDocumentedClass = true;
                 $fullTypeName = $possibleFullName;
                 $relativePath = str_replace('OpenFGA\\', '', $possibleFullName);
                 $relativePath = str_replace('\\', '/', $relativePath);
@@ -733,7 +759,7 @@ class DocumentationGenerator
                 foreach ($commonNamespaces as $namespace) {
                     $possibleFullName = $namespace . '\\' . $type;
                     if (array_key_exists($possibleFullName, $this->classMap)) {
-                        $isInternalClass = true;
+                        $isDocumentedClass = true;
                         $fullTypeName = $possibleFullName;
                         $relativePath = str_replace('OpenFGA\\', '', $possibleFullName);
                         $relativePath = str_replace('\\', '/', $relativePath);
@@ -744,8 +770,8 @@ class DocumentationGenerator
             }
         }
 
-        // If it's an internal class, create a markdown link
-        if ($isInternalClass) {
+        // If it's a documented class, create a markdown link
+        if ($isDocumentedClass) {
             // Calculate relative path from current file to target file
             $targetPath = $relativePath . '.md';
             if (!empty($currentFilePath)) {

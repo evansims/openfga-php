@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Tools;
 
+use const INI_SCANNER_RAW;
 use const JSON_THROW_ON_ERROR;
 
 use FilesystemIterator;
@@ -11,6 +12,7 @@ use OpenFGA\Tools\Release\TagRelease;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
+use function array_column;
 use function array_filter;
 use function array_unique;
 use function array_values;
@@ -21,9 +23,12 @@ use function file_get_contents;
 use function implode;
 use function json_decode;
 use function ltrim;
+use function parse_ini_file;
 use function preg_match;
 use function preg_match_all;
+use function restore_error_handler;
 use function scandir;
+use function set_error_handler;
 use function sort;
 use function str_ends_with;
 use function strlen;
@@ -317,5 +322,59 @@ describe('Pipeline', function (): void {
         foreach ($steps as ['step' => $step]) {
             expect((string) strstr($step, 'run:'))->not->toContain('${{');
         }
+    });
+
+    it('keeps docs:update away from the wiki and publishes only through docs:wiki', function (): void {
+        $scripts = json_decode(pipelineFile('composer.json'), true, 512, JSON_THROW_ON_ERROR)['scripts'];
+
+        expect($scripts['docs:update'])->toBe([
+            '@php tools/docs/generate.php',
+            '@php tools/llms-generator.php',
+            '@php tools/docs-lint.php',
+        ]);
+        expect($scripts['docs:wiki'])->toBe(['./tools/sync-wiki.sh']);
+    });
+
+    it('reads the Vale configuration without a PHP warning', function (): void {
+        $warnings = [];
+        set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        });
+
+        try {
+            $config = parse_ini_file(dirname(__DIR__, 2) . '/.vale.ini', true, INI_SCANNER_RAW);
+        } finally {
+            restore_error_handler();
+        }
+
+        expect($warnings)->toBe([]);
+        expect($config)->toBeArray()->toHaveKey('StylesPath');
+        expect(pipelineFile('tools/docs-lint.php'))->toContain('parse_ini_file(self::VALE_CONFIG, true, INI_SCANNER_RAW)');
+    });
+
+    it('leaves the Contributor Covenant out of the default lint paths', function (): void {
+        preg_match('/DEFAULT_PATHS = \[(.*?)\];/s', pipelineFile('tools/docs-lint.php'), $match);
+
+        expect($match[1] ?? '')->toContain("'README.md'")->not->toContain('CODE_OF_CONDUCT');
+    });
+
+    it('runs the documentation checks in CI with the pinned Vale release', function (): void {
+        $path = '.github/workflows/quality-static-analysis.yml';
+        $docs = array_values(array_filter(
+            pipelineSteps($path),
+            static fn (array $item): bool => 'documentation' === $item['job'],
+        ));
+        $workflow = implode("\n", array_column($docs, 'step'));
+        $release = 'https://github.com/errata-ai/vale/releases/download/v3.31.0/vale_3.31.0_Linux_64-bit.tar.gz';
+
+        expect(pipelineFile($path))->toContain("  documentation:\n    name: \"Documentation\"\n");
+        expect($workflow)
+            ->toContain($release)
+            ->toContain('78a1eb4c3ba135e90867cad31d4c3833aa14fb996a1ac1c8c15b1bdadf95c407  vale_3.31.0_Linux_64-bit.tar.gz')
+            ->toContain('sha256sum -c')
+            ->toContain("run: composer docs\n")
+            ->not->toContain('--external');
     });
 });

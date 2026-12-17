@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-use Buzz\Client\FileGetContents;
+use Buzz\Client\Curl;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Client;
 use OpenFGA\Observability\TelemetryFactory;
@@ -19,6 +19,8 @@ use function OpenFGA\{allowed, dsl, model, store, tuple, tuples, write};
  * instruments HTTP requests, authorization checks, and operations when
  * OpenTelemetry is properly configured.
  */
+
+$url = $_ENV['FGA_API_URL'] ?? getenv('FGA_API_URL') ?: 'http://localhost:8080';
 
 try {
     echo "🔭 OpenFGA OpenTelemetry Observability Example\n\n";
@@ -35,12 +37,12 @@ try {
     // - Set up your tracing backend (Jaeger, Zipkin, etc.)
 
     $client = new Client(
-        url: 'http://localhost:8080',
+        url: $url,
         telemetry: TelemetryFactory::create(
             serviceName: 'my-auth-service',
             serviceVersion: '1.2.0',
         ),
-        httpClient: new FileGetContents(new Psr17Factory),
+        httpClient: new Curl(new Psr17Factory),
         httpResponseFactory: new Psr17Factory,
         httpStreamFactory: new Psr17Factory,
         httpRequestFactory: new Psr17Factory,
@@ -56,7 +58,7 @@ try {
 
     // Create a store - this will be traced with span: "openfga.create_store"
     echo "Creating store...\n";
-    $storeId = store($client, 'ecommerce-demo');
+    $storeId = store(name: 'ecommerce-demo', client: $client);
     echo "✅ Store created: {$storeId}\n";
 
     // Define authorization model - traced with span: "openfga.create_authorization_model"
@@ -74,8 +76,8 @@ try {
             define owner: [user]
     ';
 
-    $authModel = dsl($client, $modelDsl);
-    $modelId = model($client, $storeId, $authModel);
+    $authModel = dsl(dsl: $modelDsl, client: $client);
+    $modelId = model(model: $authModel, client: $client, store: $storeId);
 
     echo "✅ Authorization model created: {$modelId}\n";
 
@@ -84,7 +86,7 @@ try {
     write(
         client: $client,
         store: $storeId,
-        model: $authModel,
+        model: $modelId,
         tuples: tuples(
             tuple('user:alice', 'owner', 'document:budget'),
             tuple('user:bob', 'reader', 'document:budget'),
@@ -144,7 +146,7 @@ try {
     echo "✨ Example completed! Check your OpenTelemetry backend for traces.\n";
 } catch (Throwable $e) {
     echo '❌ Error: ' . $e->getMessage() . "\n";
-    echo "💡 Make sure OpenFGA is running on http://localhost:8080\n";
+    echo "💡 Make sure OpenFGA is running on {$url}\n";
     echo "   You can start it with: docker run -p 8080:8080 openfga/openfga run\n";
 
     exit(1);

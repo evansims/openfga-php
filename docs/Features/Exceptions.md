@@ -65,8 +65,10 @@ The `Result` type represents a successful value or a failure, and provides a ric
 ```php
 // All Client methods return Result types
 $result = $client->check(
-    tupleKey: new TupleKey(user: 'user:anne', relation: 'reader', object: 'document:budget')
-)
+    store: $storeId,
+    model: $modelId,
+    tuple: new TupleKey(user: 'user:anne', relation: 'reader', object: 'document:budget'),
+);
 
 // Check if the operation succeeded
 if ($result->succeeded()) {
@@ -138,14 +140,29 @@ $allowed = match(true) {
 Use `rethrow()` to convert Result failures back to exceptions when needed:
 
 ```php
-public function canUserRead(string $userId, string $documentId): bool
+use OpenFGA\ClientInterface;
+use OpenFGA\Models\TupleKey;
+
+final class DocumentPermissions
 {
-    return $this->client->check(
-        tupleKey: new TupleKey(user: $userId, relation: 'reader', object: $documentId)
-    )
-    ->rethrow() // Throws the underlying exception if failed
-    ->unwrap()
-    ->getAllowed();
+    public function __construct(
+        private ClientInterface $client,
+        private string $storeId,
+        private string $modelId,
+    ) {
+    }
+
+    public function canUserRead(string $userId, string $documentId): bool
+    {
+        return $this->client->check(
+            store: $this->storeId,
+            model: $this->modelId,
+            tuple: new TupleKey(user: $userId, relation: 'reader', object: $documentId),
+        )
+        ->rethrow() // Throws the underlying exception if failed
+        ->unwrap()
+        ->getAllowed();
+    }
 }
 ```
 
@@ -326,9 +343,9 @@ $result->failure(function ($error) {
 Use match for exhaustive error handling:
 
 ```php
-public function translateError(ClientException $error): string
+function translateError(ClientException $error): string
 {
-    return match($error->kind) {
+    return match($error->kind()) {
         ClientError::Validation => 'Invalid input provided',
         ClientError::Configuration => 'SDK is not properly configured',
         ClientError::Authentication => 'Authentication failed',

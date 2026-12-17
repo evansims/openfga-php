@@ -70,6 +70,8 @@ php tools/docs-metrics.php --format=html --output=dashboard.html
 
 `docs-lint.php` - Lints documentation files for style consistency using Vale with Google and Microsoft style guides.
 
+**Requirements:** Vale must be installed locally for `composer docs` to run. CI pins Vale 3.31.0, so use that version to get the same findings.
+
 **Features:**
 - Grammar and style checking
 - Technical writing best practices
@@ -143,12 +145,11 @@ Dependabot updates the plugin and its lock.
 
 ### Wiki Sync Script
 
-`sync-wiki.sh` - Synchronizes generated documentation with the GitHub wiki.
+`sync-wiki.sh` - Publishes `docs/` to the GitHub wiki. It force-pushes, so run it after a release, not as part of `composer docs:update`.
 
 **Usage:**
 ```bash
-composer docs:update
-./tools/sync-wiki.sh
+composer docs:wiki
 ```
 
 ## Development Workflow
@@ -159,7 +160,8 @@ The tools integrate into the standard development workflow:
 2. **Security Check**: Run `composer security` to check that GitHub Actions workflow references are pinned
 3. **Quality Check**: Run `composer lint` (PHPStan, Psalm, Rector and PHP-CS-Fixer)
 4. **Documentation**: Run `composer docs` to check the documentation
-5. **Publication**: Run `composer docs:update` to regenerate the API docs and sync the wiki
+5. **Regeneration**: Run `composer docs:update` to regenerate the API docs and llms.txt, then lint the docs
+6. **Publication**: After a release, run `composer docs:wiki` to publish `docs/` to the GitHub wiki
 
 ## Configuration Files
 
