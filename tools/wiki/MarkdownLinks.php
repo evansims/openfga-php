@@ -22,8 +22,9 @@ use function strlen;
  *
  * Fenced code blocks and inline code spans are left exactly as written. A
  * destination is handed over as written: in angle brackets when it was
- * written that way, and whole when it holds an unencoded space, so the caller
- * can refuse it. A title after the destination is kept as it is.
+ * written that way, with its backslash escapes and nested parentheses, and
+ * whole when it holds an unencoded space, so the caller can refuse it. A title
+ * after the destination, in quotes or parentheses, is kept as it is.
  */
 final class MarkdownLinks
 {
@@ -32,9 +33,10 @@ final class MarkdownLinks
     private const string FENCE = '/^[ \t]*(`{3,}|~{3,})/';
 
     private const string LINK = '/(!?)\[((?:[^\[\]\n]|\[(?:[^\[\]\n]|\[[^\[\]\n]*\])*\])*)\]\('
-        . '(?|\s*(<[^<>\n]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)'
-        . '((?:\s+(?:"[^"\n]*"|\'[^\'\n]*\'))?)\s*'
-        . '|([^()\n]+)())\)/';
+        . '(?|\s*(<(?:[^<>\n\\\\]|\\\\.)*>|(?&part)*+)((?:\s+(?&title))?)\s*'
+        . '|\s*((?&part)++(?:[ \t]+(?&part)++)+?)((?:\s+(?&title))?)\s*)\)'
+        . '(?(DEFINE)(?<part>[^\s()\\\\]|\\\\\S?+|\((?&part)*+\))'
+        . '(?<title>"(?:[^"\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\n]|\\\\.)*\'|\((?:[^()\\\\\n]|\\\\.)*\)))/';
 
     /**
      * List the lines of a page outside fenced code blocks, as written.

@@ -27,6 +27,7 @@ function convertLinks(string $markdown, string $source): string
         'docs/Getting Started/Introduction.md' => "# Introduction\n",
         'docs/Getting Started/Installation.md' => "# Installation\n",
         'docs/Features/Retries.md' => "# Retries\n",
+        'docs/Features/Notes_(draft).md' => "# Notes\n",
         'docs/API/README.md' => "# API\n",
         'docs/API/Client.md' => "# Client\n",
         'docs/API/Models/README.md' => "# Models\n",
@@ -86,6 +87,12 @@ describe('LinkConverter', function (): void {
         expect(convertLinks('[Installation](<Getting Started/Installation.md>)', 'README.md'))
             ->toBe('[Installation](Installation)');
         expect(convertLinks('[Back](../README.md)', 'Features/Retries.md'))->toBe('[Back](Home)');
+    });
+
+    it('resolves a destination whose parentheses are escaped with a backslash', function (): void {
+        expect(convertLinks('[Notes](Notes_\\(draft\\).md)', 'Features/Retries.md'))->toBe('[Notes](Notes_(draft))');
+        expect(convertLinks('[Notes](../Features/Notes_\\(draft\\).md#top)', 'Getting Started/Installation.md'))
+            ->toBe('[Notes](Notes_(draft)#top)');
     });
 
     it('links a repository file outside docs to GitHub at the release tag', function (): void {
