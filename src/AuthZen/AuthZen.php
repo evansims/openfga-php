@@ -27,7 +27,9 @@ use Throwable;
  * The client's AuthZEN calls, sent through the client's own HTTP service and schema validator.
  *
  * Get it from `$client->authZen()`. Each call runs inside the client's call wrapper, so it uses the client's
- * language and leaves its request in `$client->getLastRequest()`, as every other client call does.
+ * language and leaves its request in `$client->getLastRequest()`, as every other client call does. The HTTP
+ * service and schema validator are fetched from the client inside each call, so a failure to build them comes
+ * back as that call's Failure.
  *
  * @experimental Experimental in OpenFGA; may change in a minor release.
  *
@@ -37,17 +39,17 @@ use Throwable;
 final readonly class AuthZen implements AuthZenInterface
 {
     /**
-     * @param HttpServiceInterface                                                                          $httpService The client's HTTP service, which sends every request
-     * @param SchemaValidatorInterface                                                                      $validator   The client's schema validator, which decodes every response
-     * @param Closure(callable(): (FailureInterface|SuccessInterface)): (FailureInterface|SuccessInterface) $runCall     The client's call wrapper, which runs each call in the client's language
+     * @param Closure(): HttpServiceInterface                                                               $getHttpService     The client's HTTP service getter, called inside each call
+     * @param Closure(): SchemaValidatorInterface                                                           $getSchemaValidator The client's schema validator getter, called inside each call
+     * @param Closure(callable(): (FailureInterface|SuccessInterface)): (FailureInterface|SuccessInterface) $runCall            The client's call wrapper, which runs each call in the client's language
      *
      * @internal Built by `Client::authZen()`
      *
      * @experimental Experimental in OpenFGA; may change in a minor release.
      */
     public function __construct(
-        private HttpServiceInterface $httpService,
-        private SchemaValidatorInterface $validator,
+        private Closure $getHttpService,
+        private Closure $getSchemaValidator,
         private Closure $runCall,
     ) {
     }
@@ -252,23 +254,27 @@ final readonly class AuthZen implements AuthZenInterface
     /**
      * Run one AuthZEN call through the client's call wrapper: build the request, send it, decode the response.
      *
-     * Building the request inside the wrapper means its validation messages use the client's language. Anything
-     * thrown while building, sending or decoding becomes the Failure.
+     * Building the request inside the wrapper means its validation messages use the client's language. The HTTP
+     * service and schema validator are fetched only after the request is built. Anything thrown while building the
+     * request, fetching the services, sending or decoding becomes the Failure.
      *
-     * @param Closure(): RequestInterface                                                                       $request The request to send, built when the call runs
-     * @param Closure(HttpResponseInterface, HttpRequestInterface, SchemaValidatorInterface): ResponseInterface $decode  The response's decoder, for example
-     *                                                                                                                   `EvaluationResponse::fromResponse(...)`
+     * @param Closure(): RequestInterface                                                                       $buildRequest The request to send, built when the call runs
+     * @param Closure(HttpResponseInterface, HttpRequestInterface, SchemaValidatorInterface): ResponseInterface $decode       The response's decoder, for example
+     *                                                                                                                        `EvaluationResponse::fromResponse(...)`
      *
      * @throws Throwable If the client's call wrapper throws
      *
      * @return FailureInterface|SuccessInterface Success with the decoded response, or Failure with the error
      */
-    private function call(Closure $request, Closure $decode): FailureInterface | SuccessInterface
+    private function call(Closure $buildRequest, Closure $decode): FailureInterface | SuccessInterface
     {
-        return ($this->runCall)(function () use ($request, $decode): FailureInterface | SuccessInterface {
+        return ($this->runCall)(function () use ($buildRequest, $decode): FailureInterface | SuccessInterface {
             try {
-                $response = $this->httpService->send($request());
-                $lastRequest = $this->httpService->getLastRequest();
+                $request = $buildRequest();
+                $httpService = ($this->getHttpService)();
+                $validator = ($this->getSchemaValidator)();
+                $response = $httpService->send($request);
+                $lastRequest = $httpService->getLastRequest();
 
                 if (! $lastRequest instanceof HttpRequestInterface) {
                     return new Failure(ClientError::Validation->exception(context: [
@@ -276,7 +282,7 @@ final readonly class AuthZen implements AuthZenInterface
                     ]));
                 }
 
-                return new Success($decode($response, $lastRequest, $this->validator));
+                return new Success($decode($response, $lastRequest, $validator));
             } catch (Throwable $throwable) {
                 return new Failure($throwable);
             }

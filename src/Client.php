@@ -239,19 +239,14 @@ final class Client implements ClientInterface
     /**
      * @inheritDoc
      *
-     * @throws ClientThrowable          If the schema validator cannot be built
-     * @throws InvalidArgumentException If the schema validator cannot be built
-     * @throws LogicException           If the HTTP service cannot be built
-     * @throws ReflectionException      If the schema validator cannot be built
-     *
      * @experimental Experimental in OpenFGA; may change in a minor release.
      */
     #[Override]
     public function authZen(): AuthZenInterface
     {
         return $this->authZen ??= new AuthZen(
-            httpService: $this->getHttpService(),
-            validator: $this->getSchemaValidator(),
+            getHttpService: $this->getHttpService(...),
+            getSchemaValidator: $this->getSchemaValidator(...),
             runCall: $this->runCall(...),
         );
     }
