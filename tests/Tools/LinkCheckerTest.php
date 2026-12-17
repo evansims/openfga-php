@@ -14,10 +14,10 @@ use function stream_get_contents;
 
 describe('link-checker.php', function (): void {
     beforeEach(function (): void {
-        $this->runChecker = function (array $files): array {
+        $this->runChecker = function (array $files, array $arguments = ['docs/']): array {
             $directory = WikiFixture::repository($files);
             $process = proc_open(
-                [PHP_BINARY, dirname(__DIR__, 2) . '/tools/link-checker.php', 'docs/'],
+                [PHP_BINARY, dirname(__DIR__, 2) . '/tools/link-checker.php', ...$arguments],
                 [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]],
                 $pipes,
                 $directory,
@@ -75,4 +75,14 @@ describe('link-checker.php', function (): void {
         expect($result['output'])->toContain('Broken: 0');
         expect($result['exitCode'])->toBe(0);
     });
+
+    it('refuses an option that needs a value but has none', function (array $arguments, string $message): void {
+        $result = ($this->runChecker)(['docs/README.md' => "# Docs\n"], $arguments);
+
+        expect($result['exitCode'])->toBe(2)
+            ->and($result['output'])->toContain($message);
+    })->with([
+        'a value after a space' => [['--format', 'json', 'docs/'], '--format needs a value, as in --format=json'],
+        'no value at all' => [['--output', 'docs/'], '--output needs a value, as in --output=report.json'],
+    ]);
 });

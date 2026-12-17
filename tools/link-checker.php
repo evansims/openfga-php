@@ -41,6 +41,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tools;
 
 use Exception;
+use InvalidArgumentException;
 use JsonException;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -99,6 +100,8 @@ final class LinkChecker
     /**
      * @param array<string, string|true> $options
      * @param list<string>               $paths
+     *
+     * @throws InvalidArgumentException When an option that needs a value has none
      */
     public function __construct(array $options = [], array $paths = [])
     {
@@ -152,14 +155,30 @@ final class LinkChecker
     }
 
     /**
+     * Read an option that needs a value, such as --format=json.
+     *
      * @param array<string, string|true> $options
      * @param string                     $name
+     *
+     * @throws InvalidArgumentException When the option is given without a value, as in --format json
      */
     private static function stringOption(array $options, string $name): ?string
     {
         $value = $options[$name] ?? null;
 
-        return is_string($value) ? $value : null;
+        if (true === $value) {
+            $example = match ($name) {
+                'exclude' => 'https://example.com*',
+                'format' => 'json',
+                'output' => 'report.json',
+                'user-agent' => 'docs-link-checker',
+                default => 'value',
+            };
+
+            throw new InvalidArgumentException("--{$name} needs a value, as in --{$name}={$example}");
+        }
+
+        return $value;
     }
 
     /**

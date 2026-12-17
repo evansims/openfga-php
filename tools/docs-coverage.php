@@ -54,7 +54,6 @@ use function array_slice;
 use function count;
 use function in_array;
 use function is_int;
-use function is_string;
 use function sprintf;
 use function strlen;
 
@@ -104,7 +103,7 @@ final class DocumentationCoverageAnalyzer
     /**
      * @param array<string, string|true> $options
      *
-     * @throws InvalidArgumentException When an option is out of range
+     * @throws InvalidArgumentException When an option is out of range or needs a value it lacks
      */
     public function __construct(array $options = [])
     {
@@ -186,14 +185,30 @@ final class DocumentationCoverageAnalyzer
     }
 
     /**
+     * Read an option that needs a value, such as --format=json.
+     *
      * @param array<string, string|true> $options
      * @param string                     $name
+     *
+     * @throws InvalidArgumentException When the option is given without a value, as in --format json
      */
     private static function stringOption(array $options, string $name): ?string
     {
         $value = $options[$name] ?? null;
 
-        return is_string($value) ? $value : null;
+        if (true === $value) {
+            $example = match ($name) {
+                'exclude' => 'Internal',
+                'format' => 'json',
+                'output' => 'coverage.json',
+                'src' => 'src',
+                default => 'value',
+            };
+
+            throw new InvalidArgumentException("--{$name} needs a value, as in --{$name}={$example}");
+        }
+
+        return $value;
     }
 
     private function analyzeClass(string $className, string $filePath): void
