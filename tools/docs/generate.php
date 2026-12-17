@@ -38,7 +38,7 @@ if (PHP_SAPI === 'cli' && isset($argv[0]) && __FILE__ === realpath($argv[0])) {
     try {
         (new DocumentationGenerator($srcDir, $outputDir))->generate();
     } catch (Exception $e) {
-        fwrite(STDOUT, 'Documentation was not generated: ' . $e->getMessage() . "\n");
+        fwrite(STDERR, 'Documentation was not generated: ' . $e->getMessage() . "\n");
 
         exit(1);
     }
