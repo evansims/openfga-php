@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Network;
 
 use const JSON_THROW_ON_ERROR;
+use const PHP_URL_PATH;
 
 use InvalidArgumentException;
 use JsonException;
@@ -34,12 +35,14 @@ use SensitiveParameterValue;
 use Throwable;
 use WeakMap;
 
+use function array_key_exists;
 use function count;
 use function hrtime;
 use function in_array;
 use function is_array;
 use function is_nan;
 use function is_string;
+use function parse_url;
 use function sprintf;
 use function strcasecmp;
 
@@ -234,6 +237,20 @@ final class RequestManager implements RequestManagerInterface
             : Translator::trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => $status]);
 
         throw $kind->exception(request: $request, response: $response, context: self::parseError($response, $fallback));
+    }
+
+    /**
+     * Read the path of the base URL every API request is sent under.
+     *
+     * @internal Only HttpService calls this, to name the operation a request path addresses
+     *
+     * @return string The base URL's path (for example '/fga' for 'https://gw.example/fga'), or '' when it has none
+     */
+    public function basePath(): string
+    {
+        $path = parse_url($this->url, PHP_URL_PATH);
+
+        return is_string($path) ? $path : '';
     }
 
     /**
@@ -567,12 +584,17 @@ final class RequestManager implements RequestManagerInterface
      *
      * OpenFGA answers an error with a JSON object such as
      * {"code":"validation_error","message":"invalid relation: nope"}. The message goes under
-     * `error` and the code under `code`, each only when it is a string. A body that is a
-     * JSON string gives that string, and any other body gives itself as it is under `error`,
-     * with no `code`. An empty body gives the fallback. Text longer than 8 KiB is cut to 8 KiB.
+     * `error` and the code under `code`, the code only when it is a string. When the message is
+     * missing, blank or not a string, `error` holds the code instead, or else the response's
+     * reason phrase (for example 'Bad Request'), or else the fallback. A body that is a JSON
+     * string gives that string, and any other body, including a JSON object with neither a
+     * message nor a code, gives itself as it is under `error`, with no `code`. An empty body
+     * gives the fallback. Text longer than 8 KiB is cut to 8 KiB.
      *
      * @param  ResponseInterface                   $response The HTTP error response to read
-     * @param  string                              $fallback The text for an empty body (for example 'Unknown error')
+     * @param  string                              $fallback The text for an empty body, or for an error with no
+     *                                                       message, no code and no reason phrase (for example
+     *                                                       'Unknown error')
      * @return array{error: string, code?: string} The server's message under error, and its code under code
      */
     private static function parseError(ResponseInterface $response, string $fallback): array
@@ -594,15 +616,23 @@ final class RequestManager implements RequestManagerInterface
             return ['error' => ErrorText::cut($decoded)];
         }
 
-        if (! is_array($decoded)) {
+        if (! is_array($decoded) || (! array_key_exists('message', $decoded) && ! array_key_exists('code', $decoded))) {
             return ['error' => ErrorText::cut($body)];
         }
 
-        $message = isset($decoded['message']) && is_string($decoded['message']) ? $decoded['message'] : $body;
-        $error = ['error' => ErrorText::cut($message)];
+        $message = isset($decoded['message']) && is_string($decoded['message']) ? $decoded['message'] : '';
+        $code = isset($decoded['code']) && is_string($decoded['code']) ? $decoded['code'] : null;
+        $reason = $response->getReasonPhrase();
 
-        if (isset($decoded['code']) && is_string($decoded['code'])) {
-            $error['code'] = ErrorText::cut($decoded['code']);
+        $error = ['error' => ErrorText::cut(match (true) {
+            '' !== trim($message) => $message,
+            null !== $code && '' !== trim($code) => $code,
+            '' !== $reason => $reason,
+            default => $fallback,
+        })];
+
+        if (null !== $code) {
+            $error['code'] = ErrorText::cut($code);
         }
 
         return $error;
