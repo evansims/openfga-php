@@ -119,6 +119,19 @@ function getOidcOpenFgaUrl(): string
 }
 
 /**
+ * Helper function to get the URL of the OpenFGA server with the experimental AuthZEN endpoints enabled.
+ *
+ * Uses the FGA_AUTHZEN_API_URL environment variable if set, otherwise falls back
+ * to the port docker-compose.integration.yml publishes for that server.
+ *
+ * @return string The AuthZEN OpenFGA API URL
+ */
+function getOpenFgaAuthZenUrl(): string
+{
+    return getenv('FGA_AUTHZEN_API_URL') ?: 'http://127.0.0.1:8083';
+}
+
+/**
  * Helper function to get the token endpoint of the mock OAuth 2.0 issuer for tests.
  *
  * Uses the FGA_TOKEN_ISSUER environment variable if set, otherwise falls back

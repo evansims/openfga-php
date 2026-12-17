@@ -177,7 +177,7 @@
       "@php ./vendor/bin/pest --colors=always --testsuite integration --fail-on-risky --fail-on-warning --fail-on-deprecation"
     ],
     "test:integration:start": [
-      "docker compose -f docker-compose.integration.yml up -d openfga openfga-preshared openfga-oidc mock-oauth otel-collector"
+      "docker compose -f docker-compose.integration.yml up -d openfga openfga-preshared openfga-oidc openfga-authzen mock-oauth otel-collector"
     ],
     "test:integration:stop": [
       "docker compose -f docker-compose.integration.yml stop"

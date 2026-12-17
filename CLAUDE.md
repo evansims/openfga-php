@@ -12,8 +12,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `composer test` - Run all our tests (unit, integration, contract, tools)
 - `composer test:unit` - Run unit tests without coverage
 - `composer test:unit:coverage` - Run unit tests with coverage, writing `coverage/cobertura.xml` (needs pcov or Xdebug)
-- `composer test:integration` - Run integration tests (requires Docker; starts OpenFGA v1.23.1 without authentication, with a pre-shared key and with OIDC, a mock OAuth 2.0 issuer and an OpenTelemetry collector with Docker Compose, runs the suite on your local PHP, then tears the services down)
-- `composer test:integration:start` - Start the three OpenFGA containers (no authentication, pre-shared key, OIDC), the mock OAuth 2.0 issuer and the OpenTelemetry collector with Docker Compose
+- `composer test:integration` - Run integration tests (requires Docker; starts OpenFGA v1.23.1 without authentication, with a pre-shared key, with OIDC and with the experimental AuthZEN endpoints, a mock OAuth 2.0 issuer and an OpenTelemetry collector with Docker Compose, runs the suite on your local PHP, then tears the services down)
+- `composer test:integration:start` - Start the four OpenFGA containers (no authentication, pre-shared key, OIDC, AuthZEN), the mock OAuth 2.0 issuer and the OpenTelemetry collector with Docker Compose
 - `composer test:integration:run` - Run the integration suite against services that are already running
 - `composer test:integration:stop` - Stop the integration containers without removing them
 - `composer test:contract` - Run OpenAPI contract tests
@@ -22,7 +22,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 If PEST exits with code 255, it means there is a syntax error in the test or codebase that needs fixed. NEVER consider your task complete until this issue is resolved. Think carefully about any recent changes you've made when trying to identify the cause and when considering solutions, as tasks will almost never be given while this issue is in place.
 
-**Note:** Integration tests start OpenFGA v1.23.1 without authentication, with a pre-shared key and with OIDC, a mock OAuth 2.0 issuer and an OpenTelemetry collector with Docker Compose, and run on your local PHP.
+**Note:** Integration tests start OpenFGA v1.23.1 without authentication, with a pre-shared key, with OIDC and with the experimental AuthZEN endpoints, a mock OAuth 2.0 issuer and an OpenTelemetry collector with Docker Compose, and run on your local PHP.
 
 ### Code quality
 

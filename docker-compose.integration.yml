@@ -50,6 +50,18 @@ services:
     networks:
       - openfga-network
 
+  openfga-authzen:
+    container_name: openfga-authzen-integration-tests
+    image: openfga/openfga:v1.23.1@sha256:f13741663ffebe9ad606fe9f6ed8b38120f55555cf91cdc6e7f322f642517f54
+    command: run --experimentals=authzen --authzen-base-url=http://127.0.0.1:8083
+    ports:
+      - "8083:8080"
+    labels:
+      - "com.openfga.test=integration"
+      - "com.openfga.cleanup=true"
+    networks:
+      - openfga-network
+
   otel-collector:
     container_name: otel-collector-integration-tests
     image: otel/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
