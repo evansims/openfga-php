@@ -8,9 +8,9 @@ use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
-use SplFileInfo;
 
 use function array_diff;
+use function array_keys;
 use function array_values;
 use function basename;
 use function count;
@@ -93,7 +93,7 @@ final readonly class WikiBuilder
         foreach ($this->navigationFiles() as $file) {
             $name = basename($file);
 
-            foreach ($built as $builtName => $contents) {
+            foreach (array_keys($built) as $builtName) {
                 if (strtolower($builtName) === strtolower($name)) {
                     $problems[] = "The navigation page {$name} has the name of a docs page.";
                 }
@@ -141,9 +141,11 @@ final readonly class WikiBuilder
         $paths = [];
         $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($docs, FilesystemIterator::SKIP_DOTS));
 
-        foreach ($files as $file) {
-            if ($file instanceof SplFileInfo && str_ends_with($file->getPathname(), '.md')) {
-                $paths[] = substr($file->getPathname(), strlen($docs));
+        foreach ($files as $_) {
+            $path = $files->getPathname();
+
+            if (str_ends_with($path, '.md')) {
+                $paths[] = substr($path, strlen($docs));
             }
         }
 

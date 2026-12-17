@@ -22,7 +22,7 @@ use function trim;
  * pushes it and opens a pull request. Nothing is changed until every check
  * has passed.
  */
-final class PrepareRelease
+final readonly class PrepareRelease
 {
     public const string REPOSITORY = 'evansims/openfga-php';
 
@@ -41,10 +41,10 @@ final class PrepareRelease
      * @param string        $today       The release date in UTC, for example 2026-12-15
      */
     public function __construct(
-        private readonly CommandRunner $runner,
-        private readonly Console $console,
-        private readonly string $projectRoot,
-        private readonly string $today,
+        private CommandRunner $runner,
+        private Console $console,
+        private string $projectRoot,
+        private string $today,
     ) {
     }
 
@@ -157,10 +157,10 @@ final class PrepareRelease
     /**
      * Run a read-only command and check its trimmed output against a pattern.
      *
-     * @param  list<string> $command The command to run
-     * @param  string       $pattern The pattern the trimmed output must match
-     * @param  string       $problem What is wrong when the output does not match
-     * @return string|null  The problem, or null when the command succeeded and its output matches
+     * @param  list<string>     $command The command to run
+     * @param  non-empty-string $pattern The pattern the trimmed output must match
+     * @param  string           $problem What is wrong when the output does not match
+     * @return string|null      The problem, or null when the command succeeded and its output matches
      */
     private function expect(array $command, string $pattern, string $problem): ?string
     {

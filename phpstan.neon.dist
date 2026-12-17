@@ -29,3 +29,11 @@ parameters:
 
     paths:
         - src
+        - tools
+
+    excludePaths:
+        - tools/docs/vendor (?)
+        - tools/sbom/vendor (?)
+
+    bootstrapFiles:
+        - tools/docs/vendor/autoload.php

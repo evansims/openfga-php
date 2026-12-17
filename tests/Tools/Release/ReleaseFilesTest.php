@@ -41,7 +41,7 @@ describe('ReleaseFiles', function (): void {
         expect(ReleaseFiles::withVersionConstant("a\n    public const string VERSION = '1.6.0';\nb", '1.6.1'))
             ->toBe("a\n    public const string VERSION = '1.6.1';\nb");
 
-        expect(fn () => ReleaseFiles::withVersionConstant('nothing', '1.6.1'))->toThrow(RuntimeException::class);
+        expect(fn (): string => ReleaseFiles::withVersionConstant('nothing', '1.6.1'))->toThrow(RuntimeException::class);
     });
 
     it('returns the unreleased notes, an empty string when empty and null when absent', function (): void {
@@ -56,13 +56,13 @@ describe('ReleaseFiles', function (): void {
     });
 
     it('refuses to release an empty, absent or already released section', function (): void {
-        expect(fn () => ReleaseFiles::releaseUnreleased($this->emptyUnreleased, '1.6.1', '2026-12-15'))->toThrow(
+        expect(fn (): string => ReleaseFiles::releaseUnreleased($this->emptyUnreleased, '1.6.1', '2026-12-15'))->toThrow(
             RuntimeException::class,
         );
-        expect(fn () => ReleaseFiles::releaseUnreleased($this->noUnreleased, '1.6.1', '2026-12-15'))->toThrow(
+        expect(fn (): string => ReleaseFiles::releaseUnreleased($this->noUnreleased, '1.6.1', '2026-12-15'))->toThrow(
             RuntimeException::class,
         );
-        expect(fn () => ReleaseFiles::releaseUnreleased($this->changelog, '1.6.0', '2026-12-15'))->toThrow(
+        expect(fn (): string => ReleaseFiles::releaseUnreleased($this->changelog, '1.6.0', '2026-12-15'))->toThrow(
             RuntimeException::class,
         );
     });

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Vale Documentation Linter Tool
+ * Vale Documentation Linter Tool.
  *
  * This tool uses Vale to lint documentation files for style consistency.
  * It provides a standardized way to check documentation quality across
@@ -37,7 +37,7 @@ final class ValeLinter
      */
     private const array DEFAULT_PATHS = [
         'README.md',
-        'CHANGELOG.md', 
+        'CHANGELOG.md',
         'CLAUDE.md',
         'docs/',
     ];
@@ -49,33 +49,65 @@ final class ValeLinter
 
     /**
      * Main execution method.
+     *
+     * @param list<string> $arguments
      */
     public function run(array $arguments): int
     {
         echo "🔍 Vale Documentation Linter\n";
         echo "============================\n\n";
 
-        if (!$this->checkValeInstallation()) {
+        if (! $this->checkValeInstallation()) {
             return 2;
         }
 
-        if (!$this->checkConfiguration()) {
+        if (! $this->checkConfiguration()) {
             return 2;
         }
 
         $paths = $this->determinePaths($arguments);
         $filteredPaths = $this->filterPaths($paths);
-        
-        echo "Linting paths: " . implode(', ', $paths) . "\n";
-        
+
+        fwrite(STDOUT, 'Linting paths: ' . implode(', ', $paths) . "\n");
+
         // Show if we're excluding API docs
-        if (in_array('docs/', $paths) || in_array('docs', $paths)) {
+        if (in_array('docs/', $paths, true) || in_array('docs', $paths, true)) {
             echo "Note: Excluding docs/API directory (auto-generated content)\n";
         }
-        
+
         echo "\n";
 
         return $this->executeVale($filteredPaths);
+    }
+
+    /**
+     * Check if Vale configuration exists and is valid.
+     */
+    private function checkConfiguration(): bool
+    {
+        if (! file_exists(self::VALE_CONFIG)) {
+            echo '❌ Error: Vale configuration file not found: ' . self::VALE_CONFIG . "\n";
+            echo "   Please create a .vale.ini configuration file.\n";
+
+            return false;
+        }
+
+        echo '✅ Vale configuration found: ' . self::VALE_CONFIG . "\n";
+
+        // Check if styles directory exists
+        $config = parse_ini_file(self::VALE_CONFIG, true, INI_SCANNER_RAW);
+        $stylesPath = is_array($config) && is_string($config['StylesPath'] ?? null) ? $config['StylesPath'] : 'styles';
+
+        if (! is_dir($stylesPath)) {
+            echo "❌ Error: Styles directory not found: {$stylesPath}\n";
+            echo "   Please ensure the styles directory exists and contains Vale style packages.\n";
+
+            return false;
+        }
+
+        echo "✅ Styles directory found: {$stylesPath}\n";
+
+        return true;
     }
 
     /**
@@ -85,113 +117,102 @@ final class ValeLinter
     {
         $output = [];
         $returnCode = 0;
-        
+
         exec('which vale 2>/dev/null', $output, $returnCode);
-        
-        if ($returnCode !== 0) {
+
+        if (0 !== $returnCode) {
             echo "❌ Error: Vale is not installed or not in PATH.\n";
             echo "   Please install Vale: https://vale.sh/docs/vale-cli/installation/\n";
+
             return false;
         }
 
         // Get Vale version
         exec('vale --version 2>/dev/null', $versionOutput);
-        echo "✅ Vale found: " . ($versionOutput[0] ?? 'unknown version') . "\n";
-        
-        return true;
-    }
+        echo '✅ Vale found: ' . ($versionOutput[0] ?? 'unknown version') . "\n";
 
-    /**
-     * Check if Vale configuration exists and is valid.
-     */
-    private function checkConfiguration(): bool
-    {
-        if (!file_exists(self::VALE_CONFIG)) {
-            echo "❌ Error: Vale configuration file not found: " . self::VALE_CONFIG . "\n";
-            echo "   Please create a .vale.ini configuration file.\n";
-            return false;
-        }
-
-        echo "✅ Vale configuration found: " . self::VALE_CONFIG . "\n";
-
-        // Check if styles directory exists
-        $config = parse_ini_file(self::VALE_CONFIG, true, INI_SCANNER_RAW);
-        $stylesPath = $config['StylesPath'] ?? 'styles';
-        
-        if (!is_dir($stylesPath)) {
-            echo "❌ Error: Styles directory not found: $stylesPath\n";
-            echo "   Please ensure the styles directory exists and contains Vale style packages.\n";
-            return false;
-        }
-
-        echo "✅ Styles directory found: $stylesPath\n";
-        
         return true;
     }
 
     /**
      * Determine which paths to lint based on arguments.
+     *
+     * @param  list<string> $arguments
+     * @return list<string>
      */
     private function determinePaths(array $arguments): array
     {
         // Remove script name from arguments
         array_shift($arguments);
 
-        if (empty($arguments)) {
+        if ([] === $arguments) {
             return self::DEFAULT_PATHS;
         }
 
         // Validate provided paths exist
         $validPaths = [];
+
         foreach ($arguments as $path) {
             if (file_exists($path) || $this->isGlobPattern($path)) {
                 $validPaths[] = $path;
             } else {
-                echo "⚠️  Warning: Path not found, skipping: $path\n";
+                fwrite(STDOUT, "⚠️  Warning: Path not found, skipping: {$path}\n");
             }
         }
 
-        return empty($validPaths) ? self::DEFAULT_PATHS : $validPaths;
+        return [] === $validPaths ? self::DEFAULT_PATHS : $validPaths;
     }
 
     /**
-     * Check if a path is a glob pattern.
+     * Display Vale results in a formatted way.
+     *
+     * @param list<string> $output
      */
-    private function isGlobPattern(string $path): bool
+    private function displayResults(array $output): void
     {
-        return str_contains($path, '*') || str_contains($path, '?') || str_contains($path, '[');
+        foreach ($output as $line) {
+            echo $line . "\n";
+        }
+
+        echo "\n❌ Findings: " . count($output) . "\n";
+
+        echo "\n💡 Tip: Run 'vale --help' for more options and configuration details.\n";
     }
 
     /**
      * Execute Vale on the specified paths.
+     *
+     * @param array<int, string> $paths
      */
     private function executeVale(array $paths): int
     {
-        $pathsString = implode(' ', array_map('escapeshellarg', $paths));
-        $command = "vale --config=" . escapeshellarg(self::VALE_CONFIG) . " --output=line $pathsString";
-        
-        echo "Executing: $command\n\n";
-        
+        $pathsString = implode(' ', array_map(escapeshellarg(...), $paths));
+        $command = 'vale --config=' . escapeshellarg(self::VALE_CONFIG) . " --output=line {$pathsString}";
+
+        fwrite(STDOUT, "Executing: {$command}\n\n");
+
         $output = [];
         $returnCode = 0;
-        
+
         exec($command . ' 2>&1', $output, $returnCode);
-        
-        if (empty($output)) {
+
+        if ([] === $output) {
             echo "✅ No documentation style issues found!\n";
+
             return 0;
         }
 
         // Filter out false positives before displaying
         $filteredOutput = $this->filterFalsePositives($output);
         $filteredCount = count($output) - count($filteredOutput);
-        
-        if ($filteredCount > 0) {
-            echo "ℹ️  Filtered out $filteredCount false positive(s)\n\n";
+
+        if (0 < $filteredCount) {
+            echo "ℹ️  Filtered out {$filteredCount} false positive(s)\n\n";
         }
-        
-        if (empty($filteredOutput)) {
+
+        if ([] === $filteredOutput) {
             echo "✅ No documentation style issues found (after filtering false positives)!\n";
+
             return 0;
         }
 
@@ -201,54 +222,61 @@ final class ValeLinter
     }
 
     /**
+     * Filter out common false positives that are not relevant for code documentation.
+     *
+     * @param  list<string> $output
+     * @return list<string>
+     */
+    private function filterFalsePositives(array $output): array
+    {
+        $filteredOutput = [];
+
+        foreach ($output as $line) {
+            // Skip if it's a false positive pattern
+            if ($this->isFalsePositive($line)) {
+                continue;
+            }
+
+            $filteredOutput[] = $line;
+        }
+
+        return $filteredOutput;
+    }
+
+    /**
      * Filter paths to exclude auto-generated documentation.
+     *
+     * @param  list<string>       $paths
+     * @return array<int, string>
      */
     private function filterPaths(array $paths): array
     {
         $filteredPaths = [];
-        
+
         foreach ($paths as $path) {
             // If the path is specifically the docs directory, replace it with individual subdirectories
-            if ($path === 'docs/' || $path === 'docs') {
+            if ('docs/' === $path || 'docs' === $path) {
                 // Add specific docs subdirectories, excluding API
                 if (is_dir('docs')) {
                     $docsDirs = glob('docs/*', GLOB_ONLYDIR);
-                    foreach ($docsDirs as $dir) {
+
+                    foreach (false === $docsDirs ? [] : $docsDirs as $dir) {
                         // Skip the API directory as it contains auto-generated content
-                        if (basename($dir) !== 'API') {
+                        if ('API' !== basename($dir)) {
                             $filteredPaths[] = $dir . '/';
                         }
                     }
                     // Also include markdown files directly in docs/
                     $docsFiles = glob('docs/*.md');
-                    $filteredPaths = array_merge($filteredPaths, $docsFiles);
+                    $filteredPaths = array_merge($filteredPaths, false === $docsFiles ? [] : $docsFiles);
                 }
             } else {
                 // Keep other paths as-is
                 $filteredPaths[] = $path;
             }
         }
-        
-        return array_unique($filteredPaths);
-    }
 
-    /**
-     * Filter out common false positives that are not relevant for code documentation.
-     */
-    private function filterFalsePositives(array $output): array
-    {
-        $filteredOutput = [];
-        
-        foreach ($output as $line) {
-            // Skip if it's a false positive pattern
-            if ($this->isFalsePositive($line)) {
-                continue;
-            }
-            
-            $filteredOutput[] = $line;
-        }
-        
-        return $filteredOutput;
+        return array_unique($filteredPaths);
     }
 
     /**
@@ -256,6 +284,8 @@ final class ValeLinter
      *
      * Each pattern names the rule and the text Vale quotes, and matches case-sensitively,
      * so any other finding of the same rule is still reported.
+     *
+     * @param string $line
      */
     private function isFalsePositive(string $line): bool
     {
@@ -280,7 +310,7 @@ final class ValeLinter
         ];
 
         foreach ($falsePositivePatterns as $pattern) {
-            if (preg_match($pattern, $line) === 1) {
+            if (1 === preg_match($pattern, $line)) {
                 return true;
             }
         }
@@ -289,22 +319,19 @@ final class ValeLinter
     }
 
     /**
-     * Display Vale results in a formatted way.
+     * Check if a path is a glob pattern.
+     *
+     * @param string $path
      */
-    private function displayResults(array $output): void
+    private function isGlobPattern(string $path): bool
     {
-        foreach ($output as $line) {
-            echo $line . "\n";
-        }
-
-        echo "\n❌ Findings: " . count($output) . "\n";
-
-        echo "\n💡 Tip: Run 'vale --help' for more options and configuration details.\n";
+        return str_contains($path, '*') || str_contains($path, '?') || str_contains($path, '[');
     }
 }
 
 // Execute the linter if run directly
-if (basename($_SERVER['SCRIPT_NAME']) === 'docs-lint.php') {
-    $linter = new ValeLinter();
-    exit($linter->run($_SERVER['argv']));
+if (isset($argv[0]) && 'docs-lint.php' === basename($argv[0])) {
+    $linter = new ValeLinter;
+
+    exit($linter->run($argv));
 }

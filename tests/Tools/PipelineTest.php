@@ -12,6 +12,7 @@ use FilesystemIterator;
 use OpenFGA\Tools\Release\TagRelease;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use SimpleXMLElement;
 
 use function array_column;
 use function array_filter;
@@ -37,12 +38,14 @@ use function preg_match_all;
 use function proc_close;
 use function proc_open;
 use function random_bytes;
+use function realpath;
 use function restore_error_handler;
 use function rmdir;
 use function scandir;
 use function set_error_handler;
 use function sort;
 use function str_ends_with;
+use function str_starts_with;
 use function stream_get_contents;
 use function strlen;
 use function strstr;
@@ -92,6 +95,49 @@ function pipelineWorkflows(): array
     expect($files)->not->toBeEmpty();
 
     return $files;
+}
+
+/**
+ * Lists the taint suppressions of a Psalm configuration that reach past tools/.
+ *
+ * Psalm resolves each name with realpath(), so a name counts as inside tools/ only when it resolves there and has no
+ * '..' segment or wildcard that could make it mean something else.
+ *
+ * @param  string       $config The Psalm configuration, such as the content of psalm.xml.dist
+ * @return list<string> Each problem, such as 'TaintedFile reaches src' or 'TaintedFile is set for the whole project'
+ */
+function pipelineTaintProblems(string $config): array
+{
+    $root = dirname(__DIR__, 2);
+    $tools = realpath($root . '/tools') . '/';
+    $problems = [];
+
+    foreach ((new SimpleXMLElement($config))->issueHandlers->children() as $name => $handler) {
+        if (! str_starts_with($name, 'Tainted')) {
+            continue;
+        }
+
+        if (isset($handler['errorLevel'])) {
+            $problems[] = $name . ' is set for the whole project';
+        }
+
+        foreach ($handler->errorLevel as $level) {
+            foreach ($level->children() as $scope) {
+                $path = (string) $scope['name'];
+                $resolved = realpath($root . '/' . $path);
+
+                if (
+                    1 === preg_match('#(?:^|/)\.\.(?:/|$)|[*?\[{]#', $path)
+                    || false === $resolved
+                    || ! str_starts_with($resolved . '/', $tools)
+                ) {
+                    $problems[] = $name . ' reaches ' . $path;
+                }
+            }
+        }
+    }
+
+    return $problems;
 }
 
 /**
@@ -183,9 +229,43 @@ describe('Pipeline', function (): void {
         expect(pipelineFile('psalm.xml.dist'))
             ->toContain('runTaintAnalysis="true"')
             ->not->toContain('errorBaseline')
-            ->not->toContain('<Tainted')
             ->not->toContain('<ignoreFiles');
+        expect(pipelineTaintProblems(pipelineFile('psalm.xml.dist')))->toBe([]);
     });
+
+    it('refuses a taint suppression that reaches past the tools', function (string $scope, string $problem): void {
+        $config = <<<XML
+            <?xml version="1.0"?>
+            <psalm xmlns="https://getpsalm.org/schema/config">
+                <issueHandlers>
+                    {$scope}
+                </issueHandlers>
+            </psalm>
+            XML;
+
+        expect(pipelineTaintProblems($config))->toBe([$problem]);
+    })->with([
+        'the source' => [
+            '<TaintedFile><errorLevel type="suppress"><directory name="src" /></errorLevel></TaintedFile>',
+            'TaintedFile reaches src',
+        ],
+        'the parent of the tools' => [
+            '<TaintedFile><errorLevel type="suppress"><directory name="tools/.." /></errorLevel></TaintedFile>',
+            'TaintedFile reaches tools/..',
+        ],
+        'a source file through the tools' => [
+            '<TaintedSSRF><errorLevel type="suppress"><file name="tools/../src/Client.php" /></errorLevel></TaintedSSRF>',
+            'TaintedSSRF reaches tools/../src/Client.php',
+        ],
+        'a wildcard' => [
+            '<TaintedHtml><errorLevel type="suppress"><directory name="tools/*" /></errorLevel></TaintedHtml>',
+            'TaintedHtml reaches tools/*',
+        ],
+        'the whole project' => [
+            '<TaintedFile errorLevel="suppress" />',
+            'TaintedFile is set for the whole project',
+        ],
+    ]);
 
     it('checks workflow pins on every pull request', function (): void {
         expect(pipelineFile('.github/workflows/test-unit.yml'))->toContain("run: composer security\n");

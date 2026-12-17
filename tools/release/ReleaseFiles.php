@@ -83,26 +83,6 @@ final class ReleaseFiles
     }
 
     /**
-     * Point the relative links in release notes at a fixed revision of the repository.
-     *
-     * Release notes keep links such as [Retries](docs/Features/Retries.md), which work in
-     * CHANGELOG.md and in a GitHub release but break in a pull request body. Links with a
-     * scheme, a leading slash or only an anchor, and images, are left as they are.
-     *
-     * @param  string $notes The release notes
-     * @param  string $base  The URL to put in front, for example https://github.com/owner/repo/blob/<commit>
-     * @return string The notes with every relative link made absolute
-     */
-    public static function withAbsoluteLinks(string $notes, string $base): string
-    {
-        return preg_replace_callback(
-            '~(?<!!)(\[[^\]]*\])\((?![a-z][a-z0-9+.-]*:|/|#)(?:\./)?([^)\s]+)((?:\s+"[^"]*")?)\)~i',
-            static fn (array $match): string => $match[1] . '(' . rtrim($base, '/') . '/' . $match[2] . $match[3] . ')',
-            $notes,
-        ) ?? $notes;
-    }
-
-    /**
      * Return the date and notes of the released version's changelog section.
      *
      * The section is the one headed `## [<version>] - <date>`; it ends at the
@@ -201,6 +181,30 @@ final class ReleaseFiles
     }
 
     /**
+     * Point the relative links in release notes at a fixed revision of the repository.
+     *
+     * Release notes keep links such as [Retries](docs/Features/Retries.md), which work in
+     * CHANGELOG.md and in a GitHub release but break in a pull request body. Links with a
+     * scheme, a leading slash or only an anchor, and images, are left as they are.
+     *
+     * @param  string $notes The release notes
+     * @param  string $base  The URL to put in front, for example https://github.com/owner/repo/blob/<commit>
+     * @return string The notes with every relative link made absolute
+     */
+    public static function withAbsoluteLinks(string $notes, string $base): string
+    {
+        return preg_replace_callback(
+            '~(?<!!)(\[[^\]]*\])\((?![a-z][a-z0-9+.-]*:|/|#)(?:\./)?([^)\s]+)((?:\s+"[^"]*")?)\)~i',
+            static function (array $match) use ($base): string {
+                [, $label, $path, $title] = $match;
+
+                return $label . '(' . rtrim($base, '/') . '/' . $path . $title . ')';
+            },
+            $notes,
+        ) ?? $notes;
+    }
+
+    /**
      * Set the client's `public const string VERSION` constant to a new version.
      *
      * @param string $clientSource The source of src/Client.php
@@ -214,7 +218,11 @@ final class ReleaseFiles
     {
         $updated = preg_replace_callback(
             self::VERSION_PATTERN,
-            static fn (array $matches): string => $matches[1] . $version . $matches[3],
+            static function (array $matches) use ($version): string {
+                [, $before, , $after] = $matches;
+
+                return $before . $version . $after;
+            },
             $clientSource,
             1,
             $count,

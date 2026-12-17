@@ -39,6 +39,9 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress --ansi
 
+      - name: Install docs dependencies
+        run: composer install --working-dir=tools/docs --no-interaction --no-progress
+
       - name: Run PHPStan
         run: vendor/bin/phpstan analyse --no-progress
 
@@ -65,6 +68,9 @@ jobs:
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress --ansi
+
+      - name: Install docs dependencies
+        run: composer install --working-dir=tools/docs --no-interaction --no-progress
 
       - name: Run Psalm
         run: vendor/bin/psalm --output-format=github
@@ -93,8 +99,11 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress --ansi
 
+      - name: Install docs dependencies
+        run: composer install --working-dir=tools/docs --no-interaction --no-progress
+
       - name: Run Rector
-        run: vendor/bin/rector process src --dry-run
+        run: vendor/bin/rector process src tools tests/Tools --dry-run
 
   php-cs-fixer:
     name: "PHP-CS-Fixer"

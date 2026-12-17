@@ -194,6 +194,6 @@ final class WorkflowSecurityAudit
     }
 }
 
-if ('cli' === PHP_SAPI && isset($argv[0]) && realpath($argv[0]) === __FILE__) {
-    exit((new WorkflowSecurityAudit())->run(array_values(array_slice($argv, 1))));
+if ('cli' === PHP_SAPI && isset($argv[0]) && __FILE__ === realpath($argv[0])) {
+    exit((new WorkflowSecurityAudit)->run(array_slice($argv, 1)));
 }
