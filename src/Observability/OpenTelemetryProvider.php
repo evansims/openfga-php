@@ -12,6 +12,7 @@ use OpenTelemetry\API\Common\Attributes\Attributes;
 use Override;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use Throwable;
+use WeakMap;
 
 use function is_array;
 use function is_int;
@@ -24,7 +25,7 @@ use function is_string;
  * This class provides comprehensive telemetry capabilities for the OpenFGA SDK
  * using OpenTelemetry APIs. It creates structured traces for all operations,
  * records performance metrics, and tracks reliability indicators such as retry
- * attempts and circuit breaker state changes.
+ * attempts.
  *
  * The implementation follows OpenTelemetry semantic conventions for HTTP clients
  * and RPC operations, ensuring compatibility with standard observability tools
@@ -36,6 +37,14 @@ use function is_string;
  */
 final readonly class OpenTelemetryProvider implements TelemetryInterface
 {
+    private const int KIND_CLIENT = 1;
+
+    private const int KIND_INTERNAL = 0;
+
+    private const string STATUS_ERROR = 'Error';
+
+    private const string STATUS_OK = 'Ok';
+
     /**
      * @var object Counter for authentication events
      */
@@ -77,6 +86,11 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
     private object $retryDelay;
 
     /**
+     * @var WeakMap<object, object> The context scope each active operation span was activated with
+     */
+    private WeakMap $scopes;
+
+    /**
      * Create a new OpenTelemetry provider for OpenFGA SDK observability.
      *
      * @param object $tracer The OpenTelemetry tracer for creating spans
@@ -84,6 +98,8 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
      */
     public function __construct(private object $tracer, private object $meter)
     {
+        $this->scopes = new WeakMap;
+
         // Initialize operation metrics
         $this->operationCounter = $this->createCounter(
             $this->meter,
@@ -147,6 +163,25 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
     }
 
     /**
+     * Stop an operation span being the active span, and leave it open to be ended later.
+     *
+     * The client calls this when a call returns, so the span of a streamed operation, which
+     * ends only when its stream is read to its end or dropped, is not the active span while
+     * your code reads the stream. endOperation() still ends the span. A span that is not
+     * active, or was never made active, is left alone.
+     *
+     * @internal Only the client's operation recorder calls this; it is not part of TelemetryInterface
+     *
+     * @param object|null $span The operation span returned by startOperation()
+     */
+    public function detachOperation(object | null $span): void
+    {
+        if (is_object($span)) {
+            $this->detach($span);
+        }
+    }
+
+    /**
      * @inheritDoc
      */
     #[Override]
@@ -172,9 +207,9 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
             // Set span status based on HTTP status code
             if (method_exists($span, 'setStatus')) {
                 if (400 <= $statusCode) {
-                    $span->setStatus('ERROR', 'HTTP ' . $statusCode);
+                    $span->setStatus(self::STATUS_ERROR, 'HTTP ' . $statusCode);
                 } else {
-                    $span->setStatus('OK');
+                    $span->setStatus(self::STATUS_OK);
                 }
             }
         }
@@ -186,7 +221,7 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
             }
 
             if (method_exists($span, 'setStatus')) {
-                $span->setStatus('ERROR', $exception->getMessage()); // STATUS_ERROR
+                $span->setStatus(self::STATUS_ERROR, $exception->getMessage());
             }
         }
 
@@ -234,63 +269,10 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
             return;
         }
 
-        // Set additional attributes
-        if (method_exists($span, 'setAttribute')) {
-            /** @var mixed $value */
-            foreach ($attributes as $key => $value) {
-                $span->setAttribute($key, $value);
-            }
-        }
-
-        // Record exception if present
-        if ($exception instanceof Throwable) {
-            if (method_exists($span, 'recordException')) {
-                $span->recordException($exception);
-            }
-
-            if (method_exists($span, 'setStatus')) {
-                $span->setStatus('ERROR', $exception->getMessage()); // STATUS_ERROR
-            }
-        } elseif (method_exists($span, 'setStatus')) {
-            $span->setStatus($success ? 'OK' : 'ERROR');
-            // STATUS_OK : STATUS_ERROR
-        }
-
-        // Extract operation details for metrics
-        $operation = 'unknown';
-        $storeId = 'unknown';
-        $modelId = null;
-
-        if (method_exists($span, 'getAttribute')) {
-            /** @var mixed $operationAttribute */
-            $operationAttribute = $span->getAttribute('openfga.operation');
-
-            /** @var mixed $storeIdAttribute */
-            $storeIdAttribute = $span->getAttribute('openfga.store_id');
-            $operation = is_string($operationAttribute) ? $operationAttribute : 'unknown';
-            $storeId = is_string($storeIdAttribute) ? $storeIdAttribute : 'unknown';
-
-            /** @var mixed $modelId */
-            $modelId = $span->getAttribute('openfga.model_id');
-        }
-
-        /** @var mixed $metricAttributes */
-        $metricAttributes = $this->createAttributes([
-            'operation' => $operation,
-            'store_id' => $storeId,
-            'success' => $success ? 'true' : 'false',
-        ]);
-
-        if (null !== $modelId && is_string($modelId)) {
-            /** @var mixed $metricAttributes */
-            $metricAttributes = $this->addAttribute($metricAttributes, 'model_id', $modelId);
-        }
-
-        // Record operation counter
-        $this->safeCounterAdd($this->operationCounter, 1, $metricAttributes);
-
-        if (method_exists($span, 'end')) {
-            $span->end();
+        try {
+            $this->detach($span);
+        } finally {
+            $this->finishOperation($span, $success, $exception, $attributes);
         }
     }
 
@@ -317,14 +299,14 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
         $this->safeHistogramRecord($this->authDuration, $duration, $metricAttributes);
 
         // Create a span for the authentication event
-        $span = $this->createSpan($this->tracer, 'openfga.auth.' . $event, 1); // KIND_INTERNAL
+        $span = $this->createSpan($this->tracer, 'openfga.auth.' . $event, self::KIND_INTERNAL);
 
         if (method_exists($span, 'setAttributes')) {
             $span->setAttributes($this->addAttribute($metricAttributes, 'auth.duration', $duration));
         }
 
         if (method_exists($span, 'setStatus')) {
-            $span->setStatus($success ? 'OK' : 'ERROR'); // STATUS_OK : STATUS_ERROR
+            $span->setStatus($success ? self::STATUS_OK : self::STATUS_ERROR);
         }
 
         if (method_exists($span, 'end')) {
@@ -334,6 +316,10 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
 
     /**
      * @inheritDoc
+     *
+     * The client has no circuit breaker and never calls this, so
+     * `openfga.circuit_breaker.state_changes.total` is emitted only when your
+     * own code calls it.
      */
     #[Override]
     public function recordCircuitBreakerState(
@@ -354,7 +340,7 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
         $this->safeCounterAdd($this->circuitBreakerCounter, 1, $attributes);
 
         // Create a span for the state change
-        $span = $this->createSpan($this->tracer, 'openfga.circuit_breaker_state_change', 1); // KIND_INTERNAL
+        $span = $this->createSpan($this->tracer, 'openfga.circuit_breaker_state_change', self::KIND_INTERNAL);
 
         if (method_exists($span, 'setAttributes')) {
             $span->setAttributes($attributes);
@@ -365,7 +351,7 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
         }
 
         if (method_exists($span, 'setStatus')) {
-            $span->setStatus('OK'); // STATUS_OK
+            $span->setStatus(self::STATUS_OK);
         }
 
         if (method_exists($span, 'end')) {
@@ -384,20 +370,16 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
         AuthorizationModelInterface | string | null $model = null,
         array $attributes = [],
     ): void {
-        $storeId = $store instanceof StoreInterface ? $store->getId() : $store;
-        $modelId = null;
-
-        if ($model instanceof AuthorizationModelInterface) {
-            $modelId = $model->getId();
-        } elseif (is_string($model)) {
-            $modelId = $model;
-        }
+        $storeId = $this->identifier($store);
+        $modelId = $this->identifier($model);
 
         /** @var mixed $metricAttributes */
-        $metricAttributes = $this->createAttributes(array_merge([
-            'operation' => $operation,
-            'store_id' => $storeId,
-        ], $attributes));
+        $metricAttributes = $this->createAttributes(array_merge(['operation' => $operation], $attributes));
+
+        if (null !== $storeId) {
+            /** @var mixed $metricAttributes */
+            $metricAttributes = $this->addAttribute($metricAttributes, 'store_id', $storeId);
+        }
 
         if (null !== $modelId) {
             /** @var mixed $metricAttributes */
@@ -433,23 +415,22 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
         $this->safeHistogramRecord($this->retryDelay, $delayMs, $attributes);
 
         // Create a span for this retry attempt
-        $span = $this->createSpan($this->tracer, 'openfga.retry_attempt', 1); // KIND_INTERNAL
+        $span = $this->createSpan($this->tracer, 'openfga.retry_attempt', self::KIND_INTERNAL);
 
         if (method_exists($span, 'setAttributes')) {
             $span->setAttributes($this->addAttribute($attributes, 'retry.delay_ms', $delayMs));
         }
 
-        if ($exception instanceof Throwable) {
-            if (method_exists($span, 'recordException')) {
-                $span->recordException($exception);
-            }
+        if ($exception instanceof Throwable && method_exists($span, 'recordException')) {
+            $span->recordException($exception);
+        }
 
-            if (method_exists($span, 'setStatus')) {
-                $span->setStatus('ERROR', $exception->getMessage()); // STATUS_ERROR
+        if ('retry' !== $outcome && method_exists($span, 'setStatus')) {
+            if ($exception instanceof Throwable) {
+                $span->setStatus(self::STATUS_ERROR, $exception->getMessage());
+            } else {
+                $span->setStatus('success' === $outcome ? self::STATUS_OK : self::STATUS_ERROR);
             }
-        } elseif (method_exists($span, 'setStatus')) {
-            $span->setStatus('success' === $outcome ? 'OK' : 'ERROR');
-            // STATUS_OK : STATUS_ERROR
         }
 
         if (method_exists($span, 'end')) {
@@ -464,14 +445,14 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
     public function recordSpan(string $name, array $attributes = []): void
     {
         // Create a simple span for the event
-        $span = $this->createSpan($this->tracer, $name, 1); // KIND_INTERNAL
+        $span = $this->createSpan($this->tracer, $name, self::KIND_INTERNAL);
 
         if (method_exists($span, 'setAttributes')) {
             $span->setAttributes($this->createAttributes($attributes));
         }
 
         if (method_exists($span, 'setStatus')) {
-            $span->setStatus('OK'); // STATUS_OK
+            $span->setStatus(self::STATUS_OK);
         }
 
         if (method_exists($span, 'end')) {
@@ -510,7 +491,7 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
             $spanAttributes = $this->addAttribute($spanAttributes, 'net.peer.port', $port);
         }
 
-        $span = $this->createSpan($this->tracer, 'HTTP ' . $method, 3); // KIND_CLIENT
+        $span = $this->createSpan($this->tracer, 'HTTP ' . $method, self::KIND_CLIENT);
 
         if (method_exists($span, 'setAttributes')) {
             $span->setAttributes($spanAttributes);
@@ -529,32 +510,39 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
         AuthorizationModelInterface | string | null $model = null,
         array $attributes = [],
     ): object {
-        $storeId = $store instanceof StoreInterface ? $store->getId() : $store;
-        $modelId = null;
-
-        if ($model instanceof AuthorizationModelInterface) {
-            $modelId = $model->getId();
-        } elseif (is_string($model)) {
-            $modelId = $model;
-        }
+        $storeId = $this->identifier($store);
+        $modelId = $this->identifier($model);
 
         /** @var mixed $spanAttributes */
         $spanAttributes = $this->createAttributes(array_merge([
             'openfga.operation' => $operation,
-            'openfga.store_id' => $storeId,
             'openfga.sdk.name' => 'openfga-php',
             'openfga.sdk.version' => Client::VERSION,
         ], $attributes));
+
+        if (null !== $storeId) {
+            /** @var mixed $spanAttributes */
+            $spanAttributes = $this->addAttribute($spanAttributes, 'openfga.store_id', $storeId);
+        }
 
         if (null !== $modelId) {
             /** @var mixed $spanAttributes */
             $spanAttributes = $this->addAttribute($spanAttributes, 'openfga.model_id', $modelId);
         }
 
-        $span = $this->createSpan($this->tracer, 'openfga.' . $operation, 3); // KIND_CLIENT
+        $span = $this->createSpan($this->tracer, 'openfga.' . $operation, self::KIND_CLIENT);
 
         if (method_exists($span, 'setAttributes')) {
             $span->setAttributes($spanAttributes);
+        }
+
+        if (! isset($this->scopes[$span]) && method_exists($span, 'activate')) {
+            /** @var mixed $scope */
+            $scope = $span->activate();
+
+            if (is_object($scope)) {
+                $this->scopes[$span] = $scope;
+            }
         }
 
         return $span;
@@ -674,7 +662,7 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
      * @param string $name
      * @param int    $spanKind
      */
-    private function createSpan(object $tracer, string $name, int $spanKind = 1): object
+    private function createSpan(object $tracer, string $name, int $spanKind = self::KIND_INTERNAL): object
     {
         if (method_exists($tracer, 'spanBuilder')) {
             /** @var mixed $spanBuilder */
@@ -731,6 +719,109 @@ final readonly class OpenTelemetryProvider implements TelemetryInterface
             {
             }
         };
+    }
+
+    /**
+     * Detach the context scope an operation span was activated with, if it has one.
+     *
+     * Runs before anything else in endOperation(), so a span that throws while it is
+     * being ended cannot leave its scope active and adopt the spans started after it.
+     *
+     * @param object $span The operation span returned by startOperation()
+     */
+    private function detach(object $span): void
+    {
+        $scope = $this->scopes[$span] ?? null;
+        unset($this->scopes[$span]);
+
+        if (null !== $scope && method_exists($scope, 'detach')) {
+            $scope->detach();
+        }
+    }
+
+    /**
+     * End an operation span with its outcome, and count the operation.
+     *
+     * @param object               $span       The operation span returned by startOperation()
+     * @param bool                 $success    Whether the operation succeeded
+     * @param Throwable|null       $exception  What the operation failed with, if anything
+     * @param array<string, mixed> $attributes Attributes to set on the span before it ends
+     */
+    private function finishOperation(object $span, bool $success, ?Throwable $exception, array $attributes): void
+    {
+        if (method_exists($span, 'setAttribute')) {
+            /** @var mixed $value */
+            foreach ($attributes as $key => $value) {
+                $span->setAttribute($key, $value);
+            }
+        }
+
+        if ($exception instanceof Throwable) {
+            if (method_exists($span, 'recordException')) {
+                $span->recordException($exception);
+            }
+
+            if (method_exists($span, 'setStatus')) {
+                $span->setStatus(self::STATUS_ERROR, $exception->getMessage());
+            }
+        } elseif (method_exists($span, 'setStatus')) {
+            $span->setStatus($success ? self::STATUS_OK : self::STATUS_ERROR);
+        }
+
+        $operation = 'unknown';
+        $storeId = null;
+        $modelId = null;
+
+        if (method_exists($span, 'getAttribute')) {
+            /** @var mixed $operationAttribute */
+            $operationAttribute = $span->getAttribute('openfga.operation');
+
+            /** @var mixed $storeIdAttribute */
+            $storeIdAttribute = $span->getAttribute('openfga.store_id');
+
+            /** @var mixed $modelIdAttribute */
+            $modelIdAttribute = $span->getAttribute('openfga.model_id');
+            $operation = is_string($operationAttribute) ? $operationAttribute : 'unknown';
+            $storeId = is_string($storeIdAttribute) && '' !== $storeIdAttribute ? $storeIdAttribute : null;
+            $modelId = is_string($modelIdAttribute) && '' !== $modelIdAttribute ? $modelIdAttribute : null;
+        }
+
+        /** @var mixed $metricAttributes */
+        $metricAttributes = $this->createAttributes([
+            'operation' => $operation,
+            'success' => $success ? 'true' : 'false',
+        ]);
+
+        if (null !== $storeId) {
+            /** @var mixed $metricAttributes */
+            $metricAttributes = $this->addAttribute($metricAttributes, 'store_id', $storeId);
+        }
+
+        if (null !== $modelId) {
+            /** @var mixed $metricAttributes */
+            $metricAttributes = $this->addAttribute($metricAttributes, 'model_id', $modelId);
+        }
+
+        $this->safeCounterAdd($this->operationCounter, 1, $metricAttributes);
+
+        if (method_exists($span, 'end')) {
+            $span->end();
+        }
+    }
+
+    /**
+     * Resolve a store or model to its ID, treating an empty ID as absent.
+     *
+     * @param  AuthorizationModelInterface|StoreInterface|string|null $subject The store or model, or its ID
+     * @return non-empty-string|null                                  The ID, or null when there is none
+     */
+    private function identifier(AuthorizationModelInterface | StoreInterface | string | null $subject): ?string
+    {
+        $id = $subject instanceof AuthorizationModelInterface || $subject instanceof StoreInterface
+            ? $subject->getId()
+            : $subject;
+
+        return null === $id || '' === $id ? null : $id;
     }
 
     /**

@@ -35,6 +35,21 @@ use function strlen;
 final class HttpService implements HttpServiceInterface
 {
     /**
+     * The operation each endpoint under a store is named after, keyed by the path segment after the store ID.
+     */
+    private const array STORE_ENDPOINT_OPERATIONS = [
+        '/batch-check' => 'batchCheck',
+        '/changes' => 'listTupleChanges',
+        '/check' => 'check',
+        '/expand' => 'expand',
+        '/list-objects' => 'listObjects',
+        '/list-users' => 'listUsers',
+        '/read' => 'readTuples',
+        '/streamed-list-objects' => 'streamedListObjects',
+        '/write' => 'writeTuples',
+    ];
+
+    /**
      * The last HTTP request sent, with its credential headers redacted.
      */
     private ?HttpRequestInterface $lastRequest = null;
@@ -261,13 +276,13 @@ final class HttpService implements HttpServiceInterface
     }
 
     /**
-     * Name the AuthZEN operation a request URL addresses.
+     * Name the AuthZEN operation a request path addresses.
      *
      * AuthZEN paths sit under a store, so they are named before any other path is matched.
      * A store ID is encoded as one path segment, so it cannot itself hold these paths.
      *
-     * @param  string      $path The request URL (for example 'https://api.fga.example/stores/01J/access/v1/evaluation')
-     * @return string|null The operation name (for example 'authZenEvaluation'), or null for a URL that is not AuthZEN
+     * @param  string      $path The request path (for example '/stores/01J/access/v1/evaluation')
+     * @return string|null The operation name (for example 'authZenEvaluation'), or null for a path that is not AuthZEN
      */
     private function extractAuthZenOperation(string $path): ?string
     {
@@ -302,13 +317,19 @@ final class HttpService implements HttpServiceInterface
     }
 
     /**
-     * Extract operation name from request URL.
+     * Name the operation a request addresses, from the request path.
      *
-     * @param HttpRequestInterface $request
+     * Only the path is matched, so a host or base path that holds an endpoint's name, such as
+     * https://changes.example.com or https://gw.example.com/check-proxy, cannot rename the
+     * operation. An endpoint that acts on a store is matched as the segment after the store ID,
+     * at the end of the path, so a store ID cannot rename it either.
+     *
+     * @param  HttpRequestInterface $request The request with its credentials redacted
+     * @return string               The operation name (for example 'readTuples'), or 'unknown'
      */
     private function extractOperation(HttpRequestInterface $request): string
     {
-        $path = (string) $request->getUri();
+        $path = $request->getUri()->getPath();
 
         $authZenOperation = $this->extractAuthZenOperation($path);
 
@@ -316,38 +337,18 @@ final class HttpService implements HttpServiceInterface
             return $authZenOperation;
         }
 
-        // Extract operation from URL path
-        if (str_contains($path, '/check')) {
-            return 'check';
-        }
-
-        if (str_contains($path, '/batch-check')) {
-            return 'batchCheck';
-        }
-
-        if (str_contains($path, '/expand')) {
-            return 'expand';
-        }
-
-        if (str_contains($path, '/list-objects')) {
-            return 'listObjects';
-        }
-
-        if (str_contains($path, '/list-users')) {
-            return 'listUsers';
-        }
-
-        if (str_contains($path, '/read')) {
-            return 'readTuples';
-        }
-
-        if (str_contains($path, '/write')) {
-            return 'writeTuples';
+        if (1 === preg_match('#/stores/[^/]+(/[a-z-]+)$#', $path, $matches)
+            && isset(self::STORE_ENDPOINT_OPERATIONS[$matches[1]])) {
+            return self::STORE_ENDPOINT_OPERATIONS[$matches[1]];
         }
 
         if (str_contains($path, '/stores')) {
             if (str_contains($path, '/authorization-models')) {
                 return str_contains($path, '/assertions') ? 'assertions' : 'authorizationModels';
+            }
+
+            if (str_contains($path, '/assertions/')) {
+                return 'assertions';
             }
 
             return 'stores';

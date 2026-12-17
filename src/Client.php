@@ -9,13 +9,13 @@ use InvalidArgumentException;
 use LogicException;
 use OpenFGA\Authentication\AuthenticationInterface;
 use OpenFGA\AuthZen\{AuthZen, AuthZenInterface};
-use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface, HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent, OperationStartedEvent};
+use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface};
 use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, ConfigurationException};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, ConditionsInterface, TupleKeysInterface, TypeDefinitionsInterface, UserTypeFiltersInterface};
 use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
 use OpenFGA\Network\{HeldValue, HttpUrl, RequestManager, RequestRedactor, RetryStrategyInterface};
-use OpenFGA\Observability\{TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
+use OpenFGA\Observability\{OperationRecorder, TelemetryEventDispatcher, TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
 use OpenFGA\Repositories\{HttpAssertionRepository, HttpModelRepository, HttpStoreRepository, HttpTupleRepository, StoreRepositoryInterface, TupleRepositoryInterface};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
 use OpenFGA\Schemas\{AuthorizationModelSchemas, SchemaValidator, SchemaValidatorInterface};
@@ -82,6 +82,11 @@ final class Client implements ClientInterface
      * held where dumps cannot read it.
      */
     private ?SensitiveParameterValue $requestBeforeCall = null;
+
+    /**
+     * The dispatcher the client dispatches its own events through, created on first use.
+     */
+    private ?TelemetryEventDispatcher $telemetryEventDispatcher = null;
 
     /**
      * The tuple service, created on first use and shared by every store.
@@ -172,7 +177,7 @@ final class Client implements ClientInterface
         private readonly ?RequestFactoryInterface $httpRequestFactory = null,
         private readonly ?TelemetryInterface $telemetry = null,
         private readonly ?RetryStrategyInterface $retryStrategy = null,
-        private ?EventDispatcherInterface $eventDispatcher = null,
+        private readonly ?EventDispatcherInterface $eventDispatcher = null,
         private ?AuthenticationServiceInterface $authenticationService = null,
         private ?AuthorizationServiceInterface $authorizationService = null,
         private ?HttpServiceInterface $httpService = null,
@@ -273,7 +278,7 @@ final class Client implements ClientInterface
         BatchCheckItemsInterface $checks,
         ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store, $model, $checks, $consistency) {
+        return $this->runCall('batchCheck', $store, $model, function () use ($store, $model, $checks, $consistency) {
             $authorizationService = $this->getAuthorizationService();
 
             return $authorizationService->batchCheck(
@@ -300,7 +305,7 @@ final class Client implements ClientInterface
         ?TupleKeysInterface $contextualTuples = null,
         ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use (
+        return $this->runCall('check', $store, $model, function () use (
             $store,
             $model,
             $tuple,
@@ -335,7 +340,12 @@ final class Client implements ClientInterface
         ?ConditionsInterface $conditions = null,
         SchemaVersion $schemaVersion = SchemaVersion::V1_1,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store, $typeDefinitions, $conditions, $schemaVersion) {
+        return $this->runCall('createAuthorizationModel', $store, null, function () use (
+            $store,
+            $typeDefinitions,
+            $conditions,
+            $schemaVersion,
+        ) {
             $modelService = $this->getModelServiceForStore($store);
 
             return $modelService->createModel(
@@ -355,7 +365,7 @@ final class Client implements ClientInterface
     public function createStore(
         string $name,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($name) {
+        return $this->runCall('createStore', '', null, function () use ($name) {
             $storeService = $this->getStoreService();
 
             return $storeService->createStore(
@@ -373,7 +383,7 @@ final class Client implements ClientInterface
     public function deleteStore(
         StoreInterface | string $store,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store) {
+        return $this->runCall('deleteStore', $store, null, function () use ($store) {
             $storeService = $this->getStoreService();
             $storeId = self::getStoreId($store);
 
@@ -391,7 +401,7 @@ final class Client implements ClientInterface
     #[Override]
     public function dsl(string $dsl): FailureInterface | SuccessInterface
     {
-        return $this->runCall(function () use ($dsl) {
+        return $this->inClientLanguage(function () use ($dsl) {
             try {
                 $validator = $this->getSchemaValidator();
 
@@ -417,7 +427,9 @@ final class Client implements ClientInterface
         ?AssertionsInterface $assertions = null,
     ): FailureInterface | SuccessInterface {
         return $this->withAssertionService(
+            'executeAssertions',
             $store,
+            $model,
             static fn (AssertionServiceInterface $service): FailureInterface | SuccessInterface => $service
                 ->executeAssertions(
                     authorizationModelId: self::getModelId($model),
@@ -439,7 +451,13 @@ final class Client implements ClientInterface
         ?TupleKeysInterface $contextualTuples = null,
         ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store, $tuple, $model, $contextualTuples, $consistency) {
+        return $this->runCall('expand', $store, $model, function () use (
+            $store,
+            $tuple,
+            $model,
+            $contextualTuples,
+            $consistency,
+        ) {
             $authorizationService = $this->getAuthorizationService();
 
             return $authorizationService->expand(
@@ -463,7 +481,9 @@ final class Client implements ClientInterface
         AuthorizationModelInterface | string $model,
     ): FailureInterface | SuccessInterface {
         return $this->withAssertionService(
+            'getAssertionStatistics',
             $store,
+            $model,
             static fn (AssertionServiceInterface $service): FailureInterface | SuccessInterface => $service
                 ->getAssertionStatistics(
                     store: $store,
@@ -482,7 +502,7 @@ final class Client implements ClientInterface
         StoreInterface | string $store,
         AuthorizationModelInterface | string $model,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store, $model) {
+        return $this->runCall('getAuthorizationModel', $store, $model, function () use ($store, $model) {
             $modelService = $this->getModelServiceForStore($store);
             $modelId = self::getModelId($model);
 
@@ -552,7 +572,7 @@ final class Client implements ClientInterface
     public function getStore(
         StoreInterface | string $store,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store) {
+        return $this->runCall('getStore', $store, null, function () use ($store) {
             $storeService = $this->getStoreService();
             $storeId = self::getStoreId($store);
 
@@ -572,7 +592,7 @@ final class Client implements ClientInterface
         StoreInterface | string $store,
         ?int $maxItems = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store, $maxItems) {
+        return $this->runCall('getTupleStatistics', $store, null, function () use ($store, $maxItems) {
             $tupleService = $this->getTupleService();
 
             return $tupleService->getStatistics(
@@ -593,7 +613,11 @@ final class Client implements ClientInterface
         ?string $continuationToken = null,
         ?int $pageSize = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store, $continuationToken, $pageSize) {
+        return $this->runCall('listAuthorizationModels', $store, null, function () use (
+            $store,
+            $continuationToken,
+            $pageSize,
+        ) {
             if (null !== $pageSize && 0 >= $pageSize) {
                 throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_PAGE_SIZE_INVALID, ['className' => 'Client::listAuthorizationModels'])]);
             }
@@ -623,7 +647,7 @@ final class Client implements ClientInterface
         ?TupleKeysInterface $contextualTuples = null,
         ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use (
+        return $this->runCall('listObjects', $store, $model, function () use (
             $store,
             $model,
             $type,
@@ -659,7 +683,7 @@ final class Client implements ClientInterface
         ?int $pageSize = null,
         ?string $name = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($continuationToken, $pageSize, $name) {
+        return $this->runCall('listStores', '', null, function () use ($continuationToken, $pageSize, $name) {
             $storeService = $this->getStoreService();
 
             // Always use the pagination-aware method that returns ListStoresResponse
@@ -684,7 +708,13 @@ final class Client implements ClientInterface
         ?string $type = null,
         ?DateTimeImmutable $startTime = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store, $continuationToken, $pageSize, $type, $startTime) {
+        return $this->runCall('listTupleChanges', $store, null, function () use (
+            $store,
+            $continuationToken,
+            $pageSize,
+            $type,
+            $startTime,
+        ) {
             $tupleService = $this->getTupleService();
 
             return $tupleService->listChanges(
@@ -713,7 +743,7 @@ final class Client implements ClientInterface
         ?TupleKeysInterface $contextualTuples = null,
         ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use (
+        return $this->runCall('listUsers', $store, $model, function () use (
             $store,
             $model,
             $object,
@@ -749,7 +779,9 @@ final class Client implements ClientInterface
         AuthorizationModelInterface | string $model,
     ): FailureInterface | SuccessInterface {
         return $this->withAssertionService(
+            'readAssertions',
             $store,
+            $model,
             static fn (AssertionServiceInterface $service): FailureInterface | SuccessInterface => $service
                 ->readAssertions(
                     authorizationModelId: self::getModelId($model),
@@ -770,7 +802,13 @@ final class Client implements ClientInterface
         ?int $pageSize = null,
         ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store, $tuple, $continuationToken, $pageSize, $consistency) {
+        return $this->runCall('readTuples', $store, null, function () use (
+            $store,
+            $tuple,
+            $continuationToken,
+            $pageSize,
+            $consistency,
+        ) {
             $tupleService = $this->getTupleService();
 
             return $tupleService->read(
@@ -799,7 +837,7 @@ final class Client implements ClientInterface
         ?TupleKeysInterface $contextualTuples = null,
         ?Consistency $consistency = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use (
+        return $this->runCall('streamedListObjects', $store, $model, function () use (
             $store,
             $model,
             $type,
@@ -834,7 +872,7 @@ final class Client implements ClientInterface
         StoreInterface | string $store,
         TupleKeyInterface $tuple,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store, $tuple) {
+        return $this->runCall('tupleExists', $store, null, function () use ($store, $tuple) {
             $tupleService = $this->getTupleService();
 
             return $tupleService->exists(
@@ -858,7 +896,9 @@ final class Client implements ClientInterface
         AssertionsInterface $assertions,
     ): FailureInterface | SuccessInterface {
         return $this->withAssertionService(
+            'writeAssertions',
             $store,
+            $model,
             static fn (AssertionServiceInterface $service): FailureInterface | SuccessInterface => $service
                 ->writeAssertions(
                     authorizationModelId: self::getModelId($model),
@@ -887,7 +927,7 @@ final class Client implements ClientInterface
         ?OnDuplicateWrites $onDuplicateWrites = null,
         ?OnMissingDeletes $onMissingDeletes = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use (
+        return $this->runCall('writeTuples', $store, $model, function () use (
             $store,
             $model,
             $writes,
@@ -1093,52 +1133,18 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Create telemetry service with event listeners.
+     * Create the telemetry service.
+     *
+     * The service dispatches operation events through the client's event dispatcher, so the
+     * client's telemetry listener hears them. Nothing is registered on the dispatcher you pass.
      *
      * @throws LogicException If required services are not available
      */
     private function createTelemetryService(): TelemetryServiceInterface
     {
-        $eventDispatcher = $this->getEventDispatcher();
-        $telemetryListener = $this->getTelemetryListener();
-
-        // Register telemetry event listeners
-        $eventDispatcher->addListener(
-            'OpenFGA\\Events\\HttpRequestSentEvent',
-            static function (object $event) use ($telemetryListener): void {
-                if ($event instanceof HttpRequestSentEvent) {
-                    $telemetryListener->onHttpRequestSent($event);
-                }
-            },
-        );
-        $eventDispatcher->addListener(
-            'OpenFGA\\Events\\HttpResponseReceivedEvent',
-            static function (object $event) use ($telemetryListener): void {
-                if ($event instanceof HttpResponseReceivedEvent) {
-                    $telemetryListener->onHttpResponseReceived($event);
-                }
-            },
-        );
-        $eventDispatcher->addListener(
-            'OpenFGA\\Events\\OperationStartedEvent',
-            static function (object $event) use ($telemetryListener): void {
-                if ($event instanceof OperationStartedEvent) {
-                    $telemetryListener->onOperationStarted($event);
-                }
-            },
-        );
-        $eventDispatcher->addListener(
-            'OpenFGA\\Events\\OperationCompletedEvent',
-            static function (object $event) use ($telemetryListener): void {
-                if ($event instanceof OperationCompletedEvent) {
-                    $telemetryListener->onOperationCompleted($event);
-                }
-            },
-        );
-
         return new EventAwareTelemetryService(
             $this->telemetry,
-            $eventDispatcher,
+            $this->getEventDispatcher(),
         );
     }
 
@@ -1203,11 +1209,19 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Get the event dispatcher instance.
+     * Get the event dispatcher the client dispatches its own events through.
+     *
+     * It hands each of the client's HTTP and operation events to the client's telemetry
+     * listener, then to the dispatcher you passed (or a new one). The client's telemetry
+     * listener therefore hears this client's events only, and nothing is added to your
+     * dispatcher, so clients that share one dispatcher do not record each other's events.
      */
     private function getEventDispatcher(): EventDispatcherInterface
     {
-        return $this->eventDispatcher ??= new EventDispatcher;
+        return $this->telemetryEventDispatcher ??= new TelemetryEventDispatcher(
+            $this->eventDispatcher ?? new EventDispatcher,
+            $this->getTelemetryListener(),
+        );
     }
 
     /**
@@ -1353,26 +1367,13 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Read the request the HTTP service held as its last when the most recent call began.
+     * Mark where a call of the client begins, and run it in the client's language.
      *
-     * @throws LogicException If the held value is not a PSR-7 request
-     *
-     * @return HttpRequestInterface|null The request, or null when no call has begun or none had been sent before it
-     */
-    private function requestBeforeCall(): ?HttpRequestInterface
-    {
-        return null === $this->requestBeforeCall ? null : HeldValue::request($this->requestBeforeCall);
-    }
-
-    /**
-     * Run one API call of the client: mark where it begins, and run it in the client's language.
-     *
-     * Every API method of the client runs through here, so this is where a call begins. It
-     * records the request the HTTP service holds as its last, without building the service,
-     * so getLastRequest() and getLastResponse() report null until the call sends a request.
-     * It then sets the Translator's default locale to the client's configured language, runs
-     * the callback, and restores the original default locale, so any translation made during
-     * the call uses the client's language.
+     * It records the request the HTTP service holds as its last, without building the
+     * service, so getLastRequest() and getLastResponse() report null until the call sends a
+     * request. It then sets the Translator's default locale to the client's configured
+     * language, runs the callback, and restores the original default locale, so any
+     * translation made during the call uses the client's language.
      *
      * @template T
      *
@@ -1382,7 +1383,7 @@ final class Client implements ClientInterface
      *
      * @return T The result of the callback
      */
-    private function runCall(callable $callback)
+    private function inClientLanguage(callable $callback): mixed
     {
         $requestBeforeCall = $this->httpService?->getLastRequest();
         $this->requestBeforeCall = null === $requestBeforeCall ? null : new SensitiveParameterValue($requestBeforeCall);
@@ -1398,32 +1399,87 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Run an operation on the assertion service for a store, in the client's language.
+     * Read the request the HTTP service held as its last when the most recent call began.
+     *
+     * @throws LogicException If the held value is not a PSR-7 request
+     *
+     * @return HttpRequestInterface|null The request, or null when no call has begun or none had been sent before it
+     */
+    private function requestBeforeCall(): ?HttpRequestInterface
+    {
+        return null === $this->requestBeforeCall ? null : HeldValue::request($this->requestBeforeCall);
+    }
+
+    /**
+     * Run one API call of the client as a recorded telemetry operation, in the client's language.
+     *
+     * Every API method of the client except dsl() runs through here, so this is where a call
+     * begins and where it is recorded as an operation: the telemetry service starts the
+     * operation before the work and ends it once with the call's outcome, and a streamed
+     * result ends its operation when the stream ends. Telemetry never changes the result. The
+     * call is marked and run in the client's language as inClientLanguage() describes.
+     *
+     * @param string                                          $operation The operation name (for example 'check')
+     * @param StoreInterface|string                           $store     The store the call targets, or '' for none
+     * @param AuthorizationModelInterface|string|null         $model     The model the call targets, if any
+     * @param callable(): (FailureInterface|SuccessInterface) $callback  The work of the call
+     *
+     * @throws Throwable Any exception thrown by the callback is re-thrown after the operation is recorded
+     *
+     * @return FailureInterface|SuccessInterface The result of the callback
+     */
+    private function runCall(
+        string $operation,
+        StoreInterface | string $store,
+        AuthorizationModelInterface | string | null $model,
+        callable $callback,
+    ): FailureInterface | SuccessInterface {
+        return $this->inClientLanguage(fn (): FailureInterface | SuccessInterface => OperationRecorder::record(
+            $this->getTelemetryService(...),
+            $this->telemetry,
+            $operation,
+            $store,
+            $model,
+            $callback,
+        ));
+    }
+
+    /**
+     * Run a call on the assertion service for a store as a recorded operation, in the client's language.
      *
      * The service is built for the store inside runCall(). When it cannot be built, for
-     * example because the store ID is empty, the operation does not run and nothing is sent.
+     * example because the store ID is empty, the call does not run and nothing is sent.
      *
+     * @param string                                                                   $operation The operation name
      * @param StoreInterface|string                                                    $store     The store, or its ID
-     * @param callable(AssertionServiceInterface): (FailureInterface|SuccessInterface) $operation The call to make on
+     * @param AuthorizationModelInterface|string                                       $model     The model, or its ID
+     * @param callable(AssertionServiceInterface): (FailureInterface|SuccessInterface) $call      The call to make on
      *                                                                                            the service
      *
-     * @throws Throwable Anything the operation throws, after the language context is restored
+     * @throws Throwable Anything the call throws, after the language context is restored
      *
-     * @return FailureInterface|SuccessInterface The operation's result, or a Failure with the ClientThrowable that
+     * @return FailureInterface|SuccessInterface The call's result, or a Failure with the ClientThrowable that
      *                                           kept the service from being built
      */
     private function withAssertionService(
+        string $operation,
         StoreInterface | string $store,
-        callable $operation,
+        AuthorizationModelInterface | string $model,
+        callable $call,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall(function () use ($store, $operation): FailureInterface | SuccessInterface {
-            try {
-                $assertionService = $this->getAssertionServiceForStore($store);
-            } catch (ClientThrowable $clientThrowable) {
-                return new Failure($clientThrowable);
-            }
+        return $this->runCall(
+            $operation,
+            $store,
+            $model,
+            function () use ($store, $call): FailureInterface | SuccessInterface {
+                try {
+                    $assertionService = $this->getAssertionServiceForStore($store);
+                } catch (ClientThrowable $clientThrowable) {
+                    return new Failure($clientThrowable);
+                }
 
-            return $operation($assertionService);
-        });
+                return $call($assertionService);
+            },
+        );
     }
 }

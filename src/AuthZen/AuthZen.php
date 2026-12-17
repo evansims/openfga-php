@@ -39,9 +39,9 @@ use Throwable;
 final readonly class AuthZen implements AuthZenInterface
 {
     /**
-     * @param Closure(): HttpServiceInterface                                                               $getHttpService     The client's HTTP service getter, called inside each call
-     * @param Closure(): SchemaValidatorInterface                                                           $getSchemaValidator The client's schema validator getter, called inside each call
-     * @param Closure(callable(): (FailureInterface|SuccessInterface)): (FailureInterface|SuccessInterface) $runCall            The client's call wrapper, which runs each call in the client's language
+     * @param Closure(): HttpServiceInterface                                                                                                                                       $getHttpService     The client's HTTP service getter, called inside each call
+     * @param Closure(): SchemaValidatorInterface                                                                                                                                   $getSchemaValidator The client's schema validator getter, called inside each call
+     * @param Closure(string, StoreInterface|string, AuthorizationModelInterface|string|null, callable(): (FailureInterface|SuccessInterface)): (FailureInterface|SuccessInterface) $runCall            The client's call wrapper, which records each call as an operation and runs it in the client's language
      *
      * @internal Built by `Client::authZen()`
      *
@@ -65,6 +65,9 @@ final readonly class AuthZen implements AuthZenInterface
     public function configuration(StoreInterface | string $store): FailureInterface | SuccessInterface
     {
         return $this->call(
+            'authZenConfiguration',
+            $store,
+            null,
             static fn (): ConfigurationRequest => new ConfigurationRequest(store: self::storeId($store)),
             ConfigurationResponse::fromResponse(...),
         );
@@ -87,6 +90,9 @@ final readonly class AuthZen implements AuthZenInterface
         AuthorizationModelInterface | string | null $model = null,
     ): FailureInterface | SuccessInterface {
         return $this->call(
+            'authZenEvaluation',
+            $store,
+            $model,
             static fn (): EvaluationRequest => new EvaluationRequest(
                 store: self::storeId($store),
                 subject: $subject,
@@ -118,6 +124,9 @@ final readonly class AuthZen implements AuthZenInterface
         AuthorizationModelInterface | string | null $model = null,
     ): FailureInterface | SuccessInterface {
         return $this->call(
+            'authZenEvaluations',
+            $store,
+            $model,
             static fn (): EvaluationsRequest => new EvaluationsRequest(
                 store: self::storeId($store),
                 evaluations: $evaluations,
@@ -150,6 +159,9 @@ final readonly class AuthZen implements AuthZenInterface
         AuthorizationModelInterface | string | null $model = null,
     ): FailureInterface | SuccessInterface {
         return $this->call(
+            'authZenSearchActions',
+            $store,
+            $model,
             static fn (): ActionSearchRequest => new ActionSearchRequest(
                 store: self::storeId($store),
                 subject: $subject,
@@ -182,6 +194,9 @@ final readonly class AuthZen implements AuthZenInterface
         AuthorizationModelInterface | string | null $model = null,
     ): FailureInterface | SuccessInterface {
         return $this->call(
+            'authZenSearchResources',
+            $store,
+            $model,
             static fn (): ResourceSearchRequest => new ResourceSearchRequest(
                 store: self::storeId($store),
                 subject: $subject,
@@ -215,6 +230,9 @@ final readonly class AuthZen implements AuthZenInterface
         AuthorizationModelInterface | string | null $model = null,
     ): FailureInterface | SuccessInterface {
         return $this->call(
+            'authZenSearchSubjects',
+            $store,
+            $model,
             static fn (): SubjectSearchRequest => new SubjectSearchRequest(
                 store: self::storeId($store),
                 resource: $resource,
@@ -254,10 +272,14 @@ final readonly class AuthZen implements AuthZenInterface
     /**
      * Run one AuthZEN call through the client's call wrapper: build the request, send it, decode the response.
      *
-     * Building the request inside the wrapper means its validation messages use the client's language. The HTTP
-     * service and schema validator are fetched only after the request is built. Anything thrown while building the
-     * request, fetching the services, sending or decoding becomes the Failure.
+     * The wrapper records the call as a telemetry operation under the given name, store and model, and runs it in
+     * the client's language. Building the request inside the wrapper means its validation messages use the client's
+     * language. The HTTP service and schema validator are fetched only after the request is built. Anything thrown
+     * while building the request, fetching the services, sending or decoding becomes the Failure.
      *
+     * @param string                                                                                            $operation    The operation name (for example 'authZenEvaluation')
+     * @param StoreInterface|string                                                                             $store        The store the call targets
+     * @param AuthorizationModelInterface|string|null                                                           $model        The model the call targets, if any
      * @param Closure(): RequestInterface                                                                       $buildRequest The request to send, built when the call runs
      * @param Closure(HttpResponseInterface, HttpRequestInterface, SchemaValidatorInterface): ResponseInterface $decode       The response's decoder, for example
      *                                                                                                                        `EvaluationResponse::fromResponse(...)`
@@ -266,26 +288,36 @@ final readonly class AuthZen implements AuthZenInterface
      *
      * @return FailureInterface|SuccessInterface Success with the decoded response, or Failure with the error
      */
-    private function call(Closure $buildRequest, Closure $decode): FailureInterface | SuccessInterface
-    {
-        return ($this->runCall)(function () use ($buildRequest, $decode): FailureInterface | SuccessInterface {
-            try {
-                $request = $buildRequest();
-                $httpService = ($this->getHttpService)();
-                $validator = ($this->getSchemaValidator)();
-                $response = $httpService->send($request);
-                $lastRequest = $httpService->getLastRequest();
+    private function call(
+        string $operation,
+        StoreInterface | string $store,
+        AuthorizationModelInterface | string | null $model,
+        Closure $buildRequest,
+        Closure $decode,
+    ): FailureInterface | SuccessInterface {
+        return ($this->runCall)(
+            $operation,
+            $store,
+            $model,
+            function () use ($buildRequest, $decode): FailureInterface | SuccessInterface {
+                try {
+                    $request = $buildRequest();
+                    $httpService = ($this->getHttpService)();
+                    $validator = ($this->getSchemaValidator)();
+                    $response = $httpService->send($request);
+                    $lastRequest = $httpService->getLastRequest();
 
-                if (! $lastRequest instanceof HttpRequestInterface) {
-                    return new Failure(ClientError::Validation->exception(context: [
-                        'message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND),
-                    ]));
+                    if (! $lastRequest instanceof HttpRequestInterface) {
+                        return new Failure(ClientError::Validation->exception(context: [
+                            'message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND),
+                        ]));
+                    }
+
+                    return new Success($decode($response, $lastRequest, $validator));
+                } catch (Throwable $throwable) {
+                    return new Failure($throwable);
                 }
-
-                return new Success($decode($response, $lastRequest, $validator));
-            } catch (Throwable $throwable) {
-                return new Failure($throwable);
-            }
-        });
+            },
+        );
     }
 }
