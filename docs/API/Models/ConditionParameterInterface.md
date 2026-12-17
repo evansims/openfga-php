@@ -39,17 +39,17 @@ Defines a parameter type for use in authorization conditions. ConditionParameter
 ### getGenericTypes
 
 ```php
-public function getGenericTypes(): ?OpenFGA\Models\Collections\ConditionParametersInterface
+public function getGenericTypes(): ?OpenFGA\Models\Collections\ConditionGenericTypesInterface
 
 ```
 
-Get the generic type parameters for complex types like maps and lists. This provides the nested type information for complex parameter types. For example, a map parameter would have generic types defining the key and value types, while a list parameter would define the element type.
+Get the generic type parameters for complex types like maps and lists. This provides the nested type information for complex parameter types. A list parameter&#039;s generic type is the type of its elements, and a map parameter&#039;s is the type of its values (map keys are always strings). The server sends an empty collection for a type with no generic types.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameterInterface.php#L33)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameterInterface.php#L34)
 
 #### Returns
 
-[`ConditionParametersInterface`](Models/Collections/ConditionParametersInterface.md) &#124; `null`
+[`ConditionGenericTypesInterface`](Models/Collections/ConditionGenericTypesInterface.md) &#124; `null`
 
 ### getTypeName
 
@@ -60,7 +60,7 @@ public function getTypeName(): TypeName
 
 Get the primary type name of the parameter. This returns the fundamental type of the condition parameter, such as string, int, bool, list, map, etc. This type information is used during condition evaluation to ensure type safety.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameterInterface.php#L44)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameterInterface.php#L45)
 
 #### Returns
 
@@ -73,7 +73,7 @@ public function jsonSerialize(): array
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameterInterface.php#L50)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameterInterface.php#L51)
 
 #### Returns
 

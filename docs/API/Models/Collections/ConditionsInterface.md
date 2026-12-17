@@ -227,7 +227,9 @@ public function jsonSerialize(): array
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/ConditionsInterface.php#L30)
+Serialize the conditions as the map the API takes, keyed by each condition&#039;s name. The map is built in the collection&#039;s order. Each name appears once, since the collection refuses a condition whose name it already holds.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/ConditionsInterface.php#L35)
 
 #### Returns
 

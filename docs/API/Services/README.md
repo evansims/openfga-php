@@ -17,7 +17,7 @@ Business logic services that orchestrate between repositories and external syste
 | [`ModelServiceInterface`](./ModelServiceInterface.md) | Service interface for managing OpenFGA authorization models. This service provides business-focus... |
 | [`StoreServiceInterface`](./StoreServiceInterface.md) | Service interface for high-level store operations. This interface provides a business-focused abs... |
 | [`TelemetryServiceInterface`](./TelemetryServiceInterface.md) | Service interface for managing telemetry and observability in OpenFGA operations. This service pr... |
-| [`TupleFilterServiceInterface`](./TupleFilterServiceInterface.md) | Service for filtering and deduplicating tuple operations. This service encapsulates the business ... |
+| [`TupleFilterServiceInterface`](./TupleFilterServiceInterface.md) | Service for filtering and deduplicating tuple operations. Use it before sending a write request s... |
 | [`TupleServiceInterface`](./TupleServiceInterface.md) | Service interface for managing OpenFGA relationship tuples. This service provides business-focuse... |
 
 ## Classes
@@ -32,7 +32,7 @@ Business logic services that orchestrate between repositories and external syste
 | [`ModelService`](./ModelService.md) | Service implementation for managing OpenFGA authorization models. Provides business-focused opera... |
 | [`StoreService`](./StoreService.md) | Service implementation for high-level store operations. This service provides business-focused ab... |
 | [`TelemetryService`](./TelemetryService.md) | Service implementation for managing telemetry and observability in OpenFGA operations. Provides a... |
-| [`TupleFilterService`](./TupleFilterService.md) | Default implementation of TupleFilterServiceInterface. Provides efficient duplicate filtering for... |
+| [`TupleFilterService`](./TupleFilterService.md) | Default implementation of TupleFilterServiceInterface. Deduplicates writes on the whole tuple key... |
 | [`TupleService`](./TupleService.md) | Service implementation for managing OpenFGA relationship tuples. Provides business-focused operat... |
 
 ---

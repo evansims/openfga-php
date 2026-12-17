@@ -85,7 +85,7 @@ public function getErrors(): array
 
 Get all errors that occurred during processing.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L80)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L82)
 
 #### Returns
 
@@ -100,7 +100,7 @@ public function getFailedChunks(): int
 
 Get the number of failed chunks.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L89)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L91)
 
 #### Returns
 
@@ -115,7 +115,7 @@ public function getFirstError(): ?Throwable
 
 Get the first error that occurred.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L98)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L100)
 
 #### Returns
 
@@ -130,7 +130,7 @@ public function getSuccessRate(): float
 
 Calculate the success rate of the operation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L116)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L118)
 
 #### Returns
 
@@ -145,7 +145,7 @@ public function getSuccessfulChunks(): int
 
 Get the number of successfully processed chunks.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L107)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L109)
 
 #### Returns
 
@@ -160,7 +160,7 @@ public function getTotalChunks(): int
 
 Get the total number of chunks processed (non-transactional mode).
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L129)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L131)
 
 #### Returns
 
@@ -175,7 +175,7 @@ public function getTotalOperations(): int
 
 Get the total number of tuple operations processed.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L138)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L140)
 
 #### Returns
 
@@ -190,7 +190,7 @@ public function isCompleteFailure(): bool
 
 Check if all operations failed.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L147)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L149)
 
 #### Returns
 
@@ -205,7 +205,7 @@ public function isCompleteSuccess(): bool
 
 Check if all operations completed successfully.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L156)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L158)
 
 #### Returns
 
@@ -220,7 +220,7 @@ public function isPartialSuccess(): bool
 
 Check if some operations succeeded and some failed.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L165)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L167)
 
 #### Returns
 
@@ -235,7 +235,7 @@ public function isTransactional(): bool
 
 Check if the operation was executed in transactional mode.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L174)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L176)
 
 #### Returns
 
@@ -250,7 +250,7 @@ public function throwOnFailure(): void
 
 Throw an exception if any operations failed.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L183)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L185)
 
 #### Returns
 

@@ -61,7 +61,7 @@ public function get(string $modelId): FailureInterface|SuccessInterface
 
 Get a specific authorization model by ID. Retrieves the complete authorization model including all type definitions, relationships, and conditions. Models are immutable, so the returned model will never change once created.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/ModelRepositoryInterface.php#L58)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/ModelRepositoryInterface.php#L59)
 
 #### Parameters
 
@@ -71,7 +71,13 @@ Get a specific authorization model by ID. Retrieves the complete authorization m
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the AuthorizationModelInterface, or Failure with error details
+[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+
+```php
+Success with the GetAuthorizationModelResponseInterface, or Failure
+with error details
+
+```
 
 ### list
 
@@ -85,7 +91,7 @@ public function list(
 
 List authorization models in the store. Returns a paginated list of authorization models, ordered by creation time (newest first). Use pagination parameters to retrieve large lists efficiently.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/ModelRepositoryInterface.php#L72)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/ModelRepositoryInterface.php#L74)
 
 #### Parameters
 
@@ -96,4 +102,11 @@ List authorization models in the store. Returns a paginated list of authorizatio
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with AuthorizationModelsInterface collection, or Failure with error details
+[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+
+```php
+Success with a ListAuthorizationModelsResponseInterface, or Failure
+with error details
+
+```
+

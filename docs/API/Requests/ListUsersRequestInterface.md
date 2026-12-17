@@ -90,17 +90,23 @@ Get additional tuples to consider during the list operation. Returns a collectio
 ### getModel
 
 ```php
-public function getModel(): string
+public function getModel(): string|null
 
 ```
 
-Get the authorization model ID to use for the list operation. Specifies which version of the authorization model should be used when evaluating user access. Using a specific model ID ensures consistent results even when the model is being updated.
+Get the authorization model ID to use for the list operation. Specifies which version of the authorization model should be used when evaluating user access. Using a specific model ID ensures consistent results even when the model is being updated; null lets the server use the store&#039;s latest model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListUsersRequestInterface.php#L90)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListUsersRequestInterface.php#L92)
 
 #### Returns
 
-`string` — The authorization model ID for evaluating user relationships
+`string` &#124; `null`
+
+```php
+The authorization model ID for evaluating user relationships, or
+null for the store&#039;s latest model
+
+```
 
 ### getObject
 
@@ -111,7 +117,7 @@ public function getObject(): string
 
 Get the object to list users for. Specifies the target object for which users will be listed. This identifies the specific resource, document, or entity for which you want to know which users have the specified relationship.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListUsersRequestInterface.php#L101)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListUsersRequestInterface.php#L103)
 
 #### Returns
 
@@ -126,7 +132,7 @@ public function getRelation(): string
 
 Get the relation to check for user access. Specifies the relationship type to evaluate when determining which users have access to the object. For example, &quot;owner,&quot; &quot;editor,&quot; &quot;viewer,&quot; or &quot;member.&quot; This defines what type of permission or relationship is being queried.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListUsersRequestInterface.php#L113)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListUsersRequestInterface.php#L115)
 
 #### Returns
 
@@ -162,7 +168,7 @@ public function getStore(): string
 
 Get the store ID containing the authorization data. Identifies which OpenFGA store contains the relationship tuples and configuration to use for the list operation. All evaluation will be performed within the context of this specific store.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListUsersRequestInterface.php#L124)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListUsersRequestInterface.php#L126)
 
 #### Returns
 
@@ -177,7 +183,7 @@ public function getUserFilters(): UserTypeFiltersInterface
 
 Get the user type filters to apply to results. Returns a collection of filters that control which types of users are included in the results. This allows you to narrow the scope of the query to specific user types, such as individual users, groups, or service accounts, based on your application&#039;s needs. User filters help optimize performance and focus results by excluding user types that are not relevant to the current operation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListUsersRequestInterface.php#L139)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListUsersRequestInterface.php#L141)
 
 #### Returns
 

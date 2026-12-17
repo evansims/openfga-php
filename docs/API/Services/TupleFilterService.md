@@ -1,6 +1,6 @@
 # TupleFilterService
 
-Default implementation of TupleFilterServiceInterface. Provides efficient duplicate filtering for tuple operations using hash-based lookups to ensure O(n) complexity.
+Default implementation of TupleFilterServiceInterface. Deduplicates writes on the whole tuple key, condition included, and deletes on user, relation and object, the fields a delete sends. A write is cancelled only by a delete with the same whole key, even when that delete is a duplicate that is not sent. A write whose tuple is deleted only with other conditions, or without one, and a second write of one tuple with another condition, or without one, are refused before anything is sent. Each pass uses hash-based lookups, so filtering is O(n).
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -43,16 +43,16 @@ public function filterDuplicates(
 
 ```
 
-Filter duplicate tuples from writes and deletes collections. This method ensures that: 1. No duplicate tuples exist within the writes collection 2. No duplicate tuples exist within the deletes collection 3. If a tuple appears in both writes and deletes, it&#039;s removed from writes (delete takes precedence to ensure the final state is deletion)
+Filter duplicate tuples from writes and deletes collections. Two writes with the same user, relation, object and condition become one, the first kept, while two writes of one tuple with different conditions, or one with a condition and one without, are refused: write the tuple once. Two deletes with the same user, relation and object become one, the first kept, whatever their conditions. A write is removed when a delete has the same user, relation, object and condition, so the final state is deletion, even when that delete is a duplicate that is not sent. A write whose tuple is deleted only with other conditions, or without a condition, is refused: delete the tuple in one request and write it in the next. Empty results are returned as null.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleFilterService.php#L26)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleFilterService.php#L39)
 
 #### Parameters
 
-| Name       | Type                                                                           | Description           |
-| ---------- | ------------------------------------------------------------------------------ | --------------------- |
-| `$writes`  | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` | The writes to filter  |
-| `$deletes` | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` | The deletes to filter |
+| Name       | Type                                                                           | Description                   |
+| ---------- | ------------------------------------------------------------------------------ | ----------------------------- |
+| `$writes`  | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` | The writes, such as user:anne |
+| `$deletes` | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` | The deletes, such as user:bob |
 
 #### Returns
 

@@ -1,6 +1,6 @@
 # ConditionParameter
 
-Represents a parameter type definition for ABAC conditions. ConditionParameter defines the type structure for parameters used in attribute-based access control conditions. It specifies the data type (string, int, list, map, etc.) and any generic type parameters for complex types like collections. Use this when defining the expected parameter types for conditions in your authorization model.
+Represents a parameter type definition for ABAC conditions. ConditionParameter defines the type structure for parameters used in attribute-based access control conditions. It specifies the data type (string, int, list, map, etc.) and, for a list or a map, the generic type of its elements. Use this when defining the expected parameter types for conditions in your authorization model. The parameter&#039;s name is the key you give it in ConditionParameters.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -49,17 +49,17 @@ Represents a parameter type definition for ABAC conditions. ConditionParameter d
 ### getGenericTypes
 
 ```php
-public function getGenericTypes(): ?OpenFGA\Models\Collections\ConditionParametersInterface
+public function getGenericTypes(): ?OpenFGA\Models\Collections\ConditionGenericTypesInterface
 
 ```
 
-Get the generic type parameters for complex types like maps and lists. This provides the nested type information for complex parameter types. For example, a map parameter would have generic types defining the key and value types, while a list parameter would define the element type.
+Get the generic type parameters for complex types like maps and lists. This provides the nested type information for complex parameter types. A list parameter&#039;s generic type is the type of its elements, and a map parameter&#039;s is the type of its values (map keys are always strings). The server sends an empty collection for a type with no generic types.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameter.php#L58)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameter.php#L74)
 
 #### Returns
 
-[`ConditionParametersInterface`](Models/Collections/ConditionParametersInterface.md) &#124; `null`
+[`ConditionGenericTypesInterface`](Models/Collections/ConditionGenericTypesInterface.md) &#124; `null`
 
 ### getTypeName
 
@@ -70,7 +70,7 @@ public function getTypeName(): OpenFGA\Models\Enums\TypeName
 
 Get the primary type name of the parameter. This returns the fundamental type of the condition parameter, such as string, int, bool, list, map, etc. This type information is used during condition evaluation to ensure type safety.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameter.php#L67)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameter.php#L83)
 
 #### Returns
 
@@ -83,7 +83,7 @@ public function jsonSerialize(): array
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameter.php#L76)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameter.php#L92)
 
 #### Returns
 

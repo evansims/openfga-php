@@ -33,7 +33,7 @@ public function read(string $authorizationModelId): FailureInterface|SuccessInte
 
 Read assertions from an authorization model. Retrieves all test assertions defined for the specified authorization model. Assertions validate that the model behaves correctly for specific scenarios.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/AssertionRepositoryInterface.php#L30)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/AssertionRepositoryInterface.php#L31)
 
 #### Parameters
 
@@ -43,7 +43,13 @@ Read assertions from an authorization model. Retrieves all test assertions defin
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with assertions collection, or Failure with error details
+[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+
+```php
+Success with the ReadAssertionsResponseInterface, or Failure with error
+details
+
+```
 
 ### write
 
@@ -54,7 +60,7 @@ public function write(string $authorizationModelId, AssertionsInterface $asserti
 
 Write assertions to an authorization model. Updates the test assertions for the specified authorization model. This replaces any existing assertions with the provided collection.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/AssertionRepositoryInterface.php#L42)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/AssertionRepositoryInterface.php#L43)
 
 #### Parameters
 

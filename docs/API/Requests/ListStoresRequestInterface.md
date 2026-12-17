@@ -12,6 +12,7 @@ Interface for listing available OpenFGA stores. This interface defines the contr
 - [Methods](#methods)
 
 - [`getContinuationToken()`](#getcontinuationtoken)
+  - [`getName()`](#getname)
   - [`getPageSize()`](#getpagesize)
   - [`getRequest()`](#getrequest)
 
@@ -51,6 +52,21 @@ Get the continuation token for paginated results. Returns the pagination token f
 
 `string` &#124; `null` — The continuation token from a previous operation, or null for the first page
 
+### getName
+
+```php
+public function getName(): string|null
+
+```
+
+Get the store name to filter by. When set, the server returns only the stores with exactly this name, which saves paging through every store to find one. An empty string is sent as an empty filter rather than dropped.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListStoresRequestInterface.php#L52)
+
+#### Returns
+
+`string` &#124; `null` — The store name to match, for example &#039;acme-production&#039;, or null to list every store
+
 ### getPageSize
 
 ```php
@@ -60,7 +76,7 @@ public function getPageSize(): int|null
 
 Get the maximum number of stores to return per page. Specifies the page size for paginated results. This controls how many stores are returned in a single response. Smaller page sizes reduce memory usage and latency, while larger page sizes reduce the number of API calls needed to retrieve all stores.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListStoresRequestInterface.php#L53)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListStoresRequestInterface.php#L64)
 
 #### Returns
 

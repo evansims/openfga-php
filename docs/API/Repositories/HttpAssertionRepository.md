@@ -50,7 +50,13 @@ Read assertions from an authorization model. Retrieves all test assertions defin
 
 #### Returns
 
-[`Failure`](Results/Failure.md) &#124; [`Success`](Results/Success.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with assertions collection, or Failure with error details
+[`Failure`](Results/Failure.md) &#124; [`Success`](Results/Success.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+
+```php
+Success with the ReadAssertionsResponseInterface, or Failure with error
+details
+
+```
 
 ### write
 

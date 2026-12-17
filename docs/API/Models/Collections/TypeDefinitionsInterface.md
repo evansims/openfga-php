@@ -227,7 +227,7 @@ public function jsonSerialize(): array
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/TypeDefinitionsInterface.php#L31)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/TypeDefinitionsInterface.php#L32)
 
 #### Returns
 

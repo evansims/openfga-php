@@ -90,9 +90,9 @@ public function getTupleKey(): TupleKeyInterface
 
 ```
 
-Get the tuple key to be checked. This defines the user, relation, and object for the authorization check.
+Get the tuple key to be checked. This defines the user, relation, and object for the authorization check. The tuple is sent by its user, relation and object; a condition on it is not sent, because the API does not take one. Pass the values a condition needs as the context.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItemInterface.php#L60)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItemInterface.php#L62)
 
 #### Returns
 
