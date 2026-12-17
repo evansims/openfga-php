@@ -64,11 +64,15 @@ beforeEach(function (): void {
 
 describe('AssertionService', function (): void {
     it('implements AssertionServiceInterface', function (): void {
+        $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
         expect($this->service)->toBeInstanceOf(AssertionServiceInterface::class);
     });
 
     describe('validateAssertions', function (): void {
         it('validates successful with valid assertions', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $result = $this->service->validateAssertions($this->assertions, 'model-123');
 
             expect($result)->toBeInstanceOf(Success::class);
@@ -76,6 +80,8 @@ describe('AssertionService', function (): void {
         });
 
         it('fails validation for empty assertions collection', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $emptyAssertions = new Assertions([]);
 
             $result = $this->service->validateAssertions($emptyAssertions, 'model-123');
@@ -84,6 +90,8 @@ describe('AssertionService', function (): void {
         });
 
         it('validates tuple key components', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             // Create assertion with empty user
             $invalidTupleKey = new AssertionTupleKey('', 'reader', 'document:budget');
             $invalidAssertion = new Assertion($invalidTupleKey, true);
@@ -124,6 +132,8 @@ describe('AssertionService', function (): void {
 
     describe('writeAssertions', function (): void {
         it('validates before writing assertions', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $emptyAssertions = new Assertions([]);
 
             $result = $this->service->writeAssertions('model-123', $emptyAssertions);
@@ -189,6 +199,8 @@ describe('AssertionService', function (): void {
         });
 
         it('fails for an empty collection without checking', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $this->authorizationService->expects($this->never())->method('batchCheck');
 
             $error = $this->executor->executeAssertions('model-123', new Assertions([]))->err();
@@ -199,6 +211,9 @@ describe('AssertionService', function (): void {
         });
 
         it('fails without an authorization service', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+            $this->authorizationService->expects($this->never())->method($this->anything());
+
             $service = new AssertionService(
                 assertionRepository: $this->mockAssertionRepository,
                 storeId: 'store-123',
@@ -212,6 +227,8 @@ describe('AssertionService', function (): void {
         });
 
         it('fails without a store ID without checking', function (?string $storeId): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $this->authorizationService->expects($this->never())->method('batchCheck');
 
             $service = new AssertionService(
@@ -231,11 +248,14 @@ describe('AssertionService', function (): void {
         ]);
 
         it('reports each assertion with what the server answered', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $first = new Assertion(new AssertionTupleKey('user:anne', 'reader', 'document:budget'), true);
             $second = new Assertion(new AssertionTupleKey('user:bob', 'reader', 'document:budget'), true);
             $third = new Assertion(new AssertionTupleKey('user:carol', 'approver', 'document:budget'), true);
 
             $this->authorizationService
+                ->expects($this->once())
                 ->method('batchCheck')
                 ->willReturn(new Success(new BatchCheckResponse([
                     'assertion_0' => new BatchCheckSingleResult(allowed: true),
@@ -280,9 +300,12 @@ describe('AssertionService', function (): void {
         });
 
         it('passes an assertion that expects false and gets false', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $assertion = new Assertion(new AssertionTupleKey('user:bob', 'reader', 'document:budget'), false);
 
             $this->authorizationService
+                ->expects($this->once())
                 ->method('batchCheck')
                 ->willReturn(new Success(new BatchCheckResponse([
                     'assertion_0' => new BatchCheckSingleResult(allowed: false),
@@ -299,6 +322,8 @@ describe('AssertionService', function (): void {
         });
 
         it('sends the store, the model and one item per assertion', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $assertions = ($this->manyAssertions)(3);
             $sent = null;
 
@@ -332,6 +357,8 @@ describe('AssertionService', function (): void {
         });
 
         it("sends an assertion's context and contextual tuples", function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $contextualTuples = new TupleKeys([new TupleKey('user:anne', 'editor', 'document:budget')]);
             $assertion = new Assertion(
                 new AssertionTupleKey('user:anne', 'reader', 'document:budget'),
@@ -342,6 +369,7 @@ describe('AssertionService', function (): void {
             $sent = null;
 
             $this->authorizationService
+                ->expects($this->once())
                 ->method('batchCheck')
                 ->willReturnCallback(function (
                     string $store,
@@ -363,6 +391,8 @@ describe('AssertionService', function (): void {
         });
 
         it('sends 50 assertions in one request', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $this->authorizationService
                 ->expects($this->once())
                 ->method('batchCheck')
@@ -383,6 +413,8 @@ describe('AssertionService', function (): void {
         });
 
         it('sends 51 assertions as 50 and 1', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $batches = [];
 
             $this->authorizationService
@@ -411,6 +443,8 @@ describe('AssertionService', function (): void {
         });
 
         it('returns a failed batch as it is and stops', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $failure = new Failure(new Exception('Batch check failed'));
             $calls = 0;
 
@@ -433,7 +467,10 @@ describe('AssertionService', function (): void {
         });
 
         it('fails when the authorization service returns something else', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $this->authorizationService
+                ->expects($this->once())
                 ->method('batchCheck')
                 ->willReturn(new Success('not a batch check response'));
 
@@ -445,7 +482,10 @@ describe('AssertionService', function (): void {
         });
 
         it('reports a missing result as an error on that assertion', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $this->authorizationService
+                ->expects($this->once())
                 ->method('batchCheck')
                 ->willReturn(new Success(new BatchCheckResponse([
                     'assertion_1' => new BatchCheckSingleResult,
@@ -466,7 +506,10 @@ describe('AssertionService', function (): void {
         });
 
         it('reports a server error without a message as JSON', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $this->authorizationService
+                ->expects($this->once())
                 ->method('batchCheck')
                 ->willReturn(new Success(new BatchCheckResponse([
                     'assertion_0' => new BatchCheckSingleResult(error: new CheckError(inputError: 'validation_error')),
@@ -485,7 +528,10 @@ describe('AssertionService', function (): void {
         });
 
         it('reports a server error that holds nothing as an empty JSON object', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
             $this->authorizationService
+                ->expects($this->once())
                 ->method('batchCheck')
                 ->willReturn(new Success(new BatchCheckResponse([
                     'assertion_0' => new BatchCheckSingleResult(error: new CheckError),
@@ -529,7 +575,7 @@ describe('AssertionService', function (): void {
         it('returns a failed read of the stored assertions as it is', function (): void {
             $failure = new Failure(new Exception('Assertion read failed'));
 
-            $this->mockAssertionRepository->method('read')->willReturn($failure);
+            $this->mockAssertionRepository->expects($this->once())->method('read')->willReturn($failure);
             $this->authorizationService->expects($this->never())->method('batchCheck');
 
             $result = $this->executor->executeAssertions('model-123');
@@ -540,7 +586,10 @@ describe('AssertionService', function (): void {
         it(
             'fails with a Serialization failure when the stored assertions come back as anything else',
             function (): void {
-                $this->mockAssertionRepository->method('read')->willReturn(new Success($this->assertions));
+                $this->mockAssertionRepository
+                    ->expects($this->once())
+                    ->method('read')
+                    ->willReturn(new Success($this->assertions));
                 $this->authorizationService->expects($this->never())->method('batchCheck');
 
                 $error = $this->executor->executeAssertions('model-123')->err();
@@ -571,6 +620,8 @@ describe('AssertionService', function (): void {
         ]);
 
         it('reads nothing when it has no authorization service', function (): void {
+            $this->authorizationService->expects($this->never())->method($this->anything());
+
             $this->mockAssertionRepository->expects($this->never())->method('read');
 
             $service = new AssertionService(
@@ -606,6 +657,9 @@ describe('AssertionService', function (): void {
         ]);
 
         it('checks its configuration before the collection', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+            $this->authorizationService->expects($this->never())->method($this->anything());
+
             $service = new AssertionService(
                 assertionRepository: $this->mockAssertionRepository,
                 storeId: 'store-123',
@@ -684,6 +738,8 @@ describe('AssertionService', function (): void {
         });
 
         it('lists the types and relations the assertions cover', function (): void {
+            $this->modelRepository->expects($this->never())->method($this->anything());
+
             ($this->readingAssertions)([
                 ['owner', 'document:budget'],
                 ['viewer', 'document:budget'],
@@ -706,6 +762,8 @@ describe('AssertionService', function (): void {
         });
 
         it('lists each type and relation once, sorted', function (): void {
+            $this->modelRepository->expects($this->never())->method($this->anything());
+
             ($this->readingAssertions)([
                 ['viewer', 'folder:reports'],
                 ['viewer', 'document:budget'],
@@ -752,6 +810,7 @@ describe('AssertionService', function (): void {
             ]);
 
             $this->modelRepository
+                ->expects($this->once())
                 ->method('get')
                 ->willReturn(($this->modelRead)([
                     'document' => ['owner', 'editor', 'viewer'],
@@ -769,6 +828,7 @@ describe('AssertionService', function (): void {
             ($this->readingAssertions)([['viewer', 'document:budget']]);
 
             $this->modelRepository
+                ->expects($this->once())
                 ->method('get')
                 ->willReturn(($this->modelRead)(['user' => [], 'document' => []]));
 
@@ -779,6 +839,8 @@ describe('AssertionService', function (): void {
         });
 
         it('treats an object without a colon as its own type', function (): void {
+            $this->modelRepository->expects($this->never())->method($this->anything());
+
             ($this->readingAssertions)([['viewer', 'document']]);
 
             $metrics = $this->service->getAssertionStatistics('store-123', 'model-123')->unwrap()['coverage_metrics'];
@@ -792,7 +854,7 @@ describe('AssertionService', function (): void {
 
             $failure = new Failure(new Exception('Model read failed'));
 
-            $this->modelRepository->method('get')->willReturn($failure);
+            $this->modelRepository->expects($this->once())->method('get')->willReturn($failure);
 
             $result = $this->statistician->getAssertionStatistics('store-123', 'model-123');
 
@@ -815,6 +877,7 @@ describe('AssertionService', function (): void {
             ($this->readingAssertions)([['viewer', 'document:budget']]);
 
             $this->modelRepository
+                ->expects($this->once())
                 ->method('get')
                 ->willReturn(($this->modelRead)(['document' => ['viewer']]));
 
@@ -829,10 +892,12 @@ describe('AssertionService', function (): void {
 
         it('counts a read that holds no assertions as none', function (): void {
             $this->mockAssertionRepository
+                ->expects($this->once())
                 ->method('read')
                 ->willReturn(new Success(new ReadAssertionsResponse(null, 'model-123')));
 
             $this->modelRepository
+                ->expects($this->once())
                 ->method('get')
                 ->willReturn(($this->modelRead)(['document' => ['owner', 'viewer']]));
 
@@ -850,6 +915,7 @@ describe('AssertionService', function (): void {
             ($this->readingAssertions)([['viewer', 'document:budget']]);
 
             $this->modelRepository
+                ->expects($this->once())
                 ->method('get')
                 ->willReturn(new Success(new GetAuthorizationModelResponse(null)));
 
@@ -865,12 +931,14 @@ describe('AssertionService', function (): void {
             $model = ($this->modelOf)(['document' => ['viewer']]);
 
             $this->mockAssertionRepository
+                ->expects($this->once())
                 ->method('read')
                 ->willReturn(new Success(
                     'assertions' === $repository ? $assertions : new ReadAssertionsResponse($assertions, 'model-123'),
                 ));
 
             $this->modelRepository
+                ->expects('model' === $repository ? $this->once() : $this->never())
                 ->method('get')
                 ->willReturn(new Success('model' === $repository ? $model : new GetAuthorizationModelResponse($model)));
 
@@ -885,6 +953,8 @@ describe('AssertionService', function (): void {
         ]);
 
         it('handles repository failure when generating statistics', function (): void {
+            $this->modelRepository->expects($this->never())->method($this->anything());
+
             $repositoryFailure = new Failure(new Exception('Repository error'));
             $this->mockAssertionRepository
                 ->expects(test()->once())

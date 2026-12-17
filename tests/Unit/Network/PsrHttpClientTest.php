@@ -20,9 +20,9 @@ use UnexpectedValueException;
 
 describe('PsrHttpClient', function (): void {
     beforeEach(function (): void {
-        $this->mockPsrClient = test()->createMock(ClientInterface::class);
-        $this->mockRequest = test()->createMock(RequestInterface::class);
-        $this->mockResponse = test()->createMock(ResponseInterface::class);
+        $this->mockPsrClient = $this->createStub(ClientInterface::class);
+        $this->mockRequest = $this->createStub(RequestInterface::class);
+        $this->mockResponse = $this->createStub(ResponseInterface::class);
     });
 
     describe('constructor', function (): void {
@@ -47,42 +47,48 @@ describe('PsrHttpClient', function (): void {
 
     describe('send()', function (): void {
         test('delegates to the underlying PSR-18 client', function (): void {
-            $this->mockPsrClient
+            $psrClient = $this->createMock(ClientInterface::class);
+
+            $psrClient
                 ->expects(test()->once())
                 ->method('sendRequest')
                 ->with($this->mockRequest)
                 ->willReturn($this->mockResponse);
 
-            $client = new PsrHttpClient($this->mockPsrClient);
+            $client = new PsrHttpClient($psrClient);
             $response = $client->send($this->mockRequest);
 
             expect($response)->toBe($this->mockResponse);
         });
 
         test('propagates client exceptions', function (): void {
+            $psrClient = $this->createMock(ClientInterface::class);
+
             $exception = new class('Test exception') extends Exception implements ClientExceptionInterface {};
 
-            $this->mockPsrClient
+            $psrClient
                 ->expects(test()->once())
                 ->method('sendRequest')
                 ->with($this->mockRequest)
                 ->willThrowException($exception);
 
-            $client = new PsrHttpClient($this->mockPsrClient);
+            $client = new PsrHttpClient($psrClient);
 
             $client->send($this->mockRequest);
         })->throws(Exception::class, 'Test exception');
 
         test('handles multiple requests', function (): void {
-            $mockRequest2 = test()->createMock(RequestInterface::class);
-            $mockResponse2 = test()->createMock(ResponseInterface::class);
+            $psrClient = $this->createMock(ClientInterface::class);
 
-            $this->mockPsrClient
+            $mockRequest2 = $this->createStub(RequestInterface::class);
+            $mockResponse2 = $this->createStub(ResponseInterface::class);
+
+            $psrClient
                 ->expects(test()->exactly(2))
                 ->method('sendRequest')
                 ->willReturnOnConsecutiveCalls($this->mockResponse, $mockResponse2);
 
-            $client = new PsrHttpClient($this->mockPsrClient);
+            $client = new PsrHttpClient($psrClient);
 
             $response1 = $client->send($this->mockRequest);
             $response2 = $client->send($mockRequest2);

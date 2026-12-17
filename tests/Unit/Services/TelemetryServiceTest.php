@@ -16,30 +16,32 @@ use stdClass;
 
 use function is_float;
 
-beforeEach(function (): void {
-    $this->mockTelemetry = test()->createMock(TelemetryInterface::class);
-
-    $this->service = new TelemetryService($this->mockTelemetry);
-
-    $this->store = new Store(
-        'store-123',
-        'Test Store',
-        new DateTimeImmutable,
-        new DateTimeImmutable,
-    );
-
-    $this->model = new AuthorizationModel(
-        'model-456',
-        SchemaVersion::V1_1,
-        new TypeDefinitions([]),
-    );
-
-    $this->mockRequest = test()->createMock(RequestInterface::class);
-    $this->mockResponse = test()->createMock(ResponseInterface::class);
-});
-
 describe('TelemetryService', function (): void {
+    beforeEach(function (): void {
+        $this->mockTelemetry = test()->createMock(TelemetryInterface::class);
+
+        $this->service = new TelemetryService($this->mockTelemetry);
+
+        $this->store = new Store(
+            'store-123',
+            'Test Store',
+            new DateTimeImmutable,
+            new DateTimeImmutable,
+        );
+
+        $this->model = new AuthorizationModel(
+            'model-456',
+            SchemaVersion::V1_1,
+            new TypeDefinitions([]),
+        );
+
+        $this->mockRequest = $this->createStub(RequestInterface::class);
+        $this->mockResponse = $this->createStub(ResponseInterface::class);
+    });
+
     it('implements TelemetryServiceInterface', function (): void {
+        $this->mockTelemetry->expects($this->never())->method($this->anything());
+
         expect($this->service)->toBeInstanceOf(TelemetryServiceInterface::class);
     });
 

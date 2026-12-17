@@ -37,7 +37,7 @@ describe('ListObjectsRequest', function (): void {
 
     test('can be instantiated with all parameters', function (): void {
         $context = (object) ['key' => 'value'];
-        $contextualTuples = test()->createMock(TupleKeysInterface::class);
+        $contextualTuples = $this->createStub(TupleKeysInterface::class);
 
         $request = new ListObjectsRequest(
             store: 'test-store',
@@ -61,7 +61,7 @@ describe('ListObjectsRequest', function (): void {
     });
 
     test('generates correct request context with minimal parameters', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -89,11 +89,11 @@ describe('ListObjectsRequest', function (): void {
 
     test('generates correct request context with all parameters', function (): void {
         $contextObj = (object) ['key' => 'value'];
-        $contextualTuples = test()->createMock(TupleKeysInterface::class);
+        $contextualTuples = $this->createStub(TupleKeysInterface::class);
         $contextualTuples->method('jsonSerialize')
             ->willReturn([['user' => 'user:2', 'relation' => 'editor', 'object' => 'doc:1']]);
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -128,7 +128,7 @@ describe('ListObjectsRequest', function (): void {
     });
 
     test('handles complex user identifiers', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -154,7 +154,7 @@ describe('ListObjectsRequest', function (): void {
     });
 
     test('filters out null values from request body', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -185,7 +185,7 @@ describe('ListObjectsRequest', function (): void {
     });
 
     test('handles different consistency values', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
 

@@ -12,7 +12,7 @@ use Psr\Http\Message\{RequestInterface, ResponseInterface, StreamInterface};
 describe('WriteTuplesResponse', function (): void {
     beforeEach(function (): void {
         $this->validator = new SchemaValidator;
-        $this->request = test()->createMock(RequestInterface::class);
+        $this->request = $this->createStub(RequestInterface::class);
     });
 
     test('implements WriteTuplesResponseInterface', function (): void {
@@ -36,11 +36,11 @@ describe('WriteTuplesResponse', function (): void {
     });
 
     test('fromResponse handles successful 200 response', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('__toString')
             ->willReturn('{}'); // 200 responses may have empty JSON body
 
-        $httpResponse = test()->createMock(ResponseInterface::class);
+        $httpResponse = $this->createStub(ResponseInterface::class);
         $httpResponse->method('getStatusCode')
             ->willReturn(200);
         $httpResponse->method('getBody')
@@ -53,11 +53,11 @@ describe('WriteTuplesResponse', function (): void {
     });
 
     test('fromResponse handles 200 with empty body', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('__toString')
             ->willReturn('');
 
-        $httpResponse = test()->createMock(ResponseInterface::class);
+        $httpResponse = $this->createStub(ResponseInterface::class);
         $httpResponse->method('getStatusCode')
             ->willReturn(200);
         $httpResponse->method('getBody')
@@ -69,11 +69,11 @@ describe('WriteTuplesResponse', function (): void {
     });
 
     test('fromResponse handles 200 with whitespace body', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('__toString')
             ->willReturn('   '); // Some servers might return whitespace
 
-        $httpResponse = test()->createMock(ResponseInterface::class);
+        $httpResponse = $this->createStub(ResponseInterface::class);
         $httpResponse->method('getStatusCode')
             ->willReturn(200);
         $httpResponse->method('getBody')
@@ -85,11 +85,11 @@ describe('WriteTuplesResponse', function (): void {
     });
 
     test('fromResponse handles non-200 status codes', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('__toString')
             ->willReturn('{"error": "Bad Request"}');
 
-        $httpResponse = test()->createMock(ResponseInterface::class);
+        $httpResponse = $this->createStub(ResponseInterface::class);
         $httpResponse->method('getStatusCode')
             ->willReturn(400);
         $httpResponse->method('getBody')
@@ -99,11 +99,11 @@ describe('WriteTuplesResponse', function (): void {
     })->throws(Exception::class);
 
     test('fromResponse handles 403 Forbidden', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('__toString')
             ->willReturn('{"error": "Forbidden"}');
 
-        $httpResponse = test()->createMock(ResponseInterface::class);
+        $httpResponse = $this->createStub(ResponseInterface::class);
         $httpResponse->method('getStatusCode')
             ->willReturn(403);
         $httpResponse->method('getBody')
@@ -113,11 +113,11 @@ describe('WriteTuplesResponse', function (): void {
     })->throws(Exception::class);
 
     test('fromResponse handles 404 Not Found', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('__toString')
             ->willReturn('{"error": "Not Found"}');
 
-        $httpResponse = test()->createMock(ResponseInterface::class);
+        $httpResponse = $this->createStub(ResponseInterface::class);
         $httpResponse->method('getStatusCode')
             ->willReturn(404);
         $httpResponse->method('getBody')
@@ -127,11 +127,11 @@ describe('WriteTuplesResponse', function (): void {
     })->throws(Exception::class);
 
     test('fromResponse handles 500 Internal Server Error', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('__toString')
             ->willReturn('{"error": "Internal Server Error"}');
 
-        $httpResponse = test()->createMock(ResponseInterface::class);
+        $httpResponse = $this->createStub(ResponseInterface::class);
         $httpResponse->method('getStatusCode')
             ->willReturn(500);
         $httpResponse->method('getBody')
@@ -141,11 +141,11 @@ describe('WriteTuplesResponse', function (): void {
     })->throws(Exception::class);
 
     test('fromResponse handles 422 Unprocessable Entity', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('__toString')
             ->willReturn('{"error": "Validation failed"}');
 
-        $httpResponse = test()->createMock(ResponseInterface::class);
+        $httpResponse = $this->createStub(ResponseInterface::class);
         $httpResponse->method('getStatusCode')
             ->willReturn(422);
         $httpResponse->method('getBody')
@@ -156,11 +156,11 @@ describe('WriteTuplesResponse', function (): void {
 
     test('fromResponse handles 204 status code as success', function (): void {
         // WriteTuples can also return 204 No Content
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('__toString')
             ->willReturn('');
 
-        $httpResponse = test()->createMock(ResponseInterface::class);
+        $httpResponse = $this->createStub(ResponseInterface::class);
         $httpResponse->method('getStatusCode')
             ->willReturn(204);
         $httpResponse->method('getBody')
@@ -174,11 +174,11 @@ describe('WriteTuplesResponse', function (): void {
 
     test('fromResponse handles 201 status code as non-success', function (): void {
         // WriteTuples should return 200, not 201
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('__toString')
             ->willReturn('{"created": "resource"}');
 
-        $httpResponse = test()->createMock(ResponseInterface::class);
+        $httpResponse = $this->createStub(ResponseInterface::class);
         $httpResponse->method('getStatusCode')
             ->willReturn(201);
         $httpResponse->method('getBody')
@@ -197,11 +197,11 @@ describe('WriteTuplesResponse', function (): void {
     });
 
     test('fromResponse maintains consistency', function (): void {
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('__toString')
             ->willReturn('{}');
 
-        $httpResponse = test()->createMock(ResponseInterface::class);
+        $httpResponse = $this->createStub(ResponseInterface::class);
         $httpResponse->method('getStatusCode')
             ->willReturn(200);
         $httpResponse->method('getBody')

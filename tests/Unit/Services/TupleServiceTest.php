@@ -71,6 +71,8 @@ beforeEach(function (): void {
 
 describe('TupleService', function (): void {
     it('implements TupleServiceInterface', function (): void {
+        $this->mockTupleRepository->expects($this->never())->method($this->anything());
+
         expect($this->service)->toBeInstanceOf(TupleServiceInterface::class);
     });
 
@@ -149,14 +151,17 @@ describe('TupleService', function (): void {
         it('returns the repository failure as it is', function (): void {
             $failure = new Failure(new RuntimeException('read failed'));
 
-            $this->mockTupleRepository->method('read')->willReturn($failure);
+            $this->mockTupleRepository->expects($this->once())->method('read')->willReturn($failure);
 
             expect($this->service->exists($this->store, 'user:anne', 'reader', 'document:budget-2024'))
                 ->toBe($failure);
         });
 
         it('fails when the repository returns something else', function (): void {
-            $this->mockTupleRepository->method('read')->willReturn(new Success('not a read response'));
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('read')
+                ->willReturn(new Success('not a read response'));
 
             $error = $this->service->exists($this->store, 'user:anne', 'reader', 'document:budget-2024')->err();
 
@@ -281,7 +286,7 @@ describe('TupleService', function (): void {
         it('returns the repository failure as it is', function (): void {
             $failure = new Failure(new RuntimeException('write failed'));
 
-            $this->mockTupleRepository->method('write')->willReturn($failure);
+            $this->mockTupleRepository->expects($this->once())->method('write')->willReturn($failure);
 
             expect($this->service->write($this->store, 'user:anne', 'reader', 'document:budget-2024', $this->model))
                 ->toBe($failure);
@@ -639,6 +644,7 @@ describe('TupleService', function (): void {
 
         it('sorts every map by key', function (): void {
             $this->mockTupleRepository
+                ->expects($this->once())
                 ->method('read')
                 ->willReturn(($this->statisticsPage)(
                     null,
@@ -658,6 +664,7 @@ describe('TupleService', function (): void {
 
         it('sorts all-digit type names as strings', function (): void {
             $this->mockTupleRepository
+                ->expects($this->once())
                 ->method('read')
                 ->willReturn(($this->statisticsPage)(
                     null,
@@ -675,6 +682,7 @@ describe('TupleService', function (): void {
 
         it('treats a string without a colon as its own type', function (): void {
             $this->mockTupleRepository
+                ->expects($this->once())
                 ->method('read')
                 ->willReturn(($this->statisticsPage)(null, new TupleKey('anne', 'reader', 'budget')));
 
@@ -807,13 +815,16 @@ describe('TupleService', function (): void {
         it('returns the repository failure as it is', function (): void {
             $failure = new Failure(new RuntimeException('read failed'));
 
-            $this->mockTupleRepository->method('read')->willReturn($failure);
+            $this->mockTupleRepository->expects($this->once())->method('read')->willReturn($failure);
 
             expect($this->service->getStatistics($this->store))->toBe($failure);
         });
 
         it('fails when the repository returns something else', function (): void {
-            $this->mockTupleRepository->method('read')->willReturn(new Success('not a read response'));
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('read')
+                ->willReturn(new Success('not a read response'));
 
             $error = $this->service->getStatistics($this->store)->err();
 
@@ -866,6 +877,8 @@ describe('TupleService', function (): void {
         ]);
 
         it('handles empty batch', function (): void {
+            $this->mockTupleRepository->expects($this->never())->method($this->anything());
+
             $emptyTupleKeys = new TupleKeys([]);
 
             $result = $this->service->writeBatch(

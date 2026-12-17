@@ -192,7 +192,7 @@ describe('HttpService::sendAll()', function (): void {
 
     test('a failure while building sends nothing', function (): void {
         $calls = 0;
-        $authentication = test()->createMock(AuthenticationServiceInterface::class);
+        $authentication = $this->createStub(AuthenticationServiceInterface::class);
         $authentication->method('getAuthorizationHeader')->willReturnCallback(
             static function () use (&$calls): string {
                 if (2 === ++$calls) {
@@ -223,7 +223,7 @@ describe('HttpService::sendAll()', function (): void {
     });
 
     test('a service over a user-supplied request manager does not send concurrently', function (): void {
-        $service = new HttpService(test()->createMock(RequestManagerInterface::class));
+        $service = new HttpService($this->createStub(RequestManagerInterface::class));
 
         expect($service->sendsConcurrently())->toBeFalse();
         expect(fn () => $service->sendAll(($this->requests)(2)))->toThrow(LogicException::class);

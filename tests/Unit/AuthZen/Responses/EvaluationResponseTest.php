@@ -12,7 +12,7 @@ use Psr\Http\Message\RequestInterface;
 
 describe('EvaluationResponse', function (): void {
     beforeEach(function (): void {
-        $this->request = $this->createMock(RequestInterface::class);
+        $this->request = $this->createStub(RequestInterface::class);
     });
 
     test('implements EvaluationResponseInterface', function (): void {

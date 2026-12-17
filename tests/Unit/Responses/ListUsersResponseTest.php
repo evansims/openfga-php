@@ -146,7 +146,7 @@ describe('ListUsersResponse', function (): void {
 
     test('fromResponse handles error responses with non-200 status', function (): void {
         $httpResponse = new SimpleResponse(400, json_encode(['code' => 'invalid_request', 'message' => 'Bad request']));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ListUsersResponse::fromResponse($httpResponse, $request, $validator);
@@ -154,7 +154,7 @@ describe('ListUsersResponse', function (): void {
 
     test('fromResponse handles 401 unauthorized', function (): void {
         $httpResponse = new SimpleResponse(401, json_encode(['code' => 'unauthenticated', 'message' => 'Invalid credentials']));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ListUsersResponse::fromResponse($httpResponse, $request, $validator);
@@ -162,7 +162,7 @@ describe('ListUsersResponse', function (): void {
 
     test('fromResponse handles 500 internal server error', function (): void {
         $httpResponse = new SimpleResponse(500, json_encode(['code' => 'internal_error', 'message' => 'Server error']));
-        $request = test()->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;
 
         ListUsersResponse::fromResponse($httpResponse, $request, $validator);

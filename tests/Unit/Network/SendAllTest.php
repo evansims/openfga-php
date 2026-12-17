@@ -42,7 +42,7 @@ describe('RequestManager::sendAll()', function (): void {
 
     test('the request manager sends concurrently only through an async PSR-18 client', function (): void {
         $async = new AsyncHttpClient(fn (RequestInterface $request, int $number): ResponseInterface => new Response(200));
-        $wrapper = test()->createMock(HttpClientInterface::class);
+        $wrapper = $this->createStub(HttpClientInterface::class);
 
         expect(($this->manager)($async)->sendsConcurrently())->toBeTrue();
         expect(($this->manager)(new MockClient)->sendsConcurrently())->toBeFalse();

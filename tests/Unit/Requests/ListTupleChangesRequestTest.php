@@ -13,7 +13,7 @@ use Psr\Http\Message\StreamFactoryInterface;
 
 describe('ListTupleChangesRequest', function (): void {
     beforeEach(function (): void {
-        $this->streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $this->streamFactory = $this->createStub(StreamFactoryInterface::class);
     });
 
     test('implements ListTupleChangesRequestInterface', function (): void {

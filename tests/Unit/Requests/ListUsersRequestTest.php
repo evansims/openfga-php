@@ -18,8 +18,8 @@ use function OpenFGA\trans;
 
 describe('ListUsersRequest', function (): void {
     beforeEach(function (): void {
-        $this->stream = $this->createMock(StreamInterface::class);
-        $this->streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $this->stream = $this->createStub(StreamInterface::class);
+        $this->streamFactory = $this->createStub(StreamFactoryInterface::class);
         $this->streamFactory->method('createStream')->willReturn($this->stream);
     });
 
@@ -101,15 +101,17 @@ describe('ListUsersRequest', function (): void {
         expect($context->useApiUrl())->toBeTrue();
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody)->toHaveKeys(['authorization_model_id', 'object', 'relation', 'user_filters']);
         expect($capturedBody['authorization_model_id'])->toBe('model-123');
@@ -140,15 +142,17 @@ describe('ListUsersRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $context = $request->getRequest($this->streamFactory);
+        $context = $request->getRequest($streamFactory);
 
         expect($capturedBody)->toHaveKeys([
             'authorization_model_id',
@@ -185,15 +189,17 @@ describe('ListUsersRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         // Empty user_filters should be omitted from the request
         expect($capturedBody)->not->toHaveKey('user_filters');
@@ -219,15 +225,17 @@ describe('ListUsersRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody['context'])->toBe([
             'nested' => [

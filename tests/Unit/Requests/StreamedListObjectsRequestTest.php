@@ -133,7 +133,7 @@ describe('StreamedListObjectsRequest', function (): void {
             consistency: Consistency::MINIMIZE_LATENCY,
         );
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
             ->method('createStream')
@@ -171,7 +171,7 @@ describe('StreamedListObjectsRequest', function (): void {
 
                 return true;
             }))
-            ->willReturn(test()->createMock(StreamInterface::class));
+            ->willReturn($this->createStub(StreamInterface::class));
 
         $request->getRequest($streamFactory);
     });
@@ -219,7 +219,7 @@ describe('StreamedListObjectsRequest', function (): void {
 
                 return true;
             }))
-            ->willReturn(test()->createMock(StreamInterface::class));
+            ->willReturn($this->createStub(StreamInterface::class));
 
         $request->getRequest($streamFactory);
     });

@@ -61,11 +61,15 @@ beforeEach(function (): void {
 
 describe('ModelService', function (): void {
     it('implements ModelServiceInterface', function (): void {
+        $this->mockModelRepository->expects($this->never())->method($this->anything());
+
         expect($this->service)->toBeInstanceOf(ModelServiceInterface::class);
     });
 
     describe('validateModel', function (): void {
         it('validates successful with valid type definitions', function (): void {
+            $this->mockModelRepository->expects($this->never())->method($this->anything());
+
             $result = $this->service->validateModel($this->typeDefinitions);
 
             expect($result)->toBeInstanceOf(Success::class);
@@ -73,6 +77,8 @@ describe('ModelService', function (): void {
         });
 
         it('fails validation for empty type definitions', function (): void {
+            $this->mockModelRepository->expects($this->never())->method($this->anything());
+
             $emptyTypeDefinitions = new TypeDefinitions([]);
 
             $result = $this->service->validateModel($emptyTypeDefinitions);
@@ -81,6 +87,8 @@ describe('ModelService', function (): void {
         });
 
         it('detects duplicate type names', function (): void {
+            $this->mockModelRepository->expects($this->never())->method($this->anything());
+
             $duplicateTypeDefinitions = new TypeDefinitions([
                 new TypeDefinition('document'),
                 new TypeDefinition('document'),
@@ -92,6 +100,8 @@ describe('ModelService', function (): void {
         });
 
         it('supports different schema versions', function (): void {
+            $this->mockModelRepository->expects($this->never())->method($this->anything());
+
             $result = $this->service->validateModel(
                 $this->typeDefinitions,
                 SchemaVersion::V1_0,
@@ -103,6 +113,8 @@ describe('ModelService', function (): void {
 
     describe('createModel', function (): void {
         it('validates type definitions before creating model', function (): void {
+            $this->mockModelRepository->expects($this->never())->method($this->anything());
+
             $emptyTypeDefinitions = new TypeDefinitions([]);
 
             $result = $this->service->createModel(
@@ -113,6 +125,8 @@ describe('ModelService', function (): void {
         });
 
         it('detects duplicate type definitions', function (): void {
+            $this->mockModelRepository->expects($this->never())->method($this->anything());
+
             $duplicateTypeDefinitions = new TypeDefinitions([
                 new TypeDefinition('document'),
                 new TypeDefinition('document'), // Duplicate
@@ -194,9 +208,9 @@ describe('ModelService', function (): void {
     describe('cloneModel', function (): void {
         it('clones model successfully', function (): void {
             $sourceModelId = 'model-123';
-            $mockModel = test()->createMock(AuthorizationModelInterface::class);
-            $mockTypeDefinitions = test()->createMock(TypeDefinitionsInterface::class);
-            $mockConditions = test()->createMock(ConditionsInterface::class);
+            $mockModel = $this->createStub(AuthorizationModelInterface::class);
+            $mockTypeDefinitions = $this->createStub(TypeDefinitionsInterface::class);
+            $mockConditions = $this->createStub(ConditionsInterface::class);
 
             $mockModel->method('getTypeDefinitions')->willReturn($mockTypeDefinitions);
             $mockModel->method('getSchemaVersion')->willReturn(SchemaVersion::V1_1);
@@ -240,9 +254,9 @@ describe('ModelService', function (): void {
 
         it('returns failure when model creation fails', function (): void {
             $sourceModelId = 'model-123';
-            $mockModel = test()->createMock(AuthorizationModelInterface::class);
-            $mockTypeDefinitions = test()->createMock(TypeDefinitionsInterface::class);
-            $mockConditions = test()->createMock(ConditionsInterface::class);
+            $mockModel = $this->createStub(AuthorizationModelInterface::class);
+            $mockTypeDefinitions = $this->createStub(TypeDefinitionsInterface::class);
+            $mockConditions = $this->createStub(ConditionsInterface::class);
             $createFailure = new Failure(new Exception('Creation failed'));
 
             $mockModel->method('getTypeDefinitions')->willReturn($mockTypeDefinitions);
@@ -368,6 +382,8 @@ describe('ModelService', function (): void {
         });
 
         it('returns the newest model through the real repository', function (): void {
+            $this->mockModelRepository->expects($this->never())->method($this->anything());
+
             $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, json_encode([
                 'authorization_models' => [
                     ['id' => '01J7P9R5X5AAAAAAAAAAAAAAAA', 'schema_version' => '1.1', 'type_definitions' => [
@@ -392,6 +408,8 @@ describe('ModelService', function (): void {
         });
 
         it('a store with no models is a Failure', function (): void {
+            $this->mockModelRepository->expects($this->never())->method($this->anything());
+
             $http = new RecordingHttpClient(
                 fn () => RecordingHttpClient::json(200, '{"authorization_models":[]}'),
             );
@@ -405,6 +423,8 @@ describe('ModelService', function (): void {
         });
 
         it("another store's ID is a Failure and sends nothing", function (StoreInterface | string $store): void {
+            $this->mockModelRepository->expects($this->never())->method($this->anything());
+
             $http = new RecordingHttpClient(
                 fn () => RecordingHttpClient::json(200, '{"authorization_models":[]}'),
             );
@@ -438,6 +458,8 @@ describe('ModelService', function (): void {
         });
 
         it('a repository failure is passed on', function (): void {
+            $this->mockModelRepository->expects($this->never())->method($this->anything());
+
             $http = new RecordingHttpClient(
                 fn () => RecordingHttpClient::json(500, '{"code":"internal_error","message":"boom"}'),
             );
@@ -509,7 +531,7 @@ describe('ModelService', function (): void {
         });
 
         it('supports custom schema version and conditions', function (): void {
-            $mockConditions = test()->createMock(ConditionsInterface::class);
+            $mockConditions = $this->createStub(ConditionsInterface::class);
             $success = new Success(null);
 
             $this->mockModelRepository

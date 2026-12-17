@@ -138,7 +138,7 @@ describe('OpenTelemetryProvider', function (): void {
     });
 
     test('starts HTTP request span without throwing', function (): void {
-        $uri = $this->createMock(UriInterface::class);
+        $uri = $this->createStub(UriInterface::class);
         $uri->method('__toString')->willReturn('https://api.openfga.example/stores/test');
         $uri->method('getScheme')->willReturn('https');
         $uri->method('getHost')->willReturn('api.openfga.example');

@@ -17,8 +17,8 @@ use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
 use function OpenFGA\{trans, tuple};
 
 beforeEach(function (): void {
-    $this->stream = $this->createMock(StreamInterface::class);
-    $this->streamFactory = $this->createMock(StreamFactoryInterface::class);
+    $this->stream = $this->createStub(StreamInterface::class);
+    $this->streamFactory = $this->createStub(StreamFactoryInterface::class);
     $this->streamFactory->method('createStream')->willReturn($this->stream);
 });
 
@@ -76,7 +76,7 @@ it('builds correct request body content', function (): void {
 
             return true;
         }))
-        ->willReturn(test()->createMock(StreamInterface::class));
+        ->willReturn($this->createStub(StreamInterface::class));
 
     $request->getRequest($streamFactory);
 });

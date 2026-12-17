@@ -32,7 +32,7 @@ describe('ListStoresRequest', function (): void {
     });
 
     test('generates correct request context without pagination', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $request = new ListStoresRequest;
         $context = $request->getRequest($streamFactory);
@@ -43,7 +43,7 @@ describe('ListStoresRequest', function (): void {
         expect($context->getHeaders())->toBe([]);
     });
     test('generates correct request context with continuation token', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $request = new ListStoresRequest(continuationToken: 'token123');
         $context = $request->getRequest($streamFactory);
@@ -53,7 +53,7 @@ describe('ListStoresRequest', function (): void {
     });
 
     test('generates correct request context with page size', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $request = new ListStoresRequest(pageSize: 50);
         $context = $request->getRequest($streamFactory);
@@ -63,7 +63,7 @@ describe('ListStoresRequest', function (): void {
     });
 
     test('generates correct request context with all pagination parameters', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $request = new ListStoresRequest(
             continuationToken: 'next-token',
@@ -76,7 +76,7 @@ describe('ListStoresRequest', function (): void {
     });
 
     test('handles special characters in continuation token', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $token = 'token with spaces & special=chars';
         $request = new ListStoresRequest(continuationToken: $token);
@@ -87,7 +87,7 @@ describe('ListStoresRequest', function (): void {
     });
 
     test('filters out null values from query parameters', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $request = new ListStoresRequest(
             continuationToken: null,
@@ -100,7 +100,7 @@ describe('ListStoresRequest', function (): void {
     });
 
     test('sends the name filter', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         expect((new ListStoresRequest(name: 'acme'))->getRequest($streamFactory)->getUrl())->toBe('/stores?name=acme');
         expect((new ListStoresRequest(name: ''))->getRequest($streamFactory)->getUrl())->toBe('/stores?name=');

@@ -22,7 +22,7 @@ use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
 
 describe('CreateAuthorizationModelRequest', function (): void {
     test('can be instantiated with required parameters', function (): void {
-        $typeDefinitions = $this->createMock(TypeDefinitionsInterface::class);
+        $typeDefinitions = $this->createStub(TypeDefinitionsInterface::class);
 
         $request = new CreateAuthorizationModelRequest(
             store: 'test-store',
@@ -37,8 +37,8 @@ describe('CreateAuthorizationModelRequest', function (): void {
     });
 
     test('can be instantiated with all parameters', function (): void {
-        $typeDefinitions = $this->createMock(TypeDefinitionsInterface::class);
-        $conditions = $this->createMock(ConditionsInterface::class);
+        $typeDefinitions = $this->createStub(TypeDefinitionsInterface::class);
+        $conditions = $this->createStub(ConditionsInterface::class);
 
         $request = new CreateAuthorizationModelRequest(
             store: 'test-store',
@@ -54,14 +54,14 @@ describe('CreateAuthorizationModelRequest', function (): void {
     });
 
     test('generates correct request context with minimal parameters', function (): void {
-        $typeDefinitions = $this->createMock(TypeDefinitionsInterface::class);
+        $typeDefinitions = $this->createStub(TypeDefinitionsInterface::class);
         $typeDefinitions->method('jsonSerialize')
             ->willReturn([
                 ['type' => 'user'],
                 ['type' => 'document', 'relations' => ['viewer' => 'user']],
             ]);
 
-        $stream = $this->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = $this->createMock(StreamFactoryInterface::class);
         $streamFactory->expects($this->once())
@@ -88,14 +88,14 @@ describe('CreateAuthorizationModelRequest', function (): void {
     });
 
     test('generates correct request context with all parameters', function (): void {
-        $typeDefinitions = $this->createMock(TypeDefinitionsInterface::class);
+        $typeDefinitions = $this->createStub(TypeDefinitionsInterface::class);
         $typeDefinitions->method('jsonSerialize')
             ->willReturn([
                 ['type' => 'user'],
                 ['type' => 'document', 'relations' => ['viewer' => 'user']],
             ]);
 
-        $conditions = $this->createMock(ConditionsInterface::class);
+        $conditions = $this->createStub(ConditionsInterface::class);
         $conditions->method('count')
             ->willReturn(1);
         $conditions->method('jsonSerialize')
@@ -103,7 +103,7 @@ describe('CreateAuthorizationModelRequest', function (): void {
                 'condition1' => ['name' => 'condition1', 'expression' => 'user.id == "123"'],
             ]);
 
-        $stream = $this->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = $this->createMock(StreamFactoryInterface::class);
         $streamFactory->expects($this->once())
@@ -135,11 +135,11 @@ describe('CreateAuthorizationModelRequest', function (): void {
     });
 
     test('handles different schema versions', function (): void {
-        $typeDefinitions = $this->createMock(TypeDefinitionsInterface::class);
+        $typeDefinitions = $this->createStub(TypeDefinitionsInterface::class);
         $typeDefinitions->method('jsonSerialize')
             ->willReturn([['type' => 'user']]);
 
-        $stream = $this->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = $this->createMock(StreamFactoryInterface::class);
 
@@ -171,11 +171,11 @@ describe('CreateAuthorizationModelRequest', function (): void {
     });
 
     test('filters out null conditions from request body', function (): void {
-        $typeDefinitions = $this->createMock(TypeDefinitionsInterface::class);
+        $typeDefinitions = $this->createStub(TypeDefinitionsInterface::class);
         $typeDefinitions->method('jsonSerialize')
             ->willReturn([['type' => 'user']]);
 
-        $stream = $this->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = $this->createMock(StreamFactoryInterface::class);
         $streamFactory->expects($this->once())
@@ -226,6 +226,9 @@ describe('CreateAuthorizationModelRequest', function (): void {
     });
 
     test('throws when store ID is empty', function (): void {
-        new CreateAuthorizationModelRequest(store: '', typeDefinitions: $this->createMock(TypeDefinitionsInterface::class));
+        new CreateAuthorizationModelRequest(
+            store: '',
+            typeDefinitions: $this->createStub(TypeDefinitionsInterface::class),
+        );
     })->throws(ClientException::class);
 });

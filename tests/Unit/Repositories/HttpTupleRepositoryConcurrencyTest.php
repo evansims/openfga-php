@@ -285,7 +285,7 @@ describe('HttpTupleRepository concurrent chunk writes', function (): void {
     test('an authentication failure fails the write', function (): void {
         $calls = 0;
         $expired = AuthenticationError::TokenExpired->exception();
-        $authentication = test()->createMock(AuthenticationServiceInterface::class);
+        $authentication = $this->createStub(AuthenticationServiceInterface::class);
         $authentication->method('getAuthorizationHeader')->willReturnCallback(
             static function () use (&$calls, $expired): string {
                 if (3 === ++$calls) {
@@ -308,7 +308,7 @@ describe('HttpTupleRepository concurrent chunk writes', function (): void {
     test('a group that cannot be built fails its chunks and the write goes on', function (bool $stopOnFirstError, array $sent, int $successful): void {
         $calls = 0;
         $unavailable = new RuntimeException('the credential store is unavailable');
-        $authentication = test()->createMock(AuthenticationServiceInterface::class);
+        $authentication = $this->createStub(AuthenticationServiceInterface::class);
         $authentication->method('getAuthorizationHeader')->willReturnCallback(
             static function () use (&$calls, $unavailable): string {
                 if (3 === ++$calls) {

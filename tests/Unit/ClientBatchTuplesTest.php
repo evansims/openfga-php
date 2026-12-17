@@ -19,15 +19,15 @@ use function OpenFGA\{tuple, tuples};
 
 describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
     beforeEach(function (): void {
-        $this->mockHttpClient = test()->createMock(HttpClientInterface::class);
-        $this->mockResponseFactory = test()->createMock(ResponseFactoryInterface::class);
-        $this->mockStreamFactory = test()->createMock(StreamFactoryInterface::class);
-        $this->mockRequestFactory = test()->createMock(RequestFactoryInterface::class);
-        $this->mockTelemetry = test()->createMock(TelemetryInterface::class);
-        $this->mockResponse = test()->createMock(ResponseInterface::class);
-        $this->mockRequest = test()->createMock(RequestInterface::class);
-        $this->mockStream = test()->createMock(StreamInterface::class);
-        $this->mockUri = test()->createMock(UriInterface::class);
+        $this->mockHttpClient = $this->createMock(HttpClientInterface::class);
+        $this->mockResponseFactory = $this->createStub(ResponseFactoryInterface::class);
+        $this->mockStreamFactory = $this->createStub(StreamFactoryInterface::class);
+        $this->mockRequestFactory = $this->createStub(RequestFactoryInterface::class);
+        $this->mockTelemetry = $this->createStub(TelemetryInterface::class);
+        $this->mockResponse = $this->createStub(ResponseInterface::class);
+        $this->mockRequest = $this->createStub(RequestInterface::class);
+        $this->mockStream = $this->createStub(StreamInterface::class);
+        $this->mockUri = $this->createStub(UriInterface::class);
 
         // Setup basic factory mocks
         $this->mockRequestFactory
@@ -78,18 +78,21 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
             ->method('eof')
             ->willReturn(true);
 
-        $this->client = new Client(
+        $this->clientWith = fn (TelemetryInterface $telemetry): Client => new Client(
             url: 'https://api.openfga.dev',
             httpClient: $this->mockHttpClient,
             httpResponseFactory: $this->mockResponseFactory,
             httpStreamFactory: $this->mockStreamFactory,
             httpRequestFactory: $this->mockRequestFactory,
-            telemetry: $this->mockTelemetry,
+            telemetry: $telemetry,
             httpMaxRetries: 3, // Use default HTTP-level retries like the working test
         );
+        $this->client = ($this->clientWith)($this->mockTelemetry);
     });
 
     test('returns success for empty operation', function (): void {
+        $this->mockHttpClient->expects($this->never())->method($this->anything());
+
         $writes = new TupleKeys([]);
 
         $result = $this->client->writeTuples(
@@ -116,7 +119,7 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
         );
 
         $this->mockHttpClient
-            ->expects(test()->once())
+            ->expects($this->once())
             ->method('sendRequest')
             ->willReturn($this->mockResponse);
 
@@ -148,7 +151,7 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
         );
 
         $this->mockHttpClient
-            ->expects(test()->exactly(2)) // 3 tuples split into 2 chunks (size 2)
+            ->expects($this->exactly(2)) // 3 tuples split into 2 chunks (size 2)
             ->method('sendRequest')
             ->willReturn($this->mockResponse);
 
@@ -178,7 +181,7 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
         );
 
         $this->mockHttpClient
-            ->expects(test()->once())
+            ->expects($this->once())
             ->method('sendRequest')
             ->willReturn($this->mockResponse);
 
@@ -201,13 +204,13 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
             tuple('user:alice', 'reader', 'document:1'),
         );
 
-        $failureResponse = test()->createMock(ResponseInterface::class);
+        $failureResponse = $this->createStub(ResponseInterface::class);
         $failureResponse->method('getStatusCode')->willReturn(500);
         $failureResponse->method('getBody')->willReturn($this->mockStream);
         $this->mockStream->method('getContents')->willReturn('{"error": "Internal Server Error"}');
 
         $this->mockHttpClient
-            ->expects(test()->exactly(2)) // Will try twice with maxRetries: 1
+            ->expects($this->exactly(2)) // Will try twice with maxRetries: 1
             ->method('sendRequest')
             ->willReturn($failureResponse);
 
@@ -229,17 +232,17 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
             tuple('user:alice', 'reader', 'document:1'),
         );
 
-        $failureResponse = test()->createMock(ResponseInterface::class);
+        $failureResponse = $this->createStub(ResponseInterface::class);
         $failureResponse->method('getStatusCode')->willReturn(429); // Rate limited
         $failureResponse->method('getBody')->willReturn($this->mockStream);
         $this->mockStream->method('getContents')->willReturn('{"error": "Rate limited"}');
 
-        $successResponse = test()->createMock(ResponseInterface::class);
+        $successResponse = $this->createStub(ResponseInterface::class);
         $successResponse->method('getStatusCode')->willReturn(200);
         $successResponse->method('getBody')->willReturn($this->mockStream);
 
         $this->mockHttpClient
-            ->expects(test()->exactly(2)) // 1 initial + 1 retry
+            ->expects($this->exactly(2)) // 1 initial + 1 retry
             ->method('sendRequest')
             ->willReturnOnConsecutiveCalls($failureResponse, $successResponse);
 
@@ -268,13 +271,13 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
             tuple('user:charlie', 'reader', 'document:3'),
         );
 
-        $failureResponse = test()->createMock(ResponseInterface::class);
+        $failureResponse = $this->createStub(ResponseInterface::class);
         $failureResponse->method('getStatusCode')->willReturn(500);
         $failureResponse->method('getBody')->willReturn($this->mockStream);
         $this->mockStream->method('getContents')->willReturn('{"error": "Internal Server Error"}');
 
         $this->mockHttpClient
-            ->expects(test()->once()) // Should stop after first failure
+            ->expects($this->once()) // Should stop after first failure
             ->method('sendRequest')
             ->willReturn($failureResponse);
 
@@ -298,16 +301,16 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
             tuple('user:bob', 'reader', 'document:2'),
         );
 
-        $failureResponse = test()->createMock(ResponseInterface::class);
+        $failureResponse = $this->createStub(ResponseInterface::class);
         $failureResponse->method('getStatusCode')->willReturn(500);
         $failureResponse->method('getBody')->willReturn($this->mockStream);
 
-        $successResponse = test()->createMock(ResponseInterface::class);
+        $successResponse = $this->createStub(ResponseInterface::class);
         $successResponse->method('getStatusCode')->willReturn(200);
         $successResponse->method('getBody')->willReturn($this->mockStream);
 
         $this->mockHttpClient
-            ->expects(test()->exactly(2)) // Should process both chunks
+            ->expects($this->exactly(2)) // Should process both chunks
             ->method('sendRequest')
             ->willReturnOnConsecutiveCalls($failureResponse, $successResponse);
 
@@ -336,7 +339,7 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
         );
 
         $this->mockHttpClient
-            ->expects(test()->once())
+            ->expects($this->once())
             ->method('sendRequest')
             ->willThrowException(new RuntimeException('Connection failed'));
 
@@ -360,20 +363,23 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
         );
 
         $this->mockHttpClient
+            ->expects($this->once())
             ->method('sendRequest')
             ->willReturn($this->mockResponse);
 
-        $this->mockTelemetry
-            ->expects(test()->once())
+        $telemetry = $this->createMock(TelemetryInterface::class);
+
+        $telemetry
+            ->expects($this->once())
             ->method('startOperation')
             ->with('writeTuples', 'store-id', 'model-id');
 
-        $this->mockTelemetry
-            ->expects(test()->once())
+        $telemetry
+            ->expects($this->once())
             ->method('endOperation')
             ->with($this->anything(), true);
 
-        $result = $this->client->writeTuples('store-id', 'model-id', $writes, transactional: false);
+        $result = ($this->clientWith)($telemetry)->writeTuples('store-id', 'model-id', $writes, transactional: false);
 
         expect($result)->toBeInstanceOf(Success::class);
     });
@@ -387,7 +393,7 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
         );
 
         $this->mockHttpClient
-            ->expects(test()->exactly(2)) // 4 tuples split into 2 chunks
+            ->expects($this->exactly(2)) // 4 tuples split into 2 chunks
             ->method('sendRequest')
             ->willReturn($this->mockResponse);
 
@@ -421,7 +427,7 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
         );
 
         $this->mockHttpClient
-            ->expects(test()->once()) // All 3 operations fit in one chunk
+            ->expects($this->once()) // All 3 operations fit in one chunk
             ->method('sendRequest')
             ->willReturn($this->mockResponse);
 

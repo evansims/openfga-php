@@ -24,9 +24,9 @@ describe('AuthorizationService', function (): void {
         $this->service = new AuthorizationService($this->httpService);
 
         // Create mock responses
-        $this->mockResponse = test()->createMock(HttpResponseInterface::class);
-        $this->mockRequest = test()->createMock(HttpRequestInterface::class);
-        $this->mockStream = test()->createMock(StreamInterface::class);
+        $this->mockResponse = $this->createStub(HttpResponseInterface::class);
+        $this->mockRequest = $this->createStub(HttpRequestInterface::class);
+        $this->mockStream = $this->createStub(StreamInterface::class);
 
         // Default response behavior
         $this->mockResponse->method('getStatusCode')->willReturn(200);
@@ -208,8 +208,8 @@ describe('AuthorizationService', function (): void {
             $model = 'test-model';
 
             // Create a fresh mock response for this test
-            $mockResponse = test()->createMock(HttpResponseInterface::class);
-            $mockStream = test()->createMock(StreamInterface::class);
+            $mockResponse = $this->createStub(HttpResponseInterface::class);
+            $mockStream = $this->createStub(StreamInterface::class);
 
             $mockResponse->method('getStatusCode')->willReturn(200);
             $mockResponse->method('getBody')->willReturn($mockStream);
@@ -249,8 +249,8 @@ describe('AuthorizationService', function (): void {
             ]);
 
             // Create a fresh mock response for this test
-            $mockResponse = test()->createMock(HttpResponseInterface::class);
-            $mockStream = test()->createMock(StreamInterface::class);
+            $mockResponse = $this->createStub(HttpResponseInterface::class);
+            $mockStream = $this->createStub(StreamInterface::class);
 
             $mockResponse->method('getStatusCode')->willReturn(200);
             $mockResponse->method('getBody')->willReturn($mockStream);
@@ -350,7 +350,7 @@ describe('AuthorizationService', function (): void {
         ]);
 
         test('an authorization model object with an empty id is refused like an empty string', function (string $method): void {
-            $model = test()->createMock(AuthorizationModelInterface::class);
+            $model = $this->createStub(AuthorizationModelInterface::class);
             $model->method('getId')->willReturn('');
 
             $this->httpService->expects(test()->never())->method('send');

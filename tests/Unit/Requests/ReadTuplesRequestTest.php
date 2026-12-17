@@ -15,8 +15,8 @@ use Psr\Http\Message\{StreamFactoryInterface, StreamInterface};
 
 describe('ReadTuplesRequest', function (): void {
     beforeEach(function (): void {
-        $this->stream = $this->createMock(StreamInterface::class);
-        $this->streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $this->stream = $this->createStub(StreamInterface::class);
+        $this->streamFactory = $this->createStub(StreamFactoryInterface::class);
         $this->streamFactory->method('createStream')->willReturn($this->stream);
     });
 
@@ -75,15 +75,17 @@ describe('ReadTuplesRequest', function (): void {
         expect($context->useApiUrl())->toBeTrue();
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody)->toHaveKeys(['tuple_key']);
         expect($capturedBody['tuple_key'])->toBe([
@@ -105,15 +107,17 @@ describe('ReadTuplesRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody)->toHaveKeys(['tuple_key', 'consistency', 'page_size', 'continuation_token']);
         expect($capturedBody['tuple_key'])->toBe([
@@ -172,15 +176,17 @@ describe('ReadTuplesRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody['tuple_key'])->toBe([
             'user' => 'user:diana',
@@ -198,15 +204,17 @@ describe('ReadTuplesRequest', function (): void {
         );
 
         $capturedBody = null;
-        $this->streamFactory->expects($this->once())
+        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $streamFactory->expects($this->once())
             ->method('createStream')
             ->with($this->callback(function ($body) use (&$capturedBody) {
                 $capturedBody = json_decode($body, true);
 
                 return true;
-            }));
+            }))
+            ->willReturn($this->stream);
 
-        $request->getRequest($this->streamFactory);
+        $request->getRequest($streamFactory);
 
         expect($capturedBody['tuple_key']['user'])->toBe('user:*');
     });

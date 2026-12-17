@@ -38,10 +38,10 @@ describe('RequestManager', function (): void {
     });
 
     test('constructs with all parameters', function (): void {
-        $httpClient = test()->createMock(ClientInterface::class);
-        $responseFactory = test()->createMock(ResponseFactoryInterface::class);
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
-        $requestFactory = test()->createMock(RequestFactoryInterface::class);
+        $httpClient = $this->createStub(ClientInterface::class);
+        $responseFactory = $this->createStub(ResponseFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
+        $requestFactory = $this->createStub(RequestFactoryInterface::class);
 
         $manager = new RequestManager(
             url: 'https://api.example.com',
@@ -57,7 +57,7 @@ describe('RequestManager', function (): void {
     });
 
     test('getHttpClient returns provided client', function (): void {
-        $httpClient = test()->createMock(ClientInterface::class);
+        $httpClient = $this->createStub(ClientInterface::class);
 
         $manager = new RequestManager(
             url: 'https://api.example.com',
@@ -69,7 +69,7 @@ describe('RequestManager', function (): void {
     });
 
     test('getHttpRequestFactory returns provided factory', function (): void {
-        $requestFactory = test()->createMock(RequestFactoryInterface::class);
+        $requestFactory = $this->createStub(RequestFactoryInterface::class);
 
         $manager = new RequestManager(
             url: 'https://api.example.com',
@@ -81,7 +81,7 @@ describe('RequestManager', function (): void {
     });
 
     test('getHttpResponseFactory returns provided factory', function (): void {
-        $responseFactory = test()->createMock(ResponseFactoryInterface::class);
+        $responseFactory = $this->createStub(ResponseFactoryInterface::class);
 
         $manager = new RequestManager(
             url: 'https://api.example.com',
@@ -93,7 +93,7 @@ describe('RequestManager', function (): void {
     });
 
     test('getHttpStreamFactory returns provided factory', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $manager = new RequestManager(
             url: 'https://api.example.com',
@@ -105,10 +105,10 @@ describe('RequestManager', function (): void {
     });
 
     test('request creates PSR-7 request with authorization header', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
         $requestFactory = test()->createMock(RequestFactoryInterface::class);
         $psrRequest = test()->createMock(RequestInterface::class);
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $requestContext = new RequestContext(
             method: RequestMethod::POST,
@@ -196,7 +196,7 @@ describe('RequestManager', function (): void {
                 return 'Bearer tok';
             });
 
-        $clientRequest = test()->createMock(ClientRequestInterface::class);
+        $clientRequest = $this->createStub(ClientRequestInterface::class);
         $clientRequest->method('getRequest')
             ->willReturn(new RequestContext(method: RequestMethod::GET, url: '/stores'));
 
@@ -222,10 +222,10 @@ describe('RequestManager', function (): void {
     });
 
     test('request handles non-API URLs', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
         $requestFactory = test()->createMock(RequestFactoryInterface::class);
         $psrRequest = test()->createMock(RequestInterface::class);
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $requestContext = new RequestContext(
             method: RequestMethod::GET,
@@ -269,9 +269,9 @@ describe('RequestManager', function (): void {
 
     test('send executes request and returns response', function (): void {
         $httpClient = test()->createMock(ClientInterface::class);
-        $psrRequest = test()->createMock(RequestInterface::class);
-        $psrResponse = test()->createMock(ResponseInterface::class);
-        $uri = test()->createMock(UriInterface::class);
+        $psrRequest = $this->createStub(RequestInterface::class);
+        $psrResponse = $this->createStub(ResponseInterface::class);
+        $uri = $this->createStub(UriInterface::class);
 
         // Mock successful response (status 200)
         $psrResponse->method('getStatusCode')->willReturn(200);
@@ -297,9 +297,9 @@ describe('RequestManager', function (): void {
     });
 
     test('handleResponseException throws appropriate errors', function (): void {
-        $request = test()->createMock(RequestInterface::class);
-        $response = test()->createMock(ResponseInterface::class);
-        $body = test()->createMock(StreamInterface::class);
+        $request = $this->createStub(RequestInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
+        $body = $this->createStub(StreamInterface::class);
 
         $response->method('getStatusCode')->willReturn(400);
         $response->method('getBody')->willReturn($body);
@@ -309,9 +309,9 @@ describe('RequestManager', function (): void {
     })->throws(NetworkException::class);
 
     test('handleResponseException throws error for 401', function (): void {
-        $request = test()->createMock(RequestInterface::class);
-        $response = test()->createMock(ResponseInterface::class);
-        $body = test()->createMock(StreamInterface::class);
+        $request = $this->createStub(RequestInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
+        $body = $this->createStub(StreamInterface::class);
 
         $response->method('getStatusCode')->willReturn(401);
         $response->method('getBody')->willReturn($body);
@@ -321,9 +321,9 @@ describe('RequestManager', function (): void {
     })->throws(NetworkException::class);
 
     test('handleResponseException throws error for unknown status', function (): void {
-        $request = test()->createMock(RequestInterface::class);
-        $response = test()->createMock(ResponseInterface::class);
-        $body = test()->createMock(StreamInterface::class);
+        $request = $this->createStub(RequestInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
+        $body = $this->createStub(StreamInterface::class);
 
         $response->method('getStatusCode')->willReturn(418);
         $response->method('getBody')->willReturn($body);
@@ -416,8 +416,8 @@ describe('RequestManager', function (): void {
 
     test('send throws exception on network failure', function (): void {
         $httpClient = test()->createMock(ClientInterface::class);
-        $psrRequest = test()->createMock(RequestInterface::class);
-        $uri = test()->createMock(UriInterface::class);
+        $psrRequest = $this->createStub(RequestInterface::class);
+        $uri = $this->createStub(UriInterface::class);
 
         // Mock URI for circuit breaker tracking
         $uri->method('__toString')->willReturn('https://api.example.com/test');
@@ -456,10 +456,10 @@ describe('RequestManager', function (): void {
     });
 
     test('handles URL with trailing slash', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
         $requestFactory = test()->createMock(RequestFactoryInterface::class);
-        $psrRequest = test()->createMock(RequestInterface::class);
-        $stream = test()->createMock(StreamInterface::class);
+        $psrRequest = $this->createStub(RequestInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $requestContext = new RequestContext(
             method: RequestMethod::GET,

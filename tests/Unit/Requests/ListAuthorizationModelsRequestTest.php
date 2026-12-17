@@ -33,7 +33,7 @@ describe('ListAuthorizationModelsRequest', function (): void {
     });
 
     test('generates correct request context without pagination', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $request = new ListAuthorizationModelsRequest(store: 'my-store');
         $context = $request->getRequest($streamFactory);
@@ -45,7 +45,7 @@ describe('ListAuthorizationModelsRequest', function (): void {
     });
 
     test('generates correct request context with continuation token', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $request = new ListAuthorizationModelsRequest(
             store: 'my-store',
@@ -58,7 +58,7 @@ describe('ListAuthorizationModelsRequest', function (): void {
     });
 
     test('generates correct request context with page size', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $request = new ListAuthorizationModelsRequest(
             store: 'my-store',
@@ -71,7 +71,7 @@ describe('ListAuthorizationModelsRequest', function (): void {
     });
 
     test('generates correct request context with all pagination parameters', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $request = new ListAuthorizationModelsRequest(
             store: 'my-store',
@@ -85,7 +85,7 @@ describe('ListAuthorizationModelsRequest', function (): void {
     });
 
     test('handles special characters in continuation token', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $token = 'token with spaces & special=chars';
         $request = new ListAuthorizationModelsRequest(
@@ -99,7 +99,7 @@ describe('ListAuthorizationModelsRequest', function (): void {
     });
 
     test('filters out null values from query parameters', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $request = new ListAuthorizationModelsRequest(
             store: 'my-store',

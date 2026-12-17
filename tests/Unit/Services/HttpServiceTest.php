@@ -27,8 +27,8 @@ use function OpenFGA\{tuple, tuples};
 
 describe('HttpService', function (): void {
     beforeEach(function (): void {
-        $this->mockRequestManager = test()->createMock(RequestManagerInterface::class);
-        $this->mockHttpRequest = test()->createMock(HttpRequestInterface::class);
+        $this->mockRequestManager = $this->createStub(RequestManagerInterface::class);
+        $this->mockHttpRequest = $this->createStub(HttpRequestInterface::class);
         $this->mockHttpResponse = new Response(200);
 
         $this->service = new HttpService($this->mockRequestManager);
@@ -36,25 +36,28 @@ describe('HttpService', function (): void {
 
     describe('send()', function (): void {
         test('converts OpenFGA request to HTTP request and sends it', function (): void {
+            $requestManager = $this->createMock(RequestManagerInterface::class);
+            $service = new HttpService($requestManager);
+
             $checkRequest = new CheckRequest(
                 store: 'store-123',
                 model: 'model-456',
-                tupleKey: test()->createMock(TupleKeyInterface::class),
+                tupleKey: $this->createStub(TupleKeyInterface::class),
             );
 
-            $this->mockRequestManager
+            $requestManager
                 ->expects(test()->once())
                 ->method('request')
                 ->with($checkRequest)
                 ->willReturn($this->mockHttpRequest);
 
-            $this->mockRequestManager
+            $requestManager
                 ->expects(test()->once())
                 ->method('send')
                 ->with($this->mockHttpRequest)
                 ->willReturn($this->mockHttpResponse);
 
-            $response = $this->service->send($checkRequest);
+            $response = $service->send($checkRequest);
 
             expect($response)->toBe($this->mockHttpResponse);
         });
@@ -63,7 +66,7 @@ describe('HttpService', function (): void {
             $checkRequest = new CheckRequest(
                 store: 'store-123',
                 model: 'model-456',
-                tupleKey: test()->createMock(TupleKeyInterface::class),
+                tupleKey: $this->createStub(TupleKeyInterface::class),
             );
 
             $this->mockRequestManager
@@ -90,18 +93,18 @@ describe('HttpService', function (): void {
             $checkRequest1 = new CheckRequest(
                 store: 'store-1',
                 model: 'model-1',
-                tupleKey: test()->createMock(TupleKeyInterface::class),
+                tupleKey: $this->createStub(TupleKeyInterface::class),
             );
 
             $checkRequest2 = new CheckRequest(
                 store: 'store-2',
                 model: 'model-2',
-                tupleKey: test()->createMock(TupleKeyInterface::class),
+                tupleKey: $this->createStub(TupleKeyInterface::class),
             );
 
-            $mockHttpRequest1 = test()->createMock(HttpRequestInterface::class);
+            $mockHttpRequest1 = $this->createStub(HttpRequestInterface::class);
             $mockHttpResponse1 = new Response(200);
-            $mockHttpRequest2 = test()->createMock(HttpRequestInterface::class);
+            $mockHttpRequest2 = $this->createStub(HttpRequestInterface::class);
             $mockHttpResponse2 = new Response(200);
 
             $this->mockRequestManager
@@ -439,12 +442,15 @@ describe('HttpService', function (): void {
         test('a client whose first call sends nothing returns null from both getters', function (
             Closure $call,
         ): void {
-            $this->mockRequestManager->method('request')->willReturn($this->mockHttpRequest);
-            $this->mockRequestManager->method('send')->willReturn($this->mockHttpResponse);
-            $this->service->send(new GetAuthorizationModelRequest(store: 'store-123', model: 'model-456'));
-            $this->mockRequestManager->expects($this->never())->method('send');
+            $requestManager = $this->createMock(RequestManagerInterface::class);
+            $service = new HttpService($requestManager);
 
-            $client = new Client(url: 'https://fga.example.test', httpService: $this->service);
+            $requestManager->method('request')->willReturn($this->mockHttpRequest);
+            $requestManager->method('send')->willReturn($this->mockHttpResponse);
+            $service->send(new GetAuthorizationModelRequest(store: 'store-123', model: 'model-456'));
+            $requestManager->expects($this->never())->method('send');
+
+            $client = new Client(url: 'https://fga.example.test', httpService: $service);
 
             expect($call($client))->toBeTrue();
             expect($client->getLastRequest())->toBeNull();

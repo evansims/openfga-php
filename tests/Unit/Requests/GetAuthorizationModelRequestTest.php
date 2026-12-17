@@ -22,7 +22,7 @@ describe('GetAuthorizationModelRequest', function (): void {
     });
 
     test('generates correct request context', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $request = new GetAuthorizationModelRequest(
             store: 'my-store',
@@ -37,7 +37,7 @@ describe('GetAuthorizationModelRequest', function (): void {
     });
 
     test('handles special characters in store and model IDs', function (): void {
-        $streamFactory = test()->createMock(StreamFactoryInterface::class);
+        $streamFactory = $this->createStub(StreamFactoryInterface::class);
 
         $storeId = 'store-with-special_chars';
         $modelId = 'model_with-123-special';

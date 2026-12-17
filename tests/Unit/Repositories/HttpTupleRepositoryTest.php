@@ -17,7 +17,7 @@ use OpenFGA\Responses\{ListTupleChangesResponse, ReadTuplesResponse, WriteTuples
 use OpenFGA\Results\{Failure, Success};
 use OpenFGA\Schemas\SchemaValidator;
 use OpenFGA\Services\{HttpServiceInterface, TupleFilterServiceInterface};
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\{MockObject, Stub};
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface, StreamInterface};
 use RuntimeException;
 
@@ -32,12 +32,12 @@ describe('HttpTupleRepository', function (): void {
         /** @var SchemaValidator */
         $this->validator = new SchemaValidator;
 
-        /** @var MockObject&StoreInterface */
-        $this->store = test()->createMock(StoreInterface::class);
+        /** @var StoreInterface&Stub */
+        $this->store = $this->createStub(StoreInterface::class);
         $this->store->method('getId')->willReturn('store-123');
 
-        /** @var AuthorizationModelInterface&MockObject */
-        $this->model = test()->createMock(AuthorizationModelInterface::class);
+        /** @var AuthorizationModelInterface&Stub */
+        $this->model = $this->createStub(AuthorizationModelInterface::class);
         $this->model->method('getId')->willReturn('model-456');
 
         $this->repository = new HttpTupleRepository(
@@ -48,11 +48,11 @@ describe('HttpTupleRepository', function (): void {
 
         // Helper to create a properly formatted HTTP response
         $this->createHttpResponse = function (int $statusCode, string $body): HttpResponseInterface {
-            $stream = test()->createMock(StreamInterface::class);
+            $stream = $this->createStub(StreamInterface::class);
             $stream->method('getContents')->willReturn($body);
             $stream->method('__toString')->willReturn($body);
 
-            $response = test()->createMock(HttpResponseInterface::class);
+            $response = $this->createStub(HttpResponseInterface::class);
             $response->method('getStatusCode')->willReturn($statusCode);
             $response->method('getBody')->willReturn($stream);
 
@@ -73,10 +73,10 @@ describe('HttpTupleRepository', function (): void {
                 ->with($tuples, null)
                 ->willReturn([$tuples, null]);
 
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -118,10 +118,10 @@ describe('HttpTupleRepository', function (): void {
                 ->with($tuples, null)
                 ->willReturn([$tuples, null]);
 
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             // Expect 2 sends for 2 chunks (with 1 tuple per chunk)
             $this->httpService
@@ -227,12 +227,12 @@ describe('HttpTupleRepository', function (): void {
                 ->method('filterDuplicates')
                 ->willReturn([$tuples, null]);
 
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
-            $unavailable = test()->createMock(HttpResponseInterface::class);
+            $unavailable = $this->createStub(HttpResponseInterface::class);
             $unavailable->method('getStatusCode')->willReturn(503);
 
             $this->httpService
@@ -273,10 +273,10 @@ describe('HttpTupleRepository', function (): void {
                 ->method('filterDuplicates')
                 ->willReturn([$tuples, null]);
 
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
 
-            $rateLimited = test()->createMock(HttpResponseInterface::class);
+            $rateLimited = $this->createStub(HttpResponseInterface::class);
             $rateLimited->method('getStatusCode')->willReturn(429);
             $rateLimited->method('getHeaders')->willReturn(['Retry-After' => ['0']]);
 
@@ -291,7 +291,7 @@ describe('HttpTupleRepository', function (): void {
             $this->httpService
                 ->expects(test()->once())
                 ->method('getLastRequest')
-                ->willReturn(test()->createMock(HttpRequestInterface::class));
+                ->willReturn($this->createStub(HttpRequestInterface::class));
 
             $started = hrtime(true);
 
@@ -433,10 +433,10 @@ describe('HttpTupleRepository', function (): void {
                 ->with(null, $tuples)
                 ->willReturn([null, $tuples]);
 
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -476,10 +476,10 @@ describe('HttpTupleRepository', function (): void {
                 ->method('filterDuplicates')
                 ->willReturn([null, $tuples]);
 
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -519,6 +519,8 @@ describe('HttpTupleRepository', function (): void {
         });
 
         test('fails when transactional limit is exceeded for deletes', function (): void {
+            $this->httpService->expects($this->never())->method($this->anything());
+
             $tuples = new TupleKeys([]);
 
             for ($i = 0; 101 > $i; $i++) {
@@ -537,6 +539,8 @@ describe('HttpTupleRepository', function (): void {
         });
 
         test('handles filter service exceptions', function (): void {
+            $this->httpService->expects($this->never())->method($this->anything());
+
             $tuples = new TupleKeys([
                 new TupleKey('user:alice', 'reader', 'document:old'),
             ]);
@@ -556,11 +560,13 @@ describe('HttpTupleRepository', function (): void {
 
     describe('read()', function (): void {
         test('successfully reads tuples with default parameters', function (): void {
+            $this->tupleFilterService->expects($this->never())->method($this->anything());
+
             $filter = new TupleKey('user:alice', '', '');
 
             $httpResponse = ($this->createHttpResponse)(200, '{"tuples": []}');
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -587,11 +593,13 @@ describe('HttpTupleRepository', function (): void {
         });
 
         test('successfully reads tuples with pagination', function (): void {
+            $this->tupleFilterService->expects($this->never())->method($this->anything());
+
             $filter = new TupleKey('', 'reader', 'document:budget');
 
             $httpResponse = ($this->createHttpResponse)(200, '{"tuples": [], "continuation_token": "next-page"}');
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -620,11 +628,13 @@ describe('HttpTupleRepository', function (): void {
         });
 
         test('read sends the consistency preference', function (): void {
+            $this->tupleFilterService->expects($this->never())->method($this->anything());
+
             $filter = new TupleKey('user:alice', '', '');
 
             $httpResponse = ($this->createHttpResponse)(200, '{"tuples": []}');
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -650,11 +660,13 @@ describe('HttpTupleRepository', function (): void {
         });
 
         test('normalizes page size to allowed range', function (): void {
+            $this->tupleFilterService->expects($this->never())->method($this->anything());
+
             $filter = new TupleKey('', '', 'document:budget');
 
             $httpResponse = ($this->createHttpResponse)(200, '{"tuples": []}');
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             $this->httpService
                 ->expects(test()->exactly(3))
@@ -684,9 +696,11 @@ describe('HttpTupleRepository', function (): void {
         });
 
         test('handles missing last request', function (): void {
+            $this->tupleFilterService->expects($this->never())->method($this->anything());
+
             $filter = new TupleKey('user:alice', 'reader', '');
 
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -706,6 +720,8 @@ describe('HttpTupleRepository', function (): void {
         });
 
         test('handles HTTP service exceptions', function (): void {
+            $this->tupleFilterService->expects($this->never())->method($this->anything());
+
             $filter = new TupleKey('user:alice', '', '');
 
             $exception = NetworkError::Request->exception(context: ['message' => 'Read failed']);
@@ -723,9 +739,11 @@ describe('HttpTupleRepository', function (): void {
 
     describe('listChanges()', function (): void {
         test('successfully lists changes with default parameters', function (): void {
+            $this->tupleFilterService->expects($this->never())->method($this->anything());
+
             $httpResponse = ($this->createHttpResponse)(200, '{"changes": []}');
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -753,11 +771,13 @@ describe('HttpTupleRepository', function (): void {
         });
 
         test('successfully lists changes with all parameters', function (): void {
+            $this->tupleFilterService->expects($this->never())->method($this->anything());
+
             $startTime = new DateTimeImmutable('-1 day');
 
             $httpResponse = ($this->createHttpResponse)(200, '{"changes": []}');
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -789,9 +809,11 @@ describe('HttpTupleRepository', function (): void {
         });
 
         test('normalizes page size for list changes', function (): void {
+            $this->tupleFilterService->expects($this->never())->method($this->anything());
+
             $httpResponse = ($this->createHttpResponse)(200, '{"changes": []}');
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             $this->httpService
                 ->expects(test()->exactly(3))
@@ -821,7 +843,9 @@ describe('HttpTupleRepository', function (): void {
         });
 
         test('handles missing last request for list changes', function (): void {
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $this->tupleFilterService->expects($this->never())->method($this->anything());
+
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -840,6 +864,8 @@ describe('HttpTupleRepository', function (): void {
         });
 
         test('handles service exceptions for list changes', function (): void {
+            $this->tupleFilterService->expects($this->never())->method($this->anything());
+
             $exception = SerializationError::Response->exception(context: ['message' => 'Invalid response format']);
             $this->httpService
                 ->expects(test()->once())
@@ -866,10 +892,10 @@ describe('HttpTupleRepository', function (): void {
                 ->method('filterDuplicates')
                 ->willReturn([$tuples, null]);
 
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             // Expect 3 chunks (100 + 100 + 50) with default chunk size
             $this->httpService
@@ -907,10 +933,10 @@ describe('HttpTupleRepository', function (): void {
                 ->method('filterDuplicates')
                 ->willReturn([$tuples, null]);
 
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             $exception = NetworkError::Request->exception(context: ['message' => 'Chunk 2 failed']);
 
@@ -959,10 +985,10 @@ describe('HttpTupleRepository', function (): void {
                 ->method('filterDuplicates')
                 ->willReturn([$tuples, null]);
 
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -996,11 +1022,13 @@ describe('HttpTupleRepository', function (): void {
         });
 
         test('handles extremely large page size normalization', function (): void {
+            $this->tupleFilterService->expects($this->never())->method($this->anything());
+
             $filter = new TupleKey('', 'admin', '');
 
             $httpResponse = ($this->createHttpResponse)(200, '{"tuples": []}');
 
-            $httpRequest = test()->createMock(HttpRequestInterface::class);
+            $httpRequest = $this->createStub(HttpRequestInterface::class);
 
             $this->httpService
                 ->expects(test()->once())
@@ -1033,10 +1061,11 @@ describe('HttpTupleRepository', function (): void {
             $sent = null;
 
             $this->tupleFilterService
+                ->expects($this->once())
                 ->method('filterDuplicates')
                 ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
 
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
 
             $this->httpService
@@ -1047,7 +1076,7 @@ describe('HttpTupleRepository', function (): void {
 
                     return $httpResponse;
                 });
-            $this->httpService->method('getLastRequest')->willReturn(test()->createMock(HttpRequestInterface::class));
+            $this->httpService->method('getLastRequest')->willReturn($this->createStub(HttpRequestInterface::class));
 
             $result = match ($method) {
                 'write' => $this->repository->write($this->store, null, $tuples),
@@ -1069,10 +1098,11 @@ describe('HttpTupleRepository', function (): void {
             $sent = null;
 
             $this->tupleFilterService
+                ->expects($this->once())
                 ->method('filterDuplicates')
                 ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
 
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
 
             $this->httpService
@@ -1083,7 +1113,7 @@ describe('HttpTupleRepository', function (): void {
 
                     return $httpResponse;
                 });
-            $this->httpService->method('getLastRequest')->willReturn(test()->createMock(HttpRequestInterface::class));
+            $this->httpService->method('getLastRequest')->willReturn($this->createStub(HttpRequestInterface::class));
 
             $result = match ($method) {
                 'write' => $this->repository->write(
@@ -1119,20 +1149,22 @@ describe('HttpTupleRepository', function (): void {
             $sent = null;
 
             $this->tupleFilterService
+                ->expects($this->once())
                 ->method('filterDuplicates')
                 ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
 
-            $httpResponse = test()->createMock(HttpResponseInterface::class);
+            $httpResponse = $this->createStub(HttpResponseInterface::class);
             $httpResponse->method('getStatusCode')->willReturn(200);
 
             $this->httpService
+                ->expects($this->once())
                 ->method('send')
                 ->willReturnCallback(function (WriteTuplesRequest $request) use (&$sent, $httpResponse): HttpResponseInterface {
                     $sent = $request;
 
                     return $httpResponse;
                 });
-            $this->httpService->method('getLastRequest')->willReturn(test()->createMock(HttpRequestInterface::class));
+            $this->httpService->method('getLastRequest')->willReturn($this->createStub(HttpRequestInterface::class));
 
             $this->repository->writeAndDelete($this->store, $this->model, writes: $tuples, deletes: $tuples);
 
@@ -1149,6 +1181,7 @@ describe('HttpTupleRepository', function (): void {
             $tuples = new TupleKeys($keys);
 
             $this->tupleFilterService
+                ->expects($this->once())
                 ->method('filterDuplicates')
                 ->willReturnCallback(static fn (?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array => [$writes, $deletes]);
             $this->httpService->expects(test()->never())->method('send');

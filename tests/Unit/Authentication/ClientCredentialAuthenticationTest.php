@@ -6,7 +6,7 @@ namespace OpenFGA\Tests\Unit\Authentication;
 
 use const PHP_QUERY_RFC1738;
 
-use Nyholm\Psr7\Stream;
+use Nyholm\Psr7\{Response, Stream};
 use OpenFGA\Authentication\{AccessTokenInterface, AuthenticationInterface, ClientCredentialAuthentication};
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException};
 use OpenFGA\Network\{RequestContext, RequestMethod};
@@ -17,11 +17,7 @@ function createMockResponseForClientCreds(array $data): ResponseInterface
 {
     $stream = Stream::create(json_encode($data));
 
-    $response = test()->createMock(ResponseInterface::class);
-    $response->method('getBody')
-        ->willReturn($stream);
-
-    return $response;
+    return new Response(200, [], $stream);
 }
 
 function base64url_encodeForClientCreds(string $data): string
@@ -88,7 +84,7 @@ describe('ClientCredentialAuthentication', function (): void {
             'audience' => $audience,
         ], '', '&', PHP_QUERY_RFC1738);
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -129,7 +125,7 @@ describe('ClientCredentialAuthentication', function (): void {
             'audience' => $audience,
         ], '', '&', PHP_QUERY_RFC1738);
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -169,7 +165,7 @@ describe('ClientCredentialAuthentication', function (): void {
             'audience' => $longString,
         ], '', '&', PHP_QUERY_RFC1738);
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->once())
@@ -191,7 +187,7 @@ describe('ClientCredentialAuthentication', function (): void {
             'issuer',
         );
 
-        $stream = test()->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
 
         $streamFactory = test()->createMock(StreamFactoryInterface::class);
         $streamFactory->expects(test()->exactly(2))
@@ -439,9 +435,9 @@ describe('ClientCredentialAuthentication', function (): void {
                 'https://auth.example.com',
             );
 
-            $streamFactory = test()->createMock(StreamFactoryInterface::class);
+            $streamFactory = $this->createStub(StreamFactoryInterface::class);
             $streamFactory->method('createStream')
-                ->willReturn(test()->createMock(StreamInterface::class));
+                ->willReturn($this->createStub(StreamInterface::class));
 
             // Trigger authentication request
             $request1 = $auth->getAuthenticationRequest($streamFactory);
@@ -514,9 +510,9 @@ describe('ClientCredentialAuthentication', function (): void {
 
             sleep(2);
 
-            $streamFactory = test()->createMock(StreamFactoryInterface::class);
+            $streamFactory = $this->createStub(StreamFactoryInterface::class);
             $streamFactory->method('createStream')
-                ->willReturn(test()->createMock(StreamInterface::class));
+                ->willReturn($this->createStub(StreamInterface::class));
 
             expect($auth->getAuthorizationHeader())->toBeNull();
             expect($auth->getAuthenticationRequest($streamFactory))->toBeInstanceOf(RequestContext::class);

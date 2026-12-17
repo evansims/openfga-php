@@ -16,14 +16,14 @@ use Psr\Http\Message\{RequestFactoryInterface, ResponseFactoryInterface, StreamF
 beforeEach(function (): void {
     $this->url = 'https://api.openfga.example';
     $this->authorizationHeader = 'Bearer token123';
-    $this->httpClient = $this->createMock(PsrHttpClientInterface::class);
-    $this->httpStreamFactory = $this->createMock(StreamFactoryInterface::class);
-    $this->httpRequestFactory = $this->createMock(RequestFactoryInterface::class);
-    $this->httpResponseFactory = $this->createMock(ResponseFactoryInterface::class);
-    $this->telemetry = $this->createMock(TelemetryInterface::class);
-    $this->httpClientWrapper = $this->createMock(HttpClientInterface::class);
-    $this->retryStrategy = $this->createMock(RetryStrategyInterface::class);
-    $this->concurrentExecutor = $this->createMock(ConcurrentExecutorInterface::class);
+    $this->httpClient = $this->createStub(PsrHttpClientInterface::class);
+    $this->httpStreamFactory = $this->createStub(StreamFactoryInterface::class);
+    $this->httpRequestFactory = $this->createStub(RequestFactoryInterface::class);
+    $this->httpResponseFactory = $this->createStub(ResponseFactoryInterface::class);
+    $this->telemetry = $this->createStub(TelemetryInterface::class);
+    $this->httpClientWrapper = $this->createStub(HttpClientInterface::class);
+    $this->retryStrategy = $this->createStub(RetryStrategyInterface::class);
+    $this->concurrentExecutor = $this->createStub(ConcurrentExecutorInterface::class);
 
     $this->factory = new RequestManagerFactory(
         url: $this->url,

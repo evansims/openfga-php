@@ -11,7 +11,7 @@ use Psr\Http\Message\StreamFactoryInterface;
 
 describe('ReadAssertionsRequest', function (): void {
     beforeEach(function (): void {
-        $this->streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $this->streamFactory = $this->createStub(StreamFactoryInterface::class);
     });
 
     test('implements ReadAssertionsRequestInterface', function (): void {
