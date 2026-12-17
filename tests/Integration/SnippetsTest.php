@@ -13,6 +13,28 @@ use function is_resource;
 use function OpenFGA\{model, store, tuple, tuples};
 use function sprintf;
 
+/**
+ * @param  Client       $client
+ * @return list<string>
+ */
+function snippetStoreIds(Client $client): array
+{
+    $storeIds = [];
+    $continuationToken = null;
+
+    do {
+        $result = $client->listStores(continuationToken: $continuationToken, pageSize: 100)->rethrow()->unwrap();
+
+        foreach ($result->getStores() as $store) {
+            $storeIds[] = $store->getId();
+        }
+
+        $continuationToken = $result->getContinuationToken();
+    } while (null !== $continuationToken);
+
+    return $storeIds;
+}
+
 // Define helper function outside of describe block
 function executeSnippet(string $snippetPath): array
 {
@@ -132,6 +154,7 @@ function executeSnippet(string $snippetPath): array
 describe('Code Snippets', function (): void {
     beforeEach(function (): void {
         $this->client = new Client(url: getOpenFgaUrl());
+        $this->storeIdsBefore = snippetStoreIds($this->client);
 
         // Create a test store and model for snippets to use
         $this->storeName = 'snippet-test-' . bin2hex(random_bytes(5));
@@ -180,6 +203,10 @@ describe('Code Snippets', function (): void {
         // Clean up the test store
         if (isset($this->storeId)) {
             $this->client->deleteStore(store: $this->storeId);
+        }
+
+        foreach (array_diff(snippetStoreIds($this->client), $this->storeIdsBefore) as $storeId) {
+            $this->client->deleteStore(store: $storeId);
         }
 
         // Clean up environment variables
