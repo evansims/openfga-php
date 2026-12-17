@@ -1,4 +1,4 @@
-The OpenFGA PHP SDK provides a collection of helper functions that dramatically simplify common authorization operations. These helpers reduce boilerplate code and make your authorization logic more readable and maintainable.
+**Helper functions turn common SDK tasks into one line that returns the value you want.** The helpers that call OpenFGA wrap a Client method, unwrap its result, and throw the exception when the call fails. `allowed()` is the exception: it returns `false` instead.
 
 ## Prerequisites
 
@@ -14,73 +14,61 @@ use OpenFGA\Client;
 $client = new Client(
     url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
 );
+
+$storeId = $_ENV['FGA_STORE_ID'];
+$modelId = $_ENV['FGA_MODEL_ID'];
 ```
+
+Helpers that act on a store take `client`, `store`, and often `model` arguments. When you leave the model out, and no `context()` sets one, the server uses the store's latest model.
 
 ## Context helper
 
-The `context()` helper sets ambient values that other helpers can use implicitly, eliminating the need to pass client, store, and model parameters to every function call. This is especially powerful when combined with other helpers.
+Passing the same client, store, and model to every helper gets repetitive. The `context()` helper sets them once for everything its callback runs, and returns what the callback returns.
 
 ### Basic usage
 
 ```php
-use function OpenFGA\{context, allowed, write, tuple};
+use function OpenFGA\{allowed, context, tuple, write};
 
-$result = context(function() {
-    // All helpers within this context can omit client/store/model parameters
-    $canView = allowed(
-        user: 'user:anne',
-        relation: 'viewer',
-        object: 'document:budget'
-    );
-    
-    if (!$canView) {
-        write(tuple('user:anne', 'viewer', 'document:budget'));
-    }
-    
-    return $canView;
+$canView = context(function () {
+    write(tuple('user:anne', 'viewer', 'document:roadmap'));
+
+    return allowed(user: 'user:anne', relation: 'viewer', object: 'document:roadmap');
 }, client: $client, store: $storeId, model: $modelId);
 ```
 
-### Nested contexts with inheritance
+An argument you pass to a helper wins over the context. A helper that needs a client or store and finds neither throws a `ClientException`, except `allowed()`, which returns `false`.
 
-Child contexts automatically inherit values from their parent context unless explicitly overridden:
+### Nested contexts
 
-```php
-use function OpenFGA\{context, users, filter};
-
-context(function() {
-    // Uses outer context's client and store
-    $viewers = users('document:public', 'viewer', filter('user'));
-    
-    context(function() {
-        // Inherits client/store from parent, but uses different model
-        $editors = users('document:private', 'editor', filter('user'));
-    }, model: $privateModelId);
-    
-}, client: $client, store: $storeId, model: $publicModelId);
-```
-
-### Partial context overrides
+A nested context inherits the client, store, and model of the one around it, and overrides what you pass. Here the inner call runs against the store's latest model, to see whether Anne would lose access when you switch to it:
 
 ```php
-use function OpenFGA\{context, allowed, tuple};
+use function OpenFGA\{context, models, objects};
 
-context(function() {
-    // Set base client and store for user operations
-    
-    context(function() {
-        // Override just the store for admin operations
-        $isAdmin = allowed(tuple: tuple('user:anne', 'admin', 'system:settings'));
-    }, store: $adminStoreId);
-    
-}, client: $client, store: $userStoreId, model: $modelId);
+$latestModelId = models(client: $client, store: $storeId)[0]->getId();
+
+context(function () use ($latestModelId) {
+    $today = objects(type: 'document', relation: 'viewer', user: 'user:anne');
+
+    $withLatest = context(
+        fn () => objects(type: 'document', relation: 'viewer', user: 'user:anne'),
+        model: $latestModelId,
+    );
+
+    $lost = array_diff($today, $withLatest);
+
+    echo [] === $lost ? "Anne keeps her access\n" : 'Anne loses access to ' . implode(', ', $lost) . "\n";
+}, client: $client, store: $storeId, model: $modelId);
 ```
+
+A model belongs to one store, so when a nested context changes the store, set its model too. Otherwise it inherits the outer model, which the other store doesn't have, and every call in it fails.
 
 ## Model helpers
 
 ### Creating tuples
 
-The `tuple()` helper simplifies creating relationship tuples:
+The `tuple()` helper creates a relationship tuple:
 
 ```php
 use function OpenFGA\tuple;
@@ -92,7 +80,7 @@ $tuple = tuple(
 );
 ```
 
-To make the relationship conditional, pass a `RelationshipCondition` that names a condition from your [model](../Essentials/Models.md#conditions-in-the-dsl). Its `context` holds the values stored with the tuple; you supply the rest when you check:
+To make the relationship conditional, pass a `RelationshipCondition` that names a condition from your [model](../Essentials/Models.md#conditions-in-the-dsl), such as `in_office_hours(current_hour: int, start_hour: int, end_hour: int)`. Its `context` holds the values stored with the tuple. You supply the rest when you check:
 
 ```php
 use OpenFGA\Models\RelationshipCondition;
@@ -105,79 +93,65 @@ $tuple = tuple(
     object: 'document:budget',
     condition: new RelationshipCondition(
         name: 'in_office_hours',
-        context: ['timezone' => 'Europe/Paris', 'start_hour' => 9, 'end_hour' => 18],
+        context: ['start_hour' => 9, 'end_hour' => 18],
     ),
 );
 ```
 
 ### Creating tuple collections
 
-The `tuples()` helper creates collections for batch operations:
+The `tuples()` helper collects tuples for helpers and methods that take several at once:
 
 ```php
 use function OpenFGA\{tuple, tuples};
 
 $tupleCollection = tuples(
-    tuple(
-        user: 'user:anne',
-        relation: 'viewer',
-        object: 'document:budget',
-    ),
-    tuple(
-        user: 'user:bob',
-        relation: 'editor',
-        object: 'document:budget',
-    ),
-    tuple(
-        user: 'user:charlie',
-        relation: 'owner',
-        object: 'document:budget',
-    ),
+    tuple(user: 'user:anne', relation: 'viewer', object: 'document:budget'),
+    tuple(user: 'user:bob', relation: 'editor', object: 'document:budget'),
+    tuple(user: 'user:charlie', relation: 'owner', object: 'document:budget'),
 );
 ```
 
 ### Creating batch check items
 
-The `check()` helper creates BatchCheckItem instances for batch authorization checks:
+The `check()` helper creates a `BatchCheckItem` for [`checks()`](#batch-authorization-checks):
 
 ```php
 use function OpenFGA\{check, tuple};
 
 $checkItem = check(
-    tuple: tuple(
-        user: 'user:anne',
-        relation: 'viewer',
-        object: 'document:budget',
-    ),
-    // correlation: 'anne-budget-check', // Optional
+    tuple: tuple(user: 'user:anne', relation: 'viewer', object: 'document:budget'),
+    correlation: 'anne-budget',
 );
 ```
 
-If no correlation ID is provided, one is automatically generated based on the tuple key.
+Instead of `tuple`, you can pass `user`, `relation`, and `object`. Without a `correlation`, the helper derives one from the user, relation, and object. So give each item its own `correlation` when a batch checks the same tuple twice, for example with different `context`. The server refuses a batch with a repeated one.
 
 ### Creating stores
 
-The `store()` helper creates a store and returns its ID directly:
+The `store()` helper creates a store and returns its ID:
 
 ```php
 use function OpenFGA\store;
 
 $storeId = store(
-    name: 'my-application-store',
+    name: 'document-management',
     client: $client,
 );
 ```
 
 ### Creating authorization models from DSL
 
-The `dsl()` helper transforms DSL strings into authorization models:
+The `dsl()` helper turns a model written in the DSL, like this one, into an `AuthorizationModel`:
 
 ```yaml
 model
-schema 1.1
+  schema 1.1
+
 type user
+
 type document
-relations
+  relations
     define viewer: [user]
     define editor: [user]
     define owner: [user]
@@ -187,14 +161,14 @@ relations
 use function OpenFGA\dsl;
 
 $model = dsl(
-    dsl: file_get_contents('path/to/dsl.fga'),
+    dsl: file_get_contents(__DIR__ . '/authorization-model.fga'),
     client: $client,
 );
 ```
 
 ### Creating models in a store
 
-The `model()` helper creates an authorization model and returns its ID:
+The `model()` helper writes an authorization model to a store and returns the new model's ID:
 
 ```php
 use function OpenFGA\model;
@@ -210,70 +184,32 @@ $modelId = model(
 
 ### Granting permissions
 
-The `grant()` helper provides an intuitive way to grant permissions. It's functionally equivalent to `write()` but uses clearer terminology for permission management:
+The `grant()` helper writes tuples. It's the same as `write()`, named for permission management:
 
 ```php
-use function OpenFGA\{tuple, grant};
+use function OpenFGA\{grant, tuple, tuples};
 
-// Grant a single permission
 grant(
     client: $client,
     store: $storeId,
     model: $modelId,
-    tuples: tuple(
-        user: 'user:anne',
-        relation: 'viewer',
-        object: 'document:budget',
-    ),
+    tuples: tuple(user: 'user:anne', relation: 'viewer', object: 'document:budget'),
 );
-
-// Grant multiple permissions at once
-use function OpenFGA\{tuples};
 
 grant(
     client: $client,
     store: $storeId,
     model: $modelId,
     tuples: tuples(
-        tuple(
-            user: 'user:anne',
-            relation: 'viewer',
-            object: 'document:budget',
-        ),
-        tuple(
-            user: 'user:anne',
-            relation: 'editor',
-            object: 'document:forecast',
-        ),
+        tuple(user: 'user:anne', relation: 'editor', object: 'document:forecast'),
+        tuple(user: 'user:bob', relation: 'viewer', object: 'document:forecast'),
     ),
 );
-
-// Grant permissions based on business logic
-if ($user->hasSubscription()) {
-    grant(tuple($user->getId(), 'premium_user', 'feature:advanced_analytics'));
-}
 ```
 
 ### Writing tuples
 
-The `write()` helper provides the simplest way to write a tuple:
-
-```php
-use function OpenFGA\{tuple, write};
-
-write(
-    client: $client,
-    store: $storeId,
-    model: $modelId,
-    tuples: tuple(
-        user: 'user:anne',
-        relation: 'viewer',
-        object: 'document:budget',
-    ),
-);
-```
-
-The helper also supports writing multiple tuples at once:
+The `write()` helper writes one tuple or a collection:
 
 ```php
 use function OpenFGA\{tuple, tuples, write};
@@ -283,93 +219,53 @@ write(
     store: $storeId,
     model: $modelId,
     tuples: tuples(
-        tuple(
-            user: 'user:anne',
-            relation: 'viewer',
-            object: 'document:budget',
-        ),
-        tuple(
-            user: 'user:bob',
-            relation: 'editor',
-            object: 'document:forecast',
-        ),
+        tuple(user: 'user:anne', relation: 'viewer', object: 'document:budget'),
+        tuple(user: 'user:bob', relation: 'editor', object: 'document:forecast'),
     ),
 );
 ```
 
-`write()` throws when the server rejects the write. Writing a tuple that already exists is rejected: the server's explanation, such as `cannot write a tuple which already exists`, is in the exception's `context()`, while `getMessage()` is the generic status line. With `transactional: false`, `write()` throws when any chunk fails, even if other chunks were written.
+`write()` throws when the server rejects the write. Writing a tuple that already exists is rejected, unless you pass `onDuplicateWrites: OnDuplicateWrites::IGNORE` as [Tuples](../Essentials/Tuples.md#writing-the-same-tuple-twice) explains. The exception's `getMessage()` is the generic status line. The server's explanation, such as `cannot write a tuple which already exists`, is in the body of its `response()`, as [Exceptions](Exceptions.md#what-an-exception-carries) shows. With `transactional: false`, `write()` throws when any chunk fails, even if other chunks were written.
 
 ### Revoking permissions
 
-The `revoke()` helper provides an intuitive way to revoke permissions. It's functionally equivalent to `delete()` but uses clearer terminology for permission management:
+The `revoke()` helper deletes tuples. It's the same as `delete()`, named for permission management:
 
 ```php
-use function OpenFGA\{tuple, revoke};
-
-// Revoke a single permission
-revoke(
-    client: $client,
-    store: $storeId,
-    model: $modelId,
-    tuples: tuple(
-        user: 'user:anne',
-        relation: 'editor',
-        object: 'document:budget',
-    ),
-);
-
-// Revoke multiple permissions at once
-use function OpenFGA\{tuples};
+use function OpenFGA\{revoke, tuple, tuples};
 
 revoke(
     client: $client,
     store: $storeId,
     model: $modelId,
     tuples: tuples(
-        tuple(
-            user: 'user:anne',
-            relation: 'viewer',
-            object: 'document:budget',
-        ),
-        tuple(
-            user: 'user:anne',
-            relation: 'editor',
-            object: 'document:forecast',
-        ),
+        tuple(user: 'user:anne', relation: 'viewer', object: 'document:budget'),
+        tuple(user: 'user:bob', relation: 'viewer', object: 'document:budget'),
     ),
 );
-
-// Revoke permissions based on business logic
-if ($user->subscriptionExpired()) {
-    revoke(tuple($user->getId(), 'premium_user', 'feature:advanced_analytics'));
-}
 ```
 
 ### Deleting tuples
 
-The `delete()` helper simplifies tuple deletion. Like `write()`, it throws when the server rejects the request, including when the tuple does not exist (the server's explanation, `cannot delete a tuple which does not exist`, is in the exception's `context()`):
+The `delete()` helper deletes one tuple or a collection. Like `write()`, it throws when the server rejects the request, including when the tuple doesn't exist, unless you pass `onMissingDeletes: OnMissingDeletes::IGNORE`:
 
 ```php
-use function OpenFGA\{tuple, delete};
+use function OpenFGA\{delete, tuple};
 
 delete(
     client: $client,
     store: $storeId,
     model: $modelId,
-    tuples: tuple(
-        user: 'user:anne',
-        relation: 'viewer',
-        object: 'document:budget',
-    ),
+    tuples: tuple(user: 'user:anne', relation: 'viewer', object: 'document:budget'),
 );
 ```
 
 ### Checking permissions
 
-The `allowed()` helper returns a boolean directly with guaranteed error-safe behavior. It will return true only when explicitly allowed, and false when denied or any error occurs.
+The `allowed()` helper checks one permission and returns a boolean. Pass a `tuple`, or `user`, `relation`, and `object`:
 
 ```php
-use function OpenFGA\{tuple, allowed};
+use function OpenFGA\allowed;
 
 if (allowed(
     client: $client,
@@ -379,42 +275,38 @@ if (allowed(
     relation: 'viewer',
     object: 'document:budget',
 )) {
-    // User has access
+    echo "Anne can view the budget\n";
+} else {
+    echo "Anne can't view the budget, or the check failed\n";
 }
 ```
 
-The helper supports a number of options:
+`allowed()` never throws. It returns `false` when the user has no access, and also when the check fails. A wrong store ID, a relation missing from the model, or a server that's down all give `false`. Treat `false` as a reason to refuse access, not as proof that access was denied. When you need to tell the two apart, call `$client->check()`, as [Results](Results.md#handling-a-failed-check) shows.
+
+The helper also takes contextual tuples, a consistency preference, and `context` for conditions:
 
 ```php
 use OpenFGA\Models\Enums\Consistency;
-use function OpenFGA\{tuple, allowed};
 
-if (allowed(
+use function OpenFGA\{allowed, tuple, tuples};
+
+$canView = allowed(
     client: $client,
     store: $storeId,
     model: $modelId,
-    tuple: tuple(
-        user: 'user:anne',
-        relation: 'viewer',
-        object: 'document:budget',
-    ),
-    context: (object)['time' => '2024-01-15T10:00:00Z'],
+    tuple: tuple(user: 'user:dave', relation: 'viewer', object: 'document:roadmap'),
     contextualTuples: tuples(
-        tuple(
-            user: 'user:anne',
-            relation: 'member',
-            object: 'team:engineering',
-        )
+        tuple(user: 'user:dave', relation: 'member', object: 'group:engineering'),
     ),
-    consistency: Consistency::HIGHER_CONSISTENCY
-)) {
-    // User has access
-}
+    consistency: Consistency::HIGHER_CONSISTENCY,
+);
 ```
+
+For a conditional tuple such as the earlier `in_office_hours` one, pass the values the check supplies, such as `context: (object) ['current_hour' => 10]`. Without them the check fails, so `allowed()` returns `false`.
 
 ### Finding accessible objects
 
-The `objects()` helper streams every object a user has access to and collects them into an array. It throws when the request fails or the stream breaks part-way, so an empty array always means the user has access to nothing.
+The `objects()` helper streams every object of a type that a user has a relation to, and collects them into an array. It throws when the request fails or the stream breaks part-way, so an empty array always means the user has access to nothing:
 
 ```php
 use function OpenFGA\objects;
@@ -428,36 +320,118 @@ $documents = objects(
     model: $modelId,
 );
 
-// Returns an array of accessible documents, such as ['document:budget', 'document:roadmap']
+echo 'Anne can view: ' . implode(', ', $documents) . "\n";
 ```
 
-The helper supports a number of options:
+It takes the same `context`, `contextualTuples`, and `consistency` options as `allowed()`:
 
 ```php
+use OpenFGA\Models\Enums\Consistency;
+
 use function OpenFGA\{objects, tuple, tuples};
 
 $documents = objects(
     type: 'document',
     relation: 'viewer',
-    user: 'user:anne',
+    user: 'user:dave',
     client: $client,
     store: $storeId,
     model: $modelId,
-    context: (object)['department' => 'engineering'],
     contextualTuples: tuples(
-        tuple(
-            user: 'user:anne',
-            relation: 'member',
-            object: 'team:engineering',
-        )
+        tuple(user: 'user:dave', relation: 'member', object: 'group:engineering'),
     ),
-    consistency: Consistency::HIGHER_CONSISTENCY
+    consistency: Consistency::HIGHER_CONSISTENCY,
 );
+```
+
+### Finding users with access
+
+The `users()` helper lists the users that have a relation to an object. The `filters` argument names the type of user you want, and OpenFGA v1.23.1 accepts exactly one:
+
+```php
+use function OpenFGA\{filter, users};
+
+$viewers = users(
+    object: 'document:budget',
+    relation: 'viewer',
+    filters: filter('user'),
+    client: $client,
+    store: $storeId,
+    model: $modelId,
+);
+
+echo 'Viewers: ' . implode(', ', $viewers) . "\n";
+```
+
+`users()` returns plain objects such as `user:anne`. It leaves out usersets such as `group:engineering#member` and wildcards such as `user:*`, even when you filter for them. Call `$client->listUsers()` to get those.
+
+### User type filters
+
+The `filter()` helper builds a user type filter, with an optional relation for usersets. `filters()` builds the collection that the Client's `listUsers()` takes:
+
+```php
+use function OpenFGA\{filter, filters};
+
+$userFilter = filter('user');
+$groupMemberFilter = filter('group', 'member');
+
+$filterCollection = filters(filter('user'), filter('group', 'member'));
+```
+
+### Reading tuples
+
+The `read()` helper reads every page of tuples that match a filter and returns them as an array of tuple keys:
+
+```php
+use OpenFGA\Models\Enums\Consistency;
+
+use function OpenFGA\{read, tuple};
+
+$allTuples = read(
+    client: $client,
+    store: $storeId,
+);
+
+$annesDocuments = read(
+    client: $client,
+    store: $storeId,
+    tuple: tuple(user: 'user:anne', relation: '', object: 'document:'),
+    pageSize: 100,
+    consistency: Consistency::HIGHER_CONSISTENCY,
+);
+
+foreach ($annesDocuments as $tupleKey) {
+    echo "{$tupleKey->getUser()} {$tupleKey->getRelation()} {$tupleKey->getObject()}\n";
+}
+```
+
+An empty `relation` matches any relation. The filter needs at least an object type: `document:` matches every document, while a filter with only a user is refused.
+
+### Listing tuple changes
+
+The `changes()` helper reads every page of the store's change log, oldest first. Narrow it by object type or start time:
+
+```php
+use function OpenFGA\changes;
+
+$documentChanges = changes(
+    client: $client,
+    store: $storeId,
+    type: 'document',
+    startTime: new DateTimeImmutable('-1 day'),
+);
+
+foreach ($documentChanges as $change) {
+    $tupleKey = $change->getTupleKey();
+
+    echo "{$change->getTimestamp()->format('Y-m-d H:i:s')} {$change->getOperation()->value} "
+        . "{$tupleKey->getUser()} {$tupleKey->getRelation()} {$tupleKey->getObject()}\n";
+}
 ```
 
 ### Listing authorization models
 
-The `models()` helper simplifies retrieving authorization models with automatic pagination:
+The `models()` helper reads every page of a store's authorization models, newest first:
 
 ```php
 use function OpenFGA\models;
@@ -474,306 +448,133 @@ foreach ($models as $model) {
 
 ### Batch write operations
 
-The `writes()` helper handles large tuple operations with automatic chunking:
+The `writes()` helper writes and deletes large numbers of tuples in chunks, without a transaction:
 
 ```php
 use function OpenFGA\{tuple, tuples, writes};
 
-$result = writes(
+$response = writes(
     client: $client,
     store: $storeId,
     model: $modelId,
     writes: tuples(
-        tuple(
-            user: 'user:anne',
-            relation: 'viewer',
-            object: 'document:1',
-        ),
-        tuple(
-            user: 'user:bob',
-            relation: 'viewer',
-            object: 'document:2',
-        ),
-        // ...
+        tuple(user: 'user:anne', relation: 'viewer', object: 'document:1'),
+        tuple(user: 'user:bob', relation: 'viewer', object: 'document:2'),
     ),
     maxParallelRequests: 10,
     maxTuplesPerChunk: 100,
     maxRetries: 3,
-    stopOnFirstError: false
+    stopOnFirstError: false,
 );
 
-echo "Success rate: " . ($result->getSuccessRate() * 100) . "%\n";
+echo "{$response->getSuccessfulChunks()} of {$response->getTotalChunks()} chunks written\n";
 ```
 
-`writes()` returns the response as long as the server confirmed at least one chunk; `getFailedChunks()` and `getErrors()` describe the chunks it rejected. When no chunk was confirmed, `writes()` throws the first error. An authentication failure part-way through also throws, even though earlier chunks may already have been written.
+`maxParallelRequests` is capped at 20 and `maxTuplesPerChunk` at 100. `writes()` returns the response as long as the server confirmed at least one chunk. `getFailedChunks()` and `getErrors()` describe the chunks it rejected. When no chunk was confirmed, `writes()` throws the first error. An authentication failure part-way through also throws, even though earlier chunks may already have been written. [Concurrency](Concurrency.md) explains chunking, parallel requests, and retries.
 
 ### Batch authorization checks
 
-The `checks()` helper simplifies performing multiple authorization checks in a single request:
+The `checks()` helper sends several checks in one request and returns whether each is allowed, keyed by correlation ID. Its last parameter is variadic, so pass the client, store, and model positionally:
 
 ```php
-use function OpenFGA\{checks, check};
+use function OpenFGA\{check, checks};
 
 $results = checks(
     $client,
     $storeId,
     $modelId,
-    check(user: 'user:anne', relation: 'viewer', object: 'document:budget'),
-    check(user: 'user:bob', relation: 'editor', object: 'document:budget'),
-    check(user: 'user:charlie', relation: 'owner', object: 'document:budget')
+    check(correlation: 'anne-views', user: 'user:anne', relation: 'viewer', object: 'document:budget'),
+    check(correlation: 'bob-edits', user: 'user:bob', relation: 'editor', object: 'document:budget'),
+    check(correlation: 'charlie-owns', user: 'user:charlie', relation: 'owner', object: 'document:budget'),
 );
 
 foreach ($results as $correlationId => $allowed) {
-    echo "$correlationId: " . ($allowed ? 'allowed' : 'denied') . "\n";
+    echo "{$correlationId}: " . ($allowed ? 'allowed' : 'denied') . "\n";
 }
 ```
 
+`checks()` throws when the request fails, for example with more than the server's limit of 50 checks. A single check that fails comes back as `false`, like a denial.
+
 ## Result helpers
+
+These helpers create and read the [results](Results.md) that Client methods return.
 
 ### Creating results
 
+`ok()` wraps a value in a `Success`, and `err()` wraps an exception in a `Failure`. They're handy in your own functions and in tests:
+
 ```php
-use function OpenFGA\{ok, err};
+use function OpenFGA\{err, ok};
 
-// Create a Success
-$success = ok('Operation completed');
+$success = ok(['document:budget', 'document:roadmap']);
 
-// Create a Failure
-$failure = err(new Exception('Operation failed'));
+$failure = err(new RuntimeException('The document service is unavailable'));
 ```
 
 ### Working with results
 
-The `result()` helper provides unified handling:
+`result()` does two jobs. Given a closure, it runs it and returns a `Success` of what it returns, or a `Failure` of what it throws. Given a result, it returns the value or throws the exception:
 
 ```php
-use function OpenFGA\result;
+use function OpenFGA\{objects, result};
 
-// Execute a closure safely
-$result = result(function () {
-    // Some operation that might throw
-    return performRiskyOperation();
-});
+$outcome = result(fn () => objects(
+    type: 'document',
+    relation: 'viewer',
+    user: 'user:anne',
+    client: $client,
+    store: $storeId,
+    model: $modelId,
+));
 
-// Unwrap a Result
-$value = result($someResult);
+$documents = result($outcome);
 ```
 
 ### Handling success and failure
 
-**Helper usage:**
+`success()` and `failure()` run a callback for that outcome and return whether the result was one. `unwrap()` is the function form of the result's `unwrap()` method:
 
 ```php
-use function OpenFGA\{success, failure, unwrap};
+use function OpenFGA\{failure, success, unwrap};
 
-// Handle success
-success($result, function ($value) {
-    echo "Success: $value\n";
-});
+$result = $client->getStore(store: $storeId);
 
-// Handle failure
-failure($result, function ($error) {
-    echo "Error: " . $error->getMessage() . "\n";
-});
+success($result, fn ($store) => printf("Store: %s\n", $store->getName()));
 
-// Unwrap with fallback
-$value = unwrap($result, fn() => 'default value');
+failure($result, fn (Throwable $error) => printf("Error: %s\n", $error->getMessage()));
+
+$storeName = unwrap($result, fn ($storeOrError) => $storeOrError instanceof Throwable ? 'Unknown store' : $storeOrError->getName());
 ```
 
-## Reading tuples
-
-The `read()` helper provides a simplified way to read tuples with automatic pagination:
-
-```php
-use function OpenFGA\{read, tuple};
-
-// Read all tuples in a store
-$allTuples = read(
-    client: $client,
-    store: $storeId
-);
-
-// Read tuples filtered by user
-$userTuples = read(
-    client: $client,
-    store: $storeId,
-    tuple: tuple('user:anne', '', '')  // Empty relation and object act as wildcards
-);
-
-// Read with custom page size and consistency
-use OpenFGA\Models\Enums\Consistency;
-
-$tuples = read(
-    client: $client,
-    store: $storeId,
-    pageSize: 100,
-    consistency: Consistency::HigherConsistency
-);
-
-// Using with context
-context(function() {
-    $allTuples = read();  // Uses ambient client/store from context
-    foreach ($allTuples as $tuple) {
-        echo "{$tuple->getUser()} {$tuple->getRelation()} {$tuple->getObject()}\n";
-    }
-}, client: $client, store: $storeId);
-```
-
-## Listing tuple changes
-
-The `changes()` helper retrieves all tuple changes with automatic pagination:
-
-```php
-use function OpenFGA\changes;
-
-// Get all changes in a store
-$allChanges = changes(
-    client: $client,
-    store: $storeId
-);
-
-foreach ($allChanges as $change) {
-    echo "Change: {$change->getOperation()->value} at {$change->getTimestamp()->format('Y-m-d H:i:s')}\n";
-}
-
-// Filter changes by object type
-$documentChanges = changes(
-    client: $client,
-    store: $storeId,
-    type: 'document'
-);
-
-// Get recent changes since yesterday
-$recentChanges = changes(
-    client: $client,
-    store: $storeId,
-    startTime: new DateTimeImmutable('-1 day')
-);
-
-// Using with context and custom page size
-context(function() {
-    $changes = changes(pageSize: 100);
-    echo "Total changes: " . count($changes) . "\n";
-}, client: $client, store: $storeId);
-```
-
-## Finding users with access
-
-The `users()` helper lists all users who have a specific relationship with an object:
-
-```php
-use function OpenFGA\{context, filter, filters, tuple, tuples, users};
-
-// Find all users who can view a document
-$viewers = users(
-    object: 'document:budget',
-    relation: 'viewer',
-    filters: filter('user'),
-    client: $client,
-    store: $storeId,
-    model: $modelId
-);
-// Returns: ['user:anne', 'user:bob', 'user:charlie']
-
-// Find both users and groups with edit access
-$editors = users(
-    object: 'document:budget',
-    relation: 'editor',
-    filters: filters(
-        filter('user'),
-        filter('group')
-    ),
-    client: $client,
-    store: $storeId,
-    model: $modelId
-);
-// Returns: ['user:anne', 'group:engineering', 'user:david']
-
-// Filter by relation type
-$teamMembers = users(
-    object: 'document:technical-spec',
-    relation: 'editor',
-    filters: filter('team', 'member'),  // Only team members
-    client: $client,
-    store: $storeId,
-    model: $modelId
-);
-
-// Using with context and contextual tuples
-context(function() {
-    $editors = users(
-        object: 'document:technical-spec',
-        relation: 'editor',
-        filters: filter('user'),
-        contextualTuples: tuples(
-            tuple('user:anne', 'member', 'team:engineering')
-        )
-    );
-}, client: $client, store: $storeId, model: $modelId);
-```
-
-## User type filters
-
-The `filter()` and `filters()` helpers create user type filters for queries:
-
-```php
-use function OpenFGA\{filter, filters};
-
-// Single user type filter
-$userFilter = filter('user');
-
-// Filter with relation
-$groupMemberFilter = filter('group', 'member');
-
-// Multiple filters collection
-$mixedFilters = filters(
-    filter('user'),
-    filter('group'),
-    filter('service_account'),
-    filter('team', 'member')
-);
-```
+As with the method, `unwrap()`'s callback receives the value on success and the exception on failure, and its return value replaces both. To fall back only on failure, use `$result->recover()` instead.
 
 ## Language helpers
 
-The `lang()` and `trans()` helpers simplify working with internationalization:
+The `lang()` and `trans()` helpers work with the SDK's [translated messages](Exceptions.md#error-messages-in-your-language):
 
 ```php
-use OpenFGA\Language;
-use OpenFGA\Messages;
+use OpenFGA\{Client, Language, Messages};
+
 use function OpenFGA\{lang, trans};
 
-// Get language enum by locale
-$german = lang('de');           // Returns Language::German
-$portuguese = lang('pt_BR');    // Returns Language::PortugueseBrazilian
-$default = lang();              // Returns Language::English (default)
+$german = lang('de');
+$portuguese = lang('pt_BR');
+$fallback = lang('xx');
 
-// Translate messages
-$message = trans(Messages::NO_LAST_REQUEST_FOUND);
+echo trans(Messages::NETWORK_ERROR, ['message' => 'Connection timeout']) . "\n";
+echo trans(Messages::AUTH_USER_MESSAGE_TOKEN_EXPIRED, [], Language::German) . "\n";
 
-// Translate with parameters
-$error = trans(
-    Messages::NETWORK_ERROR,
-    ['message' => 'Connection timeout']
-);
-
-// Translate with specific language
-$germanError = trans(
-    Messages::AUTH_USER_MESSAGE_TOKEN_EXPIRED,
-    [],
-    Language::German
-);
-
-// Using in client configuration
-$client = new Client(
-    url: $url,
-    language: lang('de')
+$germanClient = new Client(
+    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    language: lang('de'),
 );
 ```
 
+`lang()` returns the `Language` for a locale such as `de` or `pt_BR`, and English for a locale the SDK doesn't ship or when you pass none. `trans()` translates a message into the language you pass, or the default language.
+
 ## Next steps
 
-- Explore the Tuples Guide for more details on relationship tuples
-- Learn about Batch Operations for handling large datasets
-- Understand Result Patterns for robust error handling
-- See Integration Examples for real-world usage patterns
+- [Tuples](../Essentials/Tuples.md) covers writing, reading, and deleting relationship tuples in depth.
+- [Concurrency](Concurrency.md) explains how `writes()` handles large batches.
+- [Results](Results.md) shows how to handle the Client's results when you need more than a helper gives you.
+- [Integration](Integration.md) shows the SDK in Laravel and Symfony applications.
