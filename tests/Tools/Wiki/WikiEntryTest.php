@@ -4,40 +4,35 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Tools\Wiki;
 
-use function fclose;
-use function proc_close;
-use function proc_open;
-use function stream_get_contents;
+use OpenFGA\Tests\Tools\{TemporaryDirectories, ToolProcess};
+use PHPUnit\Framework\{Exception, ExpectationFailedException};
+
+use function array_values;
+
+/**
+ * Runs tools/wiki.php with errors displayed.
+ *
+ * @param string ...$arguments The arguments passed to the tool, such as 'check'
+ *
+ * @throws Exception                  When PHPUnit cannot run the assertion
+ * @throws ExpectationFailedException When the process cannot start
+ *
+ * @return array{exitCode: int, output: string} The exit code and the combined output
+ */
+function runWikiEntry(string ...$arguments): array
+{
+    return ToolProcess::run(
+        [PHP_BINARY, '-d', 'display_errors=1', __DIR__ . '/../../../tools/wiki.php', ...array_values($arguments)],
+    );
+}
 
 describe('wiki entry', function (): void {
-    beforeEach(function (): void {
-        $this->runEntry = function (string ...$arguments): array {
-            $process = proc_open(
-                [PHP_BINARY, '-d', 'display_errors=1', __DIR__ . '/../../../tools/wiki.php', ...$arguments],
-                [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]],
-                $pipes,
-            );
-
-            expect($process)->toBeResource();
-
-            fclose($pipes[0]);
-            $output = (string) stream_get_contents($pipes[1]);
-            fclose($pipes[1]);
-
-            return ['exitCode' => proc_close($process), 'output' => $output];
-        };
-        $this->directory = WikiFixture::repository([
-            'Home.md' => "[Intro](Introduction)\n",
-            'Introduction.md' => "[Home](Home)\n",
-        ]);
-    });
-
     afterEach(function (): void {
-        WikiFixture::remove($this->directory);
+        TemporaryDirectories::removeAll();
     });
 
     it('prints the usage without a command', function (): void {
-        $result = ($this->runEntry)();
+        $result = runWikiEntry();
 
         expect($result['exitCode'])->toBe(2);
         expect($result['output'])
@@ -46,17 +41,21 @@ describe('wiki entry', function (): void {
     });
 
     it('passes built pages whose links all resolve', function (): void {
-        $result = ($this->runEntry)('check', $this->directory);
+        $directory = TemporaryDirectories::withFiles([
+            'Home.md' => "[Intro](Introduction)\n",
+            'Introduction.md' => "[Home](Home)\n",
+        ]);
+
+        $result = runWikiEntry('check', $directory);
 
         expect($result['exitCode'])->toBe(0);
         expect($result['output'])->toContain('Checked 2 links in 2 pages: 0 broken.');
     });
 
     it('lists the broken links and fails', function (): void {
-        WikiFixture::remove($this->directory);
-        $this->directory = WikiFixture::repository(['Home.md' => "[Gone](Gone)\n"]);
+        $directory = TemporaryDirectories::withFiles(['Home.md' => "[Gone](Gone)\n"]);
 
-        $result = ($this->runEntry)('check', $this->directory);
+        $result = runWikiEntry('check', $directory);
 
         expect($result['exitCode'])->toBe(1);
         expect($result['output'])
