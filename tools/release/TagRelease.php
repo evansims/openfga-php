@@ -203,7 +203,9 @@ final class TagRelease
         $releases = 'https://github.com/' . self::REPOSITORY . '/releases';
 
         if (1 === preg_match('#' . preg_quote($releases . '/', '#') . '\S+#', $output, $matches)) {
-            return $matches[0];
+            [$url] = $matches;
+
+            return $url;
         }
 
         return $releases;

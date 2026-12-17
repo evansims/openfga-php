@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tools\Release;
 
+use Override;
+
 use function fgets;
 use function fwrite;
 use function in_array;
@@ -48,6 +50,7 @@ final class StdConsole implements Console
     /**
      * @inheritDoc
      */
+    #[Override]
     public function confirm(string $question): bool
     {
         if (! $this->interactive) {
@@ -69,6 +72,7 @@ final class StdConsole implements Console
     /**
      * @inheritDoc
      */
+    #[Override]
     public function line(string $text): void
     {
         fwrite($this->output, $text . PHP_EOL);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tools\Release;
 
+use Override;
+
 use function array_slice;
 use function fclose;
 use function implode;
@@ -95,16 +97,24 @@ final class ProcessCommandRunner implements CommandRunner
     /**
      * @inheritDoc
      */
+    #[Override]
     public function run(array $command, ?string $workingDirectory = null): CommandResult
     {
         $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, $workingDirectory);
 
         if (! is_resource($process)) {
-            return new CommandResult(1, "Could not start {$command[0]}.");
+            $program = $command[0] ?? '';
+
+            return new CommandResult(1, "Could not start {$program}.");
         }
 
-        $output = (string) stream_get_contents($pipes[1]);
-        fclose($pipes[1]);
+        $stdout = $pipes[1] ?? null;
+        $output = '';
+
+        if (is_resource($stdout)) {
+            $output = (string) stream_get_contents($stdout);
+            fclose($stdout);
+        }
 
         return new CommandResult(proc_close($process), $output);
     }

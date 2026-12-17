@@ -97,7 +97,11 @@ final class ReleaseFiles
     {
         return preg_replace_callback(
             '~(?<!!)(\[[^\]]*\])\((?![a-z][a-z0-9+.-]*:|/|#)(?:\./)?([^)\s]+)((?:\s+"[^"]*")?)\)~i',
-            static fn (array $match): string => $match[1] . '(' . rtrim($base, '/') . '/' . $match[2] . $match[3] . ')',
+            static function (array $match) use ($base): string {
+                [, $label, $path, $title] = $match;
+
+                return $label . '(' . rtrim($base, '/') . '/' . $path . $title . ')';
+            },
             $notes,
         ) ?? $notes;
     }
@@ -214,7 +218,11 @@ final class ReleaseFiles
     {
         $updated = preg_replace_callback(
             self::VERSION_PATTERN,
-            static fn (array $matches): string => $matches[1] . $version . $matches[3],
+            static function (array $matches) use ($version): string {
+                [, $before, , $after] = $matches;
+
+                return $before . $version . $after;
+            },
             $clientSource,
             1,
             $count,

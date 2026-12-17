@@ -16,12 +16,15 @@ declare(strict_types=1);
  * cannot be built or a link is broken, and 2 for a usage error.
  */
 
+namespace OpenFGA\Tools;
+
 use OpenFGA\Tools\Release\ReleaseFiles;
 use OpenFGA\Tools\Wiki\{WikiBuilder, WikiLinkCheck};
+use RuntimeException;
 
 require_once __DIR__ . '/wiki/load.php';
 
-$arguments = array_slice($argv, 1);
+$arguments = array_slice($argv ?? [], 1);
 
 if (2 !== count($arguments) || ! in_array($arguments[0], ['build', 'check'], true)) {
     fwrite(STDOUT, <<<'USAGE'

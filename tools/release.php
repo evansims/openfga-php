@@ -22,11 +22,13 @@ declare(strict_types=1);
  * Composer forwards --yes to this script only after --, as in composer release:tag 1.6.1 -- --yes.
  */
 
+namespace OpenFGA\Tools;
+
 use OpenFGA\Tools\Release\{PrepareRelease, ProcessCommandRunner, StdConsole, TagRelease};
 
 require_once __DIR__ . '/release/load.php';
 
-$arguments = array_slice($argv, 1);
+$arguments = array_slice($argv ?? [], 1);
 $assumeYes = in_array('--yes', $arguments, true);
 $arguments = array_values(array_filter($arguments, static fn (string $argument): bool => '--yes' !== $argument));
 $isTag = 2 === count($arguments) && 'tag' === $arguments[0];

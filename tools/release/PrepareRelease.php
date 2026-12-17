@@ -158,7 +158,7 @@ final class PrepareRelease
      * Run a read-only command and check its trimmed output against a pattern.
      *
      * @param  list<string> $command The command to run
-     * @param  string       $pattern The pattern the trimmed output must match
+     * @param  non-empty-string $pattern The pattern the trimmed output must match
      * @param  string       $problem What is wrong when the output does not match
      * @return string|null  The problem, or null when the command succeeded and its output matches
      */

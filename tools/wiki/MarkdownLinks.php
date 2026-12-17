@@ -93,7 +93,7 @@ final class MarkdownLinks
             self::CODE_SPAN,
             static function (array $span) use (&$spans): string {
                 $token = "\u{1}" . str_repeat("\u{2}", count($spans) + 1) . "\u{1}";
-                $spans[$token] = $span[0];
+                [$spans[$token]] = $span;
 
                 return $token;
             },
@@ -115,8 +115,11 @@ final class MarkdownLinks
     {
         return (string) preg_replace_callback(
             self::LINK,
-            static fn (array $link): string => $link[1] . '[' . self::replaceLinks($link[2], $replace) . ']('
-                . $replace($link[3], '!' === $link[1]) . $link[4] . ')',
+            static function (array $link) use ($replace): string {
+                [, $bang, $text, $destination, $title] = $link;
+
+                return $bang . '[' . self::replaceLinks($text, $replace) . '](' . $replace($destination, '!' === $bang) . $title . ')';
+            },
             $text,
         );
     }
