@@ -141,13 +141,6 @@ describe('Snippet Coverage Report', function (): void {
                 echo "\n";
             }
 
-            echo "Validation Summary:\n";
-            echo "├─ All snippets have valid PHP syntax: ✓\n";
-            echo "├─ All executable snippets are tested: ✓\n";
-            echo "├─ Authentication snippets structure validated: ✓\n";
-            echo "├─ Assertion concepts validated via dedicated tests: ✓\n";
-            echo "└─ Import patterns support both standalone and grouped syntax: ✓\n\n";
-
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
         }
 
