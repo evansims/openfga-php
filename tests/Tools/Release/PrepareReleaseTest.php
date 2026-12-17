@@ -8,6 +8,8 @@ use OpenFGA\Tools\Release\PrepareRelease;
 
 use function array_filter;
 use function array_key_last;
+use function array_slice;
+use function array_values;
 use function file_get_contents;
 use function file_put_contents;
 use function mkdir;
@@ -32,7 +34,8 @@ describe('PrepareRelease', function (): void {
         $this->runner = (new FakeCommandRunner)
             ->on(['git', 'rev-parse', '--abbrev-ref'], 0, "main\n")
             ->on(['git', 'rev-list'], 0, "0\t0\n")
-            ->on(['git', 'rev-parse', '--verify'], 1);
+            ->on(['git', 'rev-parse', '--verify'], 1)
+            ->on(['git', 'rev-parse', 'HEAD'], 0, "0123456789abcdef0123456789abcdef01234567\n");
         $this->console = new FakeConsole;
 
         $this->release = fn (string $version): int => (new PrepareRelease($this->runner, $this->console, $this->root, '2026-12-15'))->run($version);
@@ -74,6 +77,7 @@ describe('PrepareRelease', function (): void {
             ['git', 'switch', '-c', 'release/1.6.1'],
             ['git', 'add', '--', 'CHANGELOG.md', 'src/Client.php'],
             ['git', 'commit', '-m', 'chore: release 1.6.1'],
+            ['git', 'rev-parse', 'HEAD'],
             ['git', 'push', '-u', 'origin', 'release/1.6.1'],
             ['gh', 'pr', 'create', '--repo', 'evansims/openfga-php', '--base', 'main', '--head', 'release/1.6.1', '--title', 'chore: release 1.6.1', '--body', '- A'],
         ]);
@@ -200,5 +204,30 @@ describe('PrepareRelease', function (): void {
         expect(($this->release)('1.6.1'))->toBe(1);
         expect($this->console->lines)->toHaveCount(1);
         expect($this->console->lines[0])->toStartWith('gh pr create failed')->toContain('HTTP 422')->toContain('release/1.6.1')->not->toContain('- A');
+    });
+
+    it('links the pull request body to the release commit', function (): void {
+        $changelog = "# Changelog\n\n## [Unreleased]\n\n- A, see [Retries](docs/Features/Retries.md) and [OpenFGA](https://openfga.dev)\n\n## [1.6.0] - 2025-07-07\n\n- B\n";
+        file_put_contents($this->root . '/CHANGELOG.md', $changelog);
+
+        expect(($this->release)('1.6.1'))->toBe(0);
+
+        $create = array_values(array_filter($this->runner->commands, static fn (array $command): bool => ['gh', 'pr', 'create'] === array_slice($command, 0, 3)));
+        $body = $create[0][array_key_last($create[0])];
+        expect($body)->toBe('- A, see [Retries](https://github.com/evansims/openfga-php/blob/0123456789abcdef0123456789abcdef01234567/docs/Features/Retries.md) and [OpenFGA](https://openfga.dev)');
+        expect(file_get_contents($this->root . '/CHANGELOG.md'))->toContain('[Retries](docs/Features/Retries.md)');
+    });
+
+    it('stops before pushing when the release commit cannot be read', function (): void {
+        $this->runner = (new FakeCommandRunner)
+            ->on(['git', 'rev-parse', '--abbrev-ref'], 0, "main\n")
+            ->on(['git', 'rev-list'], 0, "0\t0\n")
+            ->on(['git', 'rev-parse', '--verify'], 1)
+            ->on(['git', 'rev-parse', 'HEAD'], 0, "not-a-commit\n");
+
+        expect(($this->release)('1.6.1'))->toBe(1);
+        expect($this->console->lines[0])->toContain('did not print a commit');
+        expect($this->runner->ran(['git', 'push']))->toBeFalse();
+        expect($this->runner->ran(['gh', 'pr', 'create']))->toBeFalse();
     });
 });

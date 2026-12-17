@@ -9,6 +9,8 @@ use RuntimeException;
 use function array_slice;
 use function count;
 use function in_array;
+use function preg_replace_callback;
+use function rtrim;
 use function strlen;
 
 /**
@@ -78,6 +80,26 @@ final class ReleaseFiles
     public static function isValidVersion(string $version): bool
     {
         return 1 === preg_match(self::SEMVER_PATTERN, $version);
+    }
+
+    /**
+     * Point the relative links in release notes at a fixed revision of the repository.
+     *
+     * Release notes keep links such as [Retries](docs/Features/Retries.md), which work in
+     * CHANGELOG.md and in a GitHub release but break in a pull request body. Links with a
+     * scheme, a leading slash or only an anchor, and images, are left as they are.
+     *
+     * @param  string $notes The release notes
+     * @param  string $base  The URL to put in front, for example https://github.com/owner/repo/blob/<commit>
+     * @return string The notes with every relative link made absolute
+     */
+    public static function withAbsoluteLinks(string $notes, string $base): string
+    {
+        return preg_replace_callback(
+            '~(?<!!)(\[[^\]]*\])\((?![a-z][a-z0-9+.-]*:|/|#)(?:\./)?([^)\s]+)((?:\s+"[^"]*")?)\)~i',
+            static fn (array $match): string => $match[1] . '(' . rtrim($base, '/') . '/' . $match[2] . $match[3] . ')',
+            $notes,
+        ) ?? $notes;
     }
 
     /**
