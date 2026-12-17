@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OpenFGA\Tests\Tools;
+
+use OpenFGA\Tests\Tools\Wiki\WikiFixture;
+
+use function dirname;
+use function fclose;
+use function proc_close;
+use function proc_open;
+use function stream_get_contents;
+
+describe('link-checker.php', function (): void {
+    beforeEach(function (): void {
+        $this->runChecker = function (array $files): array {
+            $directory = WikiFixture::repository($files);
+            $process = proc_open(
+                [PHP_BINARY, dirname(__DIR__, 2) . '/tools/link-checker.php', 'docs/'],
+                [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]],
+                $pipes,
+                $directory,
+            );
+
+            expect($process)->toBeResource();
+
+            fclose($pipes[0]);
+            $output = (string) stream_get_contents($pipes[1]);
+            fclose($pipes[1]);
+            $exitCode = proc_close($process);
+            WikiFixture::remove($directory);
+
+            return ['exitCode' => $exitCode, 'output' => $output];
+        };
+    });
+
+    it('reports a link destination with an unencoded space as broken', function (): void {
+        $result = ($this->runChecker)([
+            'docs/README.md' => "- [Introduction](Getting Started/Introduction.md)\n"
+                . "- [Retries](Getting Started/Introduction.md#retries)\n",
+            'docs/Getting Started/Introduction.md' => "# Introduction\n\n## Retries\n",
+        ]);
+
+        expect($result['exitCode'])->toBe(1);
+        $problem = '(Unencoded space in the link destination; write it as %20)';
+
+        expect($result['output'])
+            ->toContain("Getting Started/Introduction.md in docs/README.md {$problem}")
+            ->toContain("Getting Started/Introduction.md#retries in docs/README.md {$problem}");
+    });
+
+    it('accepts the same destination with the space encoded or in angle brackets', function (): void {
+        $result = ($this->runChecker)([
+            'docs/README.md' => "- [Introduction](Getting%20Started/Introduction.md)\n"
+                . "- [Retries](Getting%20Started/Introduction.md#retries)\n"
+                . "- [Again](<Getting Started/Introduction.md>)\n",
+            'docs/Getting Started/Introduction.md' => "# Introduction\n\n## Retries\n",
+        ]);
+
+        expect($result['output'])->toContain('Broken: 0');
+        expect($result['exitCode'])->toBe(0);
+    });
+});

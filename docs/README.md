@@ -14,11 +14,11 @@
 
 Build your authorization integration
 
-- [Introduction](Getting Started/Introduction.md)<br />
+- [Introduction](Getting%20Started/Introduction.md)<br />
   Start here to get your first authorization check working.
-- [Installation](Getting Started/Installation.md)<br />
+- [Installation](Getting%20Started/Installation.md)<br />
   Install the SDK with an HTTP client, and configure the client for your environment.
-- [Authentication](Getting Started/Authentication.md)<br />
+- [Authentication](Getting%20Started/Authentication.md)<br />
   Connect with a pre-shared key or client credentials, and keep your credentials out of logs.
 
 ## Essentials

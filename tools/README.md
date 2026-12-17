@@ -39,7 +39,8 @@ php tools/docs-coverage.php --format=json --min-coverage=90
 
 **Features:**
 - Validates HTTP/HTTPS external links
-- Checks internal file references and anchors
+- Checks internal file references and anchors, API reference pages included
+- Reports a link destination with an unencoded space, which Markdown doesn't read as a link; write it as `%20`
 - Validates @see references in PHPDoc
 - Parallel checking for performance
 
