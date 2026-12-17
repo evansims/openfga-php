@@ -14,6 +14,7 @@ use function implode;
 use function is_dir;
 use function is_file;
 use function preg_match;
+use function preg_replace;
 use function rawurldecode;
 use function rawurlencode;
 use function str_ends_with;
@@ -32,6 +33,8 @@ use function substr;
  */
 final readonly class LinkConverter
 {
+    private const string BACKSLASH_ESCAPE = '/\\\\([!-\/:-@\[-`{-~])/';
+
     private const string REPOSITORY_URL = 'https://github.com/evansims/openfga-php';
 
     /**
@@ -141,7 +144,7 @@ final readonly class LinkConverter
             return $destination;
         }
 
-        $decoded = rawurldecode($path);
+        $decoded = rawurldecode((string) preg_replace(self::BACKSLASH_ESCAPE, '$1', $path));
         $repositoryPath = self::normalise(
             str_starts_with($decoded, '/') ? $decoded : 'docs/' . dirname($sourcePath) . '/' . $decoded,
         );

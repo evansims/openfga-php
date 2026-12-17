@@ -6,6 +6,7 @@ namespace OpenFGA\Tests\Tools\Release;
 
 use Closure;
 use OpenFGA\Tools\Release\{CommandResult, CommandRunner};
+use Override;
 
 use function array_slice;
 use function count;
@@ -32,7 +33,7 @@ final class FakeCommandRunner implements CommandRunner
     public array $workingDirectories = [];
 
     /**
-     * @var array<string, list<array{exitCode: int, output: string, effect: ?Closure}>>
+     * @var array<string, list<array{exitCode: int, output: string, effect: (Closure(list<string>): mixed)|null}>>
      */
     private array $answers = [];
 
@@ -49,10 +50,10 @@ final class FakeCommandRunner implements CommandRunner
     /**
      * Register an answer for the commands that start with the given prefix.
      *
-     * @param list<string> $prefix   The leading arguments, for example ['git', 'push']
-     * @param int          $exitCode The exit code to return
-     * @param string       $output   The output to return
-     * @param ?Closure     $effect   Called with the command before the result is returned
+     * @param list<string>                        $prefix   The leading arguments, for example ['git', 'push']
+     * @param int                                 $exitCode The exit code to return
+     * @param string                              $output   The output to return
+     * @param (Closure(list<string>): mixed)|null $effect   Called with the command before the result is returned
      */
     public function on(array $prefix, int $exitCode = 0, string $output = '', ?Closure $effect = null): self
     {
@@ -83,6 +84,7 @@ final class FakeCommandRunner implements CommandRunner
     /**
      * @inheritDoc
      */
+    #[Override]
     public function run(array $command, ?string $workingDirectory = null): CommandResult
     {
         $this->commands[] = $command;

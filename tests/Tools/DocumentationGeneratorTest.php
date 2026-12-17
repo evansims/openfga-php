@@ -4,25 +4,89 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Tools;
 
+use LogicException;
 use OpenFGA\Tests\Support\DocumentationGenerator\Widget;
 use OpenFGA\Tools\DocumentationGenerator;
+use PHPUnit\Framework\{Assert, Exception, ExpectationFailedException};
 use ReflectionClass;
+use RuntimeException;
+use Symfony\Component\Finder\Exception\DirectoryNotFoundException;
+use Twig\Error\{LoaderError, RuntimeError, SyntaxError};
 
 use function array_keys;
 use function file_exists;
 use function file_get_contents;
-use function implode;
 use function ob_end_clean;
 use function ob_start;
-use function sys_get_temp_dir;
-use function uniqid;
 
-require_once implode(DIRECTORY_SEPARATOR, [__DIR__, '..', '..', 'tools', 'docs', 'generate.php']);
+require_once __DIR__ . '/../../tools/docs/generate.php';
+
+/**
+ * Narrows a value a private method returned through reflection to an array.
+ *
+ * @param mixed $value The value, such as the result of ReflectionMethod::invoke()
+ *
+ * @throws Exception                  When PHPUnit cannot run the assertion
+ * @throws ExpectationFailedException When the value is not an array
+ *
+ * @return array<mixed> The same value
+ */
+function arrayResult(mixed $value): array
+{
+    Assert::assertIsArray($value);
+
+    return $value;
+}
+
+/**
+ * Narrows a value a private method returned through reflection to a string.
+ *
+ * @param mixed $value The value, such as the result of ReflectionMethod::invoke()
+ *
+ * @throws Exception                  When PHPUnit cannot run the assertion
+ * @throws ExpectationFailedException When the value is not a string
+ *
+ * @return string The same value
+ */
+function stringResult(mixed $value): string
+{
+    Assert::assertIsString($value);
+
+    return $value;
+}
+
+/**
+ * Generates the API documentation of the classes in tests/Support/DocumentationGenerator into a new directory.
+ *
+ * @throws DirectoryNotFoundException When the source directory does not exist
+ * @throws LoaderError                When a template cannot be found
+ * @throws LogicException             When the source cannot be read
+ * @throws RuntimeError               When a template fails to render
+ * @throws RuntimeException           When a page cannot be written
+ * @throws SyntaxError                When a template does not compile
+ *
+ * @return string The output directory, which holds API-Index.md and the pages under
+ *                Tests/Support/DocumentationGenerator
+ */
+function widgetDocs(): string
+{
+    $outputDir = TemporaryDirectories::create();
+
+    ob_start();
+    (new DocumentationGenerator(__DIR__ . '/../Support/DocumentationGenerator', $outputDir))->generate();
+    ob_end_clean();
+
+    return $outputDir;
+}
 
 describe('Documentation Generator', function (): void {
     test('method signature prints default values using PHP syntax', function (): void {
         final class DocumentationGeneratorTest
         {
+            /**
+             * @param string          $bar  A string with a default
+             * @param array<int, int> $data A list with a default
+             */
             public function foo(string $bar = 'baz', array $data = [1, 2]): void
             {
             }
@@ -33,17 +97,18 @@ describe('Documentation Generator', function (): void {
 
         $signatureMethod = (new ReflectionClass(DocumentationGenerator::class))
             ->getMethod('getMethodSignature');
-        $signature = $signatureMethod->invoke($generator, $method);
-
-        expect($signature)
+        expect(stringResult($signatureMethod->invoke($generator, $method)))
             ->toContain("= 'baz'")
-            ->and($signature)->toContain('array')
-            ->and($signature)->toContain('[1, 2]');
+            ->toContain('array')
+            ->toContain('[1, 2]');
     });
 
     test('method signature prints associative arrays with key => value syntax', function (): void {
         final class DocumentationGeneratorTestAssoc
         {
+            /**
+             * @param array<string, bool|string> $config A map with a default
+             */
             public function foo(array $config = ['key' => 'value', 'enabled' => true]): void
             {
             }
@@ -54,37 +119,25 @@ describe('Documentation Generator', function (): void {
 
         $signatureMethod = (new ReflectionClass(DocumentationGenerator::class))
             ->getMethod('getMethodSignature');
-        $signature = $signatureMethod->invoke($generator, $method);
-
-        expect($signature)
+        expect(stringResult($signatureMethod->invoke($generator, $method)))
             ->toContain("'key' => 'value'")
-            ->and($signature)->toContain("'enabled' => true");
+            ->toContain("'enabled' => true");
     });
 });
 
 describe('Documentation Generator and @internal', function (): void {
-    beforeEach(function (): void {
-        $this->outputDir = sys_get_temp_dir() . '/docs-generator-' . uniqid();
-        $this->pageDir = $this->outputDir . '/Tests/Support/DocumentationGenerator';
-
-        ob_start();
-        (new DocumentationGenerator(
-            implode(DIRECTORY_SEPARATOR, [__DIR__, '..', 'Support', 'DocumentationGenerator']),
-            $this->outputDir,
-        ))->generate();
-        ob_end_clean();
-    });
-
     afterEach(function (): void {
-        DocumentationGenerator::deleteDir($this->outputDir);
+        TemporaryDirectories::removeAll();
     });
 
     test('an @internal class gets no page and no entry in the API index or table of contents', function (): void {
-        $index = file_get_contents($this->outputDir . '/API-Index.md');
-        $contents = file_get_contents($this->pageDir . '/README.md');
+        $outputDir = widgetDocs();
+        $pageDir = $outputDir . '/Tests/Support/DocumentationGenerator';
+        $index = file_get_contents($outputDir . '/API-Index.md');
+        $contents = file_get_contents($pageDir . '/README.md');
 
-        expect(file_exists($this->pageDir . '/Widget.md'))->toBeTrue()
-            ->and(file_exists($this->pageDir . '/WidgetCache.md'))->toBeFalse()
+        expect(file_exists($pageDir . '/Widget.md'))->toBeTrue()
+            ->and(file_exists($pageDir . '/WidgetCache.md'))->toBeFalse()
             ->and($index)->toContain('Widget.md')
             ->and($index)->not->toContain('WidgetCache')
             ->and($contents)->toContain('Widget.md')
@@ -92,8 +145,10 @@ describe('Documentation Generator and @internal', function (): void {
     });
 
     test('an @internal method is not listed, whether the class or its interface marks it', function (): void {
-        $classPage = file_get_contents($this->pageDir . '/Widget.md');
-        $interfacePage = file_get_contents($this->pageDir . '/WidgetInterface.md');
+        $outputDir = widgetDocs();
+        $pageDir = $outputDir . '/Tests/Support/DocumentationGenerator';
+        $classPage = file_get_contents($pageDir . '/Widget.md');
+        $interfacePage = file_get_contents($pageDir . '/WidgetInterface.md');
 
         expect($classPage)->toContain('### render')
             ->and($classPage)->not->toContain('renderUnescaped')
@@ -105,16 +160,21 @@ describe('Documentation Generator and @internal', function (): void {
     });
 
     test('interface method documentation leaves out @internal interface methods', function (): void {
-        $interfaceMethods = (new ReflectionClass(DocumentationGenerator::class))
-            ->getMethod('getInterfaceMethodsDocumentation')
-            ->invoke(new DocumentationGenerator(__DIR__, $this->outputDir), new ReflectionClass(Widget::class));
+        $generator = new DocumentationGenerator(__DIR__, TemporaryDirectories::create());
+        $interfaceMethods = arrayResult(
+            (new ReflectionClass(DocumentationGenerator::class))
+                ->getMethod('getInterfaceMethodsDocumentation')
+                ->invoke($generator, new ReflectionClass(Widget::class)),
+        );
 
         expect(array_keys($interfaceMethods))->toBe(['render', 'reset']);
     });
 
     test('an @internal constant or enum case is not listed', function (): void {
-        $classPage = file_get_contents($this->pageDir . '/Widget.md');
-        $enumPage = file_get_contents($this->pageDir . '/WidgetSize.md');
+        $outputDir = widgetDocs();
+        $pageDir = $outputDir . '/Tests/Support/DocumentationGenerator';
+        $classPage = file_get_contents($pageDir . '/Widget.md');
+        $enumPage = file_get_contents($pageDir . '/WidgetSize.md');
 
         expect($classPage)->toContain('`LABEL`')
             ->and($classPage)->not->toContain('LOG_LABEL')
@@ -124,7 +184,9 @@ describe('Documentation Generator and @internal', function (): void {
     });
 
     test('a type naming an @internal class renders as code text, not a link', function (): void {
-        $classPage = file_get_contents($this->pageDir . '/Widget.md');
+        $outputDir = widgetDocs();
+        $pageDir = $outputDir . '/Tests/Support/DocumentationGenerator';
+        $classPage = file_get_contents($pageDir . '/Widget.md');
 
         expect($classPage)->toContain('[`WidgetInterface`](WidgetInterface.md)')
             ->and($classPage)->toContain('`WidgetCache`')
@@ -136,9 +198,10 @@ describe('Documentation Generator section pages', function (): void {
     test('link back to the API index from any depth', function (string $directory, string $index): void {
         $generator = new DocumentationGenerator(__DIR__, __DIR__);
         $reflection = new ReflectionClass(DocumentationGenerator::class);
-        $breadcrumb = $reflection->getMethod('generateBreadcrumb')->invoke($generator, $directory);
-        $content = $reflection->getMethod('generateReadmeContent')
-            ->invoke($generator, 'Section', $breadcrumb, [], $directory);
+        $breadcrumb = stringResult($reflection->getMethod('generateBreadcrumb')->invoke($generator, $directory));
+        $content = stringResult(
+            $reflection->getMethod('generateReadmeContent')->invoke($generator, 'Section', $breadcrumb, [], $directory),
+        );
 
         expect($breadcrumb)->toStartWith("[API Documentation]({$index})")
             ->and($content)->toContain("[← Back to API Documentation]({$index})");

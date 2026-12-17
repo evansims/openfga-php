@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Tools\Release;
 
 use OpenFGA\Tools\Release\{ProcessCommandRunner, StdConsole};
+use PHPUnit\Framework\{Assert, Exception, ExpectationFailedException};
 
 use function fopen;
 use function ftell;
@@ -15,6 +16,50 @@ use function stream_get_contents;
 use function sys_get_temp_dir;
 
 require_once __DIR__ . '/../../../tools/release/load.php';
+
+/**
+ * Opens a stream held in memory.
+ *
+ * @param string $mode The mode to open it in, such as 'w+'
+ *
+ * @throws Exception                  When PHPUnit cannot run the assertion
+ * @throws ExpectationFailedException When the stream cannot be opened
+ *
+ * @return resource The stream
+ */
+function memoryStream(string $mode)
+{
+    $stream = fopen('php://memory', $mode);
+    Assert::assertIsResource($stream);
+
+    return $stream;
+}
+
+/**
+ * Asks StdConsole to confirm a tag with the given answer on its input.
+ *
+ * @param string $answer      What the input holds, such as "y\n"
+ * @param bool   $interactive Whether a person can answer
+ *
+ * @throws Exception                  When PHPUnit cannot run the assertion
+ * @throws ExpectationFailedException When a stream cannot be opened
+ *
+ * @return array{confirmed: bool, read: false|int, written: false|string} The confirmation, how far the input
+ *                                                                        was read and what was written
+ */
+function askConsole(string $answer, bool $interactive = true): array
+{
+    $input = memoryStream('w+');
+    $output = memoryStream('w+');
+    fwrite($input, $answer);
+    rewind($input);
+
+    $confirmed = (new StdConsole($input, $output, $interactive))->confirm('Tag v1.6.1?');
+    $read = ftell($input);
+    rewind($output);
+
+    return ['confirmed' => $confirmed, 'read' => $read, 'written' => stream_get_contents($output)];
+}
 
 describe('ProcessCommandRunner', function (): void {
     it('returns the exit code and the output of both streams', function (): void {
@@ -42,23 +87,8 @@ describe('ProcessCommandRunner', function (): void {
 });
 
 describe('StdConsole', function (): void {
-    beforeEach(function (): void {
-        $this->ask = function (string $answer, bool $interactive = true): array {
-            $input = fopen('php://memory', 'w+');
-            $output = fopen('php://memory', 'w+');
-            fwrite($input, $answer);
-            rewind($input);
-
-            $confirmed = (new StdConsole($input, $output, $interactive))->confirm('Tag v1.6.1?');
-            $read = ftell($input);
-            rewind($output);
-
-            return ['confirmed' => $confirmed, 'read' => $read, 'written' => stream_get_contents($output)];
-        };
-    });
-
     it('declines without reading when there is no terminal and says why', function (): void {
-        expect(($this->ask)("y\n", false))->toBe(
+        expect(askConsole("y\n", false))->toBe(
             [
                 'confirmed' => false,
                 'read' => 0,
@@ -69,7 +99,7 @@ describe('StdConsole', function (): void {
 
     it('accepts y and yes in any case', function (): void {
         foreach (["y\n", "YES\n"] as $answer) {
-            $asked = ($this->ask)($answer);
+            $asked = askConsole($answer);
 
             expect($asked['confirmed'])->toBeTrue();
             expect($asked['written'])->toBe('Tag v1.6.1? [y/N] ');
@@ -78,14 +108,14 @@ describe('StdConsole', function (): void {
 
     it('declines every other answer and an empty input', function (): void {
         foreach (["n\n", "\n", "yep\n", ''] as $answer) {
-            expect(($this->ask)($answer)['confirmed'])->toBeFalse();
+            expect(askConsole($answer)['confirmed'])->toBeFalse();
         }
     });
 
     it('prints a line to the output stream', function (): void {
-        $output = fopen('php://memory', 'w+');
+        $output = memoryStream('w+');
 
-        (new StdConsole(fopen('php://memory', 'r'), $output, false))->line('Done');
+        (new StdConsole(memoryStream('r'), $output, false))->line('Done');
         rewind($output);
 
         expect(stream_get_contents($output))->toBe('Done' . PHP_EOL);

@@ -46,10 +46,12 @@ use JsonException;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RegexIterator;
+use RuntimeException;
 
 use function array_slice;
 use function dirname;
 use function is_string;
+use function sprintf;
 
 /**
  * Link checker for documentation and source code.
@@ -58,12 +60,16 @@ use function is_string;
  */
 final class LinkChecker
 {
+    private const BACKSLASH_ESCAPE = '/\\\\([!-\/:-@\[-`{-~])/';
+
     private const DEFAULT_TIMEOUT = 30;
 
     private const DEFAULT_USER_AGENT = 'OpenFGA-PHP-SDK-Link-Checker/1.0';
 
-    private const MARKDOWN_LINK = '/\[[^\]]*\]\((?|\s*(<[^<>\n]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)'
-        . '(?:\s+(?:"[^"\n]*"|\'[^\'\n]*\'|\([^()\n]*\)))?\s*|([^()\n]+))\)/';
+    private const MARKDOWN_LINK = '/\[[^\]]*\]\((?|\s*(<(?:[^<>\n\\\\]|\\\\.)*>|(?&part)*+)(?:\s+(?&title))?\s*'
+        . '|\s*((?&part)++(?:[ \t]+(?&part)++)+?)(?:\s+(?&title))?\s*)\)'
+        . '(?(DEFINE)(?<part>[^\s()\\\\]|\\\\\S?+|\((?&part)*+\))'
+        . '(?<title>"(?:[^"\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\n]|\\\\.)*\'|\((?:[^()\\\\\n]|\\\\.)*\)))/';
 
     private readonly bool $checkExternal;
 
@@ -125,6 +131,7 @@ final class LinkChecker
 
     /**
      * @throws JsonException
+     * @throws RuntimeException When the Markdown links of a file cannot be read
      */
     public function check(): int
     {
@@ -210,7 +217,8 @@ final class LinkChecker
     }
 
     /**
-     * Read the file path of a destination, without angle brackets and with %20 and the like decoded.
+     * Read the file path of a destination, without angle brackets, with backslash escapes removed and with %20 and
+     * the like decoded.
      *
      * @param string $link
      */
@@ -220,9 +228,14 @@ final class LinkChecker
             $link = substr($link, 1, -1);
         }
 
-        return rawurldecode($link);
+        return rawurldecode((string) preg_replace(self::BACKSLASH_ESCAPE, '$1', $link));
     }
 
+    /**
+     * @param string $filePath
+     *
+     * @throws RuntimeException When the Markdown links of the file cannot be read, such as on a very long line
+     */
     private function extractLinksFromFile(string $filePath): void
     {
         $content = file_get_contents($filePath);
@@ -236,11 +249,20 @@ final class LinkChecker
         $relativePath = false === $workingDirectory ? $filePath : str_replace($workingDirectory . '/', '', $filePath);
 
         // Extract markdown links: [text](url)
-        preg_match_all(self::MARKDOWN_LINK, $content, $markdownMatches);
+        if (false === preg_match_all(self::MARKDOWN_LINK, $content, $markdownMatches)) {
+            $message = sprintf(
+                'Could not read the Markdown links of %s (%s); shorten its longest line.',
+                $relativePath,
+                preg_last_error_msg(),
+            );
+
+            throw new RuntimeException($message);
+        }
+
         [, $markdownUrls] = $markdownMatches;
 
         foreach ($markdownUrls as $url) {
-            $links[] = trim((string) preg_replace('/\s+("[^"]*"|\'[^\']*\')\s*$/', '', $url));
+            $links[] = trim($url);
         }
 
         // Extract HTML links: <a href="url">
@@ -387,6 +409,9 @@ final class LinkChecker
         }
     }
 
+    /**
+     * @throws RuntimeException When the Markdown links of a file cannot be read
+     */
     private function scanFiles(): void
     {
         foreach ($this->paths as $path) {

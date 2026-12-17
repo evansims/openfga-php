@@ -43,6 +43,7 @@
         <file name="tools/release.php" />
         <file name="tools/wiki.php" />
         <file name="tools/workflow-security-audit.php" />
+        <directory name="tests/Tools" />
     </projectFiles>
 
     <stubs>
@@ -75,6 +76,12 @@
         <MissingReturnType errorLevel="error" />
         <MissingPropertyType errorLevel="error" />
 
+        <InternalMethod>
+            <errorLevel type="suppress">
+                <referencedMethod name="/^Pest\\Mixins\\Expectation::/" />
+                <referencedMethod name="/^Pest\\PendingCalls\\TestCall::/" />
+            </errorLevel>
+        </InternalMethod>
         <TaintedFile>
             <errorLevel type="suppress">
                 <file name="tools/docs-coverage.php" />
