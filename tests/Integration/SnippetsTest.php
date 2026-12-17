@@ -44,34 +44,16 @@ function snippetStoreIds(Client $client): array
 }
 
 // Define helper function outside of describe block
-function executeSnippet(string $snippetPath): array
+/**
+ * @param array<string, string> $environment
+ * @param string                $snippetPath
+ */
+function executeSnippet(string $snippetPath, array $environment): array
 {
-    // Create a separate process to execute the snippet
-    $output = [];
-    $returnCode = 0;
-
-    // Build the PHP command to execute the snippet
-    $phpBinary = escapeshellarg(PHP_BINARY);
-    $envVars = '';
-
-    // Pass necessary environment variables
-    if (isset($_ENV['FGA_STORE_ID'])) {
-        $envVars .= 'FGA_STORE_ID=' . escapeshellarg($_ENV['FGA_STORE_ID']) . ' ';
-    }
-
-    if (isset($_ENV['FGA_MODEL_ID'])) {
-        $envVars .= 'FGA_MODEL_ID=' . escapeshellarg($_ENV['FGA_MODEL_ID']) . ' ';
-    }
-
-    if (isset($_ENV['FGA_API_URL'])) {
-        $envVars .= 'FGA_API_URL=' . escapeshellarg($_ENV['FGA_API_URL']) . ' ';
-    }
-
-    foreach (['FGA_MODEL_FILE', 'FGA_ASSERTIONS_FILE'] as $name) {
-        if (isset($_ENV[$name])) {
-            $envVars .= $name . '=' . escapeshellarg($_ENV[$name]) . ' ';
-        }
-    }
+    $inherited = array_diff_key(
+        getenv(),
+        array_flip(['FGA_STORE_ID', 'FGA_MODEL_ID', 'FGA_API_URL', 'FGA_MODEL_FILE', 'FGA_ASSERTIONS_FILE']),
+    );
 
     // Add composer autoload and setup integration test factories
     $autoload = __DIR__ . '/../../vendor/autoload.php';
@@ -88,7 +70,14 @@ function executeSnippet(string $snippetPath): array
         require %s;
         PHP;
 
-    $command = $envVars . $phpBinary . ' -d memory_limit=2G -d variables_order=EGPCS -d display_errors=1 -d error_reporting=E_ALL -r ' . escapeshellarg(sprintf($setupCode, var_export($autoload, true), var_export($snippetPath, true))) . ' 2>&1';
+    $command = [
+        PHP_BINARY,
+        '-d', 'memory_limit=2G',
+        '-d', 'variables_order=GPCS',
+        '-d', 'display_errors=1',
+        '-d', 'error_reporting=E_ALL',
+        '-r', sprintf($setupCode, var_export($autoload, true), var_export($snippetPath, true)),
+    ];
 
     // Use proc_open for better process control
     $descriptorspec = [
@@ -97,7 +86,7 @@ function executeSnippet(string $snippetPath): array
         2 => ['pipe', 'w'],  // stderr
     ];
 
-    $process = proc_open($command, $descriptorspec, $pipes);
+    $process = proc_open($command, $descriptorspec, $pipes, null, $environment + $inherited);
 
     if (! is_resource($process)) {
         return [
@@ -208,11 +197,13 @@ describe('Code Snippets', function (): void {
         $this->modelId = $modelResponse->getModel();
 
         // Set environment variables for snippets
-        $_ENV['FGA_STORE_ID'] = $this->storeId;
-        $_ENV['FGA_MODEL_ID'] = $this->modelId;
-        $_ENV['FGA_API_URL'] = getOpenFgaUrl();
-        $_ENV['FGA_MODEL_FILE'] = __DIR__ . '/../../examples/snippets/assertions-model.fga';
-        $_ENV['FGA_ASSERTIONS_FILE'] = __DIR__ . '/../../examples/snippets/assertions-model-file.php';
+        $this->environment = [
+            'FGA_STORE_ID' => $this->storeId,
+            'FGA_MODEL_ID' => $this->modelId,
+            'FGA_API_URL' => getOpenFgaUrl(),
+            'FGA_MODEL_FILE' => __DIR__ . '/../../examples/snippets/assertions-model.fga',
+            'FGA_ASSERTIONS_FILE' => __DIR__ . '/../../examples/snippets/assertions-model-file.php',
+        ];
     });
 
     afterEach(function (): void {
@@ -226,9 +217,6 @@ describe('Code Snippets', function (): void {
                 $this->client->deleteStore(store: $storeId);
             }
         }
-
-        // Clean up environment variables
-        unset($_ENV['FGA_STORE_ID'], $_ENV['FGA_MODEL_ID'], $_ENV['FGA_API_URL'], $_ENV['FGA_MODEL_FILE'], $_ENV['FGA_ASSERTIONS_FILE']);
     });
 
     // Get all PHP snippet files
@@ -268,7 +256,7 @@ describe('Code Snippets', function (): void {
             }
 
             // Execute the snippet in a subprocess
-            $result = executeSnippet($snippetFile);
+            $result = executeSnippet($snippetFile, $this->environment);
 
             // Check for PHP errors (but allow deprecation warnings)
             if ((str_contains($result['output'], 'Fatal error')
@@ -281,6 +269,8 @@ describe('Code Snippets', function (): void {
             if (0 !== $result['returnCode']) {
                 throw new Exception("Snippet failed with return code {$result['returnCode']}:\n" . $result['output']);
             }
+
+            expect($result['output'])->not->toContain('Warning:');
 
             // For some specific snippets, check expected output
             if ('models-setup.php' === $filename) {
@@ -316,14 +306,18 @@ describe('Code Snippets', function (): void {
         });
     }
 
+    test('snippets read their configuration with getenv()', function () use ($snippetFiles): void {
+        $readingEnv = array_filter($snippetFiles, static fn (string $file): bool => str_contains(file_get_contents($file), '$_ENV'));
+
+        expect(array_map('basename', array_values($readingEnv)))->toBe([]);
+    });
+
     // Additional focused tests with better control
     test('quickstart snippet completes full workflow', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/quickstart.php';
 
         // Don't set store/model IDs for quickstart as it creates its own
-        unset($_ENV['FGA_STORE_ID'], $_ENV['FGA_MODEL_ID']);
-
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, array_diff_key($this->environment, ['FGA_STORE_ID' => true, 'FGA_MODEL_ID' => true]));
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Created store:');
@@ -334,7 +328,7 @@ describe('Code Snippets', function (): void {
 
     test('error handling snippets demonstrate proper patterns', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/tuples-error-handling.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->not->toContain('Warning');
@@ -346,7 +340,7 @@ describe('Code Snippets', function (): void {
     test('stores management snippet creates and lists stores', function (): void {
         $previewStoreId = $this->client->createStore(name: 'document-system-preview')->unwrap()->getId();
         $snippetPath = __DIR__ . '/../../examples/snippets/stores-management.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->not->toContain('Warning');
@@ -355,14 +349,14 @@ describe('Code Snippets', function (): void {
         expect($result['output'])->toContain("Deleted document-system-preview (ID: {$previewStoreId})");
         expect($result['output'])->toContain('Total stores:');
 
-        $again = executeSnippet($snippetPath);
+        $again = executeSnippet($snippetPath, $this->environment);
 
         expect($again['output'])->toContain("FGA_STORE_ID for production: {$production[1]}");
     });
 
     test('models dsl snippet creates authorization model', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/models-dsl.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Created authorization model:');
@@ -371,7 +365,7 @@ describe('Code Snippets', function (): void {
     // Test tuple operations in detail
     test('tuples bulk operations handle multiple writes', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/tuples-bulk.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('✓ Wrote 1 of 1 chunks');
@@ -380,7 +374,7 @@ describe('Code Snippets', function (): void {
 
     test('tuples reading operations list permissions', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/tuples-reading.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain("Permissions for planning-doc:\n- user:anne has viewer access\n- user:bob has editor access");
@@ -389,7 +383,7 @@ describe('Code Snippets', function (): void {
 
     test('tuples conditions snippet grants access only within business hours', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/tuples-conditions.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('✓ Contractor can view the confidential report during business hours');
@@ -399,7 +393,7 @@ describe('Code Snippets', function (): void {
 
     test('tuples multilang handles different languages', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/tuples-multilang.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Error (Spanish): Solicitud incorrecta (400)');
@@ -420,7 +414,7 @@ describe('Code Snippets', function (): void {
         )->unwrap();
 
         $snippetPath = __DIR__ . '/../../examples/snippets/queries-batch-check.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('alice_budget_viewer: allowed = true');
@@ -440,7 +434,7 @@ describe('Code Snippets', function (): void {
         )->unwrap();
 
         $snippetPath = __DIR__ . '/../../examples/snippets/queries-expand.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain("Who can view document:budget:\n  - user:bob\n  - everyone with document:budget#editor");
@@ -459,7 +453,7 @@ describe('Code Snippets', function (): void {
         )->unwrap();
 
         $snippetPath = __DIR__ . '/../../examples/snippets/queries-list-objects.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Documents Anne can view:');
@@ -482,7 +476,7 @@ describe('Code Snippets', function (): void {
         )->unwrap();
 
         $snippetPath = __DIR__ . '/../../examples/snippets/queries-list-users.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Users who can view document:budget:');
@@ -492,7 +486,7 @@ describe('Code Snippets', function (): void {
 
     test('queries contextual checks with temporary tuples', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/queries-contextual.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Anne would have viewer access through team membership');
@@ -501,7 +495,7 @@ describe('Code Snippets', function (): void {
 
     test('queries consistency handles read-after-write', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/queries-consistency.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Anne owns the report');
@@ -511,7 +505,7 @@ describe('Code Snippets', function (): void {
     // Test model operations
     test('models conditions create conditional relationships', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/models-conditions.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         if (0 !== $result['returnCode']) {
             var_dump($result['output']);
@@ -541,7 +535,7 @@ describe('Code Snippets', function (): void {
         )->unwrap();
 
         $snippetPath = __DIR__ . '/../../examples/snippets/models-permissions.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Anne can edit the planning document');
@@ -550,7 +544,7 @@ describe('Code Snippets', function (): void {
 
     test('models list all retrieves all models', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/models-list-all.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         if (0 !== $result['returnCode']) {
             var_dump($result['output']);
@@ -572,7 +566,7 @@ describe('Code Snippets', function (): void {
         )->unwrap();
 
         $snippetPath = __DIR__ . '/../../examples/snippets/models-list-objects.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain("Anne can view the following documents:\n- document:doc1\n- document:doc2");
@@ -582,12 +576,12 @@ describe('Code Snippets', function (): void {
     // Test store operations
     test('stores multi tenant handles multiple tenants', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/stores-multi-tenant.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect(preg_match('/Store for ACME Corp: (\S+)/', $result['output'], $first))->toBe(1);
 
-        $again = executeSnippet($snippetPath);
+        $again = executeSnippet($snippetPath, $this->environment);
 
         expect($again['output'])->toContain("Store for ACME Corp: {$first[1]}");
     });
@@ -595,7 +589,7 @@ describe('Code Snippets', function (): void {
     // Test concurrency operations
     test('concurrency bulk basic performs batch writes', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/concurrency-bulk-basic.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect(substr_count($result['output'], "Processed 1000 operations\nSuccess rate: 100%"))->toBe(2);
@@ -603,7 +597,7 @@ describe('Code Snippets', function (): void {
 
     test('concurrency bulk config uses advanced options', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/concurrency-bulk-config.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain("Processed 3 operations\nSuccess rate: 100%");
@@ -611,7 +605,7 @@ describe('Code Snippets', function (): void {
 
     test('concurrency parallel writes every chunk through an async client', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/concurrency-parallel.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Wrote 10 of 10 chunks, up to 5 at a time');
@@ -630,7 +624,7 @@ describe('Code Snippets', function (): void {
         )->unwrap();
 
         $snippetPath = __DIR__ . '/../../examples/snippets/tuples-auditing.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Permission changes in the last 24 hours:');
@@ -649,7 +643,7 @@ describe('Code Snippets', function (): void {
         )->unwrap();
 
         $snippetPath = __DIR__ . '/../../examples/snippets/queries-advanced.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->not->toContain('Warning');
@@ -661,7 +655,7 @@ describe('Code Snippets', function (): void {
 
     test('assertions basic snippet stores and runs assertions', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/assertions-basic.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('✓ Assertions saved');
@@ -673,7 +667,7 @@ describe('Code Snippets', function (): void {
 
     test('assertions test class stores its assertions by role', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/assertions-test-class.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('6 assertions stored:');
@@ -683,7 +677,7 @@ describe('Code Snippets', function (): void {
 
     test('assertions test runner passes the model file assertions and fails a broken one', function (): void {
         $snippetPath = __DIR__ . '/../../examples/snippets/assertions-test-runner.php';
-        $result = executeSnippet($snippetPath);
+        $result = executeSnippet($snippetPath, $this->environment);
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('5 of 5 assertions passed');
@@ -691,10 +685,9 @@ describe('Code Snippets', function (): void {
         $broken = tempnam(sys_get_temp_dir(), 'assertions-');
 
         try {
-            file_put_contents($broken, str_replace('expectation: false,', 'expectation: true,', file_get_contents($_ENV['FGA_ASSERTIONS_FILE'])));
-            $_ENV['FGA_ASSERTIONS_FILE'] = $broken;
+            file_put_contents($broken, str_replace('expectation: false,', 'expectation: true,', file_get_contents($this->environment['FGA_ASSERTIONS_FILE'])));
 
-            $failing = executeSnippet($snippetPath);
+            $failing = executeSnippet($snippetPath, ['FGA_ASSERTIONS_FILE' => $broken] + $this->environment);
         } finally {
             unlink($broken);
         }
@@ -812,7 +805,7 @@ describe('Code Snippets', function (): void {
 
             foreach ($setupSnippets as $snippet) {
                 $snippetPath = __DIR__ . '/../../examples/snippets/' . $snippet;
-                $result = executeSnippet($snippetPath);
+                $result = executeSnippet($snippetPath, $this->environment);
 
                 expect($result['returnCode'])->toBe(0);
                 // Setup files typically have no output
@@ -827,9 +820,7 @@ describe('Code Snippets', function (): void {
             $snippetPath = __DIR__ . '/../../examples/snippets/introduction-quickstart.php';
 
             // Don't set store/model IDs as it creates its own
-            unset($_ENV['FGA_STORE_ID'], $_ENV['FGA_MODEL_ID']);
-
-            $result = executeSnippet($snippetPath);
+            $result = executeSnippet($snippetPath, array_diff_key($this->environment, ['FGA_STORE_ID' => true, 'FGA_MODEL_ID' => true]));
 
             expect($result['returnCode'])->toBe(0);
             expect($result['output'])->toContain('Created store:');
@@ -853,7 +844,7 @@ describe('Code Snippets', function (): void {
             )->unwrap();
 
             $snippetPath = __DIR__ . '/../../examples/snippets/queries-check.php';
-            $result = executeSnippet($snippetPath);
+            $result = executeSnippet($snippetPath, $this->environment);
 
             expect($result['returnCode'])->toBe(0);
             expect($result['output'])->toContain('Anne can view the budget document');
@@ -867,7 +858,7 @@ describe('Code Snippets', function (): void {
     describe('Group Permissions Snippets', function (): void {
         test('tuples groups handles team-based permissions', function (): void {
             $snippetPath = __DIR__ . '/../../examples/snippets/tuples-groups.php';
-            $result = executeSnippet($snippetPath);
+            $result = executeSnippet($snippetPath, $this->environment);
 
             expect($result['returnCode'])->toBe(0);
             expect($result['output'])->toContain('✓ Anne added to engineering team');

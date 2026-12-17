@@ -43,7 +43,7 @@ A strategy of your own decides the waits after a transport failure in its `execu
 use OpenFGA\Client;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     httpMaxRetries: 0,
 );
 ```
@@ -62,12 +62,12 @@ use OpenFGA\Client;
 use function OpenFGA\tuple;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     httpMaxRetryAfterWait: 2.0,
 );
 
-$storeId = $_ENV['FGA_STORE_ID'];
-$modelId = $_ENV['FGA_MODEL_ID'];
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
 
 $result = $client->check(
     store: $storeId,
@@ -130,7 +130,7 @@ use GuzzleHttp\Client as GuzzleClient;
 use OpenFGA\Client;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     httpClient: new GuzzleClient(['connect_timeout' => 5, 'timeout' => 30]),
     httpMaxResponseBytes: 4_194_304,
 );

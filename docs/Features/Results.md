@@ -12,11 +12,11 @@ declare(strict_types=1);
 use OpenFGA\Client;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-$storeId = $_ENV['FGA_STORE_ID'];
-$modelId = $_ENV['FGA_MODEL_ID'];
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
 ```
 
 ## Why results
@@ -143,7 +143,7 @@ if ($result->succeeded()) {
 
 A relation your model doesn't define, or a condition missing from the context, comes back as `NetworkError::Invalid`. [Exceptions](Exceptions.md) lists every kind and how to read the server's explanation.
 
-You rarely need to retry a call yourself. The client already resends requests that are safe to repeat after a transport failure or a refusal from a busy server, as [Retries](../Getting Started/Installation.md#retries) explains.
+You rarely need to retry a call yourself. The client already resends requests that are safe to repeat after a transport failure or a refusal from a busy server, as [Retries and limits](Retries.md) explains.
 
 ## Results in your own code
 

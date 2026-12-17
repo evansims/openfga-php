@@ -5,7 +5,7 @@
 
   <p>Stop writing authorization logic. Start asking questions.</p>
 
-  <p><code>composer require evansims/openfga-php</code></p>
+  <p><code>composer require evansims/openfga-php guzzlehttp/guzzle</code></p>
 </div>
 
 <p><br /></p>

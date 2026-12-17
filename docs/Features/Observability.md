@@ -56,7 +56,7 @@ use OpenFGA\Client;
 use OpenFGA\Observability\TelemetryFactory;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     telemetry: TelemetryFactory::create(
         serviceName: 'document-service',
         serviceVersion: '2.4.0',
@@ -84,7 +84,7 @@ use OpenTelemetry\SDK\Sdk;
 use OpenTelemetry\SDK\Trace\SpanProcessor\BatchSpanProcessor;
 use OpenTelemetry\SDK\Trace\TracerProvider;
 
-$collector = $_ENV['OTEL_EXPORTER_OTLP_ENDPOINT'] ?? 'http://localhost:4318';
+$collector = getenv('OTEL_EXPORTER_OTLP_ENDPOINT') ?: 'http://localhost:4318';
 $transports = new OtlpHttpTransportFactory();
 
 $resource = ResourceInfoFactory::defaultResource()->merge(
@@ -112,7 +112,7 @@ Sdk::builder()
     ->buildAndRegisterGlobal();
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     telemetry: TelemetryFactory::create(
         serviceName: 'document-service',
         serviceVersion: '2.4.0',
@@ -171,7 +171,7 @@ test('listing stores records one call and its request', function (): void {
     $tracerProvider = new TracerProvider(new SimpleSpanProcessor($spans));
 
     $client = new Client(
-        url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+        url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
         telemetry: TelemetryFactory::createWithCustomProviders(
             tracer: $tracerProvider->getTracer('document-service'),
             meter: MeterProvider::builder()->build()->getMeter('document-service'),
@@ -295,7 +295,7 @@ $events->addListener(HttpResponseReceivedEvent::class, $log->onResponseReceived(
 $events->addListener(OperationCompletedEvent::class, $log->onOperationCompleted(...));
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     eventDispatcher: $events,
 );
 

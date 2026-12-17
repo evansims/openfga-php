@@ -30,6 +30,8 @@ Give each environment its own store, so a test in staging can never change who h
 
 [Snippet](../../examples/snippets/stores-management.php#separation)
 
+If several stores share an environment's name, `storeForEnvironment()` uses the first one `listStores()` returns.
+
 ## Store management
 
 ### List stores
@@ -49,6 +51,8 @@ Pass `name` to get only the stores with exactly that name. Because names can rep
 `deleteStore()` fails with a `NetworkException` when the store doesn't exist. A deleted store no longer appears in `listStores()`, and `getStore()` fails for it:
 
 [Snippet](../../examples/snippets/stores-management.php#delete)
+
+This deletes every store with that name. Names can repeat, so in production delete by the store ID you saved instead.
 
 The server can still answer checks and reads for a deleted store's ID, so don't rely on deleting a store to revoke access. Remove the ID from your configuration as well.
 

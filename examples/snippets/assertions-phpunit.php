@@ -19,7 +19,7 @@ final class AuthorizationModelTest extends TestCase
     protected function setUp(): void
     {
         $this->client = new Client(
-            url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+            url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
         );
 
         // A new store and model for each test

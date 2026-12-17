@@ -12,11 +12,11 @@ declare(strict_types=1);
 use OpenFGA\Client;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-$storeId = $_ENV['FGA_STORE_ID'];
-$modelId = $_ENV['FGA_MODEL_ID'];
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
 ```
 
 Helpers that act on a store take `client`, `store`, and often `model` arguments. When you leave the model out, and no `context()` sets one, the server uses the store's latest model.
@@ -37,7 +37,7 @@ $canView = context(function () {
 }, client: $client, store: $storeId, model: $modelId);
 ```
 
-An argument you pass to a helper wins over the context. A helper that needs a client or store and finds neither throws a `ClientException`, except `allowed()`, which returns `false`. Without a client, the message tells you how to fix it: `No client to send this request with. Pass $client to the helper, or call it inside context() with a client.`
+An argument you pass to a helper wins over the context. A helper that needs a client or a store and can't find one throws a `ClientException`, except `allowed()`, which returns `false`. Without a client, the message tells you how to fix it: `No client to send this request with. Pass $client to the helper, or call it inside context() with a client.`
 
 ### Nested contexts
 
@@ -567,7 +567,7 @@ echo trans(Messages::NETWORK_ERROR, ['message' => 'Connection timeout']) . "\n";
 echo trans(Messages::AUTH_USER_MESSAGE_TOKEN_EXPIRED, [], Language::German) . "\n";
 
 $germanClient = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     language: lang('de'),
 );
 ```

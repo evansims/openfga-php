@@ -8,7 +8,7 @@ use OpenFGA\Client;
 use function OpenFGA\{allowed, dsl, model, store, tuple, write};
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
 // example: create-a-store
@@ -22,15 +22,15 @@ echo "Created store: {$storeId}\n";
 
 // example: define-a-model
 $dsl = <<<'DSL'
-        model
-            schema 1.1
+    model
+      schema 1.1
 
-        type user
+    type user
 
-        type document
-            relations
-            define viewer: [user]
-            define editor: [user]
+    type document
+      relations
+        define viewer: [user]
+        define editor: [user]
     DSL;
 
 $model = dsl(

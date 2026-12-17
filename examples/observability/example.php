@@ -23,7 +23,7 @@ use function OpenFGA\{allowed, dsl, model, store, tuple, tuples, write};
  *   OTEL_LOGS_EXPORTER=none php observability/example.php
  */
 
-$url = $_ENV['FGA_API_URL'] ?? getenv('FGA_API_URL') ?: 'http://localhost:8080';
+$url = getenv('FGA_API_URL') ?: 'http://localhost:8080';
 
 $storeId = null;
 $client = null;
@@ -157,7 +157,7 @@ try {
     if (null !== $storeId && null !== $client) {
         try {
             echo "\n🧹 Cleaning up...\n";
-            $client->deleteStore(store: $storeId);
+            $client->deleteStore(store: $storeId)->unwrap();
             echo "✅ Store deleted successfully\n";
         } catch (Throwable $cleanupError) {
             echo '⚠️  Failed to delete store: ' . $cleanupError->getMessage() . "\n";

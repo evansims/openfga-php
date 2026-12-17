@@ -7,10 +7,10 @@ use OpenFGA\Client;
 use function OpenFGA\{dsl, model};
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-$storeId = $_ENV['FGA_STORE_ID'];
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
 
 // example: dsl
 $dslContent = <<<'DSL'

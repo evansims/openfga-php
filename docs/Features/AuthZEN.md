@@ -47,7 +47,7 @@ use OpenFGA\Client;
 
 use function OpenFGA\{dsl, model, store, tuple, tuples, write};
 
-$client = new Client(url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080');
+$client = new Client(url: getenv('FGA_API_URL') ?: 'http://localhost:8080');
 
 $storeId = store(name: 'document-system', client: $client);
 

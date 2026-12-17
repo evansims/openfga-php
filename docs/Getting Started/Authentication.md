@@ -30,7 +30,7 @@ For a self-hosted OpenFGA server started with `--authn-method=preshared` and one
 
 Pass the key alone: the SDK sends `Authorization: Bearer your_api_token`. A key that already starts with `Bearer ` is not prefixed twice. Any other value, including one written with another scheme such as `Basic …`, is sent as the bearer credential. An `AccessToken` follows the same rule.
 
-Surrounding whitespace, and whitespace between the scheme and the key, is stripped. A blank key, a key that is only the scheme, or a control character inside the key fails every call with an `AuthenticationException` (`TokenInvalid`) before anything is sent. Watch for `new TokenAuthentication($_ENV['FGA_API_TOKEN'] ?? '')`: when the variable is missing, every call fails.
+Surrounding whitespace, and whitespace between the scheme and the key, is stripped. A blank key, a key that is only the scheme, or a control character inside the key fails every call with an `AuthenticationException` (`TokenInvalid`) before anything is sent. Watch for `new TokenAuthentication(getenv('FGA_API_TOKEN') ?: '')`: when the variable is missing, every call fails.
 
 **Environment variables:**
 
@@ -49,8 +49,8 @@ use OpenFGA\Client;
 use OpenFGA\Exceptions\AuthenticationException;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'],
-    authentication: new TokenAuthentication($_ENV['FGA_API_TOKEN'] ?? ''),
+    url: getenv('FGA_API_URL') ?: throw new RuntimeException('Set FGA_API_URL to your server URL.'),
+    authentication: new TokenAuthentication(getenv('FGA_API_TOKEN') ?: ''),
 );
 
 $client->listStores()

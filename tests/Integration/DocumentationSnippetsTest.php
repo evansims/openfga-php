@@ -97,6 +97,27 @@ describe('Documentation Snippets', function (): void {
         expect($errors)->toBe([]);
     });
 
+    test('the docs read configuration with getenv()', function (): void {
+        $root = dirname(__DIR__, 2);
+        $files = [$root . '/README.md'];
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($root . '/docs', RecursiveDirectoryIterator::SKIP_DOTS),
+        );
+
+        foreach ($iterator as $file) {
+            $relative = substr($file->getPathname(), strlen($root) + 1);
+
+            if ($file->isFile() && 'md' === $file->getExtension() && ! str_starts_with($relative, 'docs/API/')) {
+                $files[] = $file->getPathname();
+            }
+        }
+
+        $readingEnv = array_filter($files, static fn (string $path): bool => str_contains(file_get_contents($path), '$_ENV'));
+
+        expect(array_map(static fn (string $path): string => substr($path, strlen($root) + 1), array_values($readingEnv)))->toBe([]);
+    });
+
     test('snippet file references in markdown are valid', function (): void {
         $docsDir = __DIR__ . '/../../docs';
         $readmeFile = __DIR__ . '/../../README.md';

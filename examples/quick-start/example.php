@@ -17,7 +17,7 @@ use function OpenFGA\{allowed, dsl, model, store, tuple, tuples, write};
  * creating a store, defining permissions, writing relationships, and checking authorization.
  */
 
-$url = $_ENV['FGA_API_URL'] ?? getenv('FGA_API_URL') ?: 'http://localhost:8080';
+$url = getenv('FGA_API_URL') ?: 'http://localhost:8080';
 
 try {
     echo "🚀 OpenFGA PHP SDK Quick Start\n\n";

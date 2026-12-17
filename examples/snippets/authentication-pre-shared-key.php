@@ -8,9 +8,9 @@ use OpenFGA\Client;
 
 // Configure OpenFGA client with pre-shared API key
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     authentication: new TokenAuthentication(
-        token: $_ENV['FGA_API_TOKEN'] ?? 'test-api-token',
+        token: getenv('FGA_API_TOKEN') ?: 'test-api-token',
     ),
 );
 

@@ -17,7 +17,7 @@ use function OpenFGA\{allowed, dsl, model, store, tuple, write};
  * This example demonstrates the core concept in just a few lines.
  */
 
-$url = $_ENV['FGA_API_URL'] ?? getenv('FGA_API_URL') ?: 'http://localhost:8080';
+$url = getenv('FGA_API_URL') ?: 'http://localhost:8080';
 
 try {
     echo "👋 OpenFGA Hello World\n\n";
@@ -73,7 +73,7 @@ try {
     echo "\n\n";
 
     echo "🧹 Cleaning up...\n";
-    $client->deleteStore(store: $storeId);
+    $client->deleteStore(store: $storeId)->unwrap();
 
     echo "✨ That's it! You've just implemented authorization with OpenFGA.\n\n";
 

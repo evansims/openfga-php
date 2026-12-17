@@ -7,12 +7,12 @@ use OpenFGA\Exceptions\{NetworkError, NetworkException};
 
 use function OpenFGA\{tuple, tuples};
 
-$storeId = $_ENV['FGA_STORE_ID'];
-$modelId = $_ENV['FGA_MODEL_ID'];
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
 
 // A client whose messages are in Spanish
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     language: Language::Spanish,
 );
 
@@ -33,7 +33,7 @@ $client->writeTuples(store: $storeId, model: $modelId, writes: $grant)
 
 // The same refusal from a client that speaks French
 $frenchClient = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     language: Language::French,
 );
 

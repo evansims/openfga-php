@@ -53,7 +53,7 @@ use function OpenFGA\{tuple, tuples, writes};
 
 // composer require symfony/http-client php-http/httplug guzzlehttp/promises
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     httpClient: new HttplugClient(HttpClient::create(maxHostConnections: 10)),
 );
 
@@ -93,7 +93,7 @@ A few things behave differently from a write sent one chunk at a time:
 
 ### Choosing a parallelism level
 
-More parallel requests finish a large write sooner, but they also put more load on the server at once, and a busy server answers with `429`. Start low, such as 2 to 5, and raise the value while you watch for refused chunks. Give `maxRetries` a value above its default of 0 when you raise it, so a refused chunk is retried instead of failing.
+More parallel requests finish a large write sooner, but they also put more load on the server at once, and a busy server can refuse requests with `429`. Start low, such as 2 to 5, and raise the value while you watch for refused chunks. Give `maxRetries` a value above its default of 0 when you raise it, so a refused chunk is retried instead of failing.
 
 ## Error handling and resilience
 
@@ -131,7 +131,7 @@ if ($result->isPartialSuccess()) {
 }
 ```
 
-The response counts chunks, not tuples: `getTotalOperations()` is the number of tuples in the whole write, and `getSuccessRate()` is the share of chunks the server confirmed.
+Only `getTotalOperations()` counts tuples: it's the number of tuples in the whole write. The other counts are per chunk, and `getSuccessRate()` is the share of chunks the server confirmed.
 
 ### Running an import again
 

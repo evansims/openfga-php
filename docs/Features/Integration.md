@@ -310,7 +310,7 @@ final class DocumentController extends Controller
 
 ## Symfony
 
-These examples use Symfony 8 with the security bundle (`composer require symfony/security-bundle`).
+These examples use Symfony 8 with the security bundle (`composer require symfony/security-bundle`). `Document` is a Doctrine entity, which Doctrine's entity value resolver loads from the `{id}` in the route.
 
 ### Service configuration
 
@@ -437,18 +437,21 @@ use App\Authorization\AuthorizationService;
 use OpenFGA\Authentication\ClientCredentialAuthentication;
 use OpenFGA\Client;
 
+$env = static fn (string $name): string => getenv($name)
+    ?: throw new RuntimeException("Set the {$name} environment variable.");
+
 $authorization = new AuthorizationService(
     client: new Client(
-        url: $_ENV['FGA_API_URL'],
+        url: $env('FGA_API_URL'),
         authentication: new ClientCredentialAuthentication(
-            clientId: $_ENV['FGA_CLIENT_ID'],
-            clientSecret: $_ENV['FGA_CLIENT_SECRET'],
-            audience: $_ENV['FGA_AUDIENCE'],
-            issuer: $_ENV['FGA_ISSUER'],
+            clientId: $env('FGA_CLIENT_ID'),
+            clientSecret: $env('FGA_CLIENT_SECRET'),
+            audience: $env('FGA_AUDIENCE'),
+            issuer: $env('FGA_ISSUER'),
         ),
     ),
-    storeId: $_ENV['FGA_STORE_ID'],
-    modelId: $_ENV['FGA_MODEL_ID'],
+    storeId: $env('FGA_STORE_ID'),
+    modelId: $env('FGA_MODEL_ID'),
 );
 
 $currentUserId = (string) $_SESSION['user_id'];

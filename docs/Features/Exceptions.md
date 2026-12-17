@@ -12,11 +12,11 @@ declare(strict_types=1);
 use OpenFGA\Client;
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-$storeId = $_ENV['FGA_STORE_ID'];
-$modelId = $_ENV['FGA_MODEL_ID'];
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
 ```
 
 ## Where exceptions come from
@@ -50,13 +50,13 @@ Most failures you handle are a `NetworkException`: the server refused the reques
 | --- | --- |
 | `NetworkError::Invalid` | `400`. The server refused the request. Causes include a relation your model doesn't define, a duplicate write, a delete of a missing tuple, and a check without a condition's context. |
 | `NetworkError::Unauthenticated` | `401`. The credentials are missing or wrong, such as a wrong pre-shared key. |
-| `NetworkError::Forbidden` | `403`. |
+| `NetworkError::Forbidden` | `403`. The server accepted the credentials but doesn't allow them this request. |
 | `NetworkError::UndefinedEndpoint` | `404`. A store that doesn't exist, or an AuthZEN call to a server without AuthZEN. |
 | `NetworkError::Conflict` | `409`. For example, a write with `OnDuplicateWrites::IGNORE` of a tuple stored with a different condition. |
 | `NetworkError::Timeout` | `422`. Despite its name, a timeout in your HTTP client is `Request`, not `Timeout`. |
 | `NetworkError::Server` | `500`. |
 | `NetworkError::Request` | Your HTTP client couldn't complete the request, for example the connection was refused or timed out. |
-| `NetworkError::Unexpected` | Any other status, such as a `429` or `503` that the client's [retries](../Getting Started/Installation.md#retries) didn't get past, and a response larger than `httpMaxResponseBytes`. |
+| `NetworkError::Unexpected` | Any other status, such as a `429` or `503` that the client's [retries](Retries.md) didn't get past, and a response larger than `httpMaxResponseBytes`. |
 
 ### The other exception types
 
@@ -133,7 +133,7 @@ if ($result->failed()) {
 - **`kind()`** is the enum case. Branch on it rather than on the message.
 - **`response()`** is the PSR-7 response when the server answered.
 - **`request()`** is the PSR-7 request that failed. The `Authorization`, `Proxy-Authorization`, and `Cookie` headers read `[redacted]`, so you can log it.
-- **`context()`** holds extra details. Its keys vary by failure. When the server answered with an error, `error` holds its explanation, such as `cannot write a tuple which already exists: …`, and `code` its error code, such as `write_failed_due_to_invalid_input`. The server writes both in English. For `NetworkError::Request`, `exception` names the class your HTTP client threw. `getStore()` and `deleteStore()` report a missing store with their own message, `Store with the specified ID was not found`, under `message` instead.
+- **`context()`** holds extra details. Its keys vary by failure. When the server answered with an error, `error` holds its explanation, such as `cannot write a tuple which already exists: …`, and `code` its error code, such as `write_failed_due_to_invalid_input`. The server writes both in English. For `NetworkError::Request`, `exception` names the class your HTTP client threw. When `getStore()` or `deleteStore()` can't find a store, the `NetworkError::UndefinedEndpoint` failure's message names the store ID, as in `Store 01JDZ4M9V8Q3T6R2W5X7Y1K0BC was not found`, `code` is `store_id_not_found`, and the failure keeps the request, the response, and `error`, with the server's original exception as `previous()`. Any other `404`, such as one from a wrong base URL, is a plain `UndefinedEndpoint` failure.
 - **`previous()`** is the exception this one wraps, if any. What your HTTP client throws isn't kept, so the client's credentials can't leak through it. Read `context()` instead.
 
 ## Error messages in your language
@@ -147,7 +147,7 @@ use OpenFGA\Exceptions\NetworkException;
 use function OpenFGA\tuple;
 
 $spanishClient = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     language: Language::Spanish,
 );
 
@@ -243,4 +243,4 @@ final class DocumentAccessTest extends TestCase
 
 - [Results](Results.md) shows how to handle a `Failure` without exceptions.
 - [Helper functions](Helpers.md) lists which helpers throw.
-- [Installation](../Getting Started/Installation.md#retries) explains which failures the client retries before you see them.
+- [Retries and limits](Retries.md) explains which failures the client retries before you see them.

@@ -10,7 +10,7 @@
 
   <p>Stop writing authorization logic. Start asking questions.</p>
 
-  <p><code>composer require evansims/openfga-php</code></p>
+  <p><code>composer require evansims/openfga-php guzzlehttp/guzzle</code></p>
 </div>
 
 <p><br /></p>
@@ -40,11 +40,12 @@ use OpenFGA\Client;
 
 use function OpenFGA\{allowed, tuple};
 
-$client = new Client(url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080');
+$client = new Client(url: getenv('FGA_API_URL') ?: 'http://localhost:8080');
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
 
 $canEdit = allowed(
     client: $client,
-    store: $_ENV['FGA_STORE_ID'],
+    store: $storeId,
     tuple: tuple('user:alice', 'editor', 'document:readme'),
 );
 ```

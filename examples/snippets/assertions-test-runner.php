@@ -10,11 +10,11 @@ use OpenFGA\Client;
 use function OpenFGA\{dsl, model, store};
 
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-$modelFile = $_ENV['FGA_MODEL_FILE'] ?? 'authorization-models/main.fga';
-$assertionsFile = $_ENV['FGA_ASSERTIONS_FILE'] ?? 'authorization-models/document-system.assertions.php';
+$modelFile = getenv('FGA_MODEL_FILE') ?: 'authorization-models/main.fga';
+$assertionsFile = getenv('FGA_ASSERTIONS_FILE') ?: 'authorization-models/document-system.assertions.php';
 
 // A new store for each run, so no stored tuple can change the results
 $storeId = store(

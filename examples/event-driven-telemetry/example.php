@@ -136,7 +136,7 @@ final class MetricsEventListener
     }
 }
 
-$url = $_ENV['FGA_API_URL'] ?? getenv('FGA_API_URL') ?: 'http://localhost:8080';
+$url = getenv('FGA_API_URL') ?: 'http://localhost:8080';
 
 $storeId = null;
 $client = null;
@@ -216,8 +216,10 @@ try {
     echo json_encode($metrics, JSON_PRETTY_PRINT) . "\n\n";
 
     // Each call above fires one OperationStartedEvent and one OperationCompletedEvent
-    $expectedCounts = ['createStore' => 1, 'createAuthorizationModel' => 1, 'writeTuples' => 1, 'check' => 1];
-    echo $expectedCounts === $metrics['operation_counts'] && 0 === $metrics['active_operations']
+    $expectedCounts = ['check' => 1, 'createAuthorizationModel' => 1, 'createStore' => 1, 'writeTuples' => 1];
+    $operationCounts = $metrics['operation_counts'];
+    ksort($operationCounts);
+    echo $expectedCounts === $operationCounts && 0 === $metrics['active_operations']
         ? "✅ Every call fired its operation events\n\n"
         : "❌ Some calls didn't fire their operation events\n\n";
 
@@ -252,7 +254,7 @@ try {
     if (null !== $storeId && null !== $client) {
         try {
             echo "\n🧹 Cleaning up...\n";
-            $client->deleteStore(store: $storeId);
+            $client->deleteStore(store: $storeId)->unwrap();
             echo "✅ Store deleted successfully\n";
         } catch (Throwable $cleanupError) {
             echo '⚠️  Failed to delete store: ' . $cleanupError->getMessage() . "\n";

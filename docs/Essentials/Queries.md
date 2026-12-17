@@ -40,7 +40,7 @@ Use the `checks` helper to check multiple permissions at once. It takes the clie
 
 [Snippet](../../examples/snippets/queries-batch-check.php#helper)
 
-> The `checks` helper wraps the Client `batchCheck` method and returns an array of correlation ID to boolean. It throws when the whole request fails. A single check the server couldn't evaluate, such as one naming a relation the model doesn't define, comes back as `false`. Identical checks are sent once, and one correlation ID given to two different checks throws before anything is sent.
+> The `checks` helper wraps the Client `batchCheck` method and returns an array of correlation ID to boolean. It throws when the whole request fails. A single check the server couldn't evaluate, such as one naming a relation the model doesn't define, comes back as `false`. Items with the same correlation ID and the same check are sent once, and one correlation ID given to two different checks throws before anything is sent, as [Helpers](../Features/Helpers.md#batch-authorization-checks) explains.
 
 <details>
 <summary>Use the Client <code>batchCheck</code> method to see each check's error…</summary>

@@ -8,12 +8,12 @@ use OpenFGA\Client;
 
 // Configure OpenFGA client with OAuth2 client credentials
 $client = new Client(
-    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
     authentication: new ClientCredentialAuthentication(
-        clientId: $_ENV['FGA_CLIENT_ID'] ?? 'test-client-id',
-        clientSecret: $_ENV['FGA_CLIENT_SECRET'] ?? 'test-client-secret',
-        issuer: $_ENV['FGA_ISSUER'] ?? 'https://test-issuer.com',
-        audience: $_ENV['FGA_AUDIENCE'] ?? 'https://test-audience.com',
+        clientId: getenv('FGA_CLIENT_ID') ?: 'test-client-id',
+        clientSecret: getenv('FGA_CLIENT_SECRET') ?: 'test-client-secret',
+        issuer: getenv('FGA_ISSUER') ?: 'https://test-issuer.com',
+        audience: getenv('FGA_AUDIENCE') ?: 'https://test-audience.com',
     ),
 );
 

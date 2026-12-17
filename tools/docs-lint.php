@@ -257,7 +257,7 @@ final class ValeLinter
      * Check if a Vale output line represents a false positive.
      *
      * Each pattern names the rule and the text Vale quotes, and matches case-sensitively,
-     * so any other finding of the same rule still fails the check.
+     * so any other finding of the same rule is still reported.
      */
     private function isFalsePositive(string $line): bool
     {

@@ -74,7 +74,7 @@ In a production environment you'll want [authentication](Authentication.md) and 
 
 1. Make sure your OpenFGA server is running
 2. Create `example.php` in your project's root directory and paste the code from steps 3.1 to 3.6 into it, in order
-3. Load the SDK through Composer's autoloader: add `require __DIR__ . '/vendor/autoload.php';` right after the `declare(strict_types=1);` line, so the file starts like this:
+3. Load the SDK through Composer's autoloader: add `require __DIR__ . '/vendor/autoload.php';` right after the `declare(strict_types=1);` line, so the top of the file reads like this, with the rest of step 3.1 below it:
 
 ```php
 <?php
