@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 115 of 115.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/12897fd0d599f066eb4551cf913e92e71111294b/src/Messages.php) at `12897fd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/9d3477502c4c570a6fea888ea652f0999e93df90/src/Messages.php) at `9d34775`
 
 ## Uncovered lines
 
@@ -597,7 +597,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     574              */
     575             public function key(): string
     576             {
-+   577  1801x          return $this->value;
++   577  1807x          return $this->value;
     578             }
     579         }
 ```

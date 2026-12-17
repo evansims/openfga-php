@@ -2,9 +2,9 @@
 
 # `src/Translation/Translator.php`
 
-**100.0%** of lines covered: 75 of 75.
+**100.0%** of lines covered: 82 of 82.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/12897fd0d599f066eb4551cf913e92e71111294b/src/Translation/Translator.php) at `12897fd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/9d3477502c4c570a6fea888ea652f0999e93df90/src/Translation/Translator.php) at `9d34775`
 
 ## Uncovered lines
 
@@ -14,6 +14,7 @@ None.
 
 | Date | Change | Coverage | Pull request |
 | :--- | ---: | ---: | :--- |
+| 2026-12-17 | no change | 100.0% | [#182 fix: merge added translation resources, and restore English on reset](https://github.com/evansims/openfga-php/pull/182) |
 | 2026-12-17 | no change | 100.0% | [#180 test: reset the translator before every test, and quiet the snippet report](https://github.com/evansims/openfga-php/pull/180) |
 
 ## Source
@@ -34,371 +35,381 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      11         use Override;
      12         use ReflectionException;
      13
-     14         use function array_key_exists;
-     15         use function array_merge;
-     16         use function basename;
-     17         use function dirname;
-     18         use function file_exists;
-     19         use function glob;
-     20         use function is_array;
-     21         use function is_object;
-     22         use function is_scalar;
-     23         use function is_string;
-     24         use function method_exists;
-     25         use function preg_match;
-     26         use function preg_replace_callback;
-     27         use function sprintf;
-     28
-     29         /**
-     30          * Translation service for OpenFGA SDK messages.
-     31          *
-     32          * This implementation provides centralized message translation with parameter
-     33          * substitution without external dependencies. It supports multiple locales,
-     34          * domain-based organization, and automatic fallback to default locale when
-     35          * translations are missing.
-     36          *
-     37          * The service uses a singleton pattern to maintain translation state across the
-     38          * application lifecycle and supports parameter substitution using %parameter%
-     39          * placeholder format for compatibility with existing message definitions.
+     14         use function array_combine;
+     15         use function array_key_exists;
+     16         use function array_keys;
+     17         use function array_map;
+     18         use function array_merge;
+     19         use function array_replace;
+     20         use function basename;
+     21         use function dirname;
+     22         use function file_exists;
+     23         use function glob;
+     24         use function is_array;
+     25         use function is_object;
+     26         use function is_scalar;
+     27         use function is_string;
+     28         use function method_exists;
+     29         use function preg_match;
+     30         use function preg_replace_callback;
+     31         use function sprintf;
+     32
+     33         /**
+     34          * Translation service for OpenFGA SDK messages.
+     35          *
+     36          * This implementation provides centralized message translation with parameter
+     37          * substitution without external dependencies. It supports multiple locales,
+     38          * domain-based organization, and automatic fallback to default locale when
+     39          * translations are missing.
      40          *
-     41          * @see Messages For available message constants and keys
-     42          */
-     43         final class Translator implements TranslatorInterface
-     44         {
-     45             private static string $defaultLocale = 'en';
-     46
-     47             private static bool $initialized = false;
-     48
+     41          * The service uses a singleton pattern to maintain translation state across the
+     42          * application lifecycle and supports parameter substitution using %parameter%
+     43          * placeholder format for compatibility with existing message definitions.
+     44          *
+     45          * @see Messages For available message constants and keys
+     46          */
+     47         final class Translator implements TranslatorInterface
+     48         {
      49             /**
-     50              * @var array<string, array<string, array<string, mixed>>>
+     50              * @var array<string, array<string, mixed>>
      51              */
-     52             private static array $translations = [];
+     52             private static array $bundled = [];
      53
-     54             /**
-     55              * @inheritDoc
-     56              *
-     57              * @throws ClientThrowable          If format is unsupported or translation file is not found
-     58              * @throws InvalidArgumentException If message translation parameters are invalid
-     59              * @throws ReflectionException      If exception location capture fails
+     54             private static string $defaultLocale = 'en';
+     55
+     56             private static bool $initialized = false;
+     57
+     58             /**
+     59              * @var array<string, array<string, array<string, mixed>>>
      60              */
-     61             #[Override]
-     62             public static function addResource(string $format, string $resource, string $locale, string $domain = 'messages'): void
-     63             {
-+    64  1802x          if ('yaml' !== $format) {
-     65                     throw ClientError::Configuration->exception(context: ['message' => self::trans(Messages::TRANSLATION_UNSUPPORTED_FORMAT, ['format' => $format])]);
-     66                 }
-     67
-+    68  1802x          if (! file_exists($resource)) {
-     69                     throw ClientError::Configuration->exception(context: ['message' => self::trans(Messages::TRANSLATION_FILE_NOT_FOUND, ['resource' => $resource])]);
-     70                 }
-     71
-+    72  1802x          $data = YamlParser::parseFile($resource);
-+    73  1802x          self::addTranslations($data, $locale, $domain);
-     74             }
-     75
-     76             /**
-     77              * @inheritDoc
-     78              */
-     79             #[Override]
-     80             public static function getDefaultLanguage(): Language
-     81             {
-+    82     2x          return Language::fromLocale(self::$defaultLocale) ?? Language::default();
+     61             private static array $translations = [];
+     62
+     63             /**
+     64              * @inheritDoc
+     65              *
+     66              * @throws ClientThrowable          If format is unsupported or translation file is not found
+     67              * @throws InvalidArgumentException If message translation parameters are invalid
+     68              * @throws ReflectionException      If exception location capture fails
+     69              */
+     70             #[Override]
+     71             public static function addResource(string $format, string $resource, string $locale, string $domain = 'messages'): void
+     72             {
++    73    13x          if ('yaml' !== $format) {
+     74                     throw ClientError::Configuration->exception(context: ['message' => self::trans(Messages::TRANSLATION_UNSUPPORTED_FORMAT, ['format' => $format])]);
+     75                 }
+     76
++    77    13x          if (! file_exists($resource)) {
+     78                     throw ClientError::Configuration->exception(context: ['message' => self::trans(Messages::TRANSLATION_FILE_NOT_FOUND, ['resource' => $resource])]);
+     79                 }
+     80
++    81    13x          self::ensureInitialized();
++    82    13x          self::addTranslations(self::flattenArray(YamlParser::parseFile($resource)), $locale, $domain);
      83             }
      84
      85             /**
      86              * @inheritDoc
      87              */
      88             #[Override]
-     89             public static function getDefaultLocale(): string
+     89             public static function getDefaultLanguage(): Language
      90             {
-+    91   538x          return self::$defaultLocale;
++    91     3x          return Language::fromLocale(self::$defaultLocale) ?? Language::default();
      92             }
      93
      94             /**
      95              * @inheritDoc
      96              */
      97             #[Override]
-     98             public static function has(Messages $message, ?string $locale = null): bool
+     98             public static function getDefaultLocale(): string
      99             {
-+   100     5x          self::ensureInitialized();
-+   101     5x          $locale ??= self::$defaultLocale;
++   100   539x          return self::$defaultLocale;
+    101             }
     102
-+   103     5x          return null !== self::getTranslation($message->key(), $locale, 'messages');
-    104             }
-    105
-    106             /**
-    107              * @inheritDoc
-    108              */
-    109             #[Override]
-    110             public static function reset(): void
-    111             {
-+   112  5631x          self::$translations = [];
-+   113  5631x          self::$initialized = false;
-    114             }
-    115
-    116             /**
-    117              * @inheritDoc
-    118              */
-    119             #[Override]
-    120             public static function setDefaultLanguage(Language $language): void
-    121             {
-+   122  5631x          self::$defaultLocale = $language->locale();
-    123             }
-    124
-    125             /**
-    126              * @inheritDoc
-    127              */
-    128             #[Override]
-    129             public static function setDefaultLocale(string $locale): void
-    130             {
-+   131   547x          self::$defaultLocale = $locale;
-    132             }
-    133
-    134             /**
-    135              * @inheritDoc
-    136              */
-    137             #[Override]
-    138             public static function trans(Messages $message, array $parameters = [], ?Language $language = null): string
-    139             {
-+   140  1796x          $locale = $language instanceof Language ? $language->locale() : null;
-    141
-    142                 // Convert parameter keys to %key% format
-    143                 /** @var array<string, mixed> $formattedParameters */
-+   144  1796x          $formattedParameters = [];
-    145
-    146                 /** @var mixed $value */
-+   147  1796x          foreach ($parameters as $key => $value) {
-+   148  1071x              $formattedKey = str_starts_with($key, '%') && str_ends_with($key, '%') ? $key : sprintf('%%%s%%', $key);
-    149                     // Assign mixed parameter value to translation parameters array
-+   150  1071x              self::assignMixed($formattedParameters, $formattedKey, $value);
-    151                 }
-    152
-+   153  1796x          return self::translate($message->key(), $formattedParameters, 'messages', $locale);
-    154             }
-    155
-    156             /**
-    157              * @inheritDoc
-    158              */
-    159             #[Override]
-    160             public static function transKey(string $key, array $parameters = [], ?string $locale = null): string
-    161             {
-+   162     4x          return self::translate($key, $parameters, 'messages', $locale);
+    103             /**
+    104              * @inheritDoc
+    105              */
+    106             #[Override]
+    107             public static function has(Messages $message, ?string $locale = null): bool
+    108             {
++   109     6x          self::ensureInitialized();
++   110     6x          $locale ??= self::$defaultLocale;
+    111
++   112     6x          return null !== self::getTranslation($message->key(), $locale, 'messages');
+    113             }
+    114
+    115             /**
+    116              * @inheritDoc
+    117              */
+    118             #[Override]
+    119             public static function reset(): void
+    120             {
++   121  5637x          self::$translations = [];
++   122  5637x          self::$initialized = false;
++   123  5637x          self::$defaultLocale = Language::default()->locale();
+    124             }
+    125
+    126             /**
+    127              * @inheritDoc
+    128              */
+    129             #[Override]
+    130             public static function setDefaultLanguage(Language $language): void
+    131             {
++   132  5637x          self::$defaultLocale = $language->locale();
+    133             }
+    134
+    135             /**
+    136              * @inheritDoc
+    137              */
+    138             #[Override]
+    139             public static function setDefaultLocale(string $locale): void
+    140             {
++   141   547x          self::$defaultLocale = $locale;
+    142             }
+    143
+    144             /**
+    145              * @inheritDoc
+    146              */
+    147             #[Override]
+    148             public static function trans(Messages $message, array $parameters = [], ?Language $language = null): string
+    149             {
++   150  1802x          $locale = $language instanceof Language ? $language->locale() : null;
+    151
++   152  1802x          $formattedParameters = array_combine(
++   153  1802x              array_map(
++   154  1802x                  static fn (string $key): string => str_starts_with($key, '%') && str_ends_with($key, '%')
++   155     5x                      ? $key
++   156  1071x                      : sprintf('%%%s%%', $key),
++   157  1802x                  array_keys($parameters),
++   158  1802x              ),
++   159  1802x              $parameters,
++   160  1802x          );
+    161
++   162  1802x          return self::translate($message->key(), $formattedParameters, 'messages', $locale);
     163             }
     164
     165             /**
-    166              * Add translations from an array.
-    167              *
-    168              * @param array<string, mixed> $translations The translation data
-    169              * @param string               $locale       The locale for these translations
-    170              * @param string               $domain       The translation domain
-    171              */
-    172             private static function addTranslations(array $translations, string $locale, string $domain = 'messages'): void
-    173             {
-+   174  1802x          if (! array_key_exists($locale, self::$translations)) {
-+   175  1802x              self::$translations[$locale] = [];
-    176                 }
-    177
-+   178  1802x          if (! array_key_exists($domain, self::$translations[$locale])) {
-+   179  1802x              self::$translations[$locale][$domain] = [];
-    180                 }
-    181
-+   182  1802x          self::$translations[$locale][$domain] = self::flattenArray($translations);
-    183             }
-    184
-    185             /**
-    186              * Safely assign a mixed value to an array to satisfy Psalm.
-    187              *
-    188              * @param array<string, mixed> $array The target array
-    189              * @param string               $key   The array key
-    190              * @param mixed                $value The value to assign
-    191              *
-    192              * @psalm-suppress MixedAssignment
-    193              */
-    194             private static function assignMixed(array &$array, string $key, mixed $value): void
-    195             {
-+   196  1071x          $array[$key] = $value;
-    197             }
-    198
-    199             /**
-    200              * Ensure the translation system is initialized with available translation files.
-    201              *
-    202              * Lazy-loads translation files from the translations directory and maintains
-    203              * the singleton pattern to ensure consistent translation state across all
-    204              * method calls. Skips any translation file that cannot be loaded, so lookups fall
-    205              * back to the default locale and then to the message key instead of throwing.
-    206              */
-    207             private static function ensureInitialized(): void
-    208             {
-+   209  1802x          if (self::$initialized) {
-+   210   824x              return;
-    211                 }
-    212
-+   213  1802x          self::$initialized = true;
-    214
-    215                 // Load available translations
-+   216  1802x          $translationsDir = dirname(__DIR__, 2) . '/translations';
-    217
-    218                 // Dynamically discover all available translation files
-+   219  1802x          $translationFiles = glob($translationsDir . '/messages.*.yaml');
-    220
-+   221  1802x          if (is_array($translationFiles)) {
-+   222  1802x              foreach ($translationFiles as $translationFile) {
-    223                         // Extract locale from filename (messages.locale.yaml)
-+   224  1802x                  $filename = basename($translationFile);
-    225
-+   226  1802x                  if (1 === preg_match('/^messages\.([a-z]{2}(?:[_-][A-Z]{2})?)\.yaml$/', $filename, $matches)) {
-+   227  1802x                      $locale = $matches[1];
-    228
-    229                             try {
-+   230  1802x                          self::addResource('yaml', $translationFile, $locale);
-+   231     2x                      } catch (ClientThrowable | Exception) {
-+   232     2x                          continue;
-    233                             }
-    234                         }
-    235                     }
+    166              * @inheritDoc
+    167              */
+    168             #[Override]
+    169             public static function transKey(string $key, array $parameters = [], ?string $locale = null): string
+    170             {
++   171     6x          return self::translate($key, $parameters, 'messages', $locale);
+    172             }
+    173
+    174             /**
+    175              * Merge flattened translations over those already loaded for a locale and domain.
+    176              *
+    177              * Keys in the new translations replace the same keys already loaded, and every other
+    178              * loaded key is kept, so the most recently added translations win key by key.
+    179              *
+    180              * @param array<string, mixed> $translations The flattened translation data, keyed in dot notation
+    181              * @param string               $locale       The locale for these translations
+    182              * @param string               $domain       The translation domain
+    183              */
+    184             private static function addTranslations(array $translations, string $locale, string $domain = 'messages'): void
+    185             {
++   186  1808x          self::$translations[$locale][$domain] = array_replace(
++   187  1808x              self::$translations[$locale][$domain] ?? [],
++   188  1808x              $translations,
++   189  1808x          );
+    190             }
+    191
+    192             /**
+    193              * Get the flattened messages of a bundled translation file, parsing it only once per request,
+    194              * or once per worker in long-running runtimes.
+    195              *
+    196              * The parsed messages last as long as the static state does, and `reset()` keeps them, so
+    197              * reinitializing the translator copies them instead of reading the file again. A file that
+    198              * cannot be loaded is not cached, so the next initialization tries it again.
+    199              *
+    200              * @param  string                    $translationFile The path to the bundled translation file
+    201              * @return array<string, mixed>|null The flattened messages, or null if the file cannot be loaded
+    202              */
+    203             private static function bundledTranslations(string $translationFile): ?array
+    204             {
++   205  1808x          if (array_key_exists($translationFile, self::$bundled)) {
++   206  1808x              return self::$bundled[$translationFile];
+    207                 }
+    208
+    209                 try {
++   210     2x              return self::$bundled[$translationFile] = self::flattenArray(YamlParser::parseFile($translationFile));
++   211     2x          } catch (ClientThrowable | Exception) {
++   212     2x              return null;
+    213                 }
+    214             }
+    215
+    216             /**
+    217              * Ensure the translation system is initialized with available translation files.
+    218              *
+    219              * Lazy-loads translation files from the translations directory and maintains
+    220              * the singleton pattern to ensure consistent translation state across all
+    221              * method calls. Skips any translation file that cannot be loaded, so lookups fall
+    222              * back to the default locale and then to the message key instead of throwing.
+    223              */
+    224             private static function ensureInitialized(): void
+    225             {
++   226  1808x          if (self::$initialized) {
++   227   831x              return;
+    228                 }
+    229
++   230  1808x          self::$initialized = true;
+    231
++   232  1808x          $translationFiles = glob(dirname(__DIR__, 2) . '/translations/messages.*.yaml');
+    233
++   234  1808x          if (! is_array($translationFiles)) {
+    235                     return;
     236                 }
-    237             }
-    238
-    239             /**
-    240              * Flatten a nested array into dot notation keys.
-    241              *
-    242              * @param  array<string, mixed> $array  The array to flatten
-    243              * @param  string               $prefix The key prefix
-    244              * @return array<string, mixed> The flattened array
-    245              *
-    246              * @psalm-suppress MixedAssignment
-    247              * @psalm-suppress DocblockTypeContradiction
-    248              */
-    249             private static function flattenArray(array $array, string $prefix = ''): array
-    250             {
-    251                 /** @var array<string, mixed> $result */
-+   252  1802x          $result = [];
-    253
-+   254  1802x          foreach ($array as $key => $value) {
-+   255  1802x              if (! is_string($key)) {
-    256                         continue; // Skip non-string keys
-    257                     }
-    258
-+   259  1802x              $newKey = '' === $prefix ? $key : sprintf('%s.%s', $prefix, $key);
-    260
-+   261  1802x              if (is_array($value)) {
-    262                         /** @var array<string, mixed> $value */
-+   263  1802x                  $result = array_merge($result, self::flattenArray($value, $newKey));
-    264                     } else {
-+   265  1802x                  $result[$newKey] = $value;
-    266                     }
-    267                 }
+    237
++   238  1808x          foreach ($translationFiles as $translationFile) {
++   239  1808x              if (1 === preg_match('/^messages\.([a-z]{2}(?:[_-][A-Z]{2})?)\.yaml$/', basename($translationFile), $matches)) {
++   240  1808x                  $translations = self::bundledTranslations($translationFile);
+    241
++   242  1808x                  if (null !== $translations) {
++   243  1808x                      self::addTranslations($translations, $matches[1]);
+    244                         }
+    245                     }
+    246                 }
+    247             }
+    248
+    249             /**
+    250              * Flatten a nested array into dot notation keys.
+    251              *
+    252              * @param  array<string, mixed> $array  The array to flatten
+    253              * @param  string               $prefix The key prefix
+    254              * @return array<string, mixed> The flattened array
+    255              *
+    256              * @psalm-suppress MixedAssignment
+    257              * @psalm-suppress DocblockTypeContradiction
+    258              */
+    259             private static function flattenArray(array $array, string $prefix = ''): array
+    260             {
+    261                 /** @var array<string, mixed> $result */
++   262    13x          $result = [];
+    263
++   264    13x          foreach ($array as $key => $value) {
++   265    13x              if (! is_string($key)) {
+    266                         continue;
+    267                     }
     268
-+   269  1802x          return $result;
-    270             }
-    271
-    272             /**
-    273              * Get a translation for a specific key, locale, and domain.
-    274              *
-    275              * @param  string      $key    The translation key
-    276              * @param  string      $locale The locale
-    277              * @param  string      $domain The domain
-    278              * @return string|null The translation or null if not found
-    279              */
-    280             private static function getTranslation(string $key, string $locale, string $domain): ?string
-    281             {
-+   282  1802x          if (! array_key_exists($locale, self::$translations)) {
-+   283     3x              return null;
-    284                 }
-    285
-+   286  1801x          if (! array_key_exists($domain, self::$translations[$locale])) {
-    287                     return null;
-    288                 }
-    289
-+   290  1801x          if (! array_key_exists($key, self::$translations[$locale][$domain])) {
-    291                     return null;
-    292                 }
-    293
-    294                 /** @var mixed $translation */
-+   295  1801x          $translation = self::$translations[$locale][$domain][$key];
-    296
-+   297  1801x          return is_string($translation) ? $translation : null;
-    298             }
++   269    13x              $newKey = '' === $prefix ? $key : sprintf('%s.%s', $prefix, $key);
+    270
++   271    13x              if (is_array($value)) {
+    272                         /** @var array<string, mixed> $value */
++   273    13x                  $result = array_merge($result, self::flattenArray($value, $newKey));
+    274                     } else {
++   275    13x                  $result[$newKey] = $value;
+    276                     }
+    277                 }
+    278
++   279    13x          return $result;
+    280             }
+    281
+    282             /**
+    283              * Get a translation for a specific key, locale, and domain.
+    284              *
+    285              * @param  string      $key    The translation key
+    286              * @param  string      $locale The locale
+    287              * @param  string      $domain The domain
+    288              * @return string|null The translation or null if not found
+    289              */
+    290             private static function getTranslation(string $key, string $locale, string $domain): ?string
+    291             {
++   292  1808x          if (! array_key_exists($locale, self::$translations)) {
++   293     3x              return null;
+    294                 }
+    295
++   296  1807x          if (! array_key_exists($domain, self::$translations[$locale])) {
+    297                     return null;
+    298                 }
     299
-    300             /**
-    301              * Substitute parameters in a translation string.
-    302              *
-    303              * @param  string               $translation The translation string
-    304              * @param  array<string, mixed> $parameters  The parameters to substitute
-    305              * @return string               The translation with substituted parameters
-    306              *
-    307              * @psalm-suppress PossiblyUndefinedIntArrayOffset
-    308              */
-    309             private static function substituteParameters(string $translation, array $parameters): string
-    310             {
-+   311  1799x          if ([] === $parameters) {
-+   312   736x              return $translation;
-    313                 }
-    314
-+   315  1071x          $result = preg_replace_callback('/%%?([^%]+)%%?/', static function ($matches) use ($parameters) {
-+   316   839x              $paramName = $matches[1];
-    317
-    318                     // Try with % wrapper first
-+   319   839x              $wrappedKey = sprintf('%%%s%%', $paramName);
-    320
-+   321   839x              if (array_key_exists($wrappedKey, $parameters)) {
-    322                         /** @var mixed $value */
-+   323   826x                  $value = $parameters[$wrappedKey];
++   300  1807x          if (! array_key_exists($key, self::$translations[$locale][$domain])) {
++   301     1x              return null;
+    302                 }
+    303
+    304                 /** @var mixed $translation */
++   305  1807x          $translation = self::$translations[$locale][$domain][$key];
+    306
++   307  1807x          return is_string($translation) ? $translation : null;
+    308             }
+    309
+    310             /**
+    311              * Substitute parameters in a translation string.
+    312              *
+    313              * @param  string               $translation The translation string
+    314              * @param  array<string, mixed> $parameters  The parameters to substitute
+    315              * @return string               The translation with substituted parameters
+    316              *
+    317              * @psalm-suppress PossiblyUndefinedIntArrayOffset
+    318              */
+    319             private static function substituteParameters(string $translation, array $parameters): string
+    320             {
++   321  1805x          if ([] === $parameters) {
++   322   742x              return $translation;
+    323                 }
     324
-+   325   826x                  return is_scalar($value) || (is_object($value) && method_exists($value, '__toString'))
-+   326   826x                      ? (string) $value
-+   327   826x                      : $matches[0];
-    328                     }
-    329
-    330                     // Try without % wrapper
-+   331    15x              if (array_key_exists($paramName, $parameters)) {
++   325  1072x          $result = preg_replace_callback('/%%?([^%]+)%%?/', static function ($matches) use ($parameters) {
++   326   840x              $paramName = $matches[1];
+    327
+    328                     // Try with % wrapper first
++   329   840x              $wrappedKey = sprintf('%%%s%%', $paramName);
+    330
++   331   840x              if (array_key_exists($wrappedKey, $parameters)) {
     332                         /** @var mixed $value */
-    333                         $value = $parameters[$paramName];
++   333   827x                  $value = $parameters[$wrappedKey];
     334
-    335                         return is_scalar($value) || (is_object($value) && method_exists($value, '__toString'))
-    336                             ? (string) $value
-    337                             : $matches[0];
++   335   827x                  return is_scalar($value) || (is_object($value) && method_exists($value, '__toString'))
++   336   827x                      ? (string) $value
++   337   827x                      : $matches[0];
     338                     }
     339
-    340                     // Return original if parameter not found
-+   341    15x              return $matches[0];
-+   342  1071x          }, $translation);
-    343
-+   344  1071x          return $result ?? $translation;
-    345             }
-    346
-    347             /**
-    348              * Translate a message key with optional parameters.
-    349              *
-    350              * @param  string               $key        The translation key (dot notation)
-    351              * @param  array<string, mixed> $parameters Parameters for substitution
-    352              * @param  string               $domain     The translation domain
-    353              * @param  string|null          $locale     The locale to use (null for default)
-    354              * @return string               The translated message or the key if translation not found
-    355              */
-    356             private static function translate(string $key, array $parameters = [], string $domain = 'messages', ?string $locale = null): string
-    357             {
-+   358  1799x          self::ensureInitialized();
-    359
-+   360  1799x          $locale ??= self::$defaultLocale;
-    361
-    362                 // Try to get translation for requested locale
-+   363  1799x          $translation = self::getTranslation($key, $locale, $domain);
-    364
-    365                 // Fallback to default locale if not found and different from requested
-+   366  1799x          if (null === $translation && $locale !== self::$defaultLocale) {
-+   367     1x              $translation = self::getTranslation($key, self::$defaultLocale, $domain);
-    368                 }
+    340                     // Try without % wrapper
++   341    15x              if (array_key_exists($paramName, $parameters)) {
+    342                         /** @var mixed $value */
+    343                         $value = $parameters[$paramName];
+    344
+    345                         return is_scalar($value) || (is_object($value) && method_exists($value, '__toString'))
+    346                             ? (string) $value
+    347                             : $matches[0];
+    348                     }
+    349
+    350                     // Return original if parameter not found
++   351    15x              return $matches[0];
++   352  1072x          }, $translation);
+    353
++   354  1072x          return $result ?? $translation;
+    355             }
+    356
+    357             /**
+    358              * Translate a message key with optional parameters.
+    359              *
+    360              * @param  string               $key        The translation key (dot notation)
+    361              * @param  array<string, mixed> $parameters Parameters for substitution
+    362              * @param  string               $domain     The translation domain
+    363              * @param  string|null          $locale     The locale to use (null for default)
+    364              * @return string               The translated message or the key if translation not found
+    365              */
+    366             private static function translate(string $key, array $parameters = [], string $domain = 'messages', ?string $locale = null): string
+    367             {
++   368  1805x          self::ensureInitialized();
     369
-    370                 // If still not found, return the key
-+   371  1799x          if (null === $translation) {
-+   372     1x              return $key;
-    373                 }
++   370  1805x          $locale ??= self::$defaultLocale;
+    371
+    372                 // Try to get translation for requested locale
++   373  1805x          $translation = self::getTranslation($key, $locale, $domain);
     374
-    375                 // Substitute parameters
-+   376  1799x          return self::substituteParameters($translation, $parameters);
-    377             }
-    378         }
+    375                 // Fallback to default locale if not found and different from requested
++   376  1805x          if (null === $translation && $locale !== self::$defaultLocale) {
++   377     1x              $translation = self::getTranslation($key, self::$defaultLocale, $domain);
+    378                 }
+    379
+    380                 // If still not found, return the key
++   381  1805x          if (null === $translation) {
++   382     2x              return $key;
+    383                 }
+    384
+    385                 // Substitute parameters
++   386  1805x          return self::substituteParameters($translation, $parameters);
+    387             }
+    388         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

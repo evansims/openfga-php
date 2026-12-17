@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-17 18:01 | [#182 fix: merge added translation resources, and restore English on reset](https://github.com/evansims/openfga-php/pull/182) | 97.9% | no change | [src/Translation/Translator.php](tree/src/Translation/Translator.php.md) no change |
 | 2026-12-17 17:50 | [#181 chore: analyse the tools tests, and read every CommonMark link destination](https://github.com/evansims/openfga-php/pull/181) | 97.9% | no change |  |
 | 2026-12-17 17:36 | [#180 test: reset the translator before every test, and quiet the snippet report](https://github.com/evansims/openfga-php/pull/180) | 97.9% | no change | [src/Translation/Translator.php](tree/src/Translation/Translator.php.md) no change |
 | 2026-12-17 08:27 | [#179 chore: hold the tools to the same lint standard as src](https://github.com/evansims/openfga-php/pull/179) | 97.9% | no change |  |
