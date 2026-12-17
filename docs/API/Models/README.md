@@ -4,7 +4,7 @@
 
 Domain models representing OpenFGA entities like stores, tuples, and authorization models.
 
-**Total Components:** 73
+**Total Components:** 77
 
 ## Subdirectories
 
@@ -24,6 +24,7 @@ Domain models representing OpenFGA entities like stores, tuples, and authorizati
 | [`BatchCheckSingleResultInterface`](./BatchCheckSingleResultInterface.md) | Represents the result of a single check within a batch check response. Each result contains wheth... |
 | [`BatchTupleOperationInterface`](./BatchTupleOperationInterface.md) | Interface for batch tuple operations. Defines the contract for organizing tuple writes and delete... |
 | [`BatchTupleResultInterface`](./BatchTupleResultInterface.md) | Interface for batch tuple operation results. Defines the contract for tracking and analyzing the ... |
+| [`CheckErrorInterface`](./CheckErrorInterface.md) | Represents the error OpenFGA reports for one check of a batch check. When a single check inside `... |
 | [`ComputedInterface`](./ComputedInterface.md) | Represents a computed userset in OpenFGA authorization models. Computed usersets allow you to def... |
 | [`ConditionInterface`](./ConditionInterface.md) | Represents a condition that enables dynamic authorization in OpenFGA. Conditions allow OpenFGA to... |
 | [`ConditionMetadataInterface`](./ConditionMetadataInterface.md) | Defines metadata information for conditions in OpenFGA authorization models. ConditionMetadata pr... |
@@ -37,6 +38,7 @@ Domain models representing OpenFGA entities like stores, tuples, and authorizati
 | [`ObjectRelationInterface`](./ObjectRelationInterface.md) | Represents an object-relation pair in OpenFGA authorization models. Object-relation pairs are fun... |
 | [`RelationMetadataInterface`](./RelationMetadataInterface.md) | Represents metadata associated with a relation in OpenFGA authorization models. Relation metadata... |
 | [`RelationReferenceInterface`](./RelationReferenceInterface.md) | Defines the contract for relation references with optional conditions. A relation reference speci... |
+| [`RelationshipConditionInterface`](./RelationshipConditionInterface.md) | Represents the condition a relationship tuple is written with. A conditional relationship holds o... |
 | [`SourceInfoInterface`](./SourceInfoInterface.md) | Represents source file information for OpenFGA model elements. Source information provides debugg... |
 | [`StoreInterface`](./StoreInterface.md) | Represents an OpenFGA store that contains authorization models and relationship tuples. A store i... |
 | [`TupleChangeInterface`](./TupleChangeInterface.md) | Represents a change event for a relationship tuple in OpenFGA. Tuple changes capture the history ... |
@@ -66,6 +68,7 @@ Domain models representing OpenFGA entities like stores, tuples, and authorizati
 | [`BatchCheckSingleResult`](./BatchCheckSingleResult.md) | Represents the result of a single check within a batch check response. Each result contains wheth... |
 | [`BatchTupleOperation`](./BatchTupleOperation.md) | Represents a batch tuple operation containing both writes and deletes. This model organizes tuple... |
 | [`BatchTupleResult`](./BatchTupleResult.md) | Represents the result of a batch tuple operation. This model tracks the results of processing a b... |
+| [`CheckError`](./CheckError.md) | The error OpenFGA reports for one check of a batch check. A check inside `batchCheck()` that the ... |
 | [`Computed`](./Computed.md) | Represents a computed userset reference in authorization evaluation trees. A Computed defines a u... |
 | [`Condition`](./Condition.md) | Represents an ABAC (Attribute-Based Access Control) condition in your authorization model. A Cond... |
 | [`ConditionMetadata`](./ConditionMetadata.md) | Contains metadata information about conditions in your authorization model. ConditionMetadata pro... |
@@ -78,6 +81,7 @@ Domain models representing OpenFGA entities like stores, tuples, and authorizati
 | [`ObjectRelation`](./ObjectRelation.md) | Represents a reference to a specific relation on an object. In authorization models, you often ne... |
 | [`RelationMetadata`](./RelationMetadata.md) | Contains metadata information about a relation in your authorization model. RelationMetadata prov... |
 | [`RelationReference`](./RelationReference.md) | Represents a reference to a specific relation with optional conditions. A RelationReference ident... |
+| [`RelationshipCondition`](./RelationshipCondition.md) | The condition a relationship tuple is written with: a condition's name and the context stored wit... |
 | [`SourceInfo`](./SourceInfo.md) | Represents source file information for debugging and development tools. SourceInfo provides metad... |
 | [`Store`](./Store.md) | Represents an OpenFGA authorization store that contains your permission data. A Store is a contai... |
 | [`Tuple`](./Tuple.md) | Represents a stored relationship tuple in your authorization system. A Tuple is a relationship re... |

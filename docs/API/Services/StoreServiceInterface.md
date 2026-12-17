@@ -148,9 +148,9 @@ public function listAllStores(int|null $maxItems = NULL): FailureInterface|Succe
 
 ```
 
-Lists all stores with simplified pagination. This method retrieves all accessible stores, automatically handling pagination to return a complete collection. It abstracts away the complexity of dealing with continuation tokens for most use cases.
+Lists all stores with simplified pagination. This method retrieves all accessible stores, automatically handling pagination to return a complete collection. It abstracts away the complexity of dealing with continuation tokens for most use cases. When the server returns a continuation token it already returned in the same listing, the listing cannot finish, so this returns a Failure holding a NetworkException (NetworkError::Unexpected) instead of requesting the same pages again.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreServiceInterface.php#L104)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreServiceInterface.php#L108)
 
 #### Parameters
 
@@ -168,13 +168,14 @@ Lists all stores with simplified pagination. This method retrieves all accessibl
 public function listStores(
     string|null $continuationToken = NULL,
     int|null $pageSize = NULL,
+    string|null $name = NULL,
 ): FailureInterface|SuccessInterface
 
 ```
 
 Lists stores with pagination support. This method retrieves stores with explicit pagination control, allowing you to specify continuation tokens for iterating through large result sets.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreServiceInterface.php#L118)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreServiceInterface.php#L123)
 
 #### Parameters
 
@@ -182,6 +183,7 @@ Lists stores with pagination support. This method retrieves stores with explicit
 | -------------------- | ---------------------- | --------------------------------------------- |
 | `$continuationToken` | `string` &#124; `null` | Token from previous response to get next page |
 | `$pageSize`          | `int` &#124; `null`    | Maximum number of stores to return per page   |
+| `$name`              | `string` &#124; `null` | Return only the stores with exactly this name |
 
 #### Returns
 

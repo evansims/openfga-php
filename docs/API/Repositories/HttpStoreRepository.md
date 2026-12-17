@@ -97,7 +97,11 @@ Get a store by ID. Retrieves the details of an existing store including its name
 ### list
 
 ```php
-public function list(?string $continuationToken = NULL, ?int $pageSize = NULL): OpenFGA\Results\ResultInterface
+public function list(
+    ?string $continuationToken = NULL,
+    ?int $pageSize = NULL,
+    ?string $name = NULL,
+): OpenFGA\Results\ResultInterface
 
 ```
 
@@ -107,10 +111,11 @@ List available stores with optional pagination. Retrieves a paginated list of al
 
 #### Parameters
 
-| Name                 | Type                   | Description                                   |
-| -------------------- | ---------------------- | --------------------------------------------- |
-| `$continuationToken` | `string` &#124; `null` | Token from previous response to get next page |
-| `$pageSize`          | `int` &#124; `null`    | Maximum number of stores to return (1-100)    |
+| Name                 | Type                   | Description                                                                 |
+| -------------------- | ---------------------- | --------------------------------------------------------------------------- |
+| `$continuationToken` | `string` &#124; `null` | Token from previous response to get next page                               |
+| `$pageSize`          | `int` &#124; `null`    | Maximum number of stores to return (1-100)                                  |
+| `$name`              | `string` &#124; `null` | Return only the stores with exactly this name, for example &#039;acme&#039; |
 
 #### Returns
 

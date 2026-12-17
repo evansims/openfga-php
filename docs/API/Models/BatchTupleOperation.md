@@ -138,7 +138,7 @@ public function jsonSerialize(): array<string, mixed>
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L173)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L176)
 
 #### Returns
 
@@ -153,7 +153,7 @@ public function requiresChunking(int $chunkSize = 100): bool
 
 Check if this operation requires chunking due to size limits.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L185)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L188)
 
 #### Parameters
 

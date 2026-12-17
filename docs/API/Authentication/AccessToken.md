@@ -51,17 +51,17 @@ public function fromResponse(
 
 ```
 
-Create an access token instance from an OAuth server response. This factory method parses an HTTP response from an OAuth authorization server and extracts the access token information. The response should contain a JSON payload with the standard OAuth 2.0 token response fields including access_token, expires_in, and optionally scope. If the access token is a JWT and expectedIssuer/expectedAudience are provided, the JWT is validated to ensure the issuer and audience claims match the expected values from the OAuth client configuration.
+Create an access token instance from an OAuth server response. This factory method parses an HTTP response from an OAuth authorization server and extracts the access token information. The response should contain a JSON payload with the standard OAuth 2.0 token response fields including access_token, expires_in, and optionally scope. The access token is treated as opaque: it is never decoded or inspected, even when it looks like a JWT. The OpenFGA API server verifies the token, so the SDK does not second-guess it.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AccessTokenInterface.php#L68)
 
 #### Parameters
 
-| Name                | Type                                                  | Description                                     |
-| ------------------- | ----------------------------------------------------- | ----------------------------------------------- |
-| `$response`         | [`ResponseInterface`](Responses/ResponseInterface.md) | The HTTP response from the OAuth token endpoint |
-| `$expectedIssuer`   | `string` &#124; `null`                                | Optional expected issuer for JWT validation     |
-| `$expectedAudience` | `string` &#124; `null`                                | Optional expected audience for JWT validation   |
+| Name                | Type                                                  | Description                                                                       |
+| ------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `$response`         | [`ResponseInterface`](Responses/ResponseInterface.md) | The HTTP response from the OAuth token endpoint                                   |
+| `$expectedIssuer`   | `string` &#124; `null`                                | Unused; kept for compatibility. The API server verifies the token&#039;s issuer   |
+| `$expectedAudience` | `string` &#124; `null`                                | Unused; kept for compatibility. The API server verifies the token&#039;s audience |
 
 #### Returns
 
@@ -76,7 +76,7 @@ public function getExpires(): int
 
 Get the Unix timestamp when this access token expires. The expiration timestamp indicates when the token is no longer valid for API requests. Applications should check this value before making requests and refresh the token when necessary to avoid authentication failures.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AccessToken.php#L116)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AccessToken.php#L226)
 
 #### Returns
 
@@ -91,7 +91,7 @@ public function getScope(): ?string
 
 Get the scope that defines the permissions granted by this access token. The scope represents the extent of access granted to the token bearer. Different scopes may provide access to different OpenFGA operations or resources. A null scope typically indicates full access or that scope restrictions are not applicable for this token.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AccessToken.php#L125)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AccessToken.php#L235)
 
 #### Returns
 
@@ -106,7 +106,7 @@ public function getToken(): string
 
 Get the raw access token value. This method returns the actual token string that was issued by the authentication server. This is the same value returned by __toString() but provided as an explicit getter method for clarity.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AccessToken.php#L134)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AccessToken.php#L246)
 
 #### Returns
 
@@ -121,7 +121,7 @@ public function isExpired(): bool
 
 Check whether this access token has expired and needs to be refreshed. This method compares the token&#039;s expiration time against the current time to determine if the token is still valid. Expired tokens cannot be used for API requests as they result in authentication failures.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AccessToken.php#L143)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AccessToken.php#L255)
 
 #### Returns
 

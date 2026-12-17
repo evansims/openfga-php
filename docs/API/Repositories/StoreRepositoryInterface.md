@@ -92,20 +92,25 @@ Get a store by ID. Retrieves the details of an existing store including its name
 ### list
 
 ```php
-public function list(string|null $continuationToken = NULL, int|null $pageSize = NULL): ResultInterface
+public function list(
+    string|null $continuationToken = NULL,
+    int|null $pageSize = NULL,
+    string|null $name = NULL,
+): ResultInterface
 
 ```
 
 List available stores with optional pagination. Retrieves a paginated list of all stores accessible to the authenticated client. Use the continuation token from a previous response to fetch subsequent pages when dealing with large numbers of stores.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/StoreRepositoryInterface.php#L71)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/StoreRepositoryInterface.php#L72)
 
 #### Parameters
 
-| Name                 | Type                   | Description                                   |
-| -------------------- | ---------------------- | --------------------------------------------- |
-| `$continuationToken` | `string` &#124; `null` | Token from previous response to get next page |
-| `$pageSize`          | `int` &#124; `null`    | Maximum number of stores to return (1-100)    |
+| Name                 | Type                   | Description                                                                 |
+| -------------------- | ---------------------- | --------------------------------------------------------------------------- |
+| `$continuationToken` | `string` &#124; `null` | Token from previous response to get next page                               |
+| `$pageSize`          | `int` &#124; `null`    | Maximum number of stores to return (1-100)                                  |
+| `$name`              | `string` &#124; `null` | Return only the stores with exactly this name, for example &#039;acme&#039; |
 
 #### Returns
 

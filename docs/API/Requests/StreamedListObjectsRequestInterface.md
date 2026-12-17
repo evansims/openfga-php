@@ -100,7 +100,7 @@ Get the authorization model ID for this request.
 
 #### Returns
 
-`string` &#124; `null` — The authorization model ID, or null if not specified
+`string` &#124; `null` — The authorization model ID, or null for the store&#039;s latest model
 
 ### getRelation
 
