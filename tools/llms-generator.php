@@ -13,21 +13,22 @@ if (!file_exists($autoloader)) {
 
 require_once $autoloader;
 
-class LlmsGenerator
+final class LlmsGenerator
 {
     private string $projectRoot;
     private string $docsDir;
-    private string $apiDocsDir;
     private string $outputFile;
 
     public function __construct(string $projectRoot)
     {
         $this->projectRoot = rtrim($projectRoot, '/');
         $this->docsDir = $this->projectRoot . '/docs';
-        $this->apiDocsDir = $this->projectRoot . '/docs/API';
         $this->outputFile = $this->projectRoot . '/llms.txt';
     }
 
+    /**
+     * @throws RuntimeException When llms.txt cannot be written
+     */
     public function generate(): void
     {
         echo "Generating llms.txt for LLM consumption...\n";
@@ -61,7 +62,7 @@ class LlmsGenerator
         // Quick reference for common patterns
         $content[] = $this->generateQuickReference();
         
-        return implode("\n\n", array_filter($content));
+        return implode("\n\n", array_filter($content, static fn (string $section): bool => '' !== $section));
     }
 
     private function generateHeader(): string
@@ -295,6 +296,9 @@ MD;
         return implode("\n\n", $sections);
     }
 
+    /**
+     * @param array<string, string> $links
+     */
     private function buildApiLinks(array $links, string $basePath = ''): string
     {
         $linkList = [];
@@ -502,7 +506,7 @@ MD;
         $adjustedLines = [];
         
         foreach ($lines as $line) {
-            if (preg_match('/^(#{1,6})\s(.+)$/', $line, $matches)) {
+            if (1 === preg_match('/^(#{1,6})\s(.+)$/', $line, $matches)) {
                 $currentLevel = strlen($matches[1]);
                 $headerText = $matches[2];
                 
@@ -531,9 +535,8 @@ MD;
         // Pattern to match markdown links pointing to .md files
         $pattern = '/\[([^\]]+)\]\(([^)]+\.md)(?:#[^)]+)?\)/';
         
-        return preg_replace_callback($pattern, function($matches) {
-            $linkText = $matches[1];
-            $linkPath = $matches[2];
+        return preg_replace_callback($pattern, function (array $matches): string {
+            [, $linkText, $linkPath] = $matches;
             
             // Extract just the filename without path and .md extension
             $filename = basename($linkPath, '.md');
@@ -555,7 +558,7 @@ MD;
             
             $wikiUrl = "https://github.com/evansims/openfga-php/wiki/{$wikiPageName}";
             return "[{$linkText}]({$wikiUrl})";
-        }, $line);
+        }, $line) ?? $line;
     }
 }
 
