@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Support\Observability;
 
+use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface};
 use OpenFGA\Observability\TelemetryInterface;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use RuntimeException;
+use stdClass;
 use Throwable;
 
+use function array_key_last;
 use function in_array;
 
 /**
@@ -21,6 +24,16 @@ final class MockTelemetry implements TelemetryInterface
     public array $httpExceptions = [];
 
     public array $httpRequests = [];
+
+    /**
+     * @var list<array{
+     *     operation: string,
+     *     store: StoreInterface|string,
+     *     model: AuthorizationModelInterface|string|null,
+     *     ends: list<array{success: bool, exception: ?Throwable}>,
+     * }>
+     */
+    public array $operations = [];
 
     public array $recordedSpans = [];
 
@@ -43,6 +56,10 @@ final class MockTelemetry implements TelemetryInterface
     public function endOperation(object | null $span, bool $success, ?Throwable $exception = null, array $attributes = []): void
     {
         $this->failIf(__FUNCTION__);
+
+        if ($span instanceof stdClass && isset($span->index, $this->operations[$span->index])) {
+            $this->operations[$span->index]['ends'][] = ['success' => $success, 'exception' => $exception];
+        }
     }
 
     public function recordAuthenticationEvent(string $event, bool $success, float $duration, array $attributes = []): void
@@ -87,7 +104,12 @@ final class MockTelemetry implements TelemetryInterface
     {
         $this->failIf(__FUNCTION__);
 
-        return null;
+        $this->operations[] = ['operation' => $operation, 'store' => $store, 'model' => $model, 'ends' => []];
+
+        $span = new stdClass;
+        $span->index = array_key_last($this->operations);
+
+        return $span;
     }
 
     /**

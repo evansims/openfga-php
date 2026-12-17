@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use OpenFGA\Events\{EventDispatcherInterface, OperationCompletedEvent, OperationStartedEvent};
+use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface, OperationCompletedEvent, OperationStartedEvent};
 use OpenFGA\Models\{AuthorizationModel, Store};
 use OpenFGA\Models\Collections\TypeDefinitions;
 use OpenFGA\Models\Enums\SchemaVersion;
@@ -426,4 +426,38 @@ it('calls telemetry recordOperationMetrics in recordSuccess', function (): void 
         );
 
     $this->service->recordSuccess($this->context);
+});
+
+it('gives operation events no store or model ID for empty ones', function (): void {
+    $events = new EventDispatcher;
+    $seen = [];
+    $remember = static function (OperationCompletedEvent | OperationStartedEvent $event) use (&$seen): void {
+        $seen[] = $event;
+    };
+    $events->addListener(OperationStartedEvent::class, $remember);
+    $events->addListener(OperationCompletedEvent::class, $remember);
+    $service = new EventAwareTelemetryService($this->mockTelemetry, $events);
+
+    $service->recordSuccess($service->startOperation('listStores', '', ''));
+
+    expect($seen)->toHaveCount(2);
+    expect($seen[0]->getStoreId())->toBeNull();
+    expect($seen[0]->getModelId())->toBeNull();
+    expect($seen[1]->getStoreId())->toBeNull();
+    expect($seen[1]->getModelId())->toBeNull();
+});
+
+it('dispatches OperationStartedEvent before the provider starts its span', function (): void {
+    $events = new EventDispatcher;
+    $events->addListener(OperationStartedEvent::class, static function (): never {
+        throw new RuntimeException('listener failed');
+    });
+    $service = new EventAwareTelemetryService($this->mockTelemetry, $events);
+
+    $this->mockTelemetry
+        ->expects($this->never())
+        ->method('startOperation');
+
+    expect(fn () => $service->startOperation('check', 'store-1', 'model-1'))
+        ->toThrow(RuntimeException::class, 'listener failed');
 });

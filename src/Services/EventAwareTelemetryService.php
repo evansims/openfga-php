@@ -11,8 +11,6 @@ use Override;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use Throwable;
 
-use function is_string;
-
 /**
  * Event-aware telemetry service that emits domain events.
  *
@@ -179,9 +177,7 @@ final readonly class EventAwareTelemetryService implements TelemetryServiceInter
         array $attributes = [],
     ): TelemetryContext {
         $startTime = microtime(true);
-        $span = $this->telemetry?->startOperation($operation, $store, $model, $attributes);
 
-        // Emit operation started event
         if ($this->eventDispatcher instanceof EventDispatcherInterface) {
             $this->eventDispatcher->dispatch(new OperationStartedEvent(
                 operation: $operation,
@@ -190,6 +186,8 @@ final readonly class EventAwareTelemetryService implements TelemetryServiceInter
                 context: $attributes,
             ));
         }
+
+        $span = $this->telemetry?->startOperation($operation, $store, $model, $attributes);
 
         return new TelemetryContext(
             operation: $operation,
@@ -202,30 +200,28 @@ final readonly class EventAwareTelemetryService implements TelemetryServiceInter
     }
 
     /**
-     * Extract model ID from model parameter.
+     * Extract the model ID for an operation event, treating an empty one as absent.
      *
-     * @param AuthorizationModelInterface|string|null $model
+     * @param  AuthorizationModelInterface|string|null $model The operation's model (for example 'model-1'), if any
+     * @return string|null                             The model ID, or null when there is none or it is empty
      */
     private function extractModelId(AuthorizationModelInterface | string | null $model): ?string
     {
-        if ($model instanceof AuthorizationModelInterface) {
-            return $model->getId();
-        }
+        $modelId = $model instanceof AuthorizationModelInterface ? $model->getId() : $model;
 
-        return is_string($model) ? $model : null;
+        return '' === $modelId ? null : $modelId;
     }
 
     /**
-     * Extract store ID from store parameter.
+     * Extract the store ID for an operation event, treating an empty one as absent.
      *
-     * @param StoreInterface|string $store
+     * @param  StoreInterface|string $store The operation's store (for example 'store-1'), or '' for none
+     * @return string|null           The store ID, or null when it is empty
      */
-    private function extractStoreId(StoreInterface | string $store): string
+    private function extractStoreId(StoreInterface | string $store): ?string
     {
-        if ($store instanceof StoreInterface) {
-            return $store->getId();
-        }
+        $storeId = $store instanceof StoreInterface ? $store->getId() : $store;
 
-        return $store;
+        return '' === $storeId ? null : $storeId;
     }
 }
