@@ -32,7 +32,7 @@ Represents a relationship tuple in the OpenFGA authorization system. Tuples are 
 
 ## Related Classes
 
-- [Tuple](Models/Tuple.md) (implementation)
+- [Tuple](../Models/Tuple.md) (implementation)
 
 ## Methods
 
@@ -79,4 +79,4 @@ Serialize the tuple for JSON encoding. This method prepares the tuple data for A
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — Tuple data formatted for JSON encoding with API-compatible structure
+`array`&lt;`string`, `mixed`&gt; — Tuple data formatted for JSON encoding with API-compatible structure

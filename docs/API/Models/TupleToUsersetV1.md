@@ -35,7 +35,7 @@ Represents a tuple-to-userset relationship that derives permissions from related
 
 ## Related Classes
 
-- [TupleToUsersetV1Interface](Models/TupleToUsersetV1Interface.md) (interface)
+- [TupleToUsersetV1Interface](../Models/TupleToUsersetV1Interface.md) (interface)
 
 ## Constants
 

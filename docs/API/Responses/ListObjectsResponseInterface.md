@@ -29,8 +29,8 @@ Interface for object listing response objects. This interface defines the contra
 
 ## Related Classes
 
-- [ListObjectsResponse](Responses/ListObjectsResponse.md) (implementation)
-- [ListObjectsRequestInterface](Requests/ListObjectsRequestInterface.md) (request)
+- [ListObjectsResponse](../Responses/ListObjectsResponse.md) (implementation)
+- [ListObjectsRequestInterface](../Requests/ListObjectsRequestInterface.md) (request)
 
 ## Methods
 
@@ -47,4 +47,4 @@ Get the array of object identifiers the user has access to. Returns an array of 
 
 #### Returns
 
-`array&lt;`int`, `string`&gt;` — Array of object identifiers the user has access to
+`array`&lt;`int`, `string`&gt; — Array of object identifiers the user has access to

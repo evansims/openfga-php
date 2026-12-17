@@ -57,7 +57,7 @@ Collection implementation for OpenFGA store objects. This class provides a concr
 
 ## Related Classes
 
-- [StoresInterface](../Models/Collections/StoresInterface.md) (interface)
+- [StoresInterface](../../Models/Collections/StoresInterface.md) (interface)
 
 ## Methods
 
@@ -108,7 +108,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 
@@ -121,7 +121,7 @@ public function current(): OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../Models/ModelInterface.md)
+[`ModelInterface`](../../Models/ModelInterface.md)
 
 ### every
 
@@ -295,7 +295,7 @@ public function offsetGet(mixed $offset): ?OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../Models/ModelInterface.md) &#124; `null`
+[`ModelInterface`](../../Models/ModelInterface.md) &#124; `null`
 
 ### offsetSet
 

@@ -67,12 +67,12 @@ Create a new AuthenticationException for this error type. Factory method that cr
 
 #### Parameters
 
-| Name        | Type                                                                | Description                                                                     |
-| ----------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `$request`  | [`RequestInterface`](Requests/RequestInterface.md) &#124; `null`    | The PSR-7 HTTP request that triggered the authentication failure, if applicable |
-| `$response` | [`ResponseInterface`](Responses/ResponseInterface.md) &#124; `null` | The PSR-7 HTTP response containing authentication error details, if applicable  |
-| `$context`  | `array&lt;`string`, `mixed`&gt;`                                    |                                                                                 |
-| `$prev`     | `Throwable` &#124; `null`                                           | The previous throwable used for exception chaining, if any                      |
+| Name        | Type                                                                   | Description                                                                     |
+| ----------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `$request`  | [`RequestInterface`](../Requests/RequestInterface.md) &#124; `null`    | The PSR-7 HTTP request that triggered the authentication failure, if applicable |
+| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The PSR-7 HTTP response containing authentication error details, if applicable  |
+| `$context`  | `array`&lt;`string`, `mixed`&gt;                                       |                                                                                 |
+| `$prev`     | `Throwable` &#124; `null`                                              | The previous throwable used for exception chaining, if any                      |
 
 #### Returns
 

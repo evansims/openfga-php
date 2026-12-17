@@ -34,7 +34,7 @@ Maps exception error enums to their default message keys. This class provides th
 
 ## Related Classes
 
-- [DefaultMessagesInterface](Exceptions/DefaultMessagesInterface.md) (interface)
+- [DefaultMessagesInterface](../Exceptions/DefaultMessagesInterface.md) (interface)
 
 ## Methods
 
@@ -59,7 +59,7 @@ Get the default message key for an authentication error. Maps authentication-rel
 
 #### Returns
 
-[`Messages`](Messages.md) — The corresponding message enum case for translation
+[`Messages`](../Messages.md) — The corresponding message enum case for translation
 
 ### forClientError
 
@@ -82,7 +82,7 @@ Get the default message key for a general client error. Maps high-level client e
 
 #### Returns
 
-[`Messages`](Messages.md) — The corresponding message enum case for translation
+[`Messages`](../Messages.md) — The corresponding message enum case for translation
 
 ### forConfigurationError
 
@@ -105,7 +105,7 @@ Get the default message key for a configuration error. Maps configuration-relate
 
 #### Returns
 
-[`Messages`](Messages.md) — The corresponding message enum case for translation
+[`Messages`](../Messages.md) — The corresponding message enum case for translation
 
 ### forError
 
@@ -130,7 +130,7 @@ Get the default message key for any supported error type. Generic method that ac
 
 #### Returns
 
-[`Messages`](Messages.md) — The corresponding message enum case for translation
+[`Messages`](../Messages.md) — The corresponding message enum case for translation
 
 ### forNetworkError
 
@@ -153,7 +153,7 @@ Get the default message key for a network error. Maps network and HTTP-related e
 
 #### Returns
 
-[`Messages`](Messages.md) — The corresponding message enum case for translation
+[`Messages`](../Messages.md) — The corresponding message enum case for translation
 
 ### forSerializationError
 
@@ -176,4 +176,4 @@ Get the default message key for a serialization error. Maps data serialization a
 
 #### Returns
 
-[`Messages`](Messages.md) — The corresponding message enum case for translation
+[`Messages`](../Messages.md) — The corresponding message enum case for translation

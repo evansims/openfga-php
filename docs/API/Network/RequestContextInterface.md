@@ -28,7 +28,7 @@ Represents the context for an HTTP request to the OpenFGA API. This interface en
 
 ## Related Classes
 
-- [RequestContext](Network/RequestContext.md) (implementation)
+- [RequestContext](../Network/RequestContext.md) (implementation)
 
 ## Methods
 
@@ -60,7 +60,7 @@ Get the request headers. Returns an associative array of HTTP headers that shoul
 
 #### Returns
 
-`array&lt;`string`, `string`&gt;` — Associative array mapping header names to their values
+`array`&lt;`string`, `string`&gt; — Associative array mapping header names to their values
 
 ### getMethod
 

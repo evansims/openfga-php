@@ -32,7 +32,7 @@ Defines metadata information for conditions in OpenFGA authorization models. Con
 
 ## Related Classes
 
-- [ConditionMetadata](Models/ConditionMetadata.md) (implementation)
+- [ConditionMetadata](../Models/ConditionMetadata.md) (implementation)
 
 ## Methods
 

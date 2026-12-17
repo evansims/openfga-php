@@ -35,7 +35,7 @@ Represents a set difference operation between two usersets. In authorization mod
 
 ## Related Classes
 
-- [DifferenceV1Interface](Models/DifferenceV1Interface.md) (interface)
+- [DifferenceV1Interface](../Models/DifferenceV1Interface.md) (interface)
 
 ## Constants
 

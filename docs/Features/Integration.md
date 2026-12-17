@@ -11,7 +11,7 @@ The examples connect with client credentials, read from these environment variab
 - `FGA_STORE_ID`: your store's ID
 - `FGA_MODEL_ID`: your authorization model's ID
 
-For a pre-shared key or a server without authentication, change only the `authentication` argument, as [Authentication](../Getting Started/Authentication.md) shows. The examples also assume a model with `user` and `document` types, where a document has `viewer` and `editor` relations.
+For a pre-shared key or a server without authentication, change only the `authentication` argument, as [Authentication](../Getting%20Started/Authentication.md) shows. The examples also assume a model with `user` and `document` types, where a document has `viewer` and `editor` relations.
 
 ## An authorization service
 
@@ -623,6 +623,6 @@ final class DocumentAccessTest extends TestCase
 
 ## Related topics
 
-- [Authentication](../Getting Started/Authentication.md) covers client credentials and pre-shared keys.
+- [Authentication](../Getting%20Started/Authentication.md) covers client credentials and pre-shared keys.
 - [Queries](../Essentials/Queries.md) explains `check()` and `listObjects()` in depth.
 - [Results](Results.md) shows how to handle a `Failure` instead of unwrapping it.

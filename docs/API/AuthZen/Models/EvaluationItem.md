@@ -33,12 +33,12 @@ One evaluation in an AuthZEN batch request, setting only what differs from the r
 
 - [`EvaluationItemInterface`](EvaluationItemInterface.md)
 - `JsonSerializable`
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 
 ## Related Classes
 
-- [EvaluationItemInterface](../AuthZen/Models/EvaluationItemInterface.md) (interface)
-- [EvaluationItems](../AuthZen/Models/Collections/EvaluationItems.md) (collection)
+- [EvaluationItemInterface](../../AuthZen/Models/EvaluationItemInterface.md) (interface)
+- [EvaluationItems](../../AuthZen/Models/Collections/EvaluationItems.md) (collection)
 
 ## Constants
 

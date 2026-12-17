@@ -32,8 +32,8 @@ Interface for listing authorization models in a store. This interface defines th
 
 ## Related Classes
 
-- [ListAuthorizationModelsResponseInterface](Responses/ListAuthorizationModelsResponseInterface.md) (response)
-- [ListAuthorizationModelsRequest](Requests/ListAuthorizationModelsRequest.md) (implementation)
+- [ListAuthorizationModelsResponseInterface](../Responses/ListAuthorizationModelsResponseInterface.md) (response)
+- [ListAuthorizationModelsRequest](../Requests/ListAuthorizationModelsRequest.md) (implementation)
 
 ## Methods
 

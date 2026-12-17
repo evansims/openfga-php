@@ -42,15 +42,15 @@ Create a new authorization model in the store. Creates an immutable authorizatio
 
 #### Parameters
 
-| Name               | Type                                                                             | Description                                        |
-| ------------------ | -------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `$typeDefinitions` | [`TypeDefinitionsInterface`](Models/Collections/TypeDefinitionsInterface.md)     | Object types and their relationship definitions    |
-| `$schemaVersion`   | [`SchemaVersion`](Models/Enums/SchemaVersion.md)                                 | The schema version for the model (defaults to 1.1) |
-| `$conditions`      | [`ConditionsInterface`](Models/Collections/ConditionsInterface.md) &#124; `null` | Optional conditions for dynamic permissions        |
+| Name               | Type                                                                                | Description                                        |
+| ------------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `$typeDefinitions` | [`TypeDefinitionsInterface`](../Models/Collections/TypeDefinitionsInterface.md)     | Object types and their relationship definitions    |
+| `$schemaVersion`   | [`SchemaVersion`](../Models/Enums/SchemaVersion.md)                                 | The schema version for the model (defaults to 1.1) |
+| `$conditions`      | [`ConditionsInterface`](../Models/Collections/ConditionsInterface.md) &#124; `null` | Optional conditions for dynamic permissions        |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the created AuthorizationModelInterface, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the created AuthorizationModelInterface, or Failure with error details
 
 ### get
 
@@ -71,7 +71,7 @@ Get a specific authorization model by ID. Retrieves the complete authorization m
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
 
 ```php
 Success with the GetAuthorizationModelResponseInterface, or Failure
@@ -102,7 +102,7 @@ List authorization models in the store. Returns a paginated list of authorizatio
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
 
 ```php
 Success with a ListAuthorizationModelsResponseInterface, or Failure

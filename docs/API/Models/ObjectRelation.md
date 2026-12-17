@@ -35,7 +35,7 @@ Represents a reference to a specific relation on an object. In authorization mod
 
 ## Related Classes
 
-- [ObjectRelationInterface](Models/ObjectRelationInterface.md) (interface)
+- [ObjectRelationInterface](../Models/ObjectRelationInterface.md) (interface)
 
 ## Constants
 

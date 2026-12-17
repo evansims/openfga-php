@@ -37,8 +37,8 @@ Request interface for streaming objects that a user has a specific relationship 
 
 ## Related Classes
 
-- [StreamedListObjectsResponseInterface](Responses/StreamedListObjectsResponseInterface.md) (response)
-- [StreamedListObjectsRequest](Requests/StreamedListObjectsRequest.md) (implementation)
+- [StreamedListObjectsResponseInterface](../Responses/StreamedListObjectsResponseInterface.md) (response)
+- [StreamedListObjectsRequest](../Requests/StreamedListObjectsRequest.md) (implementation)
 
 ## Methods
 
@@ -55,7 +55,7 @@ Get the consistency requirement for this request.
 
 #### Returns
 
-[`Consistency`](Models/Enums/Consistency.md) &#124; `null` — The consistency requirement, or null if not specified
+[`Consistency`](../Models/Enums/Consistency.md) &#124; `null` — The consistency requirement, or null if not specified
 
 ### getContext
 
@@ -85,7 +85,7 @@ Get the contextual tuples for this request.
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` — The contextual tuples collection, or null if not specified
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` — The contextual tuples collection, or null if not specified
 
 ### getModel
 

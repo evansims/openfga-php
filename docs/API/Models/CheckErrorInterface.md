@@ -33,7 +33,7 @@ Represents the error OpenFGA reports for one check of a batch check. When a sing
 
 ## Related Classes
 
-- [CheckError](Models/CheckError.md) (implementation)
+- [CheckError](../Models/CheckError.md) (implementation)
 
 ## Methods
 

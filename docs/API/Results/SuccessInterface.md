@@ -38,7 +38,7 @@ Represents a successful result containing a value. Success results indicate that
 
 ## Related Classes
 
-- [Success](Results/Success.md) (implementation)
+- [Success](../Results/Success.md) (implementation)
 
 ## Methods
 

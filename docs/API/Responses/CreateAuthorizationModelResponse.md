@@ -32,8 +32,8 @@ Response confirming successful creation of a new authorization model. This respo
 
 ## Related Classes
 
-- [CreateAuthorizationModelResponseInterface](Responses/CreateAuthorizationModelResponseInterface.md) (interface)
-- [CreateAuthorizationModelRequest](Requests/CreateAuthorizationModelRequest.md) (request)
+- [CreateAuthorizationModelResponseInterface](../Responses/CreateAuthorizationModelResponseInterface.md) (interface)
+- [CreateAuthorizationModelRequest](../Requests/CreateAuthorizationModelRequest.md) (request)
 
 ## Methods
 

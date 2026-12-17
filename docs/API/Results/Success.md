@@ -39,7 +39,7 @@ Concrete implementation of a successful result containing a value. This class re
 
 ## Related Classes
 
-- [SuccessInterface](Results/SuccessInterface.md) (interface)
+- [SuccessInterface](../Results/SuccessInterface.md) (interface)
 
 ## Methods
 

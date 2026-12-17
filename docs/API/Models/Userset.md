@@ -39,7 +39,7 @@ Represents a userset specification for computing groups of users. A Userset defi
 
 ## Related Classes
 
-- [UsersetInterface](Models/UsersetInterface.md) (interface)
+- [UsersetInterface](../Models/UsersetInterface.md) (interface)
 
 ## Constants
 
@@ -107,7 +107,7 @@ Get the intersection operation specification for this userset. An intersection o
 
 #### Returns
 
-[`UsersetsInterface`](Models/Collections/UsersetsInterface.md) &#124; `null` — The collection of usersets to intersect, or null if not used
+[`UsersetsInterface`](../Models/Collections/UsersetsInterface.md) &#124; `null` — The collection of usersets to intersect, or null if not used
 
 ### getTupleToUserset
 
@@ -137,7 +137,7 @@ Get the union operation specification for this userset. A union operation repres
 
 #### Returns
 
-[`UsersetsInterface`](Models/Collections/UsersetsInterface.md) &#124; `null` — The collection of usersets to unite, or null if not used
+[`UsersetsInterface`](../Models/Collections/UsersetsInterface.md) &#124; `null` — The collection of usersets to unite, or null if not used
 
 ### jsonSerialize
 

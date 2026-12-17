@@ -31,7 +31,7 @@ Default implementation of HttpServiceInterface. This implementation delegates to
 
 ## Related Classes
 
-- [HttpServiceInterface](Services/HttpServiceInterface.md) (interface)
+- [HttpServiceInterface](../Services/HttpServiceInterface.md) (interface)
 
 ## Methods
 
@@ -78,9 +78,9 @@ Send an HTTP request. Sends a request to the OpenFGA API and returns the respons
 
 #### Parameters
 
-| Name       | Type                                               | Description                 |
-| ---------- | -------------------------------------------------- | --------------------------- |
-| `$request` | [`RequestInterface`](Requests/RequestInterface.md) | The OpenFGA request to send |
+| Name       | Type                                                  | Description                 |
+| ---------- | ----------------------------------------------------- | --------------------------- |
+| `$request` | [`RequestInterface`](../Requests/RequestInterface.md) | The OpenFGA request to send |
 
 #### Returns
 

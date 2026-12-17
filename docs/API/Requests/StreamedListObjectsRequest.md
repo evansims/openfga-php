@@ -38,8 +38,8 @@ Request for streaming objects that a user has a specific relationship with. This
 
 ## Related Classes
 
-- [StreamedListObjectsResponse](Responses/StreamedListObjectsResponse.md) (response)
-- [StreamedListObjectsRequestInterface](Requests/StreamedListObjectsRequestInterface.md) (interface)
+- [StreamedListObjectsResponse](../Responses/StreamedListObjectsResponse.md) (response)
+- [StreamedListObjectsRequestInterface](../Requests/StreamedListObjectsRequestInterface.md) (interface)
 
 ## Methods
 
@@ -56,7 +56,7 @@ Get the consistency requirement for this request.
 
 #### Returns
 
-[`Consistency`](Models/Enums/Consistency.md) &#124; `null` — The consistency requirement, or null if not specified
+[`Consistency`](../Models/Enums/Consistency.md) &#124; `null` — The consistency requirement, or null if not specified
 
 ### getContext
 
@@ -86,7 +86,7 @@ Get the contextual tuples for this request.
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` — The contextual tuples collection, or null if not specified
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` — The contextual tuples collection, or null if not specified
 
 ### getModel
 
@@ -137,7 +137,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getStore
 

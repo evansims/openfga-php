@@ -34,7 +34,7 @@ Represents a tuple key that defines the components of a relationship in OpenFGA.
 
 ## Related Classes
 
-- [TupleKey](Models/TupleKey.md) (implementation)
+- [TupleKey](../Models/TupleKey.md) (implementation)
 
 ## Methods
 
@@ -117,4 +117,4 @@ Serialize the tuple key for JSON encoding. This method prepares the tuple key da
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The serialized tuple key data ready for JSON encoding
+`array`&lt;`string`, `mixed`&gt; — The serialized tuple key data ready for JSON encoding

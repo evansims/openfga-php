@@ -37,7 +37,7 @@ Tests whether your authorization model behaves correctly for specific scenarios.
 
 ## Related Classes
 
-- [AssertionInterface](Models/AssertionInterface.md) (interface)
+- [AssertionInterface](../Models/AssertionInterface.md) (interface)
 
 ## Constants
 
@@ -75,7 +75,7 @@ Get the contextual tuples for this assertion. Contextual tuples provide addition
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`
 
 ### getExpectation
 

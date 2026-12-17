@@ -30,8 +30,8 @@ Interface for authorization models listing response objects. This interface defi
 
 ## Related Classes
 
-- [ListAuthorizationModelsResponse](Responses/ListAuthorizationModelsResponse.md) (implementation)
-- [ListAuthorizationModelsRequestInterface](Requests/ListAuthorizationModelsRequestInterface.md) (request)
+- [ListAuthorizationModelsResponse](../Responses/ListAuthorizationModelsResponse.md) (implementation)
+- [ListAuthorizationModelsRequestInterface](../Requests/ListAuthorizationModelsRequestInterface.md) (request)
 
 ## Methods
 
@@ -63,4 +63,4 @@ Get the collection of authorization models. Returns a type-safe collection conta
 
 #### Returns
 
-[`AuthorizationModelsInterface`](Models/Collections/AuthorizationModelsInterface.md) — The collection of authorization models
+[`AuthorizationModelsInterface`](../Models/Collections/AuthorizationModelsInterface.md) — The collection of authorization models

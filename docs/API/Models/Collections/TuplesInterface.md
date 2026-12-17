@@ -55,7 +55,7 @@ Collection interface for OpenFGA tuple objects. This interface defines a collect
 
 ## Related Classes
 
-- [Tuples](../Models/Collections/Tuples.md) (implementation)
+- [Tuples](../../Models/Collections/Tuples.md) (implementation)
 
 ## Methods
 
@@ -106,7 +106,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 

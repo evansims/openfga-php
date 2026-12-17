@@ -33,8 +33,8 @@ Response containing a paginated list of available stores. This response provides
 
 ## Related Classes
 
-- [ListStoresResponseInterface](Responses/ListStoresResponseInterface.md) (interface)
-- [ListStoresRequest](Requests/ListStoresRequest.md) (request)
+- [ListStoresResponseInterface](../Responses/ListStoresResponseInterface.md) (interface)
+- [ListStoresRequest](../Requests/ListStoresRequest.md) (request)
 
 ## Methods
 
@@ -95,7 +95,7 @@ Get the collection of stores. Returns a type-safe collection containing the stor
 
 #### Returns
 
-[`StoresInterface`](Models/Collections/StoresInterface.md) — The collection of stores
+[`StoresInterface`](../Models/Collections/StoresInterface.md) — The collection of stores
 
 ### schema
 

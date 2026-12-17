@@ -35,7 +35,7 @@ Represents an OpenFGA store that contains authorization models and relationship 
 
 ## Related Classes
 
-- [Store](Models/Store.md) (implementation)
+- [Store](../Models/Store.md) (implementation)
 
 ## Methods
 

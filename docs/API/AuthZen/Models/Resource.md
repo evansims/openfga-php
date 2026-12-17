@@ -32,11 +32,11 @@ The object an AuthZEN request asks about, such as a document, folder or reposito
 
 - [`ResourceInterface`](ResourceInterface.md)
 - `JsonSerializable`
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 
 ## Related Classes
 
-- [ResourceInterface](../AuthZen/Models/ResourceInterface.md) (interface)
+- [ResourceInterface](../../AuthZen/Models/ResourceInterface.md) (interface)
 
 ## Constants
 

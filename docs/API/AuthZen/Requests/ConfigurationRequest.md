@@ -27,12 +27,12 @@ Request for a store&#039;s AuthZEN configuration. The request is sent to `GET /.
 ## Implements
 
 - [`ConfigurationRequestInterface`](ConfigurationRequestInterface.md)
-- [`RequestInterface`](../Requests/RequestInterface.md)
+- [`RequestInterface`](../../Requests/RequestInterface.md)
 
 ## Related Classes
 
-- [ConfigurationResponse](../AuthZen/Responses/ConfigurationResponse.md) (response)
-- [ConfigurationRequestInterface](../AuthZen/Requests/ConfigurationRequestInterface.md) (interface)
+- [ConfigurationResponse](../../AuthZen/Responses/ConfigurationResponse.md) (response)
+- [ConfigurationRequestInterface](../../AuthZen/Requests/ConfigurationRequestInterface.md) (interface)
 
 ## Methods
 
@@ -55,7 +55,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getStore
 

@@ -55,7 +55,7 @@ A collection of relationship tuple keys. This interface represents a type-safe c
 
 ## Related Classes
 
-- [TupleKeys](../Models/Collections/TupleKeys.md) (implementation)
+- [TupleKeys](../../Models/Collections/TupleKeys.md) (implementation)
 
 ## Methods
 
@@ -106,7 +106,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 

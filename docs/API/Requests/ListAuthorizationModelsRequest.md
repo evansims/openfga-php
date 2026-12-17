@@ -33,8 +33,8 @@ Request for listing all authorization models in a store. This request retrieves 
 
 ## Related Classes
 
-- [ListAuthorizationModelsResponse](Responses/ListAuthorizationModelsResponse.md) (response)
-- [ListAuthorizationModelsRequestInterface](Requests/ListAuthorizationModelsRequestInterface.md) (interface)
+- [ListAuthorizationModelsResponse](../Responses/ListAuthorizationModelsResponse.md) (response)
+- [ListAuthorizationModelsRequestInterface](../Requests/ListAuthorizationModelsRequestInterface.md) (interface)
 
 ## Methods
 
@@ -87,7 +87,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getStore
 

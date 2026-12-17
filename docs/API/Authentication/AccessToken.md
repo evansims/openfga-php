@@ -34,7 +34,7 @@ Immutable access token implementation for OpenFGA API authentication. This class
 
 ## Related Classes
 
-- [AccessTokenInterface](Authentication/AccessTokenInterface.md) (interface)
+- [AccessTokenInterface](../Authentication/AccessTokenInterface.md) (interface)
 
 ## Methods
 
@@ -57,11 +57,11 @@ Create an access token instance from an OAuth server response. This factory meth
 
 #### Parameters
 
-| Name                | Type                                                  | Description                                                                       |
-| ------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `$response`         | [`ResponseInterface`](Responses/ResponseInterface.md) | The HTTP response from the OAuth token endpoint                                   |
-| `$expectedIssuer`   | `string` &#124; `null`                                | Unused; kept for compatibility. The API server verifies the token&#039;s issuer   |
-| `$expectedAudience` | `string` &#124; `null`                                | Unused; kept for compatibility. The API server verifies the token&#039;s audience |
+| Name                | Type                                                     | Description                                                                       |
+| ------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `$response`         | [`ResponseInterface`](../Responses/ResponseInterface.md) | The HTTP response from the OAuth token endpoint                                   |
+| `$expectedIssuer`   | `string` &#124; `null`                                   | Unused; kept for compatibility. The API server verifies the token&#039;s issuer   |
+| `$expectedAudience` | `string` &#124; `null`                                   | Unused; kept for compatibility. The API server verifies the token&#039;s audience |
 
 #### Returns
 

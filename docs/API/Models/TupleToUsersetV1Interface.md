@@ -32,7 +32,7 @@ Defines a tuple-to-userset operation in authorization models. TupleToUsersetV1 r
 
 ## Related Classes
 
-- [TupleToUsersetV1](Models/TupleToUsersetV1.md) (implementation)
+- [TupleToUsersetV1](../Models/TupleToUsersetV1.md) (implementation)
 
 ## Methods
 

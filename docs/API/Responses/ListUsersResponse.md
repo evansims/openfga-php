@@ -32,8 +32,8 @@ Response containing a list of users that have a specific relationship with an ob
 
 ## Related Classes
 
-- [ListUsersResponseInterface](Responses/ListUsersResponseInterface.md) (interface)
-- [ListUsersRequest](Requests/ListUsersRequest.md) (request)
+- [ListUsersResponseInterface](../Responses/ListUsersResponseInterface.md) (interface)
+- [ListUsersRequest](../Requests/ListUsersRequest.md) (request)
 
 ## Methods
 
@@ -79,7 +79,7 @@ Get the collection of users with the specified relationship. Returns a type-safe
 
 #### Returns
 
-[`UsersInterface`](Models/Collections/UsersInterface.md) — The collection of users with the relationship
+[`UsersInterface`](../Models/Collections/UsersInterface.md) — The collection of users with the relationship
 
 ### schema
 

@@ -33,7 +33,7 @@ Defines the contract for userset user specifications. A userset user represents 
 
 ## Related Classes
 
-- [UsersetUser](Models/UsersetUser.md) (implementation)
+- [UsersetUser](../Models/UsersetUser.md) (implementation)
 
 ## Methods
 

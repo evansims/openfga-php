@@ -32,7 +32,7 @@ Represents a user in a list context for authorization operations. UsersListUser 
 
 ## Related Classes
 
-- [UsersListUser](Models/UsersListUser.md) (implementation)
+- [UsersListUser](../Models/UsersListUser.md) (implementation)
 
 ## Methods
 

@@ -32,12 +32,12 @@ Request for an AuthZEN access evaluation: may this subject perform this action o
 ## Implements
 
 - [`EvaluationRequestInterface`](EvaluationRequestInterface.md)
-- [`RequestInterface`](../Requests/RequestInterface.md)
+- [`RequestInterface`](../../Requests/RequestInterface.md)
 
 ## Related Classes
 
-- [EvaluationResponse](../AuthZen/Responses/EvaluationResponse.md) (response)
-- [EvaluationRequestInterface](../AuthZen/Requests/EvaluationRequestInterface.md) (interface)
+- [EvaluationResponse](../../AuthZen/Responses/EvaluationResponse.md) (response)
+- [EvaluationRequestInterface](../../AuthZen/Requests/EvaluationRequestInterface.md) (interface)
 
 ## Methods
 
@@ -54,7 +54,7 @@ Get the action the subject wants to perform.
 
 #### Returns
 
-[`ActionInterface`](../AuthZen/Models/ActionInterface.md) — The action, whose name is a relation in your model, for example `viewer`
+[`ActionInterface`](../../AuthZen/Models/ActionInterface.md) — The action, whose name is a relation in your model, for example `viewer`
 
 ### getContext
 
@@ -105,7 +105,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getResource
 
@@ -120,7 +120,7 @@ Get the resource the subject wants to act on.
 
 #### Returns
 
-[`ResourceInterface`](../AuthZen/Models/ResourceInterface.md) — The resource, for example `document` `roadmap`
+[`ResourceInterface`](../../AuthZen/Models/ResourceInterface.md) — The resource, for example `document` `roadmap`
 
 ### getStore
 
@@ -150,4 +150,4 @@ Get the subject asking for access.
 
 #### Returns
 
-[`SubjectInterface`](../AuthZen/Models/SubjectInterface.md) — The subject, for example `user` `anne`
+[`SubjectInterface`](../../AuthZen/Models/SubjectInterface.md) — The subject, for example `user` `anne`

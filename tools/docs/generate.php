@@ -169,7 +169,7 @@ class DocumentationGenerator
                 $isEnum = $reflection->isEnum();
 
                 // Skip abstract classes that are not interfaces or enums
-                if ($reflection->isAbstract() && !$isInterface && !$isEnum) {
+                if (! $this->isDocumented($className)) {
                     $skippedCount++;
                     continue;
                 }
@@ -201,7 +201,7 @@ class DocumentationGenerator
         $reflection = new ReflectionClass($className);
 
         // Skip abstract classes (but not interfaces or enums)
-        if ($reflection->isAbstract() && !$isInterface && !$isEnum) {
+        if (! $this->isDocumented($className)) {
             return;
         }
 
@@ -707,7 +707,7 @@ class DocumentationGenerator
 
         $lowerType = strtolower($type);
         if (in_array($lowerType, array_map('strtolower', $builtInTypes), true)) {
-            $result = '`' . $type . $genericSuffix . '`';
+            $result = '`' . $type . '`' . $genericSuffix;
             if ($isArray) $result .= '[]';
             if ($isNullable) $result .= ' | `null`';
             return $result;
@@ -783,7 +783,7 @@ class DocumentationGenerator
                     $targetPath = basename($relativePath) . '.md';
                 } elseif ($currentDir !== '.') {
                     // Calculate relative path between different directories
-                    $currentDepth = substr_count($currentDir, '/');
+                    $currentDepth = substr_count($currentDir, '/') + 1;
                     $targetPath = str_repeat('../', $currentDepth) . $targetPath;
                 }
             }
@@ -1229,7 +1229,7 @@ class DocumentationGenerator
         $shortName = $class->getShortName();
 
         foreach ($this->classMap as $otherClassName => $filePath) {
-            if ($otherClassName === $className) {
+            if ($otherClassName === $className || ! $this->isDocumented($otherClassName)) {
                 continue;
             }
 
@@ -1264,20 +1264,30 @@ class DocumentationGenerator
     }
 
     /**
+     * Tell whether a class gets its own page, which every class but an abstract one does.
+     */
+    private function isDocumented(string $className): bool
+    {
+        $reflection = new ReflectionClass($className);
+
+        return ! $reflection->isAbstract() || $reflection->isInterface() || $reflection->isEnum();
+    }
+
+    /**
      * Generate markdown link for related class
      */
     private function generateRelatedClassLink(string $targetClassName, string $currentNamespace): string
     {
         $targetPath = str_replace('OpenFGA\\', '', $targetClassName);
         $targetPath = str_replace('\\', '/', $targetPath);
-        $currentPath = str_replace('OpenFGA\\', '', $currentNamespace);
+        $currentPath = 'OpenFGA' === $currentNamespace ? '' : str_replace('OpenFGA\\', '', $currentNamespace);
         $currentPath = str_replace('\\', '/', $currentPath);
 
         $targetShortName = substr($targetClassName, strrpos($targetClassName, '\\') + 1);
 
         // Calculate relative path
         if ($currentPath !== '') {
-            $currentDepth = substr_count($currentPath, '/');
+            $currentDepth = substr_count($currentPath, '/') + 1;
             $relativePath = str_repeat('../', $currentDepth) . $targetPath . '.md';
         } else {
             $relativePath = $targetPath . '.md';
@@ -1861,7 +1871,7 @@ class DocumentationGenerator
                 $reflection = new ReflectionClass($className);
 
                 // Skip abstract classes that are not interfaces or enums
-                if ($reflection->isAbstract() && !$reflection->isInterface() && !$reflection->isEnum()) {
+                if (! $this->isDocumented($className)) {
                     continue;
                 }
 
@@ -2062,12 +2072,20 @@ class DocumentationGenerator
     }
 
     /**
+     * Link to the API index from the README.md of a directory, however deep it is.
+     */
+    private function apiIndexLink(string $directory): string
+    {
+        return str_repeat('../', substr_count($directory, '/') + 1) . 'README.md';
+    }
+
+    /**
      * Generate breadcrumb navigation for a directory.
      */
     private function generateBreadcrumb(string $directory): string
     {
         $parts = explode('/', $directory);
-        $breadcrumbs = ['[API Documentation](../README.md)'];
+        $breadcrumbs = ['[API Documentation](' . $this->apiIndexLink($directory) . ')'];
 
         $currentPath = '';
         foreach ($parts as $part) {
@@ -2180,7 +2198,7 @@ class DocumentationGenerator
         if (!empty($breadcrumb)) {
             $content[] = '---';
             $content[] = '';
-            $content[] = '[← Back to API Documentation](../README.md)';
+            $content[] = '[← Back to API Documentation](' . $this->apiIndexLink($directory) . ')';
         }
 
         return implode("\n", $content) . "\n";
@@ -2254,7 +2272,7 @@ class DocumentationGenerator
                 $reflection = new ReflectionClass($className);
 
                 // Skip abstract classes that are not interfaces or enums
-                if ($reflection->isAbstract() && !$reflection->isInterface() && !$reflection->isEnum()) {
+                if (! $this->isDocumented($className)) {
                     continue;
                 }
 

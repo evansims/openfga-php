@@ -37,7 +37,7 @@ Translation service for OpenFGA SDK messages. This implementation provides centr
 
 ## Related Classes
 
-- [TranslatorInterface](Translation/TranslatorInterface.md) (interface)
+- [TranslatorInterface](../Translation/TranslatorInterface.md) (interface)
 
 ## Methods
 
@@ -87,7 +87,7 @@ Get the current default language. Returns the Language enum representing the cur
 
 #### Returns
 
-[`Language`](Language.md) — The current default language
+[`Language`](../Language.md) — The current default language
 
 ### getDefaultLocale
 
@@ -121,10 +121,10 @@ Check if a translation exists for the given message. Determines whether a specif
 
 #### Parameters
 
-| Name       | Type                      | Description                                     |
-| ---------- | ------------------------- | ----------------------------------------------- |
-| `$message` | [`Messages`](Messages.md) | The message enum case to check                  |
-| `$locale`  | `string` &#124; `null`    | Locale to check (defaults to configured locale) |
+| Name       | Type                         | Description                                     |
+| ---------- | ---------------------------- | ----------------------------------------------- |
+| `$message` | [`Messages`](../Messages.md) | The message enum case to check                  |
+| `$locale`  | `string` &#124; `null`       | Locale to check (defaults to configured locale) |
 
 #### Returns
 
@@ -162,9 +162,9 @@ Set the default language for translations. Configures the default language that 
 
 #### Parameters
 
-| Name        | Type                      | Description                    |
-| ----------- | ------------------------- | ------------------------------ |
-| `$language` | [`Language`](Language.md) | The language to set as default |
+| Name        | Type                         | Description                    |
+| ----------- | ---------------------------- | ------------------------------ |
+| `$language` | [`Language`](../Language.md) | The language to set as default |
 
 #### Returns
 
@@ -208,11 +208,11 @@ Translate a message using a Messages enum case with Language enum. Provides type
 
 #### Parameters
 
-| Name          | Type                                    | Description                                       |
-| ------------- | --------------------------------------- | ------------------------------------------------- |
-| `$message`    | [`Messages`](Messages.md)               | The message enum case to translate                |
-| `$parameters` | `array&lt;`string`, `mixed`&gt;`        |                                                   |
-| `$language`   | [`Language`](Language.md) &#124; `null` | Language to use (defaults to configured language) |
+| Name          | Type                                       | Description                                       |
+| ------------- | ------------------------------------------ | ------------------------------------------------- |
+| `$message`    | [`Messages`](../Messages.md)               | The message enum case to translate                |
+| `$parameters` | `array`&lt;`string`, `mixed`&gt;           |                                                   |
+| `$language`   | [`Language`](../Language.md) &#124; `null` | Language to use (defaults to configured language) |
 
 #### Returns
 
@@ -236,7 +236,7 @@ Translate a message using a translation key string. Provides direct translation 
 | Name          | Type                             | Description                                   |
 | ------------- | -------------------------------- | --------------------------------------------- |
 | `$key`        | `string`                         | The translation key to look up                |
-| `$parameters` | `array&lt;`string`, `mixed`&gt;` |                                               |
+| `$parameters` | `array`&lt;`string`, `mixed`&gt; |                                               |
 | `$locale`     | `string` &#124; `null`           | Locale to use (defaults to configured locale) |
 
 #### Returns

@@ -32,8 +32,8 @@ Interface for writing test assertions to an authorization model. This interface 
 
 ## Related Classes
 
-- [WriteAssertionsResponseInterface](Responses/WriteAssertionsResponseInterface.md) (response)
-- [WriteAssertionsRequest](Requests/WriteAssertionsRequest.md) (implementation)
+- [WriteAssertionsResponseInterface](../Responses/WriteAssertionsResponseInterface.md) (response)
+- [WriteAssertionsRequest](../Requests/WriteAssertionsRequest.md) (implementation)
 
 ## Methods
 
@@ -50,7 +50,7 @@ Get the test assertions to write to the authorization model. Returns a collectio
 
 #### Returns
 
-[`AssertionsInterface`](Models/Collections/AssertionsInterface.md) — Collection of test assertions to validate authorization model behavior
+[`AssertionsInterface`](../Models/Collections/AssertionsInterface.md) — Collection of test assertions to validate authorization model behavior
 
 ### getModel
 

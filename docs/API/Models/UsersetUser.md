@@ -36,7 +36,7 @@ Represents a user reference through a userset relationship. UsersetUser defines 
 
 ## Related Classes
 
-- [UsersetUserInterface](Models/UsersetUserInterface.md) (interface)
+- [UsersetUserInterface](../Models/UsersetUserInterface.md) (interface)
 
 ## Constants
 

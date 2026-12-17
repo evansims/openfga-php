@@ -47,7 +47,7 @@
 
 ## Related Classes
 
-- [TypeDefinitionRelations](../Models/Collections/TypeDefinitionRelations.md) (implementation)
+- [TypeDefinitionRelations](../../Models/Collections/TypeDefinitionRelations.md) (implementation)
 
 ## Methods
 
@@ -84,7 +84,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 
@@ -169,7 +169,7 @@ Serialize the collection to an array.
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;`
+`array`&lt;`string`, `mixed`&gt;
 
 ### key
 
@@ -310,7 +310,7 @@ Convert the collection to a standard PHP associative array. This method creates 
 
 #### Returns
 
-`array&lt;`string`, `T`&gt;` — An associative array containing all collection items
+`array`&lt;`string`, `T`&gt; — An associative array containing all collection items
 
 ### valid
 

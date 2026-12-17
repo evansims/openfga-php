@@ -6,9 +6,9 @@ This documentation provides a complete reference for all classes, interfaces, an
 
 ### Quick Navigation
 
-* **[Getting Started](../README.md)** - Installation and basic usage
-* **[Core Concepts](../docs/README.md)** - Understanding OpenFGA and the SDK
-* **[Examples](../examples/README.md)** - Code examples and tutorials
+* **[Getting Started](../../README.md)** - Installation and basic usage
+* **[Core Concepts](../README.md)** - Understanding OpenFGA and the SDK
+* **[Examples](../../examples/README.md)** - Code examples and tutorials
 
 ## API Components by Category
 

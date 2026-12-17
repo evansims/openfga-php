@@ -49,7 +49,7 @@ The typed parameters of a condition, keyed by parameter name. A condition&#039;s
 
 ## Related Classes
 
-- [ConditionParameters](../Models/Collections/ConditionParameters.md) (implementation)
+- [ConditionParameters](../../Models/Collections/ConditionParameters.md) (implementation)
 
 ## Methods
 
@@ -86,7 +86,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 
@@ -171,7 +171,7 @@ Serialize the parameters as the map the API takes, keyed by parameter name.
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — Each parameter&#039;s type, keyed by parameter name
+`array`&lt;`string`, `mixed`&gt; — Each parameter&#039;s type, keyed by parameter name
 
 ### key
 
@@ -312,7 +312,7 @@ Convert the collection to a standard PHP associative array. This method creates 
 
 #### Returns
 
-`array&lt;`string`, `T`&gt;` — An associative array containing all collection items
+`array`&lt;`string`, `T`&gt; — An associative array containing all collection items
 
 ### valid
 

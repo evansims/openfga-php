@@ -53,7 +53,7 @@ Get an authentication request context if this strategy requires token acquisitio
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) &#124; `null` — The authentication request context, or null if not needed
+[`RequestContext`](../Network/RequestContext.md) &#124; `null` — The authentication request context, or null if not needed
 
 ### getAuthorizationHeader
 

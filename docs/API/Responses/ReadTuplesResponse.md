@@ -33,8 +33,8 @@ Response containing a paginated list of relationship tuples. This response provi
 
 ## Related Classes
 
-- [ReadTuplesResponseInterface](Responses/ReadTuplesResponseInterface.md) (interface)
-- [ReadTuplesRequest](Requests/ReadTuplesRequest.md) (request)
+- [ReadTuplesResponseInterface](../Responses/ReadTuplesResponseInterface.md) (interface)
+- [ReadTuplesRequest](../Requests/ReadTuplesRequest.md) (request)
 
 ## Methods
 
@@ -95,7 +95,7 @@ Get the collection of relationship tuples. Returns a type-safe collection contai
 
 #### Returns
 
-[`TuplesInterface`](Models/Collections/TuplesInterface.md) — The collection of relationship tuples
+[`TuplesInterface`](../Models/Collections/TuplesInterface.md) — The collection of relationship tuples
 
 ### schema
 

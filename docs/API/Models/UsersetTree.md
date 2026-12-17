@@ -34,7 +34,7 @@ Represents the evaluation tree for determining user access. When OpenFGA evaluat
 
 ## Related Classes
 
-- [UsersetTreeInterface](Models/UsersetTreeInterface.md) (interface)
+- [UsersetTreeInterface](../Models/UsersetTreeInterface.md) (interface)
 
 ## Constants
 

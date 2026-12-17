@@ -32,7 +32,7 @@ Represents the condition a relationship tuple is written with. A conditional rel
 
 ## Related Classes
 
-- [RelationshipCondition](Models/RelationshipCondition.md) (implementation)
+- [RelationshipCondition](../Models/RelationshipCondition.md) (implementation)
 
 ## Methods
 
@@ -49,7 +49,7 @@ Get the context stored with the relationship. These values are evaluated togethe
 
 #### Returns
 
-`array&lt;`array-key`, `mixed`&gt;` &#124; `null` — The stored context, or null if none was given
+`array`&lt;`array-key`, `mixed`&gt; &#124; `null` — The stored context, or null if none was given
 
 ### getName
 
@@ -79,4 +79,4 @@ Serialize the condition for JSON encoding. The condition is written as its name 
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The serialized condition, for example `[&#039;name&#039; =&gt; &#039;in_region&#039;]`
+`array`&lt;`string`, `mixed`&gt; — The serialized condition, for example `[&#039;name&#039; =&gt; &#039;in_region&#039;]`

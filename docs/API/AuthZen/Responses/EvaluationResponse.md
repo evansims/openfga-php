@@ -29,12 +29,12 @@ The answer to an AuthZEN access evaluation, decoded from the server&#039;s respo
 ## Implements
 
 - [`EvaluationResponseInterface`](EvaluationResponseInterface.md)
-- [`ResponseInterface`](../Responses/ResponseInterface.md)
+- [`ResponseInterface`](../../Responses/ResponseInterface.md)
 
 ## Related Classes
 
-- [EvaluationResponseInterface](../AuthZen/Responses/EvaluationResponseInterface.md) (interface)
-- [EvaluationRequest](../AuthZen/Requests/EvaluationRequest.md) (request)
+- [EvaluationResponseInterface](../../AuthZen/Responses/EvaluationResponseInterface.md) (interface)
+- [EvaluationRequest](../../AuthZen/Requests/EvaluationRequest.md) (request)
 
 ## Methods
 

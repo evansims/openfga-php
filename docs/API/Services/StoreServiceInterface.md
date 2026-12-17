@@ -30,7 +30,7 @@ Service interface for high-level store operations. This interface provides a bus
 
 ## Related Classes
 
-- [StoreService](Services/StoreService.md) (implementation)
+- [StoreService](../Services/StoreService.md) (implementation)
 
 ## Methods
 
@@ -53,7 +53,7 @@ Creates a new store with validation. This method creates a new OpenFGA store aft
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success containing the created Store, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success containing the created Store, or Failure with error details
 
 ### deleteStore
 
@@ -75,7 +75,7 @@ Deletes a store with optional confirmation. This method deletes a store after op
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with null value, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with null value, or Failure with error details
 
 ### findStore
 
@@ -96,7 +96,7 @@ Finds a store by ID with enhanced error handling. This method retrieves a store 
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success containing the Store, or Failure with detailed error context
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success containing the Store, or Failure with detailed error context
 
 ### findStoresByName
 
@@ -118,7 +118,7 @@ Finds stores by name pattern. This method searches for stores whose names match 
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success containing Stores collection of matches, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success containing Stores collection of matches, or Failure with error details
 
 ### getOrCreateStore
 
@@ -139,7 +139,7 @@ Gets an existing store or creates a new one with the given name. This convenienc
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success containing the Store (existing or new), or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success containing the Store (existing or new), or Failure with error details
 
 ### listAllStores
 
@@ -160,7 +160,7 @@ Lists all stores with simplified pagination. This method retrieves all accessibl
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success containing Stores collection, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success containing Stores collection, or Failure with error details
 
 ### listStores
 
@@ -187,4 +187,4 @@ Lists stores with pagination support. This method retrieves stores with explicit
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success containing Stores collection, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success containing Stores collection, or Failure with error details

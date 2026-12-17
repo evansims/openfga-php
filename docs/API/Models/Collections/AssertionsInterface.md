@@ -55,7 +55,7 @@ Collection interface for OpenFGA assertion models. This interface defines a coll
 
 ## Related Classes
 
-- [Assertions](../Models/Collections/Assertions.md) (implementation)
+- [Assertions](../../Models/Collections/Assertions.md) (implementation)
 
 ## Methods
 
@@ -106,7 +106,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 

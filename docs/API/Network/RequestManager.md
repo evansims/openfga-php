@@ -36,7 +36,7 @@ Concrete implementation of HTTP request management for OpenFGA API communication
 
 ## Related Classes
 
-- [RequestManagerInterface](Network/RequestManagerInterface.md) (interface)
+- [RequestManagerInterface](../Network/RequestManagerInterface.md) (interface)
 
 ## Methods
 
@@ -142,10 +142,10 @@ Handle error responses by throwing appropriate exceptions. Analyzes HTTP error r
 
 #### Parameters
 
-| Name        | Type                                                  | Description                                                    |
-| ----------- | ----------------------------------------------------- | -------------------------------------------------------------- |
-| `$response` | [`ResponseInterface`](Responses/ResponseInterface.md) | The HTTP error response to analyze and convert to an exception |
-| `$request`  | `HttpRequestInterface` &#124; `null`                  | Optional request context for enhanced error reporting          |
+| Name        | Type                                                     | Description                                                    |
+| ----------- | -------------------------------------------------------- | -------------------------------------------------------------- |
+| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) | The HTTP error response to analyze and convert to an exception |
+| `$request`  | `HttpRequestInterface` &#124; `null`                     | Optional request context for enhanced error reporting          |
 
 #### Returns
 
@@ -164,9 +164,9 @@ Convert an OpenFGA request into a PSR-7 HTTP request. Transforms high-level Open
 
 #### Parameters
 
-| Name       | Type                                               | Description                                   |
-| ---------- | -------------------------------------------------- | --------------------------------------------- |
-| `$request` | [`RequestInterface`](Requests/RequestInterface.md) | The high-level OpenFGA API request to convert |
+| Name       | Type                                                  | Description                                   |
+| ---------- | ----------------------------------------------------- | --------------------------------------------- |
+| `$request` | [`RequestInterface`](../Requests/RequestInterface.md) | The high-level OpenFGA API request to convert |
 
 #### Returns
 

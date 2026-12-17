@@ -8,7 +8,6 @@ Represents a type-safe collection indexed by integers, similar to a JSON array. 
 - [Namespace](#namespace)
 - [Source](#source)
 - [Implements](#implements)
-- [Related Classes](#related-classes)
 - [Methods](#methods)
 
 - [`add()`](#add)
@@ -51,10 +50,6 @@ Represents a type-safe collection indexed by integers, similar to a JSON array. 
 - `Iterator`
 - `JsonSerializable`
 - `Traversable`
-
-## Related Classes
-
-- [IndexedCollection](../Models/Collections/IndexedCollection.md) (implementation)
 
 ## Methods
 
@@ -105,7 +100,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 

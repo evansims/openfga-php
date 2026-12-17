@@ -40,8 +40,8 @@ Interface for tuple writing response objects. This interface defines the contrac
 
 ## Related Classes
 
-- [WriteTuplesResponse](Responses/WriteTuplesResponse.md) (implementation)
-- [WriteTuplesRequestInterface](Requests/WriteTuplesRequestInterface.md) (request)
+- [WriteTuplesResponse](../Responses/WriteTuplesResponse.md) (implementation)
+- [WriteTuplesRequestInterface](../Requests/WriteTuplesRequestInterface.md) (request)
 
 ## Methods
 
@@ -58,7 +58,7 @@ Get all errors that occurred during processing.
 
 #### Returns
 
-`array&lt;`Throwable`&gt;` — Array of exceptions from failed operations
+`array`&lt;`Throwable`&gt; — Array of exceptions from failed operations
 
 ### getFailedChunks
 

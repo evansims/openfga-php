@@ -31,7 +31,7 @@ Represents source file information for OpenFGA model elements. Source informatio
 
 ## Related Classes
 
-- [SourceInfo](Models/SourceInfo.md) (implementation)
+- [SourceInfo](../Models/SourceInfo.md) (implementation)
 
 ## Methods
 

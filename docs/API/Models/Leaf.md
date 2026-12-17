@@ -36,7 +36,7 @@ Represents a leaf node in authorization evaluation trees containing specific use
 
 ## Related Classes
 
-- [LeafInterface](Models/LeafInterface.md) (interface)
+- [LeafInterface](../Models/LeafInterface.md) (interface)
 
 ## Constants
 
@@ -89,7 +89,7 @@ Get the direct list of users for this leaf node. When present, this provides an 
 
 #### Returns
 
-[`UsersListInterface`](Models/Collections/UsersListInterface.md) &#124; `null` — The list of users with direct access, or null if not used
+[`UsersListInterface`](../Models/Collections/UsersListInterface.md) &#124; `null` — The list of users with direct access, or null if not used
 
 ### jsonSerialize
 

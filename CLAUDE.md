@@ -33,7 +33,7 @@ If PEST exits with code 255, it means there is a syntax error in the test or cod
 
 - `composer docs` - Run the documentation checks (coverage, links, lint, metrics)
 - `composer docs:update` - Regenerate the API docs and llms.txt, then lint the docs
-- `composer docs:wiki` - Publish docs/ to the GitHub wiki (force-pushes; run after a release)
+- `composer docs:wiki` - Publish docs/ to the GitHub wiki (force-pushes; run after a release). `./tools/sync-wiki.sh --dry-run` builds the pages and checks their links without pushing
 
 `composer docs` runs Vale, so install it locally first. CI pins Vale 3.31.0; use that version locally to get the same findings.
 

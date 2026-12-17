@@ -32,7 +32,7 @@ Interface for schema property definitions. This interface defines the contract f
 
 ## Related Classes
 
-- [SchemaProperty](Schemas/SchemaProperty.md) (implementation)
+- [SchemaProperty](../Schemas/SchemaProperty.md) (implementation)
 
 ## Methods
 
@@ -79,7 +79,7 @@ Get the array of allowed values for enumeration validation.
 
 #### Returns
 
-`array&lt;`string`&gt;` &#124; `null` — Array of allowed values or null if not an enumeration
+`array`&lt;`string`&gt; &#124; `null` — Array of allowed values or null if not an enumeration
 
 ### getFormat
 

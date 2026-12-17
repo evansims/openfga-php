@@ -32,8 +32,8 @@ Request for retrieving a specific authorization model by its ID. This request fe
 
 ## Related Classes
 
-- [GetAuthorizationModelResponse](Responses/GetAuthorizationModelResponse.md) (response)
-- [GetAuthorizationModelRequestInterface](Requests/GetAuthorizationModelRequestInterface.md) (interface)
+- [GetAuthorizationModelResponse](../Responses/GetAuthorizationModelResponse.md) (response)
+- [GetAuthorizationModelRequestInterface](../Requests/GetAuthorizationModelRequestInterface.md) (interface)
 
 ## Methods
 
@@ -71,7 +71,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getStore
 

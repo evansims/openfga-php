@@ -35,7 +35,7 @@ Represents a node in a userset tree structure. Nodes are fundamental building bl
 
 ## Related Classes
 
-- [Node](Models/Node.md) (implementation)
+- [Node](../Models/Node.md) (implementation)
 
 ## Methods
 
@@ -127,4 +127,4 @@ Serialize the node to its JSON representation.
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The serialized node data
+`array`&lt;`string`, `mixed`&gt; — The serialized node data

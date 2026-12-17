@@ -33,7 +33,7 @@ Simple event dispatcher implementation. Manages event listeners and dispatches e
 
 ## Related Classes
 
-- [EventDispatcherInterface](Events/EventDispatcherInterface.md) (interface)
+- [EventDispatcherInterface](../Events/EventDispatcherInterface.md) (interface)
 
 ## Methods
 
@@ -99,7 +99,7 @@ Get all registered listeners for a specific event type.
 
 #### Returns
 
-`array&lt;`callable(object): void`&gt;` — Array of listeners for the event type
+`array`&lt;`callable(object): void`&gt; — Array of listeners for the event type
 
 ### hasListeners
 

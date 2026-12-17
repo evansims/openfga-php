@@ -86,7 +86,7 @@ Get the event payload data.
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The event data
+`array`&lt;`string`, `mixed`&gt; — The event data
 
 ### isPropagationStopped
 

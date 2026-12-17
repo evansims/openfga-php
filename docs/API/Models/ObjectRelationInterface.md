@@ -32,7 +32,7 @@ Represents an object-relation pair in OpenFGA authorization models. Object-relat
 
 ## Related Classes
 
-- [ObjectRelation](Models/ObjectRelation.md) (implementation)
+- [ObjectRelation](../Models/ObjectRelation.md) (implementation)
 
 ## Methods
 

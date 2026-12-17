@@ -26,12 +26,12 @@ The answer to an AuthZEN access evaluation. Read `getDecision()` to learn whethe
 
 ## Implements
 
-- [`ResponseInterface`](../Responses/ResponseInterface.md)
+- [`ResponseInterface`](../../Responses/ResponseInterface.md)
 
 ## Related Classes
 
-- [EvaluationResponse](../AuthZen/Responses/EvaluationResponse.md) (implementation)
-- [EvaluationRequestInterface](../AuthZen/Requests/EvaluationRequestInterface.md) (request)
+- [EvaluationResponse](../../AuthZen/Responses/EvaluationResponse.md) (implementation)
+- [EvaluationRequestInterface](../../AuthZen/Requests/EvaluationRequestInterface.md) (request)
 
 ## Methods
 
@@ -48,7 +48,7 @@ Get the details the server returned with the decision.
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` &#124; `null`
+`array`&lt;`string`, `mixed`&gt; &#124; `null`
 
 ```php
 The context, for example `[&#039;id&#039; =&gt; &#039;evaluation-1&#039;]`, or null when none was

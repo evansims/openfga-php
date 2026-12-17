@@ -55,7 +55,7 @@ Collection interface for OpenFGA condition objects. This interface defines a col
 
 ## Related Classes
 
-- [Conditions](../Models/Collections/Conditions.md) (implementation)
+- [Conditions](../../Models/Collections/Conditions.md) (implementation)
 
 ## Methods
 
@@ -106,7 +106,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 

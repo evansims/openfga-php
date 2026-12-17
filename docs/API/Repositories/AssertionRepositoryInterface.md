@@ -43,7 +43,7 @@ Read assertions from an authorization model. Retrieves all test assertions defin
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
 
 ```php
 Success with the ReadAssertionsResponseInterface, or Failure with error
@@ -64,11 +64,11 @@ Write assertions to an authorization model. Updates the test assertions for the 
 
 #### Parameters
 
-| Name                    | Type                                                               | Description                          |
-| ----------------------- | ------------------------------------------------------------------ | ------------------------------------ |
-| `$authorizationModelId` | `string`                                                           | The authorization model ID to update |
-| `$assertions`           | [`AssertionsInterface`](Models/Collections/AssertionsInterface.md) | The assertions to write              |
+| Name                    | Type                                                                  | Description                          |
+| ----------------------- | --------------------------------------------------------------------- | ------------------------------------ |
+| `$authorizationModelId` | `string`                                                              | The authorization model ID to update |
+| `$assertions`           | [`AssertionsInterface`](../Models/Collections/AssertionsInterface.md) | The assertions to write              |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success if written, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success if written, or Failure with error details

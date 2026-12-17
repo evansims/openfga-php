@@ -35,7 +35,7 @@ Represents a wildcard that matches all users of a specific type. In authorizatio
 
 ## Related Classes
 
-- [TypedWildcardInterface](Models/TypedWildcardInterface.md) (interface)
+- [TypedWildcardInterface](../Models/TypedWildcardInterface.md) (interface)
 
 ## Constants
 

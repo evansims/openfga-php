@@ -34,8 +34,8 @@ Interface for expanding relationship graphs in OpenFGA. This interface defines t
 
 ## Related Classes
 
-- [ExpandResponseInterface](Responses/ExpandResponseInterface.md) (response)
-- [ExpandRequest](Requests/ExpandRequest.md) (implementation)
+- [ExpandResponseInterface](../Responses/ExpandResponseInterface.md) (response)
+- [ExpandRequest](../Requests/ExpandRequest.md) (implementation)
 
 ## Methods
 
@@ -52,7 +52,7 @@ Get the read consistency level for the expand operation. Determines the consiste
 
 #### Returns
 
-[`Consistency`](Models/Enums/Consistency.md) &#124; `null` — The consistency level for the operation, or null to use the default consistency setting
+[`Consistency`](../Models/Enums/Consistency.md) &#124; `null` — The consistency level for the operation, or null to use the default consistency setting
 
 ### getContextualTuples
 
@@ -67,7 +67,7 @@ Get additional tuples to consider during the expansion. Returns a collection of 
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` — Additional relationship tuples for evaluation, or null if none provided
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` — Additional relationship tuples for evaluation, or null if none provided
 
 ### getModel
 
@@ -133,4 +133,4 @@ Get the relationship tuple to expand. Specifies the starting point for the relat
 
 #### Returns
 
-[`TupleKeyInterface`](Models/TupleKeyInterface.md) — The relationship tuple specifying what to expand (object and relation)
+[`TupleKeyInterface`](../Models/TupleKeyInterface.md) — The relationship tuple specifying what to expand (object and relation)

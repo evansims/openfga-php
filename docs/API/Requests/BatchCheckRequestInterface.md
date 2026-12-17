@@ -32,8 +32,8 @@ Request for performing multiple authorization checks in a single batch. This req
 
 ## Related Classes
 
-- [BatchCheckResponseInterface](Responses/BatchCheckResponseInterface.md) (response)
-- [BatchCheckRequest](Requests/BatchCheckRequest.md) (implementation)
+- [BatchCheckResponseInterface](../Responses/BatchCheckResponseInterface.md) (response)
+- [BatchCheckRequest](../Requests/BatchCheckRequest.md) (implementation)
 
 ## Methods
 
@@ -50,7 +50,7 @@ Get the collection of checks to perform in this batch. Each item contains a tupl
 
 #### Returns
 
-[`BatchCheckItemsInterface`](Models/Collections/BatchCheckItemsInterface.md) — The batch check items
+[`BatchCheckItemsInterface`](../Models/Collections/BatchCheckItemsInterface.md) — The batch check items
 
 ### getConsistency
 
@@ -65,7 +65,7 @@ Get the consistency level for every check in this batch. Use Consistency::HIGHER
 
 #### Returns
 
-[`Consistency`](Models/Enums/Consistency.md) &#124; `null` — The consistency level, or null to use the server&#039;s default
+[`Consistency`](../Models/Enums/Consistency.md) &#124; `null` — The consistency level, or null to use the server&#039;s default
 
 ### getModel
 

@@ -36,10 +36,10 @@ Send an HTTP request and return the response.
 
 #### Parameters
 
-| Name       | Type                                               | Description              |
-| ---------- | -------------------------------------------------- | ------------------------ |
-| `$request` | [`RequestInterface`](Requests/RequestInterface.md) | The HTTP request to send |
+| Name       | Type                                                  | Description              |
+| ---------- | ----------------------------------------------------- | ------------------------ |
+| `$request` | [`RequestInterface`](../Requests/RequestInterface.md) | The HTTP request to send |
 
 #### Returns
 
-[`ResponseInterface`](Responses/ResponseInterface.md) — The HTTP response
+[`ResponseInterface`](../Responses/ResponseInterface.md) — The HTTP response

@@ -1,6 +1,6 @@
 # Enums
 
-[API Documentation](../README.md) > Models > Enums
+[API Documentation](../../README.md) > Models > Enums
 
 Enumeration types for consistent value constraints across the SDK.
 
@@ -19,4 +19,4 @@ Enumeration types for consistent value constraints across the SDK.
 
 ---
 
-[← Back to API Documentation](../README.md)
+[← Back to API Documentation](../../README.md)

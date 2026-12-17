@@ -34,8 +34,8 @@ Interface for reading relationship tuples from an OpenFGA store. This interface 
 
 ## Related Classes
 
-- [ReadTuplesResponseInterface](Responses/ReadTuplesResponseInterface.md) (response)
-- [ReadTuplesRequest](Requests/ReadTuplesRequest.md) (implementation)
+- [ReadTuplesResponseInterface](../Responses/ReadTuplesResponseInterface.md) (response)
+- [ReadTuplesRequest](../Requests/ReadTuplesRequest.md) (implementation)
 
 ## Methods
 
@@ -52,7 +52,7 @@ Get the read consistency level for the read operation. Determines the consistenc
 
 #### Returns
 
-[`Consistency`](Models/Enums/Consistency.md) &#124; `null` — The consistency level for the operation, or null to use the default consistency setting
+[`Consistency`](../Models/Enums/Consistency.md) &#124; `null` — The consistency level for the operation, or null to use the default consistency setting
 
 ### getContinuationToken
 
@@ -133,4 +133,4 @@ Get the tuple key pattern for filtering results. Specifies the relationship patt
 
 #### Returns
 
-[`TupleKeyInterface`](Models/TupleKeyInterface.md) — The relationship tuple pattern for filtering results
+[`TupleKeyInterface`](../Models/TupleKeyInterface.md) — The relationship tuple pattern for filtering results

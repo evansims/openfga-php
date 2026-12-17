@@ -33,7 +33,7 @@ Represents metadata associated with a relation in OpenFGA authorization models. 
 
 ## Related Classes
 
-- [RelationMetadata](Models/RelationMetadata.md) (implementation)
+- [RelationMetadata](../Models/RelationMetadata.md) (implementation)
 
 ## Methods
 
@@ -50,7 +50,7 @@ Get the user types that can be directly related through this relation. This defi
 
 #### Returns
 
-[`RelationReferencesInterface`](Models/Collections/RelationReferencesInterface.md) &#124; `null` — The directly related user types, or null if not specified
+[`RelationReferencesInterface`](../Models/Collections/RelationReferencesInterface.md) &#124; `null` — The directly related user types, or null if not specified
 
 ### getModule
 

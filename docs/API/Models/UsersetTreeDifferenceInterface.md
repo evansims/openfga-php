@@ -32,7 +32,7 @@ Defines a difference operation node in authorization evaluation trees. UsersetTr
 
 ## Related Classes
 
-- [UsersetTreeDifference](Models/UsersetTreeDifference.md) (implementation)
+- [UsersetTreeDifference](../Models/UsersetTreeDifference.md) (implementation)
 
 ## Methods
 
@@ -77,4 +77,4 @@ public function jsonSerialize(): array<string, mixed>
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;`
+`array`&lt;`string`, `mixed`&gt;

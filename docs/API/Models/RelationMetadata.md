@@ -36,7 +36,7 @@ Contains metadata information about a relation in your authorization model. Rela
 
 ## Related Classes
 
-- [RelationMetadataInterface](Models/RelationMetadataInterface.md) (interface)
+- [RelationMetadataInterface](../Models/RelationMetadataInterface.md) (interface)
 
 ## Constants
 
@@ -59,7 +59,7 @@ Get the user types that can be directly related through this relation. This defi
 
 #### Returns
 
-[`RelationReferencesInterface`](Models/Collections/RelationReferencesInterface.md) &#124; `null` — The directly related user types, or null if not specified
+[`RelationReferencesInterface`](../Models/Collections/RelationReferencesInterface.md) &#124; `null` — The directly related user types, or null if not specified
 
 ### getModule
 

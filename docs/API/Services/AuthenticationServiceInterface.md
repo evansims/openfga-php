@@ -25,7 +25,7 @@ Service interface for managing authentication in OpenFGA operations. This servic
 
 ## Related Classes
 
-- [AuthenticationService](Services/AuthenticationService.md) (implementation)
+- [AuthenticationService](../Services/AuthenticationService.md) (implementation)
 
 ## Methods
 

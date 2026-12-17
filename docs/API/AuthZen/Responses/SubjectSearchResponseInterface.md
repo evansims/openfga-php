@@ -26,12 +26,12 @@ The subjects an AuthZEN subject search found, a page at a time. Read `getResults
 
 ## Implements
 
-- [`ResponseInterface`](../Responses/ResponseInterface.md)
+- [`ResponseInterface`](../../Responses/ResponseInterface.md)
 
 ## Related Classes
 
-- [SubjectSearchResponse](../AuthZen/Responses/SubjectSearchResponse.md) (implementation)
-- [SubjectSearchRequestInterface](../AuthZen/Requests/SubjectSearchRequestInterface.md) (request)
+- [SubjectSearchResponse](../../AuthZen/Responses/SubjectSearchResponse.md) (implementation)
+- [SubjectSearchRequestInterface](../../AuthZen/Requests/SubjectSearchRequestInterface.md) (request)
 
 ## Methods
 

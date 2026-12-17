@@ -32,7 +32,7 @@ Defines the contract for typed wildcard specifications. A typed wildcard represe
 
 ## Related Classes
 
-- [TypedWildcard](Models/TypedWildcard.md) (implementation)
+- [TypedWildcard](../Models/TypedWildcard.md) (implementation)
 
 ## Methods
 

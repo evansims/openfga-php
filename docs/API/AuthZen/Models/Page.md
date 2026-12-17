@@ -33,11 +33,11 @@ The paging details an AuthZEN search returns with its results. An empty next tok
 
 - [`PageInterface`](PageInterface.md)
 - `JsonSerializable`
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 
 ## Related Classes
 
-- [PageInterface](../AuthZen/Models/PageInterface.md) (interface)
+- [PageInterface](../../AuthZen/Models/PageInterface.md) (interface)
 
 ## Constants
 

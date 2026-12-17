@@ -55,7 +55,7 @@ Represents a collection of usersets used in authorization model operations. This
 
 ## Related Classes
 
-- [Usersets](../Models/Collections/Usersets.md) (implementation)
+- [Usersets](../../Models/Collections/Usersets.md) (implementation)
 
 ## Methods
 
@@ -106,7 +106,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 

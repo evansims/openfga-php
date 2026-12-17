@@ -37,7 +37,7 @@ Represents a user or user specification in authorization contexts. A User can re
 
 ## Related Classes
 
-- [UserInterface](Models/UserInterface.md) (interface)
+- [UserInterface](../Models/UserInterface.md) (interface)
 
 ## Constants
 
@@ -120,7 +120,7 @@ Serialize the user for JSON encoding. This method prepares the user data for API
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — User data formatted for JSON encoding with the appropriate user type representation
+`array`&lt;`string`, `mixed`&gt; — User data formatted for JSON encoding with the appropriate user type representation
 
 ### schema
 

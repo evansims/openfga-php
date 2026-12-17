@@ -140,7 +140,7 @@ Get the HTTP request being sent.
 
 #### Returns
 
-[`RequestInterface`](Requests/RequestInterface.md) — The PSR-7 request, with &#039;[redacted]&#039; in place of credential header values
+[`RequestInterface`](../Requests/RequestInterface.md) — The PSR-7 request, with &#039;[redacted]&#039; in place of credential header values
 
 ### getStoreId
 

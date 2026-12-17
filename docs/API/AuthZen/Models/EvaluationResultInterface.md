@@ -27,12 +27,12 @@ Represents the answer to one AuthZEN evaluation: whether the subject may perform
 
 ## Implements
 
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 - `JsonSerializable`
 
 ## Related Classes
 
-- [EvaluationResult](../AuthZen/Models/EvaluationResult.md) (implementation)
+- [EvaluationResult](../../AuthZen/Models/EvaluationResult.md) (implementation)
 
 ## Methods
 
@@ -49,7 +49,7 @@ Get the context the server returned with the decision. The server may return det
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` &#124; `null` — The context, or null when the server returned none
+`array`&lt;`string`, `mixed`&gt; &#124; `null` — The context, or null when the server returned none
 
 ### getDecision
 
@@ -79,4 +79,4 @@ Serialize the result for JSON encoding. The result is written as its decision an
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The serialized result, for example `[&#039;decision&#039; =&gt; true]`
+`array`&lt;`string`, `mixed`&gt; — The serialized result, for example `[&#039;decision&#039; =&gt; true]`

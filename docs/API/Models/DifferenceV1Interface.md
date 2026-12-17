@@ -32,7 +32,7 @@ Defines a difference operation between two usersets in authorization models. Dif
 
 ## Related Classes
 
-- [DifferenceV1](Models/DifferenceV1.md) (implementation)
+- [DifferenceV1](../Models/DifferenceV1.md) (implementation)
 
 ## Methods
 

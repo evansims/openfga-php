@@ -29,7 +29,7 @@ Ask OpenFGA authorization questions in the OpenID AuthZEN shape. AuthZEN is a st
 
 ## Related Classes
 
-- [AuthZen](AuthZen/AuthZen.md) (implementation)
+- [AuthZen](../AuthZen/AuthZen.md) (implementation)
 
 ## Methods
 
@@ -55,13 +55,13 @@ echo $configuration->getAccessEvaluationEndpoint();
 
 #### Parameters
 
-| Name     | Type                                                         | Description                                              |
-| -------- | ------------------------------------------------------------ | -------------------------------------------------------- |
-| `$store` | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store, or its ID (for example &#039;01JABCDEF&#039;) |
+| Name     | Type                                                            | Description                                              |
+| -------- | --------------------------------------------------------------- | -------------------------------------------------------- |
+| `$store` | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string` | The store, or its ID (for example &#039;01JABCDEF&#039;) |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
 
 ```php
 Success with a ConfigurationResponseInterface, or Failure with the
@@ -101,18 +101,18 @@ $allowed = $client->authZen()->evaluate(
 
 #### Parameters
 
-| Name        | Type                                                                                                 | Description                                                                  |
-| ----------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `$store`    | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example &#039;01JABCDEF&#039;)                     |
-| `$subject`  | `SubjectInterface`                                                                                   | Who is asking, for example `new Subject(&#039;user&#039;, &#039;anne&#039;)` |
-| `$action`   | `ActionInterface`                                                                                    | What they want to do, for example `new Action(&#039;viewer&#039;)`           |
-| `$resource` | `ResourceInterface`                                                                                  | What they want to do it to, for example                                      |
-| `$context`  | `object` &#124; `null`                                                                               | Values for conditions, for example                                           |
-| `$model`    | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model, or its ID, or null for the                          |
+| Name        | Type                                                                                                    | Description                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `$store`    | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example &#039;01JABCDEF&#039;)                     |
+| `$subject`  | `SubjectInterface`                                                                                      | Who is asking, for example `new Subject(&#039;user&#039;, &#039;anne&#039;)` |
+| `$action`   | `ActionInterface`                                                                                       | What they want to do, for example `new Action(&#039;viewer&#039;)`           |
+| `$resource` | `ResourceInterface`                                                                                     | What they want to do it to, for example                                      |
+| `$context`  | `object` &#124; `null`                                                                                  | Values for conditions, for example                                           |
+| `$model`    | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model, or its ID, or null for the                          |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with an EvaluationResponseInterface, or Failure with the error
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with an EvaluationResponseInterface, or Failure with the error
 
 ### evaluations
 
@@ -151,20 +151,20 @@ $decisions = $client->authZen()->evaluations(
 
 #### Parameters
 
-| Name           | Type                                                                                                 | Description                                              |
-| -------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `$store`       | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example &#039;01JABCDEF&#039;) |
-| `$evaluations` | `EvaluationItemsInterface`                                                                           | The evaluations, each setting only what differs from     |
-| `$subject`     | `SubjectInterface` &#124; `null`                                                                     | The subject every evaluation uses unless it sets its     |
-| `$action`      | `ActionInterface` &#124; `null`                                                                      | The action every evaluation uses unless it sets its      |
-| `$resource`    | `ResourceInterface` &#124; `null`                                                                    | The resource every evaluation uses unless it sets its    |
-| `$context`     | `object` &#124; `null`                                                                               | Values for conditions every evaluation uses unless it    |
-| `$semantic`    | `EvaluationsSemantic` &#124; `null`                                                                  | How the server proceeds after each decision, or null     |
-| `$model`       | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model, or its ID, or null for the      |
+| Name           | Type                                                                                                    | Description                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `$store`       | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example &#039;01JABCDEF&#039;) |
+| `$evaluations` | `EvaluationItemsInterface`                                                                              | The evaluations, each setting only what differs from     |
+| `$subject`     | `SubjectInterface` &#124; `null`                                                                        | The subject every evaluation uses unless it sets its     |
+| `$action`      | `ActionInterface` &#124; `null`                                                                         | The action every evaluation uses unless it sets its      |
+| `$resource`    | `ResourceInterface` &#124; `null`                                                                       | The resource every evaluation uses unless it sets its    |
+| `$context`     | `object` &#124; `null`                                                                                  | Values for conditions every evaluation uses unless it    |
+| `$semantic`    | `EvaluationsSemantic` &#124; `null`                                                                     | How the server proceeds after each decision, or null     |
+| `$model`       | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model, or its ID, or null for the      |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
 
 ```php
 Success with an EvaluationsResponseInterface, or Failure with the
@@ -204,19 +204,19 @@ $actions = $client->authZen()->searchActions(
 
 #### Parameters
 
-| Name         | Type                                                                                                 | Description                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `$store`     | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example &#039;01JABCDEF&#039;)                     |
-| `$subject`   | `SubjectInterface`                                                                                   | Who is asking, for example `new Subject(&#039;user&#039;, &#039;anne&#039;)` |
-| `$resource`  | `ResourceInterface`                                                                                  | The resource, for example                                                    |
-| `$context`   | `object` &#124; `null`                                                                               | Values for conditions, for example                                           |
-| `$pageToken` | `string` &#124; `null`                                                                               | The next token of the previous page, or null for the                         |
-| `$pageLimit` | `int` &#124; `null`                                                                                  | The most results the page may hold, from 1 to 1000, or                       |
-| `$model`     | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model, or its ID, or null for the                          |
+| Name         | Type                                                                                                    | Description                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `$store`     | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example &#039;01JABCDEF&#039;)                     |
+| `$subject`   | `SubjectInterface`                                                                                      | Who is asking, for example `new Subject(&#039;user&#039;, &#039;anne&#039;)` |
+| `$resource`  | `ResourceInterface`                                                                                     | The resource, for example                                                    |
+| `$context`   | `object` &#124; `null`                                                                                  | Values for conditions, for example                                           |
+| `$pageToken` | `string` &#124; `null`                                                                                  | The next token of the previous page, or null for the                         |
+| `$pageLimit` | `int` &#124; `null`                                                                                     | The most results the page may hold, from 1 to 1000, or                       |
+| `$model`     | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model, or its ID, or null for the                          |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
 
 ```php
 Success with an ActionSearchResponseInterface, or Failure with the
@@ -259,20 +259,20 @@ $page = $client->authZen()->searchResources(
 
 #### Parameters
 
-| Name         | Type                                                                                                 | Description                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `$store`     | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example &#039;01JABCDEF&#039;)                     |
-| `$subject`   | `SubjectInterface`                                                                                   | Who is asking, for example `new Subject(&#039;user&#039;, &#039;anne&#039;)` |
-| `$action`    | `ActionInterface`                                                                                    | The action, for example `new Action(&#039;viewer&#039;)`                     |
-| `$resource`  | `ResourceFilterInterface`                                                                            | The type of resource to find, for example                                    |
-| `$context`   | `object` &#124; `null`                                                                               | Values for conditions, for example                                           |
-| `$pageToken` | `string` &#124; `null`                                                                               | The next token of the previous page, or null for the                         |
-| `$pageLimit` | `int` &#124; `null`                                                                                  | The most results the page may hold, from 1 to 1000, or                       |
-| `$model`     | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model, or its ID, or null for the                          |
+| Name         | Type                                                                                                    | Description                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `$store`     | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example &#039;01JABCDEF&#039;)                     |
+| `$subject`   | `SubjectInterface`                                                                                      | Who is asking, for example `new Subject(&#039;user&#039;, &#039;anne&#039;)` |
+| `$action`    | `ActionInterface`                                                                                       | The action, for example `new Action(&#039;viewer&#039;)`                     |
+| `$resource`  | `ResourceFilterInterface`                                                                               | The type of resource to find, for example                                    |
+| `$context`   | `object` &#124; `null`                                                                                  | Values for conditions, for example                                           |
+| `$pageToken` | `string` &#124; `null`                                                                                  | The next token of the previous page, or null for the                         |
+| `$pageLimit` | `int` &#124; `null`                                                                                     | The most results the page may hold, from 1 to 1000, or                       |
+| `$model`     | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model, or its ID, or null for the                          |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
 
 ```php
 Success with a ResourceSearchResponseInterface, or Failure with the
@@ -314,20 +314,20 @@ $viewers = $client->authZen()->searchSubjects(
 
 #### Parameters
 
-| Name         | Type                                                                                                 | Description                                              |
-| ------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `$store`     | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example &#039;01JABCDEF&#039;) |
-| `$resource`  | `ResourceInterface`                                                                                  | The resource, for example                                |
-| `$action`    | `ActionInterface`                                                                                    | The action, for example `new Action(&#039;viewer&#039;)` |
-| `$subject`   | `SubjectFilterInterface`                                                                             | The type of subject to find, for example                 |
-| `$context`   | `object` &#124; `null`                                                                               | Values for conditions, for example                       |
-| `$pageToken` | `string` &#124; `null`                                                                               | The next token of the previous page, or null for the     |
-| `$pageLimit` | `int` &#124; `null`                                                                                  | The most results the page may hold, from 1 to 1000, or   |
-| `$model`     | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model, or its ID, or null for the      |
+| Name         | Type                                                                                                    | Description                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `$store`     | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example &#039;01JABCDEF&#039;) |
+| `$resource`  | `ResourceInterface`                                                                                     | The resource, for example                                |
+| `$action`    | `ActionInterface`                                                                                       | The action, for example `new Action(&#039;viewer&#039;)` |
+| `$subject`   | `SubjectFilterInterface`                                                                                | The type of subject to find, for example                 |
+| `$context`   | `object` &#124; `null`                                                                                  | Values for conditions, for example                       |
+| `$pageToken` | `string` &#124; `null`                                                                                  | The next token of the previous page, or null for the     |
+| `$pageLimit` | `int` &#124; `null`                                                                                     | The most results the page may hold, from 1 to 1000, or   |
+| `$model`     | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model, or its ID, or null for the      |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
 
 ```php
 Success with a SubjectSearchResponseInterface, or Failure with the

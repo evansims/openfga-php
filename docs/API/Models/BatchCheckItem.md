@@ -38,8 +38,8 @@ Represents a single item in a batch check request. Each batch check item contain
 
 ## Related Classes
 
-- [BatchCheckItemInterface](Models/BatchCheckItemInterface.md) (interface)
-- [BatchCheckItems](Models/Collections/BatchCheckItems.md) (collection)
+- [BatchCheckItemInterface](../Models/BatchCheckItemInterface.md) (interface)
+- [BatchCheckItems](../Models/Collections/BatchCheckItems.md) (collection)
 
 ## Constants
 
@@ -77,7 +77,7 @@ Get the contextual tuples for this check. These are additional tuples that are e
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`
 
 ### getCorrelationId
 
@@ -120,7 +120,7 @@ public function jsonSerialize(): array<string, mixed>
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;`
+`array`&lt;`string`, `mixed`&gt;
 
 ### schema
 
@@ -152,4 +152,4 @@ Write the item as an array that `fromArray()` reads back as the same item. This 
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The item, such as `[&#039;tuple_key&#039; =&gt; [...], &#039;correlation_id&#039; =&gt; &#039;check-1&#039;]`
+`array`&lt;`string`, `mixed`&gt; — The item, such as `[&#039;tuple_key&#039; =&gt; [...], &#039;correlation_id&#039; =&gt; &#039;check-1&#039;]`

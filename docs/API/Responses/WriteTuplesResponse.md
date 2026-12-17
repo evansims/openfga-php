@@ -42,8 +42,8 @@ Response for tuple writing operations supporting both transactional and non-tran
 
 ## Related Classes
 
-- [WriteTuplesResponseInterface](Responses/WriteTuplesResponseInterface.md) (interface)
-- [WriteTuplesRequest](Requests/WriteTuplesRequest.md) (request)
+- [WriteTuplesResponseInterface](../Responses/WriteTuplesResponseInterface.md) (interface)
+- [WriteTuplesRequest](../Requests/WriteTuplesRequest.md) (request)
 
 ## Methods
 

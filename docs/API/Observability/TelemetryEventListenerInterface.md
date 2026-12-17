@@ -27,7 +27,7 @@ Interface for event listeners that forward domain events to telemetry providers.
 
 ## Related Classes
 
-- [TelemetryEventListener](Observability/TelemetryEventListener.md) (implementation)
+- [TelemetryEventListener](../Observability/TelemetryEventListener.md) (implementation)
 
 ## Methods
 

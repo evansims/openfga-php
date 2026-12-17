@@ -31,7 +31,7 @@ JSON schema definition for validating and transforming data structures. This sch
 
 ## Related Classes
 
-- [SchemaInterface](Schemas/SchemaInterface.md) (interface)
+- [SchemaInterface](../Schemas/SchemaInterface.md) (interface)
 
 ## Methods
 

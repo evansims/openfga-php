@@ -39,7 +39,7 @@ Concrete implementation of a failed result containing an error. This class repre
 
 ## Related Classes
 
-- [FailureInterface](Results/FailureInterface.md) (interface)
+- [FailureInterface](../Results/FailureInterface.md) (interface)
 
 ## Methods
 

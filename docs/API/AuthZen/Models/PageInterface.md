@@ -29,12 +29,12 @@ Represents where an AuthZEN search page sits in the full result set. A search re
 
 ## Implements
 
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 - `JsonSerializable`
 
 ## Related Classes
 
-- [Page](../AuthZen/Models/Page.md) (implementation)
+- [Page](../../AuthZen/Models/Page.md) (implementation)
 
 ## Methods
 

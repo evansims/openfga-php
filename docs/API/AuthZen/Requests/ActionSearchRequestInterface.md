@@ -32,12 +32,12 @@ Finds the actions a subject may perform on a resource, the AuthZEN way. This is 
 
 ## Implements
 
-- [`RequestInterface`](../Requests/RequestInterface.md)
+- [`RequestInterface`](../../Requests/RequestInterface.md)
 
 ## Related Classes
 
-- [ActionSearchResponseInterface](../AuthZen/Responses/ActionSearchResponseInterface.md) (response)
-- [ActionSearchRequest](../AuthZen/Requests/ActionSearchRequest.md) (implementation)
+- [ActionSearchResponseInterface](../../AuthZen/Responses/ActionSearchResponseInterface.md) (response)
+- [ActionSearchRequest](../../AuthZen/Requests/ActionSearchRequest.md) (implementation)
 
 ## Methods
 

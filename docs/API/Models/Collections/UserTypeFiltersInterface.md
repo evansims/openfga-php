@@ -53,7 +53,7 @@
 
 ## Related Classes
 
-- [UserTypeFilters](../Models/Collections/UserTypeFilters.md) (implementation)
+- [UserTypeFilters](../../Models/Collections/UserTypeFilters.md) (implementation)
 
 ## Methods
 
@@ -104,7 +104,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 
@@ -229,7 +229,7 @@ public function jsonSerialize(): array<int, array{type: string, relation?: strin
 
 #### Returns
 
-`array&lt;`int`, `array{type: string`, `relation?: string}`&gt;`
+`array`&lt;`int`, `array{type: string`, `relation?: string}`&gt;
 
 ### key
 

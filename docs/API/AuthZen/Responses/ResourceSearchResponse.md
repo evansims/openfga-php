@@ -29,12 +29,12 @@ The resources an AuthZEN resource search found, decoded from the server&#039;s r
 ## Implements
 
 - [`ResourceSearchResponseInterface`](ResourceSearchResponseInterface.md)
-- [`ResponseInterface`](../Responses/ResponseInterface.md)
+- [`ResponseInterface`](../../Responses/ResponseInterface.md)
 
 ## Related Classes
 
-- [ResourceSearchResponseInterface](../AuthZen/Responses/ResourceSearchResponseInterface.md) (interface)
-- [ResourceSearchRequest](../AuthZen/Requests/ResourceSearchRequest.md) (request)
+- [ResourceSearchResponseInterface](../../AuthZen/Responses/ResourceSearchResponseInterface.md) (interface)
+- [ResourceSearchRequest](../../AuthZen/Requests/ResourceSearchRequest.md) (request)
 
 ## Methods
 
@@ -80,7 +80,7 @@ Get the paging details of this page.
 
 #### Returns
 
-[`PageInterface`](../AuthZen/Models/PageInterface.md) &#124; `null`
+[`PageInterface`](../../AuthZen/Models/PageInterface.md) &#124; `null`
 
 ```php
 The page, whose next token is empty on the last page, or null when the server does
@@ -101,7 +101,7 @@ Get the resources in this page. The searched subject may perform the searched ac
 
 #### Returns
 
-[`ResourcesInterface`](../AuthZen/Models/Collections/ResourcesInterface.md) — The resources, empty when nothing matched
+[`ResourcesInterface`](../../AuthZen/Models/Collections/ResourcesInterface.md) — The resources, empty when nothing matched
 
 ### schema
 

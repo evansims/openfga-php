@@ -37,8 +37,8 @@ Response containing detailed information about a specific store. This response p
 
 ## Related Classes
 
-- [GetStoreResponseInterface](Responses/GetStoreResponseInterface.md) (interface)
-- [GetStoreRequest](Requests/GetStoreRequest.md) (request)
+- [GetStoreResponseInterface](../Responses/GetStoreResponseInterface.md) (interface)
+- [GetStoreRequest](../Requests/GetStoreRequest.md) (request)
 
 ## Methods
 
@@ -144,7 +144,7 @@ Get the complete store object. Returns the full store object containing all stor
 
 #### Returns
 
-[`StoreInterface`](Models/StoreInterface.md) — The complete store object
+[`StoreInterface`](../Models/StoreInterface.md) — The complete store object
 
 ### getUpdatedAt
 

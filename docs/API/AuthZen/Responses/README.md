@@ -1,6 +1,6 @@
 # Responses
 
-[API Documentation](../README.md) > AuthZen > Responses
+[API Documentation](../../README.md) > AuthZen > Responses
 
 **Total Components:** 12
 
@@ -28,4 +28,4 @@
 
 ---
 
-[← Back to API Documentation](../README.md)
+[← Back to API Documentation](../../README.md)

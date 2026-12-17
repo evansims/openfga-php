@@ -53,7 +53,7 @@
 
 ## Related Classes
 
-- [UsersList](../Models/Collections/UsersList.md) (implementation)
+- [UsersList](../../Models/Collections/UsersList.md) (implementation)
 
 ## Methods
 
@@ -104,7 +104,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 
@@ -229,7 +229,7 @@ public function jsonSerialize(): array<int, string>
 
 #### Returns
 
-`array&lt;`int`, `string`&gt;`
+`array`&lt;`int`, `string`&gt;
 
 ### key
 

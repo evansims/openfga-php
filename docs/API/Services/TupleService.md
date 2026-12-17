@@ -36,7 +36,7 @@ Service implementation for managing OpenFGA relationship tuples. Provides busine
 
 ## Related Classes
 
-- [TupleServiceInterface](Services/TupleServiceInterface.md) (interface)
+- [TupleServiceInterface](../Services/TupleServiceInterface.md) (interface)
 
 ## Methods
 
@@ -61,19 +61,19 @@ Delete a single relationship tuple. Revoke one relationship, such as removing an
 
 #### Parameters
 
-| Name                | Type                                                                                                               | Description                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| `$store`            | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store, or its ID                                      |
-| `$user`             | `string`                                                                                                           | The user identifier (for example &#039;user:anne&#039;)   |
-| `$relation`         | `string`                                                                                                           | The relation (for example &#039;reader&#039;)             |
-| `$object`           | `string`                                                                                                           | The object (for example &#039;document:budget-2024&#039;) |
-| `$confirmExists`    | `bool`                                                                                                             | Read the tuple first and fail if it is missing            |
-| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null for              |
-| `$onMissingDeletes` | [`OnMissingDeletes`](Models/Enums/OnMissingDeletes.md) &#124; `null`                                               | How the server treats the tuple when it does              |
+| Name                | Type                                                                                                                  | Description                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `$store`            | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                                       | The store, or its ID                                      |
+| `$user`             | `string`                                                                                                              | The user identifier (for example &#039;user:anne&#039;)   |
+| `$relation`         | `string`                                                                                                              | The relation (for example &#039;reader&#039;)             |
+| `$object`           | `string`                                                                                                              | The object (for example &#039;document:budget-2024&#039;) |
+| `$confirmExists`    | `bool`                                                                                                                | Read the tuple first and fail if it is missing            |
+| `$model`            | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null for              |
+| `$onMissingDeletes` | [`OnMissingDeletes`](../Models/Enums/OnMissingDeletes.md) &#124; `null`                                               | How the server treats the tuple when it does              |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure
 
 ### deleteBatch
 
@@ -95,18 +95,18 @@ Delete multiple relationship tuples in a batch operation. Revoke many relationsh
 
 #### Parameters
 
-| Name                | Type                                                                                                               | Description                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| `$store`            | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store, or its ID                          |
-| `$tupleKeys`        | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md)                                                   | The tuples to delete                          |
-| `$transactional`    | `bool`                                                                                                             | Delete all or none (default: true)            |
-| `$confirmExists`    | `bool`                                                                                                             | Read each tuple first; fail if one is missing |
-| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null for  |
-| `$onMissingDeletes` | [`OnMissingDeletes`](Models/Enums/OnMissingDeletes.md) &#124; `null`                                               | How the server treats a tuple that does not   |
+| Name                | Type                                                                                                                  | Description                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `$store`            | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                                       | The store, or its ID                          |
+| `$tupleKeys`        | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md)                                                   | The tuples to delete                          |
+| `$transactional`    | `bool`                                                                                                                | Delete all or none (default: true)            |
+| `$confirmExists`    | `bool`                                                                                                                | Read each tuple first; fail if one is missing |
+| `$model`            | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null for  |
+| `$onMissingDeletes` | [`OnMissingDeletes`](../Models/Enums/OnMissingDeletes.md) &#124; `null`                                               | How the server treats a tuple that does not   |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure
 
 ### exists
 
@@ -126,16 +126,16 @@ Check whether a specific tuple exists in the store. Find out whether a relations
 
 #### Parameters
 
-| Name        | Type                                                         | Description                                                          |
-| ----------- | ------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `$store`    | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to check, or its ID                                        |
-| `$user`     | `string`                                                     | The user identifier (for example &#039;user:anne&#039;)              |
-| `$relation` | `string`                                                     | The relation (for example &#039;reader&#039;)                        |
-| `$object`   | `string`                                                     | The object identifier (for example &#039;document:budget-2024&#039;) |
+| Name        | Type                                                            | Description                                                          |
+| ----------- | --------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `$store`    | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string` | The store to check, or its ID                                        |
+| `$user`     | `string`                                                        | The user identifier (for example &#039;user:anne&#039;)              |
+| `$relation` | `string`                                                        | The relation (for example &#039;reader&#039;)                        |
+| `$object`   | `string`                                                        | The object identifier (for example &#039;document:budget-2024&#039;) |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
 
 ```php
 Success with true when the tuple exists and false when it does not,
@@ -159,14 +159,14 @@ Count the tuples in a store by object type, relation and user type. See what a s
 
 #### Parameters
 
-| Name        | Type                                                         | Description                                                 |
-| ----------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
-| `$store`    | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to count, or its ID                               |
-| `$maxItems` | `int` &#124; `null`                                          | The most tuples to read (for example 1000), or null for all |
+| Name        | Type                                                            | Description                                                 |
+| ----------- | --------------------------------------------------------------- | ----------------------------------------------------------- |
+| `$store`    | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string` | The store to count, or its ID                               |
+| `$maxItems` | `int` &#124; `null`                                             | The most tuples to read (for example 1000), or null for all |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the statistics array shown above, or Failure
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the statistics array shown above, or Failure
 
 ### listChanges
 
@@ -187,17 +187,17 @@ List changes to tuples over time for auditing purposes. Retrieves a chronologica
 
 #### Parameters
 
-| Name                 | Type                                                         | Description                                          |
-| -------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
-| `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to list changes from                       |
-| `$type`              | `string` &#124; `null`                                       | Filter by object type (optional)                     |
-| `$startTime`         | `DateTimeImmutable` &#124; `null`                            | Start time for changes (optional)                    |
-| `$continuationToken` | `string` &#124; `null`                                       | Token for pagination (optional)                      |
-| `$pageSize`          | `int` &#124; `null`                                          | Maximum number of changes to retrieve (default: 100) |
+| Name                 | Type                                                            | Description                                          |
+| -------------------- | --------------------------------------------------------------- | ---------------------------------------------------- |
+| `$store`             | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string` | The store to list changes from                       |
+| `$type`              | `string` &#124; `null`                                          | Filter by object type (optional)                     |
+| `$startTime`         | `DateTimeImmutable` &#124; `null`                               | Start time for changes (optional)                    |
+| `$continuationToken` | `string` &#124; `null`                                          | Token for pagination (optional)                      |
+| `$pageSize`          | `int` &#124; `null`                                             | Maximum number of changes to retrieve (default: 100) |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with changes collection, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with changes collection, or Failure with error details
 
 ### read
 
@@ -218,17 +218,17 @@ Read relationship tuples with optional filtering. Retrieves tuples matching the 
 
 #### Parameters
 
-| Name                 | Type                                                             | Description                                         |
-| -------------------- | ---------------------------------------------------------------- | --------------------------------------------------- |
-| `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`     | The store to read from                              |
-| `$tupleKey`          | [`TupleKeyInterface`](Models/TupleKeyInterface.md) &#124; `null` | The tuple key to filter by (optional)               |
-| `$continuationToken` | `string` &#124; `null`                                           | Token for pagination (optional)                     |
-| `$pageSize`          | `int` &#124; `null`                                              | Maximum number of tuples to retrieve (null for all) |
-| `$consistency`       | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`       | Read consistency level (optional)                   |
+| Name                 | Type                                                                | Description                                         |
+| -------------------- | ------------------------------------------------------------------- | --------------------------------------------------- |
+| `$store`             | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`     | The store to read from                              |
+| `$tupleKey`          | [`TupleKeyInterface`](../Models/TupleKeyInterface.md) &#124; `null` | The tuple key to filter by (optional)               |
+| `$continuationToken` | `string` &#124; `null`                                              | Token for pagination (optional)                     |
+| `$pageSize`          | `int` &#124; `null`                                                 | Maximum number of tuples to retrieve (null for all) |
+| `$consistency`       | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`       | Read consistency level (optional)                   |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with tuples collection, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with tuples collection, or Failure with error details
 
 ### write
 
@@ -250,18 +250,18 @@ Write a single relationship tuple. Grant one relationship, such as making anne a
 
 #### Parameters
 
-| Name                 | Type                                                                                                               | Description                                   |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store to write to, or its ID              |
-| `$user`              | `string`                                                                                                           | The user identifier (for example              |
-| `$relation`          | `string`                                                                                                           | The relation (for example &#039;reader&#039;) |
-| `$object`            | `string`                                                                                                           | The object (for example                       |
-| `$model`             | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null for  |
-| `$onDuplicateWrites` | [`OnDuplicateWrites`](Models/Enums/OnDuplicateWrites.md) &#124; `null`                                             | How the server treats the tuple when it is    |
+| Name                 | Type                                                                                                                  | Description                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `$store`             | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                                       | The store to write to, or its ID              |
+| `$user`              | `string`                                                                                                              | The user identifier (for example              |
+| `$relation`          | `string`                                                                                                              | The relation (for example &#039;reader&#039;) |
+| `$object`            | `string`                                                                                                              | The object (for example                       |
+| `$model`             | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null for  |
+| `$onDuplicateWrites` | [`OnDuplicateWrites`](../Models/Enums/OnDuplicateWrites.md) &#124; `null`                                             | How the server treats the tuple when it is    |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure
 
 ### writeBatch
 
@@ -289,21 +289,21 @@ Write multiple relationship tuples in a batch operation. Efficiently writes mult
 
 #### Parameters
 
-| Name                   | Type                                                                                                               | Description                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| `$store`               | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store where tuples will be written    |
-| `$model`               | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null  |
-| `$writes`              | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | The tuples to write (optional)            |
-| `$deletes`             | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | The tuples to delete (optional)           |
-| `$transactional`       | `bool`                                                                                                             | Whether to use transactional writes       |
-| `$maxParallelRequests` | `int`                                                                                                              | Chunks sent at once when the HTTP client  |
-| `$maxTuplesPerChunk`   | `int`                                                                                                              | Maximum tuples per chunk (default: 100)   |
-| `$maxRetries`          | `int`                                                                                                              | Maximum retries (default: 0)              |
-| `$retryDelaySeconds`   | `float`                                                                                                            | Retry delay in seconds (default: 1.0)     |
-| `$stopOnFirstError`    | `bool`                                                                                                             | Whether to stop on first error            |
-| `$onDuplicateWrites`   | [`OnDuplicateWrites`](Models/Enums/OnDuplicateWrites.md) &#124; `null`                                             | How the server treats a write of a tuple  |
-| `$onMissingDeletes`    | [`OnMissingDeletes`](Models/Enums/OnMissingDeletes.md) &#124; `null`                                               | How the server treats a delete of a tuple |
+| Name                   | Type                                                                                                                  | Description                               |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `$store`               | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                                       | The store where tuples will be written    |
+| `$model`               | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null  |
+| `$writes`              | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | The tuples to write (optional)            |
+| `$deletes`             | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | The tuples to delete (optional)           |
+| `$transactional`       | `bool`                                                                                                                | Whether to use transactional writes       |
+| `$maxParallelRequests` | `int`                                                                                                                 | Chunks sent at once when the HTTP client  |
+| `$maxTuplesPerChunk`   | `int`                                                                                                                 | Maximum tuples per chunk (default: 100)   |
+| `$maxRetries`          | `int`                                                                                                                 | Maximum retries (default: 0)              |
+| `$retryDelaySeconds`   | `float`                                                                                                               | Retry delay in seconds (default: 1.0)     |
+| `$stopOnFirstError`    | `bool`                                                                                                                | Whether to stop on first error            |
+| `$onDuplicateWrites`   | [`OnDuplicateWrites`](../Models/Enums/OnDuplicateWrites.md) &#124; `null`                                             | How the server treats a write of a tuple  |
+| `$onMissingDeletes`    | [`OnMissingDeletes`](../Models/Enums/OnMissingDeletes.md) &#124; `null`                                               | How the server treats a delete of a tuple |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success if all written, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success if all written, or Failure with error details

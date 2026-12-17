@@ -26,7 +26,7 @@ Interface for schema validation and object transformation in the OpenFGA system.
 
 ## Related Classes
 
-- [SchemaValidator](Schemas/SchemaValidator.md) (implementation)
+- [SchemaValidator](../Schemas/SchemaValidator.md) (implementation)
 
 ## Methods
 
@@ -43,7 +43,7 @@ Get all currently registered schemas. Returns a comprehensive map of all schemas
 
 #### Returns
 
-`array&lt;`string`, [`SchemaInterface`](SchemaInterface.md)&gt;` — Map of class names to their schema definitions
+`array`&lt;`string`, [`SchemaInterface`](SchemaInterface.md)&gt; — Map of class names to their schema definitions
 
 ### registerSchema
 

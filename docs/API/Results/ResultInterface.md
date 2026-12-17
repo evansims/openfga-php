@@ -7,7 +7,6 @@ Represents the result of an operation that can either succeed or fail. The Resul
 
 - [Namespace](#namespace)
 - [Source](#source)
-- [Related Classes](#related-classes)
 - [Methods](#methods)
 
 - [`err()`](#err)
@@ -30,10 +29,6 @@ Represents the result of an operation that can either succeed or fail. The Resul
 ## Source
 
 [View source code](https://github.com/evansims/openfga-php/blob/main/src/Results/ResultInterface.php)
-
-## Related Classes
-
-- [Result](Results/Result.md) (implementation)
 
 ## Methods
 

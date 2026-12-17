@@ -37,8 +37,8 @@ Request for performing authorization checks in OpenFGA. This request determines 
 
 ## Related Classes
 
-- [CheckResponse](Responses/CheckResponse.md) (response)
-- [CheckRequestInterface](Requests/CheckRequestInterface.md) (interface)
+- [CheckResponse](../Responses/CheckResponse.md) (response)
+- [CheckRequestInterface](../Requests/CheckRequestInterface.md) (interface)
 
 ## Methods
 
@@ -70,7 +70,7 @@ Get the consistency level for the check operation. This determines the read cons
 
 #### Returns
 
-[`Consistency`](Models/Enums/Consistency.md) &#124; `null` — The consistency level, or null to use the default consistency setting
+[`Consistency`](../Models/Enums/Consistency.md) &#124; `null` — The consistency level, or null to use the default consistency setting
 
 ### getContext
 
@@ -100,7 +100,7 @@ Get additional tuples to consider during the check. These contextual tuples are 
 
 #### Returns
 
-[`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` — Additional relationship tuples for evaluation, or null if none provided
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` — Additional relationship tuples for evaluation, or null if none provided
 
 ### getRequest
 
@@ -121,7 +121,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getStore
 
@@ -166,4 +166,4 @@ Get the relationship tuple to check for permission. This defines the specific re
 
 #### Returns
 
-[`TupleKeyInterface`](Models/TupleKeyInterface.md) — The relationship tuple specifying what permission to check
+[`TupleKeyInterface`](../Models/TupleKeyInterface.md) — The relationship tuple specifying what permission to check

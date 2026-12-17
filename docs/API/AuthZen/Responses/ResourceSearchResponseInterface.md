@@ -26,12 +26,12 @@ The resources an AuthZEN resource search found, a page at a time. Read `getResul
 
 ## Implements
 
-- [`ResponseInterface`](../Responses/ResponseInterface.md)
+- [`ResponseInterface`](../../Responses/ResponseInterface.md)
 
 ## Related Classes
 
-- [ResourceSearchResponse](../AuthZen/Responses/ResourceSearchResponse.md) (implementation)
-- [ResourceSearchRequestInterface](../AuthZen/Requests/ResourceSearchRequestInterface.md) (request)
+- [ResourceSearchResponse](../../AuthZen/Responses/ResourceSearchResponse.md) (implementation)
+- [ResourceSearchRequestInterface](../../AuthZen/Requests/ResourceSearchRequestInterface.md) (request)
 
 ## Methods
 

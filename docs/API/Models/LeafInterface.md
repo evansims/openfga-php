@@ -33,7 +33,7 @@ Represents a leaf node in OpenFGA&#039;s userset tree structure. Leaf nodes are 
 
 ## Related Classes
 
-- [Leaf](Models/Leaf.md) (implementation)
+- [Leaf](../Models/Leaf.md) (implementation)
 
 ## Methods
 
@@ -80,7 +80,7 @@ Get the direct list of users for this leaf node. When present, this provides an 
 
 #### Returns
 
-[`UsersListInterface`](Models/Collections/UsersListInterface.md) &#124; `null` — The list of users with direct access, or null if not used
+[`UsersListInterface`](../Models/Collections/UsersListInterface.md) &#124; `null` — The list of users with direct access, or null if not used
 
 ### jsonSerialize
 
@@ -93,4 +93,4 @@ public function jsonSerialize(): array<string, mixed>
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;`
+`array`&lt;`string`, `mixed`&gt;

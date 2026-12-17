@@ -1,6 +1,6 @@
 # Enums
 
-[API Documentation](../README.md) > AuthZen > Models > Enums
+[API Documentation](../../../README.md) > AuthZen > Models > Enums
 
 **Total Components:** 1
 
@@ -12,4 +12,4 @@
 
 ---
 
-[← Back to API Documentation](../README.md)
+[← Back to API Documentation](../../../README.md)

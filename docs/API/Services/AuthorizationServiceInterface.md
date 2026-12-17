@@ -29,7 +29,7 @@ Service interface for authorization operations. This interface defines methods f
 
 ## Related Classes
 
-- [AuthorizationService](Services/AuthorizationService.md) (implementation)
+- [AuthorizationService](../Services/AuthorizationService.md) (implementation)
 
 ## Methods
 
@@ -51,16 +51,16 @@ Performs multiple authorization checks in a single batch request. This method al
 
 #### Parameters
 
-| Name           | Type                                                                                                 | Description                                            |
-| -------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `$store`       | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store to check against                             |
-| `$model`       | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use, or null for the        |
-| `$checks`      | [`BatchCheckItemsInterface`](Models/Collections/BatchCheckItemsInterface.md)                         | The batch check items with correlation IDs             |
-| `$consistency` | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level for every check |
+| Name           | Type                                                                                                    | Description                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `$store`       | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store to check against                             |
+| `$model`       | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use, or null for the        |
+| `$checks`      | [`BatchCheckItemsInterface`](../Models/Collections/BatchCheckItemsInterface.md)                         | The batch check items with correlation IDs             |
+| `$consistency` | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level for every check |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with BatchCheckResponse, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with BatchCheckResponse, or Failure with error details
 
 ### check
 
@@ -83,19 +83,19 @@ Checks if a user has a specific relationship with an object. This method verifie
 
 #### Parameters
 
-| Name                | Type                                                                                                 | Description                                     |
-| ------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `$store`            | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store to check against                      |
-| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use, or null for the |
-| `$tupleKey`         | [`TupleKeyInterface`](Models/TupleKeyInterface.md)                                                   | The relationship to check                       |
-| `$trace`            | `bool` &#124; `null`                                                                                 | Whether to include a trace in the response      |
-| `$context`          | `object` &#124; `null`                                                                               | Additional context for the check                |
-| `$contextualTuples` | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                       | Additional tuples for contextual evaluation     |
-| `$consistency`      | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level          |
+| Name                | Type                                                                                                    | Description                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `$store`            | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store to check against                      |
+| `$model`            | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use, or null for the |
+| `$tupleKey`         | [`TupleKeyInterface`](../Models/TupleKeyInterface.md)                                                   | The relationship to check                       |
+| `$trace`            | `bool` &#124; `null`                                                                                    | Whether to include a trace in the response      |
+| `$context`          | `object` &#124; `null`                                                                                  | Additional context for the check                |
+| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                       | Additional tuples for contextual evaluation     |
+| `$consistency`      | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level          |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with CheckResponse, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with CheckResponse, or Failure with error details
 
 ### expand
 
@@ -116,17 +116,17 @@ Expands a relationship tuple to show all users that have the relationship. This 
 
 #### Parameters
 
-| Name                | Type                                                                                                 | Description                                 |
-| ------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `$store`            | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store containing the tuple              |
-| `$tupleKey`         | [`TupleKeyInterface`](Models/TupleKeyInterface.md)                                                   | The tuple to expand                         |
-| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use              |
-| `$contextualTuples` | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                       | Additional tuples for contextual evaluation |
-| `$consistency`      | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level      |
+| Name                | Type                                                                                                    | Description                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `$store`            | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store containing the tuple              |
+| `$tupleKey`         | [`TupleKeyInterface`](../Models/TupleKeyInterface.md)                                                   | The tuple to expand                         |
+| `$model`            | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use              |
+| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                       | Additional tuples for contextual evaluation |
+| `$consistency`      | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level      |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with ExpandResponse, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with ExpandResponse, or Failure with error details
 
 ### listObjects
 
@@ -150,20 +150,20 @@ Lists objects that have a specific relationship with a user. This method finds a
 
 #### Parameters
 
-| Name                | Type                                                                                                 | Description                                     |
-| ------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `$store`            | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store to query                              |
-| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use, or null for the |
-| `$type`             | `string`                                                                                             | The type of objects to list                     |
-| `$relation`         | `string`                                                                                             | The relationship to check                       |
-| `$user`             | `string`                                                                                             | The user to check relationships for             |
-| `$context`          | `object` &#124; `null`                                                                               | Additional context for evaluation               |
-| `$contextualTuples` | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                       | Additional tuples for contextual evaluation     |
-| `$consistency`      | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level          |
+| Name                | Type                                                                                                    | Description                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `$store`            | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store to query                              |
+| `$model`            | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use, or null for the |
+| `$type`             | `string`                                                                                                | The type of objects to list                     |
+| `$relation`         | `string`                                                                                                | The relationship to check                       |
+| `$user`             | `string`                                                                                                | The user to check relationships for             |
+| `$context`          | `object` &#124; `null`                                                                                  | Additional context for evaluation               |
+| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                       | Additional tuples for contextual evaluation     |
+| `$consistency`      | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level          |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with ListObjectsResponse, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with ListObjectsResponse, or Failure with error details
 
 ### listUsers
 
@@ -187,20 +187,20 @@ Lists users that have a specific relationship with an object. This method finds 
 
 #### Parameters
 
-| Name                | Type                                                                                                 | Description                                     |
-| ------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `$store`            | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store to query                              |
-| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use, or null for the |
-| `$object`           | `string`                                                                                             | The object to check relationships for           |
-| `$relation`         | `string`                                                                                             | The relationship to check                       |
-| `$userFilters`      | [`UserTypeFiltersInterface`](Models/Collections/UserTypeFiltersInterface.md)                         | Filters for user types to include               |
-| `$context`          | `object` &#124; `null`                                                                               | Additional context for evaluation               |
-| `$contextualTuples` | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                       | Additional tuples for contextual evaluation     |
-| `$consistency`      | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level          |
+| Name                | Type                                                                                                    | Description                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `$store`            | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store to query                              |
+| `$model`            | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use, or null for the |
+| `$object`           | `string`                                                                                                | The object to check relationships for           |
+| `$relation`         | `string`                                                                                                | The relationship to check                       |
+| `$userFilters`      | [`UserTypeFiltersInterface`](../Models/Collections/UserTypeFiltersInterface.md)                         | Filters for user types to include               |
+| `$context`          | `object` &#124; `null`                                                                                  | Additional context for evaluation               |
+| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                       | Additional tuples for contextual evaluation     |
+| `$consistency`      | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level          |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with ListUsersResponse, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with ListUsersResponse, or Failure with error details
 
 ### streamedListObjects
 
@@ -224,17 +224,17 @@ Lists objects that a user has a specific relationship with using streaming. This
 
 #### Parameters
 
-| Name                | Type                                                                                                 | Description                                     |
-| ------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `$store`            | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                         | The store to query                              |
-| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use, or null for the |
-| `$type`             | `string`                                                                                             | The object type to filter by                    |
-| `$relation`         | `string`                                                                                             | The relationship to check                       |
-| `$user`             | `string`                                                                                             | The user to check relationships for             |
-| `$context`          | `object` &#124; `null`                                                                               | Additional context for evaluation               |
-| `$contextualTuples` | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                       | Additional tuples for contextual evaluation     |
-| `$consistency`      | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level          |
+| Name                | Type                                                                                                    | Description                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `$store`            | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store to query                              |
+| `$model`            | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use, or null for the |
+| `$type`             | `string`                                                                                                | The object type to filter by                    |
+| `$relation`         | `string`                                                                                                | The relationship to check                       |
+| `$user`             | `string`                                                                                                | The user to check relationships for             |
+| `$context`          | `object` &#124; `null`                                                                                  | Additional context for evaluation               |
+| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                       | Additional tuples for contextual evaluation     |
+| `$consistency`      | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level          |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with Generator&lt;StreamedListObjectsResponse&gt;, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with Generator&lt;StreamedListObjectsResponse&gt;, or Failure with error details

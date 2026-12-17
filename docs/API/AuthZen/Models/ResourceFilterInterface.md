@@ -28,12 +28,12 @@ Represents the resource side of an AuthZEN resource search: the type of resource
 
 ## Implements
 
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 - `JsonSerializable`
 
 ## Related Classes
 
-- [ResourceFilter](../AuthZen/Models/ResourceFilter.md) (implementation)
+- [ResourceFilter](../../AuthZen/Models/ResourceFilter.md) (implementation)
 
 ## Methods
 
@@ -65,7 +65,7 @@ Get the attributes sent with the filter. Properties carry extra facts about the 
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` &#124; `null` — The properties, or null when none were given
+`array`&lt;`string`, `mixed`&gt; &#124; `null` — The properties, or null when none were given
 
 ### getType
 
@@ -95,4 +95,4 @@ Serialize the filter for JSON encoding. The filter is written as its type and, w
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The serialized filter, for example `[&#039;type&#039; =&gt; &#039;document&#039;]`
+`array`&lt;`string`, `mixed`&gt; — The serialized filter, for example `[&#039;type&#039; =&gt; &#039;document&#039;]`

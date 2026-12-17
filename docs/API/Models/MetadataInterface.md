@@ -33,7 +33,7 @@ Represents metadata associated with OpenFGA authorization model components. Meta
 
 ## Related Classes
 
-- [Metadata](Models/Metadata.md) (implementation)
+- [Metadata](../Models/Metadata.md) (implementation)
 
 ## Methods
 
@@ -65,7 +65,7 @@ Get the collection of relation metadata. Relation metadata provides additional c
 
 #### Returns
 
-[`RelationMetadataCollection`](Models/Collections/RelationMetadataCollection.md) &#124; `null` — The relation metadata collection, or null if not specified
+[`RelationMetadataCollection`](../Models/Collections/RelationMetadataCollection.md) &#124; `null` — The relation metadata collection, or null if not specified
 
 ### getSourceInfo
 

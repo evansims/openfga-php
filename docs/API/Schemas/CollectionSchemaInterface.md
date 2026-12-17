@@ -34,8 +34,8 @@ Interface for collection schema definitions in the OpenFGA system. This interfac
 
 ## Related Classes
 
-- [SchemaInterface](Schemas/SchemaInterface.md) (item)
-- [CollectionSchema](Schemas/CollectionSchema.md) (implementation)
+- [SchemaInterface](../Schemas/SchemaInterface.md) (item)
+- [CollectionSchema](../Schemas/CollectionSchema.md) (implementation)
 
 ## Methods
 
@@ -82,7 +82,7 @@ Get all properties defined in this schema. This method returns a comprehensive c
 
 #### Returns
 
-`array&lt;`string`, [`SchemaProperty`](SchemaProperty.md)&gt;` — An associative array of property names to their schema property definitions
+`array`&lt;`string`, [`SchemaProperty`](SchemaProperty.md)&gt; — An associative array of property names to their schema property definitions
 
 ### getProperty
 

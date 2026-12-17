@@ -53,7 +53,7 @@
 
 ## Related Classes
 
-- [RelationReferences](../Models/Collections/RelationReferences.md) (implementation)
+- [RelationReferences](../../Models/Collections/RelationReferences.md) (implementation)
 
 ## Methods
 
@@ -104,7 +104,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 
@@ -231,7 +231,7 @@ Serialize the collection to an array.
 
 #### Returns
 
-`array&lt;`string`, `array{type: string`, `relation?: string`, `wildcard?: object`, `condition?: string}`&gt;`
+`array`&lt;`string`, `array{type: string`, `relation?: string`, `wildcard?: object`, `condition?: string}`&gt;
 
 ### key
 

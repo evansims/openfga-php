@@ -45,7 +45,7 @@ Represents the result of a batch tuple operation. This model tracks the results 
 
 ## Related Classes
 
-- [BatchTupleResultInterface](Models/BatchTupleResultInterface.md) (interface)
+- [BatchTupleResultInterface](../Models/BatchTupleResultInterface.md) (interface)
 
 ## Constants
 
@@ -231,7 +231,7 @@ public function jsonSerialize(): array<string, mixed>
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;`
+`array`&lt;`string`, `mixed`&gt;
 
 ### schema
 

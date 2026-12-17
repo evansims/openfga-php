@@ -34,12 +34,12 @@ Request for an AuthZEN subject search: which subjects of a type may perform this
 ## Implements
 
 - [`SubjectSearchRequestInterface`](SubjectSearchRequestInterface.md)
-- [`RequestInterface`](../Requests/RequestInterface.md)
+- [`RequestInterface`](../../Requests/RequestInterface.md)
 
 ## Related Classes
 
-- [SubjectSearchResponse](../AuthZen/Responses/SubjectSearchResponse.md) (response)
-- [SubjectSearchRequestInterface](../AuthZen/Requests/SubjectSearchRequestInterface.md) (interface)
+- [SubjectSearchResponse](../../AuthZen/Responses/SubjectSearchResponse.md) (response)
+- [SubjectSearchRequestInterface](../../AuthZen/Requests/SubjectSearchRequestInterface.md) (interface)
 
 ## Methods
 
@@ -56,7 +56,7 @@ Get the action the subjects may perform.
 
 #### Returns
 
-[`ActionInterface`](../AuthZen/Models/ActionInterface.md) — The action, whose name is a relation in your model, for example `viewer`
+[`ActionInterface`](../../AuthZen/Models/ActionInterface.md) — The action, whose name is a relation in your model, for example `viewer`
 
 ### getContext
 
@@ -137,7 +137,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getResource
 
@@ -152,7 +152,7 @@ Get the resource the subjects may act on.
 
 #### Returns
 
-[`ResourceInterface`](../AuthZen/Models/ResourceInterface.md) — The resource, for example `document` `roadmap`
+[`ResourceInterface`](../../AuthZen/Models/ResourceInterface.md) — The resource, for example `document` `roadmap`
 
 ### getStore
 
@@ -182,4 +182,4 @@ Get the type of subject to find.
 
 #### Returns
 
-[`SubjectFilterInterface`](../AuthZen/Models/SubjectFilterInterface.md) — The subject filter, for example the type `user`
+[`SubjectFilterInterface`](../../AuthZen/Models/SubjectFilterInterface.md) — The subject filter, for example the type `user`

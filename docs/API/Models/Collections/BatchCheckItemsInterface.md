@@ -55,7 +55,7 @@ Collection of batch check items for batch authorization requests. This collectio
 
 ## Related Classes
 
-- [BatchCheckItems](../Models/Collections/BatchCheckItems.md) (implementation)
+- [BatchCheckItems](../../Models/Collections/BatchCheckItems.md) (implementation)
 
 ## Methods
 
@@ -106,7 +106,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 

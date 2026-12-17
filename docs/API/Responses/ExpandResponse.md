@@ -32,8 +32,8 @@ Response containing the expanded userset tree for a relationship query. This res
 
 ## Related Classes
 
-- [ExpandResponseInterface](Responses/ExpandResponseInterface.md) (interface)
-- [ExpandRequest](Requests/ExpandRequest.md) (request)
+- [ExpandResponseInterface](../Responses/ExpandResponseInterface.md) (interface)
+- [ExpandRequest](../Requests/ExpandRequest.md) (request)
 
 ## Methods
 
@@ -79,7 +79,7 @@ Get the expansion tree for the queried relationship. Returns a hierarchical tree
 
 #### Returns
 
-[`UsersetTreeInterface`](Models/UsersetTreeInterface.md) &#124; `null` — The relationship expansion tree, or null if no relationships found
+[`UsersetTreeInterface`](../Models/UsersetTreeInterface.md) &#124; `null` — The relationship expansion tree, or null if no relationships found
 
 ### schema
 

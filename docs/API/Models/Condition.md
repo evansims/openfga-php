@@ -39,8 +39,8 @@ Represents an ABAC (Attribute-Based Access Control) condition in your authorizat
 
 ## Related Classes
 
-- [ConditionInterface](Models/ConditionInterface.md) (interface)
-- [Conditions](Models/Collections/Conditions.md) (collection)
+- [ConditionInterface](../Models/ConditionInterface.md) (interface)
+- [Conditions](../Models/Collections/Conditions.md) (collection)
 
 ## Constants
 
@@ -123,7 +123,7 @@ Get the parameters available to the condition expression. These parameters defin
 
 #### Returns
 
-[`ConditionParametersInterface`](Models/Collections/ConditionParametersInterface.md) &#124; `null` — The parameters keyed by name, or null if none were given
+[`ConditionParametersInterface`](../Models/Collections/ConditionParametersInterface.md) &#124; `null` — The parameters keyed by name, or null if none were given
 
 ### jsonSerialize
 
@@ -138,7 +138,7 @@ Serialize the condition for JSON encoding. This method prepares the condition da
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The serialized condition data
+`array`&lt;`string`, `mixed`&gt; — The serialized condition data
 
 ### schema
 

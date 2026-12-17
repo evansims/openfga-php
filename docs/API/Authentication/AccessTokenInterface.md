@@ -32,7 +32,7 @@ Represents an access token for OpenFGA API authentication. Access tokens are cre
 
 ## Related Classes
 
-- [AccessToken](Authentication/AccessToken.md) (implementation)
+- [AccessToken](../Authentication/AccessToken.md) (implementation)
 
 ## Methods
 

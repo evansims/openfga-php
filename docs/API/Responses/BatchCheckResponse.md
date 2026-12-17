@@ -32,8 +32,8 @@ Response containing the results of a batch authorization check. This response co
 
 ## Related Classes
 
-- [BatchCheckResponseInterface](Responses/BatchCheckResponseInterface.md) (interface)
-- [BatchCheckRequest](Requests/BatchCheckRequest.md) (request)
+- [BatchCheckResponseInterface](../Responses/BatchCheckResponseInterface.md) (interface)
+- [BatchCheckRequest](../Requests/BatchCheckRequest.md) (request)
 
 ## Methods
 
@@ -100,4 +100,4 @@ Get the result for a specific correlation ID. Returns the check result for the g
 
 #### Returns
 
-[`BatchCheckSingleResultInterface`](Models/BatchCheckSingleResultInterface.md) &#124; `null`
+[`BatchCheckSingleResultInterface`](../Models/BatchCheckSingleResultInterface.md) &#124; `null`

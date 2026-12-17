@@ -34,7 +34,7 @@ Defines the contract for relation references with optional conditions. A relatio
 
 ## Related Classes
 
-- [RelationReference](Models/RelationReference.md) (implementation)
+- [RelationReference](../Models/RelationReference.md) (implementation)
 
 ## Methods
 

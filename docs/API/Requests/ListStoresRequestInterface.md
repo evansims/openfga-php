@@ -32,8 +32,8 @@ Interface for listing available OpenFGA stores. This interface defines the contr
 
 ## Related Classes
 
-- [ListStoresResponseInterface](Responses/ListStoresResponseInterface.md) (response)
-- [ListStoresRequest](Requests/ListStoresRequest.md) (implementation)
+- [ListStoresResponseInterface](../Responses/ListStoresResponseInterface.md) (response)
+- [ListStoresRequest](../Requests/ListStoresRequest.md) (implementation)
 
 ## Methods
 

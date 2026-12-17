@@ -55,7 +55,7 @@ Collection interface for OpenFGA type definition objects. This interface defines
 
 ## Related Classes
 
-- [TypeDefinitions](../Models/Collections/TypeDefinitions.md) (implementation)
+- [TypeDefinitions](../../Models/Collections/TypeDefinitions.md) (implementation)
 
 ## Methods
 
@@ -106,7 +106,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 

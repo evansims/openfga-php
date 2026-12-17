@@ -28,12 +28,12 @@ Represents the resource of an AuthZEN request: the object a subject wants to act
 
 ## Implements
 
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 - `JsonSerializable`
 
 ## Related Classes
 
-- [Resource](../AuthZen/Models/Resource.md) (implementation)
+- [Resource](../../AuthZen/Models/Resource.md) (implementation)
 
 ## Methods
 
@@ -65,7 +65,7 @@ Get the attributes sent with the resource. Properties carry extra facts about th
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` &#124; `null` — The properties, or null when none were given
+`array`&lt;`string`, `mixed`&gt; &#124; `null` — The properties, or null when none were given
 
 ### getType
 
@@ -95,4 +95,4 @@ Serialize the resource for JSON encoding. The resource is written as its type an
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The serialized resource, for example `[&#039;type&#039; =&gt; &#039;document&#039;, &#039;id&#039; =&gt; &#039;roadmap&#039;]`
+`array`&lt;`string`, `mixed`&gt; — The serialized resource, for example `[&#039;type&#039; =&gt; &#039;document&#039;, &#039;id&#039; =&gt; &#039;roadmap&#039;]`

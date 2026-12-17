@@ -55,7 +55,7 @@ Collection interface for OpenFGA authorization model objects. This interface def
 
 ## Related Classes
 
-- [AuthorizationModels](../Models/Collections/AuthorizationModels.md) (implementation)
+- [AuthorizationModels](../../Models/Collections/AuthorizationModels.md) (implementation)
 
 ## Methods
 
@@ -106,7 +106,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 

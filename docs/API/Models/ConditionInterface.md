@@ -36,7 +36,7 @@ Represents a condition that enables dynamic authorization in OpenFGA. Conditions
 
 ## Related Classes
 
-- [Condition](Models/Condition.md) (implementation)
+- [Condition](../Models/Condition.md) (implementation)
 
 ## Methods
 
@@ -53,7 +53,7 @@ Get the context for the condition. This provides additional runtime data that ca
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` &#124; `null` — the context data, or null if not provided
+`array`&lt;`string`, `mixed`&gt; &#124; `null` — the context data, or null if not provided
 
 ### getExpression
 
@@ -113,7 +113,7 @@ Get the parameters available to the condition expression. These parameters defin
 
 #### Returns
 
-[`ConditionParametersInterface`](Models/Collections/ConditionParametersInterface.md) &#124; `null` — The parameters keyed by name, or null if none were given
+[`ConditionParametersInterface`](../Models/Collections/ConditionParametersInterface.md) &#124; `null` — The parameters keyed by name, or null if none were given
 
 ### jsonSerialize
 
@@ -128,4 +128,4 @@ Serialize the condition for JSON encoding. This method prepares the condition da
 
 #### Returns
 
-`array&lt;`string`, `mixed`&gt;` — The serialized condition data
+`array`&lt;`string`, `mixed`&gt; — The serialized condition data

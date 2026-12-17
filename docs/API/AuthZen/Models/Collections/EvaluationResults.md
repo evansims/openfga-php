@@ -47,7 +47,7 @@ A list of the results of an AuthZEN batch evaluation. The results are in the ord
 
 ## Implements
 
-- [`IndexedCollectionInterface`](../../Models/Collections/IndexedCollectionInterface.md)
+- [`IndexedCollectionInterface`](../../../Models/Collections/IndexedCollectionInterface.md)
 - `Traversable`
 - `JsonSerializable`
 - `Iterator`
@@ -57,7 +57,7 @@ A list of the results of an AuthZEN batch evaluation. The results are in the ord
 
 ## Related Classes
 
-- [EvaluationResultsInterface](../../AuthZen/Models/Collections/EvaluationResultsInterface.md) (interface)
+- [EvaluationResultsInterface](../../../AuthZen/Models/Collections/EvaluationResultsInterface.md) (interface)
 
 ## Methods
 
@@ -108,7 +108,7 @@ public function count(): int<0, max>
 
 #### Returns
 
-`int&lt;`0`, `max`&gt;`
+`int`&lt;`0`, `max`&gt;
 
 ### current
 
@@ -121,7 +121,7 @@ public function current(): OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../../Models/ModelInterface.md)
+[`ModelInterface`](../../../Models/ModelInterface.md)
 
 ### every
 
@@ -295,7 +295,7 @@ public function offsetGet(mixed $offset): ?OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../../Models/ModelInterface.md) &#124; `null`
+[`ModelInterface`](../../../Models/ModelInterface.md) &#124; `null`
 
 ### offsetSet
 

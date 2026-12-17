@@ -139,7 +139,7 @@ final class LinkChecker
         // Extract markdown links: [text](url)
         preg_match_all('/\[([^\]]*)\]\(([^)]+)\)/', $content, $markdownMatches);
         foreach ($markdownMatches[2] as $url) {
-            $links[] = trim($url);
+            $links[] = trim((string) preg_replace('/\s+("[^"]*"|\'[^\']*\')\s*$/', '', $url));
         }
 
         // Extract HTML links: <a href="url">
@@ -246,46 +246,12 @@ final class LinkChecker
 
     private function validateInternalLink(array &$result): void
     {
-        $link = $result['link'];
-        $basePath = dirname($result['file']);
-
-        // Skip API documentation links that are auto-generated and potentially incorrect
-        if (str_contains($result['file'], 'docs/API/')) {
-            // Skip cross-references within API documentation that might have path issues
-            if (str_contains($link, 'Interface.md') ||
-                str_contains($link, 'Collection.md') ||
-                preg_match('/^[A-Z][a-zA-Z]+\/[A-Z][a-zA-Z]+\.md$/', $link)) {
-                $result['status'] = 'skipped';
-                $result['message'] = 'Auto-generated API documentation cross-reference';
-                $this->stats['skipped_links']++;
-                return;
-            }
-
-            // Try to find the file in the same directory first (common case for API docs)
-            $filename = basename($link);
-            $sameDirectoryPath = $basePath . '/' . $filename;
-            if (file_exists($sameDirectoryPath)) {
-                $result['status'] = 'valid';
-                $result['message'] = 'Found in same directory (relative path issue in source)';
-                $this->stats['valid_links']++;
-                return;
-            }
-
-            // Try to find the file anywhere in the API docs tree
-            $apiRoot = strpos($result['file'], 'docs/API/') !== false
-                ? substr($result['file'], 0, strpos($result['file'], 'docs/API/') + 9)
-                : $basePath;
-
-            $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($apiRoot));
-            foreach ($iterator as $file) {
-                if ($file->isFile() && $file->getFilename() === $filename) {
-                    $result['status'] = 'valid';
-                    $result['message'] = 'Found in API documentation tree (path calculation issue)';
-                    $this->stats['valid_links']++;
-                    return;
-                }
-            }
+        if ($this->hasUnencodedSpace($result)) {
+            return;
         }
+
+        $link = $this->decodedPath($result['link']);
+        $basePath = dirname($result['file']);
 
         // Handle relative paths
         if (!str_starts_with($link, '/')) {
@@ -306,7 +272,11 @@ final class LinkChecker
 
     private function validateAnchorLink(array &$result): void
     {
-        $link = $result['link'];
+        if ($this->hasUnencodedSpace($result)) {
+            return;
+        }
+
+        $link = $this->decodedPath($result['link']);
         [$filePart, $anchor] = explode('#', $link, 2);
 
         // If no file part, assume current file
@@ -387,6 +357,34 @@ final class LinkChecker
             $result['message'] = 'Anchor not found';
             $this->stats['broken_links']++;
         }
+    }
+
+    /**
+     * Mark a link broken when its destination holds an unencoded space, which Markdown does not read as a link.
+     */
+    private function hasUnencodedSpace(array &$result): bool
+    {
+        if (str_starts_with($result['link'], '<') || !preg_match('/\s/', $result['link'])) {
+            return false;
+        }
+
+        $result['status'] = 'broken';
+        $result['message'] = 'Unencoded space in the link destination; write it as %20';
+        $this->stats['broken_links']++;
+
+        return true;
+    }
+
+    /**
+     * Read the file path of a destination, without angle brackets and with %20 and the like decoded.
+     */
+    private function decodedPath(string $link): string
+    {
+        if (str_starts_with($link, '<') && str_ends_with($link, '>')) {
+            $link = substr($link, 1, -1);
+        }
+
+        return rawurldecode($link);
     }
 
     private function categorizeLink(string $link): string

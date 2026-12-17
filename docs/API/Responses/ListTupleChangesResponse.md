@@ -33,8 +33,8 @@ Response containing a paginated list of tuple changes from the store. This respo
 
 ## Related Classes
 
-- [ListTupleChangesResponseInterface](Responses/ListTupleChangesResponseInterface.md) (interface)
-- [ListTupleChangesRequest](Requests/ListTupleChangesRequest.md) (request)
+- [ListTupleChangesResponseInterface](../Responses/ListTupleChangesResponseInterface.md) (interface)
+- [ListTupleChangesRequest](../Requests/ListTupleChangesRequest.md) (request)
 
 ## Methods
 
@@ -80,7 +80,7 @@ Get the collection of tuple changes. Returns a type-safe collection containing t
 
 #### Returns
 
-[`TupleChangesInterface`](Models/Collections/TupleChangesInterface.md) — The collection of tuple changes
+[`TupleChangesInterface`](../Models/Collections/TupleChangesInterface.md) — The collection of tuple changes
 
 ### getContinuationToken
 

@@ -428,7 +428,7 @@ Nothing was active when the call started, so its `openfga.{operation}` span star
 
 ## Related topics
 
-- [Installation](../Getting Started/Installation.md) lists the `telemetry` and `eventDispatcher` options on `Client`.
+- [Installation](../Getting%20Started/Installation.md) lists the `telemetry` and `eventDispatcher` options on `Client`.
 - [Exceptions](Exceptions.md) explains the `NetworkException` an event or span reports.
 - [Concurrency](Concurrency.md) covers bulk writes, which send one request per chunk.
 - The [OpenTelemetry PHP documentation](https://opentelemetry.io/docs/languages/php/) covers exporters, sampling, and the `OTEL_*` variables.

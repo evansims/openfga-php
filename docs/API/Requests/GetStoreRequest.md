@@ -31,8 +31,8 @@ Request for retrieving store information by its ID. This request fetches the det
 
 ## Related Classes
 
-- [GetStoreResponse](Responses/GetStoreResponse.md) (response)
-- [GetStoreRequestInterface](Requests/GetStoreRequestInterface.md) (interface)
+- [GetStoreResponse](../Responses/GetStoreResponse.md) (response)
+- [GetStoreRequestInterface](../Requests/GetStoreRequestInterface.md) (interface)
 
 ## Methods
 
@@ -55,7 +55,7 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Returns
 
-[`RequestContext`](Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
 
 ### getStore
 

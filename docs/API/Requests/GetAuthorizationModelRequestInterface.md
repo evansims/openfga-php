@@ -31,8 +31,8 @@ Interface for retrieving a specific authorization model. This interface defines 
 
 ## Related Classes
 
-- [GetAuthorizationModelResponseInterface](Responses/GetAuthorizationModelResponseInterface.md) (response)
-- [GetAuthorizationModelRequest](Requests/GetAuthorizationModelRequest.md) (implementation)
+- [GetAuthorizationModelResponseInterface](../Responses/GetAuthorizationModelResponseInterface.md) (response)
+- [GetAuthorizationModelRequest](../Requests/GetAuthorizationModelRequest.md) (implementation)
 
 ## Methods
 

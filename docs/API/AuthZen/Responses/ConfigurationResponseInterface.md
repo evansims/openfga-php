@@ -32,12 +32,12 @@ A store&#039;s AuthZEN configuration: the Policy Decision Point and the endpoint
 
 ## Implements
 
-- [`ResponseInterface`](../Responses/ResponseInterface.md)
+- [`ResponseInterface`](../../Responses/ResponseInterface.md)
 
 ## Related Classes
 
-- [ConfigurationResponse](../AuthZen/Responses/ConfigurationResponse.md) (implementation)
-- [ConfigurationRequestInterface](../AuthZen/Requests/ConfigurationRequestInterface.md) (request)
+- [ConfigurationResponse](../../AuthZen/Responses/ConfigurationResponse.md) (implementation)
+- [ConfigurationRequestInterface](../../AuthZen/Requests/ConfigurationRequestInterface.md) (request)
 
 ## Methods
 
@@ -90,7 +90,7 @@ Get the capabilities the server supports.
 
 #### Returns
 
-`list&lt;`string`&gt;` — The capabilities as URNs, empty when the server lists none
+`list`&lt;`string`&gt; — The capabilities as URNs, empty when the server lists none
 
 ### getPolicyDecisionPoint
 

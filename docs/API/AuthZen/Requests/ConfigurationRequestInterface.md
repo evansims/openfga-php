@@ -26,12 +26,12 @@ Reads a store&#039;s AuthZEN configuration: the Policy Decision Point and the en
 
 ## Implements
 
-- [`RequestInterface`](../Requests/RequestInterface.md)
+- [`RequestInterface`](../../Requests/RequestInterface.md)
 
 ## Related Classes
 
-- [ConfigurationResponseInterface](../AuthZen/Responses/ConfigurationResponseInterface.md) (response)
-- [ConfigurationRequest](../AuthZen/Requests/ConfigurationRequest.md) (implementation)
+- [ConfigurationResponseInterface](../../AuthZen/Responses/ConfigurationResponseInterface.md) (response)
+- [ConfigurationRequest](../../AuthZen/Requests/ConfigurationRequest.md) (implementation)
 
 ## Methods
 

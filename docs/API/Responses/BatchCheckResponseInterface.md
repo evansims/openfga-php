@@ -30,8 +30,8 @@ Response containing the results of a batch authorization check. This response co
 
 ## Related Classes
 
-- [BatchCheckResponse](Responses/BatchCheckResponse.md) (implementation)
-- [BatchCheckRequestInterface](Requests/BatchCheckRequestInterface.md) (request)
+- [BatchCheckResponse](../Responses/BatchCheckResponse.md) (implementation)
+- [BatchCheckRequestInterface](../Requests/BatchCheckRequestInterface.md) (request)
 
 ## Methods
 
@@ -48,7 +48,7 @@ Get the results map from correlation IDs to check results. Each key in the map i
 
 #### Returns
 
-`array&lt;`string`, [`BatchCheckSingleResultInterface`](Models/BatchCheckSingleResultInterface.md)&gt;` — Map of correlation ID to check result
+`array`&lt;`string`, [`BatchCheckSingleResultInterface`](../Models/BatchCheckSingleResultInterface.md)&gt; — Map of correlation ID to check result
 
 ### getResultForCorrelationId
 
@@ -69,4 +69,4 @@ Get the result for a specific correlation ID. Returns the check result for the g
 
 #### Returns
 
-[`BatchCheckSingleResultInterface`](Models/BatchCheckSingleResultInterface.md) &#124; `null`
+[`BatchCheckSingleResultInterface`](../Models/BatchCheckSingleResultInterface.md) &#124; `null`

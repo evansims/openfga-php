@@ -32,7 +32,7 @@ Represents the result of a single check within a batch check response. Each resu
 
 ## Related Classes
 
-- [BatchCheckSingleResult](Models/BatchCheckSingleResult.md) (implementation)
+- [BatchCheckSingleResult](../Models/BatchCheckSingleResult.md) (implementation)
 
 ## Methods
 

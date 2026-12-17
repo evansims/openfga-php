@@ -34,7 +34,7 @@ Service implementation for managing OpenFGA authorization models. Provides busin
 
 ## Related Classes
 
-- [ModelServiceInterface](Services/ModelServiceInterface.md) (interface)
+- [ModelServiceInterface](../Services/ModelServiceInterface.md) (interface)
 
 ## Methods
 
@@ -57,7 +57,7 @@ Clone an authorization model as a new model. Reads the model through the service
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with what the repository&#039;s create() returns, or Failure
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with what the repository&#039;s create() returns, or Failure
 
 ### createModel
 
@@ -76,15 +76,15 @@ Create a new authorization model with validation. Creates an immutable authoriza
 
 #### Parameters
 
-| Name               | Type                                                                             | Description                                            |
-| ------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `$typeDefinitions` | [`TypeDefinitionsInterface`](Models/Collections/TypeDefinitionsInterface.md)     | The type definitions for the model                     |
-| `$conditions`      | [`ConditionsInterface`](Models/Collections/ConditionsInterface.md) &#124; `null` | Optional conditions for attribute-based access control |
-| `$schemaVersion`   | [`SchemaVersion`](Models/Enums/SchemaVersion.md)                                 | The OpenFGA schema version to use                      |
+| Name               | Type                                                                                | Description                                            |
+| ------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `$typeDefinitions` | [`TypeDefinitionsInterface`](../Models/Collections/TypeDefinitionsInterface.md)     | The type definitions for the model                     |
+| `$conditions`      | [`ConditionsInterface`](../Models/Collections/ConditionsInterface.md) &#124; `null` | Optional conditions for attribute-based access control |
+| `$schemaVersion`   | [`SchemaVersion`](../Models/Enums/SchemaVersion.md)                                 | The OpenFGA schema version to use                      |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the created model, or Failure with validation/creation errors
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the created model, or Failure with validation/creation errors
 
 ### findModel
 
@@ -105,7 +105,7 @@ Find a specific authorization model by ID. Retrieves a model with enhanced error
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
 
 ```php
 Success with the repository&#039;s GetAuthorizationModelResponseInterface,
@@ -126,13 +126,13 @@ Get the most recent authorization model for a store. Retrieves the latest model 
 
 #### Parameters
 
-| Name     | Type                                                         | Description                                                              |
-| -------- | ------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `$store` | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to get the latest model from (for example &#039;store-1&#039;) |
+| Name     | Type                                                            | Description                                                              |
+| -------- | --------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `$store` | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string` | The store to get the latest model from (for example &#039;store-1&#039;) |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`Success`](Results/Success.md)
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`Success`](../Results/Success.md)
 
 ```php
 Success with the newest AuthorizationModelInterface, or Failure when
@@ -163,7 +163,7 @@ List all authorization models for a store. Retrieves all models with automatic p
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the models collection, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the models collection, or Failure with error details
 
 ### validateModel
 
@@ -181,11 +181,11 @@ Validate type definitions before creating a model. Performs validation on type d
 
 #### Parameters
 
-| Name               | Type                                                                         | Description                            |
-| ------------------ | ---------------------------------------------------------------------------- | -------------------------------------- |
-| `$typeDefinitions` | [`TypeDefinitionsInterface`](Models/Collections/TypeDefinitionsInterface.md) | The type definitions to validate       |
-| `$schemaVersion`   | [`SchemaVersion`](Models/Enums/SchemaVersion.md)                             | The schema version to validate against |
+| Name               | Type                                                                            | Description                            |
+| ------------------ | ------------------------------------------------------------------------------- | -------------------------------------- |
+| `$typeDefinitions` | [`TypeDefinitionsInterface`](../Models/Collections/TypeDefinitionsInterface.md) | The type definitions to validate       |
+| `$schemaVersion`   | [`SchemaVersion`](../Models/Enums/SchemaVersion.md)                             | The schema version to validate against |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success if valid, or Failure with validation errors
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success if valid, or Failure with validation errors

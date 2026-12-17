@@ -33,7 +33,7 @@ Circuit breaker implementation for preventing cascade failures in distributed sy
 
 ## Related Classes
 
-- [CircuitBreakerInterface](Network/CircuitBreakerInterface.md) (interface)
+- [CircuitBreakerInterface](../Network/CircuitBreakerInterface.md) (interface)
 
 ## Methods
 

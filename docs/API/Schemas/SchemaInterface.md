@@ -26,7 +26,7 @@ Base interface for schema definitions in the OpenFGA system. This interface defi
 
 ## Related Classes
 
-- [Schema](Schemas/Schema.md) (implementation)
+- [Schema](../Schemas/Schema.md) (implementation)
 
 ## Methods
 
@@ -58,7 +58,7 @@ Get all properties defined in this schema. This method returns a comprehensive c
 
 #### Returns
 
-`array&lt;`string`, [`SchemaProperty`](SchemaProperty.md)&gt;` — An associative array of property names to their schema property definitions
+`array`&lt;`string`, [`SchemaProperty`](SchemaProperty.md)&gt; — An associative array of property names to their schema property definitions
 
 ### getProperty
 

@@ -33,12 +33,12 @@ Finds the subjects that may perform an action on a resource, the AuthZEN way. Th
 
 ## Implements
 
-- [`RequestInterface`](../Requests/RequestInterface.md)
+- [`RequestInterface`](../../Requests/RequestInterface.md)
 
 ## Related Classes
 
-- [SubjectSearchResponseInterface](../AuthZen/Responses/SubjectSearchResponseInterface.md) (response)
-- [SubjectSearchRequest](../AuthZen/Requests/SubjectSearchRequest.md) (implementation)
+- [SubjectSearchResponseInterface](../../AuthZen/Responses/SubjectSearchResponseInterface.md) (response)
+- [SubjectSearchRequest](../../AuthZen/Requests/SubjectSearchRequest.md) (implementation)
 
 ## Methods
 

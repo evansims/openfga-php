@@ -29,7 +29,7 @@ Manages HTTP requests and responses for OpenFGA API communication. This interfac
 
 ## Related Classes
 
-- [RequestManager](Network/RequestManager.md) (implementation)
+- [RequestManager](../Network/RequestManager.md) (implementation)
 
 ## Methods
 
@@ -46,7 +46,7 @@ Get the configured PSR-18 HTTP client. Returns the HTTP client instance used for
 
 #### Returns
 
-[`ClientInterface`](ClientInterface.md) — The PSR-18 HTTP client instance for executing requests
+[`ClientInterface`](../ClientInterface.md) — The PSR-18 HTTP client instance for executing requests
 
 ### getHttpRequestFactory
 
@@ -106,9 +106,9 @@ Convert an OpenFGA request into a PSR-7 HTTP request. Transforms high-level Open
 
 #### Parameters
 
-| Name       | Type                                               | Description                                   |
-| ---------- | -------------------------------------------------- | --------------------------------------------- |
-| `$request` | [`RequestInterface`](Requests/RequestInterface.md) | The high-level OpenFGA API request to convert |
+| Name       | Type                                                  | Description                                   |
+| ---------- | ----------------------------------------------------- | --------------------------------------------- |
+| `$request` | [`RequestInterface`](../Requests/RequestInterface.md) | The high-level OpenFGA API request to convert |
 
 #### Returns
 
@@ -133,4 +133,4 @@ Send an HTTP request and return the response. Executes the provided PSR-7 HTTP r
 
 #### Returns
 
-[`ResponseInterface`](Responses/ResponseInterface.md) — The HTTP response from the OpenFGA API
+[`ResponseInterface`](../Responses/ResponseInterface.md) — The HTTP response from the OpenFGA API

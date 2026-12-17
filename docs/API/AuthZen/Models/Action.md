@@ -31,12 +31,12 @@ The action an AuthZEN request asks about, named after a relation in your authori
 
 - [`ActionInterface`](ActionInterface.md)
 - `JsonSerializable`
-- [`ModelInterface`](../Models/ModelInterface.md)
+- [`ModelInterface`](../../Models/ModelInterface.md)
 
 ## Related Classes
 
-- [ActionInterface](../AuthZen/Models/ActionInterface.md) (interface)
-- [Actions](../AuthZen/Models/Collections/Actions.md) (collection)
+- [ActionInterface](../../AuthZen/Models/ActionInterface.md) (interface)
+- [Actions](../../AuthZen/Models/Collections/Actions.md) (collection)
 
 ## Constants
 

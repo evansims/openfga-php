@@ -24,7 +24,7 @@ Service for filtering and deduplicating tuple operations. Use it before sending 
 
 ## Related Classes
 
-- [TupleFilterService](Services/TupleFilterService.md) (implementation)
+- [TupleFilterService](../Services/TupleFilterService.md) (implementation)
 
 ## Methods
 
@@ -41,10 +41,10 @@ Filter duplicate tuples from writes and deletes collections. Two writes with the
 
 #### Parameters
 
-| Name       | Type                                                                           | Description                   |
-| ---------- | ------------------------------------------------------------------------------ | ----------------------------- |
-| `$writes`  | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` | The writes, such as user:anne |
-| `$deletes` | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null` | The deletes, such as user:bob |
+| Name       | Type                                                                              | Description                   |
+| ---------- | --------------------------------------------------------------------------------- | ----------------------------- |
+| `$writes`  | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` | The writes, such as user:anne |
+| `$deletes` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` | The deletes, such as user:bob |
 
 #### Returns
 

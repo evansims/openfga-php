@@ -30,8 +30,8 @@ Response containing streaming objects that a user has a specific relationship wi
 
 ## Related Classes
 
-- [StreamedListObjectsResponseInterface](Responses/StreamedListObjectsResponseInterface.md) (interface)
-- [StreamedListObjectsRequest](Requests/StreamedListObjectsRequest.md) (request)
+- [StreamedListObjectsResponseInterface](../Responses/StreamedListObjectsResponseInterface.md) (interface)
+- [StreamedListObjectsRequest](../Requests/StreamedListObjectsRequest.md) (request)
 
 ## Methods
 

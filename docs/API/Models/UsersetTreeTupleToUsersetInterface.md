@@ -32,7 +32,7 @@ Defines a tuple-to-userset operation node in authorization evaluation trees. Use
 
 ## Related Classes
 
-- [UsersetTreeTupleToUserset](Models/UsersetTreeTupleToUserset.md) (implementation)
+- [UsersetTreeTupleToUserset](../Models/UsersetTreeTupleToUserset.md) (implementation)
 
 ## Methods
 
@@ -49,7 +49,7 @@ Get the array of computed usersets for the tuple-to-userset operation. This retu
 
 #### Returns
 
-`array&lt;`int`, [`ComputedInterface`](ComputedInterface.md)&gt;` — Array of computed userset references
+`array`&lt;`int`, [`ComputedInterface`](ComputedInterface.md)&gt; — Array of computed userset references
 
 ### getTupleset
 

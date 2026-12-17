@@ -29,12 +29,12 @@ The actions an AuthZEN action search found, decoded from the server&#039;s respo
 ## Implements
 
 - [`ActionSearchResponseInterface`](ActionSearchResponseInterface.md)
-- [`ResponseInterface`](../Responses/ResponseInterface.md)
+- [`ResponseInterface`](../../Responses/ResponseInterface.md)
 
 ## Related Classes
 
-- [ActionSearchResponseInterface](../AuthZen/Responses/ActionSearchResponseInterface.md) (interface)
-- [ActionSearchRequest](../AuthZen/Requests/ActionSearchRequest.md) (request)
+- [ActionSearchResponseInterface](../../AuthZen/Responses/ActionSearchResponseInterface.md) (interface)
+- [ActionSearchRequest](../../AuthZen/Requests/ActionSearchRequest.md) (request)
 
 ## Methods
 
@@ -80,7 +80,7 @@ Get the paging details of this page.
 
 #### Returns
 
-[`PageInterface`](../AuthZen/Models/PageInterface.md) &#124; `null`
+[`PageInterface`](../../AuthZen/Models/PageInterface.md) &#124; `null`
 
 ```php
 The page, whose next token is empty on the last page, or null when the server does
@@ -101,7 +101,7 @@ Get the actions in this page. The searched subject may perform each action on th
 
 #### Returns
 
-[`ActionsInterface`](../AuthZen/Models/Collections/ActionsInterface.md) — The actions, empty when nothing matched
+[`ActionsInterface`](../../AuthZen/Models/Collections/ActionsInterface.md) — The actions, empty when nothing matched
 
 ### schema
 

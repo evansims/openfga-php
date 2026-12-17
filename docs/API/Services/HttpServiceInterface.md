@@ -26,7 +26,7 @@ Service for handling HTTP communication. This service abstracts HTTP operations 
 
 ## Related Classes
 
-- [HttpService](Services/HttpService.md) (implementation)
+- [HttpService](../Services/HttpService.md) (implementation)
 
 ## Methods
 
@@ -73,9 +73,9 @@ Send an HTTP request. Sends a request to the OpenFGA API and returns the respons
 
 #### Parameters
 
-| Name       | Type                                               | Description                 |
-| ---------- | -------------------------------------------------- | --------------------------- |
-| `$request` | [`RequestInterface`](Requests/RequestInterface.md) | The OpenFGA request to send |
+| Name       | Type                                                  | Description                 |
+| ---------- | ----------------------------------------------------- | --------------------------- |
+| `$request` | [`RequestInterface`](../Requests/RequestInterface.md) | The OpenFGA request to send |
 
 #### Returns
 
