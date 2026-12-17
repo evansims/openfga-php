@@ -9,6 +9,7 @@ use const JSON_THROW_ON_ERROR;
 use const PHP_BINARY;
 
 use FilesystemIterator;
+use OpenFGA\Client;
 use OpenFGA\Tools\Release\TagRelease;
 use PHPUnit\Framework\{Assert, Exception, ExpectationFailedException};
 use RecursiveDirectoryIterator;
@@ -147,6 +148,42 @@ function pipelineTaintProblems(string $config): array
 }
 
 /**
+ * Lists the InternalMethod suppressions of a Psalm configuration that reach past Pest's own methods.
+ *
+ * Pest marks the matchers and dataset calls every test uses as internal, so Psalm may ignore InternalMethod only for
+ * methods of a named Pest class: one method, as in Pest\Mixins\Expectation::toBe, or all of them, as in
+ * /^Pest\\Mixins\\Expectation::/. A suppression for a directory, a file or the whole project, or for any other
+ * method, is a problem.
+ *
+ * @param  string       $config The Psalm configuration, such as the content of psalm.xml.dist
+ * @return list<string> Each problem, such as 'InternalMethod reaches directory tests/Tools'
+ */
+function pipelineInternalMethodProblems(string $config): array
+{
+    $handler = (new SimpleXMLElement($config))->issueHandlers?->InternalMethod;
+
+    if (null === $handler) {
+        return [];
+    }
+
+    $problems = isset($handler['errorLevel']) ? ['InternalMethod is set for the whole project'] : [];
+
+    foreach ($handler->errorLevel ?? [] as $level) {
+        foreach ($level->children() ?? [] as $kind => $scope) {
+            $name = (string) $scope['name'];
+            $pestMethods = 1 === preg_match('/^Pest(?:\\\\\w+)+::\w+$/', $name)
+                || 1 === preg_match('#^/\^Pest(?:\\\\\\\\\w+)+::/$#', $name);
+
+            if ('referencedMethod' !== $kind || ! $pestMethods) {
+                $problems[] = "InternalMethod reaches {$kind} {$name}";
+            }
+        }
+    }
+
+    return $problems;
+}
+
+/**
  * Splits a workflow file into its list items, each with the job it belongs to.
  *
  * An item runs from a line starting with '-' and a space or the line end to the next line that is not indented deeper.
@@ -253,7 +290,78 @@ describe('Pipeline', function (): void {
         expect($psalm)->not->toContain('errorBaseline');
         expect($psalm)->not->toContain('<ignoreFiles');
         expect(pipelineTaintProblems($psalm))->toBe([]);
+        expect(pipelineInternalMethodProblems($psalm))->toBe([]);
     });
+
+    it('accepts an InternalMethod suppression for the methods of a named Pest class', function (): void {
+        $config = <<<'XML'
+            <?xml version="1.0"?>
+            <psalm xmlns="https://getpsalm.org/schema/config">
+                <issueHandlers>
+                    <InternalMethod>
+                        <errorLevel type="suppress">
+                            <referencedMethod name="/^Pest\\Mixins\\Expectation::/" />
+                            <referencedMethod name="Pest\PendingCalls\TestCall::with" />
+                        </errorLevel>
+                    </InternalMethod>
+                </issueHandlers>
+            </psalm>
+            XML;
+
+        expect(pipelineInternalMethodProblems($config))->toBe([]);
+    });
+
+    it('refuses an InternalMethod suppression that reaches past Pest', function (string $scope, string $problem): void {
+        $config = <<<XML
+            <?xml version="1.0"?>
+            <psalm xmlns="https://getpsalm.org/schema/config">
+                <issueHandlers>
+                    {$scope}
+                </issueHandlers>
+            </psalm>
+            XML;
+
+        expect(pipelineInternalMethodProblems($config))->toBe([$problem]);
+    })->with([
+        'the whole project' => [
+            '<InternalMethod errorLevel="suppress" />',
+            'InternalMethod is set for the whole project',
+        ],
+        'a directory' => [
+            '<InternalMethod><errorLevel type="suppress"><directory name="tests/Tools" /></errorLevel></InternalMethod>',
+            'InternalMethod reaches directory tests/Tools',
+        ],
+        'a file' => [
+            '<InternalMethod><errorLevel type="suppress"><file name="tests/Tools/PipelineTest.php" /></errorLevel>'
+                . '</InternalMethod>',
+            'InternalMethod reaches file tests/Tools/PipelineTest.php',
+        ],
+        'a Pest class rather than its methods' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedClass name="Pest\Mixins\Expectation" />'
+                . '</errorLevel></InternalMethod>',
+            'InternalMethod reaches referencedClass Pest\Mixins\Expectation',
+        ],
+        'a method outside Pest' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedMethod name="' . Client::class . '::check" />'
+                . '</errorLevel></InternalMethod>',
+            'InternalMethod reaches referencedMethod ' . Client::class . '::check',
+        ],
+        'a method of any class' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedMethod name="*::toBe" /></errorLevel>'
+                . '</InternalMethod>',
+            'InternalMethod reaches referencedMethod *::toBe',
+        ],
+        'a pattern that is not anchored to a Pest class' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedMethod name="/Pest\\\\Mixins/" />'
+                . '</errorLevel></InternalMethod>',
+            'InternalMethod reaches referencedMethod /Pest\\\\Mixins/',
+        ],
+        'a pattern that matches any method' => [
+            '<InternalMethod><errorLevel type="suppress"><referencedMethod name="/^Pest\\\\Mixins|.*::/" />'
+                . '</errorLevel></InternalMethod>',
+            'InternalMethod reaches referencedMethod /^Pest\\\\Mixins|.*::/',
+        ],
+    ]);
 
     it('refuses a taint suppression that reaches past the tools', function (string $scope, string $problem): void {
         $config = <<<XML
