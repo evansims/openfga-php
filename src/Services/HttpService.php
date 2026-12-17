@@ -19,6 +19,7 @@ use ReflectionException;
 use RuntimeException;
 use Throwable;
 
+use function array_key_last;
 use function array_keys;
 use function array_map;
 use function array_slice;
@@ -270,15 +271,17 @@ final class HttpService implements HttpServiceInterface
             $this->lastResponse = $response;
         }
 
-        [$operation, $storeId, $modelId] = $this->route($safeRequest);
+        if ($this->eventDispatcher instanceof EventDispatcherInterface) {
+            [$operation, $storeId, $modelId] = $this->route($safeRequest);
 
-        $this->eventDispatcher?->dispatch(new HttpResponseReceivedEvent(
-            request: $safeRequest,
-            response: $response,
-            operation: $operation,
-            storeId: $storeId,
-            modelId: $modelId,
-        ));
+            $this->eventDispatcher->dispatch(new HttpResponseReceivedEvent(
+                request: $safeRequest,
+                response: $response,
+                operation: $operation,
+                storeId: $storeId,
+                modelId: $modelId,
+            ));
+        }
 
         return $response;
     }
@@ -422,9 +425,13 @@ final class HttpService implements HttpServiceInterface
         $this->lastRequest = $safeRequest;
         $this->lastResponse = null;
 
+        if (! $this->eventDispatcher instanceof EventDispatcherInterface) {
+            return;
+        }
+
         [$operation, $storeId, $modelId] = $this->route($safeRequest);
 
-        $this->eventDispatcher?->dispatch(new HttpRequestSentEvent(
+        $this->eventDispatcher->dispatch(new HttpRequestSentEvent(
             request: $safeRequest,
             operation: $operation,
             storeId: $storeId,
@@ -465,10 +472,14 @@ final class HttpService implements HttpServiceInterface
             $this->lastResponse = $outcome->response();
         }
 
+        if (! $this->eventDispatcher instanceof EventDispatcherInterface) {
+            return $outcome;
+        }
+
         [$operation, $storeId, $modelId] = $this->route($safeRequest);
 
         try {
-            $this->eventDispatcher?->dispatch(new HttpResponseReceivedEvent(
+            $this->eventDispatcher->dispatch(new HttpResponseReceivedEvent(
                 request: $safeRequest,
                 response: $this->lastResponse,
                 exception: $outcome,
@@ -534,7 +545,8 @@ final class HttpService implements HttpServiceInterface
      * with the segments of the base URL's path, compared decoded, and a path that does not
      * has no candidate. With it unknown, as for a request manager you supply, every suffix
      * that starts at a segment boundary is a candidate, longest first, so a route under a
-     * prefix still resolves. Empty segments at the start of a candidate are dropped.
+     * prefix still resolves; a path that ends in `stores` is the stores route alone, because
+     * a prefix such as '/fga/stores' cannot be told from a store ID. Empty segments at the start of a candidate are dropped.
      *
      * @param  string       $path The request path (for example '/fga/stores/01J/check' under 'https://gw.example/fga')
      * @return list<string> The candidate routes (for example ['stores/01J/check'])
@@ -545,6 +557,10 @@ final class HttpService implements HttpServiceInterface
         $basePath = $this->basePath();
 
         if (null === $basePath) {
+            if ('stores' === $segments[array_key_last($segments)]) {
+                return ['stores'];
+            }
+
             $candidates = [];
 
             foreach (array_keys($segments) as $start) {

@@ -616,7 +616,7 @@ final class RequestManager implements RequestManagerInterface
             return ['error' => ErrorText::cut($decoded)];
         }
 
-        if (! is_array($decoded) || ! array_key_exists('message', $decoded) && ! array_key_exists('code', $decoded)) {
+        if (! is_array($decoded) || (! array_key_exists('message', $decoded) && ! array_key_exists('code', $decoded))) {
             return ['error' => ErrorText::cut($body)];
         }
 

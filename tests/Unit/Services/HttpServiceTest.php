@@ -760,6 +760,21 @@ describe('HttpService event operation names', function (): void {
         'AuthZEN configuration' => [new ConfigurationRequest('store-id'), 'authZenConfiguration', 'store-id', null],
     ]);
 
+    test('names a path through your own request manager that ends in stores after the stores route, with no store', function (): void {
+        $named = ['stores', null, null];
+
+        expect(($this->named)(new ListStoresRequest, 'https://gw.example.com/fga/stores', true))->toBe([$named, $named]);
+    });
+
+    test('names a route with an empty last ID unknown', function (string $url): void {
+        $named = ['unknown', null, null];
+
+        expect(($this->named)(($this->routed)($url)))->toBe([$named, $named]);
+    })->with([
+        'assertions with an empty model' => ['/stores/store-id/assertions/'],
+        'AuthZEN configuration with an empty store' => ['/.well-known/authzen-configuration/'],
+    ]);
+
     test('names a path through your own request manager unknown when no suffix of it is a route', function (): void {
         $named = ['unknown', null, null];
 
