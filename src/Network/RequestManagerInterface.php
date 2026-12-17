@@ -57,6 +57,8 @@ interface RequestManagerInterface
      * The method provides structured error information that applications can use
      * for error handling, user messaging, and debugging. Different exception types
      * are thrown based on the error category to enable appropriate handling strategies.
+     * The exception's `context()` holds the server's message under `error` (or the raw body
+     * when it is not the usual JSON) and its error code under `code`.
      *
      * Common error scenarios include:
      * - 400 Bad Request: Invalid request parameters or malformed data

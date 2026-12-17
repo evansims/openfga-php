@@ -6,8 +6,8 @@ namespace OpenFGA\Network;
 
 use const JSON_THROW_ON_ERROR;
 
-use Exception;
 use InvalidArgumentException;
+use JsonException;
 use LogicException;
 use OpenFGA\{Client, Messages};
 use OpenFGA\Exceptions\{
@@ -35,6 +35,7 @@ use WeakMap;
 
 use function count;
 use function in_array;
+use function is_array;
 use function is_nan;
 use function is_string;
 use function sprintf;
@@ -224,13 +225,13 @@ final class RequestManager implements RequestManagerInterface
             500 => NetworkError::Server,
         ];
 
-        if (isset($handles[$response->getStatusCode()])) {
-            $error = self::parseError($response);
+        $status = $response->getStatusCode();
+        $kind = $handles[$status] ?? NetworkError::Unexpected;
+        $fallback = isset($handles[$status])
+            ? 'Unknown error'
+            : Translator::trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => $status]);
 
-            throw $handles[$response->getStatusCode()]->exception(request: $request, response: $response, context: ['%error%' => $error]);
-        }
-
-        throw NetworkError::Unexpected->exception(request: $request, response: $response, context: ['%error%' => Translator::trans(Messages::NETWORK_UNEXPECTED_STATUS, ['status_code' => $response->getStatusCode()])]);
+        throw $kind->exception(request: $request, response: $response, context: self::parseError($response, $fallback));
     }
 
     /**
@@ -559,44 +560,49 @@ final class RequestManager implements RequestManagerInterface
     }
 
     /**
-     * Parse error information from an HTTP error response.
+     * Read the server's error message and error code from an HTTP error response.
      *
-     * Extracts and processes error information from the response body of failed
-     * HTTP requests. This method attempts to parse JSON error responses from the
-     * OpenFGA API and falls back to raw response content or generic error messages
-     * when structured error data is unavailable.
+     * OpenFGA answers an error with a JSON object such as
+     * {"code":"validation_error","message":"invalid relation: nope"}. The message goes under
+     * `error` and the code under `code`, each only when it is a string. A body that is a
+     * JSON string gives that string, and any other body gives itself as it is under `error`,
+     * with no `code`. An empty body gives the fallback. Text longer than 8 KiB is cut to 8 KiB.
      *
-     * The method handles various error response formats:
-     * - JSON responses with string error messages
-     * - JSON responses with structured error objects
-     * - Plain text error responses
-     * - Empty or malformed response bodies
-     *
-     * This error information is used to provide meaningful error messages in
-     * exception contexts, helping developers understand and resolve API issues.
-     * Text longer than 8 KiB is cut to 8 KiB.
-     *
-     * @param  ResponseInterface $response The HTTP error response to parse
-     * @return string            A human-readable error message extracted from the response, or 'Unknown error' if no error information is available
+     * @param  ResponseInterface                   $response The HTTP error response to read
+     * @param  string                              $fallback The text for an empty body (for example 'Unknown error')
+     * @return array{error: string, code?: string} The server's message under error, and its code under code
      */
-    private static function parseError(ResponseInterface $response): string
+    private static function parseError(ResponseInterface $response, string $fallback): array
     {
-        $error = '';
+        $body = trim((string) $response->getBody());
 
-        try {
-            $error = trim((string) $response->getBody());
-
-            /** @var mixed $decoded */
-            $decoded = json_decode($error, true, 512, JSON_THROW_ON_ERROR);
-
-            return ErrorText::cut(is_string($decoded) ? $decoded : $error);
-        } catch (Exception) {
-            if ('' !== $error) {
-                return ErrorText::cut($error);
-            }
+        if ('' === $body) {
+            return ['error' => $fallback];
         }
 
-        return 'Unknown error';
+        try {
+            /** @var mixed $decoded */
+            $decoded = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return ['error' => ErrorText::cut($body)];
+        }
+
+        if (is_string($decoded)) {
+            return ['error' => ErrorText::cut($decoded)];
+        }
+
+        if (! is_array($decoded)) {
+            return ['error' => ErrorText::cut($body)];
+        }
+
+        $message = isset($decoded['message']) && is_string($decoded['message']) ? $decoded['message'] : $body;
+        $error = ['error' => ErrorText::cut($message)];
+
+        if (isset($decoded['code']) && is_string($decoded['code'])) {
+            $error['code'] = ErrorText::cut($decoded['code']);
+        }
+
+        return $error;
     }
 
     /**

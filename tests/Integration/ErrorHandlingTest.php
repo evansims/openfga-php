@@ -112,7 +112,8 @@ describe('Error Handling', function (): void {
 
         expect($result->failed())->toBeTrue();
         expect($result->err())->toBeInstanceOf(NetworkException::class);
-        expect($result->err()->context()['%error%'])->toContain('nonexistent_relation');
+        expect($result->err()->context()['error'])->toContain('nonexistent_relation');
+        expect($result->err()->context()['code'])->toBeString()->not->toBeEmpty();
 
         $this->client->deleteStore(store: $store->getId());
     });

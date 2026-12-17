@@ -18,6 +18,7 @@ Most code needs no change. Check these first; each is detailed below.
 - **Throttling:** a call refused with 429, or a request that is safe to repeat refused with 408, 422, 502, 503, or 504, failed at once in 1.6.1. It now waits and tries again, and can take up to `httpMaxRetries` × 30 seconds (90 seconds by default) before it fails. Set `httpMaxRetries: 0` to fail at once; that also turns off transport retries. To bound the waiting and keep transport retries, set `httpMaxRetryAfterWait` instead.
 - **Concurrent writes:** if you already pass an HTTPlug async client (Guzzle 7 through `php-http/guzzle7-adapter`, or Symfony's `HttplugClient`) and set `maxParallelRequests` above 1, that many chunk requests are now in flight at once. That puts more load on the server and can bring more 429 responses, and `writeTuples(maxRetries:)` still defaults to 0, so a refused chunk fails unless you raise it.
 - **Continuation tokens:** `getContinuationToken()` returns `null` on the last page of `listStores()`, `readTuples()`, `listAuthorizationModels()`, and `listTupleChanges()`, where 1.6.1 returned `''`. `listAuthorizationModels(continuationToken: '')` fails with `ClientError::Validation`; 1.6.1 sent it and got the first page again, so a paging loop never ended.
+- **Server errors:** a `NetworkException` holds the server's message in `context()['error']` and its error code, such as `validation_error`, in `context()['code']`. The `'%error%'` key is gone, with no alias; it held the whole JSON body. For a status the SDK doesn't map, such as 429 or 503, `error` now holds the server's message instead of the unexpected-status text.
 
 ### Security
 
@@ -97,6 +98,7 @@ Most code needs no change. Check these first; each is detailed below.
 - `read()`, `changes()`, and `models()` throw, and `StoreService::listAllStores()`, `findStoresByName()`, and `getOrCreateStore()` return a `Failure`, when the server repeats a continuation token. 1.6.1 stopped early, repeated a page, or looped.
 - `getLastRequest()` and `getLastResponse()` describe the most recent call, and return `null` when it sent nothing or got no response. 1.6.1 went on showing an earlier call.
 - The `auth_failure` telemetry event is also recorded when authentication fails before a token request, and an anonymous strategy is named by its debug type instead of a file path.
+- A `NetworkException` for an error response holds the server's message in `context()['error']` and its error code, such as `validation_error`, in `context()['code']`, where 1.6.1 held the whole JSON body under `'%error%'`, which is gone with no alias. When the body is not the usual JSON, `error` holds the body as it is, a JSON string decoded, and `code` is absent. For a status the SDK doesn't map, such as 429 or 503, `error` holds the server's message instead of the unexpected-status text.
 
 #### Requests
 
