@@ -12,10 +12,11 @@ Please review these guidelines before submitting any pull requests.
 
 ## Development Workflow
 
-Clone your fork, then install the dev dependencies:
+Clone your fork, then install the dev dependencies, including the documentation tools the linters load:
 
 ```bash
 composer install
+composer install --working-dir=tools/docs
 ```
 
 ## Running Linters
