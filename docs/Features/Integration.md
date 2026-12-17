@@ -469,7 +469,7 @@ $editableDocumentIds = $authorization->objectIds($currentUserId, 'editor', 'docu
 
 ## Caching checks
 
-The same check often repeats within a few seconds, such as on every request for a page. A decorator caches answers in any PSR-16 cache:
+The same check often repeats within a few seconds, such as on every request for a page. A decorator caches answers in any PSR-16 cache. It takes the same store and model IDs as the service it wraps, so they become part of each key:
 
 ```php
 namespace App\Authorization;
@@ -481,6 +481,8 @@ final readonly class CachedAuthorization implements AuthorizationInterface
     public function __construct(
         private AuthorizationInterface $authorization,
         private CacheInterface $cache,
+        private string $storeId,
+        private ?string $modelId = null,
         private int $ttl = 30,
     ) {
     }
@@ -519,12 +521,12 @@ final readonly class CachedAuthorization implements AuthorizationInterface
 
     private function key(string $userId, string $relation, string $object): string
     {
-        return 'openfga.' . hash('xxh128', "{$userId}|{$relation}|{$object}");
+        return 'openfga.' . hash('xxh128', "{$this->storeId}|{$this->modelId}|{$userId}|{$relation}|{$object}");
     }
 }
 ```
 
-The keys are hashed because PSR-16 reserves characters such as `:` that object IDs contain. Keep the TTL short: a grant or revoke clears only its own key, but it can change other answers too. Removing Anne from a team, for example, changes every check that reached a document through that team.
+With the store and model IDs in the key, two stores, or two models of one store, can share a cache without answering for each other. The keys are hashed because PSR-16 reserves characters such as `:` that object IDs contain. Keep the TTL short: a grant or revoke clears only its own key, but it can change other answers too. Removing Anne from a team, for example, changes every check that reached a document through that team.
 
 ### Using the cache in Laravel
 
@@ -563,6 +565,8 @@ final class OpenFgaServiceProvider extends ServiceProvider
                     modelId: config('openfga.model_id'),
                 ),
                 cache: $app->make(CacheInterface::class),
+                storeId: config('openfga.store_id'),
+                modelId: config('openfga.model_id'),
             ),
         );
     }
@@ -573,21 +577,33 @@ The middleware, the query scope, and the controller don't change: they ask for `
 
 ### Using the cache in Symfony
 
-Symfony's cache pools implement PSR-6, so wrap the application's pool, `cache.app`, in a `Psr16Cache`. Then give the decorator the SDK service, and point `AuthorizationInterface` at the decorator. In `config/services.yaml`, replace the last line, the `AuthorizationInterface` alias, with these services:
+Give the checks a cache pool of their own, so you can clear it without touching the rest of your application's cache. Add it to `config/packages/cache.yaml`:
+
+```yaml
+framework:
+  cache:
+    pools:
+      cache.openfga:
+        adapter: cache.app
+```
+
+Symfony's cache pools implement PSR-6, so wrap the pool in a `Psr16Cache`. Then give the decorator the SDK service and the same store and model IDs, and point `AuthorizationInterface` at the decorator. In `config/services.yaml`, replace the last line, the `AuthorizationInterface` alias, with these services:
 
 ```yaml
   Psr\SimpleCache\CacheInterface:
     class: Symfony\Component\Cache\Psr16Cache
-    arguments: ["@cache.app"]
+    arguments: ["@cache.openfga"]
 
   App\Authorization\CachedAuthorization:
     arguments:
       $authorization: '@App\Authorization\AuthorizationService'
+      $storeId: "%env(FGA_STORE_ID)%"
+      $modelId: "%env(FGA_MODEL_ID)%"
 
   App\Authorization\AuthorizationInterface: '@App\Authorization\CachedAuthorization'
 ```
 
-Name the `$authorization` argument: autowiring would otherwise pass the decorator `AuthorizationInterface`, which is now the decorator itself. The voter and your controllers don't change.
+Name the `$authorization` argument: autowiring would otherwise pass the decorator `AuthorizationInterface`, which is now the decorator itself. The voter and your controllers don't change, and `php bin/console cache:pool:clear cache.openfga` clears every cached answer at once.
 
 ## Testing
 
