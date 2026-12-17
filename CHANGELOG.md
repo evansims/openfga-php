@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-17
+
 ### Upgrading from 1.7.0
 
 - **Telemetry:** HTTP request events and the `http.request.sent` and `http.response.received` spans read the operation, store ID, and model ID only from the request path under the client's base URL. Dashboards and alerts that filter on them may see different values:
