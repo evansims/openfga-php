@@ -148,7 +148,7 @@ Dependabot updates the plugin and its lock.
 
 `sync-wiki.sh` - Publishes `docs/` to the GitHub wiki. It force-pushes, so run it after a release, not as part of `composer docs:update`.
 
-`wiki.php` builds the flat wiki pages with the classes in `wiki/`: it expands the guides' snippets, rewrites each relative link against the folder of the page that holds it, and copies `wiki/navigation/_Sidebar.md` and `_Footer.md`. A link to a `docs/` page becomes that wiki page (`docs/API/Models/Store.md` becomes `API-Models-Store`), and a link to any other repository file becomes a GitHub URL at the release tag. A link to a file that doesn't exist stops the build. Then every relative link of every page, sidebar and footer included, must name a built page; when one doesn't, the script prints it and stops before it clones the wiki.
+`wiki.php` builds the flat wiki pages with the classes in `wiki/`: it expands the guides' snippets, rewrites each relative link against the folder of the page that holds it, and copies `wiki/navigation/_Sidebar.md` and `_Footer.md`. A link to a `docs/` page becomes that wiki page (`docs/API/Models/Store.md` becomes `API-Models-Store`), and a link to any other repository file becomes a GitHub URL at the release tag. A link to a file that doesn't exist stops the build. Then every relative link of every page, sidebar and footer included, must name a built page, and its anchor, such as `#methods` in `API-Models-Store#methods` or a link to `#methods` alone, must name a heading or an `<a id>` or `<a name>` anchor on that page, with the IDs GitHub gives headings. When one doesn't, the script prints it and stops before it clones the wiki.
 
 **Usage:**
 ```bash

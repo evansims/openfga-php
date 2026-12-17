@@ -12,8 +12,9 @@ declare(strict_types=1);
  *   php tools/wiki.php build <directory>   Build the pages into a new or empty directory, then check their links
  *   php tools/wiki.php check <directory>   Check the links of pages built earlier
  *
- * Exit codes: 0 when every relative link names a built page, 1 when a page
- * cannot be built or a link is broken, and 2 for a usage error.
+ * Exit codes: 0 when every relative link names a built page and a heading or
+ * anchor there, 1 when a page cannot be built or a link is broken, and 2 for
+ * a usage error.
  */
 
 use OpenFGA\Tools\Release\ReleaseFiles;

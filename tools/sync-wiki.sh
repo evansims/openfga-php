@@ -8,7 +8,8 @@
 #   ./tools/sync-wiki.sh --dry-run <dir>      Build and check the wiki in <dir> and keep it there
 #
 # tools/wiki.php builds the pages and checks that every relative link names a
-# built page. The real run stops before it clones the wiki when any link is broken.
+# built page, and that its anchor names a heading there. The real run stops
+# before it clones the wiki when any link is broken.
 
 set -e
 
