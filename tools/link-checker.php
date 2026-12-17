@@ -46,10 +46,12 @@ use JsonException;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RegexIterator;
+use RuntimeException;
 
 use function array_slice;
 use function dirname;
 use function is_string;
+use function sprintf;
 
 /**
  * Link checker for documentation and source code.
@@ -129,6 +131,7 @@ final class LinkChecker
 
     /**
      * @throws JsonException
+     * @throws RuntimeException When the Markdown links of a file cannot be read
      */
     public function check(): int
     {
@@ -228,6 +231,11 @@ final class LinkChecker
         return rawurldecode((string) preg_replace(self::BACKSLASH_ESCAPE, '$1', $link));
     }
 
+    /**
+     * @param string $filePath
+     *
+     * @throws RuntimeException When the Markdown links of the file cannot be read, such as on a very long line
+     */
     private function extractLinksFromFile(string $filePath): void
     {
         $content = file_get_contents($filePath);
@@ -241,7 +249,16 @@ final class LinkChecker
         $relativePath = false === $workingDirectory ? $filePath : str_replace($workingDirectory . '/', '', $filePath);
 
         // Extract markdown links: [text](url)
-        preg_match_all(self::MARKDOWN_LINK, $content, $markdownMatches);
+        if (false === preg_match_all(self::MARKDOWN_LINK, $content, $markdownMatches)) {
+            $message = sprintf(
+                'Could not read the Markdown links of %s (%s); shorten its longest line.',
+                $relativePath,
+                preg_last_error_msg(),
+            );
+
+            throw new RuntimeException($message);
+        }
+
         [, $markdownUrls] = $markdownMatches;
 
         foreach ($markdownUrls as $url) {
@@ -392,6 +409,9 @@ final class LinkChecker
         }
     }
 
+    /**
+     * @throws RuntimeException When the Markdown links of a file cannot be read
+     */
     private function scanFiles(): void
     {
         foreach ($this->paths as $path) {

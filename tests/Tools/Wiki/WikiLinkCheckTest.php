@@ -6,6 +6,7 @@ namespace OpenFGA\Tests\Tools\Wiki;
 
 use OpenFGA\Tests\Tools\TemporaryDirectories;
 use OpenFGA\Tools\Wiki\WikiLinkCheck;
+use RuntimeException;
 
 require_once __DIR__ . '/../../../tools/wiki/load.php';
 
@@ -84,5 +85,16 @@ describe('WikiLinkCheck', function (): void {
             'Home.md: Introduction#Quickstart names no heading or anchor on Introduction',
             'Home.md: Introduction#in-code names no heading or anchor on Introduction',
         ]);
+    });
+
+    it('stops when a page has a line too long to read for links', function (): void {
+        $destination = '(' . str_repeat('(', 100000) . str_repeat(')', 100000) . ')';
+        $directory = TemporaryDirectories::withFiles([
+            'Home.md' => "[Intro](Introduction)\n[Long]{$destination}\n",
+            'Introduction.md' => "Intro\n",
+        ]);
+
+        expect(fn (): array => WikiLinkCheck::check($directory))
+            ->toThrow(RuntimeException::class, 'Home.md: Could not read the links of a line (');
     });
 });

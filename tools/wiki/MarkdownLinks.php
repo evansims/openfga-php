@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tools\Wiki;
 
+use RuntimeException;
+
 use function array_keys;
 use function array_map;
 use function array_values;
 use function count;
 use function explode;
 use function implode;
+use function preg_last_error_msg;
 use function preg_match;
 use function preg_replace;
 use function preg_replace_callback;
+use function sprintf;
 use function str_repeat;
 use function str_replace;
 use function strlen;
@@ -77,9 +81,12 @@ final class MarkdownLinks
      * Each call gets the destination as written, for example ./Store.md or
      * <Getting Started/Introduction.md>, and whether the link is an image.
      *
-     * @param  string                         $markdown The page
-     * @param  callable(string, bool): string $replace  Returns the new destination
-     * @return string                         The page with each destination replaced
+     * @param string                         $markdown The page
+     * @param callable(string, bool): string $replace  Returns the new destination
+     *
+     * @throws RuntimeException When the links of a line cannot be read, such as on a very long line
+     *
+     * @return string The page with each destination replaced
      */
     public static function replace(string $markdown, callable $replace): string
     {
@@ -102,6 +109,8 @@ final class MarkdownLinks
      *
      * @param string                         $line    A line outside any fenced code block
      * @param callable(string, bool): string $replace The replacement callback
+     *
+     * @throws RuntimeException When the links of the line cannot be read
      */
     private static function replaceInLine(string $line, callable $replace): string
     {
@@ -127,10 +136,12 @@ final class MarkdownLinks
      *
      * @param string                         $text    Text with its code spans masked
      * @param callable(string, bool): string $replace The replacement callback
+     *
+     * @throws RuntimeException When the links cannot be read, such as on a very long line
      */
     private static function replaceLinks(string $text, callable $replace): string
     {
-        return (string) preg_replace_callback(
+        $replaced = preg_replace_callback(
             self::LINK,
             static function (array $link) use ($replace): string {
                 [, $bang, $text, $destination, $title] = $link;
@@ -139,6 +150,17 @@ final class MarkdownLinks
             },
             $text,
         );
+
+        if (null === $replaced) {
+            $message = sprintf(
+                'Could not read the links of a line (%s); shorten the line or split its links.',
+                preg_last_error_msg(),
+            );
+
+            throw new RuntimeException($message);
+        }
+
+        return $replaced;
     }
 
     /**

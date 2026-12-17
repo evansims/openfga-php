@@ -73,7 +73,13 @@ if (! is_dir($directory)) {
     exit(1);
 }
 
-$result = WikiLinkCheck::check($directory);
+try {
+    $result = WikiLinkCheck::check($directory);
+} catch (RuntimeException $exception) {
+    fwrite(STDOUT, "The wiki links were not checked:\n{$exception->getMessage()}\n");
+
+    exit(1);
+}
 
 foreach ($result['broken'] as $problem) {
     fwrite(STDOUT, "  {$problem}\n");

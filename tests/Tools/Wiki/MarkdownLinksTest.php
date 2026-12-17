@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Tools\Wiki;
 
 use OpenFGA\Tools\Wiki\MarkdownLinks;
+use RuntimeException;
 
 use function count;
 
@@ -69,4 +70,12 @@ describe('MarkdownLinks', function (): void {
             'replaced' => '[a](link-1 "Intro (start)") [b](link-2 (Intro))',
         ]);
     });
+
+    it('refuses a line too long to read for links instead of dropping it', function (string $destination): void {
+        expect(fn (): array => markdownDestinations("[Store](Store.md)\n[Long]{$destination}\n"))
+            ->toThrow(RuntimeException::class, 'Could not read the links of a line (');
+    })->with([
+        'parentheses nested 100,000 deep' => ['(' . str_repeat('(', 100000) . str_repeat(')', 100000) . ')'],
+        '100,000 words' => ['(' . str_repeat('w ', 100000) . ')'],
+    ]);
 });

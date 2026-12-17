@@ -114,4 +114,14 @@ describe('WikiBuilder', function (): void {
         RuntimeException::class,
         'docs/API/Models/Store.md links to docs/API/Models/Gone.md, which does not exist',
     );
+
+    it('stops the build when a page has a line too long to read for links', function (): void {
+        ['root' => $root, 'output' => $output, 'builder' => $builder] = wikiSite();
+        $destination = '(' . str_repeat('(', 100000) . str_repeat(')', 100000) . ')';
+        file_put_contents($root . '/docs/Long.md', "# Long\n\n[Long]{$destination}\n");
+
+        expect(fn (): int => $builder->build($output))
+            ->toThrow(RuntimeException::class, 'docs/Long.md: Could not read the links of a line (');
+        expect($output)->not->toBeDirectory();
+    });
 });

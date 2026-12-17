@@ -62,4 +62,16 @@ describe('wiki entry', function (): void {
             ->toContain('Home.md: Gone does not name a page')
             ->toContain('Checked 1 links in 1 pages: 1 broken.');
     });
+
+    it('fails the check when a page has a line too long to read for links', function (): void {
+        $directory = TemporaryDirectories::withFiles([
+            'Home.md' => '[Long](' . str_repeat('(', 100000) . str_repeat(')', 100000) . ')' . "\n",
+        ]);
+
+        $result = runWikiEntry('check', $directory);
+
+        expect($result['exitCode'])->toBe(1);
+        expect($result['output'])
+            ->toContain("The wiki links were not checked:\nHome.md: Could not read the links of a line (");
+    });
 });

@@ -139,6 +139,20 @@ describe('link-checker.php', function (): void {
         expect($result['output'])->not->toContain('start here');
     });
 
+    it('stops with an error on a line too long to read for links', function (string $destination): void {
+        $result = runLinkChecker([
+            'docs/README.md' => "- [Store](Store.md)\n- [Long]{$destination}\n",
+            'docs/Store.md' => "# Store\n",
+        ]);
+
+        expect($result['exitCode'])->toBe(2);
+        expect($result['output'])->toContain('Could not read the Markdown links of docs/README.md (');
+        expect($result['output'])->not->toContain('All links are valid');
+    })->with([
+        'parentheses nested 100,000 deep' => ['(' . str_repeat('(', 100000) . str_repeat(')', 100000) . ')'],
+        '100,000 words' => ['(' . str_repeat('w ', 100000) . ')'],
+    ]);
+
     it('refuses an option that needs a value but has none', function (string $message, string ...$arguments): void {
         $result = runLinkChecker(['docs/README.md' => "# Docs\n"], array_values($arguments));
 

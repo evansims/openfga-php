@@ -6,6 +6,8 @@ namespace OpenFGA\Tools\Wiki;
 
 use const PREG_SET_ORDER;
 
+use RuntimeException;
+
 use function basename;
 use function count;
 use function file_get_contents;
@@ -40,7 +42,11 @@ final class WikiLinkCheck
      * definition or HTML href or src is always broken, because the build does
      * not convert it.
      *
-     * @param  string                                              $directory The built wiki, one .md file per page
+     * @param string $directory The built wiki, one .md file per page
+     *
+     * @throws RuntimeException When the links of a page cannot be read, such as on a very long line; the
+     *                          message starts with the page
+     *
      * @return array{pages: int, links: int, broken: list<string>} The pages and relative links checked,
      *                                                             and one line per broken link
      */
@@ -65,25 +71,29 @@ final class WikiLinkCheck
         foreach ($contents as $name => $markdown) {
             $page = "{$name}.md";
 
-            MarkdownLinks::replace(
-                $markdown,
-                static function (string $destination) use ($name, $page, $anchors, &$links, &$broken): string {
-                    $target = self::target($destination, $name);
+            try {
+                MarkdownLinks::replace(
+                    $markdown,
+                    static function (string $destination) use ($name, $page, $anchors, &$links, &$broken): string {
+                        $target = self::target($destination, $name);
 
-                    if (null === $target) {
+                        if (null === $target) {
+                            return $destination;
+                        }
+
+                        ++$links;
+                        $problem = self::problem($destination, $target, $anchors);
+
+                        if (null !== $problem) {
+                            $broken[] = "{$page}: {$problem}";
+                        }
+
                         return $destination;
-                    }
-
-                    ++$links;
-                    $problem = self::problem($destination, $target, $anchors);
-
-                    if (null !== $problem) {
-                        $broken[] = "{$page}: {$problem}";
-                    }
-
-                    return $destination;
-                },
-            );
+                    },
+                );
+            } catch (RuntimeException $exception) {
+                throw new RuntimeException("{$page}: {$exception->getMessage()}", 0, $exception);
+            }
 
             foreach (MarkdownLinks::prose($markdown) as $line) {
                 foreach (self::unconvertedLinks($line) as $problem) {
