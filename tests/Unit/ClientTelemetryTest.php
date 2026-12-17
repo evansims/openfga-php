@@ -51,7 +51,7 @@ describe('Client telemetry', function (): void {
         $clientA->listStores();
 
         expect(array_column($a->recordedSpans, 'name'))->toBe(['http.request.sent', 'http.response.received']);
-        expect($b->recordedSpans)->toHaveCount(2);
+        expect(array_column($b->recordedSpans, 'name'))->toBe(['http.request.sent', 'http.response.received']);
     });
 
     test('records each HTTP event once when clients share a dispatcher and a provider', function (): void {
@@ -111,8 +111,8 @@ describe('Client telemetry', function (): void {
 
         expect(array_column($telemetry->recordedSpans, 'name'))->toBe(['http.request.sent', 'http.response.received']);
     })->with([
-        'authenticationService' => [fn () => ['authenticationService' => new AuthenticationService]],
-        'telemetryService' => [fn () => ['telemetryService' => new TelemetryService(new MockTelemetry)]],
+        'authenticationService' => [static fn () => ['authenticationService' => new AuthenticationService]],
+        'telemetryService' => [static fn () => ['telemetryService' => new TelemetryService(new MockTelemetry)]],
     ]);
 
     test('a provider that throws while recording an HTTP event does not fail the call', function (): void {
@@ -315,13 +315,13 @@ dataset('client operations', [
     ), 'getAuthorizationModel', 'store-id', 'model-id'],
     'getStore()' => [static fn (Client $c) => $c->getStore(store: 'store-id'), 'getStore', 'store-id', null],
     'getTupleStatistics()' => [
-        fn (Client $c) => $c->getTupleStatistics(store: 'store-id'),
+        static fn (Client $c) => $c->getTupleStatistics(store: 'store-id'),
         'getTupleStatistics',
         'store-id',
         null,
     ],
     'listAuthorizationModels()' => [
-        fn (Client $c) => $c->listAuthorizationModels(store: 'store-id'),
+        static fn (Client $c) => $c->listAuthorizationModels(store: 'store-id'),
         'listAuthorizationModels',
         'store-id',
         null,
@@ -335,7 +335,7 @@ dataset('client operations', [
     ), 'listObjects', 'store-id', 'model-id'],
     'listStores()' => [static fn (Client $c) => $c->listStores(), 'listStores', '', null],
     'listTupleChanges()' => [
-        fn (Client $c) => $c->listTupleChanges(store: 'store-id'),
+        static fn (Client $c) => $c->listTupleChanges(store: 'store-id'),
         'listTupleChanges',
         'store-id',
         null,
@@ -410,7 +410,7 @@ dataset('client operations', [
         model: 'model-id',
     ), 'authZenSearchActions', 'store-id', 'model-id'],
     'authZen()->configuration()' => [
-        fn (Client $c) => $c->authZen()->configuration(store: 'store-id'),
+        static fn (Client $c) => $c->authZen()->configuration(store: 'store-id'),
         'authZenConfiguration',
         'store-id',
         null,
