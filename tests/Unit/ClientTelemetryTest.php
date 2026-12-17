@@ -5,19 +5,38 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit;
 
 use Closure;
+use Nyholm\Psr7\Request;
+use OpenFGA\AuthZen\Models\{Action, EvaluationItem, Resource, ResourceFilter, Subject, SubjectFilter};
+use OpenFGA\AuthZen\Models\Collections\EvaluationItems;
 use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent, OperationStartedEvent};
-use OpenFGA\Services\{AuthenticationService, TelemetryService};
+use OpenFGA\Exceptions\ClientException;
+use OpenFGA\Models\{Assertion, AssertionTupleKey, BatchCheckItem, UserTypeFilter};
+use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, TypeDefinitions, UserTypeFilters};
+use OpenFGA\Services\{AuthenticationService, HttpServiceInterface, TelemetryService};
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
 use OpenFGA\Tests\Support\Observability\MockTelemetry;
+use Psr\Http\Message\{RequestInterface, ResponseInterface};
 
 use function array_column;
+use function count;
+use function iterator_to_array;
+use function OpenFGA\{tuple, tuples};
+use function str_contains;
 
 describe('Client telemetry', function (): void {
     beforeEach(function (): void {
-        $this->client = static fn (array $options): Client => (new RecordingHttpClient(
-            static fn () => RecordingHttpClient::json(200, '{"stores":[],"continuation_token":""}'),
+        $this->client = static fn (array $options, ?Closure $answer = null): Client => (new RecordingHttpClient(
+            $answer ?? static fn () => RecordingHttpClient::json(200, '{"stores":[],"continuation_token":""}'),
         ))->client(null, $options);
+        $this->refused = static fn (): ResponseInterface => RecordingHttpClient::json(
+            400,
+            '{"code":"validation_error","message":"refused"}',
+        );
+        $this->streamed = static fn (): ResponseInterface => RecordingHttpClient::json(
+            200,
+            "{\"result\":{\"object\":\"document:1\"}}\n",
+        );
     });
 
     test('records the HTTP events of its own calls only, on a dispatcher it shares', function (): void {
@@ -71,4 +90,297 @@ describe('Client telemetry', function (): void {
 
         expect($client->listStores()->succeeded())->toBeTrue();
     });
+
+    test('records each API call as one operation named after its method', function (
+        Closure $call,
+        string $operation,
+        string $store,
+        ?string $model,
+    ): void {
+        $client = ($this->client)(
+            ['telemetry' => $telemetry = new MockTelemetry, 'httpMaxRetries' => 0],
+            $this->refused,
+        );
+
+        $call($client);
+
+        expect($telemetry->operations)->toHaveCount(1);
+        expect($telemetry->operations[0]['operation'])->toBe($operation);
+        expect($telemetry->operations[0]['store'])->toBe($store);
+        expect($telemetry->operations[0]['model'])->toBe($model);
+        expect($telemetry->operations[0]['ends'])->toHaveCount(1);
+    })->with('client operations');
+
+    test('records nothing for dsl()', function (): void {
+        $client = ($this->client)(
+            ['telemetry' => $telemetry = new MockTelemetry, 'httpMaxRetries' => 0],
+            $this->refused,
+        );
+
+        $client->dsl("model\n  schema 1.1\n\ntype user\n");
+
+        expect($telemetry->operations)->toBe([]);
+    });
+
+    test('records a call whose work throws as failed and rethrows', function (): void {
+        $client = ($this->client)(
+            ['telemetry' => $telemetry = new MockTelemetry, 'httpMaxRetries' => 0],
+            $this->refused,
+        );
+
+        expect(static fn () => $client->listAuthorizationModels(store: 'store-id', pageSize: 0))
+            ->toThrow(ClientException::class);
+        expect($telemetry->operations)->toHaveCount(1);
+        expect($telemetry->operations[0]['ends'])->toHaveCount(1);
+        expect($telemetry->operations[0]['ends'][0]['success'])->toBeFalse();
+    });
+
+    test('ends a streamed operation after its stream is read', function (): void {
+        $client = ($this->client)(['telemetry' => $telemetry = new MockTelemetry], $this->streamed);
+
+        $result = $client->streamedListObjects(
+            store: 'store-id',
+            model: 'model-id',
+            type: 'document',
+            relation: 'viewer',
+            user: 'user:anne',
+        );
+
+        expect($telemetry->operations[0]['ends'])->toBe([]);
+
+        iterator_to_array($result->unwrap(), false);
+
+        expect($telemetry->operations[0]['ends'])->toHaveCount(1);
+        expect($telemetry->operations[0]['ends'][0]['success'])->toBeTrue();
+    });
+
+    test('a call made while a stream is read records its own operation', function (): void {
+        $streamed = $this->streamed;
+        $client = ($this->client)(
+            ['telemetry' => $telemetry = new MockTelemetry],
+            static fn (RequestInterface $request): ResponseInterface => str_contains(
+                $request->getUri()->getPath(),
+                'streamed-list-objects',
+            ) ? $streamed() : RecordingHttpClient::json(200, '{"allowed":true}'),
+        );
+
+        $stream = $client->streamedListObjects(
+            store: 'store-id',
+            model: 'model-id',
+            type: 'document',
+            relation: 'viewer',
+            user: 'user:anne',
+        )->unwrap();
+
+        foreach ($stream as $listed) {
+            $client->check(
+                store: 'store-id',
+                model: 'model-id',
+                tuple: tuple('user:anne', 'viewer', $listed->getObject()),
+            );
+        }
+
+        expect(array_column($telemetry->operations, 'operation'))->toBe(['streamedListObjects', 'check']);
+
+        foreach ($telemetry->operations as $operation) {
+            expect($operation['ends'])->toHaveCount(1);
+            expect($operation['ends'][0]['success'])->toBeTrue();
+        }
+    });
+
+    test('dispatches the operation events to your dispatcher without a telemetry provider', function (): void {
+        $dispatcher = new EventDispatcher;
+        $started = [];
+        $completed = [];
+        $dispatcher->addListener(
+            OperationStartedEvent::class,
+            static function (OperationStartedEvent $event) use (&$started): void {
+                $started[] = $event;
+            },
+        );
+        $dispatcher->addListener(
+            OperationCompletedEvent::class,
+            static function (OperationCompletedEvent $event) use (&$completed): void {
+                $completed[] = $event;
+            },
+        );
+        $client = ($this->client)(['eventDispatcher' => $dispatcher]);
+
+        $client->check(store: 'store-id', model: 'model-id', tuple: tuple('user:anne', 'viewer', 'document:roadmap'));
+
+        expect($started)->toHaveCount(1);
+        expect($completed)->toHaveCount(1);
+
+        foreach ([$started[0], $completed[0]] as $event) {
+            expect($event->getOperation())->toBe('check');
+            expect($event->getStoreId())->toBe('store-id');
+            expect($event->getModelId())->toBe('model-id');
+        }
+
+        $client->listStores();
+
+        expect($started)->toHaveCount(2);
+        expect($completed)->toHaveCount(2);
+        expect($started[1]->getOperation())->toBe('listStores');
+        expect($started[1]->getStoreId())->toBeNull();
+        expect($completed[1]->getStoreId())->toBeNull();
+    });
+
+    test('records operations when the HTTP service is injected', function (): void {
+        $httpService = $this->createStub(HttpServiceInterface::class);
+        $httpService->method('send')->willReturn(
+            RecordingHttpClient::json(200, '{"stores":[],"continuation_token":""}'),
+        );
+        $httpService->method('getLastRequest')->willReturn(
+            new Request('GET', 'https://fga.example.test/stores'),
+        );
+        $client = ($this->client)(['telemetry' => $telemetry = new MockTelemetry, 'httpService' => $httpService]);
+
+        $client->listStores();
+
+        expect(count($telemetry->operations))->toBe(1);
+        expect($telemetry->operations[0]['operation'])->toBe('listStores');
+        expect($telemetry->operations[0]['ends'])->toHaveCount(1);
+        expect($telemetry->operations[0]['ends'][0]['success'])->toBeTrue();
+    });
 });
+
+dataset('client operations', [
+    'batchCheck()' => [fn (Client $c) => $c->batchCheck(
+        store: 'store-id',
+        model: 'model-id',
+        checks: new BatchCheckItems([
+            new BatchCheckItem(tuple('user:anne', 'viewer', 'document:roadmap'), 'anne-check'),
+        ]),
+    ), 'batchCheck', 'store-id', 'model-id'],
+    'check()' => [fn (Client $c) => $c->check(
+        store: 'store-id',
+        model: 'model-id',
+        tuple: tuple('user:anne', 'viewer', 'document:roadmap'),
+    ), 'check', 'store-id', 'model-id'],
+    'createAuthorizationModel()' => [fn (Client $c) => $c->createAuthorizationModel(
+        store: 'store-id',
+        typeDefinitions: new TypeDefinitions([]),
+    ), 'createAuthorizationModel', 'store-id', null],
+    'createStore()' => [fn (Client $c) => $c->createStore(name: 'roadmap'), 'createStore', '', null],
+    'deleteStore()' => [fn (Client $c) => $c->deleteStore(store: 'store-id'), 'deleteStore', 'store-id', null],
+    'executeAssertions()' => [fn (Client $c) => $c->executeAssertions(
+        store: 'store-id',
+        model: 'model-id',
+    ), 'executeAssertions', 'store-id', 'model-id'],
+    'expand()' => [fn (Client $c) => $c->expand(
+        store: 'store-id',
+        tuple: tuple('user:anne', 'viewer', 'document:roadmap'),
+        model: 'model-id',
+    ), 'expand', 'store-id', 'model-id'],
+    'getAssertionStatistics()' => [fn (Client $c) => $c->getAssertionStatistics(
+        store: 'store-id',
+        model: 'model-id',
+    ), 'getAssertionStatistics', 'store-id', 'model-id'],
+    'getAuthorizationModel()' => [fn (Client $c) => $c->getAuthorizationModel(
+        store: 'store-id',
+        model: 'model-id',
+    ), 'getAuthorizationModel', 'store-id', 'model-id'],
+    'getStore()' => [fn (Client $c) => $c->getStore(store: 'store-id'), 'getStore', 'store-id', null],
+    'getTupleStatistics()' => [
+        fn (Client $c) => $c->getTupleStatistics(store: 'store-id'),
+        'getTupleStatistics',
+        'store-id',
+        null,
+    ],
+    'listAuthorizationModels()' => [
+        fn (Client $c) => $c->listAuthorizationModels(store: 'store-id'),
+        'listAuthorizationModels',
+        'store-id',
+        null,
+    ],
+    'listObjects()' => [fn (Client $c) => $c->listObjects(
+        store: 'store-id',
+        model: 'model-id',
+        type: 'document',
+        relation: 'viewer',
+        user: 'user:anne',
+    ), 'listObjects', 'store-id', 'model-id'],
+    'listStores()' => [fn (Client $c) => $c->listStores(), 'listStores', '', null],
+    'listTupleChanges()' => [
+        fn (Client $c) => $c->listTupleChanges(store: 'store-id'),
+        'listTupleChanges',
+        'store-id',
+        null,
+    ],
+    'listUsers()' => [fn (Client $c) => $c->listUsers(
+        store: 'store-id',
+        model: 'model-id',
+        object: 'document:roadmap',
+        relation: 'viewer',
+        userFilters: new UserTypeFilters([new UserTypeFilter('user')]),
+    ), 'listUsers', 'store-id', 'model-id'],
+    'readAssertions()' => [fn (Client $c) => $c->readAssertions(
+        store: 'store-id',
+        model: 'model-id',
+    ), 'readAssertions', 'store-id', 'model-id'],
+    'readTuples()' => [fn (Client $c) => $c->readTuples(store: 'store-id'), 'readTuples', 'store-id', null],
+    'streamedListObjects()' => [fn (Client $c) => $c->streamedListObjects(
+        store: 'store-id',
+        model: 'model-id',
+        type: 'document',
+        relation: 'viewer',
+        user: 'user:anne',
+    ), 'streamedListObjects', 'store-id', 'model-id'],
+    'tupleExists()' => [fn (Client $c) => $c->tupleExists(
+        store: 'store-id',
+        tuple: tuple('user:anne', 'viewer', 'document:roadmap'),
+    ), 'tupleExists', 'store-id', null],
+    'writeAssertions()' => [fn (Client $c) => $c->writeAssertions(
+        store: 'store-id',
+        model: 'model-id',
+        assertions: new Assertions([
+            new Assertion(new AssertionTupleKey('user:anne', 'viewer', 'document:roadmap'), true),
+        ]),
+    ), 'writeAssertions', 'store-id', 'model-id'],
+    'writeTuples()' => [fn (Client $c) => $c->writeTuples(
+        store: 'store-id',
+        model: 'model-id',
+        writes: tuples(tuple('user:anne', 'viewer', 'document:roadmap')),
+    ), 'writeTuples', 'store-id', 'model-id'],
+    'authZen()->evaluate()' => [fn (Client $c) => $c->authZen()->evaluate(
+        store: 'store-id',
+        subject: new Subject('user', 'anne'),
+        action: new Action('viewer'),
+        resource: new Resource('document', 'roadmap'),
+        model: 'model-id',
+    ), 'authZenEvaluation', 'store-id', 'model-id'],
+    'authZen()->evaluations()' => [fn (Client $c) => $c->authZen()->evaluations(
+        store: 'store-id',
+        evaluations: new EvaluationItems([
+            new EvaluationItem(new Subject('user', 'anne'), new Action('viewer'), new Resource('document', 'roadmap')),
+        ]),
+        model: 'model-id',
+    ), 'authZenEvaluations', 'store-id', 'model-id'],
+    'authZen()->searchSubjects()' => [fn (Client $c) => $c->authZen()->searchSubjects(
+        store: 'store-id',
+        resource: new Resource('document', 'roadmap'),
+        action: new Action('viewer'),
+        subject: new SubjectFilter('user'),
+        model: 'model-id',
+    ), 'authZenSearchSubjects', 'store-id', 'model-id'],
+    'authZen()->searchResources()' => [fn (Client $c) => $c->authZen()->searchResources(
+        store: 'store-id',
+        subject: new Subject('user', 'anne'),
+        action: new Action('viewer'),
+        resource: new ResourceFilter('document'),
+        model: 'model-id',
+    ), 'authZenSearchResources', 'store-id', 'model-id'],
+    'authZen()->searchActions()' => [fn (Client $c) => $c->authZen()->searchActions(
+        store: 'store-id',
+        subject: new Subject('user', 'anne'),
+        resource: new Resource('document', 'roadmap'),
+        model: 'model-id',
+    ), 'authZenSearchActions', 'store-id', 'model-id'],
+    'authZen()->configuration()' => [
+        fn (Client $c) => $c->authZen()->configuration(store: 'store-id'),
+        'authZenConfiguration',
+        'store-id',
+        null,
+    ],
+]);

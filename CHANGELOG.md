@@ -176,6 +176,9 @@ Most code needs no change. Check these first; each is detailed below.
 - A client records only its own HTTP events. 1.6.1 added its telemetry listeners to the event dispatcher you passed, so clients sharing one dispatcher recorded every event once per client. The client no longer adds listeners to your dispatcher.
 - The `http.request.sent` and `http.response.received` spans are recorded when you inject `authenticationService` or `telemetryService`. 1.6.1 recorded them only when the client built its own authentication service.
 - HTTP events name a streamed list of objects `streamedListObjects`, a tuple changes read `listTupleChanges`, and an assertions read or write `assertions`. 1.6.1 named all three `stores`.
+- Every API call, AuthZEN calls included, is recorded as an operation. 1.6.1 never started one, so the `openfga.{operation}` span, the `openfga.operations.total` and `openfga.operations.duration` metrics, and `OperationStartedEvent` and `OperationCompletedEvent` never happened. Operations are named after the client method, such as `check`, `writeTuples`, or `streamedListObjects`, and the AuthZEN ones `authZenEvaluation`, `authZenEvaluations`, `authZenSearchSubjects`, `authZenSearchResources`, `authZenSearchActions`, and `authZenConfiguration`. `dsl()` is not recorded.
+- A `streamedListObjects()` operation ends when its stream is read to the end, throws while it is read, or is dropped unfinished, and is recorded once. Its span stays the active span until then.
+- What a telemetry provider, telemetry service, or event listener throws while an operation starts or ends, or while an HTTP or operation event is recorded, is dropped, so it does not change the call's result.
 
 ## [1.6.1] - 2026-12-14
 

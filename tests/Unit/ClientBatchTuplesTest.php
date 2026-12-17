@@ -354,7 +354,7 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
         expect($result->err()->context()['exception'])->toBe(RuntimeException::class);
     });
 
-    test('telemetry integration works correctly', function (): void {
+    test('a non-transactional write is recorded as one writeTuples operation', function (): void {
         $writes = tuples(
             tuple('user:alice', 'reader', 'document:1'),
         );
@@ -363,11 +363,15 @@ describe('Client writeTuples Non-Transactional Unit Tests', function (): void {
             ->method('sendRequest')
             ->willReturn($this->mockResponse);
 
-        // Note: writeTuples bypasses the service layer and goes directly to the repository,
-        // so it doesn't call startOperation directly. Telemetry happens at the HTTP level.
         $this->mockTelemetry
-            ->expects(test()->never())
-            ->method('startOperation');
+            ->expects(test()->once())
+            ->method('startOperation')
+            ->with('writeTuples', 'store-id', 'model-id');
+
+        $this->mockTelemetry
+            ->expects(test()->once())
+            ->method('endOperation')
+            ->with($this->anything(), true);
 
         $result = $this->client->writeTuples('store-id', 'model-id', $writes, transactional: false);
 
