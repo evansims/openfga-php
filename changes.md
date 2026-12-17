@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-17 03:40 | [#165 fix: autoload the helpers and accept psr/http-message 2](https://github.com/evansims/openfga-php/pull/165) | 97.6% | no change |  |
 | 2026-12-17 02:01 | [#164 feat: cap maxParallelRequests and add httpMaxRetryAfterWait](https://github.com/evansims/openfga-php/pull/164) | 97.6% | no change | [src/Client.php](tree/src/Client.php.md) no change, [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) no change |
 | 2026-12-17 01:53 | [#163 chore: check the docs, run the examples and stop docs:update publishing](https://github.com/evansims/openfga-php/pull/163) | 97.6% | no change |  |
 | 2026-12-17 00:55 | [#162 feat: add an experimental AuthZEN client](https://github.com/evansims/openfga-php/pull/162) | 97.6% | ▲ 0.2 | 27 added: [src/AuthZen/AuthZen.php](tree/src/AuthZen/AuthZen.php.md) added, [src/AuthZen/Models/Action.php](tree/src/AuthZen/Models/Action.php.md) added, [src/AuthZen/Models/Collections/Actions.php](tree/src/AuthZen/Models/Collections/Actions.php.md) added and 26 more |
