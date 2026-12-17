@@ -31,17 +31,23 @@ use function trim;
  * GitHub reads a heading as rendered text, lowercases it, drops every
  * character but letters, marks, digits, connector punctuation such as _,
  * hyphens and spaces, and turns each space into a hyphen. A repeated ID gets
- * -1, -2 and so on. ATX headings and one-line HTML headings outside fenced
- * code count. Setext headings do not, and emoji shortcodes are read as plain
- * text.
+ * -1, -2 and so on, skipping any ID an earlier heading already has. ATX
+ * headings, also inside block quotes and list items, and one-line HTML
+ * headings outside fenced code count. Setext headings do not, and emoji
+ * shortcodes are read as plain text.
  */
 final class WikiAnchors
 {
-    private const string ATX_HEADING = '/^ {0,3}#{1,6}(?:[ \t]+(.*?))?[ \t]*$/';
+    private const string ATX_HEADING = '/^(?: {0,3}(?:>[ \t]?|[-*+][ \t]+|\d{1,9}[.)][ \t]+))*'
+        . ' {0,3}#{1,6}(?:[ \t]+(.*?))?[ \t]*$/';
+
+    private const string AUTOLINK = '/<([a-z][a-z0-9+.-]{1,31}:[^\s<>]*|[^\s<>@]+@[^\s<>]+)>/i';
+
+    private const string EMPHASIS = '/(?<![\p{L}\p{Nd}_])(_{1,2})(?=\S)(.+?)(?<=\S)\1(?![\p{L}\p{Nd}_])/u';
 
     private const string ESCAPE = '/\\\\([!-\/:-@\[-`{-~])/';
 
-    private const string HTML_ANCHOR = '/<a\s[^>]*?\b(?:id|name)\s*=\s*(["\'])(.*?)\1/i';
+    private const string HTML_ANCHOR = '/<a\s[^>]*?(?<![\w-])(?:id|name)\s*=\s*(["\'])(.*?)\1/i';
 
     private const string HTML_HEADING = '/<h([1-6])\b[^>]*>(.*?)<\/h\1\s*>/i';
 
@@ -74,15 +80,20 @@ final class WikiAnchors
         $counts = [];
 
         foreach ($headings as $heading) {
-            $id = self::slug(self::text($heading));
+            $base = self::slug(self::text($heading));
 
-            if ('' === $id) {
+            if ('' === $base) {
                 continue;
             }
 
-            $repeat = $counts[$id] ?? 0;
-            $counts[$id] = $repeat + 1;
-            $anchors[0 === $repeat ? $id : "{$id}-{$repeat}"] = true;
+            $id = $base;
+
+            while (isset($anchors[$id])) {
+                $counts[$base] = ($counts[$base] ?? 0) + 1;
+                $id = "{$base}-{$counts[$base]}";
+            }
+
+            $anchors[$id] = true;
         }
 
         foreach ($prose as $line) {
@@ -122,8 +133,8 @@ final class WikiAnchors
     }
 
     /**
-     * Read a heading's Markdown as the text it renders: code and escaped characters as written,
-     * links as their text, and without images, HTML tags or emphasis.
+     * Read a heading's Markdown as the text it renders: code, autolinks and escaped characters as
+     * written, links as their text, and without images, HTML tags or the underscores of emphasis.
      *
      * @param string $markdown The heading's content, without its # marks
      */
@@ -143,6 +154,11 @@ final class WikiAnchors
             $markdown,
         );
         $text = (string) preg_replace_callback(
+            self::AUTOLINK,
+            static fn (array $autolink): string => $keep($autolink[1]),
+            $text,
+        );
+        $text = (string) preg_replace_callback(
             self::ESCAPE,
             static fn (array $escape): string => $keep($escape[1]),
             $text,
@@ -150,7 +166,11 @@ final class WikiAnchors
         $text = (string) preg_replace('/!\[[^\]]*\]\([^)]*\)/', '', $text);
         $text = (string) preg_replace('/\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/', '$1', $text);
         $text = (string) preg_replace('/<[^>]*>/', '', $text);
-        $text = (string) preg_replace('/(?<![\p{L}\p{Nd}])_+|_+(?![\p{L}\p{Nd}])/u', '', $text);
+
+        do {
+            $text = (string) preg_replace(self::EMPHASIS, '$2', $text, -1, $count);
+        } while (0 < $count);
+
         $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         return [] === $literals ? $text : str_replace(array_keys($literals), array_values($literals), $text);
