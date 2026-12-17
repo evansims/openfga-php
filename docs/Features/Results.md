@@ -56,7 +56,9 @@ The most common patterns you'll need:
 $store = $client->getStore($storeId)->unwrap();
 
 // Get the value with a fallback
-$store = $client->getStore($storeId)->unwrap(fn($error) => /* fallback */);
+$store = $client->getStore($storeId)->unwrap(
+    fn($storeOrError) => $storeOrError instanceof Throwable ? null : $storeOrError,
+);
 ```
 
 ### Handle success and failure

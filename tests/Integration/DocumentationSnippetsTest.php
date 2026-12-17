@@ -7,6 +7,7 @@ namespace OpenFGA\Tests\Integration;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
+use function count;
 use function dirname;
 use function strlen;
 
@@ -14,124 +15,86 @@ use function strlen;
  * Tests to ensure all code snippets embedded in documentation are valid and tested.
  */
 describe('Documentation Snippets', function (): void {
-    test('all PHP code blocks in markdown files are valid', function (): void {
-        $docsDir = __DIR__ . '/../../docs';
-        $readmeFile = __DIR__ . '/../../README.md';
+    test('every PHP block in the docs parses', function (): void {
+        $root = dirname(__DIR__, 2);
+        $files = [$root . '/README.md'];
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($root . '/docs', RecursiveDirectoryIterator::SKIP_DOTS),
+        );
+
+        foreach ($iterator as $file) {
+            $relative = substr($file->getPathname(), strlen($root) + 1);
+
+            if ($file->isFile() && 'md' === $file->getExtension() && ! str_starts_with($relative, 'docs/API/')) {
+                $files[] = $file->getPathname();
+            }
+        }
+
+        sort($files);
+
         $errors = [];
 
-        // Function to extract and validate PHP code blocks from markdown
-        $validateMarkdownPhp = function (string $filepath) use (&$errors): void {
-            $content = file_get_contents($filepath);
-            $filename = basename($filepath);
+        foreach ($files as $path) {
+            $relative = substr($path, strlen($root) + 1);
+            $lines = explode("\n", file_get_contents($path));
+            $previous = '';
+            $count = count($lines);
 
-            // Extract PHP code blocks
-            preg_match_all('/```php\n(.*?)\n```/s', $content, $matches);
-
-            foreach ($matches[1] as $index => $codeBlock) {
-                $trimmedCode = trim($codeBlock);
-
-                // Skip if it's just a comment or very short
-                if (10 > strlen($trimmedCode)) {
-                    continue;
-                }
-
-                // Skip if it's clearly a partial snippet (not meant to be standalone)
-                // These patterns indicate incomplete code examples
-                $partialPatterns = [
-                    '/^\/\/ ❌/',  // Examples showing what NOT to do
-                    '/^\/\/ ✅/',  // Examples showing what TO do
-                    '/^\.\.\.$/',  // Continuation ellipsis
-                    '/^}$/',       // Just a closing brace
-                    '/^{$/',       // Just an opening brace
-                    '/\$response = /',  // Assignment without context
-                    '/->/',        // Method calls without object context
-                    '/^use /',     // Just use statements
-                    '/^namespace /', // Just namespace declarations
-                    '/^class /',   // Just class declarations without body
-                    '/^interface /', // Just interface declarations
-                    '/^trait /',   // Just trait declarations
-                    '/^function /', // Just function declarations
-                    '/^if \(/',    // Just if statements without context
-                    '/^try {/',    // Just try blocks without context
-                    '/^catch /',   // Just catch blocks without context
-                    '/^throw /',   // Just throw statements without context
-                    '/^return /',  // Just return statements without context
-                ];
-
-                $isPartial = false;
-
-                foreach ($partialPatterns as $pattern) {
-                    if (preg_match($pattern, $trimmedCode)) {
-                        $isPartial = true;
-
-                        break;
+            for ($number = 0; $number < $count; ++$number) {
+                if (1 !== preg_match('/^(\s*)```php\s*$/', $lines[$number], $fence)) {
+                    if ('' !== trim($lines[$number])) {
+                        $previous = trim($lines[$number]);
                     }
-                }
 
-                if ($isPartial) {
                     continue;
                 }
 
-                // Skip if it doesn't look like a complete code example
-                // Complete examples usually have <?php or are wrapped in a complete context
-                if (! str_contains($trimmedCode, '<?php')
-                    && ! str_contains($trimmedCode, 'new ')
-                    && ! str_contains($trimmedCode, 'function(')
-                    && ! str_contains($trimmedCode, '= ')) {
+                $fenceLine = $number + 1;
+                $isFragment = '<!-- fragment -->' === $previous;
+                $body = [];
+
+                for (++$number; $number < $count && 1 !== preg_match('/^\s*```\s*$/', $lines[$number]); ++$number) {
+                    $body[] = str_starts_with($lines[$number], $fence[1])
+                        ? substr($lines[$number], strlen($fence[1]))
+                        : $lines[$number];
+                }
+
+                $previous = '```';
+
+                if ($isFragment) {
                     continue;
                 }
 
-                // Add <?php if not present
-                if (! str_starts_with($trimmedCode, '<?php')) {
-                    $codeBlock = "<?php\n" . $codeBlock;
+                $code = implode("\n", $body);
+                $prepended = ! str_starts_with(ltrim($code), '<?php');
+
+                if ($prepended) {
+                    $code = "<?php\n" . $code;
                 }
 
-                // Write to temporary file for validation
-                $tempFile = sys_get_temp_dir() . '/snippet_test_' . md5($codeBlock) . '.php';
-                file_put_contents($tempFile, $codeBlock);
+                $temporary = tempnam(sys_get_temp_dir(), 'docs-snippet-');
+                file_put_contents($temporary, $code);
+                $output = [];
+                exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($temporary) . ' 2>&1', $output, $exitCode);
+                unlink($temporary);
 
-                // Validate syntax
-                $output = shell_exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($tempFile) . ' 2>&1');
+                if (0 !== $exitCode) {
+                    $message = trim(implode(' ', $output));
 
-                if (! str_contains($output, 'No syntax errors detected')) {
-                    // Only report as error if it looks like it should be valid PHP
-                    if (str_contains($trimmedCode, '<?php') || preg_match('/^\$\w+ = new/', $trimmedCode)) {
-                        $errors[] = "{$filename} (block #" . ($index + 1) . '): PHP syntax error';
+                    $pattern = '/((?:Parse|Fatal) error):\s+(.*?) in \S+ on line (\d+)/';
+
+                    if (1 === preg_match($pattern, $message, $parsed)) {
+                        $line = $fenceLine + (int) $parsed[3] - ($prepended ? 1 : 0);
+                        $message = "{$parsed[1]}: {$parsed[2]} on line {$line}";
                     }
-                }
 
-                // Clean up
-                @unlink($tempFile);
-            }
-        };
-
-        // Check README.md
-        if (file_exists($readmeFile)) {
-            $validateMarkdownPhp($readmeFile);
-        }
-
-        // Check all markdown files in docs directory
-        if (is_dir($docsDir)) {
-            $iterator = new RecursiveIteratorIterator(
-                new RecursiveDirectoryIterator($docsDir, RecursiveDirectoryIterator::SKIP_DOTS),
-            );
-
-            foreach ($iterator as $file) {
-                if ($file->isFile() && 'md' === $file->getExtension()) {
-                    $validateMarkdownPhp($file->getPathname());
+                    $errors[] = "{$relative}, block starting at line {$fenceLine}: {$message}";
                 }
             }
         }
 
-        if (! empty($errors)) {
-            echo "\nPHP syntax errors in documentation:\n";
-
-            foreach ($errors as $error) {
-                echo "- {$error}\n";
-            }
-        }
-
-        expect($errors)->toBeEmpty();
+        expect($errors)->toBe([]);
     });
 
     test('snippet file references in markdown are valid', function (): void {

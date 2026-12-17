@@ -187,7 +187,7 @@ relations
 use function OpenFGA\dsl;
 
 $model = dsl(
-    dsl: file_get_contents('path/to/dsl.fga')
+    dsl: file_get_contents('path/to/dsl.fga'),
     client: $client,
 );
 ```
@@ -515,9 +515,9 @@ The `checks()` helper simplifies performing multiple authorization checks in a s
 use function OpenFGA\{checks, check};
 
 $results = checks(
-    client: $client,
-    store: $storeId,
-    model: $modelId,
+    $client,
+    $storeId,
+    $modelId,
     check(user: 'user:anne', relation: 'viewer', object: 'document:budget'),
     check(user: 'user:bob', relation: 'editor', object: 'document:budget'),
     check(user: 'user:charlie', relation: 'owner', object: 'document:budget')
@@ -662,7 +662,7 @@ context(function() {
 The `users()` helper lists all users who have a specific relationship with an object:
 
 ```php
-use function OpenFGA\{users, filter, filters};
+use function OpenFGA\{context, filter, filters, tuple, tuples, users};
 
 // Find all users who can view a document
 $viewers = users(
@@ -701,8 +701,6 @@ $teamMembers = users(
 
 // Using with context and contextual tuples
 context(function() {
-    use function OpenFGA\{tuple, tuples};
-    
     $editors = users(
         object: 'document:technical-spec',
         relation: 'editor',
