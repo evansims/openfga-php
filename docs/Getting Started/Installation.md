@@ -72,9 +72,10 @@ Most applications only need `url` and, in production, `authentication`. These ar
 | `authentication` | `null` | How to authenticate: a pre-shared key or client credentials. See [Authentication](Authentication.md). |
 | `httpClient` | Discovered | The PSR-18 client that sends requests. Set connect and read timeouts on it. |
 | `httpRequestFactory`, `httpResponseFactory`, `httpStreamFactory` | Discovered | The PSR-17 factories. |
-| `httpMaxRetries` | `3` | How many times one request may be sent again. Values are clamped to 0–15, `null` means 3, and `0` turns retries off. |
-| `retryStrategy` | `ExponentialBackoffRetryStrategy` | Decides how long to wait between retries. |
-| `httpMaxResponseBytes` | `16_777_216` (16 MiB) | The largest response body the SDK reads. A value below 1 counts as 1. |
+| `httpMaxRetries` | `3` | How many times one request may be sent again. Values are clamped to 0–15, `null` means 3, and `0` turns retries off. See [Retries and limits](../Features/Retries.md#limiting-the-number-of-retries). |
+| `httpMaxRetryAfterWait` | `null` | The most seconds one request may wait in all before resending refused responses, such as `2.0` in a web request. `0` turns those retries off. See [Failing fast in a web request](../Features/Retries.md#failing-fast-in-a-web-request). |
+| `retryStrategy` | `ExponentialBackoffRetryStrategy` | Decides how long to wait between retries when the server doesn't say. |
+| `httpMaxResponseBytes` | `16_777_216` (16 MiB) | The largest response body the SDK reads. A value below 1 counts as 1. See [Response limits](../Features/Retries.md#response-limits). |
 | `language` | `Language::English` | The language of the SDK's error messages. |
 | `telemetry` | `null` | An OpenTelemetry provider. See [Observability](../Features/Observability.md). |
 | `eventDispatcher` | A new `EventDispatcher` | Receives the SDK's events. See [Observability](../Features/Observability.md#event-driven-telemetry). |
@@ -83,31 +84,11 @@ The remaining constructor arguments replace the SDK's internal services and repo
 
 ### Response size and timeouts
 
-A runaway response should not exhaust your memory, so the SDK fails a call with a `NetworkException` (`Unexpected`) once the response body, or its `Content-Length`, passes `httpMaxResponseBytes`. Keep the limit well below PHP's `memory_limit`. A few other limits are fixed:
-
-- A streamed list of objects is read line by line instead, so `httpMaxResponseBytes` doesn't apply to it. A line over 1 MiB fails with a `SerializationException`.
-- A client credentials token response over 1 MiB fails with an `AuthenticationException` (`TokenInvalid`).
-- Error text from the server is cut to 8 KiB before it goes into an exception's `context()`.
-
-The SDK sets no connect or read timeouts of its own. Set those on the PSR-18 client you pass as `httpClient`, for example with Guzzle:
-
-```php
-$httpClient = new GuzzleHttp\Client(['connect_timeout' => 5, 'timeout' => 30]);
-
-$client = new OpenFGA\Client(url: $_ENV['FGA_API_URL'], httpClient: $httpClient, httpMaxResponseBytes: 4_194_304);
-```
+The SDK fails a call whose response is larger than `httpMaxResponseBytes`, and a few other limits are fixed. It sets no connect or read timeouts of its own, so set those on the PSR-18 client you pass as `httpClient`. [Response limits](../Features/Retries.md#response-limits) lists every limit and shows timeouts set on Guzzle.
 
 ### Retries
 
-A dropped connection or a busy server shouldn't fail a permission check, so the SDK sends a request again, up to `httpMaxRetries` times. A request that is safe to repeat, such as a check or a listing, is sent again after a transport failure or a `408`, `422`, `502`, `503`, or `504` answer, and any request is sent again after a `429`. Before resending a refused request, the SDK waits as long as the server's `Retry-After` header asks, up to 30 seconds. Without that header, your `retryStrategy` decides: by default, a backoff that starts at 100 milliseconds and stays under about 5.5 seconds (5 seconds, plus up to 10% jitter). So a throttled call can take up to `httpMaxRetries` × 30 seconds (90 seconds by default) before it fails.
-
-`createStore()`, `createAuthorizationModel()`, and a transactional `writeTuples()` are sent again only after a `429`, because the server may already have applied a first attempt whose answer was lost. A non-transactional `writeTuples()` retries its chunks itself, as [Concurrency](../Features/Concurrency.md#retry-strategies) explains.
-
-To fail at once instead, set `httpMaxRetries` to `0`. That turns off every retry, after transport failures too. To keep transport retries but bound the waiting, for example in a web request that must answer quickly, set `httpMaxRetryAfterWait` in seconds. When the next wait would take a request past it, the SDK stops and returns the refused response's failure. The limit applies to each HTTP request on its own, a token request included, not to a whole SDK call, and `0` turns response retries off:
-
-```php
-$client = new OpenFGA\Client(url: $_ENV['FGA_API_URL'], httpMaxRetryAfterWait: 2.0);
-```
+A dropped connection or a busy server shouldn't fail a permission check, so the SDK sends a request again, up to `httpMaxRetries` times. A request that's safe to repeat, such as a check or a listing, is sent again after a transport failure or a `408`, `422`, `502`, `503`, or `504` answer, and any request after a `429`. Each wait follows the server's `Retry-After` header, up to 30 seconds, so a throttled request can wait up to 90 seconds by default before it fails. In a web request, set `httpMaxRetryAfterWait` to bound the waiting. [Retries and limits](../Features/Retries.md) explains what's retried, how long the SDK waits, and how chunked writes retry.
 
 ## Common Installation Issues
 

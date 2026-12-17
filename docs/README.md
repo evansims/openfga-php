@@ -17,7 +17,7 @@ Build your authorization integration
 - [Introduction](Getting Started/Introduction.md)<br />
   Start here to get your first authorization check working.
 - [Installation](Getting Started/Installation.md)<br />
-  Install the SDK with an HTTP client, and configure the client's timeouts, response limits, and retries.
+  Install the SDK with an HTTP client, and configure the client for your environment.
 - [Authentication](Getting Started/Authentication.md)<br />
   Connect with a pre-shared key or client credentials, and keep your credentials out of logs.
 
@@ -54,3 +54,5 @@ Explore advanced features and patterns
   Trace and measure the requests the SDK sends with OpenTelemetry, or listen to its events in plain PHP.
 - [Results](Features/Results.md)<br />
   Building robust applications with proper response handling using the SDK's Result pattern.
+- [Retries and limits](Features/Retries.md)<br />
+  Know which failures the client retries, bound how long it waits, and limit how much it reads.

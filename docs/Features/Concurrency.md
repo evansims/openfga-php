@@ -162,7 +162,7 @@ echo $result->isCompleteSuccess() ? "Import is up to date\n" : "Some chunks fail
 
 ### Retry strategies
 
-A chunk is a write, so the SDK sends it again only when the server answered and asked for another try: `409`, `429`, or a `5xx` status. Any other answer, such as a `400` for a tuple that already exists, fails the chunk at once. A connection failure is never retried either, because the server may have applied the chunk before the connection dropped. These chunk retries are the only ones a chunk gets: the client's own retry settings, such as `httpMaxRetries`, don't apply to it.
+A chunk is a write, so the SDK sends it again only when the server answered and asked for another try: `409`, `429`, or a `5xx` status. Any other answer, such as a `400` for a tuple that already exists, fails the chunk at once. A connection failure is never retried either, because the server may have applied the chunk before the connection dropped. These chunk retries are the only ones a chunk gets: the client's own [retry settings](Retries.md), such as `httpMaxRetries`, don't apply to it.
 
 `maxRetries` defaults to 0 and is limited to 10, and no wait is longer than 30 seconds. When the server's answer carries a readable `Retry-After` header, the chunk waits as long as it asks instead of the doubling delay:
 
@@ -290,3 +290,4 @@ function logBulkWrite(LoggerInterface $logger, WriteTuplesResponseInterface $res
 - [Tuples](../Essentials/Tuples.md) covers writing and deleting single tuples.
 - [Helpers](Helpers.md) lists every option of `writes()`.
 - [Observability](Observability.md) shows how to trace the requests a write sends.
+- [Retries and limits](Retries.md) explains the client's own retries and how they differ from chunk retries.
