@@ -67,6 +67,12 @@ function executeSnippet(string $snippetPath): array
         $envVars .= 'FGA_API_URL=' . escapeshellarg($_ENV['FGA_API_URL']) . ' ';
     }
 
+    foreach (['FGA_MODEL_FILE', 'FGA_ASSERTIONS_FILE'] as $name) {
+        if (isset($_ENV[$name])) {
+            $envVars .= $name . '=' . escapeshellarg($_ENV[$name]) . ' ';
+        }
+    }
+
     // Add composer autoload and setup integration test factories
     $autoload = __DIR__ . '/../../vendor/autoload.php';
     $setupCode = <<<'PHP'
@@ -205,6 +211,8 @@ describe('Code Snippets', function (): void {
         $_ENV['FGA_STORE_ID'] = $this->storeId;
         $_ENV['FGA_MODEL_ID'] = $this->modelId;
         $_ENV['FGA_API_URL'] = getOpenFgaUrl();
+        $_ENV['FGA_MODEL_FILE'] = __DIR__ . '/../../examples/snippets/assertions-model.fga';
+        $_ENV['FGA_ASSERTIONS_FILE'] = __DIR__ . '/../../examples/snippets/assertions-model-file.php';
     });
 
     afterEach(function (): void {
@@ -220,7 +228,7 @@ describe('Code Snippets', function (): void {
         }
 
         // Clean up environment variables
-        unset($_ENV['FGA_STORE_ID'], $_ENV['FGA_MODEL_ID'], $_ENV['FGA_API_URL']);
+        unset($_ENV['FGA_STORE_ID'], $_ENV['FGA_MODEL_ID'], $_ENV['FGA_API_URL'], $_ENV['FGA_MODEL_FILE'], $_ENV['FGA_ASSERTIONS_FILE']);
     });
 
     // Get all PHP snippet files
@@ -229,9 +237,9 @@ describe('Code Snippets', function (): void {
 
     // Filter out certain files that may not be standalone executable
     $skipFiles = [
-        'assertions-test-class.php', // This is a class definition, not executable code
+        'assertions-test-class.php', // Runs in its own test, which checks what it stores
         'assertions-phpunit.php',    // This is a PHPUnit test class
-        'assertions-model-file.php', // This is just a model definition
+        'assertions-model-file.php', // Data only: the test runner snippet runs it
     ];
 
     // Test each snippet that should be executable
@@ -280,6 +288,8 @@ describe('Code Snippets', function (): void {
             } elseif ('tuples-basic.php' === $filename) {
                 expect($result['output'])->toContain('Anne can now view the planning document');
                 expect($result['output'])->toContain('Anne\'s view access has been revoked');
+                expect($result['output'])->toContain('✓ Anne can view the planning document (second sync)');
+                expect($result['output'])->toContain('✓ Anne\'s view access is revoked (second sync)');
             } elseif ('stores-basic.php' === $filename) {
                 expect($result['output'])->toContain('Created store:');
                 expect($result['output'])->toContain('Store name:');
@@ -292,8 +302,9 @@ describe('Code Snippets', function (): void {
                 expect($result['output'])->toContain('Created model:');
                 expect($result['output'])->toContain('✅ Alice can view readme');
             } elseif ('queries-check.php' === $filename) {
-                expect($result['output'])->toMatch('/Anne (CAN|CANNOT) view the budget document/');
-                expect($result['output'])->toMatch('/Anne (CAN|CANNOT) view the roadmap/');
+                expect($result['output'])->toContain("Anne can't view the budget document, or the check failed");
+                expect($result['output'])->toContain("Anne can't view the roadmap");
+                expect($result['output'])->toContain("Latest model: Anne can't view the budget");
             } elseif ('tuples-groups.php' === $filename) {
                 expect($result['output'])->toContain('✓ Anne added to engineering team');
                 expect($result['output'])->toContain('✓ Engineering team granted editor access to technical specs');
@@ -347,8 +358,10 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('✓ Access granted:');
-        expect($result['output'])->toContain('Permission successfully granted!');
+        expect($result['output'])->not->toContain('Warning');
+        expect($result['output'])->toContain('✓ Anne can edit budget-2024 (first attempt)');
+        expect($result['output'])->toContain("✗ Couldn't grant access (second attempt): the server refused the request");
+        expect($result['output'])->toContain('cannot write a tuple which already exists');
     });
 
     test('stores management snippet creates and lists stores', function (): void {
@@ -382,7 +395,8 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('Bulk write completed successfully');
+        expect($result['output'])->toContain('✓ Wrote 1 of 1 chunks');
+        expect($result['output'])->not->toContain('A chunk failed');
     });
 
     test('tuples reading operations list permissions', function (): void {
@@ -390,8 +404,8 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('Permissions for planning-doc:');
-        expect($result['output'])->toContain('Anne\'s permissions:');
+        expect($result['output'])->toContain("Permissions for planning-doc:\n- user:anne has viewer access\n- user:bob has editor access");
+        expect($result['output'])->toContain("Anne's documents:\n- viewer on document:planning-doc\n- editor on document:budget");
     });
 
     test('tuples conditions snippet grants access only within business hours', function (): void {
@@ -409,8 +423,9 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('Error (Spanish):');
-        expect($result['output'])->toContain('Validation error detected');
+        expect($result['output'])->toContain('Error (Spanish): Solicitud incorrecta (400)');
+        expect($result['output'])->toContain('✓ Duplicate write detected');
+        expect($result['output'])->toContain('Error (French): Requête incorrecte (400)');
     });
 
     // Test query operations
@@ -430,6 +445,8 @@ describe('Code Snippets', function (): void {
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('alice_budget_viewer: allowed = true');
+        expect($result['output'])->toContain('alice_budget_editor: allowed = false');
+        expect($result['output'])->toContain('Check bob-strategy-viewer: denied');
     });
 
     test('queries expand shows relationship tree', function (): void {
@@ -439,6 +456,7 @@ describe('Code Snippets', function (): void {
             model: $this->modelId,
             writes: tuples(
                 tuple('user:anne', 'owner', 'document:budget'),
+                tuple('user:bob', 'viewer', 'document:budget'),
             ),
         )->unwrap();
 
@@ -446,7 +464,7 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('has owner access through');
+        expect($result['output'])->toContain("Who can view document:budget:\n  - user:bob\n  - everyone with document:budget#editor");
     });
 
     test('queries list objects finds accessible resources', function (): void {
@@ -457,7 +475,7 @@ describe('Code Snippets', function (): void {
             writes: tuples(
                 tuple('user:anne', 'viewer', 'document:doc1'),
                 tuple('user:anne', 'editor', 'document:doc2'),
-                tuple('user:bob', 'viewer', 'document:doc3'),
+                tuple('user:bob', 'owner', 'document:doc3'),
             ),
         )->unwrap();
 
@@ -466,6 +484,9 @@ describe('Code Snippets', function (): void {
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Documents Anne can view:');
+        expect($result['output'])->toContain('- document:doc1');
+        expect($result['output'])->toContain('- document:doc2');
+        expect($result['output'])->toContain("Documents Bob owns:\n- document:doc3");
     });
 
     test('queries list users finds users with access', function (): void {
@@ -477,6 +498,7 @@ describe('Code Snippets', function (): void {
                 tuple('user:alice', 'viewer', 'document:budget'),
                 tuple('user:bob', 'editor', 'document:budget'),
                 tuple('user:charlie', 'owner', 'document:budget'),
+                tuple('team:finance#member', 'editor', 'document:budget'),
             ),
         )->unwrap();
 
@@ -485,6 +507,8 @@ describe('Code Snippets', function (): void {
 
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('Users who can view document:budget:');
+        expect($result['output'])->toContain('- user:charlie');
+        expect($result['output'])->toContain("Teams whose members can edit document:budget:\n- team:finance#member");
     });
 
     test('queries contextual checks with temporary tuples', function (): void {
@@ -492,8 +516,8 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        // The output varies based on whether contextual tuples make access allowed
-        expect($result['output'])->toMatch('/Anne would (have|not have) viewer access/');
+        expect($result['output'])->toContain('Anne would have viewer access through team membership');
+        expect($result['output'])->toContain("Anne still can't view the report");
     });
 
     test('queries consistency handles read-after-write', function (): void {
@@ -501,7 +525,8 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('Write completed');
+        expect($result['output'])->toContain('Anne owns the report');
+        expect($result['output'])->toContain('Anne can view the report');
     });
 
     // Test model operations
@@ -632,12 +657,12 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        expect($result['output'])->toContain('Recent permission changes:');
+        expect($result['output'])->toContain('Permission changes in the last 24 hours:');
+        expect($result['output'])->toContain('TUPLE_OPERATION_WRITE: user:alice viewer document:financial-report');
     });
 
     // Test queries advanced patterns
     test('queries advanced demonstrates complex patterns', function (): void {
-        // Setup test data
         $this->client->writeTuples(
             store: $this->storeId,
             model: $this->modelId,
@@ -651,8 +676,52 @@ describe('Code Snippets', function (): void {
         $result = executeSnippet($snippetPath);
 
         expect($result['returnCode'])->toBe(0);
-        // Advanced patterns may have various outputs
+        expect($result['output'])->not->toContain('Warning');
+        expect($result['output'])->toContain('✓ user:alice may GET document:sensitive');
+        expect($result['output'])->toContain('✗ Denied: user:bob may not DELETE document:public');
+        expect($result['output'])->toContain('Alice can edit: sensitive');
+        expect($result['output'])->toContain('Access path: document:sensitive#viewer → document:sensitive#editor → document:sensitive#owner → user:alice');
+    });
+
+    test('assertions basic snippet stores and runs assertions', function (): void {
+        $snippetPath = __DIR__ . '/../../examples/snippets/assertions-basic.php';
+        $result = executeSnippet($snippetPath);
+
         expect($result['returnCode'])->toBe(0);
+        expect($result['output'])->toContain('✓ Assertions saved');
+        expect($result['output'])->toContain('3 of 3 assertions passed');
+        expect($result['output'])->toContain('Inheritance: 3 of 3 passed');
+        expect($result['output'])->toContain('Edge cases: 3 of 3 passed');
+        expect($result['output'])->not->toContain('✗');
+    });
+
+    test('assertions test class stores its assertions by role', function (): void {
+        $snippetPath = __DIR__ . '/../../examples/snippets/assertions-test-class.php';
+        $result = executeSnippet($snippetPath);
+
+        expect($result['returnCode'])->toBe(0);
+        expect($result['output'])->toContain('6 assertions stored:');
+        expect($result['output'])->toContain('- user:erin owner document:strategy-2025: denied');
+        expect($result['output'])->toContain('- user:finn viewer document:strategy-2025: allowed');
+    });
+
+    test('assertions test runner passes the model file assertions and fails a broken one', function (): void {
+        $snippetPath = __DIR__ . '/../../examples/snippets/assertions-test-runner.php';
+        $result = executeSnippet($snippetPath);
+
+        expect($result['returnCode'])->toBe(0);
+        expect($result['output'])->toContain('5 of 5 assertions passed');
+
+        $broken = tempnam(sys_get_temp_dir(), 'assertions-');
+        file_put_contents($broken, str_replace('expectation: false,', 'expectation: true,', file_get_contents($_ENV['FGA_ASSERTIONS_FILE'])));
+        $_ENV['FGA_ASSERTIONS_FILE'] = $broken;
+
+        $failing = executeSnippet($snippetPath);
+        unlink($broken);
+
+        expect($failing['returnCode'])->toBe(1);
+        expect($failing['output'])->toContain('✗ user:bob owner document:1: expected allowed');
+        expect($failing['output'])->toContain('3 of 5 assertions passed');
     });
 
     // Group related tests
@@ -807,8 +876,10 @@ describe('Code Snippets', function (): void {
             $result = executeSnippet($snippetPath);
 
             expect($result['returnCode'])->toBe(0);
-            expect($result['output'])->toContain('Anne CAN view the budget document');
-            expect($result['output'])->toMatch('/Anne (CAN|CANNOT) view the roadmap/');
+            expect($result['output'])->toContain('Anne can view the budget document');
+            expect($result['output'])->toContain("Anne can't view the roadmap");
+            expect($result['output'])->toContain("Pinned model: Anne can't edit the budget, or the check failed");
+            expect($result['output'])->toContain('Latest model: Anne can view the budget');
         });
     });
 

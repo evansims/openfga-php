@@ -2,20 +2,38 @@
 
 declare(strict_types=1);
 
+// authorization-models/document-system.assertions.php
 use OpenFGA\Models\{Assertion, AssertionTupleKey};
 use OpenFGA\Models\Collections\Assertions;
 
-// authorization-models/document-system.assertions.php
+use function OpenFGA\{tuple, tuples};
+
+$aliceOwnsDocument = tuples(tuple('user:alice', 'owner', 'document:1'));
+
+$engineeringCanViewRoadmap = tuples(
+    tuple('user:carol', 'member', 'team:engineering'),
+    tuple('team:engineering#member', 'viewer', 'document:roadmap'),
+);
 
 return new Assertions(
-    // Document ownership tests
+    // Owners inherit every other relation
     new Assertion(
         tupleKey: new AssertionTupleKey(
             user: 'user:alice',
-            relation: 'owner',
+            relation: 'editor',
             object: 'document:1',
         ),
         expectation: true,
+        contextualTuples: $aliceOwnsDocument,
+    ),
+    new Assertion(
+        tupleKey: new AssertionTupleKey(
+            user: 'user:alice',
+            relation: 'viewer',
+            object: 'document:1',
+        ),
+        expectation: true,
+        contextualTuples: $aliceOwnsDocument,
     ),
     new Assertion(
         tupleKey: new AssertionTupleKey(
@@ -24,52 +42,26 @@ return new Assertions(
             object: 'document:1',
         ),
         expectation: false,
+        contextualTuples: $aliceOwnsDocument,
     ),
 
-    // Inherited permissions tests
+    // Team permissions reach members, and only members
     new Assertion(
         tupleKey: new AssertionTupleKey(
-            user: 'user:alice',
-            relation: 'editor',
-            object: 'document:1',
-        ),
-        expectation: true, // Owner can edit
-    ),
-    new Assertion(
-        tupleKey: new AssertionTupleKey(
-            user: 'user:alice',
-            relation: 'viewer',
-            object: 'document:1',
-        ),
-        expectation: true, // Owner can view
-    ),
-
-    // Team permissions tests
-    new Assertion(
-        tupleKey: new AssertionTupleKey(
-            user: 'team:engineering#member',
+            user: 'user:carol',
             relation: 'viewer',
             object: 'document:roadmap',
         ),
         expectation: true,
+        contextualTuples: $engineeringCanViewRoadmap,
     ),
     new Assertion(
         tupleKey: new AssertionTupleKey(
-            user: 'team:marketing#member',
+            user: 'user:dave',
             relation: 'viewer',
             object: 'document:roadmap',
         ),
         expectation: false,
-    ),
-
-    // Conditional permissions tests
-    new Assertion(
-        tupleKey: new AssertionTupleKey(
-            user: 'user:contractor',
-            relation: 'viewer',
-            object: 'document:sensitive',
-        ),
-        expectation: true,
-        // Note: Conditional assertions require context to be set during testing
+        contextualTuples: $engineeringCanViewRoadmap,
     ),
 );

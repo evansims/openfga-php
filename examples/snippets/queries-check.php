@@ -12,7 +12,7 @@ $storeId = $_ENV['FGA_STORE_ID'];
 $modelId = $_ENV['FGA_MODEL_ID'];
 
 // example: helper
-use function OpenFGA\{allowed, tuple, tuples};
+use function OpenFGA\{allowed, tuple};
 
 // Using the allowed() helper for simple checks
 $canView = allowed(
@@ -25,45 +25,52 @@ $canView = allowed(
 );
 
 if ($canView) {
-    echo "Anne CAN view the budget document\n";
+    echo "Anne can view the budget document\n";
 } else {
-    echo "Anne CANNOT view the budget document\n";
+    echo "Anne can't view the budget document, or the check failed\n";
 }
 // end-example: helper
 
 // example: client
-// Direct check method for more control
+// The check() method tells a denial apart from a failed check
 $result = $client->check(
     store: $storeId,
     model: $modelId,
     tuple: tuple('user:anne', 'viewer', 'document:roadmap'),
 );
 
-if ($result->succeeded()) {
-    $response = $result->unwrap();
-
-    if ($response->getAllowed()) {
-        echo "Anne CAN view the roadmap\n";
-    } else {
-        echo "Anne CANNOT view the roadmap\n";
-    }
+if ($result->failed()) {
+    echo "Couldn't check Anne's access: {$result->err()->getMessage()}\n";
+} elseif ($result->unwrap()->getAllowed()) {
+    echo "Anne can view the roadmap\n";
 } else {
-    // Handle failure
-    echo "Error checking permission\n";
-}
-
-// Check with contextual tuples
-$contextualResult = $client->check(
-    store: $storeId,
-    model: $modelId,
-    tuple: tuple('user:anne', 'viewer', 'document:budget'),
-    contextualTuples: tuples(
-        tuple('group:finance#member', 'member', 'user:anne'),
-        tuple('document:budget', 'parent', 'folder:finance'),
-    ),
-);
-
-if ($contextualResult->succeeded() && $contextualResult->unwrap()->getAllowed()) {
-    echo "Anne can view budget with additional context\n";
+    echo "Anne can't view the roadmap\n";
 }
 // end-example: client
+
+// example: model
+use function OpenFGA\context;
+
+// Inside context(), helpers use its client, store and model
+$canEdit = context(
+    fn (): bool => allowed(user: 'user:anne', relation: 'editor', object: 'document:budget'),
+    client: $client,
+    store: $storeId,
+    model: $modelId,
+);
+
+echo $canEdit
+    ? "Pinned model: Anne can edit the budget\n"
+    : "Pinned model: Anne can't edit the budget, or the check failed\n";
+
+// model: null asks the server to use the store's latest model
+$latest = $client->check(
+    store: $storeId,
+    model: null,
+    tuple: tuple('user:anne', 'viewer', 'document:budget'),
+)->unwrap();
+
+echo $latest->getAllowed()
+    ? "Latest model: Anne can view the budget\n"
+    : "Latest model: Anne can't view the budget\n";
+// end-example: model

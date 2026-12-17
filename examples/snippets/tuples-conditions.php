@@ -13,22 +13,29 @@ $storeId = $_ENV['FGA_STORE_ID'];
 // example: model
 use function OpenFGA\{dsl, model};
 
-$model = dsl(<<<'DSL'
-    model
-      schema 1.1
+$model = dsl(
+    dsl: <<<'DSL'
+        model
+          schema 1.1
 
-    type user
+        type user
 
-    type document
-      relations
-        define viewer: [user, user with business_hours]
+        type document
+          relations
+            define viewer: [user, user with business_hours]
 
-    condition business_hours(current_time: timestamp, timezone: string, start_hour: int, end_hour: int) {
-      current_time.getHours(timezone) >= start_hour && current_time.getHours(timezone) < end_hour
-    }
-    DSL, $client);
+        condition business_hours(current_time: timestamp, timezone: string, start_hour: int, end_hour: int) {
+          current_time.getHours(timezone) >= start_hour && current_time.getHours(timezone) < end_hour
+        }
+        DSL,
+    client: $client,
+);
 
-$modelId = model($model, $client, $storeId);
+$modelId = model(
+    model: $model,
+    client: $client,
+    store: $storeId,
+);
 // end-example: model
 
 // example: write
@@ -36,7 +43,7 @@ use OpenFGA\Models\RelationshipCondition;
 
 use function OpenFGA\{tuple, tuples};
 
-$result = $client->writeTuples(
+$client->writeTuples(
     store: $storeId,
     model: $modelId,
     writes: tuples(
@@ -54,11 +61,9 @@ $result = $client->writeTuples(
             ),
         ),
     ),
-);
+)->unwrap();
 
-if ($result->succeeded()) {
-    echo "✓ Contractor can view the confidential report during business hours\n";
-}
+echo "✓ Contractor can view the confidential report during business hours\n";
 // end-example: write
 
 // example: check

@@ -14,31 +14,38 @@ $modelId = $_ENV['FGA_MODEL_ID'];
 // example: consistency
 use OpenFGA\Models\Enums\Consistency;
 
-use function OpenFGA\tuple;
+use function OpenFGA\{allowed, tuple, write};
 
-// Use MINIMIZE_LATENCY for fast reads (default)
-$result = $client->check(
+write(
+    tuples: tuple('user:anne', 'owner', 'document:report'),
+    client: $client,
+    store: $storeId,
+    model: $modelId,
+);
+
+// Right after a change, ask for the freshest answer
+$ownsReport = allowed(
+    client: $client,
+    store: $storeId,
+    model: $modelId,
+    tuple: tuple('user:anne', 'owner', 'document:report'),
+    consistency: Consistency::HIGHER_CONSISTENCY,
+);
+
+echo $ownsReport
+    ? "Anne owns the report\n"
+    : "Anne doesn't own the report, or the check failed\n";
+
+// Everyday checks can take a faster, possibly cached answer (the server's default)
+$canView = allowed(
+    client: $client,
     store: $storeId,
     model: $modelId,
     tuple: tuple('user:anne', 'viewer', 'document:report'),
     consistency: Consistency::MINIMIZE_LATENCY,
 );
 
-// Use HIGHER_CONSISTENCY for critical operations
-$criticalCheck = $client->check(
-    store: $storeId,
-    model: $modelId,
-    tuple: tuple('user:admin', 'owner', 'document:configuration'),
-    consistency: Consistency::HIGHER_CONSISTENCY,
-);
-
-echo "Write completed\n";
-
-if ($criticalCheck->succeeded()) {
-    $allowed = $criticalCheck->unwrap()->getAllowed();
-    echo $allowed
-        ? 'Admin has owner permission (with high consistency)'
-        : 'Admin does not have owner permission';
-    echo "\n";
-}
+echo $canView
+    ? "Anne can view the report\n"
+    : "Anne can't view the report, or the check failed\n";
 // end-example: consistency

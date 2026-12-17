@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 use OpenFGA\Client;
 
-// Initialize the OpenFGA client
 $client = new Client(
     url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
 );
 
-// Store configuration
 $storeId = $_ENV['FGA_STORE_ID'];
 $modelId = $_ENV['FGA_MODEL_ID'];
 
@@ -17,89 +15,117 @@ $modelId = $_ENV['FGA_MODEL_ID'];
 use OpenFGA\Models\{Assertion, AssertionTupleKey};
 use OpenFGA\Models\Collections\Assertions;
 
-// Write your first test
-$result = $client->writeAssertions(
+use function OpenFGA\{tuple, tuples};
+
+// Owners can edit their documents, viewers can't
+$client->writeAssertions(
     store: $storeId,
     model: $modelId,
     assertions: new Assertions(
-        // Document owners can edit their documents
         new Assertion(
-            tupleKey: new AssertionTupleKey('user:alice', 'can_edit', 'document:strategy'),
+            tupleKey: new AssertionTupleKey('user:alice', 'editor', 'document:strategy'),
             expectation: true,
+            contextualTuples: tuples(tuple('user:alice', 'owner', 'document:strategy')),
         ),
-        // Users without any relationship cannot edit
         new Assertion(
-            tupleKey: new AssertionTupleKey('user:bob', 'can_edit', 'document:strategy'),
+            tupleKey: new AssertionTupleKey('user:charlie', 'editor', 'document:strategy'),
             expectation: false,
+            contextualTuples: tuples(tuple('user:charlie', 'viewer', 'document:strategy')),
         ),
-        // Viewers cannot edit documents
+        // No relationship, no access
         new Assertion(
-            tupleKey: new AssertionTupleKey('user:charlie', 'can_edit', 'document:strategy'),
+            tupleKey: new AssertionTupleKey('user:bob', 'viewer', 'document:strategy'),
             expectation: false,
         ),
     ),
-);
+)->unwrap();
 
-if ($result->succeeded()) {
-    echo "✓ Assertions written successfully\n";
-}
+echo "✓ Assertions saved\n";
 // end-example: quickstart
 
-// example: inheritance
-// Test permission inheritance
-$result = $client->writeAssertions(
+// example: run
+$report = $client->executeAssertions(
     store: $storeId,
     model: $modelId,
-    assertions: new Assertions(
-        // Team members can access workspace documents
-        new Assertion(
-            tupleKey: new AssertionTupleKey('user:alice', 'can_view', 'document:q4-report'),
-            expectation: true,
-        ),
-        // Non-team members cannot access workspace documents
-        new Assertion(
-            tupleKey: new AssertionTupleKey('user:external', 'can_view', 'document:q4-report'),
-            expectation: false,
-        ),
-        // Workspace admins can delete documents
-        new Assertion(
-            tupleKey: new AssertionTupleKey('user:admin', 'can_delete', 'document:q4-report'),
-            expectation: true,
+)->unwrap();
+
+foreach ($report['results'] as $result) {
+    if ($result['passed']) {
+        continue;
+    }
+
+    $key = $result['assertion']->getTupleKey();
+    $expected = $result['expected'] ? 'allowed' : 'denied';
+
+    echo "✗ {$key->getUser()} {$key->getRelation()} {$key->getObject()}: expected {$expected}";
+    echo null === $result['error'] ? "\n" : ", error: {$result['error']}\n";
+}
+
+echo "{$report['passed']} of {$report['total']} assertions passed\n";
+// end-example: run
+
+// example: inheritance
+// Access that comes through a team, or through a stronger relation
+$inheritance = new Assertions(
+    // Team members can edit what their team can edit
+    new Assertion(
+        tupleKey: new AssertionTupleKey('user:alice', 'editor', 'document:q4-report'),
+        expectation: true,
+        contextualTuples: tuples(
+            tuple('user:alice', 'member', 'team:finance'),
+            tuple('team:finance#member', 'editor', 'document:q4-report'),
         ),
     ),
+    // Editors can view
+    new Assertion(
+        tupleKey: new AssertionTupleKey('user:alice', 'viewer', 'document:q4-report'),
+        expectation: true,
+        contextualTuples: tuples(tuple('user:alice', 'editor', 'document:q4-report')),
+    ),
+    // People outside the team get nothing
+    new Assertion(
+        tupleKey: new AssertionTupleKey('user:external', 'viewer', 'document:q4-report'),
+        expectation: false,
+        contextualTuples: tuples(tuple('team:finance#member', 'editor', 'document:q4-report')),
+    ),
 );
+
+$report = $client->executeAssertions(
+    store: $storeId,
+    model: $modelId,
+    assertions: $inheritance,
+)->unwrap();
+
+echo "Inheritance: {$report['passed']} of {$report['total']} passed\n";
 // end-example: inheritance
 
 // example: edge-cases
-// Test edge cases
-$edgeCases = $client->writeAssertions(
-    store: $storeId,
-    model: $modelId,
-    assertions: new Assertions(
-        // Users cannot edit their own profile indirectly through groups
-        new Assertion(
-            tupleKey: new AssertionTupleKey('user:alice', 'can_edit', 'profile:alice'),
-            expectation: false,
-        ),
-        // Super admins can access all resources
-        new Assertion(
-            tupleKey: new AssertionTupleKey('user:superadmin', 'can_manage', 'system:settings'),
-            expectation: true,
-        ),
-        // Deleted users lose all permissions
-        new Assertion(
-            tupleKey: new AssertionTupleKey('user:deleted_user', 'can_view', 'document:any'),
-            expectation: false,
-        ),
-        // Service accounts have limited permissions
-        new Assertion(
-            tupleKey: new AssertionTupleKey('service:backup', 'can_read', 'database:production'),
-            expectation: true,
-        ),
-        new Assertion(
-            tupleKey: new AssertionTupleKey('service:backup', 'can_write', 'database:production'),
-            expectation: false,
-        ),
+$edgeCases = new Assertions(
+    // Viewing a document doesn't let you edit it
+    new Assertion(
+        tupleKey: new AssertionTupleKey('user:charlie', 'editor', 'document:roadmap'),
+        expectation: false,
+        contextualTuples: tuples(tuple('user:charlie', 'viewer', 'document:roadmap')),
+    ),
+    // Owning a folder doesn't grant its documents: this model doesn't link them
+    new Assertion(
+        tupleKey: new AssertionTupleKey('user:dana', 'viewer', 'document:roadmap'),
+        expectation: false,
+        contextualTuples: tuples(tuple('user:dana', 'owner', 'folder:planning')),
+    ),
+    // Access to one document doesn't leak to another
+    new Assertion(
+        tupleKey: new AssertionTupleKey('user:alice', 'viewer', 'document:payroll'),
+        expectation: false,
+        contextualTuples: tuples(tuple('user:alice', 'owner', 'document:q4-report')),
     ),
 );
+
+$report = $client->executeAssertions(
+    store: $storeId,
+    model: $modelId,
+    assertions: $edgeCases,
+)->unwrap();
+
+echo "Edge cases: {$report['passed']} of {$report['total']} passed\n";
 // end-example: edge-cases

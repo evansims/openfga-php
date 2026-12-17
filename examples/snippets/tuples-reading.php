@@ -12,72 +12,54 @@ $storeId = $_ENV['FGA_STORE_ID'];
 $modelId = $_ENV['FGA_MODEL_ID'];
 
 // Setup: Create some sample data for demonstration
-use function OpenFGA\{tuple, tuples, write};
+use OpenFGA\Models\Collections\TupleKeys;
+use OpenFGA\Models\TupleKey;
 
-// Write some sample permissions
-write(
-    client: $client,
+$client->writeTuples(
     store: $storeId,
     model: $modelId,
-    tuples: tuples(
-        tuple('user:anne', 'viewer', 'document:planning-doc'),
-        tuple('user:anne', 'editor', 'document:budget'),
-        tuple('user:bob', 'editor', 'document:planning-doc'),
-    ),
-);
+    writes: new TupleKeys([
+        new TupleKey('user:anne', 'viewer', 'document:planning-doc'),
+        new TupleKey('user:anne', 'editor', 'document:budget'),
+        new TupleKey('user:bob', 'editor', 'document:planning-doc'),
+    ]),
+)->unwrap();
 
 // example: helper
-use function OpenFGA\read;
+use function OpenFGA\{read, tuple};
 
-// Reading all tuples for a specific object
+// Every tuple on one object, across all pages
 $tuples = read(
     client: $client,
     store: $storeId,
+    tuple: tuple(user: '', relation: '', object: 'document:planning-doc'),
 );
 
 echo "Permissions for planning-doc:\n";
 
 foreach ($tuples as $tuple) {
-    if ('document:planning-doc' === $tuple->getObject()) {
-        echo "- {$tuple->getUser()} has {$tuple->getRelation()} access\n";
-    }
+    echo "- {$tuple->getUser()} has {$tuple->getRelation()} access\n";
 }
 // end-example: helper
 
 // example: client
-// Reading permissions by user
-$userResult = $client->readTuples(
-    store: $storeId,
-);
+// One user's tuples on one object type, a page at a time
+$continuationToken = null;
 
-echo "\nAnne's permissions:\n";
+echo "\nAnne's documents:\n";
 
-if ($userResult->succeeded()) {
-    $response = $userResult->unwrap();
+do {
+    $page = $client->readTuples(
+        store: $storeId,
+        tuple: tuple(user: 'user:anne', relation: '', object: 'document:'),
+        pageSize: 50,
+        continuationToken: $continuationToken,
+    )->unwrap();
 
-    foreach ($response->getTuples() as $tuple) {
-        if ('user:anne' === $tuple->getKey()->getUser()) {
-            echo "- {$tuple->getKey()->getRelation()} on {$tuple->getKey()->getObject()}\n";
-        }
+    foreach ($page->getTuples() as $tuple) {
+        echo "- {$tuple->getKey()->getRelation()} on {$tuple->getKey()->getObject()}\n";
     }
-}
+
+    $continuationToken = $page->getContinuationToken();
+} while (null !== $continuationToken && '' !== $continuationToken);
 // end-example: client
-
-// Find all documents a user can edit
-$editableResult = $client->readTuples(
-    store: $storeId,
-);
-
-echo "\nDocuments Bob can edit:\n";
-
-if ($editableResult->succeeded()) {
-    $response = $editableResult->unwrap();
-
-    foreach ($response->getTuples() as $tuple) {
-        if ('user:bob' === $tuple->getKey()->getUser()
-            && 'editor' === $tuple->getKey()->getRelation()
-            && str_starts_with($tuple->getKey()->getObject(), 'document:')) {
-            echo "- {$tuple->getKey()->getObject()}\n";
-        }
-    }
-}

@@ -12,42 +12,37 @@ $storeId = $_ENV['FGA_STORE_ID'];
 $modelId = $_ENV['FGA_MODEL_ID'];
 
 // example: error-handling
-use OpenFGA\Exceptions\{ClientError, ClientException};
-use Throwable;
+use OpenFGA\Exceptions\{NetworkError, NetworkException};
 
-use function OpenFGA\{result, tuple, write};
+use function OpenFGA\{tuple, tuples};
 
-// Example: Writing tuples with robust error handling
-function addUserToDocument(Client $client, string $storeId, string $modelId, string $userId, string $documentId, string $role = 'viewer'): bool
-{
-    return result(fn () => write(
-        tuples: tuple("user:{$userId}", $role, "document:{$documentId}"),
-        client: $client,
+// Granting the same access twice: the second write is refused
+foreach (['first', 'second'] as $attempt) {
+    $client->writeTuples(
         store: $storeId,
         model: $modelId,
-    ))
-        ->success(function () use ($userId, $documentId, $role): void {
-            echo "✓ Access granted: {$userId} as {$role} on {$documentId}\n";
+        writes: tuples(tuple('user:anne', 'editor', 'document:budget-2024')),
+    )
+        ->success(function () use ($attempt): void {
+            echo "✓ Anne can edit budget-2024 ({$attempt} attempt)\n";
         })
-        ->then(fn () => true)
-        ->failure(function (Throwable $error): void {
-            if ($error instanceof ClientException) {
-                match ($error->kind()) {
-                    ClientError::Validation => print ('⚠️  Validation error granting access: ' . json_encode($error->context()) . PHP_EOL),
-                    ClientError::Configuration => print ("❌ Model configuration error: {$error->getMessage()}\n"),
-                    default => print ("❌ Failed to grant access: {$error->kind()->name}\n"),
-                };
-            } else {
-                print "❌ Unexpected error: {$error->getMessage()}\n";
+        ->failure(function (Throwable $error) use ($attempt): void {
+            if (! $error instanceof NetworkException) {
+                echo "✗ The write wasn't sent ({$attempt} attempt): {$error->getMessage()}\n";
+
+                return;
             }
-        })
-        ->unwrap();
-}
 
-// Usage example
-$success = addUserToDocument($client, $storeId, $modelId, 'anne', 'budget-2024', 'editor');
+            $reason = match ($error->kind()) {
+                NetworkError::Invalid => 'the server refused the request',
+                NetworkError::Conflict => 'it conflicts with a tuple already stored',
+                default => $error->getMessage(),
+            };
 
-if ($success) {
-    echo "Permission successfully granted!\n";
+            $details = json_decode((string) $error->response()?->getBody(), true);
+
+            echo "✗ Couldn't grant access ({$attempt} attempt): {$reason}\n";
+            echo '  ' . ($details['message'] ?? 'No details from the server') . "\n";
+        });
 }
 // end-example: error-handling

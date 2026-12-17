@@ -15,35 +15,20 @@ $modelId = $_ENV['FGA_MODEL_ID'];
 use function OpenFGA\{tuple, tuples, writes};
 
 // Bulk operations using the writes() helper
-writes(
-    $client,
+$response = writes(
+    client: $client,
+    store: $storeId,
+    model: $modelId,
     writes: tuples(
-        // Add anne as viewer
         tuple('user:anne', 'viewer', 'document:roadmap'),
-        // Add bob as editor
         tuple('user:bob', 'editor', 'document:roadmap'),
-        // Make alice the owner
         tuple('user:alice', 'owner', 'document:roadmap'),
     ),
-    store: $storeId,
-    model: $modelId,
 );
 
-echo "✓ Bulk write completed successfully\n";
-// end-example: helper
+echo "✓ Wrote {$response->getSuccessfulChunks()} of {$response->getTotalChunks()} chunks\n";
 
-// For more control, use the client's writeTuples method directly
-$result = $client->writeTuples(
-    store: $storeId,
-    model: $modelId,
-    writes: tuples(
-        tuple('user:david', 'viewer', 'document:budget'),
-        tuple('user:emma', 'editor', 'document:budget'),
-    ),
-);
-
-if ($result->succeeded()) {
-    echo "✓ Direct writeTuples completed successfully\n";
-} else {
-    echo "✗ Direct writeTuples failed\n";
+foreach ($response->getErrors() as $error) {
+    echo "✗ A chunk failed: {$error->getMessage()}\n";
 }
+// end-example: helper

@@ -12,10 +12,10 @@ $storeId = $_ENV['FGA_STORE_ID'];
 $modelId = $_ENV['FGA_MODEL_ID'];
 
 // example: groups
-use function OpenFGA\{allowed,tuple, tuples, write};
+use function OpenFGA\{allowed, tuple, tuples, write};
 
 // Working with groups using write() helper
-$result = write(
+write(
     tuples: tuples(
         // Add user to a group
         tuple('user:anne', 'member', 'team:engineering'),
@@ -30,8 +30,7 @@ $result = write(
 echo "✓ Anne added to engineering team\n";
 echo "✓ Engineering team granted editor access to technical specs\n";
 
-// Now Anne can edit the technical specs because she's a member of the engineering team
-// Let's verify this:
+// Anne can now edit the technical specs because she's a member of the engineering team
 $canEdit = allowed(
     client: $client,
     store: $storeId,
@@ -41,5 +40,7 @@ $canEdit = allowed(
 
 if ($canEdit) {
     echo "✓ Confirmed: Anne can edit technical-specs through team membership\n";
+} else {
+    echo "✗ Anne can't edit technical-specs, or the check failed\n";
 }
 // end-example: groups

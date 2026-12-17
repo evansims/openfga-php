@@ -12,37 +12,23 @@ $storeId = $_ENV['FGA_STORE_ID'];
 $modelId = $_ENV['FGA_MODEL_ID'];
 
 // example: helper
-use function OpenFGA\{objects, tuple, tuples};
+use function OpenFGA\objects;
 
-// List accessible objects using the helper
+// List the documents Anne can view
 $documents = objects(
-    'document',
-    'viewer',
-    'user:anne',
-    $client,
-    $storeId,
-    $modelId,
+    type: 'document',
+    relation: 'viewer',
+    user: 'user:anne',
+    client: $client,
+    store: $storeId,
+    model: $modelId,
 );
 
 echo "Documents Anne can view:\n";
 
-foreach ($documents as $documentId) {
-    echo "- {$documentId}\n";
+foreach ($documents as $document) {
+    echo "- {$document}\n";
 }
-
-// List objects with specific permissions
-$editableDocuments = objects(
-    'document',
-    'editor',
-    'user:anne',
-    $client,
-    $storeId,
-    $modelId,
-    null, // context
-    tuples(
-        tuple('user:anne', 'member', 'team:engineering'),
-    ),
-);
 // end-example: helper
 
 // example: client
@@ -55,18 +41,19 @@ $result = $client->streamedListObjects(
     type: 'document',
 );
 
-if ($result->succeeded()) {
-    $generator = $result->unwrap();
-    $objects = [];
+if ($result->failed()) {
+    echo "Couldn't list Bob's documents: {$result->err()->getMessage()}\n";
+} else {
+    $owned = [];
 
-    foreach ($generator as $streamedResponse) {
-        $objects[] = $streamedResponse->getObject();
+    foreach ($result->unwrap() as $streamedResponse) {
+        $owned[] = $streamedResponse->getObject();
     }
 
-    echo 'Bob owns ' . count($objects) . " documents:\n";
+    echo "Documents Bob owns:\n";
 
-    foreach ($objects as $object) {
-        echo "- {$object}\n";
+    foreach ($owned as $document) {
+        echo "- {$document}\n";
     }
 }
 // end-example: client

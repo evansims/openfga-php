@@ -54,21 +54,25 @@ $result = $client->batchCheck(
     model: $modelId,
     checks: new BatchCheckItems([
         check(
+            correlation: 'bob-strategy-viewer',
             user: 'user:bob',
             relation: 'viewer',
             object: 'document:strategy',
         ),
         check(
+            correlation: 'bob-strategy-editor',
             user: 'user:bob',
             relation: 'editor',
             object: 'document:strategy',
         ),
         check(
+            correlation: 'bob-strategy-owner',
             user: 'user:bob',
             relation: 'owner',
             object: 'document:strategy',
         ),
         check(
+            correlation: 'bob-roadmap-viewer',
             user: 'user:bob',
             relation: 'viewer',
             object: 'document:roadmap',

@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
+// tests/Unit/AuthorizationModelTest.php
 use OpenFGA\Client;
 use PHPUnit\Framework\TestCase;
 
-use function OpenFGA\{dsl, model, store, tuple};
+use function OpenFGA\{dsl, model, store};
 
 final class AuthorizationModelTest extends TestCase
 {
@@ -21,67 +22,44 @@ final class AuthorizationModelTest extends TestCase
             url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
         );
 
-        // Create test store and model
+        // A new store and model for each test
         $this->storeId = store(
             name: 'test-' . uniqid(),
             client: $this->client,
         );
 
-        $authModel = dsl(file_get_contents(__DIR__ . '/../../authorization-models/main.fga'));
-
         $this->modelId = model(
-            model: $authModel,
-            store: $this->storeId,
+            model: dsl(
+                dsl: file_get_contents(__DIR__ . '/../../authorization-models/main.fga'),
+                client: $this->client,
+            ),
             client: $this->client,
+            store: $this->storeId,
         );
     }
 
     protected function tearDown(): void
     {
-        // Clean up test store
-        $this->client->deleteStore($this->storeId);
+        $this->client->deleteStore(store: $this->storeId);
     }
 
     public function testDocumentPermissions(): void
     {
-        $assertions = require __DIR__ . '/../../authorization-models/document-system.assertions.php';
-
-        $result = $this->client->writeAssertions(
+        $report = $this->client->executeAssertions(
             store: $this->storeId,
             model: $this->modelId,
-            assertions: $assertions,
-        );
-
-        $this->assertTrue($result->succeeded());
-
-        // Verify the assertions by running checks
-        $checks = $this->client->readAssertions(
-            store: $this->storeId,
-            model: $this->modelId,
+            assertions: require __DIR__ . '/../../authorization-models/document-system.assertions.php',
         )->unwrap();
 
-        foreach ($checks->getAssertions() as $assertion) {
-            $checkResult = $this->client->check(
-                store: $this->storeId,
-                model: $this->modelId,
-                tupleKey: tuple(
-                    user: $assertion->getUser(),
-                    relation: $assertion->getRelation(),
-                    object: $assertion->getObject(),
-                ),
-            );
+        $failures = [];
 
-            $this->assertTrue($checkResult->succeeded());
-            $this->assertEquals(
-                $assertion->getExpectation(),
-                $checkResult->unwrap()->getAllowed(),
-                sprintf(
-                    'Failed assertion: %s %s %s',
-                    $assertion->getUser(),
-                    $assertion->getRelation(),
-                    $assertion->getObject(),
-                ),
-            );
+        foreach ($report['results'] as $result) {
+            if (! $result['passed']) {
+                $key = $result['assertion']->getTupleKey();
+                $failures[] = "{$key->getUser()} {$key->getRelation()} {$key->getObject()}";
+            }
         }
+
+        $this->assertSame([], $failures, 'Failed assertions');
     }
 }

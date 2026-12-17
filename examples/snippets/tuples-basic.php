@@ -58,3 +58,32 @@ delete(
     model: $modelId,
 );
 // end-example: delete
+
+// example: ignore
+use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes};
+
+// A nightly sync can grant and revoke the same access again without failing
+foreach (['first', 'second'] as $run) {
+    write(
+        tuples: tuple('user:anne', 'viewer', 'document:planning-doc'),
+        client: $client,
+        store: $storeId,
+        model: $modelId,
+        onDuplicateWrites: OnDuplicateWrites::IGNORE,
+    );
+
+    echo "✓ Anne can view the planning document ({$run} sync)\n";
+}
+
+foreach (['first', 'second'] as $run) {
+    delete(
+        tuples: tuple('user:anne', 'viewer', 'document:planning-doc'),
+        client: $client,
+        store: $storeId,
+        model: $modelId,
+        onMissingDeletes: OnMissingDeletes::IGNORE,
+    );
+
+    echo "✓ Anne's view access is revoked ({$run} sync)\n";
+}
+// end-example: ignore

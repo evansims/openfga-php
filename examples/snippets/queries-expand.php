@@ -12,67 +12,49 @@ $storeId = $_ENV['FGA_STORE_ID'];
 $modelId = $_ENV['FGA_MODEL_ID'];
 
 // example: client
+use OpenFGA\Models\{NodeInterface, NodeUnionInterface};
+
 use function OpenFGA\tuple;
 
-// Expand relationships using the client
+function printTree(NodeInterface $node, string $indent = '  '): void
+{
+    $leaf = $node->getLeaf();
+
+    foreach ($leaf?->getUsers() ?? [] as $user) {
+        echo "{$indent}- {$user->getUser()}\n";
+    }
+
+    $computed = $leaf?->getComputed();
+
+    if (null !== $computed) {
+        echo "{$indent}- everyone with {$computed->getUserset()}\n";
+    }
+
+    $union = $node->getUnion();
+
+    if ($union instanceof NodeUnionInterface) {
+        foreach ($union->getNodes() as $child) {
+            printTree($child, $indent);
+        }
+    }
+}
+
+// expand() sends only the relation and the object, so the user is left empty
 $result = $client->expand(
     store: $storeId,
     model: $modelId,
-    tuple: tuple('', 'viewer', 'document:planning-doc'),
+    tuple: tuple(user: '', relation: 'viewer', object: 'document:budget'),
 );
 
-if ($result->succeeded()) {
-    $tree = $result->unwrap()->getTree();
+if ($result->failed()) {
+    echo "Couldn't expand: {$result->err()->getMessage()}\n";
 } else {
-    echo 'Error expanding: ' . $result->err()->getMessage();
-    $tree = null;
-}
+    $tree = $result->unwrap()->getTree();
 
-if (null !== $tree) {
-    echo "user:anne has owner access through:\n";
-    printTree($tree->getRoot());
+    echo "Who can view document:budget:\n";
+
+    if (null !== $tree) {
+        printTree($tree->getRoot());
+    }
 }
 // end-example: client
-
-// Expand another relationship
-$result2 = $client->expand(
-    store: $storeId,
-    model: $modelId,
-    tuple: tuple('', 'editor', 'folder:project-files'),
-);
-
-if ($result2->succeeded()) {
-    $response = $result2->unwrap();
-    $tree = $response->getTree();
-
-    // Process the tree structure
-    echo "Expanded permission tree:\n";
-    printTree($tree->getRoot());
-}
-
-function printTree($node, $indent = ''): void
-{
-    if (null === $node) {
-        return;
-    }
-
-    // Handle leaf nodes (direct assignments)
-    if (null !== $node->getLeaf()) {
-        $users = $node->getLeaf()->getUsers();
-
-        if (null !== $users) {
-            foreach ($users as $user) {
-                echo "{$indent}- {$user->getUser()}\n";
-            }
-        }
-    }
-
-    // Handle union nodes (OR relationships)
-    if (null !== $node->getUnion()) {
-        $nodes = $node->getUnion()->getNodes();
-
-        foreach ($nodes as $childNode) {
-            printTree($childNode, $indent . '  ');
-        }
-    }
-}

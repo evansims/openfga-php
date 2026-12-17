@@ -2,99 +2,90 @@
 
 declare(strict_types=1);
 
-// intro
 use OpenFGA\Client;
-use OpenFGA\Models\{Assertion, AssertionTupleKey};
 
-final class DocumentPermissionTests
+$client = new Client(
+    url: $_ENV['FGA_API_URL'] ?? 'http://localhost:8080',
+);
+
+$storeId = $_ENV['FGA_STORE_ID'];
+$modelId = $_ENV['FGA_MODEL_ID'];
+
+// example: class
+use OpenFGA\Models\{Assertion, AssertionTupleKey, TupleKey};
+use OpenFGA\Models\Collections\Assertions;
+
+use function OpenFGA\{tuple, tuples};
+
+final class DocumentPermissionAssertions
 {
-    public function __construct(
-        private Client $client,
-    ) {
+    private const string DOCUMENT = 'document:strategy-2025';
+
+    public static function all(): Assertions
+    {
+        return new Assertions(...self::owners(), ...self::editors(), ...self::viewers());
     }
 
-    public function getAssertions(): array
+    private static function editors(): array
     {
+        $editor = tuple('user:erin', 'editor', self::DOCUMENT);
+
         return [
-            // Owner permissions
-            new Assertion(
-                tupleKey: new AssertionTupleKey(
-                    user: 'user:document_owner',
-                    relation: 'owner',
-                    object: 'document:strategy_2024',
-                ),
-                expectation: true,
-            ),
-            new Assertion(
-                tupleKey: new AssertionTupleKey(
-                    user: 'user:document_owner',
-                    relation: 'can_edit',
-                    object: 'document:strategy_2024',
-                ),
-                expectation: true,
-            ),
-            new Assertion(
-                tupleKey: new AssertionTupleKey(
-                    user: 'user:document_owner',
-                    relation: 'can_share',
-                    object: 'document:strategy_2024',
-                ),
-                expectation: true,
-            ),
+            self::expect('user:erin', 'viewer', true, $editor),
+            self::expect('user:erin', 'owner', false, $editor),
+        ];
+    }
 
-            // Editor permissions
-            new Assertion(
-                tupleKey: new AssertionTupleKey(
-                    user: 'user:editor',
-                    relation: 'can_edit',
-                    object: 'document:strategy_2024',
-                ),
-                expectation: true,
-            ),
-            new Assertion(
-                tupleKey: new AssertionTupleKey(
-                    user: 'user:editor',
-                    relation: 'can_share',
-                    object: 'document:strategy_2024',
-                ),
-                expectation: false, // Editors cannot share
-            ),
+    private static function expect(string $user, string $relation, bool $allowed, TupleKey $given): Assertion
+    {
+        return new Assertion(
+            tupleKey: new AssertionTupleKey($user, $relation, self::DOCUMENT),
+            expectation: $allowed,
+            contextualTuples: tuples($given),
+        );
+    }
 
-            // Viewer permissions
-            new Assertion(
-                tupleKey: new AssertionTupleKey(
-                    user: 'user:viewer',
-                    relation: 'can_view',
-                    object: 'document:strategy_2024',
-                ),
-                expectation: true,
-            ),
-            new Assertion(
-                tupleKey: new AssertionTupleKey(
-                    user: 'user:viewer',
-                    relation: 'can_edit',
-                    object: 'document:strategy_2024',
-                ),
-                expectation: false,
-            ),
+    private static function owners(): array
+    {
+        $owner = tuple('user:dana', 'owner', self::DOCUMENT);
+
+        return [
+            self::expect('user:dana', 'editor', true, $owner),
+            self::expect('user:dana', 'viewer', true, $owner),
+        ];
+    }
+
+    private static function viewers(): array
+    {
+        $viewer = tuple('user:finn', 'viewer', self::DOCUMENT);
+
+        return [
+            self::expect('user:finn', 'viewer', true, $viewer),
+            self::expect('user:finn', 'editor', false, $viewer),
         ];
     }
 }
+// end-example: class
 
 // example: reading-assertions
-// Reading existing assertions
-$assertions = $client->readAssertions()->unwrap();
+$client->writeAssertions(
+    store: $storeId,
+    model: $modelId,
+    assertions: DocumentPermissionAssertions::all(),
+)->unwrap();
 
-echo "Current test assertions:\n";
+// Read back what's stored for the model
+$stored = $client->readAssertions(
+    store: $storeId,
+    model: $modelId,
+)->unwrap()->getAssertions();
 
-foreach ($assertions->getAssertions() as $assertion) {
-    $status = $assertion->getExpectation() ? '✓' : '✗';
-    echo sprintf(
-        "%s %s %s %s\n",
-        $status,
-        $assertion->getUser(),
-        $assertion->getRelation(),
-        $assertion->getObject(),
-    );
+echo count($stored) . " assertions stored:\n";
+
+foreach ($stored as $assertion) {
+    $key = $assertion->getTupleKey();
+    $expected = $assertion->getExpectation() ? 'allowed' : 'denied';
+
+    echo "- {$key->getUser()} {$key->getRelation()} {$key->getObject()}: {$expected}\n";
 }
 // end-example: reading-assertions

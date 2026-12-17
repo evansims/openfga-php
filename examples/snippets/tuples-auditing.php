@@ -11,28 +11,27 @@ $client = new Client(
 $storeId = $_ENV['FGA_STORE_ID'];
 
 // example: auditing
-// Simple example to demonstrate listing changes
-echo "Recent permission changes:\n";
+use function OpenFGA\changes;
 
-$result = $client->listTupleChanges(
+// Every change to documents in the last 24 hours, oldest first
+$recentChanges = changes(
+    client: $client,
     store: $storeId,
-    pageSize: 2,
+    type: 'document',
+    startTime: new DateTimeImmutable('-24 hours'),
 );
 
-if ($result->succeeded()) {
-    $response = $result->unwrap();
-    $changes = $response->getChanges();
+echo "Permission changes in the last 24 hours:\n";
 
-    if (0 < count($changes)) {
-        foreach ($changes as $change) {
-            $tuple = $change->getTupleKey();
-            $timestamp = $change->getTimestamp()->format('Y-m-d H:i:s');
-            $operation = $change->getOperation()->value;
+foreach ($recentChanges as $change) {
+    $tuple = $change->getTupleKey();
+    $timestamp = $change->getTimestamp()->format('Y-m-d H:i:s');
+    $operation = $change->getOperation()->value;
 
-            echo "[{$timestamp}] {$operation}: {$tuple->getUser()} {$tuple->getRelation()} {$tuple->getObject()}\n";
-        }
-    } else {
-        echo "No changes found in the store.\n";
-    }
+    echo "[{$timestamp}] {$operation}: {$tuple->getUser()} {$tuple->getRelation()} {$tuple->getObject()}\n";
+}
+
+if ([] === $recentChanges) {
+    echo "No changes found.\n";
 }
 // end-example: auditing
