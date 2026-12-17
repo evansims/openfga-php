@@ -21,16 +21,6 @@ register_shutdown_function(static function (): void {
 });
 
 describe('Translator', function (): void {
-    beforeEach(function (): void {
-        // Reset translator state before each test
-        Translator::reset();
-    });
-
-    afterEach(function (): void {
-        // Reset to default locale after each test
-        Translator::setDefaultLocale('en');
-    });
-
     test('Translator implements TranslatorInterface', function (): void {
         expect(Translator::class)->toImplement(TranslatorInterface::class);
     });
