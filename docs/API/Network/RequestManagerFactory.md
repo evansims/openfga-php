@@ -34,7 +34,7 @@ public function create(): RequestManager
 
 Create a RequestManager for normal operations.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManagerFactory.php#L87)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManagerFactory.php#L93)
 
 #### Returns
 
@@ -49,7 +49,7 @@ public function createForBatch(): RequestManager
 
 Create a RequestManager for batch operations (no HTTP retries).
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManagerFactory.php#L111)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManagerFactory.php#L117)
 
 #### Returns
 
@@ -64,7 +64,7 @@ public function createWithRetries(int $maxRetries): RequestManager
 
 Create a RequestManager with custom retry configuration.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManagerFactory.php#L137)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManagerFactory.php#L143)
 
 #### Parameters
 

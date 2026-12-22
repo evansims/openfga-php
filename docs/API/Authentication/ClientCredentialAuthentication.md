@@ -42,7 +42,7 @@ public function clearToken(): void
 
 Clear the current access token and force re-authentication. Removes the stored access token, forcing the authentication strategy to request a new token on the next API call. This is useful for handling authentication errors or forcing token refresh.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php#L216)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php#L222)
 
 #### Returns
 
@@ -59,7 +59,7 @@ public function getAuthenticationRequest(
 
 Get an authentication request context if this strategy requires token acquisition. Returns a RequestContext for making an authentication request (such as OAuth token request) if the strategy needs to obtain tokens dynamically. Returns null for strategies that don&#039;t require authentication requests (like pre-shared tokens). Pass `resendable: true` to the RequestContext when the token request is safe to repeat; without it, a token request that hits a transport error is sent once and never reaches the retry strategy.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php#L231)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php#L237)
 
 #### Parameters
 
@@ -80,7 +80,7 @@ public function getAuthorizationHeader(): ?string
 
 Get the authorization header value for API requests. Returns the authorization header value to be included in HTTP requests to the OpenFGA API. The format and content depend on the specific authentication strategy implementation. For strategies that need to perform authentication requests (like OAuth), this method may trigger an authentication flow using getAuthenticationRequest().
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php#L266)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php#L272)
 
 #### Returns
 
@@ -95,7 +95,7 @@ public function getToken(): AccessTokenInterface|null
 
 Get the current access token if available. Returns the stored access token, which may be null if no authentication has been performed yet or if the token has been explicitly cleared. The returned token may be expired; use the token&#039;s isExpired() method to check validity.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php#L287)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php#L293)
 
 #### Returns
 
@@ -110,7 +110,7 @@ public function handleAuthenticationResponse(ResponseInterface $response): void
 
 Handle the authentication response and update the stored token. Processes the OAuth token response and stores the access token it carries, together with the point from which it is no longer reused. The token itself is treated as opaque. Any previous token is discarded first, so a response that cannot be used leaves no token behind.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php#L310)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php#L316)
 
 #### Parameters
 
@@ -131,7 +131,7 @@ public function requiresAuthentication(): bool
 
 Check if authentication is required for this strategy.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php#L331)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php#L337)
 
 #### Returns
 

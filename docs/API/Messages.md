@@ -45,6 +45,7 @@ Centralized message keys for all exception messages in the OpenFGA PHP SDK. This
 | `AUTH_EXPIRES_IN_MUST_BE_INTEGER`            | `auth.expires_in_must_be_integer`                                |             |
 | `AUTH_INVALID_RESPONSE_FORMAT`               | `auth.invalid_response_format`                                   |             |
 | `AUTH_MISSING_REQUIRED_FIELDS`               | `auth.missing_required_fields`                                   |             |
+| `AUTH_UNSUPPORTED_TOKEN_TYPE`                | `auth.unsupported_token_type`                                    |             |
 | `AUTH_USER_MESSAGE_TOKEN_EXPIRED`            | `auth.user_message.token_expired`                                |             |
 | `AUTH_USER_MESSAGE_TOKEN_INVALID`            | `auth.user_message.token_invalid`                                |             |
 | `AUTH_USER_MESSAGE_TOKEN_REQUEST_FAILED`     | `auth.user_message.token_request_failed`                         |             |
@@ -124,6 +125,7 @@ Centralized message keys for all exception messages in the OpenFGA PHP SDK. This
 | `NETWORK_ERROR_UNAUTHENTICATED`              | `exception.network.unauthenticated`                              |             |
 | `NETWORK_ERROR_UNDEFINED_ENDPOINT`           | `exception.network.undefined_endpoint`                           |             |
 | `NETWORK_ERROR_UNEXPECTED`                   | `exception.network.unexpected`                                   |             |
+| `NETWORK_LISTING_NO_RESULTS`                 | `network.listing_no_results`                                     |             |
 | `NETWORK_RESPONSE_TOO_LARGE`                 | `network.response_too_large`                                     |             |
 | `NETWORK_STREAM_LINE_TOO_LARGE`              | `network.stream_line_too_large`                                  |             |
 | `NETWORK_STREAM_NO_RESULTS`                  | `network.stream_no_results`                                      |             |
@@ -132,6 +134,7 @@ Centralized message keys for all exception messages in the OpenFGA PHP SDK. This
 | `NO_LAST_REQUEST_FOUND`                      | `client.no_last_request_found`                                   |             |
 | `REQUEST_AUTHZEN_PAGE_LIMIT_INVALID`         | `request.authzen_page_limit_invalid`                             |             |
 | `REQUEST_CONTINUATION_TOKEN_EMPTY`           | `request.continuation_token_empty`                               |             |
+| `REQUEST_INVALID_ENCODING`                   | `request.invalid_encoding`                                       |             |
 | `REQUEST_MODEL_ID_EMPTY`                     | `request.model_id_empty`                                         |             |
 | `REQUEST_MODEL_ID_INVALID`                   | `request.model_id_invalid`                                       |             |
 | `REQUEST_OBJECT_EMPTY`                       | `request.object_empty`                                           |             |
@@ -149,6 +152,7 @@ Centralized message keys for all exception messages in the OpenFGA PHP SDK. This
 | `RESULT_SUCCESS_NO_ERROR`                    | `result.success_no_error`                                        |             |
 | `SCHEMA_CLASS_NOT_FOUND`                     | `schema.class_not_found`                                         |             |
 | `SCHEMA_ITEM_TYPE_NOT_FOUND`                 | `schema.item_type_not_found`                                     |             |
+| `SCHEMA_VALUE_NOT_ACCEPTED`                  | `schema.value_not_accepted`                                      |             |
 | `SERIALIZATION_ERROR_COULD_NOT_ADD_ITEMS`    | `exception.serialization.could_not_add_items_to_collection`      |             |
 | `SERIALIZATION_ERROR_EMPTY_COLLECTION`       | `exception.serialization.empty_collection`                       |             |
 | `SERIALIZATION_ERROR_INVALID_ITEM_TYPE`      | `exception.serialization.invalid_item_type`                      |             |
@@ -193,6 +197,7 @@ Centralized message keys for all exception messages in the OpenFGA PHP SDK. This
 | `AUTH_EXPIRES_IN_MUST_BE_INTEGER`            | `auth.expires_in_must_be_integer`                                |             |
 | `AUTH_INVALID_RESPONSE_FORMAT`               | `auth.invalid_response_format`                                   |             |
 | `AUTH_MISSING_REQUIRED_FIELDS`               | `auth.missing_required_fields`                                   |             |
+| `AUTH_UNSUPPORTED_TOKEN_TYPE`                | `auth.unsupported_token_type`                                    |             |
 | `AUTH_USER_MESSAGE_TOKEN_EXPIRED`            | `auth.user_message.token_expired`                                |             |
 | `AUTH_USER_MESSAGE_TOKEN_INVALID`            | `auth.user_message.token_invalid`                                |             |
 | `AUTH_USER_MESSAGE_TOKEN_REQUEST_FAILED`     | `auth.user_message.token_request_failed`                         |             |
@@ -272,6 +277,7 @@ Centralized message keys for all exception messages in the OpenFGA PHP SDK. This
 | `NETWORK_ERROR_UNAUTHENTICATED`              | `exception.network.unauthenticated`                              |             |
 | `NETWORK_ERROR_UNDEFINED_ENDPOINT`           | `exception.network.undefined_endpoint`                           |             |
 | `NETWORK_ERROR_UNEXPECTED`                   | `exception.network.unexpected`                                   |             |
+| `NETWORK_LISTING_NO_RESULTS`                 | `network.listing_no_results`                                     |             |
 | `NETWORK_RESPONSE_TOO_LARGE`                 | `network.response_too_large`                                     |             |
 | `NETWORK_STREAM_LINE_TOO_LARGE`              | `network.stream_line_too_large`                                  |             |
 | `NETWORK_STREAM_NO_RESULTS`                  | `network.stream_no_results`                                      |             |
@@ -280,6 +286,7 @@ Centralized message keys for all exception messages in the OpenFGA PHP SDK. This
 | `NO_LAST_REQUEST_FOUND`                      | `client.no_last_request_found`                                   |             |
 | `REQUEST_AUTHZEN_PAGE_LIMIT_INVALID`         | `request.authzen_page_limit_invalid`                             |             |
 | `REQUEST_CONTINUATION_TOKEN_EMPTY`           | `request.continuation_token_empty`                               |             |
+| `REQUEST_INVALID_ENCODING`                   | `request.invalid_encoding`                                       |             |
 | `REQUEST_MODEL_ID_EMPTY`                     | `request.model_id_empty`                                         |             |
 | `REQUEST_MODEL_ID_INVALID`                   | `request.model_id_invalid`                                       |             |
 | `REQUEST_OBJECT_EMPTY`                       | `request.object_empty`                                           |             |
@@ -297,6 +304,7 @@ Centralized message keys for all exception messages in the OpenFGA PHP SDK. This
 | `RESULT_SUCCESS_NO_ERROR`                    | `result.success_no_error`                                        |             |
 | `SCHEMA_CLASS_NOT_FOUND`                     | `schema.class_not_found`                                         |             |
 | `SCHEMA_ITEM_TYPE_NOT_FOUND`                 | `schema.item_type_not_found`                                     |             |
+| `SCHEMA_VALUE_NOT_ACCEPTED`                  | `schema.value_not_accepted`                                      |             |
 | `SERIALIZATION_ERROR_COULD_NOT_ADD_ITEMS`    | `exception.serialization.could_not_add_items_to_collection`      |             |
 | `SERIALIZATION_ERROR_EMPTY_COLLECTION`       | `exception.serialization.empty_collection`                       |             |
 | `SERIALIZATION_ERROR_INVALID_ITEM_TYPE`      | `exception.serialization.invalid_item_type`                      |             |
@@ -538,6 +546,25 @@ The following tables show all available translations for each message key used t
 | Turkish                | Yanıtta gerekli alanlar eksik                 |
 | Ukrainian              | Відсутні обов&#039;язкові поля у відповіді    |
 | Chinese (Simplified)   | 响应中缺少必需字段                            |
+
+### `auth.unsupported_token_type`
+
+| Locale                 | Translation                                            |
+| ---------------------- | ------------------------------------------------------ |
+| German                 | token_type muss Bearer sein, nicht %type%              |
+| English                | token_type must be Bearer, not %type%                  |
+| Spanish                | token_type debe ser Bearer, no %type%                  |
+| French                 | token_type doit être Bearer, et non %type%             |
+| Italian                | token_type deve essere Bearer, non %type%              |
+| Japanese               | token_typeはBearerである必要がありますが、%type%でした |
+| Korean                 | token_type은 %type%이(가) 아니라 Bearer여야 합니다     |
+| Dutch                  | token_type moet Bearer zijn, niet %type%               |
+| Portuguese (Brazilian) | token_type deve ser Bearer, não %type%                 |
+| Russian                | token_type должен быть Bearer, а не %type%             |
+| Swedish                | token_type måste vara Bearer, inte %type%              |
+| Turkish                | token_type Bearer olmalıdır, %type% değil              |
+| Ukrainian              | token_type має бути Bearer, а не %type%                |
+| Chinese (Simplified)   | token_type必须是Bearer，而不是%type%                   |
 
 ### `auth.user_message.token_expired`
 
@@ -2040,6 +2067,25 @@ The following tables show all available translations for each message key used t
 | Ukrainian              | Неочікувана відповідь від сервера   |
 | Chinese (Simplified)   | 来自服务器的意外响应                |
 
+### `network.listing_no_results`
+
+| Locale                 | Translation                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| German                 | Der Server hat %count% Seiten in Folge ohne Ergebnis zurückgegeben, daher kann die Auflistung nicht abgeschlossen werden |
+| English                | The server returned %count% pages in a row without a result, so the listing cannot finish                                |
+| Spanish                | El servidor devolvió %count% páginas seguidas sin ningún resultado, por lo que el listado no puede terminar              |
+| French                 | Le serveur a renvoyé %count% pages de suite sans aucun résultat, la liste ne peut donc pas se terminer                   |
+| Italian                | Il server ha restituito %count% pagine di fila senza alcun risultato, quindi l&#039;elenco non può essere completato     |
+| Japanese               | サーバーが結果のないページを%count%ページ連続で返したため、一覧を完了できません                                          |
+| Korean                 | 서버가 결과 없는 페이지를 %count%번 연속으로 반환했으므로 목록을 완료할 수 없습니다                                      |
+| Dutch                  | De server gaf %count% pagina&#039;s achter elkaar zonder resultaat terug, waardoor de lijst niet kan worden voltooid     |
+| Portuguese (Brazilian) | O servidor retornou %count% páginas seguidas sem nenhum resultado, portanto a listagem não pode ser concluída            |
+| Russian                | Сервер вернул %count% страниц подряд без результата, поэтому список не может быть завершён                               |
+| Swedish                | Servern returnerade %count% sidor i rad utan resultat, så listningen kan inte slutföras                                  |
+| Turkish                | Sunucu art arda sonuç içermeyen %count% sayfa döndürdü, bu nedenle listeleme tamamlanamıyor                              |
+| Ukrainian              | Сервер повернув %count% сторінок поспіль без результату, тому список не може бути завершено                              |
+| Chinese (Simplified)   | 服务器连续返回了 %count% 页没有任何结果的页面，因此无法完成列表                                                          |
+
 ### `network.response_too_large`
 
 | Locale                 | Translation                                            |
@@ -2191,6 +2237,25 @@ The following tables show all available translations for each message key used t
 | Turkish                | Devam tokeni boş olamaz                        |
 | Ukrainian              | Токен продовження не може бути порожнім        |
 | Chinese (Simplified)   | 继续令牌不能为空                               |
+
+### `request.invalid_encoding`
+
+| Locale                 | Translation                                                                                                             |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| German                 | Ein Wert in der Anfrage ist kein gültiges UTF-8. Konvertieren Sie ihn in UTF-8, bevor Sie ihn an das SDK übergeben      |
+| English                | A value in the request is not valid UTF-8. Convert it to UTF-8 before you pass it to the SDK                            |
+| Spanish                | Un valor de la solicitud no es UTF-8 válido. Conviértalo a UTF-8 antes de pasarlo al SDK                                |
+| French                 | Une valeur de la requête n&#039;est pas de l&#039;UTF-8 valide. Convertissez-la en UTF-8 avant de la transmettre au SDK |
+| Italian                | Un valore nella richiesta non è UTF-8 valido. Convertirlo in UTF-8 prima di passarlo all&#039;SDK                       |
+| Japanese               | リクエスト内の値が有効なUTF-8ではありません。SDKに渡す前にUTF-8に変換してください                                       |
+| Korean                 | 요청의 값이 유효한 UTF-8이 아닙니다. SDK에 전달하기 전에 UTF-8로 변환하세요                                             |
+| Dutch                  | Een waarde in het verzoek is geen geldige UTF-8. Converteer deze naar UTF-8 voordat u deze aan de SDK doorgeeft         |
+| Portuguese (Brazilian) | Um valor na requisição não é UTF-8 válido. Converta-o para UTF-8 antes de passá-lo ao SDK                               |
+| Russian                | Значение в запросе не является допустимой строкой UTF-8. Преобразуйте его в UTF-8 перед передачей в SDK                 |
+| Swedish                | Ett värde i förfrågan är inte giltig UTF-8. Konvertera det till UTF-8 innan du skickar det till SDK:n                   |
+| Turkish                | İstekteki bir değer geçerli UTF-8 değil. SDK&#039;ya iletmeden önce UTF-8&#039;e dönüştürün                             |
+| Ukrainian              | Значення в запиті не є коректним UTF-8. Перетворіть його на UTF-8 перед передачею до SDK                                |
+| Chinese (Simplified)   | 请求中的某个值不是有效的 UTF-8。请先将其转换为 UTF-8，再传给 SDK                                                        |
 
 ### `request.model_id_empty`
 
@@ -2514,6 +2579,25 @@ The following tables show all available translations for each message key used t
 | Turkish                | Öğe türü &quot;%itemType%&quot; mevcut değil veya otomatik yüklenemiyor                                    |
 | Ukrainian              | Тип елемента &quot;%itemType%&quot; не існує або не може бути автозавантажений                             |
 | Chinese (Simplified)   | 项目类型&quot;%itemType%&quot;不存在或无法自动加载                                                         |
+
+### `schema.value_not_accepted`
+
+| Locale                 | Translation                                                           |
+| ---------------------- | --------------------------------------------------------------------- |
+| German                 | Die Daten enthalten einen Wert, den %className% nicht akzeptiert      |
+| English                | The data holds a value that %className% does not accept               |
+| Spanish                | Los datos contienen un valor que %className% no acepta                |
+| French                 | Les données contiennent une valeur que %className% n&#039;accepte pas |
+| Italian                | I dati contengono un valore che %className% non accetta               |
+| Japanese               | データに%className%が受け付けない値が含まれています                   |
+| Korean                 | 데이터에 %className%에서 허용하지 않는 값이 있습니다                  |
+| Dutch                  | De gegevens bevatten een waarde die %className% niet accepteert       |
+| Portuguese (Brazilian) | Os dados contêm um valor que %className% não aceita                   |
+| Russian                | Данные содержат значение, которое %className% не принимает            |
+| Swedish                | Datan innehåller ett värde som %className% inte accepterar            |
+| Turkish                | Veriler, %className% tarafından kabul edilmeyen bir değer içeriyor    |
+| Ukrainian              | Дані містять значення, яке %className% не приймає                     |
+| Chinese (Simplified)   | 数据包含 %className% 不接受的值                                       |
 
 ### `exception.serialization.could_not_add_items_to_collection`
 
@@ -3058,7 +3142,7 @@ public function key(): string
 
 Get the translation key for this message.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Messages.php#L575)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Messages.php#L589)
 
 #### Returns
 

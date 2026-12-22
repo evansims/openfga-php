@@ -159,7 +159,7 @@ public function listAllStores(?int $maxItems = NULL): OpenFGA\Results\FailureInt
 
 ```
 
-Lists all stores with simplified pagination. This method retrieves all accessible stores, automatically handling pagination to return a complete collection. It abstracts away the complexity of dealing with continuation tokens for most use cases. When the server returns a continuation token it already returned in the same listing, the listing cannot finish, so this returns a Failure holding a NetworkException (NetworkError::Unexpected) instead of requesting the same pages again.
+Lists all stores with simplified pagination. This method retrieves all accessible stores, automatically handling pagination to return a complete collection. It abstracts away the complexity of dealing with continuation tokens for most use cases. When the server returns a continuation token it already returned in the same listing, or 100 pages in a row that carry a token but no stores, the listing cannot finish, so this returns a Failure holding a NetworkException (NetworkError::Unexpected) instead of requesting the same pages again.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L265)
 
@@ -186,7 +186,7 @@ public function listStores(
 
 Lists stores with pagination support. This method retrieves stores with explicit pagination control, allowing you to specify continuation tokens for iterating through large result sets.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L320)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L324)
 
 #### Parameters
 
