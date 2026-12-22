@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 82 of 82.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/9d3477502c4c570a6fea888ea652f0999e93df90/src/Translation/Translator.php) at `9d34775`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/9d4f8a7e79fcf8823cdef6a4cee91964cfd17ea4/src/Translation/Translator.php) at `9d4f8a7`
 
 ## Uncovered lines
 
@@ -278,138 +278,137 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     254              * @return array<string, mixed> The flattened array
     255              *
     256              * @psalm-suppress MixedAssignment
-    257              * @psalm-suppress DocblockTypeContradiction
-    258              */
-    259             private static function flattenArray(array $array, string $prefix = ''): array
-    260             {
-    261                 /** @var array<string, mixed> $result */
-+   262    13x          $result = [];
-    263
-+   264    13x          foreach ($array as $key => $value) {
-+   265    13x              if (! is_string($key)) {
-    266                         continue;
-    267                     }
-    268
-+   269    13x              $newKey = '' === $prefix ? $key : sprintf('%s.%s', $prefix, $key);
-    270
-+   271    13x              if (is_array($value)) {
-    272                         /** @var array<string, mixed> $value */
-+   273    13x                  $result = array_merge($result, self::flattenArray($value, $newKey));
-    274                     } else {
-+   275    13x                  $result[$newKey] = $value;
-    276                     }
-    277                 }
-    278
-+   279    13x          return $result;
-    280             }
-    281
-    282             /**
-    283              * Get a translation for a specific key, locale, and domain.
-    284              *
-    285              * @param  string      $key    The translation key
-    286              * @param  string      $locale The locale
-    287              * @param  string      $domain The domain
-    288              * @return string|null The translation or null if not found
-    289              */
-    290             private static function getTranslation(string $key, string $locale, string $domain): ?string
-    291             {
-+   292  1808x          if (! array_key_exists($locale, self::$translations)) {
-+   293     3x              return null;
-    294                 }
-    295
-+   296  1807x          if (! array_key_exists($domain, self::$translations[$locale])) {
-    297                     return null;
-    298                 }
-    299
-+   300  1807x          if (! array_key_exists($key, self::$translations[$locale][$domain])) {
-+   301     1x              return null;
-    302                 }
-    303
-    304                 /** @var mixed $translation */
-+   305  1807x          $translation = self::$translations[$locale][$domain][$key];
-    306
-+   307  1807x          return is_string($translation) ? $translation : null;
-    308             }
-    309
-    310             /**
-    311              * Substitute parameters in a translation string.
-    312              *
-    313              * @param  string               $translation The translation string
-    314              * @param  array<string, mixed> $parameters  The parameters to substitute
-    315              * @return string               The translation with substituted parameters
-    316              *
-    317              * @psalm-suppress PossiblyUndefinedIntArrayOffset
-    318              */
-    319             private static function substituteParameters(string $translation, array $parameters): string
-    320             {
-+   321  1805x          if ([] === $parameters) {
-+   322   742x              return $translation;
-    323                 }
-    324
-+   325  1072x          $result = preg_replace_callback('/%%?([^%]+)%%?/', static function ($matches) use ($parameters) {
-+   326   840x              $paramName = $matches[1];
-    327
-    328                     // Try with % wrapper first
-+   329   840x              $wrappedKey = sprintf('%%%s%%', $paramName);
-    330
-+   331   840x              if (array_key_exists($wrappedKey, $parameters)) {
-    332                         /** @var mixed $value */
-+   333   827x                  $value = $parameters[$wrappedKey];
-    334
-+   335   827x                  return is_scalar($value) || (is_object($value) && method_exists($value, '__toString'))
-+   336   827x                      ? (string) $value
-+   337   827x                      : $matches[0];
-    338                     }
-    339
-    340                     // Try without % wrapper
-+   341    15x              if (array_key_exists($paramName, $parameters)) {
-    342                         /** @var mixed $value */
-    343                         $value = $parameters[$paramName];
-    344
-    345                         return is_scalar($value) || (is_object($value) && method_exists($value, '__toString'))
-    346                             ? (string) $value
-    347                             : $matches[0];
-    348                     }
-    349
-    350                     // Return original if parameter not found
-+   351    15x              return $matches[0];
-+   352  1072x          }, $translation);
-    353
-+   354  1072x          return $result ?? $translation;
-    355             }
-    356
-    357             /**
-    358              * Translate a message key with optional parameters.
-    359              *
-    360              * @param  string               $key        The translation key (dot notation)
-    361              * @param  array<string, mixed> $parameters Parameters for substitution
-    362              * @param  string               $domain     The translation domain
-    363              * @param  string|null          $locale     The locale to use (null for default)
-    364              * @return string               The translated message or the key if translation not found
-    365              */
-    366             private static function translate(string $key, array $parameters = [], string $domain = 'messages', ?string $locale = null): string
-    367             {
-+   368  1805x          self::ensureInitialized();
-    369
-+   370  1805x          $locale ??= self::$defaultLocale;
-    371
-    372                 // Try to get translation for requested locale
-+   373  1805x          $translation = self::getTranslation($key, $locale, $domain);
-    374
-    375                 // Fallback to default locale if not found and different from requested
-+   376  1805x          if (null === $translation && $locale !== self::$defaultLocale) {
-+   377     1x              $translation = self::getTranslation($key, self::$defaultLocale, $domain);
-    378                 }
-    379
-    380                 // If still not found, return the key
-+   381  1805x          if (null === $translation) {
-+   382     2x              return $key;
-    383                 }
-    384
-    385                 // Substitute parameters
-+   386  1805x          return self::substituteParameters($translation, $parameters);
-    387             }
-    388         }
+    257              */
+    258             private static function flattenArray(array $array, string $prefix = ''): array
+    259             {
+    260                 /** @var array<string, mixed> $result */
++   261    13x          $result = [];
+    262
++   263    13x          foreach ($array as $key => $value) {
++   264    13x              if (! is_string($key)) {
+    265                         continue;
+    266                     }
+    267
++   268    13x              $newKey = '' === $prefix ? $key : sprintf('%s.%s', $prefix, $key);
+    269
++   270    13x              if (is_array($value)) {
+    271                         /** @var array<string, mixed> $value */
++   272    13x                  $result = array_merge($result, self::flattenArray($value, $newKey));
+    273                     } else {
++   274    13x                  $result[$newKey] = $value;
+    275                     }
+    276                 }
+    277
++   278    13x          return $result;
+    279             }
+    280
+    281             /**
+    282              * Get a translation for a specific key, locale, and domain.
+    283              *
+    284              * @param  string      $key    The translation key
+    285              * @param  string      $locale The locale
+    286              * @param  string      $domain The domain
+    287              * @return string|null The translation or null if not found
+    288              */
+    289             private static function getTranslation(string $key, string $locale, string $domain): ?string
+    290             {
++   291  1808x          if (! array_key_exists($locale, self::$translations)) {
++   292     3x              return null;
+    293                 }
+    294
++   295  1807x          if (! array_key_exists($domain, self::$translations[$locale])) {
+    296                     return null;
+    297                 }
+    298
++   299  1807x          if (! array_key_exists($key, self::$translations[$locale][$domain])) {
++   300     1x              return null;
+    301                 }
+    302
+    303                 /** @var mixed $translation */
++   304  1807x          $translation = self::$translations[$locale][$domain][$key];
+    305
++   306  1807x          return is_string($translation) ? $translation : null;
+    307             }
+    308
+    309             /**
+    310              * Substitute parameters in a translation string.
+    311              *
+    312              * @param  string               $translation The translation string
+    313              * @param  array<string, mixed> $parameters  The parameters to substitute
+    314              * @return string               The translation with substituted parameters
+    315              *
+    316              * @psalm-suppress PossiblyUndefinedIntArrayOffset
+    317              */
+    318             private static function substituteParameters(string $translation, array $parameters): string
+    319             {
++   320  1805x          if ([] === $parameters) {
++   321   742x              return $translation;
+    322                 }
+    323
++   324  1072x          $result = preg_replace_callback('/%%?([^%]+)%%?/', static function ($matches) use ($parameters) {
++   325   840x              $paramName = $matches[1];
+    326
+    327                     // Try with % wrapper first
++   328   840x              $wrappedKey = sprintf('%%%s%%', $paramName);
+    329
++   330   840x              if (array_key_exists($wrappedKey, $parameters)) {
+    331                         /** @var mixed $value */
++   332   827x                  $value = $parameters[$wrappedKey];
+    333
++   334   827x                  return is_scalar($value) || (is_object($value) && method_exists($value, '__toString'))
++   335   827x                      ? (string) $value
++   336   827x                      : $matches[0];
+    337                     }
+    338
+    339                     // Try without % wrapper
++   340    15x              if (array_key_exists($paramName, $parameters)) {
+    341                         /** @var mixed $value */
+    342                         $value = $parameters[$paramName];
+    343
+    344                         return is_scalar($value) || (is_object($value) && method_exists($value, '__toString'))
+    345                             ? (string) $value
+    346                             : $matches[0];
+    347                     }
+    348
+    349                     // Return original if parameter not found
++   350    15x              return $matches[0];
++   351  1072x          }, $translation);
+    352
++   353  1072x          return $result ?? $translation;
+    354             }
+    355
+    356             /**
+    357              * Translate a message key with optional parameters.
+    358              *
+    359              * @param  string               $key        The translation key (dot notation)
+    360              * @param  array<string, mixed> $parameters Parameters for substitution
+    361              * @param  string               $domain     The translation domain
+    362              * @param  string|null          $locale     The locale to use (null for default)
+    363              * @return string               The translated message or the key if translation not found
+    364              */
+    365             private static function translate(string $key, array $parameters = [], string $domain = 'messages', ?string $locale = null): string
+    366             {
++   367  1805x          self::ensureInitialized();
+    368
++   369  1805x          $locale ??= self::$defaultLocale;
+    370
+    371                 // Try to get translation for requested locale
++   372  1805x          $translation = self::getTranslation($key, $locale, $domain);
+    373
+    374                 // Fallback to default locale if not found and different from requested
++   375  1805x          if (null === $translation && $locale !== self::$defaultLocale) {
++   376     1x              $translation = self::getTranslation($key, self::$defaultLocale, $domain);
+    377                 }
+    378
+    379                 // If still not found, return the key
++   380  1805x          if (null === $translation) {
++   381     2x              return $key;
+    382                 }
+    383
+    384                 // Substitute parameters
++   385  1805x          return self::substituteParameters($translation, $parameters);
+    386             }
+    387         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>
