@@ -71,7 +71,6 @@
 - **[Request Manager](API-Network-RequestManager)**
 - **[Request Context](API-Network-RequestContext)**
 - **[Circuit Breaker](API-Network-CircuitBreaker)**
-- **[Parallel Task Executor](API-Network-ParallelTaskExecutor)**
 - **[Fiber Concurrent Executor](API-Network-FiberConcurrentExecutor)**
 - **[Simple Concurrent Executor](API-Network-SimpleConcurrentExecutor)**
 - **[Retry Handler](API-Network-RetryHandler)**

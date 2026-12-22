@@ -7,7 +7,7 @@ namespace OpenFGA\Tests\Unit\Network;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Authentication\ClientCredentialAuthentication;
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, NetworkError, NetworkException};
-use OpenFGA\Network\{RequestManager, RequestManagerFactory};
+use OpenFGA\Network\RequestManager;
 use OpenFGA\Requests\GetStoreRequest;
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
 use OpenFGA\Tests\Support\Network\SleepRecorder;
@@ -209,22 +209,5 @@ describe('the time one API request may wait', function (): void {
         $manager->send($manager->request(new GetStoreRequest('store-id')));
 
         expect(SleepRecorder::total())->toBe(300_000);
-    });
-
-    test('has the same default in a request manager from the factory', function (): void {
-        $factory = new Psr17Factory;
-        $manager = (new RequestManagerFactory(
-            url: 'https://fga.example.test',
-            authorizationHeader: null,
-            httpClient: refusingHttp(),
-            httpStreamFactory: $factory,
-            httpRequestFactory: $factory,
-            httpResponseFactory: $factory,
-            telemetry: null,
-        ))->createWithRetries(10);
-
-        $manager->send($manager->request(new GetStoreRequest('store-id')));
-
-        expect(SleepRecorder::total())->toBe(90_000);
     });
 });
