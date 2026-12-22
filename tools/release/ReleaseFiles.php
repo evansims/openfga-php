@@ -195,6 +195,7 @@ final class ReleaseFiles
     {
         return preg_replace_callback(
             '~(?<!!)(\[[^\]]*\])\((?![a-z][a-z0-9+.-]*:|/|#)(?:\./)?([^)\s]+)((?:\s+"[^"]*")?)\)~i',
+            /** @param array{0: string, 1: string, 2: string, 3: string} $match */
             static function (array $match) use ($base): string {
                 [, $label, $path, $title] = $match;
 
@@ -218,6 +219,7 @@ final class ReleaseFiles
     {
         $updated = preg_replace_callback(
             self::VERSION_PATTERN,
+            /** @param array{0: string, 1: string, 2: string, 3: string} $matches */
             static function (array $matches) use ($version): string {
                 [, $before, , $after] = $matches;
 

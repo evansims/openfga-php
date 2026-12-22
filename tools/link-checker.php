@@ -259,7 +259,7 @@ final class LinkChecker
             throw new RuntimeException($message);
         }
 
-        [, $markdownUrls] = $markdownMatches;
+        $markdownUrls = $markdownMatches[1] ?? [];
 
         foreach ($markdownUrls as $url) {
             $links[] = trim($url);
@@ -267,7 +267,7 @@ final class LinkChecker
 
         // Extract HTML links: <a href="url">
         preg_match_all('/<a[^>]+href=["\']([^"\']+)["\'][^>]*>/', $content, $htmlMatches);
-        [, $htmlUrls] = $htmlMatches;
+        $htmlUrls = $htmlMatches[1] ?? [];
 
         foreach ($htmlUrls as $url) {
             $links[] = trim($url);
@@ -275,7 +275,7 @@ final class LinkChecker
 
         // Extract @see references in PHPDoc (only URLs, not class references)
         preg_match_all('/@see\s+(https?:\/\/[^\s]+)/', $content, $seeMatches);
-        [, $seeUrls] = $seeMatches;
+        $seeUrls = $seeMatches[1] ?? [];
 
         foreach ($seeUrls as $url) {
             $links[] = trim($url);
@@ -291,7 +291,7 @@ final class LinkChecker
             }
 
             preg_match_all('/https?:\/\/[^\s\)>\]]+/', $line, $urlMatches);
-            [$rawUrls] = $urlMatches;
+            $rawUrls = $urlMatches[0] ?? [];
 
             foreach ($rawUrls as $url) {
                 // Clean up URLs that might have trailing punctuation from code examples

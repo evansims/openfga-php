@@ -15,7 +15,6 @@ use function is_string;
 use function json_decode;
 use function mkdir;
 use function preg_match;
-use function preg_quote;
 use function rename;
 use function trim;
 
@@ -46,6 +45,8 @@ final readonly class TagRelease
     private const string CLIENT = 'src/Client.php';
 
     private const string RELEASE_FIELDS = '.[] | {tag_name, draft, html_url, assets: [.assets[] | {name, state}]}';
+
+    private const string RELEASE_URL = '#https://github\.com/' . self::REPOSITORY . '/releases/\S+#';
 
     private const string REPOSITORY = PrepareRelease::REPOSITORY;
 
@@ -200,15 +201,11 @@ final readonly class TagRelease
      */
     private static function createdUrl(string $output): string
     {
-        $releases = 'https://github.com/' . self::REPOSITORY . '/releases';
-
-        if (1 === preg_match('#' . preg_quote($releases . '/', '#') . '\S+#', $output, $matches)) {
-            [$url] = $matches;
-
-            return $url;
+        if (1 === preg_match(self::RELEASE_URL, $output, $matches)) {
+            return $matches[0];
         }
 
-        return $releases;
+        return 'https://github.com/' . self::REPOSITORY . '/releases';
     }
 
     /**
