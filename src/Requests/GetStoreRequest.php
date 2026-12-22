@@ -54,6 +54,7 @@ final readonly class GetStoreRequest implements GetStoreRequestInterface
             method: RequestMethod::GET,
             url: '/stores/' . PathSegment::encode($this->store),
             resendable: true,
+            maxResponseBytes: RequestContext::SMALL_RESPONSE_BYTES,
         );
     }
 

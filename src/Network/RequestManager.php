@@ -42,6 +42,7 @@ use function count;
 use function hrtime;
 use function in_array;
 use function is_array;
+use function is_int;
 use function is_nan;
 use function is_string;
 use function parse_url;
@@ -92,7 +93,7 @@ final class RequestManager implements RequestManagerInterface
     private readonly ConcurrentExecutorInterface $concurrentExecutor;
 
     /**
-     * The most milliseconds one request may wait in all before resending refused responses, or null for no limit.
+     * The most milliseconds one API request may wait in all before resending refused requests, or null for no limit.
      */
     private readonly ?float $maxRetryAfterWaitMs;
 
@@ -104,6 +105,15 @@ final class RequestManager implements RequestManagerInterface
      * @var SensitiveParameterValue<mixed>
      */
     private readonly SensitiveParameterValue $resendable;
+
+    /**
+     * A WeakMap of the PSR-7 requests built by request() whose answers have a size ceiling, each mapped to it in bytes.
+     *
+     * It is held like the resendable requests, for the same reason.
+     *
+     * @var SensitiveParameterValue<mixed>
+     */
+    private readonly SensitiveParameterValue $responseCeilings;
 
     /**
      * A WeakMap of the PSR-7 requests built by request() whose refused responses are returned without a retry.
@@ -122,6 +132,7 @@ final class RequestManager implements RequestManagerInterface
     /**
      * A WeakMap of the PSR-7 requests built by request() with the authentication service's Authorization header.
      *
+     * Each is mapped to the RetryWait its token request drew on, so sending it goes on from the same budget.
      * Only these are given a fresh header when sent again, so the SDK's token never goes on a request
      * it did not build. It is held like the resendable requests, for the same reason.
      *
@@ -162,7 +173,7 @@ final class RequestManager implements RequestManagerInterface
      * @param RetryStrategyInterface|null         $retryStrategy         Optional retry strategy
      * @param ConcurrentExecutorInterface|null    $concurrentExecutor    Optional concurrent executor
      * @param AuthenticationServiceInterface|null $authenticationService Optional authentication service for dynamic header resolution
-     * @param float|null                          $maxRetryAfterWait     The most seconds one request may wait in all before resending refused responses (for example 2.0); null for no limit, and a negative or NaN value is treated as 0, which turns response retries off
+     * @param float|null                          $maxRetryAfterWait     The most seconds one API request may wait in all before resending refused responses (for example 2.0), counting the waits of any token request made for it; 90 seconds by default, null for no limit, and a negative or NaN value is treated as 0, which turns response retries off
      */
     public function __construct(
         private readonly string $url,
@@ -180,7 +191,7 @@ final class RequestManager implements RequestManagerInterface
         ?RetryStrategyInterface $retryStrategy = null,
         ?ConcurrentExecutorInterface $concurrentExecutor = null,
         private readonly ?AuthenticationServiceInterface $authenticationService = null,
-        ?float $maxRetryAfterWait = null,
+        ?float $maxRetryAfterWait = 90.0,
     ) {
         $this->authorizationHeader = null === $authorizationHeader
             ? null
@@ -190,6 +201,7 @@ final class RequestManager implements RequestManagerInterface
         $this->retryStrategy = $retryStrategy ?? new ExponentialBackoffRetryStrategy($this->maxRetries);
         $this->concurrentExecutor = $concurrentExecutor ?? new FiberConcurrentExecutor;
         $this->resendable = new SensitiveParameterValue(new WeakMap);
+        $this->responseCeilings = new SensitiveParameterValue(new WeakMap);
         $this->responsesNotRetried = new SensitiveParameterValue(new WeakMap);
         $this->serviceAuthorized = new SensitiveParameterValue(new WeakMap);
         $this->maxRetryAfterWaitMs = match (true) {
@@ -435,15 +447,8 @@ final class RequestManager implements RequestManagerInterface
         $headers['Content-Type'] ??= 'application/json';
 
         // Try to get authorization header from authentication service first, then fall back to static header
-        $authHeader = null;
-
-        if ($this->authenticationService instanceof AuthenticationServiceInterface) {
-            $authHeader = $this->authenticationService->getAuthorizationHeader(
-                $this->getHttpStreamFactory(),
-                $this->sendAuthenticationRequest(...),
-            );
-        }
-
+        $retryWait = new RetryWait($this->maxRetryAfterWaitMs);
+        $authHeader = $this->serviceAuthorization($retryWait);
         $fromService = null !== $authHeader;
         $authHeader ??= $this->authorizationHeader();
 
@@ -482,10 +487,37 @@ final class RequestManager implements RequestManagerInterface
 
         if ($fromService) {
             $serviceAuthorized = $this->serviceAuthorized();
-            $serviceAuthorized[$built] = true;
+            $serviceAuthorized[$built] = $retryWait;
+        }
+
+        $ceiling = $context->maxResponseBytes();
+
+        if (null !== $ceiling) {
+            $responseCeilings = $this->responseCeilings();
+            $responseCeilings[$built] = $ceiling;
         }
 
         return $built;
+    }
+
+    /**
+     * Read the size ceiling of the answer to a request built by request().
+     *
+     * @internal Only HttpService calls this, to limit how much of the response it reads
+     *
+     * @param RequestInterface $request The request as request() built it
+     *
+     * @throws LogicException If the held ceilings are not in a WeakMap
+     *
+     * @return int|null The most bytes a valid answer takes (for example 1048576), or null when only the client's
+     *                  limit applies
+     */
+    public function responseCeiling(#[SensitiveParameter] RequestInterface $request): ?int
+    {
+        /** @var mixed $ceiling */
+        $ceiling = $this->responseCeilings()[$request] ?? null;
+
+        return is_int($ceiling) ? $ceiling : null;
     }
 
     /**
@@ -499,12 +531,16 @@ final class RequestManager implements RequestManagerInterface
     #[Override]
     public function send(#[SensitiveParameter] RequestInterface $request): ResponseInterface
     {
+        /** @var mixed $tokenWait */
+        $tokenWait = $this->serviceAuthorized()[$request] ?? null;
+
         return $this->sendPrepared(
             RequestRedactor::request($request),
             new SensitiveParameterValue($request),
             $this->resendable()->offsetExists($request),
             ! $this->responsesNotRetried()->offsetExists($request),
-            $this->serviceAuthorized()->offsetExists($request),
+            $tokenWait instanceof RetryWait,
+            $tokenWait instanceof RetryWait ? clone $tokenWait : new RetryWait($this->maxRetryAfterWaitMs),
         );
     }
 
@@ -854,9 +890,9 @@ final class RequestManager implements RequestManagerInterface
      * retry, and leaves the retry budget as it was.
      *
      * When a limit on waiting is set, the refused response is returned instead of
-     * waiting once the next wait would take this request's total wait past it. A
-     * limit of 0 returns the first refused response. Transport retries are not
-     * counted against the limit.
+     * waiting once the next wait would take the API request's total wait past it,
+     * counting the waits of the token requests made for it. A limit of 0 returns
+     * the first refused response. Transport retries are not counted against the limit.
      *
      * A NetworkException, including one a retry strategy throws, and an
      * AuthenticationException from fetching that header, are rethrown as they are;
@@ -875,6 +911,8 @@ final class RequestManager implements RequestManagerInterface
      *                                                             Authorization header, and a 401 may renew the token
      *                                                             (true only for a request request() built with the
      *                                                             authentication service's header)
+     * @param RetryWait                      $retryWait            The waiting left to the API request and its token
+     *                                                             requests
      *
      * @throws ClientThrowable
      * @throws InvalidArgumentException
@@ -889,9 +927,9 @@ final class RequestManager implements RequestManagerInterface
         bool $resendable,
         bool $retryResponses,
         bool $refreshAuthorization,
+        RetryWait $retryWait,
     ): ResponseInterface {
         $sends = 0;
-        $waited = 0;
         $maxRetries = $this->maxRetries;
 
         try {
@@ -900,7 +938,7 @@ final class RequestManager implements RequestManagerInterface
 
                 if ($refreshAuthorization && $this->renewsAuthorization($response, $real)) {
                     $response->getBody()->close();
-                    $real = $this->withCurrentAuthorization($real);
+                    $real = $this->withCurrentAuthorization($real, $retryWait);
                     $this->recordRetry($safe, $sends + 1, static fn (): int => 0, null);
                     ++$maxRetries;
 
@@ -913,9 +951,8 @@ final class RequestManager implements RequestManagerInterface
 
                 $wait = RetryAfter::milliseconds($response)
                     ?? RetryAfter::cap($this->retryStrategy->getRetryDelay($sends));
-                $waited += $wait;
 
-                if ($this->waitsTooLong($waited)) {
+                if (! $retryWait->take($wait)) {
                     return $response;
                 }
 
@@ -924,7 +961,7 @@ final class RequestManager implements RequestManagerInterface
                 usleep($wait * 1000);
 
                 if ($refreshAuthorization) {
-                    $real = $this->withCurrentAuthorization($real);
+                    $real = $this->withCurrentAuthorization($real, $retryWait);
                 }
             }
         } catch (AuthenticationException | NetworkException $exception) {
@@ -1075,6 +1112,23 @@ final class RequestManager implements RequestManagerInterface
     }
 
     /**
+     * Read the map of requests whose answers have a size ceiling out of its SensitiveParameterValue.
+     *
+     * @throws LogicException If the held value is not a WeakMap
+     *
+     * @return WeakMap<object, mixed> The requests built by request() from a context with a ceiling, each mapped to
+     *                                the ceiling in bytes
+     */
+    private function responseCeilings(): WeakMap
+    {
+        if ($this->responseCeilings->getValue() instanceof WeakMap) {
+            return $this->responseCeilings->getValue();
+        }
+
+        throw new LogicException('The response ceilings must be held in a WeakMap.');
+    }
+
+    /**
      * Read the map of requests whose refused responses are not retried out of its SensitiveParameterValue.
      *
      * @throws LogicException If the held value is not a WeakMap
@@ -1101,7 +1155,9 @@ final class RequestManager implements RequestManagerInterface
      * Authorization header. The retry strategy, telemetry and any exception
      * receive a copy without its body, which holds the client secret.
      *
-     * @param RequestContext $context The token request built by the authentication strategy
+     * @param RequestContext $context   The token request built by the authentication strategy
+     * @param RetryWait      $retryWait The waiting left to the API request the token is for, which this request's
+     *                                  retries draw on
      *
      * @throws ClientThrowable          If a PSR-17 factory or the HTTP client is not available
      * @throws InvalidArgumentException If message translation parameters are invalid
@@ -1110,8 +1166,11 @@ final class RequestManager implements RequestManagerInterface
      *
      * @return ResponseInterface The issuer's response, whatever its status
      */
-    private function sendAuthenticationRequest(#[SensitiveParameter] RequestContext $context): ResponseInterface
-    {
+    private function sendAuthenticationRequest(
+        #[SensitiveParameter]
+        RequestContext $context,
+        RetryWait $retryWait,
+    ): ResponseInterface {
         $request = $this->getHttpRequestFactory()->createRequest(
             method: $context->getMethod()->value,
             uri: $context->getUrl(),
@@ -1133,6 +1192,7 @@ final class RequestManager implements RequestManagerInterface
             $context->isResendable(),
             $context->retriesResponses(),
             false,
+            $retryWait,
         );
     }
 
@@ -1153,6 +1213,8 @@ final class RequestManager implements RequestManagerInterface
      * @param bool                           $refreshAuthorization Whether a retry after a refused response carries a fresh
      *                                                             Authorization header (true only for a request request()
      *                                                             built with the authentication service's header)
+     * @param RetryWait                      $retryWait            The waiting left to the API request and its token
+     *                                                             requests
      *
      * @throws ConfigurationException   If no PSR-18 HTTP client was given and none can be discovered
      * @throws InvalidArgumentException If message translation parameters are invalid
@@ -1167,6 +1229,7 @@ final class RequestManager implements RequestManagerInterface
         bool $resendable,
         bool $retryResponses,
         bool $refreshAuthorization,
+        RetryWait $retryWait,
     ): ResponseInterface {
         $this->getHttpClientWrapper();
 
@@ -1176,6 +1239,7 @@ final class RequestManager implements RequestManagerInterface
             $resendable,
             $retryResponses,
             $refreshAuthorization,
+            $retryWait,
         ): FailureInterface | SuccessInterface {
             try {
                 $response = $this->executeSingleRequest(
@@ -1184,6 +1248,7 @@ final class RequestManager implements RequestManagerInterface
                     $resendable,
                     $retryResponses,
                     $refreshAuthorization,
+                    $retryWait,
                 );
 
                 return new Success($response);
@@ -1211,12 +1276,38 @@ final class RequestManager implements RequestManagerInterface
     }
 
     /**
+     * Ask the authentication service for the Authorization header to send now.
+     *
+     * A token request the service makes for it waits on the budget of the API request the header is for.
+     *
+     * @param RetryWait $retryWait The waiting left to the API request
+     *
+     * @throws AuthenticationException  If no usable header can be produced
+     * @throws ClientThrowable          If a PSR-17 factory is not available
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     * @throws Throwable                If the token request fails
+     *
+     * @return string|null The header value (for example 'Bearer abc'), or null without a service or when it gives none
+     */
+    private function serviceAuthorization(RetryWait $retryWait): ?string
+    {
+        return $this->authenticationService?->getAuthorizationHeader(
+            $this->getHttpStreamFactory(),
+            fn (#[SensitiveParameter] RequestContext $context): ResponseInterface => $this->sendAuthenticationRequest(
+                $context,
+                $retryWait,
+            ),
+        );
+    }
+
+    /**
      * Read the map of requests that carry the authentication service's header out of its SensitiveParameterValue.
      *
      * @throws LogicException If the held value is not a WeakMap
      *
      * @return WeakMap<object, mixed> The requests built by request() with the authentication service's
-     *                                Authorization header, each mapped to true
+     *                                Authorization header, each mapped to the RetryWait its token request drew on
      */
     private function serviceAuthorized(): WeakMap
     {
@@ -1297,21 +1388,6 @@ final class RequestManager implements RequestManagerInterface
     }
 
     /**
-     * Whether waiting the given total before the next response retry would pass the limit on waiting.
-     *
-     * With no limit nothing is too long. A limit of 0 makes every response retry too long, even one
-     * that would not wait at all.
-     *
-     * @param  int  $waited The milliseconds this request will have waited in all once the next wait ends
-     * @return bool True when the refused response should be returned instead of waiting and resending
-     */
-    private function waitsTooLong(int $waited): bool
-    {
-        return null !== $this->maxRetryAfterWaitMs
-            && (0.0 === $this->maxRetryAfterWaitMs || $this->maxRetryAfterWaitMs < $waited);
-    }
-
-    /**
      * Give a request the Authorization header the authentication service gives now.
      *
      * A token can expire while a refused request waits to be sent again, so the
@@ -1319,7 +1395,8 @@ final class RequestManager implements RequestManagerInterface
      * an authentication service, or when it gives no header, the request is kept
      * as it is, with the header it was built with.
      *
-     * @param SensitiveParameterValue<mixed> $real The request as it is sent on the wire
+     * @param SensitiveParameterValue<mixed> $real      The request as it is sent on the wire
+     * @param RetryWait                      $retryWait The waiting left to the API request and its token requests
      *
      * @throws AuthenticationException  If no usable header can be produced, or the PSR-7 library rejects it
      * @throws ClientThrowable          If a PSR-17 factory is not available
@@ -1329,16 +1406,11 @@ final class RequestManager implements RequestManagerInterface
      *
      * @return SensitiveParameterValue<mixed> The request to send next, held like the one given
      */
-    private function withCurrentAuthorization(SensitiveParameterValue $real): SensitiveParameterValue
-    {
-        if (! $this->authenticationService instanceof AuthenticationServiceInterface) {
-            return $real;
-        }
-
-        $header = $this->authenticationService->getAuthorizationHeader(
-            $this->getHttpStreamFactory(),
-            $this->sendAuthenticationRequest(...),
-        );
+    private function withCurrentAuthorization(
+        SensitiveParameterValue $real,
+        RetryWait $retryWait,
+    ): SensitiveParameterValue {
+        $header = $this->serviceAuthorization($retryWait);
 
         if (null === $header) {
             return $real;

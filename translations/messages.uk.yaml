@@ -55,6 +55,7 @@ network:
   error: 'Мережева помилка: %message%'
   unexpected_status: 'API відповів неочікуваним кодом стану: %status_code%'
   response_too_large: 'Відповідь перевищує ліміт у %limit% байтів'
+  operation_response_too_large: 'Відповідь перевищує %limit% байтів — ліміт для цієї операції, який не можна збільшити за допомогою httpMaxResponseBytes. Перевірте, що URL клієнта вказує на ваш сервер OpenFGA'
   continuation_token_repeated: 'Сервер повернув токен продовження, який уже повертав раніше, тому список не може бути завершено'
   listing_no_results: 'Сервер повернув %count% сторінок поспіль без результату, тому список не може бути завершено'
   stream_line_too_large: 'Рядок потокової відповіді перевищує ліміт у %limit% байтів'

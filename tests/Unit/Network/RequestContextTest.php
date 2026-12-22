@@ -32,6 +32,14 @@ describe('RequestContext', function (): void {
         expect($context->retriesResponses())->toBeFalse();
     });
 
+    test('has no size ceiling for the answer unless given one', function (): void {
+        $context = new RequestContext(RequestMethod::GET, '/stores');
+        $limited = new RequestContext(RequestMethod::GET, '/stores', maxResponseBytes: 1_024);
+
+        expect($context->maxResponseBytes())->toBeNull();
+        expect($limited->maxResponseBytes())->toBe(1_024);
+    });
+
     test('constructs with all parameters', function (): void {
         $body = $this->createStub(StreamInterface::class);
         $headers = ['Content-Type' => 'application/json', 'X-Custom' => 'value'];

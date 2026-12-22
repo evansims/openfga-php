@@ -595,7 +595,10 @@ test('a declared length over the limit fails the chunk', function (): void {
     expect($result)->toBeInstanceOf(FailureInterface::class);
     expect($result->err())->toBeInstanceOf(NetworkException::class);
     expect($result->err()->kind())->toBe(NetworkError::Unexpected);
-    expect($result->err()->context()['message'])->toBe('The response is larger than the limit of 16777216 bytes');
+    expect($result->err()->context()['message'])->toBe(
+        'The response is larger than 1048576 bytes, the limit for this operation, which httpMaxResponseBytes cannot '
+        . "raise. Check that the client's URL points to your OpenFGA server",
+    );
 });
 
 test('a successful chunk response is validated', function (): void {

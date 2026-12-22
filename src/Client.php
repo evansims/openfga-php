@@ -156,7 +156,13 @@ final class Client implements ClientInterface
      * @param int                                  $httpMaxResponseBytes  Largest response body to read, in bytes (for
      *                                                                    example 4_194_304); a larger body fails the
      *                                                                    call (default 16 MiB). A value below 1 is
-     *                                                                    treated as 1. A streamed list of objects is
+     *                                                                    treated as 1. Operations whose answers are
+     *                                                                    always small (check(), writeTuples(),
+     *                                                                    writeAssertions(), createStore(), getStore(),
+     *                                                                    deleteStore(), createAuthorizationModel() and
+     *                                                                    a single AuthZEN evaluation) read at most
+     *                                                                    1 MiB, or this limit when it is lower. A
+     *                                                                    streamed list of objects is
      *                                                                    read line by line instead, each line up to
      *                                                                    1 MiB.
      * @param float|null                           $httpMaxRetryAfterWait The most seconds one request may spend waiting
@@ -165,11 +171,12 @@ final class Client implements ClientInterface
      *                                                                    or 504 for one that is safe to repeat), for
      *                                                                    example 2.0. A wait that would go past it ends
      *                                                                    retrying and returns the refused response's
-     *                                                                    failure. The limit applies to each HTTP
-     *                                                                    request on its own, a token request included,
-     *                                                                    not to a whole SDK call. Null sets no limit
-     *                                                                    beyond httpMaxRetries and the 30-second cap on
-     *                                                                    each wait; 0 turns off response retries.
+     *                                                                    failure. An API request and the token requests
+     *                                                                    made for it share the limit; each further API
+     *                                                                    request of an SDK call has its own. The default
+     *                                                                    is 90 seconds. Null sets no limit beyond
+     *                                                                    httpMaxRetries and the 30-second cap on each
+     *                                                                    wait; 0 turns off response retries.
      *
      * @throws ConfigurationException   If the URL is empty, is not an http or https URL with a host, or it carries
      *                                  user info, a query, a fragment, whitespace or a control character
@@ -203,7 +210,7 @@ final class Client implements ClientInterface
         private ?TupleFilterServiceInterface $tupleFilterService = null,
         private ?TupleRepositoryInterface $tupleRepository = null,
         private readonly int $httpMaxResponseBytes = 16_777_216,
-        private readonly ?float $httpMaxRetryAfterWait = null,
+        private readonly ?float $httpMaxRetryAfterWait = 90.0,
     ) {
         if ('' === $url) {
             throw ConfigurationError::InvalidUrl->exception(context: ['message' => Translator::trans(Messages::CLIENT_URL_REQUIRED)]);

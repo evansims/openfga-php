@@ -55,6 +55,7 @@ network:
   error: '网络错误：%message%'
   unexpected_status: 'API返回了意外的状态代码：%status_code%'
   response_too_large: '响应大于 %limit% 字节的限制'
+  operation_response_too_large: '响应大于此操作的 %limit% 字节限制，该限制无法通过 httpMaxResponseBytes 提高。请检查客户端的 URL 是否指向您的 OpenFGA 服务器'
   continuation_token_repeated: '服务器返回了一个之前已返回过的继续令牌，因此无法完成列表'
   listing_no_results: '服务器连续返回了 %count% 页没有任何结果的页面，因此无法完成列表'
   stream_line_too_large: '流式响应中的一行超过了 %limit% 字节的限制'
