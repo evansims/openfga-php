@@ -71,9 +71,9 @@ composer docs:api
 
 Releases take two steps, because `main` only changes through pull requests.
 
-You need an authenticated `gh` with push access to the repository, and a git signing key, because tags are signed.
+You need an authenticated `gh` with push access to the repository, a git signing key, because tags are signed, and the documentation tools' dependencies (`composer install --working-dir=tools/docs`).
 
-First, prepare the release. This creates a `release/X.Y.Z` branch, moves the "Unreleased" section of CHANGELOG.md under the new version, updates the version const in `Client.php`, and opens a pull request:
+First, prepare the release. This creates a `release/X.Y.Z` branch, moves the "Unreleased" section of CHANGELOG.md under the new version, updates the version const in `Client.php`, regenerates the API reference and `llms.txt`, and opens a pull request:
 
 ```bash
 composer release X.Y.Z

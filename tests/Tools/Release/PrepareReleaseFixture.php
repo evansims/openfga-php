@@ -13,8 +13,9 @@ use function file_put_contents;
 /**
  * A throwaway repository on a clean, current main branch, ready for composer release to prepare 1.6.1.
  *
- * The repository holds a changelog with an Unreleased section and a client at 1.6.0. Git and gh are scripted through
- * a FakeCommandRunner, and the console records what is printed.
+ * The repository holds a changelog with an Unreleased section, a client at 1.6.0 and the docs dependencies' autoloader.
+ * Git, gh and the documentation generators are scripted through a FakeCommandRunner, and the console records what is
+ * printed.
  */
 final class PrepareReleaseFixture
 {
@@ -23,6 +24,8 @@ final class PrepareReleaseFixture
     public const string CLIENT = "<?php\n\nfinal class Client\n{\n    public const string VERSION = '1.6.0';\n}\n";
 
     public const string COMMIT = '0123456789abcdef0123456789abcdef01234567';
+
+    public const string DOCS_AUTOLOADER = 'tools/docs/vendor/autoload.php';
 
     public readonly FakeConsole $console;
 
@@ -39,6 +42,7 @@ final class PrepareReleaseFixture
         $this->root = TemporaryDirectories::withFiles([
             'CHANGELOG.md' => self::CHANGELOG,
             'src/Client.php' => self::CLIENT,
+            self::DOCS_AUTOLOADER => "<?php\n",
         ]);
         $this->runner = self::runner(self::COMMIT);
         $this->console = new FakeConsole;

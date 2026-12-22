@@ -11,6 +11,7 @@ use function array_slice;
 use function array_values;
 use function file_get_contents;
 use function str_contains;
+use function unlink;
 
 require_once __DIR__ . '/../../../tools/release/load.php';
 
@@ -36,6 +37,10 @@ describe('PrepareRelease', function (): void {
             ['gh', 'api', 'repos/evansims/openfga-php', '--jq', '.full_name'],
             ['git', 'switch', '-c', 'release/1.6.1'],
             ['git', 'add', '--', 'CHANGELOG.md', 'src/Client.php'],
+            [PHP_BINARY, 'tools/docs/generate.php'],
+            [PHP_BINARY, 'tools/llms-generator.php'],
+            ['git', 'add', '--', 'docs/API', 'llms.txt'],
+            ['git', 'ls-files', '--modified', '--others', '--exclude-standard'],
             ['git', 'commit', '-m', 'chore: release 1.6.1'],
             ['git', 'rev-parse', 'HEAD'],
             ['git', 'push', '-u', 'origin', 'release/1.6.1'],
@@ -71,6 +76,65 @@ describe('PrepareRelease', function (): void {
         expect($release->release('v1.6.1'))->toBe(1);
         expect($release->runner->commands)->toBe([]);
         expect($release->console->lines)->toHaveCount(1);
+    });
+
+    it('stops before any command when the docs dependencies are missing', function (): void {
+        $release = new PrepareReleaseFixture;
+        unlink($release->root . '/' . PrepareReleaseFixture::DOCS_AUTOLOADER);
+
+        $release->expectStoppedBeforeBranching();
+        expect($release->runner->commands)->toBe([]);
+        expect($release->console->lines[0] ?? '')->toContain('composer install --working-dir=tools/docs');
+    });
+
+    it('regenerates the documentation from the release files', function (string $generator): void {
+        $release = new PrepareReleaseFixture;
+        $client = '';
+        $changelog = '';
+        $release->runner->on(
+            [PHP_BINARY, $generator],
+            effect: static function () use ($release, &$client, &$changelog): void {
+                $client = (string) file_get_contents($release->root . '/src/Client.php');
+                $changelog = (string) file_get_contents($release->root . '/CHANGELOG.md');
+            },
+        );
+
+        expect($release->release('1.6.1'))->toBe(0);
+        expect($client)->toContain("public const string VERSION = '1.6.1';");
+        expect($changelog)->toContain('## [1.6.1] - 2026-12-15');
+    })->with(['tools/docs/generate.php', 'tools/llms-generator.php']);
+
+    it('stops when a generator fails and leaves the branch', function (string $generator): void {
+        $release = new PrepareReleaseFixture;
+        $release->runner->on([PHP_BINARY, $generator], 1, "Could not load OpenFGA\\Client\n");
+
+        expect($release->release('1.6.1'))->toBe(1);
+        expect($release->console->lines)->toBe([
+            PHP_BINARY . " {$generator} failed: Could not load OpenFGA\\Client; the branch release/1.6.1 was left as it is.",
+        ]);
+        expect($release->runner->ran(['git', 'commit']))->toBeFalse();
+        expect($release->runner->ran(['git', 'push']))->toBeFalse();
+    })->with(['tools/docs/generate.php', 'tools/llms-generator.php']);
+
+    it('does not run the second generator after the first one fails', function (): void {
+        $release = new PrepareReleaseFixture;
+        $release->runner->on([PHP_BINARY, 'tools/docs/generate.php'], 1);
+
+        expect($release->release('1.6.1'))->toBe(1);
+        expect($release->runner->ran([PHP_BINARY, 'tools/llms-generator.php']))->toBeFalse();
+    });
+
+    it('stops when a generator changes any other path and leaves the branch', function (): void {
+        $release = new PrepareReleaseFixture;
+        $release->runner->on(['git', 'ls-files'], 0, "docs/Features/Retries.md\nsrc/Client.php\n");
+
+        expect($release->release('1.6.1'))->toBe(1);
+        expect($release->console->lines)->toBe([
+            'The documentation generators changed files outside docs/API/ and llms.txt: '
+                . 'docs/Features/Retries.md, src/Client.php; the branch release/1.6.1 was left as it is.',
+        ]);
+        expect($release->runner->ran(['git', 'commit']))->toBeFalse();
+        expect($release->runner->ran(['git', 'push']))->toBeFalse();
     });
 
     it('stops on a dirty working tree', function (): void {

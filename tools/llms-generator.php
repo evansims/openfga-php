@@ -6,7 +6,9 @@ declare(strict_types=1);
 $autoloader = __DIR__ . '/../vendor/autoload.php';
 
 if (! file_exists($autoloader)) {
-    exit("Error: Run 'composer install' in the project root first.\n");
+    fwrite(STDERR, "Error: Run 'composer install' in the project root first.\n");
+
+    exit(1);
 }
 
 require_once $autoloader;

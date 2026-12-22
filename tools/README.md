@@ -97,6 +97,8 @@ php tools/docs-lint.php docs/ src/
 
 `docs/generate.php` - Generates API documentation from PHP docblocks.
 
+`composer release <version>` runs this generator and `llms-generator.php` after it sets the version, and commits what they change under `docs/API/` and in `llms.txt` with the release, so the API reference shows the version being released. It stops before it changes anything when the generator's dependencies are missing (`composer install --working-dir=tools/docs`), and stops before the commit when a generator fails or changes any other file.
+
 **Usage:**
 ```bash
 composer docs:update
@@ -168,7 +170,7 @@ The tools integrate into the standard development workflow:
 2. **Security Check**: Run `composer security` to check that GitHub Actions workflow references are pinned
 3. **Quality Check**: Run `composer lint` (PHPStan, Psalm, Rector and PHP-CS-Fixer)
 4. **Documentation**: Run `composer docs` to check the documentation
-5. **Regeneration**: Run `composer docs:update` to regenerate the API docs and llms.txt, then lint the docs
+5. **Regeneration**: Run `composer docs:update` to regenerate the API docs and llms.txt, then lint the docs; `composer release` regenerates them again for the release
 6. **Publication**: After a release, run `composer docs:wiki` to publish `docs/` to the GitHub wiki
 
 ## Configuration Files

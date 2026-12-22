@@ -8,19 +8,22 @@ use RuntimeException;
 
 use function file_get_contents;
 use function file_put_contents;
+use function implode;
 use function is_file;
 use function preg_match;
+use function preg_split;
 use function trim;
 
 /**
  * Prepares a release as a pull request against main.
  *
- * Checks that main is clean and level with origin/main, that neither the tag
- * nor the release branch exists and that gh can reach the repository, then
- * moves the Unreleased changelog notes under the new version, sets the
- * client's version constant, commits both on a release/<version> branch,
- * pushes it and opens a pull request. Nothing is changed until every check
- * has passed.
+ * Checks that the docs dependencies are installed, that main is clean and
+ * level with origin/main, that neither the tag nor the release branch exists
+ * and that gh can reach the repository, then moves the Unreleased changelog
+ * notes under the new version, sets the client's version constant,
+ * regenerates the API reference and llms.txt, commits it all on a
+ * release/<version> branch, pushes it and opens a pull request. Nothing is
+ * changed until every check has passed.
  */
 final readonly class PrepareRelease
 {
@@ -28,14 +31,22 @@ final readonly class PrepareRelease
 
     private const string ANY_OUTPUT = '/^/';
 
+    private const string API_REFERENCE = 'docs/API';
+
     private const string CHANGELOG = 'CHANGELOG.md';
 
     private const string CLIENT = 'src/Client.php';
 
+    private const string DOCS_AUTOLOADER = 'tools/docs/vendor/autoload.php';
+
+    private const array GENERATORS = ['tools/docs/generate.php', 'tools/llms-generator.php'];
+
+    private const string LLMS = 'llms.txt';
+
     private const string NO_OUTPUT = '/^$/D';
 
     /**
-     * @param CommandRunner $runner      Runs the git and gh commands
+     * @param CommandRunner $runner      Runs the git and gh commands and the documentation generators
      * @param Console       $console     Receives progress and the reason for any stop
      * @param string        $projectRoot The repository root, where every command runs
      * @param string        $today       The release date in UTC, for example 2026-12-15
@@ -58,6 +69,11 @@ final readonly class PrepareRelease
     {
         if (! ReleaseFiles::isValidVersion($version)) {
             return $this->stop("{$version} is not a valid version; use SemVer without a v prefix, for example 1.6.1.");
+        }
+
+        if (! is_file($this->projectRoot . '/' . self::DOCS_AUTOLOADER)) {
+            return $this->stop('composer release needs the docs dependencies, which the API reference generator loads. '
+                . 'Run: composer install --working-dir=tools/docs');
         }
 
         $problem = $this->repositoryProblem($version);
@@ -105,10 +121,10 @@ final readonly class PrepareRelease
             return $this->stop("Could not write the release files; the branch {$branch} was left as it is.");
         }
 
-        foreach ([['git', 'add', '--', self::CHANGELOG, self::CLIENT], ['git', 'commit', '-m', $title]] as $step) {
-            if (null === $this->onBranch($step, $branch)) {
-                return 1;
-            }
+        if (null === $this->onBranch(['git', 'add', '--', self::CHANGELOG, self::CLIENT], $branch)
+            || ! $this->regenerateReference($branch)
+            || null === $this->onBranch(['git', 'commit', '-m', $title], $branch)) {
+            return 1;
         }
 
         $head = $this->onBranch(['git', 'rev-parse', 'HEAD'], $branch);
@@ -235,6 +251,47 @@ final readonly class PrepareRelease
         $contents = file_get_contents($file);
 
         return false === $contents ? null : $contents;
+    }
+
+    /**
+     * Regenerate the API reference and llms.txt from the release files, and stage what changed.
+     *
+     * The release files must be staged already: whatever still differs from the
+     * index afterwards is then a path the generators had no reason to touch,
+     * the release files included.
+     *
+     * @param  string $branch The release branch, named when a step fails
+     * @return bool   True when both are regenerated and staged and nothing else changed
+     */
+    private function regenerateReference(string $branch): bool
+    {
+        foreach (self::GENERATORS as $generator) {
+            if (null === $this->onBranch([PHP_BINARY, $generator], $branch)) {
+                return false;
+            }
+        }
+
+        if (null === $this->onBranch(['git', 'add', '--', self::API_REFERENCE, self::LLMS], $branch)) {
+            return false;
+        }
+
+        $changed = $this->onBranch(['git', 'ls-files', '--modified', '--others', '--exclude-standard'], $branch);
+
+        if (null === $changed) {
+            return false;
+        }
+
+        $paths = preg_split('/\R/', trim($changed->output), -1, PREG_SPLIT_NO_EMPTY);
+
+        if ([] === $paths) {
+            return true;
+        }
+
+        $this->console->line('The documentation generators changed files outside ' . self::API_REFERENCE . '/ and '
+            . self::LLMS . ': ' . implode(', ', false === $paths ? [] : $paths)
+            . "; the branch {$branch} was left as it is.");
+
+        return false;
     }
 
     /**
