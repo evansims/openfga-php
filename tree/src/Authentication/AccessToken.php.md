@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 55 of 55.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/a1facae8b7c2b4e4a88c76ad9fb6703f5464a8f7/src/Authentication/AccessToken.php) at `a1facae`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/48f7d283f929d0806b5f6c46375c9b056793007f/src/Authentication/AccessToken.php) at `48f7d28`
 
 ## Uncovered lines
 
@@ -68,212 +68,214 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      51
      52             /**
      53              * The access token value, held so that only getToken() and __toString() reveal it.
-     54              */
-     55             private SensitiveParameterValue $token;
-     56
-     57             /**
-     58              * Create a new access token instance.
-     59              *
-     60              * Creates an immutable access token with the provided credentials and metadata.
-     61              * The expiration timestamp should be calculated as the current time plus the
-     62              * token's lifetime in seconds (expires_in from OAuth response).
-     63              *
-     64              * @param string      $token   The access token value obtained from the authentication server
-     65              * @param int         $expires Unix timestamp when the token expires and should no longer be used
-     66              * @param string|null $scope   The optional token scope defining granted permissions, or null if no scope restrictions apply
-     67              */
-     68             public function __construct(
-     69                 #[SensitiveParameter]
-     70                 string $token,
-     71                 private int $expires,
-     72                 private ?string $scope = null,
-     73             ) {
-+    74   114x          $this->token = new SensitiveParameterValue($token);
-     75             }
-     76
-     77             /**
-     78              * Describe the token for var_dump() and print_r() without revealing its value.
-     79              *
-     80              * var_dump() and print_r() of a token, or of an object that holds one, show a
-     81              * placeholder instead of the token value. dump(), var_export() and array casts
-     82              * read the properties directly and see only a SensitiveParameterValue in its place.
-     83              * serialize(), getToken() and __toString() still expose the value, so keep those
-     84              * away from logs.
-     85              *
-     86              * @return array{token: string, expires: int, scope: string|null} The expiry and scope, with the token value redacted
-     87              */
-     88             public function __debugInfo(): array
-     89             {
-+    90    11x          return [
-+    91    11x              'token' => '[redacted]',
-+    92    11x              'expires' => $this->expires,
-+    93    11x              'scope' => $this->scope,
-+    94    11x          ];
-     95             }
-     96
-     97             /**
-     98              * Serialize the token, its value included.
-     99              *
-    100              * A token is serialized deliberately, to cache it between requests, so the value is
-    101              * written out in full. Store the result as you would store the token itself.
-    102              *
-    103              * @throws LogicException If the held token is not a string
+     54              *
+     55              * @var SensitiveParameterValue<mixed>
+     56              */
+     57             private SensitiveParameterValue $token;
+     58
+     59             /**
+     60              * Create a new access token instance.
+     61              *
+     62              * Creates an immutable access token with the provided credentials and metadata.
+     63              * The expiration timestamp should be calculated as the current time plus the
+     64              * token's lifetime in seconds (expires_in from OAuth response).
+     65              *
+     66              * @param string      $token   The access token value obtained from the authentication server
+     67              * @param int         $expires Unix timestamp when the token expires and should no longer be used
+     68              * @param string|null $scope   The optional token scope defining granted permissions, or null if no scope restrictions apply
+     69              */
+     70             public function __construct(
+     71                 #[SensitiveParameter]
+     72                 string $token,
+     73                 private int $expires,
+     74                 private ?string $scope = null,
+     75             ) {
++    76   114x          $this->token = new SensitiveParameterValue($token);
+     77             }
+     78
+     79             /**
+     80              * Describe the token for var_dump() and print_r() without revealing its value.
+     81              *
+     82              * var_dump() and print_r() of a token, or of an object that holds one, show a
+     83              * placeholder instead of the token value. dump(), var_export() and array casts
+     84              * read the properties directly and see only a SensitiveParameterValue in its place.
+     85              * serialize(), getToken() and __toString() still expose the value, so keep those
+     86              * away from logs.
+     87              *
+     88              * @return array{token: string, expires: int, scope: string|null} The expiry and scope, with the token value redacted
+     89              */
+     90             public function __debugInfo(): array
+     91             {
++    92    11x          return [
++    93    11x              'token' => '[redacted]',
++    94    11x              'expires' => $this->expires,
++    95    11x              'scope' => $this->scope,
++    96    11x          ];
+     97             }
+     98
+     99             /**
+    100              * Serialize the token, its value included.
+    101              *
+    102              * A token is serialized deliberately, to cache it between requests, so the value is
+    103              * written out in full. Store the result as you would store the token itself.
     104              *
-    105              * @return array{token: string, expires: int, scope: string|null} The token value, expiry and scope
-    106              */
-    107             public function __serialize(): array
-    108             {
-+   109     7x          return [
-+   110     7x              'token' => HeldValue::string($this->token),
-+   111     7x              'expires' => $this->expires,
-+   112     7x              'scope' => $this->scope,
-+   113     7x          ];
-    114             }
-    115
-    116             /**
-    117              * @inheritDoc
-    118              *
-    119              * @throws LogicException If the held token is not a string
-    120              */
-    121             #[Override]
-    122             public function __toString(): string
-    123             {
-+   124     2x          return HeldValue::string($this->token);
-    125             }
-    126
-    127             /**
-    128              * Restore a token from what __serialize() wrote, or from what 1.6.1 serialized.
-    129              *
-    130              * A missing scope is read as null.
+    105              * @throws LogicException If the held token is not a string
+    106              *
+    107              * @return array{token: string, expires: int, scope: string|null} The token value, expiry and scope
+    108              */
+    109             public function __serialize(): array
+    110             {
++   111     7x          return [
++   112     7x              'token' => HeldValue::string($this->token),
++   113     7x              'expires' => $this->expires,
++   114     7x              'scope' => $this->scope,
++   115     7x          ];
+    116             }
+    117
+    118             /**
+    119              * @inheritDoc
+    120              *
+    121              * @throws LogicException If the held token is not a string
+    122              */
+    123             #[Override]
+    124             public function __toString(): string
+    125             {
++   126     2x          return HeldValue::string($this->token);
+    127             }
+    128
+    129             /**
+    130              * Restore a token from what __serialize() wrote, or from what 1.6.1 serialized.
     131              *
-    132              * @param array<mixed> $data The serialized fields, keyed by property name
+    132              * A missing scope is read as null.
     133              *
-    134              * @throws UnexpectedValueException If the token or the expiry is missing, or a field has the wrong type
-    135              */
-    136             public function __unserialize(#[SensitiveParameter] array $data): void
-    137             {
-+   138    16x          $fields = PropertyNameUnmangler::unmangle($data);
-+   139    16x          $token = $fields['token'] ?? null;
-+   140    16x          $expires = $fields['expires'] ?? null;
-+   141    16x          $scope = $fields['scope'] ?? null;
-    142
-+   143    16x          if (! is_string($token)) {
-+   144     3x              throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'token'));
-    145                 }
-    146
-+   147    13x          if (! is_int($expires)) {
-+   148     1x              throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'expires'));
-    149                 }
-    150
-+   151    12x          if (null !== $scope && ! is_string($scope)) {
-+   152     1x              throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'scope'));
-    153                 }
-    154
-+   155    11x          $this->token = new SensitiveParameterValue($token);
-+   156    11x          $this->expires = $expires;
-+   157    11x          $this->scope = $scope;
-    158             }
-    159
-    160             /**
-    161              * @inheritDoc
-    162              *
-    163              * The token is treated as opaque: its contents are never decoded or checked here,
-    164              * because the API server verifies it. The expected issuer and audience are unused.
-    165              * An access_token that is empty or holds only whitespace is rejected as missing.
-    166              * A response body larger than 1 MiB is rejected without reading more of it.
-    167              *
-    168              * @throws InvalidArgumentException If message translation parameters are invalid
-    169              * @throws ReflectionException      If location capture fails during exception creation
-    170              */
-    171             #[Override]
-    172             public static function fromResponse(ResponseInterface $response, ?string $expectedIssuer = null, ?string $expectedAudience = null): self
-    173             {
-+   174    97x          $stream = $response->getBody();
-+   175    97x          $body = '';
-    176
-+   177    97x          while (! $stream->eof() && self::MAX_RESPONSE_BYTES >= strlen($body)) {
-+   178    97x              $chunk = $stream->read(self::MAX_RESPONSE_BYTES + 1 - strlen($body));
-    179
-+   180    97x              if ('' === $chunk) {
-+   181     1x                  break;
-    182                     }
-    183
-+   184    96x              $body .= $chunk;
-    185                 }
-    186
-+   187    97x          if (self::MAX_RESPONSE_BYTES < strlen($body)) {
-+   188     1x              $message = Translator::trans(Messages::NETWORK_RESPONSE_TOO_LARGE, ['limit' => self::MAX_RESPONSE_BYTES]);
-    189
-+   190     1x              throw SerializationError::Response->exception(response: $response, context: ['message' => $message]);
-    191                 }
-    192
-+   193    96x          $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+    134              * @param array<mixed> $data The serialized fields, keyed by property name
+    135              *
+    136              * @throws UnexpectedValueException If the token or the expiry is missing, or a field has the wrong type
+    137              */
+    138             public function __unserialize(#[SensitiveParameter] array $data): void
+    139             {
++   140    16x          $fields = PropertyNameUnmangler::unmangle($data);
++   141    16x          $token = $fields['token'] ?? null;
++   142    16x          $expires = $fields['expires'] ?? null;
++   143    16x          $scope = $fields['scope'] ?? null;
+    144
++   145    16x          if (! is_string($token)) {
++   146     3x              throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'token'));
+    147                 }
+    148
++   149    13x          if (! is_int($expires)) {
++   150     1x              throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'expires'));
+    151                 }
+    152
++   153    12x          if (null !== $scope && ! is_string($scope)) {
++   154     1x              throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'scope'));
+    155                 }
+    156
++   157    11x          $this->token = new SensitiveParameterValue($token);
++   158    11x          $this->expires = $expires;
++   159    11x          $this->scope = $scope;
+    160             }
+    161
+    162             /**
+    163              * @inheritDoc
+    164              *
+    165              * The token is treated as opaque: its contents are never decoded or checked here,
+    166              * because the API server verifies it. The expected issuer and audience are unused.
+    167              * An access_token that is empty or holds only whitespace is rejected as missing.
+    168              * A response body larger than 1 MiB is rejected without reading more of it.
+    169              *
+    170              * @throws InvalidArgumentException If message translation parameters are invalid
+    171              * @throws ReflectionException      If location capture fails during exception creation
+    172              */
+    173             #[Override]
+    174             public static function fromResponse(ResponseInterface $response, ?string $expectedIssuer = null, ?string $expectedAudience = null): self
+    175             {
++   176    97x          $stream = $response->getBody();
++   177    97x          $body = '';
+    178
++   179    97x          while (! $stream->eof() && self::MAX_RESPONSE_BYTES >= strlen($body)) {
++   180    97x              $chunk = $stream->read(self::MAX_RESPONSE_BYTES + 1 - strlen($body));
+    181
++   182    97x              if ('' === $chunk) {
++   183     1x                  break;
+    184                     }
+    185
++   186    96x              $body .= $chunk;
+    187                 }
+    188
++   189    97x          if (self::MAX_RESPONSE_BYTES < strlen($body)) {
++   190     1x              $message = Translator::trans(Messages::NETWORK_RESPONSE_TOO_LARGE, ['limit' => self::MAX_RESPONSE_BYTES]);
+    191
++   192     1x              throw SerializationError::Response->exception(response: $response, context: ['message' => $message]);
+    193                 }
     194
-+   195    92x          if (! is_array($data)) {
-+   196     1x              throw SerializationError::Response->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_INVALID_RESPONSE_FORMAT)]);
-    197                 }
-    198
-+   199    91x          if (! isset($data['access_token'], $data['expires_in'])) {
-+   200     5x              throw SerializationError::Response->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_MISSING_REQUIRED_FIELDS)]);
-    201                 }
-    202
-+   203    86x          if (! is_string($data['access_token'])) {
-+   204     2x              throw SerializationError::InvalidItemType->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_ACCESS_TOKEN_MUST_BE_STRING)]);
-    205                 }
-    206
-+   207    84x          if ('' === trim($data['access_token'], " \t\n\r\0\x0B\x0C")) {
-+   208     5x              throw SerializationError::Response->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_MISSING_REQUIRED_FIELDS)]);
-    209                 }
-    210
-+   211    79x          if (! is_int($data['expires_in'])) {
-+   212     2x              throw SerializationError::InvalidItemType->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_EXPIRES_IN_MUST_BE_INTEGER)]);
-    213                 }
-    214
-+   215    77x          return new self(
-+   216    77x              token: $data['access_token'],
-+   217    77x              expires: time() + $data['expires_in'],
-+   218    77x              scope: isset($data['scope']) && is_string($data['scope']) ? $data['scope'] : null,
-+   219    77x          );
-    220             }
-    221
-    222             /**
-    223              * @inheritDoc
-    224              */
-    225             #[Override]
-    226             public function getExpires(): int
-    227             {
-+   228    51x          return $this->expires;
-    229             }
-    230
-    231             /**
-    232              * @inheritDoc
-    233              */
-    234             #[Override]
-    235             public function getScope(): ?string
-    236             {
-+   237    11x          return $this->scope;
-    238             }
-    239
-    240             /**
-    241              * @inheritDoc
-    242              *
-    243              * @throws LogicException If the held token is not a string
-    244              */
-    245             #[Override]
-    246             public function getToken(): string
-    247             {
-+   248    82x          return HeldValue::string($this->token);
-    249             }
-    250
-    251             /**
-    252              * @inheritDoc
-    253              */
-    254             #[Override]
-    255             public function isExpired(): bool
-    256             {
-+   257    75x          return $this->expires <= time();
-    258             }
-    259         }
++   195    96x          $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+    196
++   197    92x          if (! is_array($data)) {
++   198     1x              throw SerializationError::Response->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_INVALID_RESPONSE_FORMAT)]);
+    199                 }
+    200
++   201    91x          if (! isset($data['access_token'], $data['expires_in'])) {
++   202     5x              throw SerializationError::Response->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_MISSING_REQUIRED_FIELDS)]);
+    203                 }
+    204
++   205    86x          if (! is_string($data['access_token'])) {
++   206     2x              throw SerializationError::InvalidItemType->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_ACCESS_TOKEN_MUST_BE_STRING)]);
+    207                 }
+    208
++   209    84x          if ('' === trim($data['access_token'], " \t\n\r\0\x0B\x0C")) {
++   210     5x              throw SerializationError::Response->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_MISSING_REQUIRED_FIELDS)]);
+    211                 }
+    212
++   213    79x          if (! is_int($data['expires_in'])) {
++   214     2x              throw SerializationError::InvalidItemType->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_EXPIRES_IN_MUST_BE_INTEGER)]);
+    215                 }
+    216
++   217    77x          return new self(
++   218    77x              token: $data['access_token'],
++   219    77x              expires: time() + $data['expires_in'],
++   220    77x              scope: isset($data['scope']) && is_string($data['scope']) ? $data['scope'] : null,
++   221    77x          );
+    222             }
+    223
+    224             /**
+    225              * @inheritDoc
+    226              */
+    227             #[Override]
+    228             public function getExpires(): int
+    229             {
++   230    51x          return $this->expires;
+    231             }
+    232
+    233             /**
+    234              * @inheritDoc
+    235              */
+    236             #[Override]
+    237             public function getScope(): ?string
+    238             {
++   239    11x          return $this->scope;
+    240             }
+    241
+    242             /**
+    243              * @inheritDoc
+    244              *
+    245              * @throws LogicException If the held token is not a string
+    246              */
+    247             #[Override]
+    248             public function getToken(): string
+    249             {
++   250    82x          return HeldValue::string($this->token);
+    251             }
+    252
+    253             /**
+    254              * @inheritDoc
+    255              */
+    256             #[Override]
+    257             public function isExpired(): bool
+    258             {
++   259    75x          return $this->expires <= time();
+    260             }
+    261         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

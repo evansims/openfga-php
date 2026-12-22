@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-22 21:00 | [#189 chore\(deps-dev\): bump psalm to 7.47.0](https://github.com/evansims/openfga-php/pull/189) | 97.9% | no change |  |
 | 2026-12-22 20:45 | [#187 chore\(deps-dev\): bump psalm to 7.45.0 and rector to 2.9.7](https://github.com/evansims/openfga-php/pull/187) | 97.9% | no change |  |
 | 2026-12-22 20:30 | [#185 chore\(deps-dev\): bump the opentelemetry group across 1 directory with 2 updates](https://github.com/evansims/openfga-php/pull/185) | 97.9% | no change |  |
 | 2026-12-22 20:24 | [#186 chore\(deps-dev\): bump guzzlehttp/promises from 2.6.2 to 3.2.0](https://github.com/evansims/openfga-php/pull/186) | 97.9% | no change |  |

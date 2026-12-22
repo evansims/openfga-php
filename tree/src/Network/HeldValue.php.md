@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 12 of 12.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Network/HeldValue.php) at `ce7156f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/48f7d283f929d0806b5f6c46375c9b056793007f/src/Network/HeldValue.php) at `48f7d28`
 
 ## Uncovered lines
 
@@ -44,7 +44,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      27             /**
      28              * Read a held HTTP client wrapper.
      29              *
-     30              * @param SensitiveParameterValue $held The wrapper as the SDK holds it (for example a PsrHttpClient)
+     30              * @param SensitiveParameterValue<mixed> $held The wrapper as the SDK holds it (for example a PsrHttpClient)
      31              *
      32              * @throws LogicException If the held value is not an HttpClientInterface
      33              *
@@ -62,7 +62,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45             /**
      46              * Read a held PSR-18 client.
      47              *
-     48              * @param SensitiveParameterValue $held The client as the SDK holds it (for example the one given to a Client)
+     48              * @param SensitiveParameterValue<mixed> $held The client as the SDK holds it (for example the one given to a Client)
      49              *
      50              * @throws LogicException If the held value is not a PSR-18 client
      51              *
@@ -80,7 +80,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      63             /**
      64              * Read a held PSR-7 request.
      65              *
-     66              * @param SensitiveParameterValue $held The request as the SDK holds it, real headers included
+     66              * @param SensitiveParameterValue<mixed> $held The request as the SDK holds it, real headers included
      67              *
      68              * @throws LogicException If the held value is not a PSR-7 request
      69              *
@@ -98,7 +98,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      81             /**
      82              * Read a held string.
      83              *
-     84              * @param SensitiveParameterValue $held The string as the SDK holds it (for example a client secret)
+     84              * @param SensitiveParameterValue<mixed> $held The string as the SDK holds it (for example a client secret)
      85              *
      86              * @throws LogicException If the held value is not a string
      87              *

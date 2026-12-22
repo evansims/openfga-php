@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 33 of 33.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Network/FiberConcurrentExecutor.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/48f7d283f929d0806b5f6c46375c9b056793007f/src/Network/FiberConcurrentExecutor.php) at `48f7d28`
 
 ## Uncovered lines
 
@@ -124,98 +124,84 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     107             /**
     108              * Add fiber result to results array.
     109              *
-    110              * @param array<int, mixed> $results The results array
-    111              * @param int               $index   The index to store at
-    112              * @param Fiber             $fiber   The fiber to execute
-    113              *
-    114              * @phpstan-param Fiber<void, void, mixed, void> $fiber
-    115              *
-    116              * @psalm-param Fiber $fiber
-    117              *
-    118              * @return array<int, mixed> Updated results array
-    119              *
-    120              * @psalm-suppress MixedAssignment
-    121              */
-    122             private function addFiberResult(array $results, int $index, Fiber $fiber): array
-    123             {
-+   124    15x          $fiberResult = $this->executeFiber($fiber);
-    125
-    126                 // This assignment is intentionally mixed as per the class design
-+   127    15x          $results[$index] = $fiberResult;
-    128
-+   129    15x          return $results;
-    130             }
-    131
-    132             /**
-    133              * Create a fiber for executing a task.
-    134              *
-    135              * @param  callable(): mixed $task The task to execute
-    136              * @return Fiber             The created fiber
-    137              *
-    138              * @phpstan-return Fiber<void, void, mixed, void>
-    139              *
-    140              * @psalm-return Fiber
-    141              */
-    142             private function createFiber(callable $task): Fiber
-    143             {
-    144                 /** @var Fiber<void, void, mixed, void> $fiber */
-+   145    15x          $fiber = new Fiber(static fn (): mixed => $task());
-    146
-+   147    15x          return $fiber;
-    148             }
-    149
-    150             /**
-    151              * Execute a fiber and return its result.
-    152              *
-    153              * @param Fiber $fiber The fiber to execute
-    154              *
-    155              * @phpstan-param Fiber<void, void, mixed, void> $fiber
-    156              *
-    157              * @psalm-param Fiber $fiber
-    158              *
-    159              * @return mixed The fiber result or exception
-    160              */
-    161             private function executeFiber(Fiber $fiber): mixed
-    162             {
-    163                 try {
-+   164    15x              while (! $fiber->isTerminated()) {
-+   165     2x                  $fiber->resume();
-    166                     }
-    167
-+   168    15x              return $fiber->getReturn();
-    169                 } catch (Throwable $throwable) {
-    170                     return $throwable;
-    171                 }
-    172             }
-    173
-    174             /**
-    175              * Execute tasks sequentially as a fallback.
-    176              *
-    177              * @template T
-    178              *
-    179              * @param  array<int, callable(): T> $tasks            The tasks to execute
-    180              * @param  bool                      $stopOnFirstError Stop execution on first error
-    181              * @return array<int, T|Throwable>   Array of results or exceptions
-    182              */
-    183             private function executeSequential(array $tasks, bool $stopOnFirstError = false): array
-    184             {
-+   185     1x          $results = [];
-    186
-+   187     1x          foreach ($tasks as $index => $task) {
-    188                     try {
-    189                         $results[$index] = $task();
-    190                     } catch (Throwable $e) {
-    191                         $results[$index] = $e;
-    192
-    193                         if ($stopOnFirstError) {
-    194                             break;
-    195                         }
-    196                     }
-    197                 }
-    198
-+   199     1x          return $results;
-    200             }
-    201         }
+    110              * @param  array<int, mixed>              $results The results array
+    111              * @param  int                            $index   The index to store at
+    112              * @param  Fiber<void, void, mixed, void> $fiber   The fiber to execute
+    113              * @return array<int, mixed>              Updated results array
+    114              *
+    115              * @psalm-suppress MixedAssignment
+    116              */
+    117             private function addFiberResult(array $results, int $index, Fiber $fiber): array
+    118             {
++   119    15x          $fiberResult = $this->executeFiber($fiber);
+    120
+    121                 // This assignment is intentionally mixed as per the class design
++   122    15x          $results[$index] = $fiberResult;
+    123
++   124    15x          return $results;
+    125             }
+    126
+    127             /**
+    128              * Create a fiber for executing a task.
+    129              *
+    130              * @param  callable(): mixed              $task The task to execute
+    131              * @return Fiber<void, void, mixed, void> The created fiber
+    132              */
+    133             private function createFiber(callable $task): Fiber
+    134             {
+    135                 /** @var Fiber<void, void, mixed, void> $fiber */
++   136    15x          $fiber = new Fiber(static fn (): mixed => $task());
+    137
++   138    15x          return $fiber;
+    139             }
+    140
+    141             /**
+    142              * Execute a fiber and return its result.
+    143              *
+    144              * @param  Fiber<void, void, mixed, void> $fiber The fiber to execute
+    145              * @return mixed                          The fiber result or exception
+    146              */
+    147             private function executeFiber(Fiber $fiber): mixed
+    148             {
+    149                 try {
++   150    15x              while (! $fiber->isTerminated()) {
++   151     2x                  $fiber->resume();
+    152                     }
+    153
++   154    15x              return $fiber->getReturn();
+    155                 } catch (Throwable $throwable) {
+    156                     return $throwable;
+    157                 }
+    158             }
+    159
+    160             /**
+    161              * Execute tasks sequentially as a fallback.
+    162              *
+    163              * @template T
+    164              *
+    165              * @param  array<int, callable(): T> $tasks            The tasks to execute
+    166              * @param  bool                      $stopOnFirstError Stop execution on first error
+    167              * @return array<int, T|Throwable>   Array of results or exceptions
+    168              */
+    169             private function executeSequential(array $tasks, bool $stopOnFirstError = false): array
+    170             {
++   171     1x          $results = [];
+    172
++   173     1x          foreach ($tasks as $index => $task) {
+    174                     try {
+    175                         $results[$index] = $task();
+    176                     } catch (Throwable $e) {
+    177                         $results[$index] = $e;
+    178
+    179                         if ($stopOnFirstError) {
+    180                             break;
+    181                         }
+    182                     }
+    183                 }
+    184
++   185     1x          return $results;
+    186             }
+    187         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>
