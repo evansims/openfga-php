@@ -6,7 +6,7 @@ services:
     image: openfga/openfga:v1.23.1@sha256:f13741663ffebe9ad606fe9f6ed8b38120f55555cf91cdc6e7f322f642517f54
     command: run
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     labels:
       - "com.openfga.test=integration"
       - "com.openfga.cleanup=true"
@@ -18,7 +18,7 @@ services:
     image: openfga/openfga:v1.23.1@sha256:f13741663ffebe9ad606fe9f6ed8b38120f55555cf91cdc6e7f322f642517f54
     command: run --authn-method=preshared --authn-preshared-keys=integration-test-key
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8081:8080"
     labels:
       - "com.openfga.test=integration"
       - "com.openfga.cleanup=true"
@@ -31,7 +31,7 @@ services:
     environment:
       JSON_CONFIG: '{"tokenCallbacks":[{"issuerId":"default","tokenExpiry":300,"requestMappings":[{"requestParam":"audience","match":"openfga-integration","claims":{"sub":"openfga-php-tests","aud":["openfga-integration"]}}]}]}'
     ports:
-      - "8090:8080"
+      - "127.0.0.1:8090:8080"
     labels:
       - "com.openfga.test=integration"
       - "com.openfga.cleanup=true"
@@ -45,7 +45,7 @@ services:
     depends_on:
       - mock-oauth
     ports:
-      - "8082:8080"
+      - "127.0.0.1:8082:8080"
     labels:
       - "com.openfga.test=integration"
       - "com.openfga.cleanup=true"
@@ -57,7 +57,7 @@ services:
     image: openfga/openfga:v1.23.1@sha256:f13741663ffebe9ad606fe9f6ed8b38120f55555cf91cdc6e7f322f642517f54
     command: run --experimentals=authzen --authzen-base-url=http://127.0.0.1:8083
     ports:
-      - "8083:8080"
+      - "127.0.0.1:8083:8080"
     labels:
       - "com.openfga.test=integration"
       - "com.openfga.cleanup=true"
@@ -74,11 +74,11 @@ services:
       - "com.openfga.test=integration"
       - "com.openfga.cleanup=true"
     ports:
-      - "4317:4317"
-      - "4318:4318"
-      - "8888:8888"
-      - "8889:8889"
-      - "13133:13133"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:8888:8888"
+      - "127.0.0.1:8889:8889"
+      - "127.0.0.1:13133:13133"
     networks:
       - openfga-network
 

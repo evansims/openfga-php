@@ -9,7 +9,9 @@
 #
 # tools/wiki.php builds the pages and checks that every relative link names a
 # built page, and that its anchor names a heading there. The real run stops
-# before it clones the wiki when any link is broken.
+# before it clones the wiki when any link is broken. It also stops, before it
+# builds or changes anything, when a file the build reads is not committed or
+# when wiki-repo is not a clone of the wiki.
 
 set -e
 
@@ -19,7 +21,44 @@ usage() {
     echo "  ./tools/sync-wiki.sh --dry-run [dir]    Build and check the wiki without pushing; keep the build in dir if given"
 }
 
+# List the files the wiki build reads that are changed, untracked or ignored.
+# tools/wiki.php reads Markdown under docs/, the snippets, its own code and the
+# version in src/Client.php.
+uncommitted_inputs() {
+    local inputs=(
+        ':(glob)docs/**/*.md'
+        examples/snippets
+        src/Client.php
+        tools/release/ReleaseFiles.php
+        tools/wiki
+        tools/wiki.php
+        ':(exclude,glob)**/.DS_Store'
+    )
+    local changed untracked
+    changed="$(git -c core.quotePath=false diff --name-only --no-renames HEAD -- "${inputs[@]}")" || return 1
+    untracked="$(git -c core.quotePath=false ls-files --others -- "${inputs[@]}")" || return 1
+    printf '%s\n%s\n' "$changed" "$untracked" | sed '/^$/d' | sort -u
+}
+
+# Without its own .git, git commands run in wiki-repo would act on this repository
+require_wiki_clone() {
+    local toplevel origin
+    toplevel="$(git -C wiki-repo rev-parse --show-toplevel 2>/dev/null)" || toplevel=""
+    if [ -z "$toplevel" ] || ! [ "$toplevel" -ef wiki-repo ]; then
+        echo "❌ wiki-repo is not a Git repository of its own, so resetting it could discard work in this one."
+        echo "   Move wiki-repo out of the way and run this again to clone the wiki."
+        return 1
+    fi
+    origin="$(git -C wiki-repo config --local --get remote.origin.url)" || origin=""
+    if [ "$origin" != "$WIKI_URL" ]; then
+        echo "❌ The origin of wiki-repo is ${origin:-not set}, not $WIKI_URL."
+        echo "   Move wiki-repo out of the way and run this again to clone the wiki."
+        return 1
+    fi
+}
+
 PHP="${PHP:-php}"
+WIKI_URL="https://github.com/evansims/openfga-php.wiki.git"
 DRY_RUN=false
 OUTPUT=""
 
@@ -59,6 +98,21 @@ cd "$(dirname "$0")/.."
 
 echo "🔄 Syncing documentation to GitHub Wiki..."
 
+if [ -d "wiki-repo" ]; then
+    require_wiki_clone
+fi
+
+if ! UNCOMMITTED="$(uncommitted_inputs)"; then
+    echo "❌ Git could not tell whether the files the wiki is built from are committed."
+    exit 1
+fi
+if [ -n "$UNCOMMITTED" ]; then
+    echo "❌ The wiki is built from these files, but they have uncommitted changes or are untracked or ignored:"
+    echo "$UNCOMMITTED" | sed 's/^/   /'
+    echo "   Commit, stash or move them, then run this again. Use --dry-run to build without pushing."
+    exit 1
+fi
+
 # The pages link to repository files at the release tag, so it must exist on GitHub
 VERSION="$("$PHP" -r 'require "tools/release/ReleaseFiles.php"; echo OpenFGA\Tools\Release\ReleaseFiles::versionConstant((string) file_get_contents("src/Client.php"));')"
 if [ -z "$VERSION" ]; then
@@ -76,7 +130,6 @@ rm -rf wiki-content
 "$PHP" tools/wiki.php build wiki-content
 
 # Check if wiki repository exists
-WIKI_URL="https://github.com/evansims/openfga-php.wiki.git"
 if [ -d "wiki-repo" ]; then
     echo "📁 Using existing wiki repository..."
     cd wiki-repo
