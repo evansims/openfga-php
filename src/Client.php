@@ -7,7 +7,7 @@ namespace OpenFGA;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use LogicException;
-use OpenFGA\Authentication\{AuthenticationInterface, ClientCredentialAuthentication};
+use OpenFGA\Authentication\AuthenticationInterface;
 use OpenFGA\AuthZen\{AuthZen, AuthZenInterface};
 use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface};
 use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, ConfigurationException};
@@ -30,7 +30,6 @@ use OpenFGA\Services\{
     HttpService,
     HttpServiceInterface,
     ModelService,
-    RenewingAuthenticationService,
     StoreService,
     StoreServiceInterface,
     TelemetryServiceInterface,
@@ -1069,7 +1068,7 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Create authentication service, one that can renew a refused token when the strategy is client credentials.
+     * Create authentication service.
      *
      * @throws LogicException If required services are not available
      */
@@ -1077,14 +1076,10 @@ final class Client implements ClientInterface
     {
         $telemetryService = $this->getTelemetryService();
 
-        $service = new AuthenticationService(
+        return new AuthenticationService(
             $this->authentication,
             $telemetryService,
         );
-
-        return $this->authentication instanceof ClientCredentialAuthentication
-            ? new RenewingAuthenticationService($service, $this->authentication)
-            : $service;
     }
 
     /**
@@ -1442,8 +1437,7 @@ final class Client implements ClientInterface
      * begins and where it is recorded as an operation: the telemetry service starts the
      * operation before the work and ends it once with the call's outcome, and a streamed
      * result ends its operation when the stream ends. Telemetry never changes the result. The
-     * call is marked and run in the client's language as inClientLanguage() describes, and may
-     * renew a refused client credentials token once.
+     * call is marked and run in the client's language as inClientLanguage() describes.
      *
      * @param string                                          $operation The operation name (for example 'check')
      * @param StoreInterface|string                           $store     The store the call targets, or '' for none
@@ -1466,7 +1460,7 @@ final class Client implements ClientInterface
             $operation,
             $store,
             $model,
-            fn (): FailureInterface | SuccessInterface => $this->withTokenRenewal($callback),
+            $callback,
         ));
     }
 
@@ -1507,25 +1501,5 @@ final class Client implements ClientInterface
                 return $call($assertionService);
             },
         );
-    }
-
-    /**
-     * Run the work of a call, letting it renew a refused client credentials token once.
-     *
-     * With any other authentication, or an authentication service you supplied, the work runs as it is.
-     *
-     * @param callable(): (FailureInterface|SuccessInterface) $callback The work of the call
-     *
-     * @throws LogicException If required services are not available
-     *
-     * @return FailureInterface|SuccessInterface The result of the work
-     */
-    private function withTokenRenewal(callable $callback): FailureInterface | SuccessInterface
-    {
-        $authenticationService = $this->getAuthenticationService();
-
-        return $authenticationService instanceof RenewingAuthenticationService
-            ? $authenticationService->duringCall($callback)
-            : $callback();
     }
 }

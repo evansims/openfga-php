@@ -98,6 +98,20 @@ describe('client credentials', function (): void {
         expect($deleted->succeeded())->toBeTrue();
     });
 
+    test('the token request carries the scope', function (): void {
+        $authentication = new ClientCredentialAuthentication(
+            clientId: 'openfga-php-tests',
+            clientSecret: 'integration-secret',
+            audience: 'openfga-integration',
+            issuer: getTokenIssuerUrl(),
+            scope: 'openfga.read openfga.write',
+        );
+        $client = new Client(url: getOidcOpenFgaUrl(), authentication: $authentication);
+
+        expect($client->listStores()->succeeded())->toBeTrue();
+        expect($authentication->getToken()?->getScope())->toBe('openfga.read openfga.write');
+    });
+
     test('a token for another audience is refused by the server and the error is returned', function (): void {
         $client = new Client(
             url: getOidcOpenFgaUrl(),
