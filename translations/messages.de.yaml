@@ -36,6 +36,7 @@ auth:
   missing_required_fields: "Erforderliche Felder in der Antwort fehlen"
   access_token_must_be_string: "access_token muss eine Zeichenkette sein"
   expires_in_must_be_integer: "expires_in muss eine Ganzzahl sein"
+  unsupported_token_type: 'token_type muss Bearer sein, nicht %type%'
   user_message:
     token_expired: "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an."
     token_invalid: "Ungültige Authentifizierungsdaten bereitgestellt."
@@ -55,6 +56,7 @@ network:
   unexpected_status: "API antwortete mit einem unerwarteten Statuscode: %status_code%"
   response_too_large: "Die Antwort ist größer als das Limit von %limit% Bytes"
   continuation_token_repeated: "Der Server hat ein Fortsetzungstoken zurückgegeben, das er bereits zurückgegeben hatte, daher kann die Auflistung nicht abgeschlossen werden"
+  listing_no_results: "Der Server hat %count% Seiten in Folge ohne Ergebnis zurückgegeben, daher kann die Auflistung nicht abgeschlossen werden"
   stream_line_too_large: "Eine Zeile der gestreamten Antwort ist länger als das Limit von %limit% Bytes"
   stream_stalled: "Die gestreamte Antwort wurde vor ihrem Ende unterbrochen"
   stream_no_results: "Der Stream hat %count% Zeilen in Folge ohne Ergebnis gesendet"
@@ -74,6 +76,7 @@ request:
   store_name_empty: "Store-Name darf nicht leer sein"
   transactional_limit_exceeded: "Transaktionale writeTuples-Grenze überschritten: %count% Operationen (max. 100). Verwenden Sie den nicht-transaktionalen Modus oder teilen Sie in mehrere Anfragen auf."
   continuation_token_empty: "Fortsetzungstoken darf nicht leer sein"
+  invalid_encoding: "Ein Wert in der Anfrage ist kein gültiges UTF-8. Konvertieren Sie ihn in UTF-8, bevor Sie ihn an das SDK übergeben"
   page_size_invalid: "Ungültige pageSize für %className% bereitgestellt"
   authzen_page_limit_invalid: "Das AuthZEN-Seitenlimit muss zwischen 1 und 1000 liegen, erhalten: %limit%"
   object_type_empty: "Objekttyp darf nicht leer sein"
@@ -133,6 +136,7 @@ consistency:
 schema:
   class_not_found: "Klasse '%className%' existiert nicht oder kann nicht automatisch geladen werden"
   item_type_not_found: "Elementtyp '%itemType%' existiert nicht oder kann nicht automatisch geladen werden"
+  value_not_accepted: "Die Daten enthalten einen Wert, den %className% nicht akzeptiert"
 
 exception:
   client:

@@ -53,7 +53,7 @@ public function executeParallel(
 
 Execute multiple tasks concurrently using Fibers. This method creates and manages Fibers for concurrent execution of the provided tasks. It respects the maximum parallelism limit and efficiently schedules fiber execution to maximize throughput.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L271)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L285)
 
 #### Parameters
 
@@ -76,7 +76,7 @@ public function getHttpClient(): Psr\Http\Client\ClientInterface
 
 Get the configured PSR-18 HTTP client. Returns the HTTP client instance used for executing requests to the OpenFGA API. The client handles the actual network communication and can be any PSR-18 compatible implementation such as Guzzle, cURL, or others. If no client was explicitly provided during construction, the RequestManager will attempt to discover one automatically using PSR Discovery. The HTTP client is responsible for network-level concerns including connection management, SSL/TLS handling, timeout enforcement, and low-level HTTP protocol implementation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L304)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L318)
 
 #### Returns
 
@@ -91,7 +91,7 @@ public function getHttpRequestFactory(): Psr\Http\Message\RequestFactoryInterfac
 
 Get the configured PSR-17 HTTP request factory. Returns the factory used for creating PSR-7 HTTP request objects. This factory is used to construct HTTP requests from OpenFGA request contexts, including setting the appropriate method, URI, headers, and body content. If no factory was explicitly provided during construction, the RequestManager will attempt to discover one automatically using PSR Discovery.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L328)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L342)
 
 #### Returns
 
@@ -106,7 +106,7 @@ public function getHttpResponseFactory(): Psr\Http\Message\ResponseFactoryInterf
 
 Get the configured PSR-17 HTTP response factory. Returns the factory used for creating PSR-7 HTTP response objects. This is primarily used for testing and mocking scenarios where custom responses need to be constructed programmatically. If no factory was explicitly provided during construction, the RequestManager will attempt to discover one automatically using PSR Discovery.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L350)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L364)
 
 #### Returns
 
@@ -121,7 +121,7 @@ public function getHttpStreamFactory(): Psr\Http\Message\StreamFactoryInterface
 
 Get the configured PSR-17 HTTP stream factory. Returns the factory used for creating PSR-7 stream objects for HTTP message bodies. This factory is used to convert request data (such as JSON payloads) into stream objects that can be attached to HTTP requests. If no factory was explicitly provided during construction, the RequestManager will attempt to discover one automatically using PSR Discovery.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L372)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L386)
 
 #### Returns
 
@@ -160,7 +160,7 @@ public function request(OpenFGA\Requests\RequestInterface $request): Psr\Http\Me
 
 Convert an OpenFGA request into a PSR-7 HTTP request. Transforms high-level OpenFGA API requests into standardized PSR-7 HTTP requests that can be executed by any PSR-18 compliant HTTP client. This process includes: - Building the complete request URL from the base API URL and endpoint path - Setting appropriate HTTP method based on the operation type - Adding authentication headers using configured credentials - Serializing request data to JSON and creating appropriate body streams - Setting required headers (Content-Type, User-Agent, etc.) The conversion process ensures that all OpenFGA API requirements are met, including proper content negotiation, authentication, and request formatting according to the OpenFGA API specification. When the request&#039;s context says it is resendable, the returned PSR-7 request is remembered as one that send() may hand to the retry strategy. The PSR-7 request carries at most one Authorization header: the configured credentials&#039; when there are any, otherwise the one the request&#039;s context carries. A value the PSR-7 library rejects fails with an AuthenticationException that does not hold it.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L397)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L411)
 
 #### Parameters
 
@@ -181,7 +181,7 @@ public function send(Psr\Http\Message\RequestInterface $request): Psr\Http\Messa
 
 Send an HTTP request and return the response. Executes the provided PSR-7 HTTP request using the configured HTTP client with comprehensive error handling and retry logic. This method handles: - Network-level errors (connection failures, timeouts, DNS issues) - HTTP-level errors (4xx and 5xx status codes) - Automatic retry logic for transient failures - Response validation and error context extraction The method provides detailed error information for debugging, including request/response details, error codes, and suggested remediation steps when requests fail. Successful responses are returned as-is for further processing by the calling code. Only a request that request() built from a resendable context, and that is passed here unchanged, goes to the retry strategy after a transport error, or is sent again after a 408, 422, 502, 503 or 504. A request refused with 429 is sent again whatever it is, unless request() built it from a context that does not retry responses. Retries share one budget of maxRetries, and each response retry waits as long as Retry-After asks, up to 30 seconds.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L476)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L500)
 
 #### Parameters
 

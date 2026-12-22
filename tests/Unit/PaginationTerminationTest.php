@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit;
 
+use OpenFGA\Client;
 use OpenFGA\Exceptions\{NetworkError, NetworkException};
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
@@ -17,6 +18,7 @@ use function json_decode;
 use function json_encode;
 use function OpenFGA\{changes, models, read};
 use function parse_str;
+use function sprintf;
 
 function paginationResponder(callable $page): RecordingHttpClient
 {
@@ -48,6 +50,27 @@ function pagesWithTokens(array $tokens, string $listing = 'tuples'): RecordingHt
         }
 
         return (string) json_encode($page);
+    });
+}
+
+function sparsePages(string $listing, string $item, callable $hasItem, ?int $lastPage = null): RecordingHttpClient
+{
+    return new RecordingHttpClient(static function (RequestInterface $request, int $n) use (
+        $listing,
+        $item,
+        $hasItem,
+        $lastPage,
+    ): ResponseInterface {
+        if (400 < $n) {
+            throw new RuntimeException('runaway');
+        }
+
+        return RecordingHttpClient::json(200, sprintf(
+            '{"%s":[%s],"continuation_token":"%s"}',
+            $listing,
+            $hasItem($n) ? $item : '',
+            $n === $lastPage ? '' : "secret-{$n}",
+        ));
     });
 }
 
@@ -167,3 +190,54 @@ test('models() fails when the server repeats the token', function (): void {
     expect(fn () => models($http->client(), 'store-id'))->toThrow(NetworkException::class, 'already returned');
     expect($http->requests)->toHaveCount(2);
 });
+
+dataset('listings that read past empty pages', [
+    'read()' => [
+        'tuples',
+        '{"key":{"user":"user:a","relation":"viewer","object":"doc:1"},"timestamp":"2026-01-01T00:00:00Z"}',
+        static fn (Client $client): array => read(client: $client, store: 'store-1'),
+    ],
+    'models()' => [
+        'authorization_models',
+        '{"id":"model-1","schema_version":"1.1","type_definitions":[{"type":"user"}]}',
+        static fn (Client $client): array => models(client: $client, store: 'store-1'),
+    ],
+]);
+
+test('a listing fails at the 100th empty page in a row that carries a new token', function (
+    string $listing,
+    string $item,
+    callable $list,
+): void {
+    $http = sparsePages($listing, $item, static fn (): bool => false);
+
+    expect(static fn (): array => $list($http->client()))->toThrow(function (NetworkException $exception): void {
+        expect($exception->kind())->toBe(NetworkError::Unexpected);
+        expect($exception->getMessage())->toContain('100 pages in a row');
+        expect($exception->getMessage())->not->toContain('secret');
+        expect((string) json_encode($exception->context()))->not->toContain('secret');
+    });
+    expect($http->requests)->toHaveCount(100);
+})->with('listings that read past empty pages');
+
+test('a listing that ends after 99 empty pages finishes', function (
+    string $listing,
+    string $item,
+    callable $list,
+): void {
+    $http = sparsePages($listing, $item, static fn (int $n): bool => 100 === $n, 100);
+
+    expect($list($http->client()))->toHaveCount(1);
+    expect($http->requests)->toHaveCount(100);
+})->with('listings that read past empty pages');
+
+test('a page with an item starts the count of empty pages again', function (
+    string $listing,
+    string $item,
+    callable $list,
+): void {
+    $http = sparsePages($listing, $item, static fn (int $n): bool => 100 === $n);
+
+    expect(static fn (): array => $list($http->client()))->toThrow(NetworkException::class, '100 pages in a row');
+    expect($http->requests)->toHaveCount(200);
+})->with('listings that read past empty pages');

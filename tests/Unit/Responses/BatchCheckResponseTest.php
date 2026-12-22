@@ -10,6 +10,8 @@ use OpenFGA\Schemas\{SchemaInterface, SchemaValidator};
 use OpenFGA\Tests\Support\Responses\SimpleResponse;
 use Psr\Http\Message\{RequestInterface};
 
+use function sprintf;
+
 describe('BatchCheckResponse', function (): void {
     beforeEach(function (): void {
         $this->validator = new SchemaValidator;
@@ -57,6 +59,31 @@ describe('BatchCheckResponse', function (): void {
         expect($response->getResultForCorrelationId('correlation-1'))->toBe($singleResult1);
         expect($response->getResultForCorrelationId('correlation-2'))->toBe($singleResult2);
         expect($response->getResultForCorrelationId('correlation-3'))->toBeNull();
+    });
+
+    test('keeps a result whose correlation ID is made only of digits', function (string $correlationId): void {
+        $response = BatchCheckResponse::fromResponse(
+            new SimpleResponse(200, sprintf('{"result":{"%s":{"allowed":true},"other":{"allowed":false}}}', $correlationId)),
+            $this->request,
+            $this->validator,
+        );
+
+        expect($response->getResult())->toHaveCount(2);
+        expect($response->getResult()[$correlationId]->getAllowed())->toBeTrue();
+        expect($response->getResultForCorrelationId($correlationId)?->getAllowed())->toBeTrue();
+        expect($response->getResultForCorrelationId('other')?->getAllowed())->toBeFalse();
+    })->with(['42', '0', '007', '-7', '123456789012345678901234567890123456']);
+
+    test('tells correlation IDs apart that are equal only as numbers', function (): void {
+        $response = BatchCheckResponse::fromResponse(
+            new SimpleResponse(200, '{"result":{"7":{"allowed":true},"007":{"allowed":false}}}'),
+            $this->request,
+            $this->validator,
+        );
+
+        expect($response->getResultForCorrelationId('7')?->getAllowed())->toBeTrue();
+        expect($response->getResultForCorrelationId('007')?->getAllowed())->toBeFalse();
+        expect($response->getResultForCorrelationId('07'))->toBeNull();
     });
 
     test('has valid schema', function (): void {
@@ -166,8 +193,8 @@ describe('BatchCheckResponse', function (): void {
                         'object' => 'document:test',
                     ],
                 ],
+                123 => ['allowed' => false],
                 // Invalid entries that should be skipped
-                123 => ['allowed' => false], // Non-string correlation ID
                 'correlation-2' => 'invalid-data', // Non-array result data
                 'correlation-3' => null, // Null result data
             ],
@@ -185,9 +212,9 @@ describe('BatchCheckResponse', function (): void {
         );
 
         $result = $response->getResult();
-        expect($result)->toHaveCount(1);
+        expect($result)->toHaveCount(2);
         expect($result)->toHaveKey('correlation-1');
-        expect($result)->not->toHaveKey('123');
+        expect($result)->toHaveKey('123');
         expect($result)->not->toHaveKey('correlation-2');
         expect($result)->not->toHaveKey('correlation-3');
     });

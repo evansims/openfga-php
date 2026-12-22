@@ -11,7 +11,7 @@ use InvalidArgumentException;
 use JsonException;
 use OpenFGA\Exceptions\{ClientThrowable, NetworkError, NetworkException, SerializationError, SerializationException};
 use OpenFGA\Messages;
-use OpenFGA\Network\{ErrorText, RequestManager};
+use OpenFGA\Network\{ErrorText, RequestManager, RequestRedactor};
 use OpenFGA\Schemas\SchemaValidatorInterface;
 use OpenFGA\Translation\Translator;
 use Override;
@@ -21,6 +21,7 @@ use Psr\Http\Message\{
     StreamInterface,
 };
 use ReflectionException;
+use SensitiveParameter;
 use Throwable;
 
 use function array_key_exists;
@@ -113,7 +114,8 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
      * identifier, or an error frame when it stops part-way through the stream.
      * An error frame becomes an exception so a failed stream is never mistaken
      * for the end of the results. The frame's message and string code, or the line
-     * itself when it is not JSON, are cut to 8 KiB before they go into the exception's context.
+     * itself when it is not JSON, have their control characters escaped and are cut to 8 KiB before
+     * they go into the exception.
      *
      * @param string                $line     The raw line from the stream, with or without surrounding whitespace
      * @param HttpRequestInterface  $request  The request that produced the stream, attached to any exception
@@ -350,10 +352,11 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
         HttpRequestInterface $request,
         HttpResponseInterface $response,
         string $class,
+        #[SensitiveParameter]
         string $message,
     ): NetworkException {
         return NetworkError::Request->exception(request: $request, response: $response, context: [
-            'message' => ErrorText::cut($message),
+            'message' => RequestRedactor::failureText($message, (string) $request->getUri()),
             'exception' => $class,
         ]);
     }

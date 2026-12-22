@@ -1,4 +1,4 @@
-A permission check that fails because one packet went missing, or because the server was briefly busy, is a failure your users notice. The SDK retries those failures for you, within limits you control. It also limits how much it reads from the server, so a misbehaving server can't exhaust your memory. Timeouts are yours to set on your HTTP client, as [Response limits](#response-limits) shows. This page explains what's retried, how long the SDK waits, and the settings that bound both.
+A permission check that fails because one packet went missing, or because the server was briefly busy, is a failure your users notice. The SDK retries those failures for you, within limits you control. It also limits how much it reads from the server, so you can bound the memory a misbehaving server costs you. Timeouts are yours to set on your HTTP client, as [Response limits](#response-limits) shows. This page explains what's retried, how long the SDK waits, and the settings that bound both.
 
 ## What's retried
 
@@ -9,6 +9,7 @@ The SDK sends a request again only when a second send can't store anything twice
 | A transport failure: the connection failed or dropped, so no answer arrived | Retried | Never retried |
 | A `429 Too Many Requests` answer | Retried | Retried |
 | A `408`, `422`, `502`, `503`, or `504` answer | Retried | Never retried |
+| A `401` to a request that carries a client credentials token | Sent once more with a new token | Sent once more with a new token |
 | Any other error status, such as `400` or `500` | Never retried | Never retried |
 
 A request is safe to repeat when sending it twice has the same effect as sending it once:
@@ -27,6 +28,8 @@ When the retries run out, you get the last failure: a `Failure` from a client me
 
 A request sent again after a refused answer carries the access token that's current when it's sent, so a long wait can't send an expired client credentials token.
 
+A `401` means the server refused the token before acting on the request, so even a write is safe to send again. The SDK discards the client credentials token, fetches a new one, and resends the request without waiting. It does that at most once per call, outside the retry budget below, so `httpMaxRetries: 0` doesn't turn it off. A second `401` is the call's failure. With a pre-shared key or a strategy of your own, a `401` is never retried. [Refused tokens](../Getting%20Started/Authentication.md#refused-tokens) lists the exceptions.
+
 ## How long the SDK waits
 
 Before it resends a refused request, the SDK waits as long as the server's `Retry-After` header asks, but never more than 30 seconds, whatever the header says. It reads the header's first value, as a whole number of seconds or as an HTTP date. A date in the past means no wait.
@@ -37,7 +40,7 @@ A strategy of your own decides the waits after a transport failure in its `execu
 
 ## Limiting the number of retries
 
-`httpMaxRetries` is how many times one request may be sent again. It defaults to `3`, `null` also means `3`, and values outside 0 to 15 are clamped to that range. Set it to `0` to turn off every retry, after transport failures too:
+`httpMaxRetries` is how many times one request may be sent again. It defaults to `3`, `null` also means `3`, and values outside 0 to 15 are clamped to that range. Set it to `0` to turn off every retry in this budget, after transport failures too:
 
 ```php
 use OpenFGA\Client;
@@ -48,7 +51,7 @@ $client = new Client(
 );
 ```
 
-Transport retries and retries after a refused answer share this one budget, so a request is sent at most `httpMaxRetries` + 1 times in all, four by default. A custom `retryStrategy` gets the retries left as `max_retries` in its `execute()` config.
+Transport retries and retries after a refused answer share this one budget, so a request is sent at most `httpMaxRetries` + 1 times in all, four by default. The resend after a `401` comes on top. A custom `retryStrategy` gets the retries left as `max_retries` in its `execute()` config.
 
 Since each wait can last 30 seconds, a request to a server that keeps answering `429` can wait up to `httpMaxRetries` × 30 seconds, 90 seconds by default, before it fails. That's fine for a background job. In a web request, it isn't.
 
@@ -103,7 +106,7 @@ Your background workers can keep the defaults, so they wait out a busy server in
 
 A non-transactional `writeTuples()`, and the `writes()` helper, splits the write into chunks of `maxTuplesPerChunk` tuples, 100 at most. A chunk is a write, so the client's retries above don't apply to it: `httpMaxRetries` and `httpMaxRetryAfterWait` have no effect on chunks. Instead, the write retries each chunk itself:
 
-- A chunk is sent again only after a `409`, a `429`, or a `5xx` answer. Any other answer fails the chunk at once, and a transport failure is never retried, because the server may have applied the chunk.
+- A chunk is sent again only after a `409`, a `429`, or a `5xx` answer. Any other answer fails the chunk at once, except the first `401` to a client credentials token when chunks go out one at a time, and a transport failure is never retried, because the server may have applied the chunk.
 - `maxRetries` sets how many times one chunk may be sent again. It defaults to `0`, so a refused chunk fails unless you raise it, and it's limited to 10.
 - `retryDelaySeconds` sets the first wait, `1.0` by default, and each later wait doubles, up to 30 seconds. A negative value counts as `0`.
 - When the answer carries a readable `Retry-After`, the chunk waits as long as it asks instead, up to 30 seconds.
@@ -114,13 +117,18 @@ A transactional `writeTuples()` sends a single request and ignores `maxRetries` 
 
 ## Response limits
 
-A runaway response shouldn't exhaust your memory, so the SDK reads at most `httpMaxResponseBytes` of a response body, 16 MiB (`16_777_216` bytes) by default. A response whose body, or whose `Content-Length`, is larger fails the call with a `NetworkException` of kind `NetworkError::Unexpected`, and a declared length that's too large fails it before the body is read. The limit also applies to error responses. A value below 1 counts as 1. Keep the limit well below PHP's `memory_limit`.
+To bound what a runaway response can cost you, the SDK reads at most `httpMaxResponseBytes` of a response body, 16 MiB (`16_777_216` bytes) by default. A response whose body, or whose `Content-Length`, is larger fails the call with a `NetworkException` of kind `NetworkError::Unexpected`, and a declared length that's too large fails it before the body is read. The limit also applies to error responses. A value below 1 counts as 1.
+
+The limit counts the bytes of the body, and decoding them takes far more memory. JSON made of many small objects decodes to about 50 times its size: on PHP 8.6, a 16 MiB body took about 850 MB. So the default limit doesn't keep such a response within a `memory_limit` of 128 MB, or even 512 MB, and PHP stops with a fatal error you can't catch.
+
+To choose a limit, take your `memory_limit`, subtract what your application already uses at its peak, and divide the rest by 75. That covers the worst case we measured for a whole call, about 60 times the body, with some room to spare. With a `memory_limit` of 128 MB and an application that uses 40 MB, that's a little over 1 MB, so set `httpMaxResponseBytes: 1_000_000`. The 4 MiB limit in the example below needs about 315 MB to spare. If a limit that low refuses responses you need, ask for smaller pages or raise `memory_limit`.
 
 A few other limits are fixed:
 
 - A streamed list of objects answered with `200` is read line by line instead, so `httpMaxResponseBytes` doesn't apply to it. A line over 1 MiB fails with a `SerializationException`.
 - A client credentials token response over 1 MiB fails with an `AuthenticationException` of kind `AuthenticationError::TokenInvalid`.
-- Error text from the server is cut to 8 KiB before it goes into an exception's `context()`.
+- Error text from the server is cut to 8 KiB before it goes into an exception's message or `context()`, and its control characters are escaped, so a line break reads `%0A`.
+- A client credentials token is reused for at most 24 hours, even when the issuer gives it a longer life.
 - A non-transactional write sends at most 100 tuples per chunk (`maxTuplesPerChunk`) and at most 20 chunks at once (`maxParallelRequests`). Higher values count as the limit.
 
 The SDK sets no connect or read timeouts of its own. Set them on the PSR-18 client you pass as `httpClient`, for example with Guzzle:
@@ -135,6 +143,26 @@ $client = new Client(
     httpMaxResponseBytes: 4_194_304,
 );
 ```
+
+### Redirects
+
+The client you pass as `httpClient` shouldn't follow redirects either. OpenFGA's API doesn't use them, and a client that follows a `307` or `308` sends the request's body again to wherever the answer points, which can be another host or plain `http`. That body holds your tuples, or your client secret when it's a token request. With redirects off, the `3xx` answer fails the call like any other error status.
+
+Symfony's client follows up to 20 redirects by default, so turn them off:
+
+```php
+use OpenFGA\Client;
+use Symfony\Component\HttpClient\{HttpClient, Psr18Client};
+
+$client = new Client(
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
+    httpClient: new Psr18Client(HttpClient::create(['max_redirects' => 0, 'timeout' => 30])),
+);
+```
+
+Guzzle 7 and 8 need no setting: their PSR-18 `sendRequest()`, which the SDK calls, always turns redirects off.
+
+When you pass no client and the SDK discovers Symfony's, it turns redirects off itself, from `symfony/http-client` 6.2 on. It never changes the settings of a client you pass, or of any other client it discovers.
 
 ## Streamed responses
 

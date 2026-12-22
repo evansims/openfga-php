@@ -52,6 +52,13 @@ abstract class IndexedCollection implements IndexedCollectionInterface
     private static array $cachedSchemas = [];
 
     /**
+     * The keys of the models in order, kept while an iteration is past its first item, or null when not known.
+     *
+     * @var list<int|string>|null
+     */
+    private ?array $keys = null;
+
+    /**
      * @var array<int|string, T>
      */
     private array $models = [];
@@ -146,6 +153,7 @@ abstract class IndexedCollection implements IndexedCollectionInterface
         }
 
         $this->models[] = $item;
+        $this->noteNewKey();
 
         return $this;
     }
@@ -157,6 +165,7 @@ abstract class IndexedCollection implements IndexedCollectionInterface
     public function clear(): void
     {
         $this->models = [];
+        $this->keys = null;
         $this->position = 0;
     }
 
@@ -283,7 +292,7 @@ abstract class IndexedCollection implements IndexedCollectionInterface
     #[Override]
     public function key(): int
     {
-        $key = array_keys($this->models)[$this->position] ?? null;
+        $key = $this->keyAtPosition();
 
         if (! is_int($key)) {
             throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_INVALID_POSITION)]);
@@ -299,6 +308,10 @@ abstract class IndexedCollection implements IndexedCollectionInterface
     public function next(): void
     {
         ++$this->position;
+
+        if (! $this->valid()) {
+            $this->keys = null;
+        }
     }
 
     /**
@@ -346,6 +359,8 @@ abstract class IndexedCollection implements IndexedCollectionInterface
         } else {
             $this->models[$offset] = $value;
         }
+
+        $this->noteNewKey();
     }
 
     /**
@@ -357,6 +372,7 @@ abstract class IndexedCollection implements IndexedCollectionInterface
         if ((is_int($offset) || is_string($offset)) && isset($this->models[$offset])) {
             $isNumeric = is_int($offset);
             unset($this->models[$offset]);
+            $this->keys = null;
 
             if ($isNumeric) {
                 $this->models = array_values($this->models);
@@ -387,6 +403,7 @@ abstract class IndexedCollection implements IndexedCollectionInterface
     public function rewind(): void
     {
         $this->position = 0;
+        $this->keys = null;
     }
 
     /**
@@ -419,9 +436,7 @@ abstract class IndexedCollection implements IndexedCollectionInterface
     #[Override]
     public function valid(): bool
     {
-        $keys = array_keys($this->models);
-
-        return isset($keys[$this->position]);
+        return $this->position < count($this->models);
     }
 
     /**
@@ -470,6 +485,40 @@ abstract class IndexedCollection implements IndexedCollectionInterface
             } else {
                 yield $item;
             }
+        }
+    }
+
+    /**
+     * Find the key of the model at the iterator's position without listing every key at each step.
+     *
+     * The keys are listed once per iteration, on its second step, and noteNewKey() keeps the list current.
+     *
+     * @return int|string|null The key, or null when the position is past the last model
+     */
+    private function keyAtPosition(): int | string | null
+    {
+        if (! $this->valid()) {
+            return null;
+        }
+
+        if (0 === $this->position) {
+            return array_key_first($this->models);
+        }
+
+        $this->keys ??= array_keys($this->models);
+
+        return $this->keys[$this->position] ?? null;
+    }
+
+    /**
+     * Add the last model's key to the known keys when the model just stored was given a new one.
+     */
+    private function noteNewKey(): void
+    {
+        $last = array_key_last($this->models);
+
+        if (null !== $this->keys && null !== $last && count($this->keys) < count($this->models)) {
+            $this->keys[] = $last;
         }
     }
 }

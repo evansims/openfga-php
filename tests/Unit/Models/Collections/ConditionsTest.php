@@ -11,6 +11,7 @@ use OpenFGA\Models\Collections\{ConditionGenericTypes, ConditionParameters, Cond
 use OpenFGA\Models\Enums\TypeName;
 use OpenFGA\Schemas\{AuthorizationModelSchemas, CollectionSchemaInterface, SchemaInterface, SchemaValidator};
 use RuntimeException;
+use stdClass;
 
 use function OpenFGA\trans;
 
@@ -384,6 +385,95 @@ describe('Conditions Collection', function (): void {
             expect($conditions->count())->toBe(2);
             expect($conditions->get(0)->getExpression())->toBe('region in allowed');
             expect(array_keys($conditions->jsonSerialize()))->toBe(['in_region', 'in_allowed_ip_range']);
+        });
+
+        test('a name is free again once its condition is gone', function (callable $change): void {
+            $conditions = new Conditions([
+                new Condition(name: 'in_region', expression: 'region == "us"'),
+                new Condition(name: 'in_allowed_ip_range', expression: 'user_ip.in_cidr(cidr)'),
+            ]);
+
+            $change($conditions);
+            $conditions->add(new Condition(name: 'in_region', expression: 'region in allowed'));
+
+            expect($conditions->jsonSerialize()['in_region']['expression'])->toBe('region in allowed');
+        })->with([
+            'unset by index' => [static function (Conditions $conditions): void {
+                unset($conditions[0]);
+            }],
+            'unset by an index given as a string' => [static function (Conditions $conditions): void {
+                unset($conditions['0']);
+            }],
+            'replaced by another name' => [static function (Conditions $conditions): void {
+                $conditions[0] = new Condition(name: 'in_office_hours', expression: 'hour < 18');
+            }],
+            'replaced through an index PHP casts to an integer' => [static function (Conditions $conditions): void {
+                $conditions[false] = new Condition(name: 'in_office_hours', expression: 'hour < 18');
+            }],
+            'cleared' => [static fn (Conditions $conditions) => $conditions->clear()],
+            'cleared before an unset' => [static function (Conditions $conditions): void {
+                $conditions->clear();
+                unset($conditions[0]);
+            }],
+        ]);
+
+        test('a name still held is refused after the conditions around it change', function (callable $change): void {
+            $conditions = new Conditions([
+                new Condition(name: 'in_office_hours', expression: 'hour < 18'),
+                new Condition(name: 'in_region', expression: 'region == "us"'),
+            ]);
+
+            $change($conditions);
+
+            $exception = ($this->refusalOf)(
+                static fn () => $conditions->add(new Condition(name: 'in_region', expression: 'region in allowed')),
+            );
+
+            expect($exception->getMessage())->toBe($this->duplicateMessage);
+        })->with([
+            'nothing' => [static fn () => null],
+            'another unset' => [static function (Conditions $conditions): void {
+                unset($conditions[0]);
+            }],
+            'an unset of an index it does not hold' => [static function (Conditions $conditions): void {
+                unset($conditions[9]);
+            }],
+            'another replaced' => [static function (Conditions $conditions): void {
+                $conditions[0] = new Condition(name: 'in_allowed_ip_range', expression: 'user_ip.in_cidr(cidr)');
+            }],
+            'replaced by one of its own name' => [static function (Conditions $conditions): void {
+                $conditions[1] = new Condition(name: 'in_region', expression: 'region == "fr"');
+            }],
+            'a replacement that is refused for its type' => [static function (Conditions $conditions): void {
+                try {
+                    $conditions[1] = new stdClass;
+                } catch (ClientException) {
+                }
+            }],
+        ]);
+
+        test('a copy made by withItems() keeps its own names', function (): void {
+            $conditions = new Conditions([new Condition(name: 'in_region', expression: 'region == "us"')]);
+            $copy = $conditions->withItems(new Condition(name: 'in_office_hours', expression: 'hour < 18'));
+
+            $conditions->add(new Condition(name: 'in_office_hours', expression: 'hour < 12'));
+            unset($copy[0]);
+            $copy->add(new Condition(name: 'in_region', expression: 'region in allowed'));
+
+            expect(array_keys($conditions->jsonSerialize()))->toBe(['in_region', 'in_office_hours']);
+            expect(array_keys($copy->jsonSerialize()))->toBe(['in_office_hours', 'in_region']);
+        });
+
+        test('names made only of digits are told apart', function (): void {
+            $conditions = new Conditions([new Condition(name: '42', expression: 'true')]);
+            $conditions->add(new Condition(name: '042', expression: 'true'));
+
+            $exception = ($this->refusalOf)(
+                static fn () => $conditions->add(new Condition(name: '42', expression: 'false')),
+            );
+
+            expect($exception->getMessage())->toBe(trans(Messages::MODEL_DUPLICATE_CONDITION, ['condition' => '42']));
+            expect($conditions->count())->toBe(2);
         });
 
         test('a model read from the server keeps each of its conditions', function (): void {

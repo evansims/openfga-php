@@ -36,6 +36,7 @@ auth:
   missing_required_fields: 'Отсутствуют обязательные поля в ответе'
   access_token_must_be_string: 'access_token должен быть строкой'
   expires_in_must_be_integer: 'expires_in должен быть целым числом'
+  unsupported_token_type: 'token_type должен быть Bearer, а не %type%'
   user_message:
     token_expired: 'Ваша сессия истекла. Пожалуйста, войдите снова.'
     token_invalid: 'Предоставлены недопустимые учетные данные аутентификации.'
@@ -55,6 +56,7 @@ network:
   unexpected_status: 'API ответил неожиданным кодом состояния: %status_code%'
   response_too_large: 'Ответ превышает лимит в %limit% байт'
   continuation_token_repeated: 'Сервер вернул токен продолжения, который уже возвращал ранее, поэтому список не может быть завершён'
+  listing_no_results: 'Сервер вернул %count% страниц подряд без результата, поэтому список не может быть завершён'
   stream_line_too_large: 'Строка потокового ответа превышает лимит в %limit% байт'
   stream_stalled: 'Потоковый ответ прервался, не дойдя до конца'
   stream_no_results: 'Поток отправил %count% строк подряд без результата'
@@ -74,6 +76,7 @@ request:
   store_name_empty: 'Имя хранилища не может быть пустым'
   transactional_limit_exceeded: 'Транзакционный writeTuples превысил лимит: %count% операций (максимум 100). Используйте нетранзакционный режим или разделите на несколько запросов.'
   continuation_token_empty: 'Токен продолжения не может быть пустым'
+  invalid_encoding: 'Значение в запросе не является допустимой строкой UTF-8. Преобразуйте его в UTF-8 перед передачей в SDK'
   page_size_invalid: 'Недопустимый pageSize предоставлен для %className%'
   authzen_page_limit_invalid: 'Лимит страницы AuthZEN должен быть от 1 до 1000, получено %limit%'
   object_type_empty: 'Тип объекта не может быть пустым'
@@ -133,6 +136,7 @@ consistency:
 schema:
   class_not_found: 'Класс "%className%" не существует или не может быть автозагружен'
   item_type_not_found: 'Тип элемента "%itemType%" не существует или не может быть автозагружен'
+  value_not_accepted: 'Данные содержат значение, которое %className% не принимает'
 
 exception:
   client:

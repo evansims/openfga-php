@@ -22,9 +22,11 @@ interface BatchCheckResponseInterface extends ResponseInterface
      * Get the results map from correlation IDs to check results.
      *
      * Each key in the map is a correlation ID from the original request,
-     * and each value is the result of that specific check.
+     * and each value is the result of that specific check. PHP turns a correlation ID
+     * that is a decimal integer, such as '42', into an int key. Reading `$result['42']`
+     * still finds it, but cast the key to a string when you loop over the map.
      *
-     * @return array<string, BatchCheckSingleResultInterface> Map of correlation ID to check result
+     * @return array<array-key, BatchCheckSingleResultInterface> Map of correlation ID to check result
      */
     public function getResult(): array;
 

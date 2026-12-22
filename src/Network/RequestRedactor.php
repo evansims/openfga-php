@@ -10,7 +10,11 @@ use SensitiveParameter;
 
 use function array_keys;
 use function in_array;
+use function preg_quote;
+use function preg_replace;
+use function str_replace;
 use function strtolower;
+use function substr;
 
 /**
  * Make copies of HTTP requests that are safe to hand back to an application.
@@ -33,6 +37,45 @@ final class RequestRedactor
      * Lowercase names of the headers whose values are withheld.
      */
     private const array CREDENTIAL_HEADERS = ['authorization', 'proxy-authorization', 'cookie'];
+
+    /**
+     * The most of a third-party message searched for the request's URL, in bytes.
+     */
+    private const int MAX_SEARCHED_BYTES = 4 * ErrorText::MAX_BYTES;
+
+    /**
+     * Show the message of a failed request without the secrets the request's own URL may hold.
+     *
+     * HTTP clients quote the URL they could not reach, query string and user info included. Where
+     * the message quotes this request's URL it is shown as url() shows it. The same goes for any
+     * other URL on its host, because a client may re-encode the URL or follow a redirect, and for
+     * the URL's query string or fragment behind a bare path. The result has its control
+     * characters escaped and is at most 8 KiB.
+     *
+     * @param  string $message What was thrown said (for example 'Could not resolve "https://auth.example/token?key=abc"')
+     * @param  string $url     The URL the request was sent to (for example 'https://auth.example/token?key=abc')
+     * @return string The message to show (for example 'Could not resolve "https://auth.example/token"')
+     */
+    public static function failureText(
+        #[SensitiveParameter]
+        string $message,
+        #[SensitiveParameter]
+        string $url,
+    ): string {
+        $text = str_replace($url, self::urlString($url), substr($message, 0, self::MAX_SEARCHED_BYTES));
+        $parts = HttpUrl::parse($url);
+
+        if (null === $parts) {
+            return ErrorText::cut($text);
+        }
+
+        $query = '' === ($parts['query'] ?? '') ? '' : '?' . $parts['query'];
+        $fragment = '' === ($parts['fragment'] ?? '') ? '' : '#' . $parts['fragment'];
+        $sameHost = '~(' . preg_quote($parts['scheme'] . '://', '~') . ')(?:[^\s/?#"]*@)?('
+            . preg_quote($parts['host'], '~') . '[^\s?#"]*)(?:[?#][^\s"]*)?~i';
+
+        return ErrorText::cut(preg_replace($sameHost, '$1$2', str_replace([$query, $fragment], '', $text)) ?? '');
+    }
 
     /**
      * Replace the values of credential headers with the placeholder.
@@ -105,6 +148,28 @@ final class RequestRedactor
     public static function url(#[SensitiveParameter] UriInterface $uri): string
     {
         return (string) $uri->withUserInfo('')->withQuery('')->withFragment('');
+    }
+
+    /**
+     * Show a URL held as a string as url() shows a URI.
+     *
+     * A string that is not a valid http or https URL is shown as HttpUrl::shown() shows it, because
+     * where its user info ends cannot be known.
+     *
+     * @param  string $url The URL (for example 'https://auth.example/token?key=abc')
+     * @return string The URL without user info, query or fragment (for example 'https://auth.example/token')
+     */
+    public static function urlString(#[SensitiveParameter] string $url): string
+    {
+        $parts = HttpUrl::parse($url);
+
+        if (null === $parts) {
+            return HttpUrl::shown($url);
+        }
+
+        $port = isset($parts['port']) ? ':' . $parts['port'] : '';
+
+        return $parts['scheme'] . '://' . $parts['host'] . $port . ($parts['path'] ?? '');
     }
 
     /**

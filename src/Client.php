@@ -7,14 +7,14 @@ namespace OpenFGA;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use LogicException;
-use OpenFGA\Authentication\AuthenticationInterface;
+use OpenFGA\Authentication\{AuthenticationInterface, ClientCredentialAuthentication};
 use OpenFGA\AuthZen\{AuthZen, AuthZenInterface};
 use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface};
 use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, ConfigurationException};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, ConditionsInterface, TupleKeysInterface, TypeDefinitionsInterface, UserTypeFiltersInterface};
 use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
-use OpenFGA\Network\{HeldValue, HttpUrl, RequestManager, RequestRedactor, RetryStrategyInterface};
+use OpenFGA\Network\{HeldValue, HttpUrl, RequestManager, RetryStrategyInterface};
 use OpenFGA\Observability\{OperationRecorder, TelemetryEventDispatcher, TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
 use OpenFGA\Repositories\{HttpAssertionRepository, HttpModelRepository, HttpStoreRepository, HttpTupleRepository, StoreRepositoryInterface, TupleRepositoryInterface};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
@@ -30,6 +30,7 @@ use OpenFGA\Services\{
     HttpService,
     HttpServiceInterface,
     ModelService,
+    RenewingAuthenticationService,
     StoreService,
     StoreServiceInterface,
     TelemetryServiceInterface,
@@ -46,8 +47,6 @@ use SensitiveParameter;
 use SensitiveParameterValue;
 use Throwable;
 
-use function ord;
-
 /**
  * OpenFGA Client implementation for relationship-based access control operations.
  *
@@ -60,6 +59,9 @@ use function ord;
  * Credentials flow and pre-shared key authentication, with automatic token management
  * and retry capabilities for reliable operation.
  *
+ * A client cannot be serialized or unserialized: both always throw a LogicException, so
+ * its credentials never end up in a queue, a cache or a session. Build it where you use it.
+ *
  * @see ClientInterface For the complete API specification
  * @see https://openfga.dev/docs/getting-started/setup-sdk-client Setting up the client
  */
@@ -69,6 +71,12 @@ final class Client implements ClientInterface
      * The version of the OpenFGA PHP SDK.
      */
     public const string VERSION = '1.7.2';
+
+    /**
+     * The message for any attempt to serialize or unserialize a client.
+     */
+    private const string SERIALIZATION_ERROR = 'An OpenFGA\\Client cannot be serialized or unserialized. '
+        . 'Build the client where it is used, for example inside the queued job, from your configuration.';
 
     /**
      * The PSR-18 client given to the constructor, held so that only the HTTP service receives it, or null.
@@ -110,8 +118,10 @@ final class Client implements ClientInterface
      * @param int<0, max>|null                     $httpMaxRetries        Number of times one request may be sent again
      *                                                                    before giving up, from 0 to 15; defaults to 3
      *                                                                    (even when null is passed), and 0 turns every
-     *                                                                    retry off. A request refused with 429 is sent
-     *                                                                    again, and one that is safe to repeat, such
+     *                                                                    retry off, except the one resend after a 401
+     *                                                                    with a new client credentials token, which is
+     *                                                                    not counted here. A request refused with 429
+     *                                                                    is sent again, and one that is safe to repeat, such
      *                                                                    as a check or a listing, also after 408, 422,
      *                                                                    502, 503 or 504 and after a transport error.
      *                                                                    Transport and response retries share this
@@ -200,7 +210,7 @@ final class Client implements ClientInterface
         }
 
         if (! self::isValidUrl($url)) {
-            throw ConfigurationError::InvalidUrl->exception(context: ['url' => self::shownUrl($url)]);
+            throw ConfigurationError::InvalidUrl->exception(context: ['url' => HttpUrl::shown($url)]);
         }
 
         $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
@@ -223,8 +233,7 @@ final class Client implements ClientInterface
      * collaborators the client holds, and a SensitiveParameterValue in place of the HTTP client you supplied, so
      * neither that client nor the requests it kept appear. The SDK's request manager hides the HTTP client the same
      * way, and the SDK's authentication strategies hide their credentials; an authentication object of your own is
-     * shown as it presents itself. serialize() of a client that was given an HTTP client throws, because a
-     * SensitiveParameterValue cannot be serialized.
+     * shown as it presents itself. serialize() of a client always throws.
      *
      * @throws LogicException If the held HTTP client is not a PSR-18 client
      *
@@ -253,6 +262,36 @@ final class Client implements ClientInterface
             'retryStrategy' => null === $this->retryStrategy ? null : get_debug_type($this->retryStrategy),
             'telemetry' => null === $this->telemetry ? null : get_debug_type($this->telemetry),
         ];
+    }
+
+    /**
+     * Refuse to serialize the client, whatever it holds.
+     *
+     * A serialized client would carry its credentials in plain text into a queue, a cache or a
+     * session. Pass your configuration around instead, and build the client where it is used, for
+     * example inside the queued job.
+     *
+     * @throws LogicException Always
+     *
+     * @return never Nothing is written
+     */
+    public function __serialize(): never
+    {
+        throw new LogicException(self::SERIALIZATION_ERROR);
+    }
+
+    /**
+     * Refuse to restore a client from a serialized payload, whatever the payload holds.
+     *
+     * @param array<mixed> $data The serialized fields, which are not read
+     *
+     * @throws LogicException Always
+     *
+     * @return never No client is restored
+     */
+    public function __unserialize(#[SensitiveParameter] array $data): never
+    {
+        throw new LogicException(self::SERIALIZATION_ERROR);
     }
 
     /**
@@ -1023,47 +1062,22 @@ final class Client implements ClientInterface
     }
 
     /**
-     * Show a rejected base URL without anything secret or unprintable in it.
-     *
-     * When an @ follows the first ? or #, user info holding a raw ? or # cannot be told apart
-     * from a query holding an @, so only the scheme:// prefix and [redacted] are shown.
-     * Otherwise the URL is cut at its first ? or #, every whitespace or control byte is
-     * percent-encoded, and any user info is replaced with [redacted]. A URL that leaves
-     * nothing to show is shown as [redacted].
-     *
-     * @param  string $url The rejected base URL (for example 'https://user:pass@api.fga.example?api_key=abc')
-     * @return string The URL to show (for example 'https://[redacted]@api.fga.example')
-     */
-    private static function shownUrl(#[SensitiveParameter] string $url): string
-    {
-        $length = strcspn($url, '?#');
-
-        if (str_contains(substr($url, $length), '@')) {
-            return HttpUrl::schemePrefix($url) . RequestRedactor::PLACEHOLDER;
-        }
-
-        $encoded = implode('', array_map(
-            static fn (string $byte): string => 0x20 >= ord($byte) || 0x7F === ord($byte) ? rawurlencode($byte) : $byte,
-            str_split(substr($url, 0, $length)),
-        ));
-        $shown = HttpUrl::withoutUserInfo($encoded);
-
-        return '' === $shown ? RequestRedactor::PLACEHOLDER : $shown;
-    }
-
-    /**
-     * Create authentication service.
+     * Create authentication service, one that can renew a refused token when the strategy is client credentials.
      *
      * @throws LogicException If required services are not available
      */
-    private function createAuthenticationService(): AuthenticationService
+    private function createAuthenticationService(): AuthenticationServiceInterface
     {
         $telemetryService = $this->getTelemetryService();
 
-        return new AuthenticationService(
+        $service = new AuthenticationService(
             $this->authentication,
             $telemetryService,
         );
+
+        return $this->authentication instanceof ClientCredentialAuthentication
+            ? new RenewingAuthenticationService($service, $this->authentication)
+            : $service;
     }
 
     /**
@@ -1421,7 +1435,8 @@ final class Client implements ClientInterface
      * begins and where it is recorded as an operation: the telemetry service starts the
      * operation before the work and ends it once with the call's outcome, and a streamed
      * result ends its operation when the stream ends. Telemetry never changes the result. The
-     * call is marked and run in the client's language as inClientLanguage() describes.
+     * call is marked and run in the client's language as inClientLanguage() describes, and may
+     * renew a refused client credentials token once.
      *
      * @param string                                          $operation The operation name (for example 'check')
      * @param StoreInterface|string                           $store     The store the call targets, or '' for none
@@ -1444,7 +1459,7 @@ final class Client implements ClientInterface
             $operation,
             $store,
             $model,
-            $callback,
+            fn (): FailureInterface | SuccessInterface => $this->withTokenRenewal($callback),
         ));
     }
 
@@ -1485,5 +1500,25 @@ final class Client implements ClientInterface
                 return $call($assertionService);
             },
         );
+    }
+
+    /**
+     * Run the work of a call, letting it renew a refused client credentials token once.
+     *
+     * With any other authentication, or an authentication service you supplied, the work runs as it is.
+     *
+     * @param callable(): (FailureInterface|SuccessInterface) $callback The work of the call
+     *
+     * @throws LogicException If required services are not available
+     *
+     * @return FailureInterface|SuccessInterface The result of the work
+     */
+    private function withTokenRenewal(callable $callback): FailureInterface | SuccessInterface
+    {
+        $authenticationService = $this->getAuthenticationService();
+
+        return $authenticationService instanceof RenewingAuthenticationService
+            ? $authenticationService->duringCall($callback)
+            : $callback();
     }
 }

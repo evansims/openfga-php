@@ -817,6 +817,29 @@ describe('TupleService', function (): void {
             expect($error->context())->toBe($expected->context());
         });
 
+        it('fails at the 100th empty page in a row that carries a new token', function (): void {
+            $page = 0;
+
+            $this->mockTupleRepository
+                ->expects($this->exactly(101))
+                ->method('read')
+                ->willReturnCallback(function () use (&$page): Success {
+                    ++$page;
+
+                    return 1 === $page
+                        ? ($this->statisticsPage)('token-1', $this->tupleKey)
+                        : ($this->statisticsPage)("token-{$page}");
+                });
+
+            $error = $this->service->getStatistics($this->store)->err();
+            $expected = ContinuationTokens::withoutResultsException();
+
+            expect($error)->toBeInstanceOf(NetworkException::class);
+            expect($error->kind())->toBe($expected->kind());
+            expect($error->getMessage())->toBe($expected->getMessage());
+            expect($error->context())->toBe($expected->context());
+        });
+
         it('returns the repository failure as it is', function (): void {
             $failure = new Failure(new RuntimeException('read failed'));
 

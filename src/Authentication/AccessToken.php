@@ -8,9 +8,9 @@ use const JSON_THROW_ON_ERROR;
 
 use InvalidArgumentException;
 use LogicException;
-use OpenFGA\Exceptions\SerializationError;
+use OpenFGA\Exceptions\{SerializationError, SerializationException};
 use OpenFGA\Messages;
-use OpenFGA\Network\HeldValue;
+use OpenFGA\Network\{ErrorText, HeldValue};
 use OpenFGA\Translation\Translator;
 use Override;
 use Psr\Http\Message\ResponseInterface;
@@ -19,11 +19,15 @@ use SensitiveParameter;
 use SensitiveParameterValue;
 use UnexpectedValueException;
 
+use function array_key_exists;
+use function get_debug_type;
 use function is_array;
 use function is_int;
 use function is_string;
 use function json_decode;
+use function min;
 use function sprintf;
+use function strcasecmp;
 use function strlen;
 use function time;
 use function trim;
@@ -39,6 +43,11 @@ use function trim;
  */
 final readonly class AccessToken implements AccessTokenInterface
 {
+    /**
+     * The longest a token from a response is used, in seconds: 24 hours.
+     */
+    private const int MAX_LIFETIME_SECONDS = 86_400;
+
     /**
      * The largest token response body to read, in bytes.
      */
@@ -165,6 +174,9 @@ final readonly class AccessToken implements AccessTokenInterface
      * The token is treated as opaque: its contents are never decoded or checked here,
      * because the API server verifies it. The expected issuer and audience are unused.
      * An access_token that is empty or holds only whitespace is rejected as missing.
+     * A token_type other than "Bearer", in any case, is rejected, because the SDK sends every
+     * token with the Bearer scheme; a response without one is accepted. An expires_in over
+     * 24 hours counts as 24 hours.
      * A response body larger than 1 MiB is rejected without reading more of it.
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
@@ -214,9 +226,13 @@ final readonly class AccessToken implements AccessTokenInterface
             throw SerializationError::InvalidItemType->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_EXPIRES_IN_MUST_BE_INTEGER)]);
         }
 
+        if (array_key_exists('token_type', $data)) {
+            self::assertBearer($data['token_type'], $response);
+        }
+
         return new self(
             token: $data['access_token'],
-            expires: time() + $data['expires_in'],
+            expires: time() + min($data['expires_in'], self::MAX_LIFETIME_SECONDS),
             scope: isset($data['scope']) && is_string($data['scope']) ? $data['scope'] : null,
         );
     }
@@ -257,5 +273,29 @@ final readonly class AccessToken implements AccessTokenInterface
     public function isExpired(): bool
     {
         return $this->expires <= time();
+    }
+
+    /**
+     * Refuse a token type the SDK cannot send, since it sends every token with the Bearer scheme.
+     *
+     * @param mixed             $type     The response's token_type (for example 'Bearer' or 'DPoP')
+     * @param ResponseInterface $response The token response, attached to the exception
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If location capture fails during exception creation
+     * @throws SerializationException   If the type is not a string, or is not "bearer" in any case
+     */
+    private static function assertBearer(mixed $type, ResponseInterface $response): void
+    {
+        if (is_string($type) && 0 === strcasecmp('bearer', $type)) {
+            return;
+        }
+
+        $message = Translator::trans(
+            Messages::AUTH_UNSUPPORTED_TOKEN_TYPE,
+            ['type' => is_string($type) ? ErrorText::cut($type) : get_debug_type($type)],
+        );
+
+        throw SerializationError::InvalidItemType->exception(response: $response, context: ['message' => $message]);
     }
 }

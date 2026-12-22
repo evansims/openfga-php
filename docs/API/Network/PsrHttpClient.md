@@ -37,7 +37,7 @@ public function send(Psr\Http\Message\RequestInterface $request): Psr\Http\Messa
 
 Send an HTTP request and return the response.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/PsrHttpClient.php#L56)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/PsrHttpClient.php#L57)
 
 #### Parameters
 

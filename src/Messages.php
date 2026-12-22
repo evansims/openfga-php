@@ -44,6 +44,8 @@ enum Messages: string
 
     case AUTH_MISSING_REQUIRED_FIELDS = 'auth.missing_required_fields';
 
+    case AUTH_UNSUPPORTED_TOKEN_TYPE = 'auth.unsupported_token_type';
+
     // User-friendly authentication messages
     case AUTH_USER_MESSAGE_TOKEN_EXPIRED = 'auth.user_message.token_expired';
 
@@ -215,6 +217,8 @@ enum Messages: string
 
     case NETWORK_ERROR_UNEXPECTED = 'exception.network.unexpected';
 
+    case NETWORK_LISTING_NO_RESULTS = 'network.listing_no_results';
+
     case NETWORK_RESPONSE_TOO_LARGE = 'network.response_too_large';
 
     case NETWORK_STREAM_LINE_TOO_LARGE = 'network.stream_line_too_large';
@@ -231,6 +235,8 @@ enum Messages: string
     case REQUEST_AUTHZEN_PAGE_LIMIT_INVALID = 'request.authzen_page_limit_invalid';
 
     case REQUEST_CONTINUATION_TOKEN_EMPTY = 'request.continuation_token_empty';
+
+    case REQUEST_INVALID_ENCODING = 'request.invalid_encoding';
 
     case REQUEST_MODEL_ID_EMPTY = 'request.model_id_empty';
 
@@ -268,6 +274,8 @@ enum Messages: string
     case SCHEMA_CLASS_NOT_FOUND = 'schema.class_not_found';
 
     case SCHEMA_ITEM_TYPE_NOT_FOUND = 'schema.item_type_not_found';
+
+    case SCHEMA_VALUE_NOT_ACCEPTED = 'schema.value_not_accepted';
 
     // SerializationError defaults
     case SERIALIZATION_ERROR_COULD_NOT_ADD_ITEMS = 'exception.serialization.could_not_add_items_to_collection';
@@ -364,6 +372,7 @@ enum Messages: string
      *         'auth.missing_required_fields',
      *         'auth.access_token_must_be_string',
      *         'auth.expires_in_must_be_integer',
+     *         'auth.unsupported_token_type',
      *         'auth.jwt.invalid_format',
      *         'auth.jwt.invalid_header',
      *         'auth.jwt.invalid_payload',
@@ -378,6 +387,7 @@ enum Messages: string
      *         'network.unexpected_status',
      *         'network.response_too_large',
      *         'network.continuation_token_repeated',
+     *         'network.listing_no_results',
      *         'network.stream_line_too_large',
      *         'network.stream_no_results',
      *         'network.stream_stalled'
@@ -391,7 +401,8 @@ enum Messages: string
      *         'request.store_id_invalid',
      *         'request.model_id_empty',
      *         'request.model_id_invalid',
-     *         'request.transactional_limit_exceeded'
+     *         'request.transactional_limit_exceeded',
+     *         'request.invalid_encoding'
      *     },
      *     model: list{
      *         'model.invalid_tuple_key',
@@ -481,6 +492,7 @@ enum Messages: string
                 self::AUTH_MISSING_REQUIRED_FIELDS->value,
                 self::AUTH_ACCESS_TOKEN_MUST_BE_STRING->value,
                 self::AUTH_EXPIRES_IN_MUST_BE_INTEGER->value,
+                self::AUTH_UNSUPPORTED_TOKEN_TYPE->value,
                 self::JWT_INVALID_FORMAT->value,
                 self::JWT_INVALID_HEADER->value,
                 self::JWT_INVALID_PAYLOAD->value,
@@ -495,6 +507,7 @@ enum Messages: string
                 self::NETWORK_UNEXPECTED_STATUS->value,
                 self::NETWORK_RESPONSE_TOO_LARGE->value,
                 self::NETWORK_CONTINUATION_TOKEN_REPEATED->value,
+                self::NETWORK_LISTING_NO_RESULTS->value,
                 self::NETWORK_STREAM_LINE_TOO_LARGE->value,
                 self::NETWORK_STREAM_NO_RESULTS->value,
                 self::NETWORK_STREAM_STALLED->value,
@@ -509,6 +522,7 @@ enum Messages: string
                 self::REQUEST_MODEL_ID_EMPTY->value,
                 self::REQUEST_MODEL_ID_INVALID->value,
                 self::REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED->value,
+                self::REQUEST_INVALID_ENCODING->value,
             ],
             'model' => [
                 self::MODEL_INVALID_TUPLE_KEY->value,

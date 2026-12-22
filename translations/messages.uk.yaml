@@ -36,6 +36,7 @@ auth:
   missing_required_fields: "Відсутні обов'язкові поля у відповіді"
   access_token_must_be_string: 'access_token має бути рядком'
   expires_in_must_be_integer: 'expires_in має бути цілим числом'
+  unsupported_token_type: 'token_type має бути Bearer, а не %type%'
   user_message:
     token_expired: 'Ваша сесія закінчилася. Будь ласка, увійдіть знову.'
     token_invalid: 'Надано недійсні облікові дані автентифікації.'
@@ -55,6 +56,7 @@ network:
   unexpected_status: 'API відповів неочікуваним кодом стану: %status_code%'
   response_too_large: 'Відповідь перевищує ліміт у %limit% байтів'
   continuation_token_repeated: 'Сервер повернув токен продовження, який уже повертав раніше, тому список не може бути завершено'
+  listing_no_results: 'Сервер повернув %count% сторінок поспіль без результату, тому список не може бути завершено'
   stream_line_too_large: 'Рядок потокової відповіді перевищує ліміт у %limit% байтів'
   stream_stalled: 'Потокова відповідь зупинилася, не дійшовши до кінця'
   stream_no_results: 'Потік надіслав %count% рядків поспіль без результату'
@@ -74,6 +76,7 @@ request:
   store_name_empty: "Ім'я сховища не може бути порожнім"
   transactional_limit_exceeded: 'Транзакційний writeTuples перевищив ліміт: %count% операцій (максимум 100). Використовуйте нетранзакційний режим або розділіть на кілька запитів.'
   continuation_token_empty: 'Токен продовження не може бути порожнім'
+  invalid_encoding: 'Значення в запиті не є коректним UTF-8. Перетворіть його на UTF-8 перед передачею до SDK'
   page_size_invalid: 'Недійсний pageSize надано для %className%'
   authzen_page_limit_invalid: 'Ліміт сторінки AuthZEN має бути від 1 до 1000, отримано %limit%'
   object_type_empty: "Тип об'єкта не може бути порожнім"
@@ -133,6 +136,7 @@ consistency:
 schema:
   class_not_found: 'Клас "%className%" не існує або не може бути автозавантажений'
   item_type_not_found: 'Тип елемента "%itemType%" не існує або не може бути автозавантажений'
+  value_not_accepted: 'Дані містять значення, яке %className% не приймає'
 
 exception:
   client:

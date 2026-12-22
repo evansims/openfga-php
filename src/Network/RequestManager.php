@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Network;
 
+use const JSON_ERROR_UTF8;
 use const JSON_THROW_ON_ERROR;
 use const PHP_URL_PATH;
 
@@ -14,6 +15,7 @@ use OpenFGA\{Client, Messages};
 use OpenFGA\Exceptions\{
     AuthenticationError,
     AuthenticationException,
+    ClientError,
     ConfigurationError,
     ConfigurationException,
     NetworkError,
@@ -23,7 +25,7 @@ use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\Observability\TelemetryInterface;
 use OpenFGA\Requests\RequestInterface as ClientRequestInterface;
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
-use OpenFGA\Services\AuthenticationServiceInterface;
+use OpenFGA\Services\{AuthenticationServiceInterface, RenewingAuthenticationService};
 use OpenFGA\Translation\Translator;
 use Override;
 use Psr\Http\Client\ClientInterface;
@@ -318,7 +320,7 @@ final class RequestManager implements RequestManagerInterface
         $httpClient = $this->httpClient();
 
         if (! $httpClient instanceof ClientInterface) {
-            $httpClient = Discover::httpClient();
+            $httpClient = DiscoveredHttpClient::find();
 
             if (null === $httpClient) {
                 throw ConfigurationError::HttpClientMissing->exception();
@@ -408,7 +410,17 @@ final class RequestManager implements RequestManagerInterface
     #[Override]
     public function request(ClientRequestInterface $request): RequestInterface
     {
-        $context = $request->getRequest($this->getHttpStreamFactory());
+        try {
+            $context = $request->getRequest($this->getHttpStreamFactory());
+        } catch (JsonException $jsonException) {
+            if (JSON_ERROR_UTF8 !== $jsonException->getCode()) {
+                throw $jsonException;
+            }
+
+            $message = Translator::trans(Messages::REQUEST_INVALID_ENCODING);
+
+            throw ClientError::Validation->exception(context: ['message' => $message]);
+        }
 
         $method = $context->getMethod();
         $uri = $context->getUrl();
@@ -601,7 +613,8 @@ final class RequestManager implements RequestManagerInterface
      * reason phrase (for example 'Bad Request'), or else the fallback. A body that is a JSON
      * string gives that string, and any other body, including a JSON object with neither a
      * message nor a code, gives itself as it is under `error`, with no `code`. An empty body
-     * gives the fallback. Text longer than 8 KiB is cut to 8 KiB.
+     * gives the fallback. Control characters in the text are escaped, such as a line break as
+     * %0A, and text longer than 8 KiB is cut to 8 KiB.
      *
      * @param  ResponseInterface                   $response The HTTP error response to read
      * @param  string                              $fallback The text for an empty body, or for an error with no
@@ -827,11 +840,18 @@ final class RequestManager implements RequestManagerInterface
      * far, never more than 30 seconds. Each retry after a refused response is reported
      * to telemetry with that wait before the wait begins, and anything telemetry throws
      * while it records the retry is dropped. Transport retries and response retries share
-     * one budget, so the request is sent at most maxRetries + 1 times in all. The
-     * last response is returned as it arrived. Since the waits can outlast a token,
-     * a request that request() built with the authentication service's Authorization
-     * header carries the header the service gives at that moment when it is sent
-     * again after a refused response. Any other request is sent again as it is.
+     * one budget, so the request is sent at most maxRetries + 1 times in all, not
+     * counting the resend after a 401 described below. The last response is returned as
+     * it arrived. Since the waits can outlast a token, a request that request() built
+     * with the authentication service's Authorization header carries the header the
+     * service gives at that moment when it is sent again after a refused response. Any other request is sent again as it is.
+     *
+     * A 401 to a request that carries a client credentials token of the client's own
+     * authentication service is answered by discarding that token and sending the
+     * request once more with a new one, also when it is a write, does not retry
+     * responses or has no retries left, because the server refused it before acting on
+     * it. That happens once per SDK call, without a wait, is reported to telemetry as a
+     * retry, and leaves the retry budget as it was.
      *
      * When a limit on waiting is set, the refused response is returned instead of
      * waiting once the next wait would take this request's total wait past it. A
@@ -852,8 +872,9 @@ final class RequestManager implements RequestManagerInterface
      * @param bool                           $retryResponses       Whether the request may be sent again after a refused
      *                                                             response
      * @param bool                           $refreshAuthorization Whether a retry after a refused response carries a fresh
-     *                                                             Authorization header (true only for a request request()
-     *                                                             built with the authentication service's header)
+     *                                                             Authorization header, and a 401 may renew the token
+     *                                                             (true only for a request request() built with the
+     *                                                             authentication service's header)
      *
      * @throws ClientThrowable
      * @throws InvalidArgumentException
@@ -871,12 +892,22 @@ final class RequestManager implements RequestManagerInterface
     ): ResponseInterface {
         $sends = 0;
         $waited = 0;
+        $maxRetries = $this->maxRetries;
 
         try {
             while (true) {
-                $response = $this->transmit($safe, $real, $resendable, $sends);
+                $response = $this->transmit($safe, $real, $resendable, $maxRetries, $sends);
 
-                if ($sends > $this->maxRetries || ! $retryResponses || ! self::isRefused($response, $resendable)) {
+                if ($refreshAuthorization && $this->renewsAuthorization($response, $real)) {
+                    $response->getBody()->close();
+                    $real = $this->withCurrentAuthorization($real);
+                    $this->recordRetry($safe, $sends + 1, static fn (): int => 0, null);
+                    ++$maxRetries;
+
+                    continue;
+                }
+
+                if ($sends > $maxRetries || ! $retryResponses || ! self::isRefused($response, $resendable)) {
                     return $response;
                 }
 
@@ -978,12 +1009,30 @@ final class RequestManager implements RequestManagerInterface
     }
 
     /**
+     * Discard the client credentials token behind a 401, when this call may still renew it.
+     *
+     * @param ResponseInterface              $response The response to the request
+     * @param SensitiveParameterValue<mixed> $real     The request as it was sent on the wire
+     *
+     * @throws LogicException If the held value is not a PSR-7 request, or the held token is not a string
+     *
+     * @return bool True when the token was discarded and the request should be sent again with a new one
+     */
+    private function renewsAuthorization(ResponseInterface $response, SensitiveParameterValue $real): bool
+    {
+        return 401 === $response->getStatusCode()
+            && $this->authenticationService instanceof RenewingAuthenticationService
+            && $this->authenticationService->renew(HeldValue::request($real)->getHeaderLine('Authorization'));
+    }
+
+    /**
      * Build the exception for a request the HTTP client could not send.
      *
-     * The exception carries the redacted request, the failure's message cut to 8 KiB and
-     * the class name of what was thrown. It takes them as strings and never the throwable
-     * itself, so its own trace cannot hold the HTTP client's exception, which may hold the
-     * real request, credentials included.
+     * The exception carries the redacted request, the failure's message and the class name
+     * of what was thrown. The message is shown as RequestRedactor::failureText() shows it: without
+     * the request URL's user info, query or fragment, its control characters escaped, and cut to
+     * 8 KiB. It takes them as strings and never the throwable itself, so its own trace cannot hold
+     * the HTTP client's exception, which may hold the real request, credentials included.
      *
      * @param RequestInterface $safe    The request with its credentials redacted
      * @param string           $class   The class of what was thrown
@@ -995,10 +1044,16 @@ final class RequestManager implements RequestManagerInterface
      *
      * @return NetworkException A Request failure whose context holds `message` and `exception`
      */
-    private function requestFailure(RequestInterface $safe, string $class, string $message): NetworkException
-    {
+    private function requestFailure(
+        RequestInterface $safe,
+        string $class,
+        #[SensitiveParameter]
+        string $message,
+    ): NetworkException {
+        $shown = RequestRedactor::failureText($message, (string) $safe->getUri());
+
         return NetworkError::Request->exception(request: $safe, context: [
-            'message' => Translator::trans(Messages::NETWORK_ERROR, ['message' => ErrorText::cut($message)]),
+            'message' => Translator::trans(Messages::NETWORK_ERROR, ['message' => $shown]),
             'exception' => $class,
         ]);
     }
@@ -1186,6 +1241,7 @@ final class RequestManager implements RequestManagerInterface
      *                                                   and the retry strategy
      * @param SensitiveParameterValue<mixed> $real       The request as it is sent on the wire
      * @param bool                           $resendable Whether the retry strategy may send the request again
+     * @param int                            $maxRetries The number of times the request may be sent again in all
      * @param int                            $sends      The number of times the request has been sent so far, raised by
      *                                                   one for each send made here
      *
@@ -1197,9 +1253,10 @@ final class RequestManager implements RequestManagerInterface
         RequestInterface $safe,
         SensitiveParameterValue $real,
         bool $resendable,
+        int $maxRetries,
         int &$sends,
     ): ResponseInterface {
-        $retriesLeft = $this->maxRetries - $sends;
+        $retriesLeft = $maxRetries - $sends;
 
         if (0 >= $retriesLeft || ! $resendable) {
             ++$sends;

@@ -308,6 +308,10 @@ final readonly class StoreService implements StoreServiceInterface
             if ($tokens->repeated($continuationToken)) {
                 return new Failure(ContinuationTokens::repeatedTokenException());
             }
+
+            if ($tokens->tooManyWithoutResults($response->getStores()->count())) {
+                return new Failure(ContinuationTokens::withoutResultsException());
+            }
         }
 
         return new Success($allStores);

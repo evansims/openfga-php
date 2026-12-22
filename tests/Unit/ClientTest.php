@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit;
 
 use DateTimeImmutable;
+use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Authentication\{AccessToken, ClientCredentialAuthentication, TokenAuthentication};
 use OpenFGA\AuthZen\AuthZenInterface;
@@ -44,12 +45,13 @@ describe('Client', function (): void {
         expect($client->authZen())->toBeInstanceOf(AuthZenInterface::class);
     });
 
-    test('a client without an HTTP client can still be serialized after authZen()', function (): void {
+    test('a client without an HTTP client cannot be serialized after authZen()', function (): void {
         $client = new Client('https://api.example.com');
 
         $client->authZen();
 
-        expect(unserialize(serialize($client)))->toBeInstanceOf(Client::class);
+        expect(static fn (): string => serialize($client))
+            ->toThrow(LogicException::class, 'cannot be serialized');
     });
 
     test('authZen() builds neither the HTTP service nor the schema validator', function (): void {

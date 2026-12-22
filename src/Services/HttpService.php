@@ -10,13 +10,14 @@ use LogicException;
 use OpenFGA\Events\{EventDispatcherInterface, HttpRequestSentEvent, HttpResponseReceivedEvent};
 use OpenFGA\Exceptions\{ClientThrowable, NetworkError, NetworkException};
 use OpenFGA\Messages;
-use OpenFGA\Network\{ErrorText, RequestManager, RequestManagerInterface, RequestRedactor};
+use OpenFGA\Network\{RequestManager, RequestManagerInterface, RequestRedactor};
 use OpenFGA\Requests\{RequestInterface, StreamedListObjectsRequestInterface};
 use OpenFGA\Translation\Translator;
 use Override;
 use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterface as HttpResponseInterface};
 use ReflectionException;
 use RuntimeException;
+use SensitiveParameter;
 use Throwable;
 
 use function array_key_last;
@@ -598,10 +599,11 @@ final class HttpService implements HttpServiceInterface
         HttpRequestInterface $request,
         HttpResponseInterface $response,
         string $class,
+        #[SensitiveParameter]
         string $message,
     ): NetworkException {
         return NetworkError::Request->exception(request: $request, response: $response, context: [
-            'message' => ErrorText::cut($message),
+            'message' => RequestRedactor::failureText($message, (string) $request->getUri()),
             'exception' => $class,
         ]);
     }

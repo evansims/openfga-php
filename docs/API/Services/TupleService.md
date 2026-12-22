@@ -153,7 +153,7 @@ public function getStatistics(
 
 ```
 
-Count the tuples in a store by object type, relation and user type. See what a store holds at a glance, such as how many documents have readers or how many grants go to organization members rather than to individual users. The service reads every tuple in the store with an empty filter, 100 tuples a page, so the call costs one request per 100 tuples. Pass `$maxItems` to stop after that many tuples; each page then asks only for what the cap leaves. Each tuple is counted once in each map: under its object type in `types`, under `&lt;object type&gt;#&lt;relation&gt;` in `relations` and under its user type in `users`. A type is the text before the first &#039;:&#039;, so &#039;organization:acme#member&#039; counts as &#039;organization&#039; and &#039;user:*&#039; as &#039;user&#039;; an identifier without a &#039;:&#039; is its own type. Every map is sorted by key, compared as strings, and is an `array&lt;array-key, int&gt;` because PHP turns a type named only with digits, such as &#039;10&#039;, into an int key. `complete` is true when the server returned the last page, so the counts cover the whole store. It is false when `$maxItems` stopped the scan first, even if no tuples were left, and when `$maxItems` is below 1, which reads nothing and returns zero counts. An empty store ID fails with ClientError::Validation and sends nothing, whatever `$maxItems` is. A page that fails fails the whole call, and the counts so far are discarded. A capped scan counts the first `$maxItems` tuples in the order the server returns them. The scan is not a snapshot: tuples written or deleted while it runs may or may not be counted. A server that repeats a continuation token fails the call with NetworkError::Unexpected. ```php $statistics = $tupleService-&gt;getStatistics($storeId)-&gt;unwrap(); [ &#039;total_tuples&#039; =&gt; 4, &#039;types&#039; =&gt; [&#039;document&#039; =&gt; 3, &#039;folder&#039; =&gt; 1], &#039;relations&#039; =&gt; [&#039;document#owner&#039; =&gt; 1, &#039;document#reader&#039; =&gt; 2, &#039;folder#reader&#039; =&gt; 1], &#039;users&#039; =&gt; [&#039;organization&#039; =&gt; 1, &#039;user&#039; =&gt; 3], &#039;complete&#039; =&gt; true, ] ```
+Count the tuples in a store by object type, relation and user type. See what a store holds at a glance, such as how many documents have readers or how many grants go to organization members rather than to individual users. The service reads every tuple in the store with an empty filter, 100 tuples a page, so the call costs one request per 100 tuples. Pass `$maxItems` to stop after that many tuples; each page then asks only for what the cap leaves. Each tuple is counted once in each map: under its object type in `types`, under `&lt;object type&gt;#&lt;relation&gt;` in `relations` and under its user type in `users`. A type is the text before the first &#039;:&#039;, so &#039;organization:acme#member&#039; counts as &#039;organization&#039; and &#039;user:*&#039; as &#039;user&#039;; an identifier without a &#039;:&#039; is its own type. Every map is sorted by key, compared as strings, and is an `array&lt;array-key, int&gt;` because PHP turns a type named only with digits, such as &#039;10&#039;, into an int key. `complete` is true when the server returned the last page, so the counts cover the whole store. It is false when `$maxItems` stopped the scan first, even if no tuples were left, and when `$maxItems` is below 1, which reads nothing and returns zero counts. An empty store ID fails with ClientError::Validation and sends nothing, whatever `$maxItems` is. A page that fails fails the whole call, and the counts so far are discarded. A capped scan counts the first `$maxItems` tuples in the order the server returns them. The scan is not a snapshot: tuples written or deleted while it runs may or may not be counted. A server that repeats a continuation token, or returns 100 pages in a row that carry a token but no tuples, fails the call with NetworkError::Unexpected. ```php $statistics = $tupleService-&gt;getStatistics($storeId)-&gt;unwrap(); [ &#039;total_tuples&#039; =&gt; 4, &#039;types&#039; =&gt; [&#039;document&#039; =&gt; 3, &#039;folder&#039; =&gt; 1], &#039;relations&#039; =&gt; [&#039;document#owner&#039; =&gt; 1, &#039;document#reader&#039; =&gt; 2, &#039;folder#reader&#039; =&gt; 1], &#039;users&#039; =&gt; [&#039;organization&#039; =&gt; 1, &#039;user&#039; =&gt; 3], &#039;complete&#039; =&gt; true, ] ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L213)
 
@@ -183,7 +183,7 @@ public function listChanges(
 
 List changes to tuples over time for auditing purposes. Retrieves a chronological log of tuple changes (writes and deletes) within the specified time range, useful for compliance and debugging.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L297)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L301)
 
 #### Parameters
 
@@ -214,7 +214,7 @@ public function read(
 
 Read relationship tuples with optional filtering. Retrieves tuples matching the specified criteria, with automatic pagination handling for large result sets.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L326)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L330)
 
 #### Parameters
 
@@ -246,7 +246,7 @@ public function write(
 
 Write a single relationship tuple. Grant one relationship, such as making anne a reader of a document. The tuple is written in one transactional request against the model you pass, and the server validates it against that model, or against the store&#039;s latest model when you pass none. The server fails the call when the tuple already exists. With `$onDuplicateWrites` as OnDuplicateWrites::IGNORE, it skips a tuple already stored with the same condition; one stored with a different condition still fails. An empty model ID, or an empty user, relation or object, fails with ClientError::Validation and sends nothing. ```php $tupleService -&gt;write($storeId, &#039;user:anne&#039;, &#039;reader&#039;, &#039;document:budget-2024&#039;, model: $modelId) -&gt;unwrap(); ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L360)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L364)
 
 #### Parameters
 
@@ -285,7 +285,7 @@ public function writeBatch(
 
 Write multiple relationship tuples in a batch operation. Efficiently writes multiple tuples, with automatic chunking to respect API limits and optional duplicate filtering for performance optimization. Without a model, the server uses the store&#039;s latest model; an empty model ID fails with ClientError::Validation and sends nothing.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L391)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L395)
 
 #### Parameters
 

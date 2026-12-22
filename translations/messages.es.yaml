@@ -36,6 +36,7 @@ auth:
   missing_required_fields: "Faltan campos requeridos en la respuesta"
   access_token_must_be_string: "access_token debe ser una cadena"
   expires_in_must_be_integer: "expires_in debe ser un entero"
+  unsupported_token_type: 'token_type debe ser Bearer, no %type%'
   user_message:
     token_expired: "Su sesión ha expirado. Por favor, inicie sesión nuevamente."
     token_invalid: "Credenciales de autenticación inválidas proporcionadas."
@@ -55,6 +56,7 @@ network:
   unexpected_status: "La API respondió con un código de estado inesperado: %status_code%"
   response_too_large: "La respuesta supera el límite de %limit% bytes"
   continuation_token_repeated: "El servidor devolvió un token de continuación que ya había devuelto, por lo que el listado no puede terminar"
+  listing_no_results: "El servidor devolvió %count% páginas seguidas sin ningún resultado, por lo que el listado no puede terminar"
   stream_line_too_large: "Una línea de la respuesta transmitida supera el límite de %limit% bytes"
   stream_stalled: "La respuesta transmitida se detuvo antes de terminar"
   stream_no_results: "El flujo envió %count% líneas seguidas sin ningún resultado"
@@ -71,6 +73,7 @@ request:
   store_name_empty: "El nombre del almacén no puede estar vacío"
   transactional_limit_exceeded: "WriteTuples transaccional excedió el límite: %count% operaciones (máx. 100). Use modo no transaccional o divida en múltiples solicitudes."
   continuation_token_empty: "El token de continuación no puede estar vacío"
+  invalid_encoding: "Un valor de la solicitud no es UTF-8 válido. Conviértalo a UTF-8 antes de pasarlo al SDK"
   page_size_invalid: "pageSize inválido proporcionado a %className%"
   authzen_page_limit_invalid: "El límite de página de AuthZEN debe estar entre 1 y 1000, se recibió %limit%"
   object_type_empty: "El tipo de objeto no puede estar vacío"
@@ -130,6 +133,7 @@ consistency:
 schema:
   class_not_found: 'La clase "%className%" no existe o no se puede cargar automáticamente'
   item_type_not_found: 'El tipo de elemento "%itemType%" no existe o no se puede cargar automáticamente'
+  value_not_accepted: 'Los datos contienen un valor que %className% no acepta'
 
 exception:
   client:

@@ -227,7 +227,8 @@ interface TupleServiceInterface
      * counts the first `$maxItems` tuples in the order the server returns them. The scan is not a
      * snapshot: tuples written or deleted while it runs may or may not be counted.
      *
-     * A server that repeats a continuation token fails the call with NetworkError::Unexpected.
+     * A server that repeats a continuation token, or returns 100 pages in a row that carry a token but no
+     * tuples, fails the call with NetworkError::Unexpected.
      *
      * ```php
      * $statistics = $tupleService->getStatistics($storeId)->unwrap();

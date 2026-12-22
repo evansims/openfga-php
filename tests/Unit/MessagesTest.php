@@ -19,6 +19,7 @@ describe('Messages', function (): void {
         expect(Messages::AUTH_EXPIRES_IN_MUST_BE_INTEGER->value)->toBe('auth.expires_in_must_be_integer');
         expect(Messages::AUTH_INVALID_RESPONSE_FORMAT->value)->toBe('auth.invalid_response_format');
         expect(Messages::AUTH_MISSING_REQUIRED_FIELDS->value)->toBe('auth.missing_required_fields');
+        expect(Messages::AUTH_UNSUPPORTED_TOKEN_TYPE->value)->toBe('auth.unsupported_token_type');
     });
 
     test('Messages enum has all required JWT message cases', function (): void {
@@ -84,6 +85,7 @@ describe('Messages', function (): void {
         expect(Messages::NETWORK_ERROR_UNAUTHENTICATED->value)->toBe('exception.network.unauthenticated');
         expect(Messages::NETWORK_ERROR_UNDEFINED_ENDPOINT->value)->toBe('exception.network.undefined_endpoint');
         expect(Messages::NETWORK_ERROR_UNEXPECTED->value)->toBe('exception.network.unexpected');
+        expect(Messages::NETWORK_LISTING_NO_RESULTS->value)->toBe('network.listing_no_results');
         expect(Messages::NETWORK_RESPONSE_TOO_LARGE->value)->toBe('network.response_too_large');
         expect(Messages::NETWORK_STREAM_LINE_TOO_LARGE->value)->toBe('network.stream_line_too_large');
         expect(Messages::NETWORK_STREAM_NO_RESULTS->value)->toBe('network.stream_no_results');
@@ -94,6 +96,7 @@ describe('Messages', function (): void {
     test('Messages enum has all required request validation message cases', function (): void {
         expect(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID->value)->toBe('request.authzen_page_limit_invalid');
         expect(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY->value)->toBe('request.continuation_token_empty');
+        expect(Messages::REQUEST_INVALID_ENCODING->value)->toBe('request.invalid_encoding');
         expect(Messages::REQUEST_MODEL_ID_EMPTY->value)->toBe('request.model_id_empty');
         expect(Messages::REQUEST_MODEL_ID_INVALID->value)->toBe('request.model_id_invalid');
         expect(Messages::REQUEST_OBJECT_EMPTY->value)->toBe('request.object_empty');
@@ -136,6 +139,7 @@ describe('Messages', function (): void {
     test('Messages enum has all required schema validation message cases', function (): void {
         expect(Messages::SCHEMA_CLASS_NOT_FOUND->value)->toBe('schema.class_not_found');
         expect(Messages::SCHEMA_ITEM_TYPE_NOT_FOUND->value)->toBe('schema.item_type_not_found');
+        expect(Messages::SCHEMA_VALUE_NOT_ACCEPTED->value)->toBe('schema.value_not_accepted');
     });
 
     test('Messages enum has all required service message cases', function (): void {
@@ -239,6 +243,7 @@ describe('Messages', function (): void {
             'auth.missing_required_fields',
             'auth.access_token_must_be_string',
             'auth.expires_in_must_be_integer',
+            'auth.unsupported_token_type',
             'auth.jwt.invalid_format',
             'auth.jwt.invalid_header',
             'auth.jwt.invalid_payload',
@@ -258,6 +263,7 @@ describe('Messages', function (): void {
             'network.unexpected_status',
             'network.response_too_large',
             'network.continuation_token_repeated',
+            'network.listing_no_results',
             'network.stream_line_too_large',
             'network.stream_no_results',
             'network.stream_stalled',
@@ -282,6 +288,7 @@ describe('Messages', function (): void {
             'request.model_id_empty',
             'request.model_id_invalid',
             'request.transactional_limit_exceeded',
+            'request.invalid_encoding',
         ]);
     });
 

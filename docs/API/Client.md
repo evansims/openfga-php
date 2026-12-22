@@ -1,6 +1,6 @@
 # Client
 
-OpenFGA Client implementation for relationship-based access control operations. This client provides a complete implementation of the OpenFGA API, supporting all core operations including store management, authorization model configuration, relationship tuple operations, and authorization checks. The client uses PSR-7, PSR-17 and PSR-18 HTTP standards and implements the Result pattern for error handling. The client supports multiple authentication methods including OAuth 2.0 Client Credentials flow and pre-shared key authentication, with automatic token management and retry capabilities for reliable operation.
+OpenFGA Client implementation for relationship-based access control operations. This client provides a complete implementation of the OpenFGA API, supporting all core operations including store management, authorization model configuration, relationship tuple operations, and authorization checks. The client uses PSR-7, PSR-17 and PSR-18 HTTP standards and implements the Result pattern for error handling. The client supports multiple authentication methods including OAuth 2.0 Client Credentials flow and pre-shared key authentication, with automatic token management and retry capabilities for reliable operation. A client cannot be serialized or unserialized: both always throw a LogicException, so its credentials never end up in a queue, a cache or a session. Build it where you use it.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -63,7 +63,7 @@ OpenFGA Client implementation for relationship-based access control operations. 
 
 | Name      | Value   | Description                         |
 | --------- | ------- | ----------------------------------- |
-| `VERSION` | `1.7.1` | The version of the OpenFGA PHP SDK. |
+| `VERSION` | `1.7.2` | The version of the OpenFGA PHP SDK. |
 
 ## Methods
 
@@ -88,7 +88,7 @@ $allowed = $client->authZen()->evaluate(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L260)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L303)
 
 #### Returns
 
@@ -142,7 +142,7 @@ if ($result->success()) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L275)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L318)
 
 #### Parameters
 
@@ -208,7 +208,7 @@ $result = $client->check(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L299)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L342)
 
 #### Parameters
 
@@ -270,7 +270,7 @@ if ($result->success()) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L337)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L380)
 
 #### Parameters
 
@@ -294,7 +294,7 @@ public function createStore(string $name): OpenFGA\Results\FailureInterface|Open
 
 Creates a new store with the given name. Stores provide data isolation for different applications or environments. Each store maintains its own authorization models, relationship tuples, and provides complete separation from other stores.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L365)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L408)
 
 #### Parameters
 
@@ -317,7 +317,7 @@ public function deleteStore(
 
 Deletes a store.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L383)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L426)
 
 #### Parameters
 
@@ -367,7 +367,7 @@ if ($result->success()) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L402)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L445)
 
 #### Parameters
 
@@ -411,7 +411,7 @@ if (0 !== $report['failed']) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L424)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L467)
 
 #### Parameters
 
@@ -446,7 +446,7 @@ public function expand(
 
 Expands a relationship tuple to show all users that have the relationship.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L447)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L490)
 
 #### Parameters
 
@@ -484,7 +484,7 @@ echo "{$statistics['total_assertions']} assertions cover {$metrics['coverage_per
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L479)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L522)
 
 #### Parameters
 
@@ -515,7 +515,7 @@ public function getAuthorizationModel(
 
 Retrieves an authorization model by ID.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L501)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L544)
 
 #### Parameters
 
@@ -537,7 +537,7 @@ public function getLanguage(): string
 
 Get the configured language for i18n translations.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L520)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L563)
 
 #### Returns
 
@@ -552,7 +552,7 @@ public function getLanguageEnum(): Language
 
 Get the configured language enum for type-safe access. Returns the Language enum representing the currently configured language, providing access to language metadata and type-safe operations.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L533)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L576)
 
 #### Returns
 
@@ -567,7 +567,7 @@ public function getLastRequest(): ?Psr\Http\Message\RequestInterface
 
 Retrieves the HTTP request the most recent call on the client sent. After a call that sent several requests, such as a non-transactional writeTuples() in chunks, this is the last of them. After a call that sent nothing, such as one with rejected arguments, one whose authentication failed, or dsl(), this is null; it never describes an earlier call. The returned request shows `[redacted]` in place of credential headers, so it is for inspection and not for sending again. A token request to an identity provider is never recorded here. With an HTTP service of your own, passed to the constructor as `httpService`, this and getLastResponse() rely on that service returning the same request instance from its getLastRequest() until it sends another request. Before the client&#039;s first call, both return what that service already holds.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L544)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L587)
 
 #### Returns
 
@@ -582,7 +582,7 @@ public function getLastResponse(): ?Psr\Http\Message\ResponseInterface
 
 Retrieves the HTTP response to the last request the most recent call on the client sent. This is the response to the request that getLastRequest() returns, so after a call that sent several requests it answers the last of them. A response with an error status, or with a body over the size limit, is still recorded. When that request got no response, for example because the connection failed, this is null. After a call that sent nothing, such as one with rejected arguments, one whose authentication failed, or dsl(), both getLastRequest() and getLastResponse() are null; they never describe an earlier call. A token request to an identity provider, and its response, are never recorded here. With an HTTP service of your own, see getLastRequest() for what this relies on.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L557)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L600)
 
 #### Returns
 
@@ -599,7 +599,7 @@ public function getStore(
 
 Retrieves store details by ID.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L572)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L615)
 
 #### Parameters
 
@@ -638,7 +638,7 @@ if (! $statistics['complete']) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L591)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L634)
 
 #### Parameters
 
@@ -664,7 +664,7 @@ public function listAuthorizationModels(
 
 Lists authorization models in a store with pagination.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L611)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L654)
 
 #### Parameters
 
@@ -737,7 +737,7 @@ $result = $client->listObjects(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L640)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L683)
 
 #### Parameters
 
@@ -769,7 +769,7 @@ public function listStores(
 
 Lists all stores with pagination. Pass a name to find the stores with exactly that name instead of paging through every store.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L681)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L724)
 
 #### Parameters
 
@@ -798,7 +798,7 @@ public function listTupleChanges(
 
 Lists changes to relationship tuples in a store.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L704)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L747)
 
 #### Parameters
 
@@ -876,7 +876,7 @@ $result = $client->listUsers(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L736)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L779)
 
 #### Parameters
 
@@ -907,7 +907,7 @@ public function readAssertions(
 
 Retrieves assertions for an authorization model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L777)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L820)
 
 #### Parameters
 
@@ -935,7 +935,7 @@ public function readTuples(
 
 Reads relationship tuples from a store with optional filtering and pagination.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L798)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L841)
 
 #### Parameters
 
@@ -969,7 +969,7 @@ public function streamedListObjects(
 
 Streams objects that a user has a specific relationship with. Returns all objects of a given type that the specified user has a relationship with, using a streaming response for memory-efficient processing of large result sets. This is ideal for handling thousands of objects without loading them all into memory. An error status from the server, such as 401 or 500, returns a Failure before anything is iterated. While you iterate, the generator delivers each object as it arrives and then throws a NetworkException when the stream carries an error, fails while it is read, or stops sending without ending: at once when the stream reports a read timeout, otherwise after 100 empty reads in a row. Objects delivered before the exception stay valid. A line longer than 1 MiB throws a SerializationException.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L830)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L873)
 
 #### Parameters
 
@@ -1013,7 +1013,7 @@ if (! $isReader) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L871)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L914)
 
 #### Parameters
 
@@ -1045,7 +1045,7 @@ public function writeAssertions(
 
 Creates or updates assertions for an authorization model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L893)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L936)
 
 #### Parameters
 
@@ -1168,7 +1168,7 @@ $client->writeTuples(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L916)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L959)
 
 #### Parameters
 

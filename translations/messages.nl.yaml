@@ -36,6 +36,7 @@ auth:
   missing_required_fields: 'Ontbrekende vereiste velden in respons'
   access_token_must_be_string: 'access_token moet een string zijn'
   expires_in_must_be_integer: 'expires_in moet een geheel getal zijn'
+  unsupported_token_type: 'token_type moet Bearer zijn, niet %type%'
   user_message:
     token_expired: 'Uw sessie is verlopen. Log opnieuw in.'
     token_invalid: 'Ongeldige authenticatiegegevens verstrekt.'
@@ -55,6 +56,7 @@ network:
   unexpected_status: 'API reageerde met een onverwachte statuscode: %status_code%'
   response_too_large: 'Het antwoord is groter dan de limiet van %limit% bytes'
   continuation_token_repeated: 'De server gaf een vervolgtoken terug dat hij al eerder had teruggegeven, waardoor de lijst niet kan worden voltooid'
+  listing_no_results: 'De server gaf %count% pagina''s achter elkaar zonder resultaat terug, waardoor de lijst niet kan worden voltooid'
   stream_line_too_large: 'Een regel van het gestreamde antwoord is langer dan de limiet van %limit% bytes'
   stream_stalled: 'Het gestreamde antwoord stopte voordat het was afgelopen'
   stream_no_results: 'De stream stuurde %count% regels achter elkaar zonder resultaat'
@@ -74,6 +76,7 @@ request:
   store_name_empty: 'Storenaam kan niet leeg zijn'
   transactional_limit_exceeded: 'Transactionele writeTuples heeft limiet overschreden: %count% operaties (max 100). Gebruik niet-transactionele modus of verdeel over meerdere verzoeken.'
   continuation_token_empty: 'Vervolgtoken kan niet leeg zijn'
+  invalid_encoding: 'Een waarde in het verzoek is geen geldige UTF-8. Converteer deze naar UTF-8 voordat u deze aan de SDK doorgeeft'
   page_size_invalid: 'Ongeldige pageSize verstrekt aan %className%'
   authzen_page_limit_invalid: 'De AuthZEN-paginalimiet moet tussen 1 en 1000 liggen, ontvangen: %limit%'
   object_type_empty: 'Objecttype kan niet leeg zijn'
@@ -133,6 +136,7 @@ consistency:
 schema:
   class_not_found: 'Klasse "%className%" bestaat niet of kan niet automatisch geladen worden'
   item_type_not_found: 'Itemtype "%itemType%" bestaat niet of kan niet automatisch geladen worden'
+  value_not_accepted: 'De gegevens bevatten een waarde die %className% niet accepteert'
 
 exception:
   client:

@@ -6,6 +6,7 @@ namespace OpenFGA\Schemas;
 
 use InvalidArgumentException;
 use OpenFGA\Exceptions\SerializationError;
+use OpenFGA\Network\ErrorText;
 use Override;
 use ReflectionException;
 
@@ -189,7 +190,8 @@ final class ValidationService implements ValidationServiceInterface
      *
      * A path has the form `ClassName.property`, as validate() builds it, such as `Condition.parameters` or
      * `TypeDefinition.relations[2]`: the message names the property after the first "." and the class before
-     * it. A path without a "." names both.
+     * it. A path without a "." names both. The path can hold a key the server chose, so its control characters
+     * are escaped and it is cut to 8 KiB.
      *
      * @param  string                $path     The path of the value, such as 'Condition.parameters'
      * @param  string                $expected The type the value should have, such as 'string'
@@ -198,6 +200,7 @@ final class ValidationService implements ValidationServiceInterface
      */
     private static function mismatch(string $path, string $expected, mixed $value): array
     {
+        $path = ErrorText::cut($path);
         $separator = strpos($path, '.');
 
         return [

@@ -280,6 +280,10 @@ final readonly class TupleService implements TupleServiceInterface
                 if ($tokens->repeated($continuationToken)) {
                     return new Failure(ContinuationTokens::repeatedTokenException($this->language));
                 }
+
+                if ($tokens->tooManyWithoutResults($response->getTuples()->count())) {
+                    return new Failure(ContinuationTokens::withoutResultsException($this->language));
+                }
             }
         } catch (Throwable $throwable) {
             return new Failure($throwable);

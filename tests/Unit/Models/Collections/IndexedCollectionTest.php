@@ -11,6 +11,8 @@ use OpenFGA\Schemas\CollectionSchemaInterface;
 use OpenFGA\Tests\Support\Collections\{InvalidIndexedCollection, InvalidTypeIndexedCollection, TestIndexedCollection};
 use stdClass;
 
+use function count;
+
 describe('IndexedCollection', function (): void {
     test('throws TypeError when $itemType is not defined', function (): void {
         new InvalidIndexedCollection;
@@ -324,5 +326,188 @@ describe('IndexedCollection', function (): void {
         }
 
         expect($iterated)->toBe([0 => $tuple1, 1 => $tuple2]);
+    });
+
+    describe('iteration', function (): void {
+        beforeEach(function (): void {
+            $this->named = static fn (string $name): TupleKey => new TupleKey("user:{$name}", 'viewer', 'document:1');
+            $this->collection = new TestIndexedCollection(
+                ($this->named)('a'),
+                ($this->named)('b'),
+                ($this->named)('c'),
+            );
+
+            $this->visit = static function (TestIndexedCollection $collection, ?callable $onFirst = null): array {
+                $visited = [];
+
+                foreach ($collection as $key => $item) {
+                    $visited[] = "{$key}={$item->getUser()}";
+
+                    if (1 === count($visited) && null !== $onFirst) {
+                        $onFirst($collection);
+                    }
+                }
+
+                return $visited;
+            };
+        });
+
+        test('a change made while iterating is seen by the steps that follow', function (
+            callable $change,
+            array $expected,
+        ): void {
+            $visited = ($this->visit)(
+                $this->collection,
+                fn (TestIndexedCollection $collection) => $change($collection, $this->named),
+            );
+
+            expect($visited)->toBe($expected);
+        })->with([
+            'add()' => [
+                static fn ($items, $named) => $items->add($named('d')),
+                ['0=user:a', '1=user:b', '2=user:c', '3=user:d'],
+            ],
+            'appending with []' => [
+                static function ($items, $named): void {
+                    $items[] = $named('d');
+                },
+                ['0=user:a', '1=user:b', '2=user:c', '3=user:d'],
+            ],
+            'setting a new index' => [
+                static function ($items, $named): void {
+                    $items[7] = $named('d');
+                },
+                ['0=user:a', '1=user:b', '2=user:c', '7=user:d'],
+            ],
+            'replacing an item' => [
+                static function ($items, $named): void {
+                    $items[1] = $named('d');
+                },
+                ['0=user:a', '1=user:d', '2=user:c'],
+            ],
+            'unsetting an index, which reindexes and restarts the position' => [
+                static function ($items): void {
+                    unset($items[0]);
+                },
+                ['0=user:a', '1=user:c'],
+            ],
+            'unsetting an index given as a string, which leaves a gap' => [
+                static function ($items): void {
+                    unset($items['1']);
+                },
+                ['0=user:a', '2=user:c'],
+            ],
+            'unsetting an index that does not exist' => [
+                static function ($items): void {
+                    unset($items[9]);
+                },
+                ['0=user:a', '1=user:b', '2=user:c'],
+            ],
+            'clear()' => [static fn ($items) => $items->clear(), ['0=user:a']],
+            'clear() and add()' => [
+                static function ($items, $named): void {
+                    $items->clear();
+                    $items->add($named('d'))->add($named('e'));
+                },
+                ['0=user:a', '1=user:e'],
+            ],
+            'withItems()' => [
+                static fn ($items, $named) => $items->withItems($named('d')),
+                ['0=user:a', '1=user:b', '2=user:c'],
+            ],
+        ]);
+
+        test('a change made part-way through is seen from the current position on', function (): void {
+            $this->collection->rewind();
+            $this->collection->next();
+            expect($this->collection->key())->toBe(1);
+
+            $this->collection->add(($this->named)('d'));
+            unset($this->collection['1']);
+
+            expect($this->collection->key())->toBe(2);
+            expect($this->collection->current()->getUser())->toBe('user:c');
+
+            $this->collection->next();
+            expect($this->collection->key())->toBe(3);
+            expect($this->collection->current()->getUser())->toBe('user:d');
+
+            $this->collection->next();
+            expect($this->collection->valid())->toBeFalse();
+        });
+
+        test('changes made between iterations are seen by the next one', function (): void {
+            expect(($this->visit)($this->collection))->toBe(['0=user:a', '1=user:b', '2=user:c']);
+
+            $this->collection->add(($this->named)('d'));
+            expect(($this->visit)($this->collection))->toBe(['0=user:a', '1=user:b', '2=user:c', '3=user:d']);
+
+            unset($this->collection[1]);
+            expect(($this->visit)($this->collection))->toBe(['0=user:a', '1=user:c', '2=user:d']);
+
+            $this->collection->clear();
+            expect(($this->visit)($this->collection))->toBe([]);
+
+            $this->collection->add(($this->named)('e'));
+            expect(($this->visit)($this->collection))->toBe(['0=user:e']);
+        });
+
+        test('an item added after the last step continues the iteration', function (): void {
+            ($this->visit)($this->collection);
+            expect($this->collection->valid())->toBeFalse();
+
+            $this->collection->add(($this->named)('d'));
+
+            expect($this->collection->valid())->toBeTrue();
+            expect($this->collection->key())->toBe(3);
+            expect($this->collection->current()->getUser())->toBe('user:d');
+        });
+
+        test('withItems() called part-way leaves both collections iterating on their own', function (): void {
+            $this->collection->next();
+            $this->collection->key();
+
+            $copy = $this->collection->withItems(($this->named)('d'));
+            unset($this->collection['1']);
+
+            expect($copy->key())->toBe(1);
+            expect($copy->current()->getUser())->toBe('user:b');
+            expect($this->collection->key())->toBe(2);
+            expect(($this->visit)($copy))->toBe(['0=user:a', '1=user:b', '2=user:c', '3=user:d']);
+            expect(($this->visit)($this->collection))->toBe(['0=user:a', '2=user:c']);
+        });
+
+        test('a loop nested in another over the same collection shares its position', function (): void {
+            $pairs = [];
+
+            foreach ($this->collection as $outer) {
+                foreach ($this->collection as $inner) {
+                    $pairs[] = [$outer->getUser(), $inner->getUser()];
+                }
+            }
+
+            expect($pairs)->toBe([['user:a', 'user:a'], ['user:a', 'user:b'], ['user:a', 'user:c']]);
+        });
+
+        test('a loop left early starts again from the first item', function (): void {
+            foreach ($this->collection as $key => $item) {
+                if (1 === $key) {
+                    break;
+                }
+            }
+
+            expect($this->collection->key())->toBe(1);
+            expect(($this->visit)($this->collection))->toBe(['0=user:a', '1=user:b', '2=user:c']);
+        });
+
+        test('rewinding after a partial loop leaves the collection equal to a fresh one', function (): void {
+            $fresh = clone $this->collection;
+
+            $this->collection->next();
+            $this->collection->key();
+            $this->collection->rewind();
+
+            expect($this->collection)->toEqual($fresh);
+        });
     });
 });
