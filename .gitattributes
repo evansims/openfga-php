@@ -4,7 +4,10 @@
 .github/                       export-ignore
 .gitignore                     export-ignore
 .php-cs-fixer.dist.php         export-ignore
+.phpstan/                      export-ignore
+.psalm/                        export-ignore
 .tool-versions                 export-ignore
+.vale.ini                      export-ignore
 CHANGELOG.md                   export-ignore
 CLAUDE.md                      export-ignore
 CODE_OF_CONDUCT.md             export-ignore

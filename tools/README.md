@@ -150,6 +150,8 @@ Dependabot updates the plugin and its lock.
 
 `wiki.php` builds the flat wiki pages with the classes in `wiki/`: it expands the guides' snippets, rewrites each relative link against the folder of the page that holds it, and copies `wiki/navigation/_Sidebar.md` and `_Footer.md`. A link to a `docs/` page becomes that wiki page (`docs/API/Models/Store.md` becomes `API-Models-Store`), and a link to any other repository file becomes a GitHub URL at the release tag. A link to a file that doesn't exist stops the build. Then every relative link of every page, sidebar and footer included, must name a built page, and its anchor, such as `#methods` in `API-Models-Store#methods` or a link to `#methods` alone, must name a heading or an `<a id>` or `<a name>` anchor on that page, with the IDs GitHub gives headings. When one doesn't, the script prints it and stops before it clones the wiki.
 
+The real run publishes only committed content. It stops before it builds when a file the build reads has uncommitted changes or is untracked or ignored, and lists the files: Markdown under `docs/`, `examples/snippets/`, `src/Client.php`, `tools/wiki.php`, `tools/wiki/` and `tools/release/ReleaseFiles.php`. It also stops when `wiki-repo/` exists but isn't a clone of the wiki with its own `.git` and the wiki's URL as its origin; move that directory away and the script clones a fresh one. `--dry-run` skips both checks, so you can preview uncommitted changes.
+
 **Usage:**
 ```bash
 composer docs:wiki                          # Build, check and force-push the wiki

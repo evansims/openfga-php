@@ -4,10 +4,14 @@ on:
   push:
     paths:
       - composer.lock
+      - tools/docs/composer.lock
+      - tools/sbom/composer.lock
       - .github/workflows/security-dependencies.yml
   pull_request:
     paths:
       - composer.lock
+      - tools/docs/composer.lock
+      - tools/sbom/composer.lock
   schedule:
     - cron: "0 9 * * 3" # Run weekly on Wednesdays at 9 AM UTC
 
@@ -48,3 +52,9 @@ jobs:
 
       - name: Run security audit
         run: composer audit
+
+      - name: Run security audit (tools/docs)
+        run: composer audit --locked --working-dir=tools/docs
+
+      - name: Run security audit (tools/sbom)
+        run: composer audit --locked --working-dir=tools/sbom
