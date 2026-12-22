@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 26 of 26.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/ListTupleChangesRequest.php) at `ce7156f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Requests/ListTupleChangesRequest.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -66,13 +66,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      49                 private ?string $type = null,
      50                 private ?DateTimeImmutable $startTime = null,
      51             ) {
-+    52    31x          if ('' === $this->store) {
++    52    34x          if ('' === $this->store) {
 +    53     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      54                 }
      55
-+    56    30x          PathSegment::assertStore($this->store);
++    56    33x          PathSegment::assertStore($this->store);
      57
-+    58    29x          if (null !== $this->continuationToken && '' === $this->continuationToken) {
++    58    32x          if (null !== $this->continuationToken && '' === $this->continuationToken) {
 +    59     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY)]);
      60                 }
      61             }
@@ -83,7 +83,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      66             #[Override]
      67             public function getContinuationToken(): ?string
      68             {
-+    69    32x          return $this->continuationToken;
++    69    35x          return $this->continuationToken;
      70             }
      71
      72             /**
@@ -92,7 +92,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      75             #[Override]
      76             public function getPageSize(): ?int
      77             {
-+    78    33x          return $this->pageSize;
++    78    36x          return $this->pageSize;
      79             }
      80
      81             /**
@@ -101,20 +101,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      84             #[Override]
      85             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      86             {
-+    87    28x          $params = array_filter([
-+    88    28x              'continuation_token' => $this->getContinuationToken(),
-+    89    28x              'page_size' => $this->getPageSize(),
-+    90    28x              'type' => $this->getType(),
-+    91    28x              'start_time' => self::getUtcTimestamp($this->getStartTime()),
-+    92    28x          ], static fn ($v): bool => null !== $v);
++    87    31x          $params = array_filter([
++    88    31x              'continuation_token' => $this->getContinuationToken(),
++    89    31x              'page_size' => $this->getPageSize(),
++    90    31x              'type' => $this->getType(),
++    91    31x              'start_time' => self::getUtcTimestamp($this->getStartTime()),
++    92    31x          ], static fn ($v): bool => null !== $v);
      93
-+    94    28x          $query = [] !== $params ? '?' . http_build_query($params) : '';
++    94    31x          $query = [] !== $params ? '?' . http_build_query($params) : '';
      95
-+    96    28x          return new RequestContext(
-+    97    28x              method: RequestMethod::GET,
-+    98    28x              url: '/stores/' . PathSegment::encode($this->store) . '/changes' . $query,
-+    99    28x              resendable: true,
-+   100    28x          );
++    96    31x          return new RequestContext(
++    97    31x              method: RequestMethod::GET,
++    98    31x              url: '/stores/' . PathSegment::encode($this->store) . '/changes' . $query,
++    99    31x              resendable: true,
++   100    31x          );
     101             }
     102
     103             /**
@@ -123,7 +123,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     106             #[Override]
     107             public function getStartTime(): ?DateTimeImmutable
     108             {
-+   109    32x          return $this->startTime;
++   109    35x          return $this->startTime;
     110             }
     111
     112             /**
@@ -141,13 +141,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     124             #[Override]
     125             public function getType(): ?string
     126             {
-+   127    32x          return $this->type;
++   127    35x          return $this->type;
     128             }
     129
     130             private static function getUtcTimestamp(?DateTimeInterface $dateTime): string | null
     131             {
-+   132    28x          if (! $dateTime instanceof DateTimeInterface) {
-+   133    24x              return null;
++   132    31x          if (! $dateTime instanceof DateTimeInterface) {
++   133    27x              return null;
     134                 }
     135
 +   136     4x          return ($dateTime instanceof DateTimeImmutable ? $dateTime : DateTimeImmutable::createFromInterface($dateTime))

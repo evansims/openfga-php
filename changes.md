@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-22 22:08 | [#192 fix: harden the SDK against hostile servers and credential exposure](https://github.com/evansims/openfga-php/pull/192) | 98.0% | ▲ 0.1 | 2 added: [src/Authentication/AccessToken.php](tree/src/Authentication/AccessToken.php.md) no change, [src/Authentication/ClientCredentialAuthentication.php](tree/src/Authentication/ClientCredentialAuthentication.php.md) no change, [src/Helpers.php](tree/src/Helpers.php.md) no change and 17 more |
 | 2026-12-22 22:05 | [#191 chore: tighten CI audits, port bindings and wiki sync guards](https://github.com/evansims/openfga-php/pull/191) | 97.9% | no change |  |
 | 2026-12-22 21:15 | [#190 chore: drop the deprecated Rector catch-naming rule](https://github.com/evansims/openfga-php/pull/190) | 97.9% | no change |  |
 | 2026-12-22 21:00 | [#189 chore\(deps-dev\): bump psalm to 7.47.0](https://github.com/evansims/openfga-php/pull/189) | 97.9% | no change |  |

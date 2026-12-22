@@ -2,13 +2,19 @@
 
 # `src/Services/TupleFilterService.php`
 
-**100.0%** of lines covered: 63 of 63.
+**100.0%** of lines covered: 67 of 67.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Services/TupleFilterService.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Services/TupleFilterService.php) at `693d5ea`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-22 | no change | 100.0% | [#192 fix: harden the SDK against hostile servers and credential exposure](https://github.com/evansims/openfga-php/pull/192) |
 
 ## Source
 
@@ -55,11 +61,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      38             #[Override]
      39             public function filterDuplicates(?TupleKeysInterface $writes, ?TupleKeysInterface $deletes): array
      40             {
-+    41   138x          $uniqueDeletes = [];
-+    42   138x          $deletedTuples = [];
-+    43   138x          $deleteKeys = [];
++    41   145x          $uniqueDeletes = [];
++    42   145x          $deletedTuples = [];
++    43   145x          $deleteKeys = [];
      44
-+    45   138x          if ($deletes instanceof TupleKeysInterface) {
++    45   145x          if ($deletes instanceof TupleKeysInterface) {
 +    46    39x              foreach ($deletes as $delete) {
 +    47    38x                  $deleteKeys[$this->getTupleKey($delete)] = true;
 +    48    38x                  $tuple = $this->getTupleIdentity($delete);
@@ -71,19 +77,19 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      54                     }
      55                 }
      56
-+    57   138x          $uniqueWrites = [];
-+    58   138x          $writtenTuples = [];
++    57   145x          $uniqueWrites = [];
++    58   145x          $writtenTuples = [];
      59
-+    60   138x          if ($writes instanceof TupleKeysInterface) {
-+    61   128x              foreach ($writes as $write) {
-+    62   127x                  $key = $this->getTupleKey($write);
-+    63   127x                  $tuple = $this->getTupleIdentity($write);
++    60   145x          if ($writes instanceof TupleKeysInterface) {
++    61   135x              foreach ($writes as $write) {
++    62   134x                  $key = $this->getTupleKey($write);
++    63   134x                  $tuple = $this->getTupleIdentity($write);
      64
-+    65   127x                  if (! isset($deleteKeys[$key]) && isset($deletedTuples[$tuple])) {
++    65   134x                  if (! isset($deleteKeys[$key]) && isset($deletedTuples[$tuple])) {
 +    66    11x                      $this->refuse(Messages::TUPLE_WRITE_DELETE_CONFLICT, $write);
      67                         }
      68
-+    69   118x                  if (isset($writtenTuples[$tuple])) {
++    69   125x                  if (isset($writtenTuples[$tuple])) {
 +    70    37x                      if ($writtenTuples[$tuple] !== $key) {
 +    71    13x                          $this->refuse(Messages::TUPLE_WRITTEN_TWICE, $write);
      72                             }
@@ -91,18 +97,18 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +    74    24x                      continue;
      75                         }
      76
-+    77   118x                  $writtenTuples[$tuple] = $key;
++    77   125x                  $writtenTuples[$tuple] = $key;
      78
-+    79   118x                  if (! isset($deleteKeys[$key])) {
-+    80   109x                      $uniqueWrites[] = $write;
++    79   125x                  if (! isset($deleteKeys[$key])) {
++    80   116x                      $uniqueWrites[] = $write;
      81                         }
      82                     }
      83                 }
      84
-+    85   114x          return [
-+    86   114x              [] !== $uniqueWrites ? new TupleKeys($uniqueWrites) : null,
-+    87   114x              [] !== $uniqueDeletes ? new TupleKeys($uniqueDeletes) : null,
-+    88   114x          ];
++    85   121x          return [
++    86   121x              [] !== $uniqueWrites ? new TupleKeys($uniqueWrites) : null,
++    87   121x              [] !== $uniqueDeletes ? new TupleKeys($uniqueDeletes) : null,
++    88   121x          ];
      89             }
      90
      91             /**
@@ -115,9 +121,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      98             private function encode(array $keyData): string
      99             {
     100                 try {
-+   101   136x              return json_encode($keyData, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-    102                 } catch (JsonException) {
-    103                     return serialize($keyData);
++   101   143x              return json_encode($keyData, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
++   102     3x          } catch (JsonException) {
++   103     3x              return serialize($keyData);
     104                 }
     105             }
     106
@@ -133,11 +139,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     116              */
     117             private function getTupleIdentity(TupleKeyInterface $tuple): string
     118             {
-+   119   136x          return $this->encode([
-+   120   136x              'u' => $tuple->getUser(),
-+   121   136x              'r' => $tuple->getRelation(),
-+   122   136x              'o' => $tuple->getObject(),
-+   123   136x          ]);
++   119   143x          return $this->encode([
++   120   143x              'u' => $tuple->getUser(),
++   121   143x              'r' => $tuple->getRelation(),
++   122   143x              'o' => $tuple->getObject(),
++   123   143x          ]);
     124             }
     125
     126             /**
@@ -152,24 +158,24 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     135              */
     136             private function getTupleKey(TupleKeyInterface $tuple): string
     137             {
-+   138   136x          $keyData = [
-+   139   136x              'u' => $tuple->getUser(),
-+   140   136x              'r' => $tuple->getRelation(),
-+   141   136x              'o' => $tuple->getObject(),
-+   142   136x          ];
++   138   143x          $keyData = [
++   139   143x              'u' => $tuple->getUser(),
++   140   143x              'r' => $tuple->getRelation(),
++   141   143x              'o' => $tuple->getObject(),
++   142   143x          ];
     143
-+   144   136x          $condition = $tuple->getCondition();
++   144   143x          $condition = $tuple->getCondition();
     145
-+   146   136x          if ($condition instanceof RelationshipConditionInterface) {
-+   147    50x              $keyData['cond_name'] = $condition->getName();
-+   148    50x              $context = $condition->getContext();
++   146   143x          if ($condition instanceof RelationshipConditionInterface) {
++   147    51x              $keyData['cond_name'] = $condition->getName();
++   148    51x              $context = $condition->getContext();
     149
-+   150    50x              if (null !== $context && [] !== $context) {
-+   151    27x                  $keyData['cond_ctx'] = $this->normalizeContext($context);
++   150    51x              if (null !== $context && [] !== $context) {
++   151    28x                  $keyData['cond_ctx'] = $this->normalizeContext($context);
     152                     }
     153                 }
     154
-+   155   136x          return $this->encode($keyData);
++   155   143x          return $this->encode($keyData);
     156             }
     157
     158             /**
@@ -189,20 +195,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     172                 // First, fully serialize the context to expand any JsonSerializable objects
     173                 // and ensure all nested structures are converted to primitive arrays
     174                 try {
-+   175    27x              $serialized = json_encode($context, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
++   175    28x              $serialized = json_encode($context, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 +   176    27x              $fullyExpanded = json_decode($serialized, true, 512, JSON_THROW_ON_ERROR);
     177
     178                     // Ensure json_decode returned an array
 +   179    27x              if (! is_array($fullyExpanded)) {
 +   180    27x                  $fullyExpanded = $context;
     181                     }
-    182                 } catch (JsonException) {
++   182     1x          } catch (JsonException) {
     183                     // If JSON encoding/decoding fails, fall back to the original context
-    184                     $fullyExpanded = $context;
++   184     1x              $fullyExpanded = $context;
     185                 }
     186
     187                 // Then apply recursive sorting to the fully expanded structure
-+   188    27x          return $this->recursiveSort($fullyExpanded);
++   188    28x          return $this->recursiveSort($fullyExpanded);
     189             }
     190
     191             /**
@@ -219,15 +225,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     202              */
     203             private function recursiveSort(array $array): array
     204             {
-+   205    27x          foreach ($array as $key => $value) {
-+   206    27x              if (is_array($value)) {
++   205    28x          foreach ($array as $key => $value) {
++   206    28x              if (is_array($value)) {
 +   207    14x                  $array[$key] = $this->recursiveSort($value);
     208                     }
     209                 }
     210
-+   211    27x          ksort($array);
++   211    28x          ksort($array);
     212
-+   213    27x          return $array;
++   213    28x          return $array;
     214             }
     215
     216             /**

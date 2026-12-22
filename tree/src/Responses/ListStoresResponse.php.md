@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 20 of 20.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Responses/ListStoresResponse.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Responses/ListStoresResponse.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -55,7 +55,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      38                 private readonly StoresInterface $stores,
      39                 private readonly ?string $continuationToken = null,
      40             ) {
-+    41   111x      }
++    41   129x      }
      42
      43             /**
      44              * @inheritDoc
@@ -71,20 +71,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      54                 HttpRequestInterface $request,
      55                 SchemaValidatorInterface $validator,
      56             ): ListStoresResponseInterface {
-+    57   101x          if (200 === $response->getStatusCode()) {
-+    58    88x              $data = self::parseResponse($response, $request);
++    57   131x          if (200 === $response->getStatusCode()) {
++    58   102x              $data = self::parseResponse($response, $request);
      59
-+    60    87x              $validator->registerSchema(Store::schema());
-+    61    87x              $validator->registerSchema(Stores::schema());
-+    62    87x              $validator->registerSchema(self::schema());
++    60   101x              $validator->registerSchema(Store::schema());
++    61   101x              $validator->registerSchema(Stores::schema());
++    62   101x              $validator->registerSchema(self::schema());
      63
-+    64    87x              return $validator->validateAndTransform($data, self::class);
++    64   101x              return $validator->validateAndTransform($data, self::class);
      65                 }
      66
-+    67    14x          RequestManager::handleResponseException(
-+    68    14x              response: $response,
-+    69    14x              request: $request,
-+    70    14x          );
++    67    31x          RequestManager::handleResponseException(
++    68    31x              response: $response,
++    69    31x              request: $request,
++    70    31x          );
      71             }
      72
      73             /**
@@ -93,13 +93,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      76             #[Override]
      77             public static function schema(): SchemaInterface
      78             {
-+    79    89x          return self::$schema ??= new Schema(
-+    80    89x              className: self::class,
-+    81    89x              properties: [
-+    82    89x                  new SchemaProperty(name: 'stores', type: 'object', className: Stores::class, required: true),
-+    83    89x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
-+    84    89x              ],
-+    85    89x          );
++    79   103x          return self::$schema ??= new Schema(
++    80   103x              className: self::class,
++    81   103x              properties: [
++    82   103x                  new SchemaProperty(name: 'stores', type: 'object', className: Stores::class, required: true),
++    83   103x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
++    84   103x              ],
++    85   103x          );
      86             }
      87
      88             /**
@@ -108,7 +108,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      91             #[Override]
      92             public function getContinuationToken(): ?string
      93             {
-+    94    19x          return '' === $this->continuationToken ? null : $this->continuationToken;
++    94    24x          return '' === $this->continuationToken ? null : $this->continuationToken;
      95             }
      96
      97             /**
@@ -117,7 +117,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     100             #[Override]
     101             public function getStores(): StoresInterface
     102             {
-+   103    26x          return $this->stores;
++   103    31x          return $this->stores;
     104             }
     105         }
 ```

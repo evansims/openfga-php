@@ -2,11 +2,11 @@
 
 # `src/Models/`
 
-**100.0%** covered: 1,295 of 1,295.
+**100.0%** covered: 1,351 of 1,351.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
-| [Collections/](Collections/README.md) | 100.0% | ██████████ | 279 | 279 | 0 |
+| [Collections/](Collections/README.md) | 100.0% | ██████████ | 335 | 335 | 0 |
 | [Enums/](Enums/README.md) | 100.0% | ██████████ | 75 | 75 | 0 |
 | [Assertion.php](Assertion.php.md) | 100.0% | ██████████ | 74 | 74 | 0 |
 | [AssertionTupleKey.php](AssertionTupleKey.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |

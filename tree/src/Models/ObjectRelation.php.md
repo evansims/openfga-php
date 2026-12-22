@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 15 of 15.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Models/ObjectRelation.php) at `36b4158`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/ObjectRelation.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -52,8 +52,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      35                 private readonly ?string $object = null,
      36                 private readonly string $relation = '',
      37             ) {
-+    38   430x          if ('' === $this->relation) {
-+    39     3x              throw new InvalidArgumentException('Relation cannot be empty.');
++    38   431x          if ('' === $this->relation) {
++    39     4x              throw new InvalidArgumentException('Relation cannot be empty.');
      40                 }
      41             }
      42
@@ -63,13 +63,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      46             #[Override]
      47             public static function schema(): SchemaInterface
      48             {
-+    49   989x          return self::$schema ??= new Schema(
-+    50   989x              className: self::class,
-+    51   989x              properties: [
-+    52   989x                  new SchemaProperty(name: 'object', type: 'string', required: false),
-+    53   989x                  new SchemaProperty(name: 'relation', type: 'string', required: true),
-+    54   989x              ],
-+    55   989x          );
++    49  1051x          return self::$schema ??= new Schema(
++    50  1051x              className: self::class,
++    51  1051x              properties: [
++    52  1051x                  new SchemaProperty(name: 'object', type: 'string', required: false),
++    53  1051x                  new SchemaProperty(name: 'relation', type: 'string', required: true),
++    54  1051x              ],
++    55  1051x          );
      56             }
      57
      58             /**

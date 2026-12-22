@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Models/TypeDefinition.php) at `ce7156f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/TypeDefinition.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -53,7 +53,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36                 private readonly ?TypeDefinitionRelationsInterface $relations = null,
      37                 private readonly ?MetadataInterface $metadata = null,
      38             ) {
-+    39   537x      }
++    39   541x      }
      40
      41             /**
      42              * @inheritDoc
@@ -61,14 +61,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      44             #[Override]
      45             public static function schema(): SchemaInterface
      46             {
-+    47   983x          return self::$schema ??= new Schema(
-+    48   983x              className: self::class,
-+    49   983x              properties: [
-+    50   983x                  new SchemaProperty(name: 'type', type: 'string', required: true),
-+    51   983x                  new SchemaProperty(name: 'relations', type: 'object', className: TypeDefinitionRelations::class, required: false),
-+    52   983x                  new SchemaProperty(name: 'metadata', type: 'object', className: Metadata::class, required: false),
-+    53   983x              ],
-+    54   983x          );
++    47  1045x          return self::$schema ??= new Schema(
++    48  1045x              className: self::class,
++    49  1045x              properties: [
++    50  1045x                  new SchemaProperty(name: 'type', type: 'string', required: true),
++    51  1045x                  new SchemaProperty(name: 'relations', type: 'object', className: TypeDefinitionRelations::class, required: false),
++    52  1045x                  new SchemaProperty(name: 'metadata', type: 'object', className: Metadata::class, required: false),
++    53  1045x              ],
++    54  1045x          );
      55             }
      56
      57             /**

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Exceptions/DefaultMessages.php) at `ce7156f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Exceptions/DefaultMessages.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -116,7 +116,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      99             #[Override]
     100             public static function forAuthenticationError(AuthenticationError $error): Messages
     101             {
-+   102    97x          return self::AUTHENTICATION_ERROR_MESSAGES[$error->value];
++   102   102x          return self::AUTHENTICATION_ERROR_MESSAGES[$error->value];
     103             }
     104
     105             /**
@@ -125,7 +125,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     108             #[Override]
     109             public static function forClientError(ClientError $error): Messages
     110             {
-+   111   283x          return self::CLIENT_ERROR_MESSAGES[$error->value];
++   111   284x          return self::CLIENT_ERROR_MESSAGES[$error->value];
     112             }
     113
     114             /**
@@ -158,7 +158,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     141             #[Override]
     142             public static function forNetworkError(NetworkError $error): Messages
     143             {
-+   144   494x          return self::NETWORK_ERROR_MESSAGES[$error->value];
++   144   514x          return self::NETWORK_ERROR_MESSAGES[$error->value];
     145             }
     146
     147             /**
@@ -167,7 +167,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     150             #[Override]
     151             public static function forSerializationError(SerializationError $error): Messages
     152             {
-+   153   134x          return self::SERIALIZATION_ERROR_MESSAGES[$error->value];
++   153   138x          return self::SERIALIZATION_ERROR_MESSAGES[$error->value];
     154             }
     155         }
 ```

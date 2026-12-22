@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 19 of 19.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Responses/ListAuthorizationModelsResponse.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Responses/ListAuthorizationModelsResponse.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -53,7 +53,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36                 private readonly AuthorizationModelsInterface $models,
      37                 private readonly ?string $continuationToken = null,
      38             ) {
-+    39    28x      }
++    39    31x      }
      40
      41             /**
      42              * @inheritDoc
@@ -69,13 +69,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52                 HttpRequestInterface $request,
      53                 SchemaValidatorInterface $validator,
      54             ): ListAuthorizationModelsResponseInterface {
-+    55    23x          if (200 === $response->getStatusCode()) {
-+    56    17x              $data = self::parseResponse($response, $request);
++    55    26x          if (200 === $response->getStatusCode()) {
++    56    20x              $data = self::parseResponse($response, $request);
      57
-+    58    17x              AuthorizationModelSchemas::register($validator);
-+    59    17x              $validator->registerSchema(self::schema());
++    58    20x              AuthorizationModelSchemas::register($validator);
++    59    20x              $validator->registerSchema(self::schema());
      60
-+    61    17x              return $validator->validateAndTransform($data, self::class);
++    61    20x              return $validator->validateAndTransform($data, self::class);
      62                 }
      63
 +    64     6x          RequestManager::handleResponseException(
@@ -90,13 +90,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      73             #[Override]
      74             public static function schema(): SchemaInterface
      75             {
-+    76    19x          return self::$schema ??= new Schema(
-+    77    19x              className: self::class,
-+    78    19x              properties: [
-+    79    19x                  new SchemaProperty(name: 'authorization_models', type: 'object', className: AuthorizationModels::class, required: true, parameterName: 'models'),
-+    80    19x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
-+    81    19x              ],
-+    82    19x          );
++    76    22x          return self::$schema ??= new Schema(
++    77    22x              className: self::class,
++    78    22x              properties: [
++    79    22x                  new SchemaProperty(name: 'authorization_models', type: 'object', className: AuthorizationModels::class, required: true, parameterName: 'models'),
++    80    22x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
++    81    22x              ],
++    82    22x          );
      83             }
      84
      85             /**
@@ -105,7 +105,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      88             #[Override]
      89             public function getContinuationToken(): ?string
      90             {
-+    91    11x          return '' === $this->continuationToken ? null : $this->continuationToken;
++    91    14x          return '' === $this->continuationToken ? null : $this->continuationToken;
      92             }
      93
      94             /**
@@ -114,7 +114,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      97             #[Override]
      98             public function getModels(): AuthorizationModelsInterface
      99             {
-+   100    23x          return $this->models;
++   100    26x          return $this->models;
     101             }
     102         }
 ```

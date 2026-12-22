@@ -2,9 +2,9 @@
 
 # `src/Services/StoreService.php`
 
-**100.0%** of lines covered: 94 of 94.
+**100.0%** of lines covered: 98 of 98.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Services/StoreService.php) at `36b4158`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Services/StoreService.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -14,6 +14,7 @@ None.
 
 | Date | Change | Coverage | Pull request |
 | :--- | ---: | ---: | :--- |
+| 2026-12-22 | no change | 100.0% | [#192 fix: harden the SDK against hostile servers and credential exposure](https://github.com/evansims/openfga-php/pull/192) |
 | 2026-12-17 | no change | 100.0% | [#168 fix: keep the server's details when a store is not found](https://github.com/evansims/openfga-php/pull/168) |
 
 ## Source
@@ -83,7 +84,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      60             public function __construct(
      61                 private StoreRepositoryInterface $storeRepository,
      62             ) {
-+    63   263x      }
++    63   309x      }
      64
      65             /**
      66              * @inheritDoc
@@ -96,10 +97,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      73             #[Override]
      74             public function createStore(string $name): FailureInterface | SuccessInterface
      75             {
-+    76    11x          $name = trim($name);
++    76    12x          $name = trim($name);
      77
      78                 // Validate store name
-+    79    11x          if ('' === $name) {
++    79    12x          if ('' === $name) {
 +    80     1x              return new Failure(
 +    81     1x                  ClientError::Validation->exception(
 +    82     1x                      context: ['message' => Translator::trans(Messages::STORE_NAME_REQUIRED)],
@@ -107,7 +108,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +    84     1x              );
      85                 }
      86
-+    87    10x          if (self::MAX_STORE_NAME_LENGTH < mb_strlen($name)) {
++    87    11x          if (self::MAX_STORE_NAME_LENGTH < mb_strlen($name)) {
 +    88     1x              return new Failure(
 +    89     1x                  ClientError::Validation->exception(
 +    90     1x                      context: [
@@ -121,9 +122,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +    98     1x              );
      99                 }
     100
-+   101     9x          $result = $this->storeRepository->create($name);
++   101    10x          $result = $this->storeRepository->create($name);
     102
-+   103     9x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
++   103    10x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
     104             }
     105
     106             /**
@@ -201,10 +202,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     178             #[Override]
     179             public function findStoresByName(string $pattern, ?int $maxItems = null): FailureInterface | SuccessInterface
     180             {
-+   181     3x          $listResult = $this->listAllStores();
++   181     4x          $listResult = $this->listAllStores();
     182
-+   183     3x          if ($listResult instanceof FailureInterface) {
-    184                     return $listResult;
++   183     4x          if ($listResult instanceof FailureInterface) {
++   184     1x              return $listResult;
     185                 }
     186
 +   187     3x          $stores = $listResult->unwrap();
@@ -246,13 +247,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     223             #[Override]
     224             public function getOrCreateStore(string $name): FailureInterface | SuccessInterface
     225             {
-+   226     2x          $name = trim($name);
++   226     3x          $name = trim($name);
     227
     228                 // First, try to find an existing store with this name
-+   229     2x          $listResult = $this->listAllStores();
++   229     3x          $listResult = $this->listAllStores();
     230
-+   231     2x          if ($listResult instanceof FailureInterface) {
-    232                     return $listResult;
++   231     3x          if ($listResult instanceof FailureInterface) {
++   232     1x              return $listResult;
     233                 }
     234
 +   235     2x          $stores = $listResult->unwrap();
@@ -287,21 +288,21 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     264             #[Override]
     265             public function listAllStores(?int $maxItems = null): FailureInterface | SuccessInterface
     266             {
-+   267    16x          $allStores = new Stores;
-+   268    16x          $continuationToken = null;
-+   269    16x          $itemsRetrieved = 0;
-+   270    16x          $tokens = new ContinuationTokens;
++   267    21x          $allStores = new Stores;
++   268    21x          $continuationToken = null;
++   269    21x          $itemsRetrieved = 0;
++   270    21x          $tokens = new ContinuationTokens;
     271
-+   272    16x          while (true) {
-+   273    16x              $result = $this->storeRepository->list($continuationToken);
++   272    21x          while (true) {
++   273    21x              $result = $this->storeRepository->list($continuationToken);
     274
-+   275    16x              if ($result instanceof FailureInterface) {
++   275    21x              if ($result instanceof FailureInterface) {
     276                         return $result;
     277                     }
     278
-+   279    16x              $response = $result->unwrap();
++   279    21x              $response = $result->unwrap();
     280
-+   281    16x              if (! $response instanceof ListStoresResponse) {
++   281    21x              if (! $response instanceof ListStoresResponse) {
     282                         return new Failure(
     283                             ClientError::Serialization->exception(
     284                                 context: ['message' => Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE)],
@@ -309,47 +310,51 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     286                         );
     287                     }
     288
-+   289    16x              foreach ($response->getStores() as $store) {
-+   290    15x                  if (null !== $maxItems && $itemsRetrieved >= $maxItems) {
++   289    21x              foreach ($response->getStores() as $store) {
++   290    16x                  if (null !== $maxItems && $itemsRetrieved >= $maxItems) {
 +   291     1x                      return new Success($allStores);
     292                         }
     293
-+   294    15x                  $allStores->add($store);
-+   295    15x                  ++$itemsRetrieved;
++   294    16x                  $allStores->add($store);
++   295    16x                  ++$itemsRetrieved;
     296                     }
     297
-+   298    15x              $continuationToken = $response->getContinuationToken();
++   298    20x              $continuationToken = $response->getContinuationToken();
     299
-+   300    15x              if (null === $continuationToken || '' === $continuationToken) {
-+   301    10x                  break;
++   300    20x              if (null === $continuationToken || '' === $continuationToken) {
++   301    11x                  break;
     302                     }
     303
-+   304     7x              if (null !== $maxItems && $itemsRetrieved >= $maxItems) {
++   304    12x              if (null !== $maxItems && $itemsRetrieved >= $maxItems) {
 +   305     2x                  break;
     306                     }
     307
-+   308     6x              if ($tokens->repeated($continuationToken)) {
++   308    11x              if ($tokens->repeated($continuationToken)) {
 +   309     3x                  return new Failure(ContinuationTokens::repeatedTokenException());
     310                     }
-    311                 }
-    312
-+   313    12x          return new Success($allStores);
-    314             }
-    315
-    316             /**
-    317              * @inheritDoc
-    318              */
-    319             #[Override]
-    320             public function listStores(
-    321                 ?string $continuationToken = null,
-    322                 ?int $pageSize = null,
-    323                 ?string $name = null,
-    324             ): FailureInterface | SuccessInterface {
-+   325   204x          $result = $this->storeRepository->list($continuationToken, $pageSize, $name);
-    326
-+   327   204x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
-    328             }
-    329         }
+    311
++   312    11x              if ($tokens->tooManyWithoutResults($response->getStores()->count())) {
++   313     4x                  return new Failure(ContinuationTokens::withoutResultsException());
+    314                     }
+    315                 }
+    316
++   317    13x          return new Success($allStores);
+    318             }
+    319
+    320             /**
+    321              * @inheritDoc
+    322              */
+    323             #[Override]
+    324             public function listStores(
+    325                 ?string $continuationToken = null,
+    326                 ?int $pageSize = null,
+    327                 ?string $name = null,
+    328             ): FailureInterface | SuccessInterface {
++   329   244x          $result = $this->storeRepository->list($continuationToken, $pageSize, $name);
+    330
++   331   244x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
+    332             }
+    333         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

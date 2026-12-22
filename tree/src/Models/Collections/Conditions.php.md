@@ -2,13 +2,19 @@
 
 # `src/Models/Collections/Conditions.php`
 
-**100.0%** of lines covered: 19 of 19.
+**100.0%** of lines covered: 45 of 45.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Models/Collections/Conditions.php) at `36b4158`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/Collections/Conditions.php) at `693d5ea`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-22 | no change | 100.0% | [#192 fix: harden the SDK against hostile servers and credential exposure](https://github.com/evansims/openfga-php/pull/192) |
 
 ## Source
 
@@ -25,143 +31,226 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
       8         use OpenFGA\Exceptions\{ClientError, ClientThrowable};
       9         use OpenFGA\Messages;
      10         use OpenFGA\Models\{Condition, ConditionInterface, ModelInterface};
-     11         use OpenFGA\Schemas\{CollectionSchema, CollectionSchemaInterface};
-     12         use OpenFGA\Translation\Translator;
-     13         use Override;
-     14         use ReflectionException;
-     15
-     16         use function is_int;
-     17         use function is_string;
-     18
-     19         /**
-     20          * Collection implementation for OpenFGA condition objects.
-     21          *
-     22          * This class provides a concrete implementation for managing collections of
-     23          * condition objects that enable context-aware authorization decisions in
-     24          * OpenFGA authorization models. Conditions allow for dynamic access control
-     25          * based on runtime attributes and environmental factors.
-     26          *
-     27          * Each condition in the collection defines an expression, parameters, and
-     28          * metadata that determine how authorization decisions should be evaluated
-     29          * when specific contextual criteria are met.
-     30          *
-     31          * You build and read the collection as a list, and it is sent to the API as a map
-     32          * keyed by each condition's name. A model reads its conditions from that map in
-     33          * the order the server sends them. Since a name keys the map, the collection
-     34          * refuses a condition whose name it already holds.
-     35          *
-     36          * @extends IndexedCollection<\OpenFGA\Models\ConditionInterface>
-     37          */
-     38         final class Conditions extends IndexedCollection implements ConditionsInterface
-     39         {
-     40             /**
-     41              * @phpstan-var class-string<ConditionInterface>
-     42              *
-     43              * @psalm-var class-string<ModelInterface>
-     44              *
-     45              * @var class-string<ModelInterface>
-     46              */
-     47             protected static string $itemType = Condition::class;
-     48
-     49             private static ?CollectionSchemaInterface $schema = null;
-     50
-     51             /**
-     52              * @inheritDoc
-     53              */
-     54             #[Override]
-     55             public static function schema(): CollectionSchemaInterface
-     56             {
-+    57   982x          return self::$schema ??= new CollectionSchema(
-+    58   982x              className: self::class,
-+    59   982x              itemType: /** @var class-string */ self::$itemType,
-+    60   982x              requireItems: false,
-+    61   982x          );
-     62             }
-     63
-     64             /**
-     65              * @inheritDoc
-     66              *
-     67              * A condition whose name the collection already holds is refused, since the API keys a model's conditions by
-     68              * name. The constructor and `withItems()` add each condition here, so they refuse it too.
-     69              *
-     70              * @throws ClientThrowable          If the item is not a condition, or the collection holds a condition of its name
-     71              * @throws InvalidArgumentException If message translation parameters are invalid
-     72              * @throws ReflectionException      If exception location capture fails
-     73              */
-     74             #[Override]
-     75             public function add($item): static
-     76             {
-+    77    20x          $this->assertNameIsFree($item);
-     78
-+    79    20x          return parent::add($item);
-     80             }
-     81
-     82             /**
-     83              * @inheritDoc
-     84              *
-     85              * @return array<string, array<string, mixed>>
-     86              */
-     87             #[Override]
-     88             public function jsonSerialize(): array
-     89             {
-+    90    16x          $conditions = [];
-     91
-+    92    16x          foreach ($this->toArray() as $condition) {
-+    93    15x              $conditions[$condition->getName()] = $condition->jsonSerialize();
-     94                 }
-     95
-+    96    16x          return $conditions;
-     97             }
-     98
-     99             /**
-    100              * @inheritDoc
-    101              *
-    102              * A condition whose name another index holds is refused, since the API keys a model's conditions by name.
-    103              * Replacing a condition with one of the same name at its own index, such as `$conditions[0] = $changed`,
-    104              * is allowed.
+     11         use OpenFGA\Network\ErrorText;
+     12         use OpenFGA\Schemas\{CollectionSchema, CollectionSchemaInterface};
+     13         use OpenFGA\Translation\Translator;
+     14         use Override;
+     15         use ReflectionException;
+     16
+     17         use function is_int;
+     18         use function is_string;
+     19
+     20         /**
+     21          * Collection implementation for OpenFGA condition objects.
+     22          *
+     23          * This class provides a concrete implementation for managing collections of
+     24          * condition objects that enable context-aware authorization decisions in
+     25          * OpenFGA authorization models. Conditions allow for dynamic access control
+     26          * based on runtime attributes and environmental factors.
+     27          *
+     28          * Each condition in the collection defines an expression, parameters, and
+     29          * metadata that determine how authorization decisions should be evaluated
+     30          * when specific contextual criteria are met.
+     31          *
+     32          * You build and read the collection as a list, and it is sent to the API as a map
+     33          * keyed by each condition's name. A model reads its conditions from that map in
+     34          * the order the server sends them. Since a name keys the map, the collection
+     35          * refuses a condition whose name it already holds.
+     36          *
+     37          * @extends IndexedCollection<\OpenFGA\Models\ConditionInterface>
+     38          */
+     39         final class Conditions extends IndexedCollection implements ConditionsInterface
+     40         {
+     41             /**
+     42              * @phpstan-var class-string<ConditionInterface>
+     43              *
+     44              * @psalm-var class-string<ModelInterface>
+     45              *
+     46              * @var class-string<ModelInterface>
+     47              */
+     48             protected static string $itemType = Condition::class;
+     49
+     50             private static ?CollectionSchemaInterface $schema = null;
+     51
+     52             /**
+     53              * The conditions keyed by name, or null when the map has to be built from the collection.
+     54              *
+     55              * @var array<array-key, ConditionInterface>|null
+     56              */
+     57             private ?array $byName = null;
+     58
+     59             /**
+     60              * @inheritDoc
+     61              */
+     62             #[Override]
+     63             public static function schema(): CollectionSchemaInterface
+     64             {
++    65  1044x          return self::$schema ??= new CollectionSchema(
++    66  1044x              className: self::class,
++    67  1044x              itemType: /** @var class-string */ self::$itemType,
++    68  1044x              requireItems: false,
++    69  1044x          );
+     70             }
+     71
+     72             /**
+     73              * @inheritDoc
+     74              *
+     75              * A condition whose name the collection already holds is refused, since the API keys a model's conditions by
+     76              * name. The constructor and `withItems()` add each condition here, so they refuse it too.
+     77              *
+     78              * @throws ClientThrowable          If the item is not a condition, or the collection holds a condition of its name
+     79              * @throws InvalidArgumentException If message translation parameters are invalid
+     80              * @throws ReflectionException      If exception location capture fails
+     81              */
+     82             #[Override]
+     83             public function add($item): static
+     84             {
++    85    34x          $this->assertNameIsFree($item);
+     86
++    87    34x          parent::add($item);
++    88    34x          $this->renew(null, $item);
+     89
++    90    34x          return $this;
+     91             }
+     92
+     93             /**
+     94              * @inheritDoc
+     95              */
+     96             #[Override]
+     97             public function clear(): void
+     98             {
++    99     2x          parent::clear();
++   100     2x          $this->byName = null;
+    101             }
+    102
+    103             /**
+    104              * @inheritDoc
     105              *
-    106              * @throws ClientThrowable          If the value is not a condition, or another index holds a condition of its name
-    107              * @throws InvalidArgumentException If message translation parameters are invalid
-    108              * @throws ReflectionException      If exception location capture fails
-    109              */
-    110             #[Override]
-    111             public function offsetSet(mixed $offset, mixed $value): void
-    112             {
-+   113    41x          $this->assertNameIsFree($value, is_int($offset) || is_string($offset) ? (string) $offset : null);
-    114
-+   115    39x          parent::offsetSet($offset, $value);
-    116             }
-    117
-    118             /**
-    119              * Refuse a condition whose name a condition in the collection already has, reading the collection in place.
-    120              *
-    121              * A value that is not a condition passes, so that the collection refuses it for its type instead. The condition
-    122              * at the index being replaced, if any, is skipped, since the candidate takes its place.
-    123              *
-    124              * @param mixed       $candidate The value to add, such as a condition named `in_region`
-    125              * @param string|null $replacing The index the candidate replaces, such as '0', or null when it is added
+    106              * @return array<string, array<string, mixed>>
+    107              */
+    108             #[Override]
+    109             public function jsonSerialize(): array
+    110             {
++   111    23x          $conditions = [];
+    112
++   113    23x          foreach ($this->toArray() as $condition) {
++   114    22x              $conditions[$condition->getName()] = $condition->jsonSerialize();
+    115                 }
+    116
++   117    23x          return $conditions;
+    118             }
+    119
+    120             /**
+    121              * @inheritDoc
+    122              *
+    123              * A condition whose name another index holds is refused, since the API keys a model's conditions by name.
+    124              * Replacing a condition with one of the same name at its own index, such as `$conditions[0] = $changed`,
+    125              * is allowed.
     126              *
-    127              * @throws ClientThrowable          If another condition in the collection has the condition's name
+    127              * @throws ClientThrowable          If the value is not a condition, or another index holds a condition of its name
     128              * @throws InvalidArgumentException If message translation parameters are invalid
     129              * @throws ReflectionException      If exception location capture fails
     130              */
-    131             private function assertNameIsFree(mixed $candidate, ?string $replacing = null): void
-    132             {
-+   133    58x          if (! $candidate instanceof ConditionInterface) {
-    134                     return;
-    135                 }
-    136
-+   137    58x          $name = $candidate->getName();
-    138
-+   139    58x          foreach ($this->toArray() as $index => $other) {
-+   140    21x              if ((string) $index !== $replacing && $other->getName() === $name) {
-+   141     5x                  $message = Translator::trans(Messages::MODEL_DUPLICATE_CONDITION, ['condition' => $name]);
+    131             #[Override]
+    132             public function offsetSet(mixed $offset, mixed $value): void
+    133             {
++   134    47x          $index = is_int($offset) || is_string($offset) ? $offset : null;
++   135    47x          $this->assertNameIsFree($value, $index);
++   136    45x          $replaced = $this->offsetGet($index);
+    137
++   138    45x          parent::offsetSet($offset, $value);
+    139
++   140    44x          if ($index !== $offset) {
++   141     1x              $this->byName = null;
     142
-+   143     5x                  throw ClientError::Validation->exception(context: ['message' => $message]);
-    144                     }
-    145                 }
-    146             }
-    147         }
++   143     1x              return;
+    144                 }
+    145
++   146    43x          $this->renew($replaced, $value);
+    147             }
+    148
+    149             /**
+    150              * @inheritDoc
+    151              */
+    152             #[Override]
+    153             public function offsetUnset(mixed $offset): void
+    154             {
++   155     6x          $removed = $this->offsetGet($offset);
+    156
++   157     6x          parent::offsetUnset($offset);
++   158     6x          $this->renew($removed, null);
+    159             }
+    160
+    161             /**
+    162              * Refuse a condition whose name a condition in the collection already has.
+    163              *
+    164              * A value that is not a condition passes, so that the collection refuses it for its type instead. The condition
+    165              * at the index being replaced, if any, may share the name, since the candidate takes its place.
+    166              *
+    167              * @param mixed           $candidate The value to add, such as a condition named `in_region`
+    168              * @param int|string|null $replacing The index the candidate replaces, such as 0, or null when it is added
+    169              *
+    170              * @throws ClientThrowable          If another condition in the collection has the condition's name
+    171              * @throws InvalidArgumentException If message translation parameters are invalid
+    172              * @throws ReflectionException      If exception location capture fails
+    173              */
+    174             private function assertNameIsFree(mixed $candidate, int | string | null $replacing = null): void
+    175             {
++   176    73x          if (! $candidate instanceof ConditionInterface) {
++   177     1x              return;
+    178                 }
+    179
++   180    73x          $name = $candidate->getName();
++   181    73x          $holder = $this->conditionsByName()[$name] ?? null;
+    182
++   183    73x          if (null === $holder || (null !== $replacing && $holder === $this->offsetGet($replacing))) {
++   184    73x              return;
+    185                 }
+    186
++   187    13x          $message = Translator::trans(Messages::MODEL_DUPLICATE_CONDITION, ['condition' => ErrorText::cut($name)]);
+    188
++   189    13x          throw ClientError::Validation->exception(context: ['message' => $message]);
+    190             }
+    191
+    192             /**
+    193              * Get the conditions keyed by name, building the map when it is not known.
+    194              *
+    195              * @return array<array-key, ConditionInterface>
+    196              */
+    197             private function conditionsByName(): array
+    198             {
++   199    73x          if (null === $this->byName) {
++   200    73x              $this->byName = [];
+    201
++   202    73x              foreach ($this->toArray() as $condition) {
++   203     1x                  $this->byName[$condition->getName()] = $condition;
+    204                     }
+    205                 }
+    206
++   207    73x          return $this->byName;
+    208             }
+    209
+    210             /**
+    211              * Record that one condition took the place of another in the collection, or was added or removed.
+    212              *
+    213              * @param ConditionInterface|null $removed The condition no longer in the collection, or null when none left it
+    214              * @param ConditionInterface|null $added   The condition now in the collection, or null when none joined it
+    215              */
+    216             private function renew(?ConditionInterface $removed, ?ConditionInterface $added): void
+    217             {
++   218    73x          if (null === $this->byName) {
++   219     1x              return;
+    220                 }
+    221
++   222    73x          if ($removed instanceof ConditionInterface) {
++   223     8x              unset($this->byName[$removed->getName()]);
+    224                 }
+    225
++   226    73x          if ($added instanceof ConditionInterface) {
++   227    73x              $this->byName[$added->getName()] = $added;
+    228                 }
+    229             }
+    230         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

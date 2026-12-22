@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 3 of 3.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Context/ClientResolver.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Context/ClientResolver.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -58,9 +58,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      35              */
      36             public static function resolve(?ClientInterface $client): ClientInterface
      37             {
-+    38   135x          return $client
-+    39   135x              ?? Context::getClient()
-+    40   135x              ?? throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::HELPER_CLIENT_MISSING)]);
++    38   143x          return $client
++    39   143x              ?? Context::getClient()
++    40   143x              ?? throw ClientError::Configuration->exception(context: ['message' => Translator::trans(Messages::HELPER_CLIENT_MISSING)]);
      41             }
      42         }
 ```

@@ -2,13 +2,19 @@
 
 # `src/Models/Collections/KeyedCollection.php`
 
-**100.0%** of lines covered: 68 of 68.
+**100.0%** of lines covered: 82 of 82.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Models/Collections/KeyedCollection.php) at `36b4158`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/Collections/KeyedCollection.php) at `693d5ea`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-22 | no change | 100.0% | [#192 fix: harden the SDK against hostile servers and credential exposure](https://github.com/evansims/openfga-php/pull/192) |
 
 ## Source
 
@@ -66,301 +72,348 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      49             private static array $cachedSchemas = [];
      50
      51             /**
-     52              * @var array<int|string, T>
-     53              */
-     54             private array $models = [];
-     55
-     56             private int $position = 0;
+     52              * The keys of the models in order, kept while an iteration is past its first item, or null when not known.
+     53              *
+     54              * @var list<int|string>|null
+     55              */
+     56             private ?array $keys = null;
      57
      58             /**
-     59              * @param array<int|string, T> $items
-     60              *
-     61              * @throws ClientThrowable          When item type is not defined or invalid
-     62              * @throws InvalidArgumentException If message translation parameters are invalid
-     63              * @throws ReflectionException      If exception location capture fails
-     64              */
-     65             public function __construct(array $items)
-     66             {
-+    67   553x          $reflection = new ReflectionClass(static::class);
-+    68   553x          $property = $reflection->getProperty('itemType');
-     69
-+    70   553x          if (! $property->isInitialized()) {
-+    71     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_UNDEFINED_ITEM_TYPE, ['class' => static::class])]);
-     72                 }
-     73
-+    74   552x          if (! is_a(static::$itemType, ModelInterface::class, true)) {
-+    75     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_INVALID_ITEM_TYPE_INTERFACE, ['interface' => ModelInterface::class, 'given' => static::$itemType])]);
-     76                 }
-     77
-+    78   551x          $isAssoc = ! array_is_list($items);
-     79
-+    80   551x          if ($isAssoc) {
-     81                     // For associative arrays, use the provided keys
-+    82   490x              foreach ($items as $key => $item) {
-+    83   490x                  $this->add((string) $key, $item);
-     84                     }
-     85                 } else {
-     86                     // For numeric arrays, use numeric indices as strings
-+    87   326x              foreach ($items as $index => $item) {
-+    88     2x                  $this->add((string) $index, $item);
-     89                     }
-     90                 }
-     91             }
-     92
-     93             /**
-     94              * @inheritDoc
-     95              *
-     96              * @throws ClientThrowable          If item type is not defined or invalid
-     97              * @throws InvalidArgumentException If message translation parameters are invalid
-     98              * @throws ReflectionException      If exception location capture fails
-     99              */
-    100             #[Override]
-    101             public static function schema(): CollectionSchemaInterface
-    102             {
-+   103   985x          if (isset(self::$cachedSchemas[static::class])) {
-+   104   981x              return self::$cachedSchemas[static::class];
-    105                 }
-    106
-+   107     4x          $reflection = new ReflectionClass(static::class);
-+   108     4x          $property = $reflection->getProperty('itemType');
-    109
-+   110     4x          if (! $property->isInitialized()) {
-+   111     1x              throw SerializationError::UndefinedItemType->exception();
+     59              * @var array<int|string, T>
+     60              */
+     61             private array $models = [];
+     62
+     63             private int $position = 0;
+     64
+     65             /**
+     66              * @param array<int|string, T> $items
+     67              *
+     68              * @throws ClientThrowable          When item type is not defined or invalid
+     69              * @throws InvalidArgumentException If message translation parameters are invalid
+     70              * @throws ReflectionException      If exception location capture fails
+     71              */
+     72             public function __construct(array $items)
+     73             {
++    74   565x          $reflection = new ReflectionClass(static::class);
++    75   565x          $property = $reflection->getProperty('itemType');
+     76
++    77   565x          if (! $property->isInitialized()) {
++    78     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_UNDEFINED_ITEM_TYPE, ['class' => static::class])]);
+     79                 }
+     80
++    81   564x          if (! is_a(static::$itemType, ModelInterface::class, true)) {
++    82     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_INVALID_ITEM_TYPE_INTERFACE, ['interface' => ModelInterface::class, 'given' => static::$itemType])]);
+     83                 }
+     84
++    85   563x          $isAssoc = ! array_is_list($items);
+     86
++    87   563x          if ($isAssoc) {
+     88                     // For associative arrays, use the provided keys
++    89   502x              foreach ($items as $key => $item) {
++    90   502x                  $this->add((string) $key, $item);
+     91                     }
+     92                 } else {
+     93                     // For numeric arrays, use numeric indices as strings
++    94   326x              foreach ($items as $index => $item) {
++    95     2x                  $this->add((string) $index, $item);
+     96                     }
+     97                 }
+     98             }
+     99
+    100             /**
+    101              * @inheritDoc
+    102              *
+    103              * @throws ClientThrowable          If item type is not defined or invalid
+    104              * @throws InvalidArgumentException If message translation parameters are invalid
+    105              * @throws ReflectionException      If exception location capture fails
+    106              */
+    107             #[Override]
+    108             public static function schema(): CollectionSchemaInterface
+    109             {
++   110  1047x          if (isset(self::$cachedSchemas[static::class])) {
++   111  1043x              return self::$cachedSchemas[static::class];
     112                 }
     113
-+   114     3x          if (! is_a(static::$itemType, ModelInterface::class, true)) {
-+   115     1x              throw SerializationError::InvalidItemType->exception();
-    116                 }
-    117
-+   118     2x          $schema = new CollectionSchema(
-+   119     2x              className: static::class,
-+   120     2x              itemType: static::$itemType,
-+   121     2x              requireItems: false,
-+   122     2x          );
-+   123     2x          self::$cachedSchemas[static::class] = $schema;
++   114     4x          $reflection = new ReflectionClass(static::class);
++   115     4x          $property = $reflection->getProperty('itemType');
+    116
++   117     4x          if (! $property->isInitialized()) {
++   118     1x              throw SerializationError::UndefinedItemType->exception();
+    119                 }
+    120
++   121     3x          if (! is_a(static::$itemType, ModelInterface::class, true)) {
++   122     1x              throw SerializationError::InvalidItemType->exception();
+    123                 }
     124
-+   125     2x          return $schema;
-    126             }
-    127
-    128             /**
-    129              * @inheritDoc
-    130              *
-    131              * @throws ClientThrowable          If the item is not an instance of the expected type
-    132              * @throws InvalidArgumentException If message translation parameters are invalid
-    133              * @throws ReflectionException      If exception location capture fails
-    134              */
-    135             #[Override]
-    136             public function add(string $key, ModelInterface $item): static
-    137             {
-+   138   502x          if (! $item instanceof static::$itemType) {
-+   139     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_INVALID_ITEM_INSTANCE, ['expected' => static::$itemType, 'given' => $item::class])]);
-    140                 }
-    141
-+   142   501x          $this->models[$key] = $item;
-    143
-+   144   501x          return $this;
-    145             }
-    146
-    147             /**
-    148              * @inheritDoc
-    149              *
-    150              * @return int<0, max>
-    151              */
-    152             #[Override]
-    153             public function count(): int
-    154             {
-+   155   381x          return count($this->models);
-    156             }
-    157
-    158             /**
-    159              * @inheritDoc
-    160              *
-    161              * @throws ClientThrowable          If the current key is not a string
-    162              * @throws InvalidArgumentException If message translation parameters are invalid
-    163              * @throws ReflectionException      If exception location capture fails
-    164              */
-    165             #[Override]
-    166             public function current(): ModelInterface
-    167             {
-+   168   353x          $key = $this->key();
-    169
-+   170   353x          return $this->models[$key];
-    171             }
-    172
-    173             /**
-    174              * @inheritDoc
-    175              */
-    176             #[Override]
-    177             public function get(string $key)
-    178             {
-+   179   398x          return $this->models[$key] ?? null;
-    180             }
-    181
-    182             /**
-    183              * @inheritDoc
-    184              */
-    185             #[Override]
-    186             public function has(string $key): bool
-    187             {
-+   188   356x          return isset($this->models[$key]);
-    189             }
-    190
-    191             /**
-    192              * @inheritDoc
-    193              */
-    194             #[Override]
-    195             public function isEmpty(): bool
-    196             {
-+   197    15x          return [] === $this->models;
-    198             }
-    199
-    200             /**
-    201              * @inheritDoc
-    202              *
-    203              * @return array<string, mixed>
-    204              */
-    205             #[Override]
-    206             public function jsonSerialize(): array
-    207             {
-    208                 /** @var array<string, mixed> $result */
-+   209   195x          $result = [];
-    210
-+   211   195x          foreach ($this->models as $key => $model) {
-+   212   192x              if (is_string($key)) {
-    213                         /** @var array<string, mixed> $serialized */
-+   214   192x                  $serialized = $model->jsonSerialize();
-+   215   192x                  $result[$key] = $serialized;
-    216                     }
-    217                 }
++   125     2x          $schema = new CollectionSchema(
++   126     2x              className: static::class,
++   127     2x              itemType: static::$itemType,
++   128     2x              requireItems: false,
++   129     2x          );
++   130     2x          self::$cachedSchemas[static::class] = $schema;
+    131
++   132     2x          return $schema;
+    133             }
+    134
+    135             /**
+    136              * @inheritDoc
+    137              *
+    138              * @throws ClientThrowable          If the item is not an instance of the expected type
+    139              * @throws InvalidArgumentException If message translation parameters are invalid
+    140              * @throws ReflectionException      If exception location capture fails
+    141              */
+    142             #[Override]
+    143             public function add(string $key, ModelInterface $item): static
+    144             {
++   145   514x          if (! $item instanceof static::$itemType) {
++   146     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_INVALID_ITEM_INSTANCE, ['expected' => static::$itemType, 'given' => $item::class])]);
+    147                 }
+    148
++   149   513x          $this->models[$key] = $item;
++   150   513x          $this->noteNewKey();
+    151
++   152   513x          return $this;
+    153             }
+    154
+    155             /**
+    156              * @inheritDoc
+    157              *
+    158              * @return int<0, max>
+    159              */
+    160             #[Override]
+    161             public function count(): int
+    162             {
++   163   381x          return count($this->models);
+    164             }
+    165
+    166             /**
+    167              * @inheritDoc
+    168              *
+    169              * @throws ClientThrowable          If the current key is not a string
+    170              * @throws InvalidArgumentException If message translation parameters are invalid
+    171              * @throws ReflectionException      If exception location capture fails
+    172              */
+    173             #[Override]
+    174             public function current(): ModelInterface
+    175             {
++   176   364x          $key = $this->key();
+    177
++   178   364x          return $this->models[$key];
+    179             }
+    180
+    181             /**
+    182              * @inheritDoc
+    183              */
+    184             #[Override]
+    185             public function get(string $key)
+    186             {
++   187   398x          return $this->models[$key] ?? null;
+    188             }
+    189
+    190             /**
+    191              * @inheritDoc
+    192              */
+    193             #[Override]
+    194             public function has(string $key): bool
+    195             {
++   196   356x          return isset($this->models[$key]);
+    197             }
+    198
+    199             /**
+    200              * @inheritDoc
+    201              */
+    202             #[Override]
+    203             public function isEmpty(): bool
+    204             {
++   205    15x          return [] === $this->models;
+    206             }
+    207
+    208             /**
+    209              * @inheritDoc
+    210              *
+    211              * @return array<string, mixed>
+    212              */
+    213             #[Override]
+    214             public function jsonSerialize(): array
+    215             {
+    216                 /** @var array<string, mixed> $result */
++   217   195x          $result = [];
     218
-+   219   195x          return $result;
-    220             }
-    221
-    222             /**
-    223              * @inheritDoc
-    224              *
-    225              * @throws ClientThrowable          If the current key is not a string
-    226              * @throws InvalidArgumentException If message translation parameters are invalid
-    227              * @throws ReflectionException      If exception location capture fails
-    228              */
-    229             #[Override]
-    230             public function key(): string
-    231             {
-+   232   358x          $key = array_keys($this->models)[$this->position] ?? null;
-    233
-+   234   358x          if (! is_string($key)) {
-+   235     5x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_INVALID_KEY_TYPE, ['given' => get_debug_type($key)])]);
-    236                 }
-    237
-+   238   353x          return $key;
-    239             }
-    240
-    241             /**
-    242              * @inheritDoc
-    243              */
-    244             #[Override]
-    245             public function next(): void
-    246             {
-+   247   351x          ++$this->position;
-    248             }
-    249
-    250             /**
-    251              * @inheritDoc
-    252              */
-    253             #[Override]
-    254             public function offsetExists(mixed $offset): bool
-    255             {
-+   256     6x          if (! is_string($offset)) {
-    257                     return false;
-    258                 }
-    259
-+   260     6x          return isset($this->models[$offset]);
-    261             }
-    262
-    263             /**
-    264              * @inheritDoc
-    265              */
-    266             #[Override]
-    267             public function offsetGet(mixed $offset): ?ModelInterface
-    268             {
-+   269     4x          if (! is_string($offset)) {
-    270                     return null;
-    271                 }
-    272
-+   273     4x          return $this->models[$offset] ?? null;
-    274             }
-    275
-    276             /**
-    277              * @inheritDoc
-    278              *
-    279              * @throws ClientThrowable          If the value is not an instance of the expected type or offset is not a string
-    280              * @throws InvalidArgumentException If message translation parameters are invalid
-    281              * @throws ReflectionException      If exception location capture fails
-    282              */
-    283             #[Override]
-    284             public function offsetSet(mixed $offset, mixed $value): void
-    285             {
-+   286     5x          if (! $value instanceof static::$itemType) {
-+   287     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_INVALID_VALUE_TYPE, ['expected' => static::$itemType, 'given' => get_debug_type($value)])]);
-    288                 }
-    289
-+   290     3x          if (! is_string($offset)) {
-+   291     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_KEY_MUST_BE_STRING)]);
-    292                 }
-    293
-+   294     2x          $this->models[$offset] = $value;
-    295             }
-    296
-    297             /**
-    298              * @inheritDoc
-    299              */
-    300             #[Override]
-    301             public function offsetUnset(mixed $offset): void
-    302             {
-+   303     2x          if (is_string($offset) && isset($this->models[$offset])) {
-+   304     1x              unset($this->models[$offset]);
-    305                 }
-    306             }
-    307
-    308             /**
-    309              * @inheritDoc
-    310              */
-    311             #[Override]
-    312             public function rewind(): void
-    313             {
-+   314   355x          $this->position = 0;
-    315             }
-    316
-    317             /**
-    318              * @inheritDoc
-    319              */
-    320             #[Override]
-    321             public function toArray(): array
-    322             {
-+   323    16x          $copy = [];
-    324
-+   325    16x          foreach ($this->models as $key => $value) {
-+   326    14x              if (! is_string($key)) {
-+   327     1x                  continue;
-    328                     }
-    329
-+   330    14x              $copy[$key] = $value;
-    331                 }
-    332
-+   333    16x          return $copy;
-    334             }
-    335
-    336             /**
-    337              * @inheritDoc
-    338              */
-    339             #[Override]
-    340             public function valid(): bool
-    341             {
-+   342   354x          $keys = array_keys($this->models);
-    343
-+   344   354x          return isset($keys[$this->position]);
-    345             }
-    346         }
++   219   195x          foreach ($this->models as $key => $model) {
++   220   192x              if (is_string($key)) {
+    221                         /** @var array<string, mixed> $serialized */
++   222   192x                  $serialized = $model->jsonSerialize();
++   223   192x                  $result[$key] = $serialized;
+    224                     }
+    225                 }
+    226
++   227   195x          return $result;
+    228             }
+    229
+    230             /**
+    231              * @inheritDoc
+    232              *
+    233              * @throws ClientThrowable          If the current key is not a string
+    234              * @throws InvalidArgumentException If message translation parameters are invalid
+    235              * @throws ReflectionException      If exception location capture fails
+    236              */
+    237             #[Override]
+    238             public function key(): string
+    239             {
++   240   370x          $key = $this->keyAtPosition();
+    241
++   242   370x          if (! is_string($key)) {
++   243     5x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_INVALID_KEY_TYPE, ['given' => get_debug_type($key)])]);
+    244                 }
+    245
++   246   365x          return $key;
+    247             }
+    248
+    249             /**
+    250              * @inheritDoc
+    251              */
+    252             #[Override]
+    253             public function next(): void
+    254             {
++   255   363x          ++$this->position;
+    256
++   257   363x          if (! $this->valid()) {
++   258   362x              $this->keys = null;
+    259                 }
+    260             }
+    261
+    262             /**
+    263              * @inheritDoc
+    264              */
+    265             #[Override]
+    266             public function offsetExists(mixed $offset): bool
+    267             {
++   268     6x          if (! is_string($offset)) {
+    269                     return false;
+    270                 }
+    271
++   272     6x          return isset($this->models[$offset]);
+    273             }
+    274
+    275             /**
+    276              * @inheritDoc
+    277              */
+    278             #[Override]
+    279             public function offsetGet(mixed $offset): ?ModelInterface
+    280             {
++   281     4x          if (! is_string($offset)) {
+    282                     return null;
+    283                 }
+    284
++   285     4x          return $this->models[$offset] ?? null;
+    286             }
+    287
+    288             /**
+    289              * @inheritDoc
+    290              *
+    291              * @throws ClientThrowable          If the value is not an instance of the expected type or offset is not a string
+    292              * @throws InvalidArgumentException If message translation parameters are invalid
+    293              * @throws ReflectionException      If exception location capture fails
+    294              */
+    295             #[Override]
+    296             public function offsetSet(mixed $offset, mixed $value): void
+    297             {
++   298     8x          if (! $value instanceof static::$itemType) {
++   299     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_INVALID_VALUE_TYPE, ['expected' => static::$itemType, 'given' => get_debug_type($value)])]);
+    300                 }
+    301
++   302     6x          if (! is_string($offset)) {
++   303     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::COLLECTION_KEY_MUST_BE_STRING)]);
+    304                 }
+    305
++   306     5x          $this->models[$offset] = $value;
++   307     5x          $this->noteNewKey();
+    308             }
+    309
+    310             /**
+    311              * @inheritDoc
+    312              */
+    313             #[Override]
+    314             public function offsetUnset(mixed $offset): void
+    315             {
++   316     8x          if (is_string($offset) && isset($this->models[$offset])) {
++   317     7x              unset($this->models[$offset]);
++   318     7x              $this->keys = null;
+    319                 }
+    320             }
+    321
+    322             /**
+    323              * @inheritDoc
+    324              */
+    325             #[Override]
+    326             public function rewind(): void
+    327             {
++   328   366x          $this->position = 0;
++   329   366x          $this->keys = null;
+    330             }
+    331
+    332             /**
+    333              * @inheritDoc
+    334              */
+    335             #[Override]
+    336             public function toArray(): array
+    337             {
++   338    16x          $copy = [];
+    339
++   340    16x          foreach ($this->models as $key => $value) {
++   341    14x              if (! is_string($key)) {
++   342     1x                  continue;
+    343                     }
+    344
++   345    14x              $copy[$key] = $value;
+    346                 }
+    347
++   348    16x          return $copy;
+    349             }
+    350
+    351             /**
+    352              * @inheritDoc
+    353              */
+    354             #[Override]
+    355             public function valid(): bool
+    356             {
++   357   373x          return $this->position < count($this->models);
+    358             }
+    359
+    360             /**
+    361              * Find the key of the model at the iterator's position without listing every key at each step.
+    362              *
+    363              * The keys are listed once per iteration, on its second step, and noteNewKey() keeps the list current.
+    364              *
+    365              * @return int|string|null The key, or null when the position is past the last model
+    366              */
+    367             private function keyAtPosition(): int | string | null
+    368             {
++   369   370x          if (! $this->valid()) {
++   370     1x              return null;
+    371                 }
+    372
++   373   369x          if (0 === $this->position) {
++   374   367x              return array_key_first($this->models);
+    375                 }
+    376
++   377   349x          $this->keys ??= array_keys($this->models);
+    378
++   379   349x          return $this->keys[$this->position] ?? null;
+    380             }
+    381
+    382             /**
+    383              * Add the last model's key to the known keys when the model just stored was given a new one.
+    384              */
+    385             private function noteNewKey(): void
+    386             {
++   387   514x          $last = array_key_last($this->models);
+    388
++   389   514x          if (null !== $this->keys && null !== $last && count($this->keys) < count($this->models)) {
++   390     2x              $this->keys[] = $last;
+    391                 }
+    392             }
+    393         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

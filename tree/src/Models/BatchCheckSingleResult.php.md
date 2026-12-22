@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 37 of 37.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/BatchCheckSingleResult.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/BatchCheckSingleResult.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -59,7 +59,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      42                 private readonly ?bool $allowed = null,
      43                 private readonly ?CheckErrorInterface $error = null,
      44             ) {
-+    45    61x      }
++    45    68x      }
      46
      47             /**
      48              * @inheritDoc
@@ -71,26 +71,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      54              */
      55             public static function fromArray(array $data): static
      56             {
-+    57    29x          $allowed = null;
++    57    36x          $allowed = null;
      58
-+    59    29x          if (isset($data['allowed']) && is_bool($data['allowed'])) {
-+    60    15x              $allowed = $data['allowed'];
++    59    36x          if (isset($data['allowed']) && is_bool($data['allowed'])) {
++    60    22x              $allowed = $data['allowed'];
      61                 }
      62
-+    63    29x          $error = null;
++    63    36x          $error = null;
      64
-+    65    29x          if (isset($data['error']) && is_array($data['error'])) {
++    65    36x          if (isset($data['error']) && is_array($data['error'])) {
 +    66     7x              $error = CheckError::fromArray($data['error']);
-+    67    22x          } elseif (isset($data['error']) && $data['error'] instanceof CheckErrorInterface) {
++    67    29x          } elseif (isset($data['error']) && $data['error'] instanceof CheckErrorInterface) {
 +    68     5x              $error = $data['error'];
-+    69    17x          } elseif (isset($data['error']) && is_object($data['error'])) {
++    69    24x          } elseif (isset($data['error']) && is_object($data['error'])) {
 +    70     3x              $error = CheckError::fromArray(get_object_vars($data['error']));
      71                 }
      72
-+    73    29x          return new self(
-+    74    29x              allowed: $allowed,
-+    75    29x              error: $error,
-+    76    29x          );
++    73    36x          return new self(
++    74    36x              allowed: $allowed,
++    75    36x              error: $error,
++    76    36x          );
      77             }
      78
      79             /**
@@ -116,7 +116,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      99             #[Override]
     100             public function getAllowed(): ?bool
     101             {
-+   102    41x          return $this->allowed;
++   102    48x          return $this->allowed;
     103             }
     104
     105             /**

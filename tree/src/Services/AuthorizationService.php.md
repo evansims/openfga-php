@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 97 of 97.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Services/AuthorizationService.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Services/AuthorizationService.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -70,7 +70,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      47             public function __construct(
      48                 private HttpServiceInterface $httpService,
      49             ) {
-+    50    93x          $this->validator = new SchemaValidator;
++    50   101x          $this->validator = new SchemaValidator;
      51             }
      52
      53             /**
@@ -86,21 +86,21 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      63                 ?Consistency $consistency = null,
      64             ): FailureInterface | SuccessInterface {
      65                 try {
-+    66    17x              $request = new BatchCheckRequest(
-+    67    17x                  store: $this->getStoreId($store),
-+    68    17x                  model: $this->getModelId($model),
-+    69    17x                  checks: $checks,
-+    70    17x                  consistency: $consistency,
-+    71    17x              );
++    66    18x              $request = new BatchCheckRequest(
++    67    18x                  store: $this->getStoreId($store),
++    68    18x                  model: $this->getModelId($model),
++    69    18x                  checks: $checks,
++    70    18x                  consistency: $consistency,
++    71    18x              );
      72
-+    73    15x              $response = $this->httpService->send($request);
-+    74     9x              $lastRequest = $this->httpService->getLastRequest();
++    73    16x              $response = $this->httpService->send($request);
++    74    10x              $lastRequest = $this->httpService->getLastRequest();
      75
-+    76     9x              if (! $lastRequest instanceof HttpRequestInterface) {
++    76    10x              if (! $lastRequest instanceof HttpRequestInterface) {
      77                         throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
      78                     }
      79
-+    80     9x              return new Success(BatchCheckResponse::fromResponse($response, $lastRequest, $this->getValidator()));
++    80    10x              return new Success(BatchCheckResponse::fromResponse($response, $lastRequest, $this->getValidator()));
 +    81    10x          } catch (Throwable $throwable) {
 +    82    10x              return new Failure($throwable);
      83                 }
@@ -122,17 +122,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      99                 ?Consistency $consistency = null,
     100             ): FailureInterface | SuccessInterface {
     101                 try {
-+   102    17x              $request = new CheckRequest(
-+   103    17x                  store: $this->getStoreId($store),
-+   104    17x                  model: $this->getModelId($model),
-+   105    17x                  tupleKey: $tupleKey,
-+   106    17x                  trace: $trace,
-+   107    17x                  context: $context,
-+   108    17x                  contextualTuples: $contextualTuples,
-+   109    17x                  consistency: $consistency,
-+   110    17x              );
++   102    21x              $request = new CheckRequest(
++   103    21x                  store: $this->getStoreId($store),
++   104    21x                  model: $this->getModelId($model),
++   105    21x                  tupleKey: $tupleKey,
++   106    21x                  trace: $trace,
++   107    21x                  context: $context,
++   108    21x                  contextualTuples: $contextualTuples,
++   109    21x                  consistency: $consistency,
++   110    21x              );
     111
-+   112    16x              $response = $this->httpService->send($request);
++   112    20x              $response = $this->httpService->send($request);
 +   113     9x              $lastRequest = $this->httpService->getLastRequest();
     114
 +   115     9x              if (! $lastRequest instanceof HttpRequestInterface) {
@@ -140,8 +140,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     117                     }
     118
 +   119     8x              return new Success(CheckResponse::fromResponse($response, $lastRequest, $this->getValidator()));
-+   120    13x          } catch (Throwable $throwable) {
-+   121    13x              return new Failure($throwable);
++   120    17x          } catch (Throwable $throwable) {
++   121    17x              return new Failure($throwable);
     122                 }
     123             }
     124
@@ -279,25 +279,25 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     256                 ?Consistency $consistency = null,
     257             ): FailureInterface | SuccessInterface {
     258                 try {
-+   259    16x              $request = new StreamedListObjectsRequest(
-+   260    16x                  type: $type,
-+   261    16x                  relation: $relation,
-+   262    16x                  user: $user,
-+   263    16x                  context: $context,
-+   264    16x                  contextualTuples: $contextualTuples,
-+   265    16x                  store: $this->getStoreId($store),
-+   266    16x                  model: $this->getModelId($model),
-+   267    16x                  consistency: $consistency,
-+   268    16x              );
++   259    19x              $request = new StreamedListObjectsRequest(
++   260    19x                  type: $type,
++   261    19x                  relation: $relation,
++   262    19x                  user: $user,
++   263    19x                  context: $context,
++   264    19x                  contextualTuples: $contextualTuples,
++   265    19x                  store: $this->getStoreId($store),
++   266    19x                  model: $this->getModelId($model),
++   267    19x                  consistency: $consistency,
++   268    19x              );
     269
-+   270    15x              $response = $this->httpService->send($request);
-+   271    10x              $lastRequest = $this->httpService->getLastRequest();
++   270    18x              $response = $this->httpService->send($request);
++   271    13x              $lastRequest = $this->httpService->getLastRequest();
     272
-+   273    10x              if (! $lastRequest instanceof HttpRequestInterface) {
++   273    13x              if (! $lastRequest instanceof HttpRequestInterface) {
     274                         throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
     275                     }
     276
-+   277    10x              return new Success(StreamedListObjectsResponse::fromResponse($response, $lastRequest, $this->getValidator()));
++   277    13x              return new Success(StreamedListObjectsResponse::fromResponse($response, $lastRequest, $this->getValidator()));
 +   278    12x          } catch (Throwable $throwable) {
 +   279    12x              return new Failure($throwable);
     280                 }
@@ -316,11 +316,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     293              */
     294             private function getModelId(AuthorizationModelInterface | string | null $model): ?string
     295             {
-+   296    73x          if ($model instanceof AuthorizationModelInterface) {
++   296    81x          if ($model instanceof AuthorizationModelInterface) {
 +   297     6x              return $model->getId();
     298                 }
     299
-+   300    72x          return $model;
++   300    80x          return $model;
     301             }
     302
     303             /**
@@ -335,11 +335,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     312              */
     313             private function getStoreId(StoreInterface | string $store): string
     314             {
-+   315    73x          if ($store instanceof StoreInterface) {
++   315    81x          if ($store instanceof StoreInterface) {
 +   316     2x              return $store->getId();
     317                 }
     318
-+   319    71x          return $store;
++   319    79x          return $store;
     320             }
     321
     322             /**
@@ -349,7 +349,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     326              */
     327             private function getValidator(): SchemaValidator
     328             {
-+   329    37x          return $this->validator;
++   329    41x          return $this->validator;
     330             }
     331         }
 ```

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 6 of 6.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Exceptions/SerializationException.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Exceptions/SerializationException.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -62,18 +62,18 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45                 private readonly ?Throwable $previous = null,
      46             ) {
      47                 /** @var string $message */
-+    48   443x          $message = $context['message'] ?? '';
++    48   463x          $message = $context['message'] ?? '';
      49
      50                 // If no message was provided, use the default message for this error kind
-+    51   443x          if ('' === $message) {
++    51   463x          if ('' === $message) {
      52                     // Remove 'message' from context to avoid circular reference
-+    53   132x              $parameters = $context;
-+    54   132x              unset($parameters['message']);
++    53   136x              $parameters = $context;
++    54   136x              unset($parameters['message']);
      55
-+    56   132x              $message = Translator::trans(DefaultMessages::forSerializationError($kind), $parameters);
++    56   136x              $message = Translator::trans(DefaultMessages::forSerializationError($kind), $parameters);
      57                 }
      58
-+    59   443x          parent::__construct($message, 0, $previous);
++    59   463x          parent::__construct($message, 0, $previous);
      60             }
      61         }
 ```

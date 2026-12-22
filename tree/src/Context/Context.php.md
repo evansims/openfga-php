@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 38 of 38.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Context/Context.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Context/Context.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -148,7 +148,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     125             #[Override]
     126             public static function getModel(): AuthorizationModelInterface | string | null
     127             {
-+   128    25x          return self::active()?->model;
++   128    26x          return self::active()?->model;
     129             }
     130
     131             /**
@@ -243,10 +243,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     220              */
     221             private static function active(): ?self
     222             {
-+   223    51x          $fiber = Fiber::getCurrent();
++   223    52x          $fiber = Fiber::getCurrent();
     224
-+   225    51x          if (! $fiber instanceof Fiber || ! self::$fibers instanceof WeakMap) {
-+   226    48x              return self::$current;
++   225    52x          if (! $fiber instanceof Fiber || ! self::$fibers instanceof WeakMap) {
++   226    49x              return self::$current;
     227                 }
     228
 +   229    11x          return self::$fibers[$fiber] ?? self::$current;

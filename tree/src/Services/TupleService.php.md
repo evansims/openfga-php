@@ -2,9 +2,9 @@
 
 # `src/Services/TupleService.php`
 
-**100.0%** of lines covered: 195 of 195.
+**100.0%** of lines covered: 197 of 197.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Services/TupleService.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Services/TupleService.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -14,6 +14,7 @@ None.
 
 | Date | Change | Coverage | Pull request |
 | :--- | ---: | ---: | :--- |
+| 2026-12-22 | no change | 100.0% | [#192 fix: harden the SDK against hostile servers and credential exposure](https://github.com/evansims/openfga-php/pull/192) |
 | 2026-12-16 | no change | 100.0% | [#159 feat: request parity with OpenFGA v1.23.1](https://github.com/evansims/openfga-php/pull/159) |
 
 ## Source
@@ -75,7 +76,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52                 private TupleRepositoryInterface $tupleRepository,
      53                 private Language $language = Language::English,
      54             ) {
-+    55   198x      }
++    55   212x      }
      56
      57             /**
      58              * @inheritDoc
@@ -238,356 +239,360 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     215                 ?int $maxItems = null,
     216             ): FailureInterface | SuccessInterface {
     217                 try {
-+   218    26x              $types = [];
-+   219    26x              $relations = [];
-+   220    26x              $users = [];
-+   221    26x              $counted = 0;
-+   222    26x              $storeObj = $this->resolveStore($store);
++   218    27x              $types = [];
++   219    27x              $relations = [];
++   220    27x              $users = [];
++   221    27x              $counted = 0;
++   222    27x              $storeObj = $this->resolveStore($store);
     223
-+   224    26x              if ('' === $storeObj->getId()) {
++   224    27x              if ('' === $storeObj->getId()) {
 +   225     7x                  $message = Translator::trans(Messages::REQUEST_STORE_ID_EMPTY, [], $this->language);
     226
 +   227     7x                  throw ClientError::Validation->exception(context: ['message' => $message]);
     228                     }
     229
-+   230    19x              if (null !== $maxItems && 1 > $maxItems) {
++   230    20x              if (null !== $maxItems && 1 > $maxItems) {
 +   231     4x                  return new Success($this->statistics($counted, $types, $relations, $users, false));
     232                     }
     233
-+   234    15x              $filter = new TupleKey(user: '', relation: '', object: '');
-+   235    15x              $tokens = new ContinuationTokens;
-+   236    15x              $continuationToken = null;
++   234    16x              $filter = new TupleKey(user: '', relation: '', object: '');
++   235    16x              $tokens = new ContinuationTokens;
++   236    16x              $continuationToken = null;
     237
-+   238    15x              while (true) {
-+   239    15x                  $result = $this->tupleRepository->read(
-+   240    15x                      store: $storeObj,
-+   241    15x                      filter: $filter,
-+   242    15x                      continuationToken: $continuationToken,
-+   243    15x                      pageSize: null === $maxItems ? 100 : min(100, $maxItems - $counted),
-+   244    15x                  );
++   238    16x              while (true) {
++   239    16x                  $result = $this->tupleRepository->read(
++   240    16x                      store: $storeObj,
++   241    16x                      filter: $filter,
++   242    16x                      continuationToken: $continuationToken,
++   243    16x                      pageSize: null === $maxItems ? 100 : min(100, $maxItems - $counted),
++   244    16x                  );
     245
-+   246    15x                  if ($result instanceof FailureInterface) {
++   246    16x                  if ($result instanceof FailureInterface) {
 +   247     2x                      return $result;
     248                         }
     249
-+   250    13x                  $response = $result->val();
++   250    14x                  $response = $result->val();
     251
-+   252    13x                  if (! $response instanceof ReadTuplesResponseInterface) {
++   252    14x                  if (! $response instanceof ReadTuplesResponseInterface) {
 +   253     1x                      $message = Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language);
     254
 +   255     1x                      throw ClientError::Serialization->exception(context: ['message' => $message]);
     256                         }
     257
-+   258    12x                  foreach ($response->getTuples() as $tuple) {
-+   259    10x                      $key = $tuple->getKey();
-+   260    10x                      $objectType = $this->typeOf($key->getObject());
-+   261    10x                      $relation = $objectType . '#' . $key->getRelation();
-+   262    10x                      $userType = $this->typeOf($key->getUser());
++   258    13x                  foreach ($response->getTuples() as $tuple) {
++   259    11x                      $key = $tuple->getKey();
++   260    11x                      $objectType = $this->typeOf($key->getObject());
++   261    11x                      $relation = $objectType . '#' . $key->getRelation();
++   262    11x                      $userType = $this->typeOf($key->getUser());
     263
-+   264    10x                      $types[$objectType] = ($types[$objectType] ?? 0) + 1;
-+   265    10x                      $relations[$relation] = ($relations[$relation] ?? 0) + 1;
-+   266    10x                      $users[$userType] = ($users[$userType] ?? 0) + 1;
-+   267    10x                      ++$counted;
++   264    11x                      $types[$objectType] = ($types[$objectType] ?? 0) + 1;
++   265    11x                      $relations[$relation] = ($relations[$relation] ?? 0) + 1;
++   266    11x                      $users[$userType] = ($users[$userType] ?? 0) + 1;
++   267    11x                      ++$counted;
     268                         }
     269
-+   270    12x                  $continuationToken = $response->getContinuationToken();
++   270    13x                  $continuationToken = $response->getContinuationToken();
     271
-+   272    12x                  if (null === $continuationToken || '' === $continuationToken) {
++   272    13x                  if (null === $continuationToken || '' === $continuationToken) {
 +   273     9x                      return new Success($this->statistics($counted, $types, $relations, $users, true));
     274                         }
     275
-+   276     4x                  if (null !== $maxItems && $counted >= $maxItems) {
++   276     5x                  if (null !== $maxItems && $counted >= $maxItems) {
 +   277     2x                      return new Success($this->statistics($counted, $types, $relations, $users, false));
     278                         }
     279
-+   280     3x                  if ($tokens->repeated($continuationToken)) {
++   280     4x                  if ($tokens->repeated($continuationToken)) {
 +   281     1x                      return new Failure(ContinuationTokens::repeatedTokenException($this->language));
     282                         }
-    283                     }
-+   284     8x          } catch (Throwable $throwable) {
-+   285     8x              return new Failure($throwable);
-    286                 }
-    287             }
-    288
-    289             /**
-    290              * @inheritDoc
-    291              *
-    292              * @throws ClientThrowable          If validation or serialization errors occur
-    293              * @throws InvalidArgumentException If message translation parameters are invalid
-    294              * @throws ReflectionException      If exception location capture fails
-    295              */
-    296             #[Override]
-    297             public function listChanges(
-    298                 StoreInterface | string $store,
-    299                 ?string $type = null,
-    300                 ?DateTimeImmutable $startTime = null,
-    301                 ?string $continuationToken = null,
-    302                 ?int $pageSize = null,
-    303             ): FailureInterface | SuccessInterface {
-    304                 try {
-    305                     // Delegate to repository
-+   306    14x              return $this->tupleRepository->listChanges(
-+   307    14x                  store: $this->resolveStore($store),
-+   308    14x                  type: $type,
-+   309    14x                  startTime: $startTime,
-+   310    14x                  continuationToken: $continuationToken,
-+   311    14x                  pageSize: $pageSize,
-+   312    14x              );
-    313                 } catch (Throwable $throwable) {
-    314                     return new Failure($throwable);
-    315                 }
-    316             }
-    317
-    318             /**
-    319              * @inheritDoc
-    320              *
-    321              * @throws ClientThrowable          If validation or serialization errors occur
-    322              * @throws InvalidArgumentException If message translation parameters are invalid
-    323              * @throws ReflectionException      If exception location capture fails
-    324              */
-    325             #[Override]
-    326             public function read(
-    327                 StoreInterface | string $store,
-    328                 ?TupleKeyInterface $tupleKey = null,
-    329                 ?string $continuationToken = null,
-    330                 ?int $pageSize = null,
-    331                 ?Consistency $consistency = null,
-    332             ): FailureInterface | SuccessInterface {
-    333                 try {
-    334                     // Create a default tuple key filter if none provided
-+   335    17x              if (! $tupleKey instanceof TupleKeyInterface) {
-+   336    13x                  $tupleKey = new TupleKey(user: '', relation: '', object: '');
-    337                     }
-    338
-    339                     // Delegate to repository
-+   340    17x              return $this->tupleRepository->read(
-+   341    17x                  store: $this->resolveStore($store),
-+   342    17x                  filter: $tupleKey,
-+   343    17x                  continuationToken: $continuationToken,
-+   344    17x                  pageSize: $pageSize,
-+   345    17x                  consistency: $consistency,
-+   346    17x              );
-    347                 } catch (Throwable $throwable) {
-    348                     return new Failure($throwable);
-    349                 }
-    350             }
-    351
-    352             /**
-    353              * @inheritDoc
-    354              *
-    355              * @throws ClientThrowable          If validation or serialization errors occur
-    356              * @throws InvalidArgumentException If message translation parameters are invalid
-    357              * @throws ReflectionException      If exception location capture fails
-    358              */
-    359             #[Override]
-    360             public function write(
-    361                 StoreInterface | string $store,
-    362                 string $user,
-    363                 string $relation,
-    364                 string $object,
-    365                 AuthorizationModelInterface | string | null $model = null,
-    366                 ?OnDuplicateWrites $onDuplicateWrites = null,
-    367             ): FailureInterface | SuccessInterface {
-    368                 try {
-+   369    13x              $this->assertTupleParts($user, $relation, $object);
-    370
-+   371    10x              return $this->tupleRepository->write(
-+   372    10x                  store: $this->resolveStore($store),
-+   373    10x                  model: $this->resolveModel($model),
-+   374    10x                  tuples: new TupleKeys([new TupleKey($user, $relation, $object)]),
-+   375    10x                  transactional: true,
-+   376    10x                  onDuplicateWrites: $onDuplicateWrites,
-+   377    10x              );
-+   378     5x          } catch (Throwable $throwable) {
-+   379     5x              return new Failure($throwable);
-    380                 }
-    381             }
-    382
-    383             /**
-    384              * @inheritDoc
-    385              *
-    386              * @throws ClientThrowable          If validation or serialization errors occur
-    387              * @throws InvalidArgumentException If message translation parameters are invalid
-    388              * @throws ReflectionException      If exception location capture fails
-    389              */
-    390             #[Override]
-    391             public function writeBatch(
-    392                 StoreInterface | string $store,
-    393                 AuthorizationModelInterface | string | null $model = null,
-    394                 ?TupleKeysInterface $writes = null,
-    395                 ?TupleKeysInterface $deletes = null,
-    396                 bool $transactional = true,
-    397                 int $maxParallelRequests = 1,
-    398                 int $maxTuplesPerChunk = 100,
-    399                 int $maxRetries = 0,
-    400                 float $retryDelaySeconds = 1.0,
-    401                 bool $stopOnFirstError = false,
-    402                 ?OnDuplicateWrites $onDuplicateWrites = null,
-    403                 ?OnMissingDeletes $onMissingDeletes = null,
-    404             ): FailureInterface | SuccessInterface {
-    405                 try {
-    406                     // Handle empty operations - check if there are any operations to perform
-+   407    82x              $hasWrites = $writes instanceof TupleKeysInterface && 0 < $writes->count();
-+   408    82x              $hasDeletes = $deletes instanceof TupleKeysInterface && 0 < $deletes->count();
-    409
-+   410    82x              if (! $hasWrites && ! $hasDeletes) {
-+   411     4x                  return new Success(new WriteTuplesResponse(
-+   412     4x                      transactional: $transactional,
-+   413     4x                      totalOperations: 0,
-+   414     4x                      totalChunks: 0,
-+   415     4x                      successfulChunks: 0,
-+   416     4x                      failedChunks: 0,
-+   417     4x                  ));
-    418                     }
-    419
-    420                     // Use the repository to write the tuples
-+   421    78x              return $this->tupleRepository->writeAndDelete(
-+   422    78x                  store: $this->resolveStore($store),
-+   423    78x                  model: $this->resolveModel($model),
-+   424    78x                  writes: $writes,
-+   425    78x                  deletes: $deletes,
-+   426    78x                  transactional: $transactional,
-+   427    78x                  options: [
-+   428    78x                      'maxParallelRequests' => $maxParallelRequests,
-+   429    78x                      'maxTuplesPerChunk' => $maxTuplesPerChunk,
-+   430    78x                      'maxRetries' => $maxRetries,
-+   431    78x                      'retryDelaySeconds' => $retryDelaySeconds,
-+   432    78x                      'stopOnFirstError' => $stopOnFirstError,
-+   433    78x                  ],
-+   434    78x                  onDuplicateWrites: $onDuplicateWrites,
-+   435    78x                  onMissingDeletes: $onMissingDeletes,
-+   436    78x              );
-+   437     2x          } catch (Throwable $throwable) {
-+   438     2x              return new Failure($throwable);
-    439                 }
-    440             }
-    441
-    442             /**
-    443              * Reject a tuple whose user, relation or object is empty, before anything is sent.
-    444              *
-    445              * @param string $user     The user identifier, for example 'user:anne'
-    446              * @param string $relation The relation, for example 'reader'
-    447              * @param string $object   The object identifier, for example 'document:budget-2024'
+    283
++   284     4x                  if ($tokens->tooManyWithoutResults($response->getTuples()->count())) {
++   285     1x                      return new Failure(ContinuationTokens::withoutResultsException($this->language));
+    286                         }
+    287                     }
++   288     8x          } catch (Throwable $throwable) {
++   289     8x              return new Failure($throwable);
+    290                 }
+    291             }
+    292
+    293             /**
+    294              * @inheritDoc
+    295              *
+    296              * @throws ClientThrowable          If validation or serialization errors occur
+    297              * @throws InvalidArgumentException If message translation parameters are invalid
+    298              * @throws ReflectionException      If exception location capture fails
+    299              */
+    300             #[Override]
+    301             public function listChanges(
+    302                 StoreInterface | string $store,
+    303                 ?string $type = null,
+    304                 ?DateTimeImmutable $startTime = null,
+    305                 ?string $continuationToken = null,
+    306                 ?int $pageSize = null,
+    307             ): FailureInterface | SuccessInterface {
+    308                 try {
+    309                     // Delegate to repository
++   310    17x              return $this->tupleRepository->listChanges(
++   311    17x                  store: $this->resolveStore($store),
++   312    17x                  type: $type,
++   313    17x                  startTime: $startTime,
++   314    17x                  continuationToken: $continuationToken,
++   315    17x                  pageSize: $pageSize,
++   316    17x              );
+    317                 } catch (Throwable $throwable) {
+    318                     return new Failure($throwable);
+    319                 }
+    320             }
+    321
+    322             /**
+    323              * @inheritDoc
+    324              *
+    325              * @throws ClientThrowable          If validation or serialization errors occur
+    326              * @throws InvalidArgumentException If message translation parameters are invalid
+    327              * @throws ReflectionException      If exception location capture fails
+    328              */
+    329             #[Override]
+    330             public function read(
+    331                 StoreInterface | string $store,
+    332                 ?TupleKeyInterface $tupleKey = null,
+    333                 ?string $continuationToken = null,
+    334                 ?int $pageSize = null,
+    335                 ?Consistency $consistency = null,
+    336             ): FailureInterface | SuccessInterface {
+    337                 try {
+    338                     // Create a default tuple key filter if none provided
++   339    20x              if (! $tupleKey instanceof TupleKeyInterface) {
++   340    16x                  $tupleKey = new TupleKey(user: '', relation: '', object: '');
+    341                     }
+    342
+    343                     // Delegate to repository
++   344    20x              return $this->tupleRepository->read(
++   345    20x                  store: $this->resolveStore($store),
++   346    20x                  filter: $tupleKey,
++   347    20x                  continuationToken: $continuationToken,
++   348    20x                  pageSize: $pageSize,
++   349    20x                  consistency: $consistency,
++   350    20x              );
+    351                 } catch (Throwable $throwable) {
+    352                     return new Failure($throwable);
+    353                 }
+    354             }
+    355
+    356             /**
+    357              * @inheritDoc
+    358              *
+    359              * @throws ClientThrowable          If validation or serialization errors occur
+    360              * @throws InvalidArgumentException If message translation parameters are invalid
+    361              * @throws ReflectionException      If exception location capture fails
+    362              */
+    363             #[Override]
+    364             public function write(
+    365                 StoreInterface | string $store,
+    366                 string $user,
+    367                 string $relation,
+    368                 string $object,
+    369                 AuthorizationModelInterface | string | null $model = null,
+    370                 ?OnDuplicateWrites $onDuplicateWrites = null,
+    371             ): FailureInterface | SuccessInterface {
+    372                 try {
++   373    13x              $this->assertTupleParts($user, $relation, $object);
+    374
++   375    10x              return $this->tupleRepository->write(
++   376    10x                  store: $this->resolveStore($store),
++   377    10x                  model: $this->resolveModel($model),
++   378    10x                  tuples: new TupleKeys([new TupleKey($user, $relation, $object)]),
++   379    10x                  transactional: true,
++   380    10x                  onDuplicateWrites: $onDuplicateWrites,
++   381    10x              );
++   382     5x          } catch (Throwable $throwable) {
++   383     5x              return new Failure($throwable);
+    384                 }
+    385             }
+    386
+    387             /**
+    388              * @inheritDoc
+    389              *
+    390              * @throws ClientThrowable          If validation or serialization errors occur
+    391              * @throws InvalidArgumentException If message translation parameters are invalid
+    392              * @throws ReflectionException      If exception location capture fails
+    393              */
+    394             #[Override]
+    395             public function writeBatch(
+    396                 StoreInterface | string $store,
+    397                 AuthorizationModelInterface | string | null $model = null,
+    398                 ?TupleKeysInterface $writes = null,
+    399                 ?TupleKeysInterface $deletes = null,
+    400                 bool $transactional = true,
+    401                 int $maxParallelRequests = 1,
+    402                 int $maxTuplesPerChunk = 100,
+    403                 int $maxRetries = 0,
+    404                 float $retryDelaySeconds = 1.0,
+    405                 bool $stopOnFirstError = false,
+    406                 ?OnDuplicateWrites $onDuplicateWrites = null,
+    407                 ?OnMissingDeletes $onMissingDeletes = null,
+    408             ): FailureInterface | SuccessInterface {
+    409                 try {
+    410                     // Handle empty operations - check if there are any operations to perform
++   411    89x              $hasWrites = $writes instanceof TupleKeysInterface && 0 < $writes->count();
++   412    89x              $hasDeletes = $deletes instanceof TupleKeysInterface && 0 < $deletes->count();
+    413
++   414    89x              if (! $hasWrites && ! $hasDeletes) {
++   415     4x                  return new Success(new WriteTuplesResponse(
++   416     4x                      transactional: $transactional,
++   417     4x                      totalOperations: 0,
++   418     4x                      totalChunks: 0,
++   419     4x                      successfulChunks: 0,
++   420     4x                      failedChunks: 0,
++   421     4x                  ));
+    422                     }
+    423
+    424                     // Use the repository to write the tuples
++   425    85x              return $this->tupleRepository->writeAndDelete(
++   426    85x                  store: $this->resolveStore($store),
++   427    85x                  model: $this->resolveModel($model),
++   428    85x                  writes: $writes,
++   429    85x                  deletes: $deletes,
++   430    85x                  transactional: $transactional,
++   431    85x                  options: [
++   432    85x                      'maxParallelRequests' => $maxParallelRequests,
++   433    85x                      'maxTuplesPerChunk' => $maxTuplesPerChunk,
++   434    85x                      'maxRetries' => $maxRetries,
++   435    85x                      'retryDelaySeconds' => $retryDelaySeconds,
++   436    85x                      'stopOnFirstError' => $stopOnFirstError,
++   437    85x                  ],
++   438    85x                  onDuplicateWrites: $onDuplicateWrites,
++   439    85x                  onMissingDeletes: $onMissingDeletes,
++   440    85x              );
++   441     2x          } catch (Throwable $throwable) {
++   442     2x              return new Failure($throwable);
+    443                 }
+    444             }
+    445
+    446             /**
+    447              * Reject a tuple whose user, relation or object is empty, before anything is sent.
     448              *
-    449              * @throws ClientThrowable          A ClientError::Validation exception naming the first empty part
-    450              * @throws InvalidArgumentException If message translation parameters are invalid
-    451              * @throws ReflectionException      If exception location capture fails
-    452              */
-    453             private function assertTupleParts(string $user, string $relation, string $object): void
-    454             {
-+   455    51x          $empty = match (true) {
-+   456    51x              '' === $user => Messages::REQUEST_USER_EMPTY,
-+   457    47x              '' === $relation => Messages::REQUEST_RELATION_EMPTY,
-+   458    43x              '' === $object => Messages::REQUEST_OBJECT_EMPTY,
-+   459    39x              default => null,
-+   460    51x          };
-    461
-+   462    51x          if (null !== $empty) {
-+   463    12x              $message = Translator::trans($empty, [], $this->language);
-    464
-+   465    12x              throw ClientError::Validation->exception(context: ['message' => $message]);
-    466                 }
-    467             }
+    449              * @param string $user     The user identifier, for example 'user:anne'
+    450              * @param string $relation The relation, for example 'reader'
+    451              * @param string $object   The object identifier, for example 'document:budget-2024'
+    452              *
+    453              * @throws ClientThrowable          A ClientError::Validation exception naming the first empty part
+    454              * @throws InvalidArgumentException If message translation parameters are invalid
+    455              * @throws ReflectionException      If exception location capture fails
+    456              */
+    457             private function assertTupleParts(string $user, string $relation, string $object): void
+    458             {
++   459    51x          $empty = match (true) {
++   460    51x              '' === $user => Messages::REQUEST_USER_EMPTY,
++   461    47x              '' === $relation => Messages::REQUEST_RELATION_EMPTY,
++   462    43x              '' === $object => Messages::REQUEST_OBJECT_EMPTY,
++   463    39x              default => null,
++   464    51x          };
+    465
++   466    51x          if (null !== $empty) {
++   467    12x              $message = Translator::trans($empty, [], $this->language);
     468
-    469             /**
-    470              * Turn the model a caller passed into the model object the repository expects.
-    471              *
-    472              * An AuthorizationModelInterface is returned as it is. A model ID becomes an AuthorizationModel
-    473              * carrying only that ID, which is all the repository sends. Null stays null, so the request leaves
-    474              * the model out and the server uses the store's latest model. An empty ID, as a string or on a
-    475              * model object, is rejected, so the call fails before anything is sent.
-    476              *
-    477              * @param AuthorizationModelInterface|string|null $model The model or its ID, for example '01HV...', or null
-    478              *
-    479              * @throws ClientThrowable          A ClientError::Validation exception when the model ID is ''
-    480              * @throws InvalidArgumentException If message translation parameters are invalid
-    481              * @throws ReflectionException      If exception location capture fails
++   469    12x              throw ClientError::Validation->exception(context: ['message' => $message]);
+    470                 }
+    471             }
+    472
+    473             /**
+    474              * Turn the model a caller passed into the model object the repository expects.
+    475              *
+    476              * An AuthorizationModelInterface is returned as it is. A model ID becomes an AuthorizationModel
+    477              * carrying only that ID, which is all the repository sends. Null stays null, so the request leaves
+    478              * the model out and the server uses the store's latest model. An empty ID, as a string or on a
+    479              * model object, is rejected, so the call fails before anything is sent.
+    480              *
+    481              * @param AuthorizationModelInterface|string|null $model The model or its ID, for example '01HV...', or null
     482              *
-    483              * @return AuthorizationModelInterface|null The model to pass to the repository, or null for the latest model
-    484              */
-    485             private function resolveModel(AuthorizationModelInterface | string | null $model): ?AuthorizationModelInterface
-    486             {
-+   487   106x          if (null === $model) {
-+   488     6x              return null;
-    489                 }
-    490
-+   491   100x          $id = $model instanceof AuthorizationModelInterface ? $model->getId() : $model;
-    492
-+   493   100x          if ('' === $id) {
-+   494     8x              $message = Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY, [], $this->language);
-    495
-+   496     8x              throw ClientError::Validation->exception(context: ['message' => $message]);
-    497                 }
-    498
-+   499    92x          return $model instanceof AuthorizationModelInterface
-+   500    12x              ? $model
-+   501    92x              : new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]));
-    502             }
-    503
-    504             /**
-    505              * Turn the store a caller passed into the store object the repository expects.
-    506              *
-    507              * A StoreInterface is returned as it is. A store ID becomes a Store carrying that ID, which is all
-    508              * the repository sends.
-    509              *
-    510              * @param  StoreInterface|string $store The store or its ID, for example '01HV...'
-    511              * @return StoreInterface        The store to pass to the repository
-    512              */
-    513             private function resolveStore(StoreInterface | string $store): StoreInterface
-    514             {
-+   515   180x          return is_string($store)
-+   516   135x              ? new Store($store, $store, new DateTimeImmutable, new DateTimeImmutable)
-+   517   180x              : $store;
-    518             }
-    519
-    520             /**
-    521              * Build the statistics result, with every map sorted by key as a string.
-    522              *
-    523              * The keys are array-key rather than string because PHP stores a type named only with digits,
-    524              * such as '10', as an int key; sorting as strings keeps the order the same for every name.
-    525              *
-    526              * @param int                   $total     The number of tuples counted
-    527              * @param array<array-key, int> $types     Counts by object type, for example ['document' => 3]
-    528              * @param array<array-key, int> $relations Counts by object type and relation, for example ['document#reader' => 2]
-    529              * @param array<array-key, int> $users     Counts by user type, for example ['user' => 3]
-    530              * @param bool                  $complete  Whether the whole store was counted
-    531              * @return array{
-    532              *     total_tuples: int,
-    533              *     types: array<array-key, int>,
-    534              *     relations: array<array-key, int>,
-    535              *     users: array<array-key, int>,
-    536              *     complete: bool,
-    537              * }
-    538              */
-    539             private function statistics(int $total, array $types, array $relations, array $users, bool $complete): array
-    540             {
-+   541    15x          ksort($types, SORT_STRING);
-+   542    15x          ksort($relations, SORT_STRING);
-+   543    15x          ksort($users, SORT_STRING);
-    544
-+   545    15x          return [
-+   546    15x              'total_tuples' => $total,
-+   547    15x              'types' => $types,
-+   548    15x              'relations' => $relations,
-+   549    15x              'users' => $users,
-+   550    15x              'complete' => $complete,
-+   551    15x          ];
-    552             }
-    553
-    554             /**
-    555              * Find the type of an object or user identifier.
-    556              *
-    557              * The type is the text before the first ':', so 'organization:acme#member' is 'organization' and
-    558              * 'user:*' is 'user'. An identifier without a ':' is its own type.
-    559              *
-    560              * @param  string $identifier The object or user, for example 'document:budget-2024'
-    561              * @return string The type, for example 'document'
-    562              */
-    563             private function typeOf(string $identifier): string
-    564             {
-+   565    10x          return explode(':', $identifier, 2)[0];
-    566             }
-    567         }
+    483              * @throws ClientThrowable          A ClientError::Validation exception when the model ID is ''
+    484              * @throws InvalidArgumentException If message translation parameters are invalid
+    485              * @throws ReflectionException      If exception location capture fails
+    486              *
+    487              * @return AuthorizationModelInterface|null The model to pass to the repository, or null for the latest model
+    488              */
+    489             private function resolveModel(AuthorizationModelInterface | string | null $model): ?AuthorizationModelInterface
+    490             {
++   491   113x          if (null === $model) {
++   492     6x              return null;
+    493                 }
+    494
++   495   107x          $id = $model instanceof AuthorizationModelInterface ? $model->getId() : $model;
+    496
++   497   107x          if ('' === $id) {
++   498     8x              $message = Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY, [], $this->language);
+    499
++   500     8x              throw ClientError::Validation->exception(context: ['message' => $message]);
+    501                 }
+    502
++   503    99x          return $model instanceof AuthorizationModelInterface
++   504    12x              ? $model
++   505    99x              : new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]));
+    506             }
+    507
+    508             /**
+    509              * Turn the store a caller passed into the store object the repository expects.
+    510              *
+    511              * A StoreInterface is returned as it is. A store ID becomes a Store carrying that ID, which is all
+    512              * the repository sends.
+    513              *
+    514              * @param  StoreInterface|string $store The store or its ID, for example '01HV...'
+    515              * @return StoreInterface        The store to pass to the repository
+    516              */
+    517             private function resolveStore(StoreInterface | string $store): StoreInterface
+    518             {
++   519   194x          return is_string($store)
++   520   148x              ? new Store($store, $store, new DateTimeImmutable, new DateTimeImmutable)
++   521   194x              : $store;
+    522             }
+    523
+    524             /**
+    525              * Build the statistics result, with every map sorted by key as a string.
+    526              *
+    527              * The keys are array-key rather than string because PHP stores a type named only with digits,
+    528              * such as '10', as an int key; sorting as strings keeps the order the same for every name.
+    529              *
+    530              * @param int                   $total     The number of tuples counted
+    531              * @param array<array-key, int> $types     Counts by object type, for example ['document' => 3]
+    532              * @param array<array-key, int> $relations Counts by object type and relation, for example ['document#reader' => 2]
+    533              * @param array<array-key, int> $users     Counts by user type, for example ['user' => 3]
+    534              * @param bool                  $complete  Whether the whole store was counted
+    535              * @return array{
+    536              *     total_tuples: int,
+    537              *     types: array<array-key, int>,
+    538              *     relations: array<array-key, int>,
+    539              *     users: array<array-key, int>,
+    540              *     complete: bool,
+    541              * }
+    542              */
+    543             private function statistics(int $total, array $types, array $relations, array $users, bool $complete): array
+    544             {
++   545    15x          ksort($types, SORT_STRING);
++   546    15x          ksort($relations, SORT_STRING);
++   547    15x          ksort($users, SORT_STRING);
+    548
++   549    15x          return [
++   550    15x              'total_tuples' => $total,
++   551    15x              'types' => $types,
++   552    15x              'relations' => $relations,
++   553    15x              'users' => $users,
++   554    15x              'complete' => $complete,
++   555    15x          ];
+    556             }
+    557
+    558             /**
+    559              * Find the type of an object or user identifier.
+    560              *
+    561              * The type is the text before the first ':', so 'organization:acme#member' is 'organization' and
+    562              * 'user:*' is 'user'. An identifier without a ':' is its own type.
+    563              *
+    564              * @param  string $identifier The object or user, for example 'document:budget-2024'
+    565              * @return string The type, for example 'document'
+    566              */
+    567             private function typeOf(string $identifier): string
+    568             {
++   569    11x          return explode(':', $identifier, 2)[0];
+    570             }
+    571         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

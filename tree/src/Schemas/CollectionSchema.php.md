@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Schemas/CollectionSchema.php) at `36b4158`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Schemas/CollectionSchema.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -72,7 +72,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      55             #[Override]
      56             public function getClassName(): string
      57             {
-+    58  1056x          return $this->className;
++    58  1118x          return $this->className;
      59             }
      60
      61             /**
@@ -81,7 +81,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      64             #[Override]
      65             public function getItemType(): string
      66             {
-+    67   496x          return $this->itemType;
++    67   522x          return $this->itemType;
      68             }
      69
      70             /**
@@ -110,7 +110,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      93             #[Override]
      94             public function getWrapperKey(): ?string
      95             {
-+    96   486x          return $this->wrapperKey;
++    96   512x          return $this->wrapperKey;
      97             }
      98
      99             /**
@@ -119,7 +119,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     102             #[Override]
     103             public function requiresItems(): bool
     104             {
-+   105   493x          return $this->requireItems;
++   105   519x          return $this->requireItems;
     106             }
     107         }
 ```

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 60 of 60.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Services/ModelService.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Services/ModelService.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -60,7 +60,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      43                 private ModelRepositoryInterface $modelRepository,
      44                 private Language $language = Language::English,
      45             ) {
-+    46    56x      }
++    46    63x      }
      47
      48             /**
      49              * @inheritDoc
@@ -123,7 +123,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     106                 string $modelId,
     107             ): FailureInterface | SuccessInterface {
     108                 // Delegate to repository for actual retrieval
-+   109     7x          return $this->modelRepository->get($modelId);
++   109    11x          return $this->modelRepository->get($modelId);
     110             }
     111
     112             /**
@@ -192,7 +192,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     175             ): FailureInterface | SuccessInterface {
     176                 // For now, delegate to repository with basic pagination
     177                 // TODO: Implement enhanced pagination handling
-+   178    17x          return $this->modelRepository->list(pageSize: $pageSize, continuationToken: $continuationToken);
++   178    20x          return $this->modelRepository->list(pageSize: $pageSize, continuationToken: $continuationToken);
     179             }
     180
     181             /**

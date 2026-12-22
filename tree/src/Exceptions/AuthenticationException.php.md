@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 6 of 6.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Exceptions/AuthenticationException.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Exceptions/AuthenticationException.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -61,18 +61,18 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      44                 private readonly ?Throwable $previous = null,
      45             ) {
      46                 /** @var string $message */
-+    47   109x          $message = $context['message'] ?? '';
++    47   117x          $message = $context['message'] ?? '';
      48
      49                 // If no message was provided, use the default message for this error kind
-+    50   109x          if ('' === $message) {
++    50   117x          if ('' === $message) {
      51                     // Remove 'message' from context to avoid circular reference
-+    52    95x              $parameters = $context;
-+    53    95x              unset($parameters['message']);
++    52   100x              $parameters = $context;
++    53   100x              unset($parameters['message']);
      54
-+    55    95x              $message = Translator::trans(DefaultMessages::forAuthenticationError($kind), $parameters);
++    55   100x              $message = Translator::trans(DefaultMessages::forAuthenticationError($kind), $parameters);
      56                 }
      57
-+    58   109x          parent::__construct($message, 0, $previous);
++    58   117x          parent::__construct($message, 0, $previous);
      59             }
      60         }
 ```

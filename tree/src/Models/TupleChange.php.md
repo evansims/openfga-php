@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 24 of 24.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/TupleChange.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/TupleChange.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -67,11 +67,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      50              */
      51             public static function fromArray(array $data): self
      52             {
-+    53    11x          return new self(
-+    54    11x              tupleKey: $data['tuple_key'],
-+    55    11x              operation: TupleOperation::from($data['operation']),
-+    56    11x              timestamp: $data['timestamp'],
-+    57    11x          );
++    53    14x          return new self(
++    54    14x              tupleKey: $data['tuple_key'],
++    55    14x              operation: TupleOperation::from($data['operation']),
++    56    14x              timestamp: $data['timestamp'],
++    57    14x          );
      58             }
      59
      60             /**
@@ -80,14 +80,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      63             #[Override]
      64             public static function schema(): SchemaInterface
      65             {
-+    66    14x          return self::$schema ??= new Schema(
-+    67    14x              className: self::class,
-+    68    14x              properties: [
-+    69    14x                  new SchemaProperty(name: 'tuple_key', type: 'object', className: TupleKey::class, required: true),
-+    70    14x                  new SchemaProperty(name: 'operation', type: 'string', required: true),
-+    71    14x                  new SchemaProperty(name: 'timestamp', type: 'string', format: 'datetime', required: true),
-+    72    14x              ],
-+    73    14x          );
++    66    17x          return self::$schema ??= new Schema(
++    67    17x              className: self::class,
++    68    17x              properties: [
++    69    17x                  new SchemaProperty(name: 'tuple_key', type: 'object', className: TupleKey::class, required: true),
++    70    17x                  new SchemaProperty(name: 'operation', type: 'string', required: true),
++    71    17x                  new SchemaProperty(name: 'timestamp', type: 'string', format: 'datetime', required: true),
++    72    17x              ],
++    73    17x          );
      74             }
      75
      76             /**

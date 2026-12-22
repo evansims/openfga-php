@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 15 of 15.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/CreateStoreRequest.php) at `ce7156f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Requests/CreateStoreRequest.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -57,7 +57,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      40             public function __construct(
      41                 private string $name,
      42             ) {
-+    43    17x          if ('' === $this->name) {
++    43    18x          if ('' === $this->name) {
 +    44     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_NAME_EMPTY)]);
      45                 }
      46             }
@@ -68,7 +68,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      51             #[Override]
      52             public function getName(): string
      53             {
-+    54    19x          return $this->name;
++    54    20x          return $this->name;
      55             }
      56
      57             /**
@@ -79,11 +79,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      62             #[Override]
      63             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      64             {
-+    65    16x          $body = [
-+    66    16x              'name' => $this->getName(),
-+    67    16x          ];
++    65    17x          $body = [
++    66    17x              'name' => $this->getName(),
++    67    17x          ];
      68
-+    69    16x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++    69    17x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
      70
 +    71    16x          return new RequestContext(
 +    72    16x              method: RequestMethod::POST,

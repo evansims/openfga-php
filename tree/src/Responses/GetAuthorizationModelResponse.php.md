@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 17 of 17.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Responses/GetAuthorizationModelResponse.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Responses/GetAuthorizationModelResponse.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -69,13 +69,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52                 SchemaValidatorInterface $validator,
      53             ): GetAuthorizationModelResponseInterface {
      54                 // Handle successful responses
-+    55    15x          if (200 === $response->getStatusCode()) {
-+    56     9x              $data = self::parseResponse($response, $request);
++    55    19x          if (200 === $response->getStatusCode()) {
++    56    13x              $data = self::parseResponse($response, $request);
      57
-+    58     9x              AuthorizationModelSchemas::register($validator);
-+    59     9x              $validator->registerSchema(self::schema());
++    58    13x              AuthorizationModelSchemas::register($validator);
++    59    13x              $validator->registerSchema(self::schema());
      60
-+    61     9x              return $validator->validateAndTransform($data, self::class);
++    61    13x              return $validator->validateAndTransform($data, self::class);
      62                 }
      63
      64                 // Handle network errors
@@ -91,12 +91,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      74             #[Override]
      75             public static function schema(): SchemaInterface
      76             {
-+    77    11x          return self::$schema ??= new Schema(
-+    78    11x              className: self::class,
-+    79    11x              properties: [
-+    80    11x                  new SchemaProperty(name: 'authorization_model', type: 'object', className: AuthorizationModel::class, required: false, parameterName: 'model'),
-+    81    11x              ],
-+    82    11x          );
++    77    15x          return self::$schema ??= new Schema(
++    78    15x              className: self::class,
++    79    15x              properties: [
++    80    15x                  new SchemaProperty(name: 'authorization_model', type: 'object', className: AuthorizationModel::class, required: false, parameterName: 'model'),
++    81    15x              ],
++    82    15x          );
      83             }
      84
      85             /**

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 5 of 5.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/PathSegment.php) at `ce7156f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Requests/PathSegment.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -54,7 +54,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      37              */
      38             public static function assertModel(string $model): void
      39             {
-+    40    62x          self::rejectDotSegment($model, Messages::REQUEST_MODEL_ID_INVALID);
++    40    66x          self::rejectDotSegment($model, Messages::REQUEST_MODEL_ID_INVALID);
      41             }
      42
      43             /**
@@ -68,7 +68,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      51              */
      52             public static function assertStore(string $store): void
      53             {
-+    54   681x          self::rejectDotSegment($store, Messages::REQUEST_STORE_ID_INVALID);
++    54   710x          self::rejectDotSegment($store, Messages::REQUEST_STORE_ID_INVALID);
      55             }
      56
      57             /**
@@ -79,7 +79,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      62              */
      63             public static function encode(string $id): string
      64             {
-+    65   667x          return rawurlencode($id);
++    65   689x          return rawurlencode($id);
      66             }
      67
      68             /**
@@ -94,7 +94,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      77              */
      78             private static function rejectDotSegment(string $id, Messages $message): void
      79             {
-+    80   683x          if (in_array($id, self::DOT_SEGMENTS, true)) {
++    80   712x          if (in_array($id, self::DOT_SEGMENTS, true)) {
 +    81    29x              throw ClientError::Validation->exception(context: ['message' => Translator::trans($message)]);
      82                 }
      83             }

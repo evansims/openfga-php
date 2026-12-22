@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 23 of 23.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/36b41588429b6af8d07943855eab7631f2f965bc/src/Models/Condition.php) at `36b4158`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/Condition.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -56,7 +56,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      39                 private readonly ?ConditionMetadataInterface $metadata = null,
      40                 private readonly ?array $context = null,
      41             ) {
-+    42   112x      }
++    42   127x      }
      43
      44             /**
      45              * @inheritDoc
@@ -64,16 +64,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      47             #[Override]
      48             public static function schema(): SchemaInterface
      49             {
-+    50   983x          return self::$schema ??= new Schema(
-+    51   983x              className: self::class,
-+    52   983x              properties: [
-+    53   983x                  new SchemaProperty(name: 'name', type: 'string', required: true),
-+    54   983x                  new SchemaProperty(name: 'expression', type: 'string', required: true),
-+    55   983x                  new SchemaProperty(name: 'parameters', type: 'object', className: ConditionParameters::class, required: false),
-+    56   983x                  new SchemaProperty(name: 'metadata', type: 'object', className: ConditionMetadata::class, required: false),
-+    57   983x                  new SchemaProperty(name: 'context', type: 'object', required: false),
-+    58   983x              ],
-+    59   983x          );
++    50  1045x          return self::$schema ??= new Schema(
++    51  1045x              className: self::class,
++    52  1045x              properties: [
++    53  1045x                  new SchemaProperty(name: 'name', type: 'string', required: true),
++    54  1045x                  new SchemaProperty(name: 'expression', type: 'string', required: true),
++    55  1045x                  new SchemaProperty(name: 'parameters', type: 'object', className: ConditionParameters::class, required: false),
++    56  1045x                  new SchemaProperty(name: 'metadata', type: 'object', className: ConditionMetadata::class, required: false),
++    57  1045x                  new SchemaProperty(name: 'context', type: 'object', required: false),
++    58  1045x              ],
++    59  1045x          );
      60             }
      61
      62             /**
@@ -109,7 +109,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      92             #[Override]
      93             public function getName(): string
      94             {
-+    95    89x          return $this->name;
++    95   104x          return $this->name;
      96             }
      97
      98             /**
@@ -129,13 +129,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     112             #[Override]
     113             public function jsonSerialize(): array
     114             {
-+   115    18x          return array_filter([
-+   116    18x              'name' => $this->name,
-+   117    18x              'expression' => $this->expression,
-+   118    18x              'parameters' => null === $this->parameters ? null : JsonObject::from($this->parameters->jsonSerialize()),
-+   119    18x              'metadata' => $this->metadata?->jsonSerialize(),
-+   120    18x              'context' => $this->context,
-+   121    18x          ], static fn ($value): bool => null !== $value);
++   115    25x          return array_filter([
++   116    25x              'name' => $this->name,
++   117    25x              'expression' => $this->expression,
++   118    25x              'parameters' => null === $this->parameters ? null : JsonObject::from($this->parameters->jsonSerialize()),
++   119    25x              'metadata' => $this->metadata?->jsonSerialize(),
++   120    25x              'context' => $this->context,
++   121    25x          ], static fn ($value): bool => null !== $value);
     122             }
     123         }
 ```

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Responses/ListTupleChangesResponse.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Responses/ListTupleChangesResponse.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -72,16 +72,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      55                 HttpRequestInterface $request,
      56                 SchemaValidatorInterface $validator,
      57             ): ListTupleChangesResponseInterface {
-+    58    16x          if (200 === $response->getStatusCode()) {
-+    59    11x              $data = self::parseResponse($response, $request);
++    58    19x          if (200 === $response->getStatusCode()) {
++    59    14x              $data = self::parseResponse($response, $request);
      60
-+    61    11x              $validator->registerSchema(RelationshipCondition::schema());
-+    62    11x              $validator->registerSchema(TupleKey::schema());
-+    63    11x              $validator->registerSchema(TupleChange::schema());
-+    64    11x              $validator->registerSchema(TupleChanges::schema());
-+    65    11x              $validator->registerSchema(self::schema());
++    61    14x              $validator->registerSchema(RelationshipCondition::schema());
++    62    14x              $validator->registerSchema(TupleKey::schema());
++    63    14x              $validator->registerSchema(TupleChange::schema());
++    64    14x              $validator->registerSchema(TupleChanges::schema());
++    65    14x              $validator->registerSchema(self::schema());
      66
-+    67    11x              return $validator->validateAndTransform($data, self::class);
++    67    14x              return $validator->validateAndTransform($data, self::class);
      68                 }
      69
 +    70     5x          RequestManager::handleResponseException(
@@ -96,13 +96,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      79             #[Override]
      80             public static function schema(): SchemaInterface
      81             {
-+    82    13x          return self::$schema ??= new Schema(
-+    83    13x              className: self::class,
-+    84    13x              properties: [
-+    85    13x                  new SchemaProperty(name: 'changes', type: 'object', className: TupleChanges::class, required: true),
-+    86    13x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
-+    87    13x              ],
-+    88    13x          );
++    82    16x          return self::$schema ??= new Schema(
++    83    16x              className: self::class,
++    84    16x              properties: [
++    85    16x                  new SchemaProperty(name: 'changes', type: 'object', className: TupleChanges::class, required: true),
++    86    16x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
++    87    16x              ],
++    88    16x          );
      89             }
      90
      91             /**

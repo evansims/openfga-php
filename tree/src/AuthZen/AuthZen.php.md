@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 103 of 103.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/AuthZen/AuthZen.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/AuthZen/AuthZen.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -76,7 +76,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52                 private Closure $getSchemaValidator,
      53                 private Closure $runCall,
      54             ) {
-+    55    79x      }
++    55    80x      }
      56
      57             /**
      58              * @inheritDoc
@@ -113,20 +113,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      89                 ?object $context = null,
      90                 AuthorizationModelInterface | string | null $model = null,
      91             ): FailureInterface | SuccessInterface {
-+    92    11x          return $this->call(
-+    93    11x              'authZenEvaluation',
-+    94    11x              $store,
-+    95    11x              $model,
-+    96    11x              static fn (): EvaluationRequest => new EvaluationRequest(
-+    97    11x                  store: self::storeId($store),
-+    98    11x                  subject: $subject,
-+    99    11x                  action: $action,
-+   100    11x                  resource: $resource,
-+   101    11x                  context: $context,
-+   102    11x                  model: self::modelId($model),
-+   103    11x              ),
-+   104    11x              EvaluationResponse::fromResponse(...),
-+   105    11x          );
++    92    12x          return $this->call(
++    93    12x              'authZenEvaluation',
++    94    12x              $store,
++    95    12x              $model,
++    96    12x              static fn (): EvaluationRequest => new EvaluationRequest(
++    97    12x                  store: self::storeId($store),
++    98    12x                  subject: $subject,
++    99    12x                  action: $action,
++   100    12x                  resource: $resource,
++   101    12x                  context: $context,
++   102    12x                  model: self::modelId($model),
++   103    12x              ),
++   104    12x              EvaluationResponse::fromResponse(...),
++   105    12x          );
     106             }
     107
     108             /**
@@ -279,7 +279,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     255              */
     256             private static function modelId(AuthorizationModelInterface | string | null $model): ?string
     257             {
-+   258    67x          return $model instanceof AuthorizationModelInterface ? $model->getId() : $model;
++   258    68x          return $model instanceof AuthorizationModelInterface ? $model->getId() : $model;
     259             }
     260
     261             /**
@@ -290,7 +290,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     266              */
     267             private static function storeId(StoreInterface | string $store): string
     268             {
-+   269    75x          return $store instanceof StoreInterface ? $store->getId() : $store;
++   269    76x          return $store instanceof StoreInterface ? $store->getId() : $store;
     270             }
     271
     272             /**
@@ -319,16 +319,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     295                 Closure $buildRequest,
     296                 Closure $decode,
     297             ): FailureInterface | SuccessInterface {
-+   298    75x          return ($this->runCall)(
-+   299    75x              $operation,
-+   300    75x              $store,
-+   301    75x              $model,
-+   302    75x              function () use ($buildRequest, $decode): FailureInterface | SuccessInterface {
++   298    76x          return ($this->runCall)(
++   299    76x              $operation,
++   300    76x              $store,
++   301    76x              $model,
++   302    76x              function () use ($buildRequest, $decode): FailureInterface | SuccessInterface {
     303                         try {
-+   304    75x                      $request = $buildRequest();
-+   305    53x                      $httpService = ($this->getHttpService)();
-+   306    53x                      $validator = ($this->getSchemaValidator)();
-+   307    53x                      $response = $httpService->send($request);
++   304    76x                      $request = $buildRequest();
++   305    54x                      $httpService = ($this->getHttpService)();
++   306    54x                      $validator = ($this->getSchemaValidator)();
++   307    54x                      $response = $httpService->send($request);
 +   308    52x                      $lastRequest = $httpService->getLastRequest();
     309
 +   310    52x                      if (! $lastRequest instanceof HttpRequestInterface) {
@@ -338,11 +338,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     314                             }
     315
 +   316    52x                      return new Success($decode($response, $lastRequest, $validator));
-+   317    35x                  } catch (Throwable $throwable) {
-+   318    35x                      return new Failure($throwable);
++   317    36x                  } catch (Throwable $throwable) {
++   318    36x                      return new Failure($throwable);
     319                         }
-+   320    75x              },
-+   321    75x          );
++   320    76x              },
++   321    76x          );
     322             }
     323         }
 ```

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Models/RelationshipCondition.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/RelationshipCondition.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -50,7 +50,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      33                 private readonly string $name,
      34                 private readonly ?array $context = null,
      35             ) {
-+    36    72x      }
++    36    73x      }
      37
      38             /**
      39              * @inheritDoc
@@ -58,13 +58,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      41             #[Override]
      42             public static function schema(): SchemaInterface
      43             {
-+    44    48x          return self::$schema ??= new Schema(
-+    45    48x              className: self::class,
-+    46    48x              properties: [
-+    47    48x                  new SchemaProperty(name: 'name', type: 'string', required: true),
-+    48    48x                  new SchemaProperty(name: 'context', type: 'object', format: 'map', required: false),
-+    49    48x              ],
-+    50    48x          );
++    44    54x          return self::$schema ??= new Schema(
++    45    54x              className: self::class,
++    46    54x              properties: [
++    47    54x                  new SchemaProperty(name: 'name', type: 'string', required: true),
++    48    54x                  new SchemaProperty(name: 'context', type: 'object', format: 'map', required: false),
++    49    54x              ],
++    50    54x          );
      51             }
      52
      53             /**
@@ -73,7 +73,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      56             #[Override]
      57             public function getContext(): ?array
      58             {
-+    59    54x          return $this->context;
++    59    55x          return $this->context;
      60             }
      61
      62             /**
@@ -82,7 +82,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      65             #[Override]
      66             public function getName(): string
      67             {
-+    68    52x          return $this->name;
++    68    53x          return $this->name;
      69             }
      70
      71             /**
@@ -91,10 +91,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      74             #[Override]
      75             public function jsonSerialize(): array
      76             {
-+    77    28x          return array_filter([
-+    78    28x              'name' => $this->name,
-+    79    28x              'context' => null === $this->context ? null : JsonObject::from($this->context),
-+    80    28x          ], static fn ($value): bool => null !== $value);
++    77    29x          return array_filter([
++    78    29x              'name' => $this->name,
++    79    29x              'context' => null === $this->context ? null : JsonObject::from($this->context),
++    80    29x          ], static fn ($value): bool => null !== $value);
      81             }
      82         }
 ```

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 16 of 16.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/471fa586f6f3ec67442b803b95db5960ee285ec2/src/Models/Tuple.php) at `471fa58`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/Tuple.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -53,7 +53,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36                 private readonly TupleKeyInterface $key,
      37                 private readonly DateTimeImmutable $timestamp,
      38             ) {
-+    39    55x      }
++    39    58x      }
      40
      41             /**
      42              * @inheritDoc
@@ -61,13 +61,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      44             #[Override]
      45             public static function schema(): SchemaInterface
      46             {
-+    47    25x          return self::$schema ??= new Schema(
-+    48    25x              className: self::class,
-+    49    25x              properties: [
-+    50    25x                  new SchemaProperty(name: 'key', type: 'object', className: TupleKey::class, required: true),
-+    51    25x                  new SchemaProperty(name: 'timestamp', type: 'string', format: 'datetime', required: true),
-+    52    25x              ],
-+    53    25x          );
++    47    28x          return self::$schema ??= new Schema(
++    48    28x              className: self::class,
++    49    28x              properties: [
++    50    28x                  new SchemaProperty(name: 'key', type: 'object', className: TupleKey::class, required: true),
++    51    28x                  new SchemaProperty(name: 'timestamp', type: 'string', format: 'datetime', required: true),
++    52    28x              ],
++    53    28x          );
      54             }
      55
      56             /**
@@ -76,7 +76,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      59             #[Override]
      60             public function getKey(): TupleKeyInterface
      61             {
-+    62    41x          return $this->key;
++    62    44x          return $this->key;
      63             }
      64
      65             /**

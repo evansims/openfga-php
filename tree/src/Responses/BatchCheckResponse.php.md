@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Responses/BatchCheckResponse.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Responses/BatchCheckResponse.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -37,105 +37,104 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      14         use ReflectionException;
      15
      16         use function is_array;
-     17         use function is_string;
-     18
-     19         /**
-     20          * Response containing the results of a batch authorization check.
-     21          *
-     22          * This response contains a map of correlation IDs to check results, allowing
-     23          * you to match each result back to the original check request using the
-     24          * correlation ID that was provided in the batch request.
-     25          *
-     26          * @see BatchCheckResponseInterface For the complete API specification
-     27          * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck
-     28          */
-     29         final class BatchCheckResponse extends Response implements BatchCheckResponseInterface
-     30         {
-     31             private static ?SchemaInterface $schema = null;
-     32
-     33             /**
-     34              * Create a new batch check response instance.
-     35              *
-     36              * @param array<string, BatchCheckSingleResultInterface> $result Map of correlation ID to check result
-     37              */
-     38             public function __construct(
-     39                 private readonly array $result = [],
-     40             ) {
-+    41    28x      }
-     42
-     43             /**
-     44              * @inheritDoc
-     45              *
-     46              * @throws InvalidArgumentException If message translation parameters are invalid
-     47              * @throws NetworkException         If the API returns an error response
-     48              * @throws ReflectionException      If exception location capture fails
-     49              * @throws SerializationException   If JSON parsing or schema validation fails
-     50              */
-     51             #[Override]
-     52             public static function fromResponse(
-     53                 HttpResponseInterface $response,
-     54                 HttpRequestInterface $request,
-     55                 SchemaValidatorInterface $validator,
-     56             ): static {
-+    57    14x          if (200 === $response->getStatusCode()) {
-+    58    12x              $body = self::parseResponse($response, $request);
-     59
-+    60    12x              $validator->registerSchema(self::schema());
-     61
-+    62    12x              $result = [];
-     63
-+    64    12x              if (isset($body['result']) && is_array($body['result'])) {
-     65                         /** @var mixed $resultData */
-+    66     9x                  foreach ($body['result'] as $correlationId => $resultData) {
-+    67     7x                      if (is_string($correlationId) && is_array($resultData)) {
-     68                                 /** @var array<string, mixed> $resultData */
-+    69     7x                          $result[$correlationId] = BatchCheckSingleResult::fromArray($resultData);
-     70                             }
-     71                         }
-     72                     }
-     73
-+    74    12x              return new self(result: $result);
-     75                 }
-     76
-+    77     2x          RequestManager::handleResponseException(
-+    78     2x              response: $response,
-+    79     2x              request: $request,
-+    80     2x          );
-     81             }
-     82
-     83             /**
-     84              * @inheritDoc
-     85              *
-     86              * @throws ReflectionException If schema reflection fails
-     87              */
-     88             public static function schema(): SchemaInterface
-     89             {
-+    90    14x          return self::$schema ??= new Schema(
-+    91    14x              className: self::class,
-+    92    14x              properties: [
-+    93    14x                  new SchemaProperty(name: 'result', type: 'object', required: false),
-+    94    14x              ],
-+    95    14x          );
-     96             }
-     97
-     98             /**
-     99              * @inheritDoc
-    100              */
-    101             #[Override]
-    102             public function getResult(): array
-    103             {
-+   104     7x          return $this->result;
-    105             }
-    106
-    107             /**
-    108              * @inheritDoc
-    109              */
-    110             #[Override]
-    111             public function getResultForCorrelationId(string $correlationId): ?BatchCheckSingleResultInterface
-    112             {
-+   113    20x          return $this->result[$correlationId] ?? null;
-    114             }
-    115         }
+     17
+     18         /**
+     19          * Response containing the results of a batch authorization check.
+     20          *
+     21          * This response contains a map of correlation IDs to check results, allowing
+     22          * you to match each result back to the original check request using the
+     23          * correlation ID that was provided in the batch request.
+     24          *
+     25          * @see BatchCheckResponseInterface For the complete API specification
+     26          * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck
+     27          */
+     28         final class BatchCheckResponse extends Response implements BatchCheckResponseInterface
+     29         {
+     30             private static ?SchemaInterface $schema = null;
+     31
+     32             /**
+     33              * Create a new batch check response instance.
+     34              *
+     35              * @param array<array-key, BatchCheckSingleResultInterface> $result Map of correlation ID to check result
+     36              */
+     37             public function __construct(
+     38                 private readonly array $result = [],
+     39             ) {
++    40    35x      }
+     41
+     42             /**
+     43              * @inheritDoc
+     44              *
+     45              * @throws InvalidArgumentException If message translation parameters are invalid
+     46              * @throws NetworkException         If the API returns an error response
+     47              * @throws ReflectionException      If exception location capture fails
+     48              * @throws SerializationException   If JSON parsing or schema validation fails
+     49              */
+     50             #[Override]
+     51             public static function fromResponse(
+     52                 HttpResponseInterface $response,
+     53                 HttpRequestInterface $request,
+     54                 SchemaValidatorInterface $validator,
+     55             ): static {
++    56    21x          if (200 === $response->getStatusCode()) {
++    57    19x              $body = self::parseResponse($response, $request);
+     58
++    59    19x              $validator->registerSchema(self::schema());
+     60
++    61    19x              $result = [];
+     62
++    63    19x              if (isset($body['result']) && is_array($body['result'])) {
+     64                         /** @var mixed $resultData */
++    65    16x                  foreach ($body['result'] as $correlationId => $resultData) {
++    66    14x                      if (is_array($resultData)) {
+     67                                 /** @var array<string, mixed> $resultData */
++    68    14x                          $result[$correlationId] = BatchCheckSingleResult::fromArray($resultData);
+     69                             }
+     70                         }
+     71                     }
+     72
++    73    19x              return new self(result: $result);
+     74                 }
+     75
++    76     2x          RequestManager::handleResponseException(
++    77     2x              response: $response,
++    78     2x              request: $request,
++    79     2x          );
+     80             }
+     81
+     82             /**
+     83              * @inheritDoc
+     84              *
+     85              * @throws ReflectionException If schema reflection fails
+     86              */
+     87             public static function schema(): SchemaInterface
+     88             {
++    89    21x          return self::$schema ??= new Schema(
++    90    21x              className: self::class,
++    91    21x              properties: [
++    92    21x                  new SchemaProperty(name: 'result', type: 'object', required: false),
++    93    21x              ],
++    94    21x          );
+     95             }
+     96
+     97             /**
+     98              * @inheritDoc
+     99              */
+    100             #[Override]
+    101             public function getResult(): array
+    102             {
++   103    13x          return $this->result;
+    104             }
+    105
+    106             /**
+    107              * @inheritDoc
+    108              */
+    109             #[Override]
+    110             public function getResultForCorrelationId(string $correlationId): ?BatchCheckSingleResultInterface
+    111             {
++   112    26x          return $this->result[$correlationId] ?? null;
+    113             }
+    114         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

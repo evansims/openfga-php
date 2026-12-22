@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 19 of 19.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Exceptions/SerializationError.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Exceptions/SerializationError.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -86,10 +86,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      69                 array $context = [],
      70                 ?Throwable $prev = null,
      71             ): SerializationException {
-+    72   420x          $exception = new SerializationException($this, $request, $response, $context, $prev);
-+    73   420x          self::captureThrowLocation($exception);
++    72   440x          $exception = new SerializationException($this, $request, $response, $context, $prev);
++    73   440x          self::captureThrowLocation($exception);
      74
-+    75   420x          return $exception;
++    75   440x          return $exception;
      76             }
      77
      78             /**

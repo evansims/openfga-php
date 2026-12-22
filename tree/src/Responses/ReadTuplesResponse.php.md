@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fda6cb8374d10eaa686b6d60144d0c384d4210df/src/Responses/ReadTuplesResponse.php) at `fda6cb8`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Responses/ReadTuplesResponse.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -54,7 +54,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      37                 private readonly TuplesInterface $tuples,
      38                 private readonly ?string $continuationToken = null,
      39             ) {
-+    40    52x      }
++    40    56x      }
      41
      42             /**
      43              * @inheritDoc
@@ -70,16 +70,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      53                 HttpRequestInterface $request,
      54                 SchemaValidatorInterface $validator,
      55             ): ReadTuplesResponseInterface {
-+    56    31x          if (200 === $response->getStatusCode()) {
-+    57    23x              $data = self::parseResponse($response, $request);
++    56    34x          if (200 === $response->getStatusCode()) {
++    57    26x              $data = self::parseResponse($response, $request);
      58
-+    59    23x              $validator->registerSchema(RelationshipCondition::schema());
-+    60    23x              $validator->registerSchema(TupleKey::schema());
-+    61    23x              $validator->registerSchema(Tuple::schema());
-+    62    23x              $validator->registerSchema(Tuples::schema());
-+    63    23x              $validator->registerSchema(self::schema());
++    59    26x              $validator->registerSchema(RelationshipCondition::schema());
++    60    26x              $validator->registerSchema(TupleKey::schema());
++    61    26x              $validator->registerSchema(Tuple::schema());
++    62    26x              $validator->registerSchema(Tuples::schema());
++    63    26x              $validator->registerSchema(self::schema());
      64
-+    65    23x              return $validator->validateAndTransform($data, self::class);
++    65    26x              return $validator->validateAndTransform($data, self::class);
      66                 }
      67
 +    68     8x          RequestManager::handleResponseException(
@@ -94,13 +94,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      77             #[Override]
      78             public static function schema(): SchemaInterface
      79             {
-+    80    25x          return self::$schema ??= new Schema(
-+    81    25x              className: self::class,
-+    82    25x              properties: [
-+    83    25x                  new SchemaProperty(name: 'tuples', type: 'object', className: Tuples::class, required: true),
-+    84    25x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
-+    85    25x              ],
-+    86    25x          );
++    80    28x          return self::$schema ??= new Schema(
++    81    28x              className: self::class,
++    82    28x              properties: [
++    83    28x                  new SchemaProperty(name: 'tuples', type: 'object', className: Tuples::class, required: true),
++    84    28x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
++    85    28x              ],
++    86    28x          );
      87             }
      88
      89             /**
@@ -109,7 +109,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      92             #[Override]
      93             public function getContinuationToken(): ?string
      94             {
-+    95    25x          return '' === $this->continuationToken ? null : $this->continuationToken;
++    95    29x          return '' === $this->continuationToken ? null : $this->continuationToken;
      96             }
      97
      98             /**
@@ -118,7 +118,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     101             #[Override]
     102             public function getTuples(): TuplesInterface
     103             {
-+   104    42x          return $this->tuples;
++   104    46x          return $this->tuples;
     105             }
     106         }
 ```

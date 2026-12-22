@@ -2,9 +2,9 @@
 
 # `src/Helpers.php`
 
-**100.0%** of lines covered: 281 of 281.
+**100.0%** of lines covered: 285 of 285.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Helpers.php) at `ce7156f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Helpers.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -14,6 +14,7 @@ None.
 
 | Date | Change | Coverage | Pull request |
 | :--- | ---: | ---: | :--- |
+| 2026-12-22 | no change | 100.0% | [#192 fix: harden the SDK against hostile servers and credential exposure](https://github.com/evansims/openfga-php/pull/192) |
 | 2026-12-17 | no change | 100.0% | [#167 fix: correct nine SDK bugs found by the docs pass](https://github.com/evansims/openfga-php/pull/167) |
 | 2026-12-16 | no change | 100.0% | [#159 feat: request parity with OpenFGA v1.23.1](https://github.com/evansims/openfga-php/pull/159) |
 
@@ -99,7 +100,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      75             string $object,
      76             ?RelationshipConditionInterface $condition = null,
      77         ): TupleKeyInterface {
-+    78   196x      return new TupleKey($user, $relation, $object, $condition);
++    78   208x      return new TupleKey($user, $relation, $object, $condition);
      79         }
      80
      81         /**
@@ -121,7 +122,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      97          */
      98         function tuples(TupleKey ...$tuples): TupleKeysInterface
      99         {
-+   100   101x      return new TupleKeys($tuples);
++   100   109x      return new TupleKeys($tuples);
     101         }
     102
     103         /**
@@ -791,880 +792,891 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     767          * @param ?Consistency               $consistency Optional consistency level for the query
     768          *
     769          * @throws ClientException  If required parameters are missing and not available in context
-    770          * @throws NetworkException If the server returns a continuation token it already returned
-    771          * @throws Throwable        If the read operation fails
-    772          *
-    773          * @return array<TupleKeyInterface> Array of all tuples matching the query
-    774          *
-    775          * @example Reading all tuples with explicit parameters
-    776          * $allTuples = read($client, $store);
-    777          * foreach ($allTuples as $tuple) {
-    778          *     echo "{$tuple->getUser()} {$tuple->getRelation()} {$tuple->getObject()}\n";
-    779          * }
-    780          * @example Reading tuples with filtering
-    781          * $userTuples = read($client, $store, tuple('user:anne', '', ''));
-    782          * @example Using with context (no explicit client/store needed)
-    783          * context(function() {
-    784          *     $allTuples = read();
-    785          *     return count($allTuples);
-    786          * }, client: $client, store: $store);
-    787          * @example Reading with specific page size and consistency
-    788          * $tuples = read($client, $store, pageSize: 100, consistency: Consistency::HigherConsistency);
-    789          *
-    790          * @see https://openfga.dev/docs/getting-started/reading-tuples Reading relationship tuples
-    791          */
-    792         function read(
-    793             ?ClientInterface $client = null,
-    794             StoreInterface | string | null $store = null,
-    795             ?TupleKeyInterface $tuple = null,
-    796             int $pageSize = 50,
-    797             ?Consistency $consistency = null,
-    798         ): array {
-    799             // Ensure pageSize is positive
-+   800    14x      if (0 >= $pageSize) {
-    801                 $pageSize = 50;
-    802             }
-    803             // Fall back to context if parameters not provided
-+   804    14x      $client = ClientResolver::resolve($client);
-+   805    13x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-    806
-+   807    13x      $allTuples = [];
-+   808    13x      $continuationToken = null;
-+   809    13x      $tokens = new ContinuationTokens;
-    810
-+   811    13x      while (true) {
-    812                 /** @var Responses\ReadTuplesResponseInterface $response */
-+   813    13x          $response = $client->readTuples(
-+   814    13x              store: $store,
-+   815    13x              tuple: $tuple,
-+   816    13x              pageSize: $pageSize,
-+   817    13x              continuationToken: $continuationToken,
-+   818    13x              consistency: $consistency,
-+   819    13x          )->unwrap();
-    820
-    821                 // Add tuples from this page to our collection
-+   822    13x          foreach ($response->getTuples() as $responseTuple) {
-+   823    10x              $allTuples[] = $responseTuple->getKey();
-    824                 }
-    825
-+   826    13x          $continuationToken = $response->getContinuationToken();
-    827
-+   828    13x          if (null === $continuationToken || '' === $continuationToken) {
-+   829     8x              break;
-    830                 }
-    831
-+   832     9x          if ($tokens->repeated($continuationToken)) {
-+   833     5x              throw ContinuationTokens::repeatedTokenException();
-    834                 }
-    835             }
+    770          * @throws NetworkException If the server returns a continuation token it already returned, or 100 pages in a row
+    771          *                          that carry a token but no results
+    772          * @throws Throwable        If the read operation fails
+    773          *
+    774          * @return array<TupleKeyInterface> Array of all tuples matching the query
+    775          *
+    776          * @example Reading all tuples with explicit parameters
+    777          * $allTuples = read($client, $store);
+    778          * foreach ($allTuples as $tuple) {
+    779          *     echo "{$tuple->getUser()} {$tuple->getRelation()} {$tuple->getObject()}\n";
+    780          * }
+    781          * @example Reading tuples with filtering
+    782          * $userTuples = read($client, $store, tuple('user:anne', '', ''));
+    783          * @example Using with context (no explicit client/store needed)
+    784          * context(function() {
+    785          *     $allTuples = read();
+    786          *     return count($allTuples);
+    787          * }, client: $client, store: $store);
+    788          * @example Reading with specific page size and consistency
+    789          * $tuples = read($client, $store, pageSize: 100, consistency: Consistency::HigherConsistency);
+    790          *
+    791          * @see https://openfga.dev/docs/getting-started/reading-tuples Reading relationship tuples
+    792          */
+    793         function read(
+    794             ?ClientInterface $client = null,
+    795             StoreInterface | string | null $store = null,
+    796             ?TupleKeyInterface $tuple = null,
+    797             int $pageSize = 50,
+    798             ?Consistency $consistency = null,
+    799         ): array {
+    800             // Ensure pageSize is positive
++   801    17x      if (0 >= $pageSize) {
+    802                 $pageSize = 50;
+    803             }
+    804             // Fall back to context if parameters not provided
++   805    17x      $client = ClientResolver::resolve($client);
++   806    16x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
+    807
++   808    16x      $allTuples = [];
++   809    16x      $continuationToken = null;
++   810    16x      $tokens = new ContinuationTokens;
+    811
++   812    16x      while (true) {
+    813                 /** @var Responses\ReadTuplesResponseInterface $response */
++   814    16x          $response = $client->readTuples(
++   815    16x              store: $store,
++   816    16x              tuple: $tuple,
++   817    16x              pageSize: $pageSize,
++   818    16x              continuationToken: $continuationToken,
++   819    16x              consistency: $consistency,
++   820    16x          )->unwrap();
+    821
+    822                 // Add tuples from this page to our collection
++   823    16x          foreach ($response->getTuples() as $responseTuple) {
++   824    12x              $allTuples[] = $responseTuple->getKey();
+    825                 }
+    826
++   827    16x          $continuationToken = $response->getContinuationToken();
+    828
++   829    16x          if (null === $continuationToken || '' === $continuationToken) {
++   830     9x              break;
+    831                 }
+    832
++   833    12x          if ($tokens->repeated($continuationToken)) {
++   834     5x              throw ContinuationTokens::repeatedTokenException();
+    835                 }
     836
-+   837     8x      return $allTuples;
-    838         }
-    839
-    840         /**
-    841          * List all tuple changes in a store with automatic pagination.
-    842          *
-    843          * This helper provides a simplified way to retrieve all tuple changes from a store,
-    844          * automatically handling pagination to collect all available changes. Changes track
-    845          * the history of relationship modifications (creates and deletes) in your authorization
-    846          * store, essential for auditing, debugging, and maintaining consistency.
++   837    12x          if ($tokens->tooManyWithoutResults($response->getTuples()->count())) {
++   838     2x              throw ContinuationTokens::withoutResultsException();
+    839                 }
+    840             }
+    841
++   842     9x      return $allTuples;
+    843         }
+    844
+    845         /**
+    846          * List all tuple changes in a store with automatic pagination.
     847          *
-    848          * Parameters can be omitted when using the context() helper, which provides
-    849          * ambient values for client and store.
-    850          *
-    851          * @param ?ClientInterface           $client    The OpenFGA client (optional if in context)
-    852          * @param StoreInterface|string|null $store     The store to list changes from (optional if in context)
-    853          * @param int                        $pageSize  Number of changes per page (default: 50, must be positive)
-    854          * @param ?string                    $type      Filter changes by object type (optional)
-    855          * @param ?DateTimeImmutable         $startTime Only include changes at or after this time (optional)
-    856          *
-    857          * @throws ClientException          If required parameters are missing and not available in context
-    858          * @throws InvalidArgumentException If pageSize is not positive
-    859          * @throws NetworkException         If the server returns a continuation token it already returned on a page of changes
-    860          * @throws Throwable                If the operation fails
+    848          * This helper provides a simplified way to retrieve all tuple changes from a store,
+    849          * automatically handling pagination to collect all available changes. Changes track
+    850          * the history of relationship modifications (creates and deletes) in your authorization
+    851          * store, essential for auditing, debugging, and maintaining consistency.
+    852          *
+    853          * Parameters can be omitted when using the context() helper, which provides
+    854          * ambient values for client and store.
+    855          *
+    856          * @param ?ClientInterface           $client    The OpenFGA client (optional if in context)
+    857          * @param StoreInterface|string|null $store     The store to list changes from (optional if in context)
+    858          * @param int                        $pageSize  Number of changes per page (default: 50, must be positive)
+    859          * @param ?string                    $type      Filter changes by object type (optional)
+    860          * @param ?DateTimeImmutable         $startTime Only include changes at or after this time (optional)
     861          *
-    862          * @return array<TupleChangeInterface> Array of all tuple changes in the store
-    863          *
-    864          * @example Get all changes in a store with explicit parameters
-    865          * $allChanges = changes($client, $store);
-    866          * foreach ($allChanges as $change) {
-    867          *     echo "Change: {$change->getOperation()->value} at {$change->getTimestamp()->format('Y-m-d H:i:s')}\n";
-    868          * }
-    869          * @example Get changes for specific object type
-    870          * $documentChanges = changes($client, $store, type: 'document');
-    871          * @example Get recent changes since yesterday
-    872          * $recentChanges = changes($client, $store, startTime: new DateTimeImmutable('-1 day'));
-    873          * @example Using with context (no explicit client/store needed)
-    874          * context(function() {
-    875          *     $allChanges = changes();
-    876          *     return count($allChanges); // Return total change count
-    877          * }, client: $client, store: $store);
-    878          * @example Custom page size for large datasets
-    879          * $changes = changes($client, $store, pageSize: 100);
-    880          *
-    881          * @see https://openfga.dev/docs/interacting/read-tuple-changes Reading tuple changes
-    882          */
-    883         function changes(
-    884             ?ClientInterface $client = null,
-    885             StoreInterface | string | null $store = null,
-    886             int $pageSize = 50,
-    887             ?string $type = null,
-    888             ?DateTimeImmutable $startTime = null,
-    889         ): array {
-    890             // Ensure pageSize is positive
-+   891    15x      if (0 >= $pageSize) {
-+   892     1x          $pageSize = 50;
-    893             }
-    894             // Fall back to context if parameters not provided
-+   895    15x      $client = ClientResolver::resolve($client);
-+   896    14x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-    897
-+   898    14x      $allChanges = [];
-+   899    14x      $continuationToken = null;
-+   900    14x      $tokens = new ContinuationTokens;
-    901
-+   902    14x      while (true) {
-    903                 /** @var Responses\ListTupleChangesResponseInterface $response */
-+   904    14x          $response = $client->listTupleChanges(
-+   905    14x              store: $store,
-+   906    14x              continuationToken: $continuationToken,
-+   907    14x              pageSize: $pageSize,
-+   908    14x              type: $type,
-+   909    14x              startTime: $startTime,
-+   910    14x          )->unwrap();
-    911
-    912                 // Add changes from this page to our collection
-+   913    14x          foreach ($response->getChanges() as $change) {
-+   914    10x              $allChanges[] = $change;
-    915                 }
+    862          * @throws ClientException          If required parameters are missing and not available in context
+    863          * @throws InvalidArgumentException If pageSize is not positive
+    864          * @throws NetworkException         If the server returns a continuation token it already returned on a page of changes
+    865          * @throws Throwable                If the operation fails
+    866          *
+    867          * @return array<TupleChangeInterface> Array of all tuple changes in the store
+    868          *
+    869          * @example Get all changes in a store with explicit parameters
+    870          * $allChanges = changes($client, $store);
+    871          * foreach ($allChanges as $change) {
+    872          *     echo "Change: {$change->getOperation()->value} at {$change->getTimestamp()->format('Y-m-d H:i:s')}\n";
+    873          * }
+    874          * @example Get changes for specific object type
+    875          * $documentChanges = changes($client, $store, type: 'document');
+    876          * @example Get recent changes since yesterday
+    877          * $recentChanges = changes($client, $store, startTime: new DateTimeImmutable('-1 day'));
+    878          * @example Using with context (no explicit client/store needed)
+    879          * context(function() {
+    880          *     $allChanges = changes();
+    881          *     return count($allChanges); // Return total change count
+    882          * }, client: $client, store: $store);
+    883          * @example Custom page size for large datasets
+    884          * $changes = changes($client, $store, pageSize: 100);
+    885          *
+    886          * @see https://openfga.dev/docs/interacting/read-tuple-changes Reading tuple changes
+    887          */
+    888         function changes(
+    889             ?ClientInterface $client = null,
+    890             StoreInterface | string | null $store = null,
+    891             int $pageSize = 50,
+    892             ?string $type = null,
+    893             ?DateTimeImmutable $startTime = null,
+    894         ): array {
+    895             // Ensure pageSize is positive
++   896    16x      if (0 >= $pageSize) {
++   897     1x          $pageSize = 50;
+    898             }
+    899             // Fall back to context if parameters not provided
++   900    16x      $client = ClientResolver::resolve($client);
++   901    15x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
+    902
++   903    15x      $allChanges = [];
++   904    15x      $continuationToken = null;
++   905    15x      $tokens = new ContinuationTokens;
+    906
++   907    15x      while (true) {
+    908                 /** @var Responses\ListTupleChangesResponseInterface $response */
++   909    15x          $response = $client->listTupleChanges(
++   910    15x              store: $store,
++   911    15x              continuationToken: $continuationToken,
++   912    15x              pageSize: $pageSize,
++   913    15x              type: $type,
++   914    15x              startTime: $startTime,
++   915    15x          )->unwrap();
     916
-+   917    14x          $continuationToken = $response->getContinuationToken();
-    918
-+   919    14x          if (null === $continuationToken || '' === $continuationToken || 0 === $response->getChanges()->count()) {
-+   920    10x              break;
-    921                 }
-    922
-+   923     7x          if ($tokens->repeated($continuationToken)) {
-+   924     4x              throw ContinuationTokens::repeatedTokenException();
-    925                 }
-    926             }
+    917                 // Add changes from this page to our collection
++   918    14x          foreach ($response->getChanges() as $change) {
++   919    10x              $allChanges[] = $change;
+    920                 }
+    921
++   922    14x          $continuationToken = $response->getContinuationToken();
+    923
++   924    14x          if (null === $continuationToken || '' === $continuationToken || 0 === $response->getChanges()->count()) {
++   925    10x              break;
+    926                 }
     927
-+   928    10x      return $allChanges;
-    929         }
-    930
-    931         /**
-    932          * Check for a relationship with guaranteed boolean result.
-    933          *
-    934          * This helper safely checks permissions and returns false for any error
-    935          * condition (network failures, authentication issues, malformed requests, etc.).
-    936          * Use the standard client->check() method if you need detailed error information.
-    937          *
-    938          * Parameters can be omitted when using the context() helper, which provides
-    939          * ambient values for client, store, and model.
-    940          * Without a model here or in the context, the server uses the store's latest model.
-    941          *
-    942          * You can pass either a TupleKey object or individual user, relation, and object parameters:
-    943          *
-    944          * @param  ?TupleKeyInterface                      $tuple            Optional pre-built tuple key to check
-    945          * @param  ?string                                 $user             Optional user identifier (required if $tuple not provided)
-    946          * @param  ?string                                 $relation         Optional relation (required if $tuple not provided)
-    947          * @param  ?string                                 $object           Optional object identifier (required if $tuple not provided)
-    948          * @param  ?RelationshipConditionInterface         $condition        Not sent: a check takes no condition on the
-    949          *                                                                   checked tuple, so put the values a condition
-    950          *                                                                   needs in `$context`
-    951          * @param  ?ClientInterface                        $client           The OpenFGA client (optional if in context)
-    952          * @param  StoreInterface|string|null              $store            The store to use (optional if in context)
-    953          * @param  AuthorizationModelInterface|string|null $model            The authorization model to use (optional; null
-    954          *                                                                   for the store's latest model)
-    955          * @param  ?bool                                   $trace            Whether to trace the check
-    956          * @param  ?object                                 $context          Context to use for the check
-    957          * @param  ?TupleKeysInterface                     $contextualTuples Contextual tuples to use for the check
-    958          * @param  ?Consistency                            $consistency      Consistency level to use for the check
-    959          * @return bool                                    True if explicitly allowed, false for denied or any error
-    960          *
-    961          * @example Using with a TupleKey object and explicit parameters
-    962          * allowed($tuple, client: $client, store: $store, model: $model)
-    963          * @example Using with individual parameters
-    964          * allowed(user: 'user:anne', relation: 'viewer', object: 'document:budget', client: $client, store: $store, model: $model)
-    965          * @example Using with context (no explicit client/store/model needed)
-    966          * context(function() {
-    967          *     return allowed(tuple: tuple('user:anne', 'viewer', 'document:budget'));
-    968          * }, client: $client, store: $store, model: $model);
-    969          * @example Using with all options
-    970          * allowed(user: 'user:anne', relation: 'viewer', object: 'document:budget', trace: true, client: $client, store: $store, model: $model)
-    971          *
-    972          * @see https://openfga.dev/docs/getting-started/perform-check#02-calling-check-api Checking permissions
-    973          */
-    974         function allowed(
-    975             ?TupleKeyInterface $tuple = null,
-    976             ?string $user = null,
-    977             ?string $relation = null,
-    978             ?string $object = null,
-    979             ?RelationshipConditionInterface $condition = null,
-    980             ?ClientInterface $client = null,
-    981             StoreInterface | string | null $store = null,
-    982             AuthorizationModelInterface | string | null $model = null,
-    983             ?bool $trace = null,
-    984             ?object $context = null,
-    985             ?TupleKeysInterface $contextualTuples = null,
-    986             ?Consistency $consistency = null,
-    987         ): bool {
-    988             try {
-    989                 // Fall back to context if parameters not provided
-+   990    16x          $client = ClientResolver::resolve($client);
-+   991    15x          $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-+   992    15x          $model ??= Context::getModel();
-    993
-    994                 // Determine the tuple to use
-+   995    15x          if ($tuple instanceof TupleKeyInterface) {
-+   996     7x              $tupleKey = $tuple;
-    997                 } else {
-    998                     // Build TupleKey from individual parameters
-+   999     8x              if (null === $user || null === $relation || null === $object) {
-+  1000     2x                  throw new InvalidArgumentException('Either $tuple must be provided, or all of $user, $relation, and $object must be provided');
-   1001                     }
-   1002
-+  1003     6x              $tupleKey = new TupleKey($user, $relation, $object, $condition);
-   1004                 }
-   1005
-   1006                 /** @var Responses\CheckResponseInterface $response */
-+  1007    13x          $response = $client->check(
-+  1008    13x              store: $store,
-+  1009    13x              model: $model,
-+  1010    13x              tuple: $tupleKey,
-+  1011    13x              trace: $trace,
-+  1012    13x              context: $context,
-+  1013    13x              contextualTuples: $contextualTuples,
-+  1014    13x              consistency: $consistency,
-+  1015    13x          )->unwrap();
-   1016
-+  1017    11x          return $response->getAllowed() ?? false;
-+  1018     5x      } catch (Throwable) {
-   1019                 // Return false for any error (network, auth, validation, etc.)
-+  1020     5x          return false;
-   1021             }
-   1022         }
-   1023
-   1024         /**
-   1025          * Create an authorization model.
-   1026          *
-   1027          * Parameters can be omitted when using the context() helper, which provides
-   1028          * ambient values for client and store.
-   1029          *
-   1030          * @param AuthorizationModelInterface $model  The authorization model to create
-   1031          * @param ?ClientInterface            $client An OpenFGA client (optional if in context)
-   1032          * @param StoreInterface|string|null  $store  The store to use (optional if in context)
-   1033          *
-   1034          * @throws ClientException If required parameters are missing and not available in context
-   1035          * @throws Throwable       If the model creation fails
-   1036          *
-   1037          * @return string The authorization model ID
++   928     7x          if ($tokens->repeated($continuationToken)) {
++   929     4x              throw ContinuationTokens::repeatedTokenException();
+    930                 }
+    931             }
+    932
++   933    10x      return $allChanges;
+    934         }
+    935
+    936         /**
+    937          * Check for a relationship with guaranteed boolean result.
+    938          *
+    939          * This helper safely checks permissions and returns false for any error
+    940          * condition (network failures, authentication issues, malformed requests, etc.).
+    941          * Use the standard client->check() method if you need detailed error information.
+    942          *
+    943          * Parameters can be omitted when using the context() helper, which provides
+    944          * ambient values for client, store, and model.
+    945          * Without a model here or in the context, the server uses the store's latest model.
+    946          *
+    947          * You can pass either a TupleKey object or individual user, relation, and object parameters:
+    948          *
+    949          * @param  ?TupleKeyInterface                      $tuple            Optional pre-built tuple key to check
+    950          * @param  ?string                                 $user             Optional user identifier (required if $tuple not provided)
+    951          * @param  ?string                                 $relation         Optional relation (required if $tuple not provided)
+    952          * @param  ?string                                 $object           Optional object identifier (required if $tuple not provided)
+    953          * @param  ?RelationshipConditionInterface         $condition        Not sent: a check takes no condition on the
+    954          *                                                                   checked tuple, so put the values a condition
+    955          *                                                                   needs in `$context`
+    956          * @param  ?ClientInterface                        $client           The OpenFGA client (optional if in context)
+    957          * @param  StoreInterface|string|null              $store            The store to use (optional if in context)
+    958          * @param  AuthorizationModelInterface|string|null $model            The authorization model to use (optional; null
+    959          *                                                                   for the store's latest model)
+    960          * @param  ?bool                                   $trace            Whether to trace the check
+    961          * @param  ?object                                 $context          Context to use for the check
+    962          * @param  ?TupleKeysInterface                     $contextualTuples Contextual tuples to use for the check
+    963          * @param  ?Consistency                            $consistency      Consistency level to use for the check
+    964          * @return bool                                    True if explicitly allowed, false for denied or any error
+    965          *
+    966          * @example Using with a TupleKey object and explicit parameters
+    967          * allowed($tuple, client: $client, store: $store, model: $model)
+    968          * @example Using with individual parameters
+    969          * allowed(user: 'user:anne', relation: 'viewer', object: 'document:budget', client: $client, store: $store, model: $model)
+    970          * @example Using with context (no explicit client/store/model needed)
+    971          * context(function() {
+    972          *     return allowed(tuple: tuple('user:anne', 'viewer', 'document:budget'));
+    973          * }, client: $client, store: $store, model: $model);
+    974          * @example Using with all options
+    975          * allowed(user: 'user:anne', relation: 'viewer', object: 'document:budget', trace: true, client: $client, store: $store, model: $model)
+    976          *
+    977          * @see https://openfga.dev/docs/getting-started/perform-check#02-calling-check-api Checking permissions
+    978          */
+    979         function allowed(
+    980             ?TupleKeyInterface $tuple = null,
+    981             ?string $user = null,
+    982             ?string $relation = null,
+    983             ?string $object = null,
+    984             ?RelationshipConditionInterface $condition = null,
+    985             ?ClientInterface $client = null,
+    986             StoreInterface | string | null $store = null,
+    987             AuthorizationModelInterface | string | null $model = null,
+    988             ?bool $trace = null,
+    989             ?object $context = null,
+    990             ?TupleKeysInterface $contextualTuples = null,
+    991             ?Consistency $consistency = null,
+    992         ): bool {
+    993             try {
+    994                 // Fall back to context if parameters not provided
++   995    16x          $client = ClientResolver::resolve($client);
++   996    15x          $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
++   997    15x          $model ??= Context::getModel();
+    998
+    999                 // Determine the tuple to use
++  1000    15x          if ($tuple instanceof TupleKeyInterface) {
++  1001     7x              $tupleKey = $tuple;
+   1002                 } else {
+   1003                     // Build TupleKey from individual parameters
++  1004     8x              if (null === $user || null === $relation || null === $object) {
++  1005     2x                  throw new InvalidArgumentException('Either $tuple must be provided, or all of $user, $relation, and $object must be provided');
+   1006                     }
+   1007
++  1008     6x              $tupleKey = new TupleKey($user, $relation, $object, $condition);
+   1009                 }
+   1010
+   1011                 /** @var Responses\CheckResponseInterface $response */
++  1012    13x          $response = $client->check(
++  1013    13x              store: $store,
++  1014    13x              model: $model,
++  1015    13x              tuple: $tupleKey,
++  1016    13x              trace: $trace,
++  1017    13x              context: $context,
++  1018    13x              contextualTuples: $contextualTuples,
++  1019    13x              consistency: $consistency,
++  1020    13x          )->unwrap();
+   1021
++  1022    11x          return $response->getAllowed() ?? false;
++  1023     5x      } catch (Throwable) {
+   1024                 // Return false for any error (network, auth, validation, etc.)
++  1025     5x          return false;
+   1026             }
+   1027         }
+   1028
+   1029         /**
+   1030          * Create an authorization model.
+   1031          *
+   1032          * Parameters can be omitted when using the context() helper, which provides
+   1033          * ambient values for client and store.
+   1034          *
+   1035          * @param AuthorizationModelInterface $model  The authorization model to create
+   1036          * @param ?ClientInterface            $client An OpenFGA client (optional if in context)
+   1037          * @param StoreInterface|string|null  $store  The store to use (optional if in context)
    1038          *
-   1039          * @example Creating a model with explicit parameters
-   1040          * $modelId = model($authModel, $client, $store);
-   1041          * @example Using with context (no explicit client/store needed)
-   1042          * context(function() use ($authModel) {
-   1043          *     return model($authModel);
-   1044          * }, client: $client, store: $store);
-   1045          *
-   1046          * @see https://openfga.dev/docs/getting-started/configure-model#step-by-step Creating an authorization model
-   1047          */
-   1048         function model(AuthorizationModelInterface $model, ?ClientInterface $client = null, StoreInterface | string | null $store = null): string
-   1049         {
-   1050             // Fall back to context if parameters not provided
-+  1051     6x      $client = ClientResolver::resolve($client);
-+  1052     5x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-   1053
-   1054             /** @var Responses\CreateAuthorizationModelResponseInterface $response */
-+  1055     5x      $response = $client->createAuthorizationModel(
-+  1056     5x          store: $store,
-+  1057     5x          typeDefinitions: $model->getTypeDefinitions(),
-+  1058     5x          conditions: $model->getConditions(),
-+  1059     5x          schemaVersion: $model->getSchemaVersion(),
-+  1060     5x      )
-+  1061     5x          ->unwrap();
-   1062
-+  1063     4x      return $response->getModel();
-   1064         }
-   1065
-   1066         /**
-   1067          * Stream all objects a user has a specific relation to and collect them into an array.
-   1068          *
-   1069          * This helper provides a simplified way to use the streamedListObjects method,
-   1070          * which efficiently retrieves all objects of a given type that a user has access to
-   1071          * through a specific relationship. Unlike the regular listObjects method, this streams
-   1072          * results without pagination limitations. A failed request or a stream that breaks
-   1073          * part-way throws, so an empty array always means the user has access to nothing.
-   1074          *
-   1075          * Parameters can be omitted when using the context() helper, which provides
-   1076          * ambient values for client, store, and model.
-   1077          * Without a model here or in the context, the server uses the store's latest model.
-   1078          *
-   1079          * @param string                                  $type             The object type to search for (for example, 'document', 'folder')
-   1080          * @param string                                  $relation         The relation to check (for example, 'viewer', 'owner')
-   1081          * @param string                                  $user             The user to check for (for example, 'user:anne')
-   1082          * @param ?ClientInterface                        $client           The OpenFGA client (optional if in context)
-   1083          * @param StoreInterface|string|null              $store            The store to query (optional if in context)
-   1084          * @param AuthorizationModelInterface|string|null $model            The authorization model to use (optional; null
-   1085          *                                                                  for the store's latest model)
-   1086          * @param ?object                                 $context          Optional context for condition evaluation
-   1087          * @param ?TupleKeysInterface                     $contextualTuples Optional contextual tuples for the query
-   1088          * @param ?Consistency                            $consistency      Optional consistency level for the query
-   1089          *
-   1090          * @throws ClientException If the client or store is missing and not available in context
-   1091          * @throws Throwable       If the request fails or the stream reports an error part-way through
-   1092          *
-   1093          * @return array<string> Array of object IDs the user has the specified relation to
+   1039          * @throws ClientException If required parameters are missing and not available in context
+   1040          * @throws Throwable       If the model creation fails
+   1041          *
+   1042          * @return string The authorization model ID
+   1043          *
+   1044          * @example Creating a model with explicit parameters
+   1045          * $modelId = model($authModel, $client, $store);
+   1046          * @example Using with context (no explicit client/store needed)
+   1047          * context(function() use ($authModel) {
+   1048          *     return model($authModel);
+   1049          * }, client: $client, store: $store);
+   1050          *
+   1051          * @see https://openfga.dev/docs/getting-started/configure-model#step-by-step Creating an authorization model
+   1052          */
+   1053         function model(AuthorizationModelInterface $model, ?ClientInterface $client = null, StoreInterface | string | null $store = null): string
+   1054         {
+   1055             // Fall back to context if parameters not provided
++  1056     6x      $client = ClientResolver::resolve($client);
++  1057     5x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
+   1058
+   1059             /** @var Responses\CreateAuthorizationModelResponseInterface $response */
++  1060     5x      $response = $client->createAuthorizationModel(
++  1061     5x          store: $store,
++  1062     5x          typeDefinitions: $model->getTypeDefinitions(),
++  1063     5x          conditions: $model->getConditions(),
++  1064     5x          schemaVersion: $model->getSchemaVersion(),
++  1065     5x      )
++  1066     5x          ->unwrap();
+   1067
++  1068     4x      return $response->getModel();
+   1069         }
+   1070
+   1071         /**
+   1072          * Stream all objects a user has a specific relation to and collect them into an array.
+   1073          *
+   1074          * This helper provides a simplified way to use the streamedListObjects method,
+   1075          * which efficiently retrieves all objects of a given type that a user has access to
+   1076          * through a specific relationship. Unlike the regular listObjects method, this streams
+   1077          * results without pagination limitations. A failed request or a stream that breaks
+   1078          * part-way throws, so an empty array always means the user has access to nothing.
+   1079          *
+   1080          * Parameters can be omitted when using the context() helper, which provides
+   1081          * ambient values for client, store, and model.
+   1082          * Without a model here or in the context, the server uses the store's latest model.
+   1083          *
+   1084          * @param string                                  $type             The object type to search for (for example, 'document', 'folder')
+   1085          * @param string                                  $relation         The relation to check (for example, 'viewer', 'owner')
+   1086          * @param string                                  $user             The user to check for (for example, 'user:anne')
+   1087          * @param ?ClientInterface                        $client           The OpenFGA client (optional if in context)
+   1088          * @param StoreInterface|string|null              $store            The store to query (optional if in context)
+   1089          * @param AuthorizationModelInterface|string|null $model            The authorization model to use (optional; null
+   1090          *                                                                  for the store's latest model)
+   1091          * @param ?object                                 $context          Optional context for condition evaluation
+   1092          * @param ?TupleKeysInterface                     $contextualTuples Optional contextual tuples for the query
+   1093          * @param ?Consistency                            $consistency      Optional consistency level for the query
    1094          *
-   1095          * @example Find all documents a user can view with explicit parameters
-   1096          * $documents = objects('document', 'viewer', 'user:anne', $client, $store, $model);
-   1097          * // Returns: ['document:budget', 'document:forecast', 'document:report']
-   1098          * @example Find all folders a user owns with contextual tuples
-   1099          * $ownedFolders = objects('folder', 'owner', 'user:bob', $client, $store, $model,
-   1100          *     contextualTuples: tuples(
-   1101          *         tuple('user:bob', 'owner', 'folder:temp')
-   1102          *     )
-   1103          * );
-   1104          * @example Using with context (no explicit client/store/model needed)
-   1105          * context(function() {
-   1106          *     return objects('document', 'viewer', 'user:anne');
-   1107          * }, client: $client, store: $store, model: $model);
-   1108          *
-   1109          * @see https://openfga.dev/docs/getting-started/perform-list-objects Listing objects
-   1110          */
-   1111         function objects(
-   1112             string $type,
-   1113             string $relation,
-   1114             string $user,
-   1115             ?ClientInterface $client = null,
-   1116             StoreInterface | string | null $store = null,
-   1117             AuthorizationModelInterface | string | null $model = null,
-   1118             ?object $context = null,
-   1119             ?TupleKeysInterface $contextualTuples = null,
-   1120             ?Consistency $consistency = null,
-   1121         ): array {
-+  1122     5x      $client = ClientResolver::resolve($client);
-+  1123     3x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-+  1124     3x      $model ??= Context::getModel();
-   1125
-   1126             /** @var Generator<int, Responses\StreamedListObjectsResponseInterface> $generator */
-+  1127     3x      $generator = $client->streamedListObjects(
-+  1128     3x          store: $store,
-+  1129     3x          model: $model,
-+  1130     3x          type: $type,
-+  1131     3x          relation: $relation,
-+  1132     3x          user: $user,
-+  1133     3x          context: $context,
-+  1134     3x          contextualTuples: $contextualTuples,
-+  1135     3x          consistency: $consistency,
-+  1136     3x      )->unwrap();
-   1137
-+  1138     2x      $objects = [];
-   1139
-+  1140     2x      foreach ($generator as $streamedResponse) {
-+  1141     2x          $objects[] = $streamedResponse->getObject();
-   1142             }
-   1143
-+  1144     1x      return $objects;
-   1145         }
-   1146
-   1147         /**
-   1148          * List all authorization models in a store with automatic pagination.
-   1149          *
-   1150          * This helper provides a simplified way to retrieve all authorization models from a store,
-   1151          * automatically handling pagination to collect all available models. Unlike the regular
-   1152          * listAuthorizationModels method, this continues fetching until all models are retrieved.
-   1153          *
-   1154          * Parameters can be omitted when using the context() helper, which provides
-   1155          * ambient values for client and store.
-   1156          *
-   1157          * @param ?ClientInterface           $client The OpenFGA client (optional if in context)
-   1158          * @param StoreInterface|string|null $store  The store to list models from (optional if in context)
-   1159          *
-   1160          * @throws ClientException  If required parameters are missing and not available in context
-   1161          * @throws NetworkException If the server returns a continuation token it already returned
-   1162          * @throws Throwable        If the operation fails
-   1163          *
-   1164          * @return array<AuthorizationModelInterface> Array of all authorization models in the store
-   1165          *
-   1166          * @example Get all authorization models in a store with explicit parameters
-   1167          * $allModels = models($client, $storeId);
-   1168          * foreach ($allModels as $model) {
-   1169          *     echo "Model: {$model->getId()}\n";
-   1170          * }
-   1171          * @example Using with context (no explicit client/store needed)
-   1172          * context(function() {
-   1173          *     $allModels = models();
-   1174          *     return end($allModels); // Get latest model
-   1175          * }, client: $client, store: $store);
-   1176          * @example Find the latest authorization model
-   1177          * $allModels = models($client, $store);
-   1178          * $latestModel = end($allModels); // Models are typically returned in chronological order
-   1179          *
-   1180          * @see https://openfga.dev/docs/getting-started/immutable-models#viewing-all-the-authorization-models Listing models
-   1181          */
-   1182         function models(
-   1183             ?ClientInterface $client = null,
-   1184             StoreInterface | string | null $store = null,
-   1185         ): array {
-   1186             // Fall back to context if parameters not provided
-+  1187     7x      $client = ClientResolver::resolve($client);
-+  1188     6x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-   1189
-+  1190     6x      $allModels = [];
-+  1191     6x      $continuationToken = null;
-+  1192     6x      $tokens = new ContinuationTokens;
-   1193
-+  1194     6x      while (true) {
-   1195                 /** @var Responses\ListAuthorizationModelsResponseInterface $response */
-+  1196     6x          $response = $client->listAuthorizationModels(
-+  1197     6x              store: $store,
-+  1198     6x              continuationToken: $continuationToken,
-+  1199     6x          )->unwrap();
-   1200
-   1201                 // Add models from current page to collection
-+  1202     6x          foreach ($response->getModels() as $model) {
-+  1203     5x              $allModels[] = $model;
-   1204                 }
-   1205
-+  1206     6x          $continuationToken = $response->getContinuationToken();
-   1207
-+  1208     6x          if (null === $continuationToken || '' === $continuationToken) {
-+  1209     1x              break;
+   1095          * @throws ClientException If the client or store is missing and not available in context
+   1096          * @throws Throwable       If the request fails or the stream reports an error part-way through
+   1097          *
+   1098          * @return array<string> Array of object IDs the user has the specified relation to
+   1099          *
+   1100          * @example Find all documents a user can view with explicit parameters
+   1101          * $documents = objects('document', 'viewer', 'user:anne', $client, $store, $model);
+   1102          * // Returns: ['document:budget', 'document:forecast', 'document:report']
+   1103          * @example Find all folders a user owns with contextual tuples
+   1104          * $ownedFolders = objects('folder', 'owner', 'user:bob', $client, $store, $model,
+   1105          *     contextualTuples: tuples(
+   1106          *         tuple('user:bob', 'owner', 'folder:temp')
+   1107          *     )
+   1108          * );
+   1109          * @example Using with context (no explicit client/store/model needed)
+   1110          * context(function() {
+   1111          *     return objects('document', 'viewer', 'user:anne');
+   1112          * }, client: $client, store: $store, model: $model);
+   1113          *
+   1114          * @see https://openfga.dev/docs/getting-started/perform-list-objects Listing objects
+   1115          */
+   1116         function objects(
+   1117             string $type,
+   1118             string $relation,
+   1119             string $user,
+   1120             ?ClientInterface $client = null,
+   1121             StoreInterface | string | null $store = null,
+   1122             AuthorizationModelInterface | string | null $model = null,
+   1123             ?object $context = null,
+   1124             ?TupleKeysInterface $contextualTuples = null,
+   1125             ?Consistency $consistency = null,
+   1126         ): array {
++  1127     5x      $client = ClientResolver::resolve($client);
++  1128     3x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
++  1129     3x      $model ??= Context::getModel();
+   1130
+   1131             /** @var Generator<int, Responses\StreamedListObjectsResponseInterface> $generator */
++  1132     3x      $generator = $client->streamedListObjects(
++  1133     3x          store: $store,
++  1134     3x          model: $model,
++  1135     3x          type: $type,
++  1136     3x          relation: $relation,
++  1137     3x          user: $user,
++  1138     3x          context: $context,
++  1139     3x          contextualTuples: $contextualTuples,
++  1140     3x          consistency: $consistency,
++  1141     3x      )->unwrap();
+   1142
++  1143     2x      $objects = [];
+   1144
++  1145     2x      foreach ($generator as $streamedResponse) {
++  1146     2x          $objects[] = $streamedResponse->getObject();
+   1147             }
+   1148
++  1149     1x      return $objects;
+   1150         }
+   1151
+   1152         /**
+   1153          * List all authorization models in a store with automatic pagination.
+   1154          *
+   1155          * This helper provides a simplified way to retrieve all authorization models from a store,
+   1156          * automatically handling pagination to collect all available models. Unlike the regular
+   1157          * listAuthorizationModels method, this continues fetching until all models are retrieved.
+   1158          *
+   1159          * Parameters can be omitted when using the context() helper, which provides
+   1160          * ambient values for client and store.
+   1161          *
+   1162          * @param ?ClientInterface           $client The OpenFGA client (optional if in context)
+   1163          * @param StoreInterface|string|null $store  The store to list models from (optional if in context)
+   1164          *
+   1165          * @throws ClientException  If required parameters are missing and not available in context
+   1166          * @throws NetworkException If the server returns a continuation token it already returned, or 100 pages in a row
+   1167          *                          that carry a token but no results
+   1168          * @throws Throwable        If the operation fails
+   1169          *
+   1170          * @return array<AuthorizationModelInterface> Array of all authorization models in the store
+   1171          *
+   1172          * @example Get all authorization models in a store with explicit parameters
+   1173          * $allModels = models($client, $storeId);
+   1174          * foreach ($allModels as $model) {
+   1175          *     echo "Model: {$model->getId()}\n";
+   1176          * }
+   1177          * @example Using with context (no explicit client/store needed)
+   1178          * context(function() {
+   1179          *     $allModels = models();
+   1180          *     return end($allModels); // Get latest model
+   1181          * }, client: $client, store: $store);
+   1182          * @example Find the latest authorization model
+   1183          * $allModels = models($client, $store);
+   1184          * $latestModel = end($allModels); // Models are typically returned in chronological order
+   1185          *
+   1186          * @see https://openfga.dev/docs/getting-started/immutable-models#viewing-all-the-authorization-models Listing models
+   1187          */
+   1188         function models(
+   1189             ?ClientInterface $client = null,
+   1190             StoreInterface | string | null $store = null,
+   1191         ): array {
+   1192             // Fall back to context if parameters not provided
++  1193    10x      $client = ClientResolver::resolve($client);
++  1194     9x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
+   1195
++  1196     9x      $allModels = [];
++  1197     9x      $continuationToken = null;
++  1198     9x      $tokens = new ContinuationTokens;
+   1199
++  1200     9x      while (true) {
+   1201                 /** @var Responses\ListAuthorizationModelsResponseInterface $response */
++  1202     9x          $response = $client->listAuthorizationModels(
++  1203     9x              store: $store,
++  1204     9x              continuationToken: $continuationToken,
++  1205     9x          )->unwrap();
+   1206
+   1207                 // Add models from current page to collection
++  1208     9x          foreach ($response->getModels() as $model) {
++  1209     7x              $allModels[] = $model;
    1210                 }
    1211
-+  1212     6x          if ($tokens->repeated($continuationToken)) {
-+  1213     5x              throw ContinuationTokens::repeatedTokenException();
-   1214                 }
-   1215             }
-   1216
-+  1217     1x      return $allModels;
-   1218         }
-   1219
-   1220         /**
-   1221          * Perform batch authorization checks with simplified syntax.
-   1222          *
-   1223          * This helper provides a simplified way to perform multiple authorization checks
-   1224          * in a single request using BatchCheckItem instances. It automatically handles
-   1225          * BatchCheckItems collection creation, making batch checks more approachable.
-   1226          *
-   1227          * Identical items, with the same correlation ID and the same check, are sent once
-   1228          * and appear once in the result. Give each different check its own correlation ID:
-   1229          * one ID given to two different checks throws before anything is sent.
-   1230          *
-   1231          * Parameters can be omitted when using the context() helper, which provides
-   1232          * ambient values for client, store, and model.
-   1233          * Without a model here or in the context, the server uses the store's latest model.
-   1234          *
-   1235          * To choose a consistency level for the batch, call `$client->batchCheck(consistency: Consistency::HIGHER_CONSISTENCY)`
-   1236          * directly; this helper uses the server's default.
-   1237          *
-   1238          * @param ?ClientInterface                        $client    The OpenFGA client (optional if in context)
-   1239          * @param StoreInterface|string|null              $store     The store to check against (optional if in context)
-   1240          * @param AuthorizationModelInterface|string|null $model     The authorization model to use (optional; null
-   1241          *                                                           for the store's latest model)
-   1242          * @param BatchCheckItemInterface                 ...$checks Variable number of BatchCheckItem instances; each item's
-   1243          *                                                           tuple is sent without its condition, so put the values a
-   1244          *                                                           condition needs in its context
-   1245          *
-   1246          * @throws ClientException          If the client or store is missing and not available in context, or one
-   1247          *                                  correlation ID is given to two different checks
-   1248          * @throws ClientThrowable          If batch item validation fails
-   1249          * @throws InvalidArgumentException If check specification is invalid
-   1250          * @throws JsonException            If a check's context cannot be encoded as JSON
-   1251          * @throws ReflectionException      If schema reflection fails
-   1252          * @throws Throwable                If the batch check operation fails
-   1253          *
-   1254          * @return array<string, bool> Map of correlation ID to allowed/denied result
++  1212     9x          $continuationToken = $response->getContinuationToken();
+   1213
++  1214     9x          if (null === $continuationToken || '' === $continuationToken) {
++  1215     2x              break;
+   1216                 }
+   1217
++  1218     9x          if ($tokens->repeated($continuationToken)) {
++  1219     5x              throw ContinuationTokens::repeatedTokenException();
+   1220                 }
+   1221
++  1222     9x          if ($tokens->tooManyWithoutResults($response->getModels()->count())) {
++  1223     2x              throw ContinuationTokens::withoutResultsException();
+   1224                 }
+   1225             }
+   1226
++  1227     2x      return $allModels;
+   1228         }
+   1229
+   1230         /**
+   1231          * Perform batch authorization checks with simplified syntax.
+   1232          *
+   1233          * This helper provides a simplified way to perform multiple authorization checks
+   1234          * in a single request using BatchCheckItem instances. It automatically handles
+   1235          * BatchCheckItems collection creation, making batch checks more approachable.
+   1236          *
+   1237          * Identical items, with the same correlation ID and the same check, are sent once
+   1238          * and appear once in the result. Give each different check its own correlation ID:
+   1239          * one ID given to two different checks throws before anything is sent.
+   1240          *
+   1241          * Parameters can be omitted when using the context() helper, which provides
+   1242          * ambient values for client, store, and model.
+   1243          * Without a model here or in the context, the server uses the store's latest model.
+   1244          *
+   1245          * To choose a consistency level for the batch, call `$client->batchCheck(consistency: Consistency::HIGHER_CONSISTENCY)`
+   1246          * directly; this helper uses the server's default.
+   1247          *
+   1248          * @param ?ClientInterface                        $client    The OpenFGA client (optional if in context)
+   1249          * @param StoreInterface|string|null              $store     The store to check against (optional if in context)
+   1250          * @param AuthorizationModelInterface|string|null $model     The authorization model to use (optional; null
+   1251          *                                                           for the store's latest model)
+   1252          * @param BatchCheckItemInterface                 ...$checks Variable number of BatchCheckItem instances; each item's
+   1253          *                                                           tuple is sent without its condition, so put the values a
+   1254          *                                                           condition needs in its context
    1255          *
-   1256          * @example Simple batch check with explicit parameters
-   1257          * $results = checks(
-   1258          *     $client, $store, $model,
-   1259          *     new BatchCheckItem(tuple('user:anne', 'viewer', 'document:budget'), 'anne-check'),
-   1260          *     new BatchCheckItem(tuple('user:bob', 'editor', 'document:budget'), 'bob-check')
-   1261          * );
-   1262          * // Returns: ['anne-check' => true, 'bob-check' => false]
-   1263          * @example Using with context (no explicit client/store/model needed)
-   1264          * context(function() {
-   1265          *     return checks(
-   1266          *         null, null, null,
-   1267          *         new BatchCheckItem(tuple('user:anne', 'viewer', 'document:budget'), 'anne-check'),
-   1268          *         new BatchCheckItem(tuple('user:bob', 'editor', 'document:budget'), 'bob-check')
-   1269          *     );
-   1270          * }, client: $client, store: $store, model: $model);
-   1271          *
-   1272          * @see https://openfga.dev/docs/getting-started/perform-check#03-calling-batch-check-api Batch checking permissions
-   1273          */
-   1274         function checks(
-   1275             ?ClientInterface $client = null,
-   1276             StoreInterface | string | null $store = null,
-   1277             AuthorizationModelInterface | string | null $model = null,
-   1278             BatchCheckItemInterface ...$checks,
-   1279         ): array {
-   1280             // Fall back to context if parameters not provided
-+  1281     5x      $client = ClientResolver::resolve($client);
-+  1282     4x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-+  1283     4x      $model ??= Context::getModel();
-   1284
-+  1285     4x      $unique = [];
-   1286
-+  1287     4x      foreach ($checks as $check) {
-+  1288     4x          $id = $check->getCorrelationId();
-   1289
-+  1290     4x          if (! isset($unique[$id])) {
-+  1291     4x              $unique[$id] = $check;
-   1292
-+  1293     4x              continue;
-   1294                 }
+   1256          * @throws ClientException          If the client or store is missing and not available in context, or one
+   1257          *                                  correlation ID is given to two different checks
+   1258          * @throws ClientThrowable          If batch item validation fails
+   1259          * @throws InvalidArgumentException If check specification is invalid
+   1260          * @throws JsonException            If a check's context cannot be encoded as JSON
+   1261          * @throws ReflectionException      If schema reflection fails
+   1262          * @throws Throwable                If the batch check operation fails
+   1263          *
+   1264          * @return array<array-key, bool> Map of correlation ID to allowed/denied result; PHP turns a correlation ID that is a
+   1265          *                                decimal integer, such as '42', into an int key, and `$results['42']` still finds it
+   1266          *
+   1267          * @example Simple batch check with explicit parameters
+   1268          * $results = checks(
+   1269          *     $client, $store, $model,
+   1270          *     new BatchCheckItem(tuple('user:anne', 'viewer', 'document:budget'), 'anne-check'),
+   1271          *     new BatchCheckItem(tuple('user:bob', 'editor', 'document:budget'), 'bob-check')
+   1272          * );
+   1273          * // Returns: ['anne-check' => true, 'bob-check' => false]
+   1274          * @example Using with context (no explicit client/store/model needed)
+   1275          * context(function() {
+   1276          *     return checks(
+   1277          *         null, null, null,
+   1278          *         new BatchCheckItem(tuple('user:anne', 'viewer', 'document:budget'), 'anne-check'),
+   1279          *         new BatchCheckItem(tuple('user:bob', 'editor', 'document:budget'), 'bob-check')
+   1280          *     );
+   1281          * }, client: $client, store: $store, model: $model);
+   1282          *
+   1283          * @see https://openfga.dev/docs/getting-started/perform-check#03-calling-batch-check-api Batch checking permissions
+   1284          */
+   1285         function checks(
+   1286             ?ClientInterface $client = null,
+   1287             StoreInterface | string | null $store = null,
+   1288             AuthorizationModelInterface | string | null $model = null,
+   1289             BatchCheckItemInterface ...$checks,
+   1290         ): array {
+   1291             // Fall back to context if parameters not provided
++  1292     6x      $client = ClientResolver::resolve($client);
++  1293     5x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
++  1294     5x      $model ??= Context::getModel();
    1295
-+  1296     3x          $encoded = json_encode($check->jsonSerialize(), JSON_THROW_ON_ERROR);
++  1296     5x      $unique = [];
    1297
-+  1298     3x          if ($encoded !== json_encode($unique[$id]->jsonSerialize(), JSON_THROW_ON_ERROR)) {
-+  1299     1x              $message = trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => $id]);
++  1298     5x      foreach ($checks as $check) {
++  1299     5x          $id = $check->getCorrelationId();
    1300
-+  1301     1x              throw new ClientException(ClientError::Validation, context: ['message' => $message]);
-   1302                 }
-   1303             }
-   1304
-+  1305     3x      $batchCheckItems = new Models\Collections\BatchCheckItems(array_values($unique));
++  1301     5x          if (! isset($unique[$id])) {
++  1302     5x              $unique[$id] = $check;
+   1303
++  1304     5x              continue;
+   1305                 }
    1306
-   1307             /** @var Responses\BatchCheckResponseInterface $response */
-+  1308     3x      $response = $client->batchCheck(
-+  1309     3x          store: $store,
-+  1310     3x          model: $model,
-+  1311     3x          checks: $batchCheckItems,
-+  1312     3x      )->unwrap();
-   1313
-+  1314     3x      $results = [];
++  1307     3x          $encoded = json_encode($check->jsonSerialize(), JSON_THROW_ON_ERROR);
+   1308
++  1309     3x          if ($encoded !== json_encode($unique[$id]->jsonSerialize(), JSON_THROW_ON_ERROR)) {
++  1310     1x              $message = trans(Messages::INVALID_CORRELATION_ID_DUPLICATE, ['correlationId' => $id]);
+   1311
++  1312     1x              throw new ClientException(ClientError::Validation, context: ['message' => $message]);
+   1313                 }
+   1314             }
    1315
-+  1316     3x      foreach ($response->getResult() as $correlationId => $batchCheckSingleResult) {
-+  1317     3x          $results[$correlationId] = $batchCheckSingleResult->getAllowed() ?? false;
-   1318             }
-   1319
-+  1320     3x      return $results;
-   1321         }
-   1322
-   1323         /**
-   1324          * List all users who have a specific relationship with an object.
-   1325          *
-   1326          * This helper provides a simplified way to use the listUsers method, which finds
-   1327          * all users (and optionally groups) that have a specific relationship with an object.
-   1328          * It's the inverse of permission checking - instead of asking "can this user access
-   1329          * this object?", it asks "which users can access this object?". Results are streamed
-   1330          * automatically with pagination handled internally.
-   1331          *
-   1332          * Parameters can be omitted when using the context() helper, which provides
-   1333          * ambient values for client, store, and model.
-   1334          * Without a model here or in the context, the server uses the store's latest model.
-   1335          *
-   1336          * @param string                                           $object           The object to check relationships for (for example, 'document:budget')
-   1337          * @param string                                           $relation         The relationship to check (for example, 'viewer', 'editor', 'owner')
-   1338          * @param UserTypeFilterInterface|UserTypeFiltersInterface $filters          Filters for user types to include
-   1339          * @param ?ClientInterface                                 $client           The OpenFGA client (optional if in context)
-   1340          * @param StoreInterface|string|null                       $store            The store to query (optional if in context)
-   1341          * @param AuthorizationModelInterface|string|null          $model            The authorization model to use (optional;
-   1342          *                                                                           null for the store's latest model)
-   1343          * @param ?object                                          $context          Optional additional context for evaluation
-   1344          * @param ?TupleKeysInterface                              $contextualTuples Optional contextual tuples for the query
-   1345          * @param ?Consistency                                     $consistency      Optional consistency level for the query
++  1316     4x      $batchCheckItems = new Models\Collections\BatchCheckItems(array_values($unique));
+   1317
+   1318             /** @var Responses\BatchCheckResponseInterface $response */
++  1319     4x      $response = $client->batchCheck(
++  1320     4x          store: $store,
++  1321     4x          model: $model,
++  1322     4x          checks: $batchCheckItems,
++  1323     4x      )->unwrap();
+   1324
++  1325     4x      $results = [];
+   1326
++  1327     4x      foreach ($response->getResult() as $correlationId => $batchCheckSingleResult) {
++  1328     4x          $results[$correlationId] = $batchCheckSingleResult->getAllowed() ?? false;
+   1329             }
+   1330
++  1331     4x      return $results;
+   1332         }
+   1333
+   1334         /**
+   1335          * List all users who have a specific relationship with an object.
+   1336          *
+   1337          * This helper provides a simplified way to use the listUsers method, which finds
+   1338          * all users (and optionally groups) that have a specific relationship with an object.
+   1339          * It's the inverse of permission checking - instead of asking "can this user access
+   1340          * this object?", it asks "which users can access this object?". Results are streamed
+   1341          * automatically with pagination handled internally.
+   1342          *
+   1343          * Parameters can be omitted when using the context() helper, which provides
+   1344          * ambient values for client, store, and model.
+   1345          * Without a model here or in the context, the server uses the store's latest model.
    1346          *
-   1347          * @throws ClientException If the client or store is missing and not available in context
-   1348          * @throws Throwable       If the request fails
-   1349          *
-   1350          * @return array<string> The users who have the relationship, in the server's order: 'type:id' for an object,
-   1351          *                       'type:*' for a wildcard, and 'type:id#relation' for a userset
-   1352          *
-   1353          * @example Find all users who can view a document with explicit parameters
-   1354          * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
-   1355          * // Returns: ['user:anne', 'user:bob', 'user:charlie']
-   1356          * @example Find both users and groups with edit access
-   1357          * $editors = users('document:budget', 'editor',
-   1358          *     filters(filter('user'), filter('group', 'member')),
-   1359          *     $client, $store, $model
-   1360          * );
-   1361          * // Returns: ['user:*', 'user:anne', 'group:engineering#member']
-   1362          * @example Using with context (no explicit client/store/model needed)
-   1363          * context(function() {
-   1364          *     return users('document:budget', 'viewer', filter('user'));
-   1365          * }, client: $client, store: $store, model: $model);
-   1366          * @example Find users with contextual tuples
-   1367          * $editors = users('document:technical-spec', 'editor', filter('user'),
-   1368          *     $client, $store, $model,
-   1369          *     contextualTuples: tuples(
-   1370          *         tuple('user:anne', 'member', 'team:engineering')
-   1371          *     )
-   1372          * );
-   1373          *
-   1374          * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
-   1375          */
-   1376         function users(
-   1377             string $object,
-   1378             string $relation,
-   1379             UserTypeFiltersInterface | UserTypeFilterInterface $filters,
-   1380             ?ClientInterface $client = null,
-   1381             StoreInterface | string | null $store = null,
-   1382             AuthorizationModelInterface | string | null $model = null,
-   1383             ?object $context = null,
-   1384             ?TupleKeysInterface $contextualTuples = null,
-   1385             ?Consistency $consistency = null,
-   1386         ): array {
-+  1387    13x      $client = ClientResolver::resolve($client);
-+  1388    11x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-+  1389    11x      $model ??= Context::getModel();
-   1390
-+  1391    11x      if ($filters instanceof UserTypeFilterInterface) {
-+  1392     4x          $filters = new UserTypeFilters([$filters]);
-   1393             }
-   1394
-   1395             /** @var Responses\ListUsersResponseInterface $response */
-+  1396    11x      $response = $client->listUsers(
-+  1397    11x          store: $store,
-+  1398    11x          model: $model,
-+  1399    11x          object: $object,
-+  1400    11x          relation: $relation,
-+  1401    11x          userFilters: $filters,
-+  1402    11x          context: $context,
-+  1403    11x          contextualTuples: $contextualTuples,
-+  1404    11x          consistency: $consistency,
-+  1405    11x      )->unwrap();
-   1406
-+  1407     9x      $users = [];
-   1408
-+  1409     9x      foreach ($response->getUsers() as $user) {
-+  1410     8x          $object = $user->getObject();
-+  1411     8x          $wildcard = $user->getWildcard();
-+  1412     8x          $userset = $user->getUserset();
-   1413
-+  1414     8x          if (is_string($object)) {
-+  1415     7x              $users[] = $object;
-+  1416     2x          } elseif ($object instanceof UserObjectInterface) {
-+  1417     1x              $users[] = (string) $object;
-+  1418     2x          } elseif (null !== $wildcard) {
-+  1419     1x              $users[] = $wildcard->getType() . ':*';
-+  1420     2x          } elseif (null !== $userset) {
-+  1421     2x              $users[] = $userset->getType() . ':' . $userset->getId() . '#' . $userset->getRelation();
-   1422                 }
-   1423             }
+   1347          * @param string                                           $object           The object to check relationships for (for example, 'document:budget')
+   1348          * @param string                                           $relation         The relationship to check (for example, 'viewer', 'editor', 'owner')
+   1349          * @param UserTypeFilterInterface|UserTypeFiltersInterface $filters          Filters for user types to include
+   1350          * @param ?ClientInterface                                 $client           The OpenFGA client (optional if in context)
+   1351          * @param StoreInterface|string|null                       $store            The store to query (optional if in context)
+   1352          * @param AuthorizationModelInterface|string|null          $model            The authorization model to use (optional;
+   1353          *                                                                           null for the store's latest model)
+   1354          * @param ?object                                          $context          Optional additional context for evaluation
+   1355          * @param ?TupleKeysInterface                              $contextualTuples Optional contextual tuples for the query
+   1356          * @param ?Consistency                                     $consistency      Optional consistency level for the query
+   1357          *
+   1358          * @throws ClientException If the client or store is missing and not available in context
+   1359          * @throws Throwable       If the request fails
+   1360          *
+   1361          * @return array<string> The users who have the relationship, in the server's order: 'type:id' for an object,
+   1362          *                       'type:*' for a wildcard, and 'type:id#relation' for a userset
+   1363          *
+   1364          * @example Find all users who can view a document with explicit parameters
+   1365          * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
+   1366          * // Returns: ['user:anne', 'user:bob', 'user:charlie']
+   1367          * @example Find both users and groups with edit access
+   1368          * $editors = users('document:budget', 'editor',
+   1369          *     filters(filter('user'), filter('group', 'member')),
+   1370          *     $client, $store, $model
+   1371          * );
+   1372          * // Returns: ['user:*', 'user:anne', 'group:engineering#member']
+   1373          * @example Using with context (no explicit client/store/model needed)
+   1374          * context(function() {
+   1375          *     return users('document:budget', 'viewer', filter('user'));
+   1376          * }, client: $client, store: $store, model: $model);
+   1377          * @example Find users with contextual tuples
+   1378          * $editors = users('document:technical-spec', 'editor', filter('user'),
+   1379          *     $client, $store, $model,
+   1380          *     contextualTuples: tuples(
+   1381          *         tuple('user:anne', 'member', 'team:engineering')
+   1382          *     )
+   1383          * );
+   1384          *
+   1385          * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
+   1386          */
+   1387         function users(
+   1388             string $object,
+   1389             string $relation,
+   1390             UserTypeFiltersInterface | UserTypeFilterInterface $filters,
+   1391             ?ClientInterface $client = null,
+   1392             StoreInterface | string | null $store = null,
+   1393             AuthorizationModelInterface | string | null $model = null,
+   1394             ?object $context = null,
+   1395             ?TupleKeysInterface $contextualTuples = null,
+   1396             ?Consistency $consistency = null,
+   1397         ): array {
++  1398    13x      $client = ClientResolver::resolve($client);
++  1399    11x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
++  1400    11x      $model ??= Context::getModel();
+   1401
++  1402    11x      if ($filters instanceof UserTypeFilterInterface) {
++  1403     4x          $filters = new UserTypeFilters([$filters]);
+   1404             }
+   1405
+   1406             /** @var Responses\ListUsersResponseInterface $response */
++  1407    11x      $response = $client->listUsers(
++  1408    11x          store: $store,
++  1409    11x          model: $model,
++  1410    11x          object: $object,
++  1411    11x          relation: $relation,
++  1412    11x          userFilters: $filters,
++  1413    11x          context: $context,
++  1414    11x          contextualTuples: $contextualTuples,
++  1415    11x          consistency: $consistency,
++  1416    11x      )->unwrap();
+   1417
++  1418     9x      $users = [];
+   1419
++  1420     9x      foreach ($response->getUsers() as $user) {
++  1421     8x          $object = $user->getObject();
++  1422     8x          $wildcard = $user->getWildcard();
++  1423     8x          $userset = $user->getUserset();
    1424
-+  1425     9x      return $users;
-   1426         }
-   1427
-   1428         /**
-   1429          * Helper for creating a UserTypeFilter for user type filtering.
-   1430          *
-   1431          * This helper provides a convenient way to create UserTypeFilter instances without
-   1432          * needing to write the full class name. UserTypeFilter is used to specify which
-   1433          * types of users should be included in authorization queries like listUsers.
-   1434          *
-   1435          * @param string      $type     The user type to filter by (for example, 'user', 'group', 'organization')
-   1436          * @param string|null $relation Optional relation to filter by (for example, 'member', 'admin', 'owner')
-   1437          *
-   1438          * @throws InvalidArgumentException If filter parameters are invalid
-   1439          * @throws ReflectionException      If exception location capture fails
-   1440          *
-   1441          * @return UserTypeFilterInterface The created user type filter
-   1442          *
-   1443          * @example Filter for direct users only
-   1444          * $userFilter = filter('user');
-   1445          * @example Filter for group members
-   1446          * $groupMemberFilter = filter('group', 'member');
-   1447          * @example Filter for organization admins
-   1448          * $orgAdminFilter = filter('organization', 'admin');
-   1449          * @example Using with users() helper
-   1450          * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
++  1425     8x          if (is_string($object)) {
++  1426     7x              $users[] = $object;
++  1427     2x          } elseif ($object instanceof UserObjectInterface) {
++  1428     1x              $users[] = (string) $object;
++  1429     2x          } elseif (null !== $wildcard) {
++  1430     1x              $users[] = $wildcard->getType() . ':*';
++  1431     2x          } elseif (null !== $userset) {
++  1432     2x              $users[] = $userset->getType() . ':' . $userset->getId() . '#' . $userset->getRelation();
+   1433                 }
+   1434             }
+   1435
++  1436     9x      return $users;
+   1437         }
+   1438
+   1439         /**
+   1440          * Helper for creating a UserTypeFilter for user type filtering.
+   1441          *
+   1442          * This helper provides a convenient way to create UserTypeFilter instances without
+   1443          * needing to write the full class name. UserTypeFilter is used to specify which
+   1444          * types of users should be included in authorization queries like listUsers.
+   1445          *
+   1446          * @param string      $type     The user type to filter by (for example, 'user', 'group', 'organization')
+   1447          * @param string|null $relation Optional relation to filter by (for example, 'member', 'admin', 'owner')
+   1448          *
+   1449          * @throws InvalidArgumentException If filter parameters are invalid
+   1450          * @throws ReflectionException      If exception location capture fails
    1451          *
-   1452          * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
-   1453          */
-   1454         function filter(string $type, ?string $relation = null): UserTypeFilterInterface
-   1455         {
-+  1456    16x      return new UserTypeFilter($type, $relation);
-   1457         }
-   1458
-   1459         /**
-   1460          * Helper for creating UserTypeFilters collection from multiple UserTypeFilter instances.
-   1461          *
-   1462          * This helper provides a convenient way to create UserTypeFilters collections for
-   1463          * authorization queries. It accepts a variable number of UserTypeFilter instances
-   1464          * and creates a properly typed collection that can be used with listUsers operations.
-   1465          *
-   1466          * @param UserTypeFilterInterface ...$filters Variable number of UserTypeFilter instances
-   1467          *
-   1468          * @throws InvalidArgumentException If filter validation fails
-   1469          * @throws ReflectionException      If exception location capture fails
-   1470          * @throws ClientThrowable          If collection creation fails
-   1471          *
-   1472          * @return UserTypeFiltersInterface The created collection of user type filters
-   1473          *
-   1474          * @example Simple user filter
-   1475          * $userFilters = filters(filter('user'));
-   1476          * @example Multiple user types
-   1477          * $mixedFilters = filters(
-   1478          *     filter('user'),
-   1479          *     filter('group'),
-   1480          *     filter('organization', 'admin')
-   1481          * );
-   1482          * @example Using with users() helper
-   1483          * $editors = users('document:budget', 'editor',
-   1484          *     filters(
-   1485          *         filter('user'),
-   1486          *         filter('group', 'member')
-   1487          *     ),
-   1488          *     $client, $store, $model
-   1489          * );
-   1490          * @example Complex authorization queries
-   1491          * $contributors = users('project:website', 'contributor',
-   1492          *     filters(
-   1493          *         filter('user'),
-   1494          *         filter('service_account'),
-   1495          *         filter('team', 'member'),
-   1496          *         filter('organization', 'developer')
-   1497          *     ),
-   1498          *     $client, $store, $model
-   1499          * );
-   1500          *
-   1501          * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
-   1502          */
-   1503         function filters(UserTypeFilterInterface ...$filters): UserTypeFiltersInterface
-   1504         {
-+  1505     6x      return new UserTypeFilters($filters);
-   1506         }
-   1507
-   1508         // ==============================================================================
-   1509         // Language Helpers
-   1510         // ==============================================================================
-   1511
-   1512         /**
-   1513          * Helper for quickly obtaining a Language enum instance without extra boilerplate.
-   1514          *
-   1515          * This helper provides a convenient way to get Language enum instances either
-   1516          * by locale code (string) or by returning the default language. It eliminates
-   1517          * the need to write `Language::fromLocale()` or `Language::default()` in most cases.
-   1518          *
-   1519          * @param  string|null $locale Optional locale code (for example, 'en', 'de', 'pt_BR')
-   1520          * @return Language    The matching Language enum or default if locale not provided/found
-   1521          *
-   1522          * @example Getting default language
-   1523          * $defaultLang = lang(); // Returns Language::English
-   1524          * @example Getting language by locale
-   1525          * $portuguese = lang('pt_BR'); // Returns Language::PortugueseBrazilian
-   1526          * $german = lang('de'); // Returns Language::German
-   1527          * @example Using in client configuration
-   1528          * $client = new Client($url, language: lang('de'));
-   1529          */
-   1530         function lang(?string $locale = null): Language
-   1531         {
-+  1532    11x      if (null === $locale) {
-+  1533     4x          return Language::default();
-   1534             }
-   1535
-+  1536     9x      return Language::fromLocale($locale) ?? Language::default();
-   1537         }
-   1538
-   1539         /**
-   1540          * Helper for translating messages without needing to call Translator::trans() directly.
-   1541          *
-   1542          * This helper provides a convenient shortcut for translating Messages enum values
-   1543          * using the Translator class. It eliminates the need to write the full
-   1544          * `Translator::trans()` static method call and provides a more fluent API.
-   1545          *
-   1546          * @param Messages             $message    The message enum case to translate
-   1547          * @param array<string, mixed> $parameters Parameters to substitute in the message
-   1548          * @param Language|null        $language   Optional language override for translation
-   1549          *
-   1550          * @throws InvalidArgumentException If message translation parameters are invalid
-   1551          *
-   1552          * @return string The translated message
-   1553          *
-   1554          * @example Basic translation
-   1555          * $message = trans(Messages::NO_LAST_REQUEST_FOUND);
-   1556          * @example Translation with parameters
-   1557          * $message = trans(Messages::NETWORK_ERROR, ['message' => 'Connection timeout']);
-   1558          * @example Translation with specific language
-   1559          * $message = trans(Messages::AUTH_USER_MESSAGE_TOKEN_EXPIRED, [], Language::German);
-   1560          * @example Using in service error handling
-   1561          * throw new ClientException(trans(Messages::MODEL_NO_MODELS_IN_STORE, ['store_id' => $storeId]));
-   1562          */
-   1563         function trans(Messages $message, array $parameters = [], ?Language $language = null): string
-   1564         {
-+  1565    88x      return Translator::trans($message, $parameters, $language);
-   1566         }
-   1567
-   1568         // ==============================================================================
-   1569         // Context Helpers
-   1570         // ==============================================================================
-   1571
-   1572         /**
-   1573          * Execute a callable within an ambient context.
-   1574          *
-   1575          * This helper provides a convenient way to set client, store, and model values
-   1576          * that can be used implicitly by other helper functions within the callable.
-   1577          * Contexts support inheritance - child contexts automatically inherit values
-   1578          * from their parent context unless explicitly overridden. An inner context that
-   1579          * sets a different store (compared by ID) and no model does not inherit the outer
-   1580          * model, so the server uses that store's latest model.
-   1581          *
-   1582          * Inside a context that sets a model, passing `null` as a helper's model does not select the
-   1583          * store's latest model; pass the model ID explicitly.
-   1584          *
-   1585          * @param callable                                $fn     The callable to execute within the context
-   1586          * @param ?ClientInterface                        $client Optional client for the context
-   1587          * @param StoreInterface|string|null              $store  Optional store for the context
-   1588          * @param AuthorizationModelInterface|string|null $model  Optional model for the context
-   1589          *
-   1590          * @throws Throwable Re-throws any exception from the callable
-   1591          *
-   1592          * @return mixed The result of the callable execution
-   1593          *
-   1594          * @example Basic usage with all parameters
-   1595          * $result = context(function() {
-   1596          *     // All helper functions can now omit client/store/model parameters
-   1597          *     $allowed = allowed(tuple: tuple('user:anne', 'viewer', 'doc:1'));
-   1598          *     $users = users('doc:1', 'viewer', filter('user'));
-   1599          *     write(tuple('user:bob', 'editor', 'doc:1'));
-   1600          *     return $allowed;
-   1601          * }, client: $client, store: $store, model: $model);
-   1602          * @example Nested contexts with inheritance
-   1603          * context(function() {
-   1604          *     // Uses outer context's client and store
-   1605          *     $users1 = users('doc:1', 'viewer', filter('user')); // Uses model1
-   1606          *
-   1607          *     context(function() {
-   1608          *         // Inherits client/store, but uses different model
-   1609          *         $users2 = users('doc:2', 'editor', filter('user')); // Uses model2
-   1610          *     }, model: $model2);
-   1611          *
-   1612          * }, client: $client, store: $store, model: $model1);
-   1613          * @example Switching store in a nested context
+   1452          * @return UserTypeFilterInterface The created user type filter
+   1453          *
+   1454          * @example Filter for direct users only
+   1455          * $userFilter = filter('user');
+   1456          * @example Filter for group members
+   1457          * $groupMemberFilter = filter('group', 'member');
+   1458          * @example Filter for organization admins
+   1459          * $orgAdminFilter = filter('organization', 'admin');
+   1460          * @example Using with users() helper
+   1461          * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
+   1462          *
+   1463          * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
+   1464          */
+   1465         function filter(string $type, ?string $relation = null): UserTypeFilterInterface
+   1466         {
++  1467    16x      return new UserTypeFilter($type, $relation);
+   1468         }
+   1469
+   1470         /**
+   1471          * Helper for creating UserTypeFilters collection from multiple UserTypeFilter instances.
+   1472          *
+   1473          * This helper provides a convenient way to create UserTypeFilters collections for
+   1474          * authorization queries. It accepts a variable number of UserTypeFilter instances
+   1475          * and creates a properly typed collection that can be used with listUsers operations.
+   1476          *
+   1477          * @param UserTypeFilterInterface ...$filters Variable number of UserTypeFilter instances
+   1478          *
+   1479          * @throws InvalidArgumentException If filter validation fails
+   1480          * @throws ReflectionException      If exception location capture fails
+   1481          * @throws ClientThrowable          If collection creation fails
+   1482          *
+   1483          * @return UserTypeFiltersInterface The created collection of user type filters
+   1484          *
+   1485          * @example Simple user filter
+   1486          * $userFilters = filters(filter('user'));
+   1487          * @example Multiple user types
+   1488          * $mixedFilters = filters(
+   1489          *     filter('user'),
+   1490          *     filter('group'),
+   1491          *     filter('organization', 'admin')
+   1492          * );
+   1493          * @example Using with users() helper
+   1494          * $editors = users('document:budget', 'editor',
+   1495          *     filters(
+   1496          *         filter('user'),
+   1497          *         filter('group', 'member')
+   1498          *     ),
+   1499          *     $client, $store, $model
+   1500          * );
+   1501          * @example Complex authorization queries
+   1502          * $contributors = users('project:website', 'contributor',
+   1503          *     filters(
+   1504          *         filter('user'),
+   1505          *         filter('service_account'),
+   1506          *         filter('team', 'member'),
+   1507          *         filter('organization', 'developer')
+   1508          *     ),
+   1509          *     $client, $store, $model
+   1510          * );
+   1511          *
+   1512          * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
+   1513          */
+   1514         function filters(UserTypeFilterInterface ...$filters): UserTypeFiltersInterface
+   1515         {
++  1516     6x      return new UserTypeFilters($filters);
+   1517         }
+   1518
+   1519         // ==============================================================================
+   1520         // Language Helpers
+   1521         // ==============================================================================
+   1522
+   1523         /**
+   1524          * Helper for quickly obtaining a Language enum instance without extra boilerplate.
+   1525          *
+   1526          * This helper provides a convenient way to get Language enum instances either
+   1527          * by locale code (string) or by returning the default language. It eliminates
+   1528          * the need to write `Language::fromLocale()` or `Language::default()` in most cases.
+   1529          *
+   1530          * @param  string|null $locale Optional locale code (for example, 'en', 'de', 'pt_BR')
+   1531          * @return Language    The matching Language enum or default if locale not provided/found
+   1532          *
+   1533          * @example Getting default language
+   1534          * $defaultLang = lang(); // Returns Language::English
+   1535          * @example Getting language by locale
+   1536          * $portuguese = lang('pt_BR'); // Returns Language::PortugueseBrazilian
+   1537          * $german = lang('de'); // Returns Language::German
+   1538          * @example Using in client configuration
+   1539          * $client = new Client($url, language: lang('de'));
+   1540          */
+   1541         function lang(?string $locale = null): Language
+   1542         {
++  1543    11x      if (null === $locale) {
++  1544     4x          return Language::default();
+   1545             }
+   1546
++  1547     9x      return Language::fromLocale($locale) ?? Language::default();
+   1548         }
+   1549
+   1550         /**
+   1551          * Helper for translating messages without needing to call Translator::trans() directly.
+   1552          *
+   1553          * This helper provides a convenient shortcut for translating Messages enum values
+   1554          * using the Translator class. It eliminates the need to write the full
+   1555          * `Translator::trans()` static method call and provides a more fluent API.
+   1556          *
+   1557          * @param Messages             $message    The message enum case to translate
+   1558          * @param array<string, mixed> $parameters Parameters to substitute in the message
+   1559          * @param Language|null        $language   Optional language override for translation
+   1560          *
+   1561          * @throws InvalidArgumentException If message translation parameters are invalid
+   1562          *
+   1563          * @return string The translated message
+   1564          *
+   1565          * @example Basic translation
+   1566          * $message = trans(Messages::NO_LAST_REQUEST_FOUND);
+   1567          * @example Translation with parameters
+   1568          * $message = trans(Messages::NETWORK_ERROR, ['message' => 'Connection timeout']);
+   1569          * @example Translation with specific language
+   1570          * $message = trans(Messages::AUTH_USER_MESSAGE_TOKEN_EXPIRED, [], Language::German);
+   1571          * @example Using in service error handling
+   1572          * throw new ClientException(trans(Messages::MODEL_NO_MODELS_IN_STORE, ['store_id' => $storeId]));
+   1573          */
+   1574         function trans(Messages $message, array $parameters = [], ?Language $language = null): string
+   1575         {
++  1576   113x      return Translator::trans($message, $parameters, $language);
+   1577         }
+   1578
+   1579         // ==============================================================================
+   1580         // Context Helpers
+   1581         // ==============================================================================
+   1582
+   1583         /**
+   1584          * Execute a callable within an ambient context.
+   1585          *
+   1586          * This helper provides a convenient way to set client, store, and model values
+   1587          * that can be used implicitly by other helper functions within the callable.
+   1588          * Contexts support inheritance - child contexts automatically inherit values
+   1589          * from their parent context unless explicitly overridden. An inner context that
+   1590          * sets a different store (compared by ID) and no model does not inherit the outer
+   1591          * model, so the server uses that store's latest model.
+   1592          *
+   1593          * Inside a context that sets a model, passing `null` as a helper's model does not select the
+   1594          * store's latest model; pass the model ID explicitly.
+   1595          *
+   1596          * @param callable                                $fn     The callable to execute within the context
+   1597          * @param ?ClientInterface                        $client Optional client for the context
+   1598          * @param StoreInterface|string|null              $store  Optional store for the context
+   1599          * @param AuthorizationModelInterface|string|null $model  Optional model for the context
+   1600          *
+   1601          * @throws Throwable Re-throws any exception from the callable
+   1602          *
+   1603          * @return mixed The result of the callable execution
+   1604          *
+   1605          * @example Basic usage with all parameters
+   1606          * $result = context(function() {
+   1607          *     // All helper functions can now omit client/store/model parameters
+   1608          *     $allowed = allowed(tuple: tuple('user:anne', 'viewer', 'doc:1'));
+   1609          *     $users = users('doc:1', 'viewer', filter('user'));
+   1610          *     write(tuple('user:bob', 'editor', 'doc:1'));
+   1611          *     return $allowed;
+   1612          * }, client: $client, store: $store, model: $model);
+   1613          * @example Nested contexts with inheritance
    1614          * context(function() {
-   1615          *     context(function() {
-   1616          *         // A different store and no model: uses $adminStore's latest model
-   1617          *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
-   1618          *     }, store: $adminStore);
-   1619          *
-   1620          *     context(function() {
-   1621          *         // A different store with a model: uses $adminModel
-   1622          *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
-   1623          *     }, store: $adminStore, model: $adminModel);
-   1624          * }, client: $client, store: $userStore, model: $model);
-   1625          */
-   1626         /**
-   1627          * @param callable(): mixed $fn
-   1628          *
-   1629          * @throws Throwable
-   1630          */
-   1631         function context(
-   1632             callable $fn,
-   1633             ?ClientInterface $client = null,
-   1634             StoreInterface | string | null $store = null,
-   1635             AuthorizationModelInterface | string | null $model = null,
-   1636         ): mixed {
-+  1637    10x      return Context::with(
-+  1638    10x          fn: $fn,
-+  1639    10x          client: $client,
-+  1640    10x          store: $store,
-+  1641    10x          model: $model,
-+  1642    10x      );
-   1643         }
+   1615          *     // Uses outer context's client and store
+   1616          *     $users1 = users('doc:1', 'viewer', filter('user')); // Uses model1
+   1617          *
+   1618          *     context(function() {
+   1619          *         // Inherits client/store, but uses different model
+   1620          *         $users2 = users('doc:2', 'editor', filter('user')); // Uses model2
+   1621          *     }, model: $model2);
+   1622          *
+   1623          * }, client: $client, store: $store, model: $model1);
+   1624          * @example Switching store in a nested context
+   1625          * context(function() {
+   1626          *     context(function() {
+   1627          *         // A different store and no model: uses $adminStore's latest model
+   1628          *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
+   1629          *     }, store: $adminStore);
+   1630          *
+   1631          *     context(function() {
+   1632          *         // A different store with a model: uses $adminModel
+   1633          *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
+   1634          *     }, store: $adminStore, model: $adminModel);
+   1635          * }, client: $client, store: $userStore, model: $model);
+   1636          */
+   1637         /**
+   1638          * @param callable(): mixed $fn
+   1639          *
+   1640          * @throws Throwable
+   1641          */
+   1642         function context(
+   1643             callable $fn,
+   1644             ?ClientInterface $client = null,
+   1645             StoreInterface | string | null $store = null,
+   1646             AuthorizationModelInterface | string | null $model = null,
+   1647         ): mixed {
++  1648    10x      return Context::with(
++  1649    10x          fn: $fn,
++  1650    10x          client: $client,
++  1651    10x          store: $store,
++  1652    10x          model: $model,
++  1653    10x      );
+   1654         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

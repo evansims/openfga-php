@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/BatchCheckRequest.php) at `ce7156f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Requests/BatchCheckRequest.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -69,17 +69,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      46                 private BatchCheckItemsInterface $checks,
      47                 private ?Consistency $consistency = null,
      48             ) {
-+    49    27x          if ('' === $this->store) {
++    49    28x          if ('' === $this->store) {
 +    50     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY), ]);
      51                 }
      52
-+    53    26x          PathSegment::assertStore($this->store);
++    53    27x          PathSegment::assertStore($this->store);
      54
-+    55    25x          if ('' === $this->model) {
++    55    26x          if ('' === $this->model) {
 +    56     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY), ]);
      57                 }
      58
-+    59    23x          if (0 === $this->checks->count()) {
++    59    24x          if (0 === $this->checks->count()) {
 +    60     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::INVALID_BATCH_CHECK_EMPTY), ]);
      61                 }
      62             }
@@ -117,20 +117,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      94             #[Override]
      95             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      96             {
-+    97    27x          $body = array_filter([
-+    98    27x              'authorization_model_id' => $this->model,
-+    99    27x              'checks' => $this->checks->jsonSerialize(),
-+   100    27x              'consistency' => $this->consistency?->value,
-+   101    27x          ], static fn ($value): bool => null !== $value);
++    97    28x          $body = array_filter([
++    98    28x              'authorization_model_id' => $this->model,
++    99    28x              'checks' => $this->checks->jsonSerialize(),
++   100    28x              'consistency' => $this->consistency?->value,
++   101    28x          ], static fn ($value): bool => null !== $value);
     102
-+   103    27x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++   103    28x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
     104
-+   105    27x          return new RequestContext(
-+   106    27x              method: RequestMethod::POST,
-+   107    27x              url: '/stores/' . PathSegment::encode($this->store) . '/batch-check',
-+   108    27x              body: $stream,
-+   109    27x              resendable: true,
-+   110    27x          );
++   105    28x          return new RequestContext(
++   106    28x              method: RequestMethod::POST,
++   107    28x              url: '/stores/' . PathSegment::encode($this->store) . '/batch-check',
++   108    28x              body: $stream,
++   109    28x              resendable: true,
++   110    28x          );
     111             }
     112         }
 ```

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 9 of 9.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Results/Result.php) at `ce7156f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Results/Result.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -38,24 +38,24 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      21             #[Override]
      22             public function unwrap(?callable $fn = null): mixed
      23             {
-+    24   851x          if ($this->failed()) {
-+    25    45x              if (null !== $fn) {
++    24   914x          if ($this->failed()) {
++    25    46x              if (null !== $fn) {
 +    26    22x                  $error = $this->err();
      27
 +    28    22x                  return $fn($error);
      29                     }
      30
-+    31    23x              throw $this->err();
++    31    24x              throw $this->err();
      32                 }
      33
-+    34   817x          if (null !== $fn) {
++    34   880x          if (null !== $fn) {
      35                     /** @var mixed $value */
 +    36     9x              $value = $this->val();
      37
 +    38     9x              return $fn($value);
      39                 }
      40
-+    41   811x          return $this->val();
++    41   874x          return $this->val();
      42             }
      43         }
 ```

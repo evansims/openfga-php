@@ -2,7 +2,7 @@
 
 # `src/Models/Collections/`
 
-**100.0%** covered: 279 of 279.
+**100.0%** covered: 335 of 335.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
@@ -10,9 +10,9 @@
 | [AuthorizationModels.php](AuthorizationModels.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [BatchCheckItems.php](BatchCheckItems.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
 | [ConditionParameters.php](ConditionParameters.php.md) | 100.0% | ██████████ | 11 | 11 | 0 |
-| [Conditions.php](Conditions.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
-| [IndexedCollection.php](IndexedCollection.php.md) | 100.0% | ██████████ | 98 | 98 | 0 |
-| [KeyedCollection.php](KeyedCollection.php.md) | 100.0% | ██████████ | 68 | 68 | 0 |
+| [Conditions.php](Conditions.php.md) | 100.0% | ██████████ | 45 | 45 | 0 |
+| [IndexedCollection.php](IndexedCollection.php.md) | 100.0% | ██████████ | 114 | 114 | 0 |
+| [KeyedCollection.php](KeyedCollection.php.md) | 100.0% | ██████████ | 82 | 82 | 0 |
 | [Nodes.php](Nodes.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [RelationMetadataCollection.php](RelationMetadataCollection.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
 | [Stores.php](Stores.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |

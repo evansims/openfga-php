@@ -2,7 +2,7 @@
 
 # `src/Network/`
 
-**100.0%** covered: 739 of 739.
+**100.0%** covered: 797 of 797.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
@@ -10,19 +10,20 @@
 | [BatchRequestProcessor.php](BatchRequestProcessor.php.md) | 100.0% | ██████████ | 68 | 68 | 0 |
 | [ChunkRetry.php](ChunkRetry.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [CircuitBreaker.php](CircuitBreaker.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
-| [ContinuationTokens.php](ContinuationTokens.php.md) | 100.0% | ██████████ | 7 | 7 | 0 |
-| [ErrorText.php](ErrorText.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
+| [ContinuationTokens.php](ContinuationTokens.php.md) | 100.0% | ██████████ | 17 | 17 | 0 |
+| [DiscoveredHttpClient.php](DiscoveredHttpClient.php.md) | 100.0% | ██████████ | 4 | 4 | 0 |
+| [ErrorText.php](ErrorText.php.md) | 100.0% | ██████████ | 15 | 15 | 0 |
 | [ExponentialBackoffRetryStrategy.php](ExponentialBackoffRetryStrategy.php.md) | 100.0% | ██████████ | 49 | 49 | 0 |
 | [FiberConcurrentExecutor.php](FiberConcurrentExecutor.php.md) | 100.0% | ██████████ | 33 | 33 | 0 |
 | [HeldValue.php](HeldValue.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
-| [HttpUrl.php](HttpUrl.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
+| [HttpUrl.php](HttpUrl.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
 | [ParallelTaskExecutor.php](ParallelTaskExecutor.php.md) | 100.0% | ██████████ | 3 | 3 | 0 |
 | [PsrHttpClient.php](PsrHttpClient.php.md) | 100.0% | ██████████ | 31 | 31 | 0 |
 | [RequestContext.php](RequestContext.php.md) | 100.0% | ██████████ | 8 | 8 | 0 |
-| [RequestManager.php](RequestManager.php.md) | 100.0% | ██████████ | 304 | 304 | 0 |
+| [RequestManager.php](RequestManager.php.md) | 100.0% | ██████████ | 320 | 320 | 0 |
 | [RequestManagerFactory.php](RequestManagerFactory.php.md) | 100.0% | ██████████ | 47 | 47 | 0 |
 | [RequestMethod.php](RequestMethod.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
-| [RequestRedactor.php](RequestRedactor.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
+| [RequestRedactor.php](RequestRedactor.php.md) | 100.0% | ██████████ | 30 | 30 | 0 |
 | [RetryAfter.php](RetryAfter.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [RetryHandler.php](RetryHandler.php.md) | 100.0% | ██████████ | 2 | 2 | 0 |
 | [SimpleConcurrentExecutor.php](SimpleConcurrentExecutor.php.md) | 100.0% | ██████████ | 11 | 11 | 0 |

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/6b05b0c9bc98adc36c0397a55ae741ee5c1a706e/src/Schemas/SchemaProperty.php) at `6b05b0c`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Schemas/SchemaProperty.php) at `693d5ea`
 
 ## Uncovered lines
 
@@ -85,7 +85,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      68             #[Override]
      69             public function getDefault(): mixed
      70             {
-+    71     8x          return $this->default;
++    71     9x          return $this->default;
      72             }
      73
      74             /**
@@ -94,7 +94,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      77             #[Override]
      78             public function getEnum(): ?array
      79             {
-+    80    24x          return $this->enum;
++    80    25x          return $this->enum;
      81             }
      82
      83             /**
@@ -103,7 +103,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      86             #[Override]
      87             public function getFormat(): ?string
      88             {
-+    89    24x          return $this->format;
++    89    25x          return $this->format;
      90             }
      91
      92             /**
@@ -112,7 +112,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      95             #[Override]
      96             public function getItems(): ?array
      97             {
-+    98     8x          return $this->items;
++    98     9x          return $this->items;
      99             }
     100
     101             /**
@@ -121,7 +121,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     104             #[Override]
     105             public function getName(): string
     106             {
-+   107    16x          return $this->name;
++   107    17x          return $this->name;
     108             }
     109
     110             /**
@@ -139,7 +139,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     122             #[Override]
     123             public function getType(): string
     124             {
-+   125    28x          return $this->type;
++   125    29x          return $this->type;
     126             }
     127
     128             /**
@@ -148,7 +148,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     131             #[Override]
     132             public function isRequired(): bool
     133             {
-+   134    15x          return $this->required;
++   134    16x          return $this->required;
     135             }
     136         }
 ```
