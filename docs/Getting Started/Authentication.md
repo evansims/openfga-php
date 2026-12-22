@@ -45,6 +45,90 @@ FGA_API_URL=https://your-openfga-server.com
 FGA_API_TOKEN=your_api_token
 ```
 
+### An authentication strategy of your own
+
+Your issuer may want something the SDK's client credentials request doesn't send, such as a `scope` instead of an audience. Then write your own strategy, and implement `RenewableAuthenticationInterface` if it can fetch another token. It's `AuthenticationInterface` plus one method, `clearToken()`, and it's what lets the SDK recover when the server refuses a token with `401`:
+
+```php
+use OpenFGA\Authentication\{AccessToken, RenewableAuthenticationInterface};
+use OpenFGA\Client;
+use OpenFGA\Network\{RequestContext, RequestMethod};
+use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
+
+final class ScopedClientCredentials implements RenewableAuthenticationInterface
+{
+    private ?AccessToken $token = null;
+
+    public function __construct(
+        private readonly string $tokenUrl,
+        private readonly string $clientId,
+        private readonly SensitiveParameterValue $clientSecret,
+        private readonly string $scope,
+    ) {
+    }
+
+    public function getAuthorizationHeader(): ?string
+    {
+        if (null === $this->token || $this->token->isExpired()) {
+            return null;
+        }
+
+        return 'Bearer ' . $this->token->getToken();
+    }
+
+    public function getAuthenticationRequest(StreamFactoryInterface $streamFactory): ?RequestContext
+    {
+        return new RequestContext(
+            method: RequestMethod::POST,
+            url: $this->tokenUrl,
+            body: $streamFactory->createStream(http_build_query([
+                'grant_type' => 'client_credentials',
+                'client_id' => $this->clientId,
+                'client_secret' => $this->clientSecret->getValue(),
+                'scope' => $this->scope,
+            ])),
+            headers: ['Content-Type' => 'application/x-www-form-urlencoded'],
+            useApiUrl: false,
+            resendable: true,
+        );
+    }
+
+    public function handleAuthenticationResponse(ResponseInterface $response): void
+    {
+        $this->token = AccessToken::fromResponse($response);
+    }
+
+    public function clearToken(): void
+    {
+        $this->token = null;
+    }
+
+    public function requiresAuthentication(): bool
+    {
+        return true;
+    }
+}
+
+$client = new Client(
+    url: getenv('FGA_API_URL') ?: throw new RuntimeException('Set FGA_API_URL to your server URL.'),
+    authentication: new ScopedClientCredentials(
+        tokenUrl: 'https://login.example.com/oauth2/token',
+        clientId: getenv('FGA_CLIENT_ID') ?: '',
+        clientSecret: new SensitiveParameterValue(getenv('FGA_CLIENT_SECRET') ?: ''),
+        scope: 'openfga.read openfga.write',
+    ),
+);
+```
+
+The SDK calls the methods in this order:
+
+1. Before each request, `getAuthorizationHeader()`. When it returns `null`, the SDK sends the request from `getAuthenticationRequest()`, passes the answer to `handleAuthenticationResponse()`, and asks for the header again.
+2. After a `401`, `clearToken()`, unless another request has replaced the refused token already. The SDK then goes through step 1 again and sends the refused request once more.
+
+So `clearToken()` only has to forget the token: after it, `getAuthorizationHeader()` must not return the old one. If your strategy has nothing to renew, such as a fixed key, implement `AuthenticationInterface` alone, and a `401` reaches you at once. The `SensitiveParameterValue` keeps the secret out of dumps and stack traces.
+
+If you replace the SDK's whole authentication service with the client's `authenticationService` option, implement `RenewingAuthenticationServiceInterface` to get the same recovery. Its `renew()` method is given the refused header and says whether to send the request again.
+
 ## When authentication fails
 
 A call that cannot be authenticated returns a `Failure` holding an `AuthenticationException` and sends nothing to the OpenFGA API, so no HTTP request or response event fires for it. That covers a blank pre-shared key, an expired token, a missing client ID, secret, audience, or issuer, an issuer that is not an `http` or `https` URL, has whitespace or a control character inside it (surrounding whitespace is trimmed), or carries a username or password, and a token request that fails or is rejected by the issuer:
@@ -67,7 +151,7 @@ $client->listStores()
     });
 ```
 
-Credentials the SDK can send but the server refuses, such as a wrong pre-shared key or a token issued for another audience, fail differently: the server answers `401`, and the `Failure` holds a `NetworkException` (`Unauthenticated`). With client credentials, that's the answer to the second try, made with a new token.
+Credentials the SDK can send but the server refuses, such as a wrong pre-shared key or a token issued for another audience, fail differently: the server answers `401`, and the `Failure` holds a `NetworkException` (`Unauthenticated`). With client credentials, or a strategy of your own that can renew its token, that's the answer to the second try, made with a new token.
 
 Helpers such as `write()` and `objects()` throw the exception instead. `allowed()` returns `false`, as it does for any error, so a misconfigured key looks exactly like a denied permission. When you need to tell them apart, call `$client->check()`, which returns the `Failure` instead.
 
@@ -98,12 +182,14 @@ You can serialize a `TokenAuthentication` or `ClientCredentialAuthentication` on
 
 ### Refused tokens
 
-The SDK fetches and refreshes Client Credentials tokens itself. When the server answers `401`, it discards the token, fetches a new one, and sends the request again, once per call:
+The SDK fetches and refreshes Client Credentials tokens itself. When the server answers `401`, it discards the token, fetches a new one, and sends the request again, once for each request:
 
 - It happens for reads and writes alike, since the server refused the request before acting on it, and with `httpMaxRetries: 0` too.
+- It also happens with [a strategy of your own](#an-authentication-strategy-of-your-own) that implements `RenewableAuthenticationInterface`, and with an `authenticationService` you pass to the client that implements `RenewingAuthenticationServiceInterface`, as the SDK's `AuthenticationService` does.
+- A call that sends several requests, such as a non-transactional write in many chunks, can renew the token once for each of them. When several requests are refused with the same token, they use the new token as soon as one of them has fetched it.
 - If the issuer refuses the new token request, the call fails with an `AuthenticationException`, as it does for a first token.
 - Chunks sent at the same time, through an HTTPlug async client with `maxParallelRequests` above 1, aren't sent again and keep the token. The next call sent on its own renews it.
-- A pre-shared key, an authentication strategy of your own, and an `authenticationService` you pass to the client aren't renewed. Their `401` reaches you at once.
+- A pre-shared key isn't renewed, and neither is a strategy or an `authenticationService` of your own that implements neither interface. Their `401` reaches you at once.
 
 If the server still answers `401` (a `NetworkException` with the `Unauthenticated` kind):
 

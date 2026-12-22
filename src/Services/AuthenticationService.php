@@ -9,6 +9,7 @@ use OpenFGA\Authentication\{
     AccessTokenInterface,
     AuthenticationInterface,
     ClientCredentialAuthentication,
+    RenewableAuthenticationInterface,
     TokenAuthentication,
 };
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ClientThrowable};
@@ -21,6 +22,7 @@ use Throwable;
 
 use function get_debug_type;
 use function sprintf;
+use function trim;
 
 /**
  * Service implementation for managing authentication in OpenFGA operations.
@@ -35,10 +37,13 @@ use function sprintf;
  * recovery patterns. It provides consistent error handling and telemetry
  * integration across all authentication operations.
  *
- * @see AuthenticationServiceInterface Service interface
+ * When the API refuses a token, renew() discards it for a strategy that implements
+ * RenewableAuthenticationInterface, so the next header carries a new one.
+ *
+ * @see RenewingAuthenticationServiceInterface Service interface
  * @see AuthenticationInterface Authentication strategy interface
  */
-final readonly class AuthenticationService implements AuthenticationServiceInterface
+final readonly class AuthenticationService implements RenewingAuthenticationServiceInterface
 {
     /**
      * Create a new authentication service instance.
@@ -113,6 +118,25 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
         );
 
         return $header;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function renew(#[SensitiveParameter] string $refused): bool
+    {
+        if (! $this->authentication instanceof RenewableAuthenticationInterface) {
+            return false;
+        }
+
+        $header = $this->authentication->getAuthorizationHeader();
+
+        if (null !== $header && trim($header, " \t") === $refused) {
+            $this->authentication->clearToken();
+        }
+
+        return true;
     }
 
     /**

@@ -10,15 +10,20 @@
   - Instead of `BatchRequestProcessor`, call the client's `writeTuples()`, with `transactional: false` for a write sent in chunks, or the `writes()` helper, which always sends chunks and returns the response or throws. Both take the chunk size, parallelism, and retry settings that `WriteTuplesRequest` does.
   - Instead of `RequestManagerFactory`, build a `RequestManager` directly, with named arguments, because its parameters are in a different order. `create()` used `maxRetries: 3` unless you set `defaultMaxRetries`, and `createForBatch()` used `maxRetries: 0`.
   - Instead of `ParallelTaskExecutor`, call `executeParallel()` on a `RequestManager`. It takes the same arguments.
+- **Refused tokens:** after a `401`, the SDK now renews the token at most once for each API request it sends, where 1.7.3 did it at most once for each SDK call. You can see a difference in a call that sends several requests to a server that keeps refusing new tokens. A non-transactional write in many chunks, sent one at a time, may renew once per chunk, so each refused chunk costs two API requests and a token request. A chunk that `writeTuples(maxRetries:)` sends again after another error may renew again.
+- **Your own authentication service:** an `AuthenticationService` with `ClientCredentialAuthentication` that you pass to `Client` or to a `RequestManager` you build now renews a refused token too. In 1.7.3, its `401` reached you at once. Now the request is sent once more with a new token first, and if that token can't be fetched, the call fails with an `AuthenticationException` instead of a `NetworkException`.
 
 ### Added
 
 - `RequestContext` takes an optional `maxResponseBytes`, so a request class of your own can set a lower size limit for its response than the client's `httpMaxResponseBytes`. Without it, the client's limit applies as before.
+- An authentication strategy of your own can recover from a revoked token. Implement the new `RenewableAuthenticationInterface`, which is `AuthenticationInterface` plus `clearToken()`, and after a `401` the SDK discards the token, gets a new one from your strategy, and sends the request once more. The authentication guide has an example. `ClientCredentialAuthentication` implements it.
+- An authentication service of your own can do the same by implementing the new `RenewingAuthenticationServiceInterface`, which is `AuthenticationServiceInterface` plus `renew()`. The SDK's `AuthenticationService` implements it. Strategies and services that implement only the existing interfaces work as before, and their `401` still isn't sent again.
 
 ### Changed
 
 - The SDK reads at most 1 MiB of the response to an operation whose answers are always small, such as a check or a write, or `httpMaxResponseBytes` when that's lower. JSON can decode to more than 50 times its size, so a broken or hostile server could exhaust your memory by answering a check with 16 MiB. The error says which limit applied. Listings, reads, `expand()`, batch checks, and every other operation keep `httpMaxResponseBytes` alone.
 - One API request and the token requests made for it wait at most 90 seconds in all before resending refused requests, unless you set `httpMaxRetryAfterWait`. A server and an issuer that both kept answering `429` could hold one call for several minutes.
+- A `401` renews the token at most once for each API request instead of once for each SDK call, so a later chunk of a long write recovers too when the token is revoked again. Chunks sent concurrently through an HTTPlug async client still aren't sent again after a `401`.
 - The installation and authentication guides say to use `https` for the API URL and the issuer outside local development, because the SDK sends your credentials unencrypted over `http`.
 
 ### Removed

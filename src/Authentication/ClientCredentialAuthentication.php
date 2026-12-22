@@ -48,7 +48,7 @@ use function trim;
  * @see https://openfga.dev/docs/getting-started/setup-sdk-client#configuring-authentication Authentication configuration guide
  * @see https://datatracker.ietf.org/doc/html/rfc6749#section-4.4 OAuth 2.0 Client Credentials Grant
  */
-final class ClientCredentialAuthentication implements AuthenticationInterface
+final class ClientCredentialAuthentication implements RenewableAuthenticationInterface
 {
     /**
      * Seconds before expiry at which a token stops being reused.
@@ -213,12 +213,9 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     }
 
     /**
-     * Clear the current access token and force re-authentication.
-     *
-     * Removes the stored access token, forcing the authentication strategy
-     * to request a new token on the next API call. This is useful for
-     * handling authentication errors or forcing token refresh.
+     * @inheritDoc
      */
+    #[Override]
     public function clearToken(): void
     {
         $this->token = null;
