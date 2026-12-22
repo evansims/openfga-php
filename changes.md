@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-22 20:24 | [#186 chore\(deps-dev\): bump guzzlehttp/promises from 2.6.2 to 3.2.0](https://github.com/evansims/openfga-php/pull/186) | 97.9% | no change |  |
 | 2026-12-17 18:03 | [#183 chore: release 1.7.2](https://github.com/evansims/openfga-php/pull/183) | 97.9% | no change |  |
 | 2026-12-17 18:01 | [#182 fix: merge added translation resources, and restore English on reset](https://github.com/evansims/openfga-php/pull/182) | 97.9% | no change | [src/Translation/Translator.php](tree/src/Translation/Translator.php.md) no change |
 | 2026-12-17 17:50 | [#181 chore: analyse the tools tests, and read every CommonMark link destination](https://github.com/evansims/openfga-php/pull/181) | 97.9% | no change |  |
