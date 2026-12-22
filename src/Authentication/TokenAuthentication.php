@@ -54,6 +54,8 @@ final readonly class TokenAuthentication implements AuthenticationInterface
 
     /**
      * The string token or token object, held so that only getToken() reveals it.
+     *
+     * @var SensitiveParameterValue<mixed>
      */
     private SensitiveParameterValue $token;
 

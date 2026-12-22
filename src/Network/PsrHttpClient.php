@@ -33,6 +33,8 @@ final readonly class PsrHttpClient implements HttpClientInterface
 {
     /**
      * The underlying PSR-18 HTTP client, held so that only send() reaches it.
+     *
+     * @var SensitiveParameterValue<mixed>
      */
     private SensitiveParameterValue $httpClient;
 

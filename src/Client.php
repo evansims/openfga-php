@@ -72,6 +72,8 @@ final class Client implements ClientInterface
 
     /**
      * The PSR-18 client given to the constructor, held so that only the HTTP service receives it, or null.
+     *
+     * @var SensitiveParameterValue<mixed>|null
      */
     private readonly ?SensitiveParameterValue $httpClient;
 
@@ -80,6 +82,8 @@ final class Client implements ClientInterface
      *
      * An HTTP service of your own may report the request with its real headers, so it is
      * held where dumps cannot read it.
+     *
+     * @var SensitiveParameterValue<mixed>|null
      */
     private ?SensitiveParameterValue $requestBeforeCall = null;
 

@@ -68,11 +68,15 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
 
     /**
      * The OAuth client secret, held so that only the token request reveals it.
+     *
+     * @var SensitiveParameterValue<mixed>
      */
     private readonly SensitiveParameterValue $clientSecret;
 
     /**
      * The issuer as configured, held so that user info written into it stays hidden.
+     *
+     * @var SensitiveParameterValue<mixed>
      */
     private readonly SensitiveParameterValue $issuer;
 

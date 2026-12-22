@@ -79,6 +79,8 @@ final class RequestManager implements RequestManagerInterface
 
     /**
      * The static Authorization header value, held so that only the request it is sent with reveals it, or null.
+     *
+     * @var SensitiveParameterValue<mixed>|null
      */
     private readonly ?SensitiveParameterValue $authorizationHeader;
 
@@ -96,6 +98,8 @@ final class RequestManager implements RequestManagerInterface
      * A WeakMap of the PSR-7 requests built by request() that may be sent again after a transport error.
      *
      * Each request carries its real headers, Authorization included, so the map is held where dumps cannot read it.
+     *
+     * @var SensitiveParameterValue<mixed>
      */
     private readonly SensitiveParameterValue $resendable;
 
@@ -103,6 +107,8 @@ final class RequestManager implements RequestManagerInterface
      * A WeakMap of the PSR-7 requests built by request() whose refused responses are returned without a retry.
      *
      * It is held like the resendable requests, for the same reason.
+     *
+     * @var SensitiveParameterValue<mixed>
      */
     private readonly SensitiveParameterValue $responsesNotRetried;
 
@@ -116,16 +122,22 @@ final class RequestManager implements RequestManagerInterface
      *
      * Only these are given a fresh header when sent again, so the SDK's token never goes on a request
      * it did not build. It is held like the resendable requests, for the same reason.
+     *
+     * @var SensitiveParameterValue<mixed>
      */
     private readonly SensitiveParameterValue $serviceAuthorized;
 
     /**
      * The PSR-18 client, given or discovered on first use, held so that only the wrapper receives it, or null.
+     *
+     * @var SensitiveParameterValue<mixed>|null
      */
     private ?SensitiveParameterValue $httpClient;
 
     /**
      * HTTP client wrapper for making requests, given or built on first use, held like the PSR-18 client, or null.
+     *
+     * @var SensitiveParameterValue<mixed>|null
      */
     private ?SensitiveParameterValue $httpClientWrapper;
 
@@ -738,8 +750,8 @@ final class RequestManager implements RequestManagerInterface
      * carrying the redacted copy, the original class name and its cut message before
      * telemetry or the retry strategy sees it.
      *
-     * @param RequestInterface        $safe The request with its credentials redacted, given to telemetry
-     * @param SensitiveParameterValue $real The request as it is sent on the wire
+     * @param RequestInterface               $safe The request with its credentials redacted, given to telemetry
+     * @param SensitiveParameterValue<mixed> $real The request as it is sent on the wire
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws NetworkException         When the HTTP client throws anything at all
@@ -832,16 +844,16 @@ final class RequestManager implements RequestManagerInterface
      * throws becomes a Request failure that names its class and cut message but does
      * not chain it.
      *
-     * @param RequestInterface        $safe                 The request with its credentials redacted, given to
-     *                                                      telemetry, the retry strategy and exceptions
-     * @param SensitiveParameterValue $real                 The request as it is sent on the wire
-     * @param bool                    $resendable           Whether the request may be sent again after a transport
-     *                                                      error or a 408, 422, 502, 503 or 504
-     * @param bool                    $retryResponses       Whether the request may be sent again after a refused
-     *                                                      response
-     * @param bool                    $refreshAuthorization Whether a retry after a refused response carries a fresh
-     *                                                      Authorization header (true only for a request request()
-     *                                                      built with the authentication service's header)
+     * @param RequestInterface               $safe                 The request with its credentials redacted, given to
+     *                                                             telemetry, the retry strategy and exceptions
+     * @param SensitiveParameterValue<mixed> $real                 The request as it is sent on the wire
+     * @param bool                           $resendable           Whether the request may be sent again after a transport
+     *                                                             error or a 408, 422, 502, 503 or 504
+     * @param bool                           $retryResponses       Whether the request may be sent again after a refused
+     *                                                             response
+     * @param bool                           $refreshAuthorization Whether a retry after a refused response carries a fresh
+     *                                                             Authorization header (true only for a request request()
+     *                                                             built with the authentication service's header)
      *
      * @throws ClientThrowable
      * @throws InvalidArgumentException
@@ -1077,15 +1089,15 @@ final class RequestManager implements RequestManagerInterface
      * wrapped in a SensitiveParameterValue, which is unwrapped solely for the
      * PSR-18 client.
      *
-     * @param RequestInterface        $safe                 The request with its credentials redacted
-     * @param SensitiveParameterValue $real                 The request as it is sent on the wire
-     * @param bool                    $resendable           Whether the request may be sent again after a transport
-     *                                                      error or a 408, 422, 502, 503 or 504
-     * @param bool                    $retryResponses       Whether the request may be sent again after a refused
-     *                                                      response
-     * @param bool                    $refreshAuthorization Whether a retry after a refused response carries a fresh
-     *                                                      Authorization header (true only for a request request()
-     *                                                      built with the authentication service's header)
+     * @param RequestInterface               $safe                 The request with its credentials redacted
+     * @param SensitiveParameterValue<mixed> $real                 The request as it is sent on the wire
+     * @param bool                           $resendable           Whether the request may be sent again after a transport
+     *                                                             error or a 408, 422, 502, 503 or 504
+     * @param bool                           $retryResponses       Whether the request may be sent again after a refused
+     *                                                             response
+     * @param bool                           $refreshAuthorization Whether a retry after a refused response carries a fresh
+     *                                                             Authorization header (true only for a request request()
+     *                                                             built with the authentication service's header)
      *
      * @throws ConfigurationException   If no PSR-18 HTTP client was given and none can be discovered
      * @throws InvalidArgumentException If message translation parameters are invalid
@@ -1170,12 +1182,12 @@ final class RequestManager implements RequestManagerInterface
      * since the failed send ended and what that send threw. Anything telemetry throws
      * while it records the retry is dropped.
      *
-     * @param RequestInterface        $safe       The request with its credentials redacted, given to telemetry
-     *                                            and the retry strategy
-     * @param SensitiveParameterValue $real       The request as it is sent on the wire
-     * @param bool                    $resendable Whether the retry strategy may send the request again
-     * @param int                     $sends      The number of times the request has been sent so far, raised by
-     *                                            one for each send made here
+     * @param RequestInterface               $safe       The request with its credentials redacted, given to telemetry
+     *                                                   and the retry strategy
+     * @param SensitiveParameterValue<mixed> $real       The request as it is sent on the wire
+     * @param bool                           $resendable Whether the retry strategy may send the request again
+     * @param int                            $sends      The number of times the request has been sent so far, raised by
+     *                                                   one for each send made here
      *
      * @throws Throwable If the request fails and the retry strategy does not recover it
      *
@@ -1250,7 +1262,7 @@ final class RequestManager implements RequestManagerInterface
      * an authentication service, or when it gives no header, the request is kept
      * as it is, with the header it was built with.
      *
-     * @param SensitiveParameterValue $real The request as it is sent on the wire
+     * @param SensitiveParameterValue<mixed> $real The request as it is sent on the wire
      *
      * @throws AuthenticationException  If no usable header can be produced, or the PSR-7 library rejects it
      * @throws ClientThrowable          If a PSR-17 factory is not available
@@ -1258,7 +1270,7 @@ final class RequestManager implements RequestManagerInterface
      * @throws ReflectionException      If exception location capture fails
      * @throws Throwable                If the token request fails
      *
-     * @return SensitiveParameterValue The request to send next, held like the one given
+     * @return SensitiveParameterValue<mixed> The request to send next, held like the one given
      */
     private function withCurrentAuthorization(SensitiveParameterValue $real): SensitiveParameterValue
     {

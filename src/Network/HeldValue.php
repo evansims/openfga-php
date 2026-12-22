@@ -27,7 +27,7 @@ final class HeldValue
     /**
      * Read a held HTTP client wrapper.
      *
-     * @param SensitiveParameterValue $held The wrapper as the SDK holds it (for example a PsrHttpClient)
+     * @param SensitiveParameterValue<mixed> $held The wrapper as the SDK holds it (for example a PsrHttpClient)
      *
      * @throws LogicException If the held value is not an HttpClientInterface
      *
@@ -45,7 +45,7 @@ final class HeldValue
     /**
      * Read a held PSR-18 client.
      *
-     * @param SensitiveParameterValue $held The client as the SDK holds it (for example the one given to a Client)
+     * @param SensitiveParameterValue<mixed> $held The client as the SDK holds it (for example the one given to a Client)
      *
      * @throws LogicException If the held value is not a PSR-18 client
      *
@@ -63,7 +63,7 @@ final class HeldValue
     /**
      * Read a held PSR-7 request.
      *
-     * @param SensitiveParameterValue $held The request as the SDK holds it, real headers included
+     * @param SensitiveParameterValue<mixed> $held The request as the SDK holds it, real headers included
      *
      * @throws LogicException If the held value is not a PSR-7 request
      *
@@ -81,7 +81,7 @@ final class HeldValue
     /**
      * Read a held string.
      *
-     * @param SensitiveParameterValue $held The string as the SDK holds it (for example a client secret)
+     * @param SensitiveParameterValue<mixed> $held The string as the SDK holds it (for example a client secret)
      *
      * @throws LogicException If the held value is not a string
      *
