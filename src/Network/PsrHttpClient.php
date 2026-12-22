@@ -10,7 +10,6 @@ use LogicException;
 use Override;
 use Psr\Http\Client\{ClientExceptionInterface, ClientInterface};
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
-use PsrDiscovery\Discover;
 use RuntimeException;
 use SensitiveParameter;
 use SensitiveParameterValue;
@@ -175,7 +174,7 @@ final readonly class PsrHttpClient implements HttpClientInterface
      * Discover an available PSR-18 HTTP client.
      *
      * Uses PSR discovery to find an available HTTP client implementation
-     * in the current environment.
+     * in the current environment. A Symfony client found this way does not follow redirects.
      *
      * @throws RuntimeException If no PSR-18 client can be discovered
      *
@@ -183,7 +182,7 @@ final readonly class PsrHttpClient implements HttpClientInterface
      */
     private function discoverHttpClient(): ClientInterface
     {
-        $client = Discover::httpClient();
+        $client = DiscoveredHttpClient::find();
 
         if (null === $client) {
             throw new RuntimeException('No PSR-18 HTTP client found. Please install a PSR-18 compatible HTTP client package.');

@@ -22,6 +22,8 @@ A bare host gets `https://` and `/oauth/token`, so this issuer becomes `https://
 
 The SDK fetches a token on the first call, reuses it, and fetches a new one 10 seconds before it expires (halfway through its life, for a token that lives less than 20 seconds). The token lives on the `ClientCredentialAuthentication` object, so create the client and strategy once and reuse them for every call. It's reused for at most 24 hours, even when the issuer gives it a longer life. PHP does not keep objects between web requests: under PHP-FPM, each web request that makes an API call makes one token request. A long-running worker that keeps the `Client` reuses the token until shortly before it expires.
 
+An issuer can also revoke a token early. When the server answers a request with `401`, the SDK discards the token, fetches a new one, and sends the request once more, so a worker recovers without a restart. [Refused tokens](#refused-tokens) has the details.
+
 The SDK sends every token with the `Bearer` scheme. When the issuer names another `token_type`, such as `DPoP`, the call fails with an `AuthenticationException` (`TokenInvalid`). A response without a `token_type` is accepted.
 
 ### Pre-shared keys (API tokens)
@@ -63,7 +65,7 @@ $client->listStores()
     });
 ```
 
-Credentials the SDK can send but the server refuses, such as a wrong pre-shared key or a token issued for another audience, fail differently: the server answers `401`, and the `Failure` holds a `NetworkException` (`Unauthenticated`).
+Credentials the SDK can send but the server refuses, such as a wrong pre-shared key or a token issued for another audience, fail differently: the server answers `401`, and the `Failure` holds a `NetworkException` (`Unauthenticated`). With client credentials, that's the answer to the second try, made with a new token.
 
 Helpers such as `write()` and `objects()` throw the exception instead. `allowed()` returns `false`, as it does for any error, so a misconfigured key looks exactly like a denied permission. When you need to tell them apart, call `$client->check()`, which returns the `Failure` instead.
 
@@ -78,6 +80,12 @@ When something goes wrong you'll log the request, dump the client, or report the
 
 The authentication objects' `getToken()` still returns the real token, for code of your own that needs it.
 
+### Queues, caches, and sessions
+
+A serialized client would write your credentials wherever you store it, so `serialize()` and `unserialize()` of a `Client` always throw a `LogicException`, whatever the client holds. If a queued job needs the client, don't put it in the job's properties. Build it where it's used, inside the job's handler, from your configuration.
+
+You can serialize a `TokenAuthentication` or `ClientCredentialAuthentication` on its own, for example to share a fetched token between processes. The result holds the key or client secret in plain text, so store it as carefully as the secret itself.
+
 ## Troubleshooting
 
 ### Authentication failed
@@ -88,7 +96,14 @@ The authentication objects' `getToken()` still returns the real token, for code 
 
 ### Refused tokens
 
-The SDK fetches and refreshes Client Credentials tokens itself. If the server still answers `401` (a `NetworkException` with the `Unauthenticated` kind):
+The SDK fetches and refreshes Client Credentials tokens itself. When the server answers `401`, it discards the token, fetches a new one, and sends the request again, once per call:
+
+- It happens for reads and writes alike, since the server refused the request before acting on it, and with `httpMaxRetries: 0` too.
+- If the issuer refuses the new token request, the call fails with an `AuthenticationException`, as it does for a first token.
+- Chunks sent at the same time, through an HTTPlug async client with `maxParallelRequests` above 1, aren't sent again and keep the token. The next call sent on its own renews it.
+- A pre-shared key, an authentication strategy of your own, and an `authenticationService` you pass to the client aren't renewed. Their `401` reaches you at once.
+
+If the server still answers `401` (a `NetworkException` with the `Unauthenticated` kind):
 
 - Verify the audience matches the one your OpenFGA server expects
 - Verify the issuer is the one your OpenFGA server trusts

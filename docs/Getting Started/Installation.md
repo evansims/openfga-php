@@ -70,7 +70,7 @@ Most applications only need `url` and, in production, `authentication`. These ar
 | --- | --- | --- |
 | `url` | Required | Your OpenFGA server, as an `http` or `https` URL with a host. An empty URL, or one with user info, a query, a fragment, whitespace, or a control character, throws a `ConfigurationException` (`InvalidUrl`). |
 | `authentication` | `null` | How to authenticate: a pre-shared key or client credentials. See [Authentication](Authentication.md). |
-| `httpClient` | Discovered | The PSR-18 client that sends requests. Set connect and read timeouts on it. |
+| `httpClient` | Discovered | The PSR-18 client that sends requests. Set connect and read timeouts on it, and turn redirects off. |
 | `httpRequestFactory`, `httpResponseFactory`, `httpStreamFactory` | Discovered | The PSR-17 factories. |
 | `httpMaxRetries` | `3` | How many times one request may be sent again. Values are clamped to 0–15, `null` means 3, and `0` turns retries off. See [Retries and limits](../Features/Retries.md#limiting-the-number-of-retries). |
 | `httpMaxRetryAfterWait` | `null` | The most seconds one request may wait in all before resending refused responses, such as `2.0` in a web request. `0` turns those retries off. See [Failing fast in a web request](../Features/Retries.md#failing-fast-in-a-web-request). |
@@ -84,11 +84,11 @@ The remaining constructor arguments replace the SDK's internal services and repo
 
 ### Response size and timeouts
 
-The SDK fails a call whose response is larger than `httpMaxResponseBytes`, and a few other limits are fixed. It sets no connect or read timeouts of its own, so set those on the PSR-18 client you pass as `httpClient`. [Response limits](../Features/Retries.md#response-limits) lists every limit and shows timeouts set on Guzzle.
+The SDK fails a call whose response is larger than `httpMaxResponseBytes`, and a few other limits are fixed. It sets no connect or read timeouts of its own, so set those on the PSR-18 client you pass as `httpClient`. [Response limits](../Features/Retries.md#response-limits) lists every limit and shows timeouts set on Guzzle. A client you pass shouldn't follow redirects, because they can carry your client secret or tuples to another host; [Redirects](../Features/Retries.md#redirects) shows how to turn them off.
 
 ### Retries
 
-A dropped connection or a busy server shouldn't fail a permission check, so the SDK sends a request again, up to `httpMaxRetries` times. A request that's safe to repeat, such as a check or a listing, is sent again after a transport failure or a `408`, `422`, `502`, `503`, or `504` answer, and any request after a `429`. Each wait follows the server's `Retry-After` header, up to 30 seconds, and your `retryStrategy` sets the wait when there's no header. With the default three retries, a throttled request can wait up to 90 seconds before it fails. In a web request, set `httpMaxRetryAfterWait` to bound the waiting. [Retries and limits](../Features/Retries.md) explains what's retried, how long the SDK waits, and how chunked writes retry.
+A dropped connection or a busy server shouldn't fail a permission check, so the SDK sends a request again, up to `httpMaxRetries` times. A request that's safe to repeat, such as a check or a listing, is sent again after a transport failure or a `408`, `422`, `502`, `503`, or `504` answer, and any request after a `429`. A request refused with `401` is sent once more with a new token when you use client credentials. Each wait follows the server's `Retry-After` header, up to 30 seconds, and your `retryStrategy` sets the wait when there's no header. With the default three retries, a throttled request can wait up to 90 seconds before it fails. In a web request, set `httpMaxRetryAfterWait` to bound the waiting. [Retries and limits](../Features/Retries.md) explains what's retried, how long the SDK waits, and how chunked writes retry.
 
 ## Common installation issues
 

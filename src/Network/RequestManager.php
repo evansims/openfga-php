@@ -25,7 +25,7 @@ use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\Observability\TelemetryInterface;
 use OpenFGA\Requests\RequestInterface as ClientRequestInterface;
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
-use OpenFGA\Services\AuthenticationServiceInterface;
+use OpenFGA\Services\{AuthenticationServiceInterface, RenewingAuthenticationService};
 use OpenFGA\Translation\Translator;
 use Override;
 use Psr\Http\Client\ClientInterface;
@@ -320,7 +320,7 @@ final class RequestManager implements RequestManagerInterface
         $httpClient = $this->httpClient();
 
         if (! $httpClient instanceof ClientInterface) {
-            $httpClient = Discover::httpClient();
+            $httpClient = DiscoveredHttpClient::find();
 
             if (null === $httpClient) {
                 throw ConfigurationError::HttpClientMissing->exception();
@@ -840,11 +840,18 @@ final class RequestManager implements RequestManagerInterface
      * far, never more than 30 seconds. Each retry after a refused response is reported
      * to telemetry with that wait before the wait begins, and anything telemetry throws
      * while it records the retry is dropped. Transport retries and response retries share
-     * one budget, so the request is sent at most maxRetries + 1 times in all. The
-     * last response is returned as it arrived. Since the waits can outlast a token,
-     * a request that request() built with the authentication service's Authorization
-     * header carries the header the service gives at that moment when it is sent
-     * again after a refused response. Any other request is sent again as it is.
+     * one budget, so the request is sent at most maxRetries + 1 times in all, not
+     * counting the resend after a 401 described below. The last response is returned as
+     * it arrived. Since the waits can outlast a token, a request that request() built
+     * with the authentication service's Authorization header carries the header the
+     * service gives at that moment when it is sent again after a refused response. Any other request is sent again as it is.
+     *
+     * A 401 to a request that carries a client credentials token of the client's own
+     * authentication service is answered by discarding that token and sending the
+     * request once more with a new one, also when it is a write, does not retry
+     * responses or has no retries left, because the server refused it before acting on
+     * it. That happens once per SDK call, without a wait, is reported to telemetry as a
+     * retry, and leaves the retry budget as it was.
      *
      * When a limit on waiting is set, the refused response is returned instead of
      * waiting once the next wait would take this request's total wait past it. A
@@ -865,8 +872,9 @@ final class RequestManager implements RequestManagerInterface
      * @param bool                           $retryResponses       Whether the request may be sent again after a refused
      *                                                             response
      * @param bool                           $refreshAuthorization Whether a retry after a refused response carries a fresh
-     *                                                             Authorization header (true only for a request request()
-     *                                                             built with the authentication service's header)
+     *                                                             Authorization header, and a 401 may renew the token
+     *                                                             (true only for a request request() built with the
+     *                                                             authentication service's header)
      *
      * @throws ClientThrowable
      * @throws InvalidArgumentException
@@ -884,12 +892,22 @@ final class RequestManager implements RequestManagerInterface
     ): ResponseInterface {
         $sends = 0;
         $waited = 0;
+        $maxRetries = $this->maxRetries;
 
         try {
             while (true) {
-                $response = $this->transmit($safe, $real, $resendable, $sends);
+                $response = $this->transmit($safe, $real, $resendable, $maxRetries, $sends);
 
-                if ($sends > $this->maxRetries || ! $retryResponses || ! self::isRefused($response, $resendable)) {
+                if ($refreshAuthorization && $this->renewsAuthorization($response, $real)) {
+                    $response->getBody()->close();
+                    $real = $this->withCurrentAuthorization($real);
+                    $this->recordRetry($safe, $sends + 1, static fn (): int => 0, null);
+                    ++$maxRetries;
+
+                    continue;
+                }
+
+                if ($sends > $maxRetries || ! $retryResponses || ! self::isRefused($response, $resendable)) {
                     return $response;
                 }
 
@@ -988,6 +1006,23 @@ final class RequestManager implements RequestManagerInterface
             );
         } catch (Throwable) {
         }
+    }
+
+    /**
+     * Discard the client credentials token behind a 401, when this call may still renew it.
+     *
+     * @param ResponseInterface              $response The response to the request
+     * @param SensitiveParameterValue<mixed> $real     The request as it was sent on the wire
+     *
+     * @throws LogicException If the held value is not a PSR-7 request, or the held token is not a string
+     *
+     * @return bool True when the token was discarded and the request should be sent again with a new one
+     */
+    private function renewsAuthorization(ResponseInterface $response, SensitiveParameterValue $real): bool
+    {
+        return 401 === $response->getStatusCode()
+            && $this->authenticationService instanceof RenewingAuthenticationService
+            && $this->authenticationService->renew(HeldValue::request($real)->getHeaderLine('Authorization'));
     }
 
     /**
@@ -1206,6 +1241,7 @@ final class RequestManager implements RequestManagerInterface
      *                                                   and the retry strategy
      * @param SensitiveParameterValue<mixed> $real       The request as it is sent on the wire
      * @param bool                           $resendable Whether the retry strategy may send the request again
+     * @param int                            $maxRetries The number of times the request may be sent again in all
      * @param int                            $sends      The number of times the request has been sent so far, raised by
      *                                                   one for each send made here
      *
@@ -1217,9 +1253,10 @@ final class RequestManager implements RequestManagerInterface
         RequestInterface $safe,
         SensitiveParameterValue $real,
         bool $resendable,
+        int $maxRetries,
         int &$sends,
     ): ResponseInterface {
-        $retriesLeft = $this->maxRetries - $sends;
+        $retriesLeft = $maxRetries - $sends;
 
         if (0 >= $retriesLeft || ! $resendable) {
             ++$sends;
