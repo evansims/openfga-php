@@ -182,6 +182,7 @@ final readonly class LlmsGenerator
         $sections[] = '### Authentication';
         $sections[] = $this->buildApiLinks([
             'AuthenticationInterface.md' => 'Base authentication interface',
+            'RenewableAuthenticationInterface.md' => 'Strategies that replace a refused token',
             'TokenAuthentication.md' => 'Pre-shared key authentication',
             'ClientCredentialAuthentication.md' => 'OAuth 2.0 client credentials',
             'AccessToken.md' => 'OAuth access token management',

@@ -96,6 +96,7 @@ Complete API documentation is available in the GitHub wiki. Here's the organized
 ### Authentication
 
 - [Base authentication interface](https://github.com/evansims/openfga-php/wiki/API-Authentication-AuthenticationInterface)
+- [Strategies that replace a refused token](https://github.com/evansims/openfga-php/wiki/API-Authentication-RenewableAuthenticationInterface)
 - [Pre-shared key authentication](https://github.com/evansims/openfga-php/wiki/API-Authentication-TokenAuthentication)
 - [OAuth 2.0 client credentials](https://github.com/evansims/openfga-php/wiki/API-Authentication-ClientCredentialAuthentication)
 - [OAuth access token management](https://github.com/evansims/openfga-php/wiki/API-Authentication-AccessToken)
