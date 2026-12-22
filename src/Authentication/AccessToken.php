@@ -8,9 +8,9 @@ use const JSON_THROW_ON_ERROR;
 
 use InvalidArgumentException;
 use LogicException;
-use OpenFGA\Exceptions\{SerializationError, SerializationException};
+use OpenFGA\Exceptions\{ErrorText, SerializationError, SerializationException};
 use OpenFGA\Messages;
-use OpenFGA\Network\{ErrorText, HeldValue};
+use OpenFGA\Network\HeldValue;
 use OpenFGA\Translation\Translator;
 use Override;
 use Psr\Http\Message\ResponseInterface;

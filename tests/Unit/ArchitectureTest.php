@@ -14,5 +14,4 @@ arch('models do not depend on the client, the network layer, services, repositor
         'OpenFGA\Requests',
         'OpenFGA\Responses',
         'OpenFGA\Services',
-    ])
-    ->ignoring('OpenFGA\Network\ErrorText');
+    ]);

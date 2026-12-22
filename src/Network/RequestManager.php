@@ -18,6 +18,7 @@ use OpenFGA\Exceptions\{
     ClientError,
     ConfigurationError,
     ConfigurationException,
+    ErrorText,
     NetworkError,
     NetworkException,
 };
