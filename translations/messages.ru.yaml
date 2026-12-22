@@ -55,6 +55,7 @@ network:
   error: 'Сетевая ошибка: %message%'
   unexpected_status: 'API ответил неожиданным кодом состояния: %status_code%'
   response_too_large: 'Ответ превышает лимит в %limit% байт'
+  operation_response_too_large: 'Ответ превышает %limit% байт — лимит для этой операции, который нельзя увеличить с помощью httpMaxResponseBytes. Проверьте, что URL клиента указывает на ваш сервер OpenFGA'
   continuation_token_repeated: 'Сервер вернул токен продолжения, который уже возвращал ранее, поэтому список не может быть завершён'
   listing_no_results: 'Сервер вернул %count% страниц подряд без результата, поэтому список не может быть завершён'
   stream_line_too_large: 'Строка потокового ответа превышает лимит в %limit% байт'

@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Schemas;
 
 use InvalidArgumentException;
-use OpenFGA\Exceptions\SerializationError;
-use OpenFGA\Network\ErrorText;
+use OpenFGA\Exceptions\{ErrorText, SerializationError};
 use Override;
 use ReflectionException;
 

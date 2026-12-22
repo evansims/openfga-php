@@ -70,7 +70,7 @@ public function add(mixed $item): static
 
 Add an item to the end of the collection. This method appends a new model object to the collection, automatically assigning it the next available integer index. The item is validated to ensure it matches the expected type for this collection, maintaining type safety throughout the authorization data processing pipeline. This operation modifies the current collection instance directly, making it suitable for building collections incrementally. For immutable operations, use the `withItems()` method instead, which creates new collection instances without modifying the original.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L83)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L82)
 
 #### Parameters
 
@@ -91,7 +91,7 @@ public function clear(): void
 
 Remove all items from the collection. This method empties the collection, resetting it to its initial state with no items and a count of zero.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L97)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L96)
 
 #### Returns
 
@@ -221,7 +221,7 @@ public function jsonSerialize(): array
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L109)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L108)
 
 #### Returns
 
@@ -304,7 +304,7 @@ public function offsetSet(mixed $offset, mixed $value): void
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L132)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L131)
 
 #### Parameters
 
@@ -324,7 +324,7 @@ public function offsetUnset(mixed $offset): void
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L153)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L152)
 
 #### Parameters
 

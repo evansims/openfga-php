@@ -80,7 +80,7 @@ public function getDeletes(): ?OpenFGA\Models\Collections\TupleKeysInterface
 
 Get the tuples to delete in this operation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L132)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L107)
 
 #### Returns
 
@@ -95,7 +95,7 @@ public function getTotalOperations(): int
 
 Get the total number of operations (writes + deletes).
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L141)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L116)
 
 #### Returns
 
@@ -110,7 +110,7 @@ public function getWrites(): ?OpenFGA\Models\Collections\TupleKeysInterface
 
 Get the tuples to write in this operation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L153)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L128)
 
 #### Returns
 
@@ -125,7 +125,7 @@ public function isEmpty(): bool
 
 Check if this operation is empty (no writes or deletes).
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L162)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L137)
 
 #### Returns
 
@@ -138,7 +138,7 @@ public function jsonSerialize(): array<string, mixed>
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L176)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L151)
 
 #### Returns
 
@@ -153,7 +153,7 @@ public function requiresChunking(int $chunkSize = 100): bool
 
 Check if this operation requires chunking due to size limits.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L188)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L163)
 
 #### Parameters
 

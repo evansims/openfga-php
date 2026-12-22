@@ -10,9 +10,9 @@ use InvalidArgumentException;
 use JsonException;
 use OpenFGA\Exceptions\{ClientError, ClientThrowable};
 use OpenFGA\Messages;
-use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface};
+use OpenFGA\Models\Collections\TupleKeysInterface;
 use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes};
-use OpenFGA\Models\TupleKeyInterface;
+use OpenFGA\Models\TupleChunks;
 use OpenFGA\Network\{ChunkRetry, RequestContext, RequestMethod};
 use OpenFGA\Translation\Translator;
 use Override;
@@ -135,37 +135,12 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
 
         $chunks = [];
 
-        /** @var array<TupleKeyInterface> $writes */
-        $writes = $this->writes instanceof TupleKeysInterface ? [...$this->writes] : [];
-
-        /** @var array<TupleKeyInterface> $deletes */
-        $deletes = $this->deletes instanceof TupleKeysInterface ? [...$this->deletes] : [];
-
-        while ([] !== $writes || [] !== $deletes) {
-            /** @var array<TupleKeyInterface> $chunkWrites */
-            $chunkWrites = [];
-
-            /** @var array<TupleKeyInterface> $chunkDeletes */
-            $chunkDeletes = [];
-            $remaining = $chunkSize;
-
-            // Take writes first, up to the remaining capacity
-            while ([] !== $writes && 0 < $remaining) {
-                $chunkWrites[] = array_shift($writes);
-                --$remaining;
-            }
-
-            // Take deletes with remaining capacity
-            while ([] !== $deletes && 0 < $remaining) {
-                $chunkDeletes[] = array_shift($deletes);
-                --$remaining;
-            }
-
+        foreach (TupleChunks::split($this->writes, $this->deletes, $chunkSize) as [$writes, $deletes]) {
             $chunks[] = new self(
                 store: $this->store,
                 model: $this->model,
-                writes: [] !== $chunkWrites ? new TupleKeys($chunkWrites) : null,
-                deletes: [] !== $chunkDeletes ? new TupleKeys($chunkDeletes) : null,
+                writes: $writes,
+                deletes: $deletes,
                 transactional: false, // Chunks are always non-transactional
                 maxParallelRequests: $this->maxParallelRequests,
                 maxTuplesPerChunk: $this->maxTuplesPerChunk,
@@ -264,6 +239,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
             url: '/stores/' . PathSegment::encode($this->store) . '/write',
             body: $stream,
             retryResponses: $this->isTransactional(),
+            maxResponseBytes: RequestContext::SMALL_RESPONSE_BYTES,
         );
     }
 

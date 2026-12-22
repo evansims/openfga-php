@@ -25,6 +25,13 @@ use Psr\Http\Message\StreamInterface;
 final readonly class RequestContext implements RequestContextInterface
 {
     /**
+     * The most bytes read of the answer to an operation whose valid answers are always small, such as a check.
+     *
+     * @internal
+     */
+    public const int SMALL_RESPONSE_BYTES = 1_048_576;
+
+    /**
      * Create a new request context for an OpenFGA API operation.
      *
      * Constructs an immutable request context containing all the information
@@ -32,23 +39,26 @@ final readonly class RequestContext implements RequestContextInterface
      * encapsulates the request method, target URL, optional body content,
      * custom headers, and routing configuration.
      *
-     * @param RequestMethod         $method         The HTTP method for this request (GET, POST, PUT, DELETE)
-     * @param string                $url            The target URL path for the API operation, typically relative
-     *                                              to the base API URL
-     * @param StreamInterface|null  $body           Optional request body stream containing JSON data for POST/PUT
-     *                                              operations
-     * @param array<string, string> $headers        Custom HTTP headers to include with the request, merged with
-     *                                              default headers
-     * @param bool                  $useApiUrl      Whether to prepend the base API URL to the request URL (true for
-     *                                              most operations)
-     * @param bool                  $resendable     Whether the request may be sent again after a transport error,
-     *                                              because repeating it has no further effect (true for a check, a
-     *                                              read, or an assertion write that replaces; false for anything
-     *                                              that creates something or writes tuples)
-     * @param bool                  $retryResponses Whether the request manager may send the request again after a
-     *                                              429, or after a 408, 422, 502, 503 or 504 when it is resendable
-     *                                              (false for a chunk of a non-transactional write, which is retried
-     *                                              by the write itself)
+     * @param RequestMethod         $method           The HTTP method for this request (GET, POST, PUT, DELETE)
+     * @param string                $url              The target URL path for the API operation, typically relative
+     *                                                to the base API URL
+     * @param StreamInterface|null  $body             Optional request body stream containing JSON data for POST/PUT
+     *                                                operations
+     * @param array<string, string> $headers          Custom HTTP headers to include with the request, merged with
+     *                                                default headers
+     * @param bool                  $useApiUrl        Whether to prepend the base API URL to the request URL (true for
+     *                                                most operations)
+     * @param bool                  $resendable       Whether the request may be sent again after a transport error,
+     *                                                because repeating it has no further effect (true for a check, a
+     *                                                read, or an assertion write that replaces; false for anything
+     *                                                that creates something or writes tuples)
+     * @param bool                  $retryResponses   Whether the request manager may send the request again after a
+     *                                                429, or after a 408, 422, 502, 503 or 504 when it is resendable
+     *                                                (false for a chunk of a non-transactional write, which is retried
+     *                                                by the write itself)
+     * @param int|null              $maxResponseBytes The most bytes a valid answer takes (for example 1048576), which
+     *                                                limits the response when it is below the client's
+     *                                                httpMaxResponseBytes, or null for the client's limit alone
      */
     public function __construct(
         private RequestMethod $method,
@@ -58,6 +68,7 @@ final readonly class RequestContext implements RequestContextInterface
         private bool $useApiUrl = true,
         private bool $resendable = false,
         private bool $retryResponses = true,
+        private ?int $maxResponseBytes = null,
     ) {
     }
 
@@ -111,6 +122,20 @@ final readonly class RequestContext implements RequestContextInterface
     public function isResendable(): bool
     {
         return $this->resendable;
+    }
+
+    /**
+     * Read the size ceiling of this operation's answer.
+     *
+     * An operation whose valid answers are always small, such as a check, sets one, so a
+     * server that answers with something huge can't exhaust memory. The response is held
+     * to the smaller of this and the client's `httpMaxResponseBytes`.
+     *
+     * @return int|null The most bytes to read of the response (for example 1048576), or null for the client's limit alone
+     */
+    public function maxResponseBytes(): ?int
+    {
+        return $this->maxResponseBytes;
     }
 
     /**

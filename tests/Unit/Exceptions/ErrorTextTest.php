@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace OpenFGA\Tests\Unit\Network;
+namespace OpenFGA\Tests\Unit\Exceptions;
 
-use OpenFGA\Network\ErrorText;
+use OpenFGA\Exceptions\ErrorText;
 
 use function strlen;
 

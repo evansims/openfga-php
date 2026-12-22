@@ -9,7 +9,7 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenFGA\Authentication\ClientCredentialAuthentication;
 use OpenFGA\Client;
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, NetworkError, NetworkException};
-use OpenFGA\Network\{DiscoveredHttpClient, PsrHttpClient, RequestManager, RequestManagerFactory};
+use OpenFGA\Network\{DiscoveredHttpClient, PsrHttpClient, RequestManager};
 use OpenFGA\Tests\Support\Http\{RecordingHttpClient, RedirectingHttpClient, UndiscoverableHttpClient};
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -94,15 +94,10 @@ test('a discovered Symfony client does not follow a redirect', function (Closure
         url: 'https://fga.example.test',
         maxRetries: 0,
     ))->getHttpClient()->sendRequest($request)],
-    'RequestManagerFactory' => [static fn ($request) => (new RequestManagerFactory(
+    'RequestManager::send()' => [static fn ($request) => (new RequestManager(
         url: 'https://fga.example.test',
-        authorizationHeader: null,
-        httpClient: null,
-        httpStreamFactory: null,
-        httpRequestFactory: null,
-        httpResponseFactory: null,
-        telemetry: null,
-    ))->create()->send($request)],
+        maxRetries: 0,
+    ))->send($request)],
 ]);
 
 test('a write answered with a redirect fails as a non-2xx answer and sends its tuples nowhere else', function (): void {

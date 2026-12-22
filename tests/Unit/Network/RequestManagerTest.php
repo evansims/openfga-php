@@ -10,7 +10,7 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use OpenFGA\{Client, Messages};
 use OpenFGA\Exceptions\{ConfigurationError, ConfigurationException, NetworkException};
-use OpenFGA\Network\{RequestContext, RequestManager, RequestMethod};
+use OpenFGA\Network\{ConcurrentExecutorInterface, RequestContext, RequestManager, RequestMethod};
 use OpenFGA\Requests\RequestInterface as ClientRequestInterface;
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
 use OpenFGA\Services\AuthenticationServiceInterface;
@@ -809,6 +809,33 @@ describe('RequestManager', function (): void {
             expect($results[0]->unwrap())->toBe('result1');
             expect($results[1]->unwrap())->toBe('result2');
             expect($results[2]->unwrap())->toBe('result3');
+        });
+
+        test('hands parallel tasks to the concurrent executor it was given and wraps what a task threw', function (): void {
+            $tasks = [
+                fn () => new Success('result1'),
+                fn () => throw new Exception('task failed'),
+            ];
+            $success = new Success('result1');
+            $error = new Exception('task failed');
+            $executor = $this->createMock(ConcurrentExecutorInterface::class);
+            $executor->method('supportsConcurrency')->willReturn(true);
+            $executor->expects($this->once())
+                ->method('executeParallel')
+                ->with($tasks, 2, true)
+                ->willReturn([$success, $error]);
+            $manager = new RequestManager(
+                url: 'https://api.example.com',
+                maxRetries: 3,
+                concurrentExecutor: $executor,
+            );
+
+            $results = $manager->executeParallel($tasks, 2, true);
+
+            expect($results)->toHaveCount(2);
+            expect($results[0])->toBe($success);
+            expect($results[1])->toBeInstanceOf(FailureInterface::class);
+            expect($results[1]->err())->toBe($error);
         });
     });
 

@@ -126,6 +126,7 @@ Centralized message keys for all exception messages in the OpenFGA PHP SDK. This
 | `NETWORK_ERROR_UNDEFINED_ENDPOINT`           | `exception.network.undefined_endpoint`                           |             |
 | `NETWORK_ERROR_UNEXPECTED`                   | `exception.network.unexpected`                                   |             |
 | `NETWORK_LISTING_NO_RESULTS`                 | `network.listing_no_results`                                     |             |
+| `NETWORK_OPERATION_RESPONSE_TOO_LARGE`       | `network.operation_response_too_large`                           |             |
 | `NETWORK_RESPONSE_TOO_LARGE`                 | `network.response_too_large`                                     |             |
 | `NETWORK_STREAM_LINE_TOO_LARGE`              | `network.stream_line_too_large`                                  |             |
 | `NETWORK_STREAM_NO_RESULTS`                  | `network.stream_no_results`                                      |             |
@@ -278,6 +279,7 @@ Centralized message keys for all exception messages in the OpenFGA PHP SDK. This
 | `NETWORK_ERROR_UNDEFINED_ENDPOINT`           | `exception.network.undefined_endpoint`                           |             |
 | `NETWORK_ERROR_UNEXPECTED`                   | `exception.network.unexpected`                                   |             |
 | `NETWORK_LISTING_NO_RESULTS`                 | `network.listing_no_results`                                     |             |
+| `NETWORK_OPERATION_RESPONSE_TOO_LARGE`       | `network.operation_response_too_large`                           |             |
 | `NETWORK_RESPONSE_TOO_LARGE`                 | `network.response_too_large`                                     |             |
 | `NETWORK_STREAM_LINE_TOO_LARGE`              | `network.stream_line_too_large`                                  |             |
 | `NETWORK_STREAM_NO_RESULTS`                  | `network.stream_no_results`                                      |             |
@@ -2086,6 +2088,25 @@ The following tables show all available translations for each message key used t
 | Ukrainian              | Сервер повернув %count% сторінок поспіль без результату, тому список не може бути завершено                              |
 | Chinese (Simplified)   | 服务器连续返回了 %count% 页没有任何结果的页面，因此无法完成列表                                                          |
 
+### `network.operation_response_too_large`
+
+| Locale                 | Translation                                                                                                                                                                             |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| German                 | Die Antwort ist größer als %limit% Bytes, das Limit für diese Operation, das httpMaxResponseBytes nicht erhöhen kann. Prüfen Sie, ob die URL des Clients auf Ihren OpenFGA-Server zeigt |
+| English                | The response is larger than %limit% bytes, the limit for this operation, which httpMaxResponseBytes cannot raise. Check that the client&#039;s URL points to your OpenFGA server        |
+| Spanish                | La respuesta supera los %limit% bytes, el límite de esta operación, que httpMaxResponseBytes no puede aumentar. Compruebe que la URL del cliente apunta a su servidor OpenFGA           |
+| French                 | La réponse dépasse %limit% octets, la limite de cette opération, que httpMaxResponseBytes ne peut pas augmenter. Vérifiez que l&#039;URL du client pointe vers votre serveur OpenFGA    |
+| Italian                | La risposta supera %limit% byte, il limite di questa operazione, che httpMaxResponseBytes non può aumentare. Verificare che l&#039;URL del client punti al server OpenFGA               |
+| Japanese               | レスポンスがこの操作の上限の%limit%バイトを超えています。この上限はhttpMaxResponseBytesでは引き上げられません。クライアントのURLがOpenFGAサーバーを指していることを確認してください     |
+| Korean                 | 응답이 이 작업의 제한인 %limit%바이트보다 큽니다. 이 제한은 httpMaxResponseBytes로 늘릴 수 없습니다. 클라이언트의 URL이 OpenFGA 서버를 가리키는지 확인하세요                            |
+| Dutch                  | Het antwoord is groter dan %limit% bytes, de limiet voor deze bewerking, die httpMaxResponseBytes niet kan verhogen. Controleer of de URL van de client naar uw OpenFGA-server wijst    |
+| Portuguese (Brazilian) | A resposta é maior que %limit% bytes, o limite desta operação, que httpMaxResponseBytes não pode aumentar. Verifique se a URL do cliente aponta para o seu servidor OpenFGA             |
+| Russian                | Ответ превышает %limit% байт — лимит для этой операции, который нельзя увеличить с помощью httpMaxResponseBytes. Проверьте, что URL клиента указывает на ваш сервер OpenFGA             |
+| Swedish                | Svaret är större än %limit% byte, gränsen för den här åtgärden, som httpMaxResponseBytes inte kan höja. Kontrollera att klientens URL pekar på din OpenFGA-server                       |
+| Turkish                | Yanıt, bu işlemin sınırı olan %limit% bayttan büyük; bu sınır httpMaxResponseBytes ile artırılamaz. İstemcinin URL adresinin OpenFGA sunucunuzu gösterdiğini kontrol edin               |
+| Ukrainian              | Відповідь перевищує %limit% байтів — ліміт для цієї операції, який не можна збільшити за допомогою httpMaxResponseBytes. Перевірте, що URL клієнта вказує на ваш сервер OpenFGA         |
+| Chinese (Simplified)   | 响应大于此操作的 %limit% 字节限制，该限制无法通过 httpMaxResponseBytes 提高。请检查客户端的 URL 是否指向您的 OpenFGA 服务器                                                             |
+
 ### `network.response_too_large`
 
 | Locale                 | Translation                                            |
@@ -3142,7 +3163,7 @@ public function key(): string
 
 Get the translation key for this message.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Messages.php#L589)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Messages.php#L593)
 
 #### Returns
 

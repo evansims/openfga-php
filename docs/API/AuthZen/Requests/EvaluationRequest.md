@@ -116,7 +116,7 @@ public function getResource(): OpenFGA\AuthZen\Models\ResourceInterface
 
 Get the resource the subject wants to act on.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationRequest.php#L135)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationRequest.php#L136)
 
 #### Returns
 
@@ -131,7 +131,7 @@ public function getStore(): string
 
 Get the store to evaluate in.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationRequest.php#L146)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationRequest.php#L147)
 
 #### Returns
 
@@ -146,7 +146,7 @@ public function getSubject(): OpenFGA\AuthZen\Models\SubjectInterface
 
 Get the subject asking for access.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationRequest.php#L157)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationRequest.php#L158)
 
 #### Returns
 

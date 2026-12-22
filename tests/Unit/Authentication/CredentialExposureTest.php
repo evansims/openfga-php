@@ -33,7 +33,6 @@ use OpenFGA\Network\{
     PsrHttpClient,
     RequestContext,
     RequestManager,
-    RequestManagerFactory,
     RequestManagerInterface,
     RequestMethod,
     RequestRedactor,
@@ -534,22 +533,6 @@ test('the objects the client builds show no credential either', function (object
     'the PsrHttpClient reached from the client' => fn () => httpClientWrapperOf(requestManagerOf(
         calledClient(new TokenAuthentication('SECRET-VALUE'), credentialHttp()),
     )),
-    'a request manager factory given the client\'s HTTP client and wrapper' => function (): RequestManagerFactory {
-        $http = credentialHttp();
-        $factory = new Psr17Factory;
-        $wrapper = httpClientWrapperOf(requestManagerOf(calledClient(new TokenAuthentication('SECRET-VALUE'), $http)));
-
-        return new RequestManagerFactory(
-            url: 'https://fga.example.test',
-            authorizationHeader: null,
-            httpClient: $http,
-            httpStreamFactory: $factory,
-            httpRequestFactory: $factory,
-            httpResponseFactory: $factory,
-            telemetry: null,
-            httpClientWrapper: $wrapper,
-        );
-    },
     'a request manager built with a static header, after a call' => function (): RequestManager {
         $factory = new Psr17Factory;
         $manager = new RequestManager(
@@ -565,19 +548,6 @@ test('the objects the client builds show no credential either', function (object
         expect($manager->send($manager->request(new ListStoresRequest))->getStatusCode())->toBe(200);
 
         return $manager;
-    },
-    'a request manager factory built with a static header' => function (): RequestManagerFactory {
-        $factory = new Psr17Factory;
-
-        return new RequestManagerFactory(
-            url: 'https://fga.example.test',
-            authorizationHeader: 'Bearer SECRET-VALUE',
-            httpClient: credentialHttp(),
-            httpStreamFactory: $factory,
-            httpRequestFactory: $factory,
-            httpResponseFactory: $factory,
-            telemetry: null,
-        );
     },
 ]);
 
@@ -787,7 +757,6 @@ test('secret parameters are marked sensitive', function (string $class, string $
     [TokenAuthentication::class, '__construct', 'token'],
     [AccessToken::class, '__construct', 'token'],
     [RequestManager::class, '__construct', 'authorizationHeader'],
-    [RequestManagerFactory::class, '__construct', 'authorizationHeader'],
     [RequestManager::class, 'sendAuthenticationRequest', 'context'],
     [AuthenticationService::class, 'sendAuthenticationRequest', 'context'],
     [AuthenticationService::class, 'requestAuthorizationHeader', 'authRequest'],
@@ -804,8 +773,6 @@ test('secret parameters are marked sensitive', function (string $class, string $
     [Client::class, '__construct', 'httpClient'],
     [RequestManager::class, '__construct', 'httpClient'],
     [RequestManager::class, '__construct', 'httpClientWrapper'],
-    [RequestManagerFactory::class, '__construct', 'httpClient'],
-    [RequestManagerFactory::class, '__construct', 'httpClientWrapper'],
     [ClientCredentialAuthentication::class, '__construct', 'issuer'],
     [PsrHttpClient::class, '__construct', 'httpClient'],
 ]);
@@ -972,25 +939,15 @@ test('an issuer rejected for its credentials keeps them out of the stack trace',
     expect($http->requests)->toBe([]);
 });
 
-test('no dumper shows an HTTP client wrapper given to a request manager or factory', function (object $subject): void {
-    expect(leakingDumpers(dumpsOf($subject)))->toBe([]);
-})->with([
-    'a request manager' => fn () => new RequestManager(
+test('no dumper shows an HTTP client wrapper given to a request manager', function (): void {
+    $manager = new RequestManager(
         url: 'https://fga.example.test',
         maxRetries: 0,
         httpClientWrapper: ownHttpClientWrapper(),
-    ),
-    'a request manager factory' => fn () => new RequestManagerFactory(
-        url: 'https://fga.example.test',
-        authorizationHeader: null,
-        httpClient: null,
-        httpStreamFactory: null,
-        httpRequestFactory: null,
-        httpResponseFactory: null,
-        telemetry: null,
-        httpClientWrapper: ownHttpClientWrapper(),
-    ),
-]);
+    );
+
+    expect(leakingDumpers(dumpsOf($manager)))->toBe([]);
+});
 
 test('a client keeps the request it saw before a call from every dumper', function (): void {
     $client = new Client(url: 'https://fga.example.test', httpService: ownHttpService());

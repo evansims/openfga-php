@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace OpenFGA\Network;
+namespace OpenFGA\Exceptions;
 
 use function implode;
 use function ord;

@@ -90,35 +90,10 @@ final class BatchTupleOperation implements BatchTupleOperationInterface
 
         $chunks = [];
 
-        /** @var array<TupleKeyInterface> $writes */
-        $writes = $this->writes instanceof TupleKeysInterface ? [...$this->writes] : [];
-
-        /** @var array<TupleKeyInterface> $deletes */
-        $deletes = $this->deletes instanceof TupleKeysInterface ? [...$this->deletes] : [];
-
-        while ([] !== $writes || [] !== $deletes) {
-            /** @var array<TupleKeyInterface> $chunkWrites */
-            $chunkWrites = [];
-
-            /** @var array<TupleKeyInterface> $chunkDeletes */
-            $chunkDeletes = [];
-            $remaining = $chunkSize;
-
-            // Take writes first, up to the remaining capacity
-            while ([] !== $writes && 0 < $remaining) {
-                $chunkWrites[] = array_shift($writes);
-                --$remaining;
-            }
-
-            // Take deletes with remaining capacity
-            while ([] !== $deletes && 0 < $remaining) {
-                $chunkDeletes[] = array_shift($deletes);
-                --$remaining;
-            }
-
+        foreach (TupleChunks::split($this->writes, $this->deletes, $chunkSize) as [$writes, $deletes]) {
             $chunks[] = new self(
-                writes: [] !== $chunkWrites ? new TupleKeys($chunkWrites) : null,
-                deletes: [] !== $chunkDeletes ? new TupleKeys($chunkDeletes) : null,
+                writes: $writes,
+                deletes: $deletes,
             );
         }
 

@@ -89,6 +89,7 @@ final readonly class CreateAuthorizationModelRequest implements CreateAuthorizat
             method: RequestMethod::POST,
             url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models',
             body: $stream,
+            maxResponseBytes: RequestContext::SMALL_RESPONSE_BYTES,
         );
     }
 

@@ -55,6 +55,7 @@ network:
   error: 'ネットワークエラー: %message%'
   unexpected_status: 'APIが予期しないステータスコードで応答しました: %status_code%'
   response_too_large: 'レスポンスが上限の%limit%バイトを超えています'
+  operation_response_too_large: 'レスポンスがこの操作の上限の%limit%バイトを超えています。この上限はhttpMaxResponseBytesでは引き上げられません。クライアントのURLがOpenFGAサーバーを指していることを確認してください'
   continuation_token_repeated: 'サーバーが既に返した継続トークンを再び返したため、一覧を完了できません'
   listing_no_results: 'サーバーが結果のないページを%count%ページ連続で返したため、一覧を完了できません'
   stream_line_too_large: 'ストリーミングレスポンスの行が上限の%limit%バイトを超えています'

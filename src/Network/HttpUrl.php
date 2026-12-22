@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Network;
 
+use OpenFGA\Exceptions\ErrorText;
 use SensitiveParameter;
 
 use function in_array;

@@ -132,7 +132,7 @@ public function getStore(): string
 
 Get the store ID containing the authorization data. This identifies which OpenFGA store contains the relationship tuples and configuration to use for the permission check.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CheckRequest.php#L142)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CheckRequest.php#L143)
 
 #### Returns
 
@@ -147,7 +147,7 @@ public function getTrace(): ?bool
 
 Get whether to include evaluation trace in the response. When enabled, the response will include detailed information about how the permission decision was reached, which is useful for debugging authorization logic.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CheckRequest.php#L151)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CheckRequest.php#L152)
 
 #### Returns
 
@@ -162,7 +162,7 @@ public function getTupleKey(): OpenFGA\Models\TupleKeyInterface
 
 Get the relationship tuple to check for permission. This defines the specific relationship (user, object, relation) to evaluate for authorization. For example, checking if &quot;user:alice&quot; has &quot;can_view&quot; permission on &quot;document:readme.&quot; The tuple is sent by its user, relation and object; a condition on it is not sent, because the API does not take one. Pass the values a condition needs as the check&#039;s context.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CheckRequest.php#L160)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CheckRequest.php#L161)
 
 #### Returns
 
