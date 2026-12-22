@@ -7,8 +7,9 @@ declare(strict_types=1);
  *
  * 1. `composer release <version>` checks that main is clean and level with
  *    origin/main, moves the Unreleased changelog notes under the version, sets
- *    the client's version constant, pushes a release/<version> branch and
- *    opens a pull request.
+ *    the client's version constant, regenerates the API reference and
+ *    llms.txt, pushes a release/<version> branch and opens a pull request. It
+ *    needs composer install --working-dir=tools/docs to have run once.
  * 2. After that pull request is merged, `composer release:tag <version>` tags
  *    origin/main, drafts the GitHub release and attaches the SBOM built in CI.
  *    Publishing the draft is left to a person.
