@@ -67,55 +67,28 @@ FGA_API_TOKEN=your_api_token
 
 ### An authentication strategy of your own
 
-Your issuer may want something the SDK's client credentials request doesn't send, such as a `scope` instead of an audience. Then write your own strategy, and implement `RenewableAuthenticationInterface` if it can fetch another token. It's `AuthenticationInterface` plus one method, `clearToken()`, and it's what lets the SDK recover when the server refuses a token with `401`:
+Your platform may hand your application its token in a file and replace that file before the token expires, as Kubernetes does with a projected service account token. The SDK's own strategies take a fixed key or ask an issuer, so to read the file, write a strategy of your own. Implement `RenewableAuthenticationInterface`, which is `AuthenticationInterface` plus `clearToken()`. That method lets the SDK recover when the server refuses a token with `401`:
 
 ```php
-use OpenFGA\Authentication\{AccessToken, RenewableAuthenticationInterface};
+use OpenFGA\Authentication\RenewableAuthenticationInterface;
 use OpenFGA\Client;
-use OpenFGA\Network\{RequestContext, RequestMethod};
+use OpenFGA\Exceptions\AuthenticationError;
+use OpenFGA\Network\RequestContext;
 use Psr\Http\Message\{ResponseInterface, StreamFactoryInterface};
 
-final class ScopedClientCredentials implements RenewableAuthenticationInterface
+final class TokenFileAuthentication implements RenewableAuthenticationInterface
 {
-    private ?AccessToken $token = null;
+    private ?SensitiveParameterValue $token = null;
 
-    public function __construct(
-        private readonly string $tokenUrl,
-        private readonly string $clientId,
-        private readonly SensitiveParameterValue $clientSecret,
-        private readonly string $scope,
-    ) {
+    public function __construct(private readonly string $path)
+    {
     }
 
-    public function getAuthorizationHeader(): ?string
+    public function getAuthorizationHeader(): string
     {
-        if (null === $this->token || $this->token->isExpired()) {
-            return null;
-        }
+        $this->token ??= new SensitiveParameterValue($this->readToken());
 
-        return 'Bearer ' . $this->token->getToken();
-    }
-
-    public function getAuthenticationRequest(StreamFactoryInterface $streamFactory): ?RequestContext
-    {
-        return new RequestContext(
-            method: RequestMethod::POST,
-            url: $this->tokenUrl,
-            body: $streamFactory->createStream(http_build_query([
-                'grant_type' => 'client_credentials',
-                'client_id' => $this->clientId,
-                'client_secret' => $this->clientSecret->getValue(),
-                'scope' => $this->scope,
-            ])),
-            headers: ['Content-Type' => 'application/x-www-form-urlencoded'],
-            useApiUrl: false,
-            resendable: true,
-        );
-    }
-
-    public function handleAuthenticationResponse(ResponseInterface $response): void
-    {
-        $this->token = AccessToken::fromResponse($response);
+        return 'Bearer ' . $this->token->getValue();
     }
 
     public function clearToken(): void
@@ -127,25 +100,42 @@ final class ScopedClientCredentials implements RenewableAuthenticationInterface
     {
         return true;
     }
+
+    public function getAuthenticationRequest(StreamFactoryInterface $streamFactory): ?RequestContext
+    {
+        return null;
+    }
+
+    public function handleAuthenticationResponse(ResponseInterface $response): void
+    {
+    }
+
+    private function readToken(): string
+    {
+        $token = is_readable($this->path) ? trim((string) file_get_contents($this->path)) : '';
+
+        return '' !== $token ? $token : throw AuthenticationError::TokenRequestFailed->exception(
+            context: ['reason' => "the token file {$this->path} is missing, unreadable, or empty"],
+        );
+    }
 }
 
 $client = new Client(
     url: getenv('FGA_API_URL') ?: throw new RuntimeException('Set FGA_API_URL to your server URL.'),
-    authentication: new ScopedClientCredentials(
-        tokenUrl: 'https://login.example.com/oauth2/token',
-        clientId: getenv('FGA_CLIENT_ID') ?: '',
-        clientSecret: new SensitiveParameterValue(getenv('FGA_CLIENT_SECRET') ?: ''),
-        scope: 'openfga.read openfga.write',
-    ),
+    authentication: new TokenFileAuthentication('/var/run/secrets/tokens/openfga'),
 );
 ```
 
 The SDK calls the methods in this order:
 
-1. Before each request, `getAuthorizationHeader()`. When it returns `null`, the SDK sends the request from `getAuthenticationRequest()`, passes the answer to `handleAuthenticationResponse()`, and asks for the header again.
-2. After a `401`, `clearToken()`, unless another request has replaced the refused token already. The SDK then goes through step 1 again and sends the refused request once more.
+1. Before each request, `getAuthorizationHeader()`. The first call reads the file, and later calls reuse the token in memory.
+2. After a `401`, `clearToken()`, unless another request has replaced the refused token already. The SDK then calls `getAuthorizationHeader()` again, which reads the file again, and sends the refused request once more.
 
-So `clearToken()` only has to forget the token: after it, `getAuthorizationHeader()` must not return the old one. If your strategy has nothing to renew, such as a fixed key, implement `AuthenticationInterface` alone, and a `401` reaches you at once. The `SensitiveParameterValue` keeps the secret out of dumps and stack traces.
+So `clearToken()` only has to forget the token. If the file still holds the refused token, the second try gets a `401` too, and that one reaches you. If the file is missing or empty, the call returns a `Failure` with an `AuthenticationException` that names the file. Throw that exception instead of returning `null`: when a strategy has neither a header nor a token request, the SDK can only say that the token is invalid. The `SensitiveParameterValue` keeps the token out of dumps.
+
+A strategy that fetches its token over HTTP has another shape: `getAuthorizationHeader()` returns `null` while it holds no token, and `getAuthenticationRequest()` returns a `RequestContext`. The SDK sends that request, hands the answer to `handleAuthenticationResponse()`, and asks for the header again. [`ClientCredentialAuthentication`](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php) is the model to read.
+
+If your strategy has nothing to renew, such as a fixed key, implement `AuthenticationInterface` alone, and a `401` reaches you at once.
 
 If you replace the SDK's whole authentication service with the client's `authenticationService` option, implement `RenewingAuthenticationServiceInterface` to get the same recovery. Its `renew()` method is given the refused header and says whether to send the request again.
 
