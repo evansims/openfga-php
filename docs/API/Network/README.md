@@ -4,7 +4,7 @@
 
 HTTP client abstractions, retry strategies, and low-level networking components.
 
-**Total Components:** 19
+**Total Components:** 16
 
 ## Interfaces
 
@@ -22,15 +22,12 @@ HTTP client abstractions, retry strategies, and low-level networking components.
 
 | Name | Description |
 |------|-------------|
-| [`BatchRequestProcessor`](./BatchRequestProcessor.md) | Handles batch processing of write tuple requests. This class encapsulates the logic for processin... |
 | [`CircuitBreaker`](./CircuitBreaker.md) | Circuit breaker implementation for preventing cascade failures in distributed systems. This class... |
 | [`ExponentialBackoffRetryStrategy`](./ExponentialBackoffRetryStrategy.md) | Exponential backoff retry strategy implementation. This strategy implements exponential backoff w... |
 | [`FiberConcurrentExecutor`](./FiberConcurrentExecutor.md) | Fiber-based concurrent executor implementation. This implementation uses PHP 8.1+ Fibers to execu... |
-| [`ParallelTaskExecutor`](./ParallelTaskExecutor.md) | Executes tasks in parallel using the RequestManager infrastructure. This class provides a clean a... |
 | [`PsrHttpClient`](./PsrHttpClient.md) | PSR-18 compliant HTTP client implementation. This implementation wraps any PSR-18 compatible HTTP... |
 | [`RequestContext`](./RequestContext.md) | Implementation of request context for OpenFGA API operations. This class provides a concrete impl... |
 | [`RequestManager`](./RequestManager.md) | Concrete implementation of HTTP request management for OpenFGA API communication. This class prov... |
-| [`RequestManagerFactory`](./RequestManagerFactory.md) | Factory for creating RequestManager instances. This factory encapsulates the creation of RequestM... |
 | [`RetryHandler`](./RetryHandler.md) | Concrete implementation of the retry handler using standard sleep delays. This final class provid... |
 | [`SimpleConcurrentExecutor`](./SimpleConcurrentExecutor.md) | Simple concurrent executor implementation. This implementation provides a fallback for environmen... |
 
