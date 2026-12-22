@@ -26,16 +26,22 @@ final readonly class RequestManagerFactory
 {
     /**
      * The static Authorization header value, held so that dumps never show it, or null.
+     *
+     * @var SensitiveParameterValue<mixed>|null
      */
     private ?SensitiveParameterValue $authorizationHeader;
 
     /**
      * The PSR-18 client, held so that dumps never show it, or null to let each manager discover one.
+     *
+     * @var SensitiveParameterValue<mixed>|null
      */
     private ?SensitiveParameterValue $httpClient;
 
     /**
      * The HTTP client wrapper, held like the PSR-18 client, or null to let each manager build one.
+     *
+     * @var SensitiveParameterValue<mixed>|null
      */
     private ?SensitiveParameterValue $httpClientWrapper;
 

@@ -51,6 +51,8 @@ final readonly class AccessToken implements AccessTokenInterface
 
     /**
      * The access token value, held so that only getToken() and __toString() reveal it.
+     *
+     * @var SensitiveParameterValue<mixed>
      */
     private SensitiveParameterValue $token;
 
