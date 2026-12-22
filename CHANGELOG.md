@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-22
+
 ### Upgrading from 1.7.3
 
 - **Retry waits:** `httpMaxRetryAfterWait` now defaults to 90 seconds instead of no limit, and the token requests made for an API request count against the same limit. You can see a difference if you set `httpMaxRetries` above 3, or if your server or token issuer sends long `Retry-After` values: a call that would wait longer than 90 seconds in all now fails with the refused response instead. To get the old behavior back, pass `httpMaxRetryAfterWait: null`. If you set a limit of your own, token requests now use it up too, where each had a limit to itself. A `RequestManager` you build yourself has the same new default for `maxRetryAfterWait`.
