@@ -212,6 +212,28 @@ describe('Documentation Generator section pages', function (): void {
     ]);
 });
 
+describe('Documentation Generator parameter types', function (): void {
+    test('come from the @param tag that names the parameter', function (string $docComment, ?string $type): void {
+        $parameterType = (new ReflectionClass(DocumentationGenerator::class))
+            ->getMethod('extractParamTypeFromDocComment');
+
+        expect($parameterType->invoke(new DocumentationGenerator(__DIR__, __DIR__), $docComment, 'user'))->toBe($type);
+    })->with([
+        'a plain type' => ["/**\n * @param string \$user The user\n */", 'string'],
+        'a generic type' => ["/**\n * @param array<string, mixed> \$user The user\n */", 'array<string, mixed>'],
+        'a union type' => ["/**\n * @param int | string \$user The user\n */", 'int | string'],
+        'a tag after another parameter' => ["/**\n * @param int \$id The ID\n * @param string \$user The user\n */", 'string'],
+        'a tag after a longer name with the same start' => [
+            "/**\n * @param int \$userId The ID\n * @param string \$user The user\n */",
+            'string',
+        ],
+        'only a longer name with the same start' => ["/**\n * @param int \$userId The ID\n */", null],
+        'only another parameter that mentions it' => ["/**\n * @param int \$id The ID of \$user\n */", null],
+        'a second tag on the same line' => ['/** @param int $id @param string $user */', null],
+        'no docblock' => ['', null],
+    ]);
+});
+
 describe('Documentation Generator @internal detection', function (): void {
     test('finds @internal as a tag at the start of a docblock line', function (
         string | false $docComment,

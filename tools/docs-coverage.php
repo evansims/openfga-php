@@ -281,7 +281,7 @@ final class DocumentationCoverageAnalyzer
 
         // Find all class/interface definitions
         preg_match_all('/(?:class|interface|trait)\s+(\w+)/', $content, $classMatches);
-        [, $classNames] = $classMatches;
+        $classNames = $classMatches[1] ?? [];
 
         foreach ($classNames as $className) {
             $fullClassName = $namespace . '\\' . $className;

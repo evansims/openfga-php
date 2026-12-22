@@ -117,6 +117,7 @@ final class MarkdownLinks
         $spans = [];
         $masked = (string) preg_replace_callback(
             self::CODE_SPAN,
+            /** @param array{0: string, 1: string} $span */
             static function (array $span) use (&$spans): string {
                 $token = "\u{1}" . str_repeat("\u{2}", count($spans) + 1) . "\u{1}";
                 [$spans[$token]] = $span;
@@ -143,6 +144,7 @@ final class MarkdownLinks
     {
         $replaced = preg_replace_callback(
             self::LINK,
+            /** @param array{0: string, 1: string, 2: string, 3: string, 4: string} $link */
             static function (array $link) use ($replace): string {
                 [, $bang, $text, $destination, $title] = $link;
 

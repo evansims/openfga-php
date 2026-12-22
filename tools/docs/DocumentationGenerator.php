@@ -70,6 +70,8 @@ use function strlen;
  */
 final class DocumentationGenerator
 {
+    private const string PARAM_TAG_REGEX = '/@param\s+([\w\\\\\[\]]+(?:<[^>]+>)?(?:\s*\|\s*[\w\\\\\[\]]+(?:<[^>]+>)?)*)\s+\$(\w+)/';
+
     private const TRANSLATION_FILE_REGEX = '/messages\.([a-z]{2,}(?:_[A-Z]{2,})?)\.yaml$/';
 
     private readonly string $outputDir;
@@ -836,17 +838,12 @@ final class DocumentationGenerator
         }
 
         $lines = explode("\n", $docComment);
-        // Create regex that matches @param type $paramName
-        // Support complex types like array<string, mixed>
-        $paramRegex = '/@param\s+([\w\\\\\[\]]+(?:<[^>]+>)?(?:\s*\|\s*[\w\\\\\[\]]+(?:<[^>]+>)?)*)\s+\$' . preg_quote($paramName, '/') . '\b/';
 
         foreach ($lines as $line) {
             $trimmedLine = trim($line, "/* \t\n\r");
 
-            if (1 === preg_match($paramRegex, $trimmedLine, $matches)) {
-                [, $paramType] = $matches;
-
-                return trim($paramType);
+            if (1 === preg_match(self::PARAM_TAG_REGEX, $trimmedLine, $matches) && $matches[2] === $paramName) {
+                return trim($matches[1]);
             }
         }
 
@@ -1063,88 +1060,93 @@ final class DocumentationGenerator
         // Pattern to match markdown tables (header + separator + data rows)
         $tablePattern = '/(?:^|\n)((?:\|[^\n]*\|\n)+)/m';
 
-        return preg_replace_callback($tablePattern, function (array $matches): string {
-            [$table, $tableBody] = $matches;
-            $lines = explode("\n", trim($tableBody));
+        return preg_replace_callback(
+            $tablePattern,
+            /** @param array{0: string, 1: string} $matches */
+            function (array $matches): string {
+                [$table, $tableBody] = $matches;
+                $lines = explode("\n", trim($tableBody));
 
-            if (2 > \count($lines)) {
-                return $table; // Not a valid table
-            }
-
-            // Parse all rows
-            $rows = [];
-            $separatorIndex = -1;
-
-            foreach ($lines as $line) {
-                $line = trim($line);
-
-                if ('' === $line) {
-                    continue;
+                if (2 > \count($lines)) {
+                    return $table; // Not a valid table
                 }
 
-                // Check if this is a separator row (contains only |, -, :, and spaces)
-                if (1 === preg_match('/^\|[\s\-:|]+\|$/', $line)) {
-                    $separatorIndex = \count($rows);
-                    $rows[] = $this->parseSeparatorRow($line);
-                } else {
-                    $rows[] = $this->parseTableRow($line);
-                }
-            }
+                // Parse all rows
+                $rows = [];
+                $separatorIndex = -1;
 
-            if (-1 === $separatorIndex || 2 > \count($rows)) {
-                return $table; // Not a valid table structure
-            }
+                foreach ($lines as $line) {
+                    $line = trim($line);
 
-            // Ensure all rows have the same number of columns
-            $maxColumns = max(array_map(count(...), $rows));
-            $paddedRows = [];
-
-            foreach ($rows as $row) {
-                $paddedRows[] = array_pad($row, $maxColumns, '');
-            }
-
-            // Calculate maximum width for each column based on actual display width
-            $columnWidths = [];
-
-            foreach ($paddedRows as $rowIndex => $row) {
-                // Skip separator row for width calculation
-                if ($rowIndex === $separatorIndex) {
-                    continue;
-                }
-
-                foreach ($row as $colIndex => $cell) {
-                    // Calculate display width accounting for multibyte characters
-                    $cellWidth = $this->calculateDisplayWidth($cell);
-                    $columnWidths[$colIndex] = max($columnWidths[$colIndex] ?? 0, $cellWidth);
-                }
-            }
-
-            // Ensure minimum column widths
-            $columnWidths = array_map(static fn (int $width): int => max($width, 3), $columnWidths);
-
-            // Format the table
-            $formattedRows = [];
-
-            foreach ($paddedRows as $rowIndex => $row) {
-                $formattedCells = [];
-
-                foreach ($columnWidths as $colIndex => $width) {
-                    if ($rowIndex === $separatorIndex) {
-                        $formattedCells[] = str_repeat('-', $width);
-
+                    if ('' === $line) {
                         continue;
                     }
 
-                    $cellContent = $row[$colIndex] ?? '';
-
-                    // Since spaces are always single-width, pad by the difference between target and actual visual width
-                    $formattedCells[] = $cellContent . str_repeat(' ', max(0, $width - $this->calculateDisplayWidth($cellContent)));
+                    // Check if this is a separator row (contains only |, -, :, and spaces)
+                    if (1 === preg_match('/^\|[\s\-:|]+\|$/', $line)) {
+                        $separatorIndex = \count($rows);
+                        $rows[] = $this->parseSeparatorRow($line);
+                    } else {
+                        $rows[] = $this->parseTableRow($line);
+                    }
                 }
-                $formattedRows[] = '| ' . implode(' | ', $formattedCells) . ' |';
-            }
 
-            return "\n" . implode("\n", $formattedRows) . "\n";
-        }, $content) ?? $content;
+                if (-1 === $separatorIndex || 2 > \count($rows)) {
+                    return $table; // Not a valid table structure
+                }
+
+                // Ensure all rows have the same number of columns
+                $maxColumns = max(array_map(count(...), $rows));
+                $paddedRows = [];
+
+                foreach ($rows as $row) {
+                    $paddedRows[] = array_pad($row, $maxColumns, '');
+                }
+
+                // Calculate maximum width for each column based on actual display width
+                $columnWidths = [];
+
+                foreach ($paddedRows as $rowIndex => $row) {
+                    // Skip separator row for width calculation
+                    if ($rowIndex === $separatorIndex) {
+                        continue;
+                    }
+
+                    foreach ($row as $colIndex => $cell) {
+                        // Calculate display width accounting for multibyte characters
+                        $cellWidth = $this->calculateDisplayWidth($cell);
+                        $columnWidths[$colIndex] = max($columnWidths[$colIndex] ?? 0, $cellWidth);
+                    }
+                }
+
+                // Ensure minimum column widths
+                $columnWidths = array_map(static fn (int $width): int => max($width, 3), $columnWidths);
+
+                // Format the table
+                $formattedRows = [];
+
+                foreach ($paddedRows as $rowIndex => $row) {
+                    $formattedCells = [];
+
+                    foreach ($columnWidths as $colIndex => $width) {
+                        if ($rowIndex === $separatorIndex) {
+                            $formattedCells[] = str_repeat('-', $width);
+
+                            continue;
+                        }
+
+                        $cellContent = $row[$colIndex] ?? '';
+
+                        // Since spaces are always single-width, pad by the difference between target and actual visual width
+                        $formattedCells[] = $cellContent . str_repeat(' ', max(0, $width - $this->calculateDisplayWidth($cellContent)));
+                    }
+                    $formattedRows[] = '| ' . implode(' | ', $formattedCells) . ' |';
+                }
+
+                return "\n" . implode("\n", $formattedRows) . "\n";
+            },
+            $content,
+        ) ?? $content;
     }
 
     /**

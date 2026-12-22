@@ -69,7 +69,7 @@ final class WikiAnchors
             }
 
             preg_match_all(self::HTML_HEADING, $prose[$index], $tags);
-            [, , $contents] = $tags;
+            $contents = $tags[2] ?? [];
 
             foreach ($contents as $content) {
                 $headings[] = $content;
@@ -98,7 +98,7 @@ final class WikiAnchors
 
         foreach ($prose as $line) {
             preg_match_all(self::HTML_ANCHOR, $line, $matches);
-            [, , $names] = $matches;
+            $names = $matches[2] ?? [];
 
             foreach ($names as $name) {
                 $anchors[$name] = true;
@@ -151,6 +151,7 @@ final class WikiAnchors
 
         $text = (string) preg_replace_callback(
             MarkdownLinks::CODE_SPAN,
+            /** @param array{0: string, 1: string} $span */
             static function (array $span) use ($keep): string {
                 [$code, $ticks] = $span;
 
@@ -160,6 +161,7 @@ final class WikiAnchors
         );
         $text = (string) preg_replace_callback(
             self::AUTOLINK,
+            /** @param array{0: string, 1: string} $autolink */
             static function (array $autolink) use ($keep): string {
                 [, $target] = $autolink;
 
@@ -169,6 +171,7 @@ final class WikiAnchors
         );
         $text = (string) preg_replace_callback(
             self::ESCAPE,
+            /** @param array{0: string, 1: string} $escape */
             static function (array $escape) use ($keep): string {
                 [, $character] = $escape;
 

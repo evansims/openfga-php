@@ -130,31 +130,36 @@ final readonly class LlmsGenerator
         // Pattern to match markdown links pointing to .md files
         $pattern = '/\[([^\]]+)\]\(([^)]+\.md)(?:#[^)]+)?\)/';
 
-        return preg_replace_callback($pattern, function (array $matches): string {
-            [, $linkText, $linkPath] = $matches;
+        return preg_replace_callback(
+            $pattern,
+            /** @param array{0: string, 1: string, 2: string} $matches */
+            function (array $matches): string {
+                [, $linkText, $linkPath] = $matches;
 
-            // Extract just the filename without path and .md extension
-            $filename = basename($linkPath, '.md');
+                // Extract just the filename without path and .md extension
+                $filename = basename($linkPath, '.md');
 
-            // Special handling for different documentation sections
-            if (str_contains($linkPath, '../') || str_contains($linkPath, 'Getting Started/')) {
-                // Handle relative paths and Getting Started section
-                $wikiPageName = $filename;
-            } elseif (str_contains($linkPath, 'Essentials/')) {
-                // Essentials section pages
-                $wikiPageName = $filename;
-            } elseif (str_contains($linkPath, 'Features/')) {
-                // Features section pages
-                $wikiPageName = $filename;
-            } else {
-                // Default handling
-                $wikiPageName = $filename;
-            }
+                // Special handling for different documentation sections
+                if (str_contains($linkPath, '../') || str_contains($linkPath, 'Getting Started/')) {
+                    // Handle relative paths and Getting Started section
+                    $wikiPageName = $filename;
+                } elseif (str_contains($linkPath, 'Essentials/')) {
+                    // Essentials section pages
+                    $wikiPageName = $filename;
+                } elseif (str_contains($linkPath, 'Features/')) {
+                    // Features section pages
+                    $wikiPageName = $filename;
+                } else {
+                    // Default handling
+                    $wikiPageName = $filename;
+                }
 
-            $wikiUrl = "https://github.com/evansims/openfga-php/wiki/{$wikiPageName}";
+                $wikiUrl = "https://github.com/evansims/openfga-php/wiki/{$wikiPageName}";
 
-            return "[{$linkText}]({$wikiUrl})";
-        }, $line) ?? $line;
+                return "[{$linkText}]({$wikiUrl})";
+            },
+            $line,
+        ) ?? $line;
     }
 
     private function generateApiReferenceSection(): string

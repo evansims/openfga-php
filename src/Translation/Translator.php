@@ -254,7 +254,6 @@ final class Translator implements TranslatorInterface
      * @return array<string, mixed> The flattened array
      *
      * @psalm-suppress MixedAssignment
-     * @psalm-suppress DocblockTypeContradiction
      */
     private static function flattenArray(array $array, string $prefix = ''): array
     {

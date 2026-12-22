@@ -206,7 +206,10 @@ final class WikiLinkCheck
 
         preg_match_all(self::HTML_LINK, $line, $attributes, PREG_SET_ORDER);
 
-        foreach ($attributes as [, $attribute, , $destination]) {
+        foreach ($attributes as $row) {
+            $attribute = $row[1] ?? '';
+            $destination = $row[3] ?? '';
+
             if (self::isRelative($destination)) {
                 $problems[] = "{$attribute}=\"{$destination}\" is an HTML link; write it in Markdown";
             }
