@@ -7,7 +7,7 @@ The examples connect with client credentials, read from these environment variab
 - `FGA_API_URL`: your OpenFGA server's URL
 - `FGA_CLIENT_ID` and `FGA_CLIENT_SECRET`: your client credentials
 - `FGA_ISSUER`: the token issuer, such as `auth.fga.dev`
-- `FGA_AUDIENCE`: the token audience
+- `FGA_AUDIENCE`: the token audience. If your issuer takes a scope instead, pass `audience: null` and a `scope`, as [Authentication](../Getting%20Started/Authentication.md#client-credentials-oidc) shows
 - `FGA_STORE_ID`: your store's ID
 - `FGA_MODEL_ID`: your authorization model's ID
 
@@ -186,6 +186,8 @@ return [
     'audience' => env('FGA_AUDIENCE'),
 ];
 ```
+
+Laravel's `env()` gives `null` for a variable that isn't set, and a `null` audience is left out of the token request. If your issuer needs an audience, make sure `FGA_AUDIENCE` is set in every environment.
 
 ### Permission middleware
 

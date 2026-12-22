@@ -20,6 +20,26 @@ FGA_ISSUER=auth.fga.dev
 FGA_AUDIENCE=https://api.us1.fga.dev/
 ```
 
+Which of `audience` and `scope` you need depends on your issuer. An audience names the API the token is for, and a scope lists the permissions to ask for, separated by spaces. `null` leaves either one out of the token request, so for an issuer that takes a scope instead of an audience, pass `audience: null`:
+
+```php
+use OpenFGA\Authentication\ClientCredentialAuthentication;
+use OpenFGA\Client;
+
+$client = new Client(
+    url: getenv('FGA_API_URL') ?: throw new RuntimeException('Set FGA_API_URL to your server URL.'),
+    authentication: new ClientCredentialAuthentication(
+        clientId: getenv('FGA_CLIENT_ID') ?: '',
+        clientSecret: getenv('FGA_CLIENT_SECRET') ?: '',
+        audience: null,
+        issuer: 'https://login.example.com/oauth2/token',
+        scope: 'openfga.read openfga.write',
+    ),
+);
+```
+
+Pass both when your issuer wants both, and `null` for the audience with no `scope` when it needs neither. Your OpenFGA server still checks the audience inside the token, so an issuer that gets none must add the right one itself. An empty string isn't `null`: the call fails before anything is sent, so `getenv('FGA_AUDIENCE') ?: ''` catches a variable you forgot to set.
+
 A bare host gets `https://` and `/oauth/token`, so this issuer becomes `https://auth.fga.dev/oauth/token`. A URL without a path also gets `/oauth/token`, and a URL with a path, such as `https://login.example.com/oauth2/token`, is used exactly as given.
 
 The SDK fetches a token on the first call, reuses it, and fetches a new one 10 seconds before it expires (halfway through its life, for a token that lives less than 20 seconds). The token lives on the `ClientCredentialAuthentication` object, so create the client and strategy once and reuse them for every call. It's reused for at most 24 hours, even when the issuer gives it a longer life. PHP does not keep objects between web requests: under PHP-FPM, each web request that makes an API call makes one token request. A long-running worker that keeps the `Client` reuses the token until shortly before it expires.
@@ -131,7 +151,7 @@ If you replace the SDK's whole authentication service with the client's `authent
 
 ## When authentication fails
 
-A call that cannot be authenticated returns a `Failure` holding an `AuthenticationException` and sends nothing to the OpenFGA API, so no HTTP request or response event fires for it. That covers a blank pre-shared key, an expired token, a missing client ID, secret, audience, or issuer, an issuer that is not an `http` or `https` URL, has whitespace or a control character inside it (surrounding whitespace is trimmed), or carries a username or password, and a token request that fails or is rejected by the issuer:
+A call that cannot be authenticated returns a `Failure` holding an `AuthenticationException` and sends nothing to the OpenFGA API, so no HTTP request or response event fires for it. That covers a blank pre-shared key, an expired token, an empty client ID, secret, audience, scope, or issuer, an issuer that is not an `http` or `https` URL, has whitespace or a control character inside it (surrounding whitespace is trimmed), or carries a username or password, and a token request that fails or is rejected by the issuer:
 
 ```php
 use OpenFGA\Authentication\TokenAuthentication;
@@ -161,7 +181,7 @@ When something goes wrong you'll log the request, dump the client, or report the
 
 - `$client->getLastRequest()`, the request an exception's `request()` returns, and the requests in the `HttpRequestSentEvent` and `HttpResponseReceivedEvent` events show `[redacted]` in place of the `Authorization`, `Proxy-Authorization`, and `Cookie` headers. The real request goes only to your PSR-18 client.
 - `print_r()` or `var_dump()` of a `Client` shows its URL, language, `httpMaxRetries`, `httpMaxRetryAfterWait`, `httpMaxResponseBytes`, and the class names of the authentication, HTTP client, retry strategy, and telemetry provider you gave it. `var_export()`, an `(array)` cast, and Symfony's `dump()` see more of the client, but not the credentials or the HTTP client.
-- A dumped `TokenAuthentication` shows `[redacted]` for its key. A dumped `ClientCredentialAuthentication` shows its client ID, audience, and issuer, with `[redacted]` for the secret and the token. The issuer is shown without its query string.
+- A dumped `TokenAuthentication` shows `[redacted]` for its key. A dumped `ClientCredentialAuthentication` shows its client ID, audience, issuer, and scope, with `[redacted]` for the secret and the token. The issuer is shown without its query string.
 - Exceptions, their messages, and their stack traces don't carry the credentials either. When your HTTP client's error quotes the URL it called, the message shows that URL without its user info, query string, or fragment.
 
 The authentication objects' `getToken()` still returns the real token, for code of your own that needs it.
@@ -179,6 +199,7 @@ You can serialize a `TokenAuthentication` or `ClientCredentialAuthentication` on
 - Verify your environment variables are set correctly
 - Check that your client ID and secret are valid
 - Check the issuer: a bare host such as `auth.fga.dev` or an `http`/`https` URL, with no username or password in it. If your provider's token endpoint is not at `/oauth/token`, set the issuer to the full token URL
+- Check what your issuer expects: some want an `audience`, some a `scope`, some both. When the error says one of them is empty, set it, or pass `null` if your issuer doesn't take it
 
 ### Refused tokens
 
@@ -193,7 +214,7 @@ The SDK fetches and refreshes Client Credentials tokens itself. When the server 
 
 If the server still answers `401` (a `NetworkException` with the `Unauthenticated` kind):
 
-- Verify the audience matches the one your OpenFGA server expects
+- Verify the token's audience matches the one your OpenFGA server expects. With `audience: null`, the issuer decides which audience the token gets, so check its settings for your client or scope
 - Verify the issuer is the one your OpenFGA server trusts
 
 ### Local development issues

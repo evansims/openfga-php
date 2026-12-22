@@ -19,6 +19,7 @@ use SensitiveParameter;
 use SensitiveParameterValue;
 use UnexpectedValueException;
 
+use function array_key_exists;
 use function http_build_query;
 use function intdiv;
 use function is_int;
@@ -45,8 +46,15 @@ use function trim;
  * a base URL (the token path /oauth/token is added), or the full token endpoint
  * URL, which is used exactly as given.
  *
+ * Issuers differ in how a client says which API it wants a token for. Pass an audience,
+ * such as 'https://api.us1.fga.dev/', to an issuer that identifies the API that way. Pass a
+ * scope, such as 'openfga.read openfga.write', to one that grants named permissions, with a
+ * null audience if it takes no audience. Pass both to an issuer that wants both, and neither
+ * to one that decides from the client ID alone.
+ *
  * @see https://openfga.dev/docs/getting-started/setup-sdk-client#configuring-authentication Authentication configuration guide
  * @see https://datatracker.ietf.org/doc/html/rfc6749#section-4.4 OAuth 2.0 Client Credentials Grant
+ * @see https://datatracker.ietf.org/doc/html/rfc6749#section-3.3 OAuth 2.0 access token scope
  */
 final class ClientCredentialAuthentication implements RenewableAuthenticationInterface
 {
@@ -97,18 +105,26 @@ final class ClientCredentialAuthentication implements RenewableAuthenticationInt
      * with the required parameters for token acquisition. The strategy
      * automatically handles token requests and refreshes as needed.
      *
-     * @param string $clientId     The OAuth client ID obtained from your authorization server
-     * @param string $clientSecret The OAuth client secret obtained from your authorization server
-     * @param string $audience     The OAuth audience parameter (typically the OpenFGA API address)
-     * @param string $issuer       The issuer host, base URL or token endpoint URL (for example 'auth.example.com')
+     * Null for the audience or the scope leaves that field out of the token request. A blank
+     * string, such as an unset environment variable gives, is a mistake instead: the first
+     * call fails before anything is sent.
+     *
+     * @param string      $clientId     The OAuth client ID obtained from your authorization server
+     * @param string      $clientSecret The OAuth client secret obtained from your authorization server
+     * @param string|null $audience     The API the token is for, typically the OpenFGA API address (for example
+     *                                  'https://api.us1.fga.dev/'), or null for an issuer that takes no audience
+     * @param string      $issuer       The issuer host, base URL or token endpoint URL (for example 'auth.example.com')
+     * @param string|null $scope        The scopes to ask for, separated by spaces (for example
+     *                                  'openfga.read openfga.write'), or null for an issuer that needs none
      */
     public function __construct(
         private readonly string $clientId,
         #[SensitiveParameter]
         string $clientSecret,
-        private readonly string $audience,
+        private readonly ?string $audience,
         #[SensitiveParameter]
         string $issuer,
+        private readonly ?string $scope = null,
     ) {
         $this->clientSecret = new SensitiveParameterValue($clientSecret);
         $this->issuer = new SensitiveParameterValue($issuer);
@@ -129,8 +145,9 @@ final class ClientCredentialAuthentication implements RenewableAuthenticationInt
      * @return array{
      *     clientId: string,
      *     clientSecret: string,
-     *     audience: string,
+     *     audience: string|null,
      *     issuer: string,
+     *     scope: string|null,
      *     token: AccessToken|null,
      * } The configuration and current token, with the client secret redacted
      */
@@ -143,6 +160,7 @@ final class ClientCredentialAuthentication implements RenewableAuthenticationInt
             'clientSecret' => '[redacted]',
             'audience' => $this->audience,
             'issuer' => '' === $issuer ? '' : HttpUrl::shown($issuer),
+            'scope' => $this->scope,
             'token' => $this->token,
         ];
     }
@@ -150,7 +168,7 @@ final class ClientCredentialAuthentication implements RenewableAuthenticationInt
     /**
      * Serialize the strategy, its client secret and current token included.
      *
-     * The client ID, the audience, the secret and the issuer as configured are written out
+     * The client ID, the audience, the scope, the secret and the issuer as configured are written out
      * in full, with the SDK's own AccessToken this strategy last fetched (or null) and the
      * Unix timestamp from which that token is no longer reused (or null). A strategy
      * restored with unserialize() can reuse the token and fetch the next one. Store the
@@ -161,8 +179,9 @@ final class ClientCredentialAuthentication implements RenewableAuthenticationInt
      * @return array{
      *     clientId: string,
      *     clientSecret: string,
-     *     audience: string,
+     *     audience: string|null,
      *     issuer: string,
+     *     scope: string|null,
      *     token: AccessToken|null,
      *     refreshAt: int|null,
      * } The configuration, the current token and its refresh point
@@ -174,6 +193,7 @@ final class ClientCredentialAuthentication implements RenewableAuthenticationInt
             'clientSecret' => HeldValue::string($this->clientSecret),
             'audience' => $this->audience,
             'issuer' => HeldValue::string($this->issuer),
+            'scope' => $this->scope,
             'token' => $this->token,
             'refreshAt' => $this->refreshAt,
         ];
@@ -182,9 +202,10 @@ final class ClientCredentialAuthentication implements RenewableAuthenticationInt
     /**
      * Restore a strategy from what __serialize() wrote, or from what 1.6.1 serialized.
      *
-     * A missing token or refresh point is read as null, so the strategy asks for a new
-     * token before its next call. A token must be the SDK's own AccessToken, the only
-     * kind this strategy ever fetches, so __debugInfo() never hands out another object.
+     * A missing scope is read as null, because versions before 1.8.0 had none. A missing
+     * token or refresh point is read as null too, so the strategy asks for a new token
+     * before its next call. A token must be the SDK's own AccessToken, the only kind this
+     * strategy ever fetches, so __debugInfo() never hands out another object.
      *
      * @param array<mixed> $data The serialized fields, keyed by property name
      *
@@ -193,8 +214,13 @@ final class ClientCredentialAuthentication implements RenewableAuthenticationInt
     public function __unserialize(#[SensitiveParameter] array $data): void
     {
         $fields = PropertyNameUnmangler::unmangle($data);
+        $scope = $fields['scope'] ?? null;
         $token = $fields['token'] ?? null;
         $refreshAt = $fields['refreshAt'] ?? null;
+
+        if (null !== $scope && ! is_string($scope)) {
+            throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'scope'));
+        }
 
         if (null !== $token && ! $token instanceof AccessToken) {
             throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'token'));
@@ -206,8 +232,11 @@ final class ClientCredentialAuthentication implements RenewableAuthenticationInt
 
         $this->clientId = self::serializedString($fields, 'clientId');
         $this->clientSecret = new SensitiveParameterValue(self::serializedString($fields, 'clientSecret'));
-        $this->audience = self::serializedString($fields, 'audience');
+        $this->audience = array_key_exists('audience', $fields) && null === $fields['audience']
+            ? null
+            : self::serializedString($fields, 'audience');
         $this->issuer = new SensitiveParameterValue(self::serializedString($fields, 'issuer'));
+        $this->scope = $scope;
         $this->token = $token;
         $this->refreshAt = $refreshAt;
     }
@@ -239,8 +268,9 @@ final class ClientCredentialAuthentication implements RenewableAuthenticationInt
 
         $clientId = $this->requireField($this->clientId, 'the client ID is empty');
         $clientSecret = $this->requireField(HeldValue::string($this->clientSecret), 'the client secret is empty');
-        $audience = $this->requireField($this->audience, 'the audience is empty');
+        $audience = $this->optionalField($this->audience, 'the audience is empty (pass null to send none)');
         $issuer = $this->requireField(HeldValue::string($this->issuer), 'the issuer is empty');
+        $scope = $this->optionalField($this->scope, 'the scope is empty (pass null to send none)');
 
         return new RequestContext(
             method: RequestMethod::POST,
@@ -250,6 +280,7 @@ final class ClientCredentialAuthentication implements RenewableAuthenticationInt
                 'client_id' => $clientId,
                 'client_secret' => $clientSecret,
                 'audience' => $audience,
+                'scope' => $scope,
             ], '', '&', PHP_QUERY_RFC1738)),
             headers: [
                 'Accept' => 'application/json',
@@ -365,6 +396,24 @@ final class ClientCredentialAuthentication implements RenewableAuthenticationInt
         return $this->token instanceof AccessToken
             && null !== $this->refreshAt
             && time() < $this->refreshAt;
+    }
+
+    /**
+     * Trim a field the issuer may not need, and reject it when it is set but blank.
+     *
+     * @param string|null $value  The configured value, or null for none
+     * @param string      $reason The failure reason to report when the value is blank
+     *                            (for example 'the scope is empty (pass null to send none)')
+     *
+     * @throws AuthenticationException  If the value is blank
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws ReflectionException      If exception location capture fails
+     *
+     * @return string|null The trimmed value, or null, which http_build_query() leaves out of the token request
+     */
+    private function optionalField(?string $value, string $reason): ?string
+    {
+        return null === $value ? null : $this->requireField($value, $reason);
     }
 
     /**

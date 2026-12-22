@@ -70,6 +70,26 @@ test('fetches a token with a form-encoded request and sends it as a Bearer heade
     expect($api->getHeaderLine('Authorization'))->toBe('Bearer tok-1');
 });
 
+test('the token request carries the audience and the scope only when they are set', function (
+    ?string $audience,
+    ?string $scope,
+    string $sent,
+): void {
+    $http = clientCredentialFlowHttp();
+    $strategy = clientCredentialFlowStrategy(['audience' => $audience, 'scope' => $scope]);
+    $http->client($strategy)->listStores()->unwrap();
+
+    expect((string) $http->requests[0]->getBody())
+        ->toBe('grant_type=client_credentials&client_id=id&client_secret=s3cr3t%26%3D' . $sent);
+    expect($http->requests[1]->getHeaderLine('Authorization'))->toBe('Bearer tok-1');
+})->with([
+    'an audience alone' => ['https://api.example', null, '&audience=https%3A%2F%2Fapi.example'],
+    'a scope alone' => [null, 'openfga.read openfga.write', '&scope=openfga.read+openfga.write'],
+    'both' => ['https://api.example', 'openfga.read', '&audience=https%3A%2F%2Fapi.example&scope=openfga.read'],
+    'neither' => [null, null, ''],
+    'a scope with whitespace around it' => [null, " \topenfga.read  openfga.write\n", '&scope=openfga.read++openfga.write'],
+]);
+
 test('reuses the token on later calls', function (): void {
     $http = clientCredentialFlowHttp();
     $client = $http->client(clientCredentialFlowStrategy());
@@ -152,7 +172,10 @@ test('a blank credential fails the call and sends nothing', function (string $fi
 })->with([
     ['clientId', '  ', 'the client ID is empty'],
     ['clientSecret', '  ', 'the client secret is empty'],
-    ['audience', '  ', 'the audience is empty'],
+    ['audience', '  ', 'the audience is empty (pass null to send none)'],
+    ['audience', '', 'the audience is empty (pass null to send none)'],
+    ['scope', '  ', 'the scope is empty (pass null to send none)'],
+    ['scope', '', 'the scope is empty (pass null to send none)'],
     ['issuer', '  ', 'the issuer is empty'],
     ['clientId', "\f", 'the client ID is empty'],
 ]);

@@ -14,6 +14,7 @@ $client = new Client(
         clientSecret: getenv('FGA_CLIENT_SECRET') ?: 'test-client-secret',
         issuer: getenv('FGA_ISSUER') ?: 'https://test-issuer.com',
         audience: getenv('FGA_AUDIENCE') ?: 'https://test-audience.com',
+        scope: getenv('FGA_SCOPE') ?: null,
     ),
 );
 

@@ -96,6 +96,40 @@ test('a client credentials strategy survives serialize and unserialize', functio
     'with a fetched token' => true,
 ]);
 
+test('a client credentials strategy keeps its audience and scope through serialize and unserialize', function (
+    ?string $audience,
+    ?string $scope,
+): void {
+    $strategy = new ClientCredentialAuthentication('id', 'SECRET-VALUE', $audience, 'https://auth.example', $scope);
+
+    $copy = unserialize(serialize($strategy));
+
+    expect($copy)->toBeInstanceOf(ClientCredentialAuthentication::class);
+    expect($copy->__debugInfo())->toBe($strategy->__debugInfo());
+    expect(tokenRequestOf($copy))->toBe(tokenRequestOf($strategy));
+})->with([
+    'an audience alone' => ['https://api.fga.example', null],
+    'a scope alone' => [null, 'openfga.read openfga.write'],
+    'both' => ['https://api.fga.example', 'openfga.read'],
+    'neither' => [null, null],
+]);
+
+test('a client credentials strategy serialized by 1.7 has no scope once restored', function (): void {
+    $strategy = unserialize(
+        'O:53:"OpenFGA\Authentication\ClientCredentialAuthentication":6:{s:8:"clientId";s:9:"client-id";'
+        . 's:12:"clientSecret";s:12:"SECRET-VALUE";s:8:"audience";s:23:"https://api.fga.example";'
+        . 's:6:"issuer";s:20:"https://auth.example";s:5:"token";N;s:9:"refreshAt";N;}',
+    );
+
+    expect($strategy)->toBeInstanceOf(ClientCredentialAuthentication::class);
+    expect($strategy->__debugInfo()['scope'])->toBeNull();
+    expect(tokenRequestOf($strategy))->toBe([
+        'https://auth.example/oauth/token',
+        'grant_type=client_credentials&client_id=client-id&client_secret=SECRET-VALUE'
+        . '&audience=https%3A%2F%2Fapi.fga.example',
+    ]);
+});
+
 test('an access token serialized by 1.6.1 still unserializes', function (): void {
     $token = unserialize(payloadWithNulBytes(
         'O:34:"OpenFGA\Authentication\AccessToken":3:{'
@@ -209,6 +243,21 @@ test('unserialize rejects a payload with a missing or mistyped field', function 
         'O:53:"OpenFGA\Authentication\ClientCredentialAuthentication":3:{'
         . 's:8:"clientId";s:2:"id";s:8:"audience";s:3:"aud";s:6:"issuer";s:3:"iss";}',
         'clientSecret',
+    ],
+    'client credentials: audience missing' => [
+        'O:53:"OpenFGA\Authentication\ClientCredentialAuthentication":3:{s:8:"clientId";s:2:"id";'
+        . 's:12:"clientSecret";s:6:"secret";s:6:"issuer";s:3:"iss";}',
+        'audience',
+    ],
+    'client credentials: audience an int' => [
+        'O:53:"OpenFGA\Authentication\ClientCredentialAuthentication":4:{s:8:"clientId";s:2:"id";'
+        . 's:12:"clientSecret";s:6:"secret";s:8:"audience";i:42;s:6:"issuer";s:3:"iss";}',
+        'audience',
+    ],
+    'client credentials: scope an int' => [
+        'O:53:"OpenFGA\Authentication\ClientCredentialAuthentication":5:{s:8:"clientId";s:2:"id";'
+        . 's:12:"clientSecret";s:6:"secret";s:8:"audience";s:3:"aud";s:6:"issuer";s:3:"iss";s:5:"scope";i:42;}',
+        'scope',
     ],
     'client credentials: token an int' => [
         'O:53:"OpenFGA\Authentication\ClientCredentialAuthentication":5:{s:8:"clientId";s:2:"id";'
