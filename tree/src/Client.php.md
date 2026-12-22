@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 454 of 454.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Client.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/239b57f9a8ec87e36c3a0bf6d9c944f4c64c2e67/src/Client.php) at `239b57f`
 
 ## Uncovered lines
 
@@ -96,7 +96,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      70             /**
      71              * The version of the OpenFGA PHP SDK.
      72              */
-     73             public const string VERSION = '1.7.2';
+     73             public const string VERSION = '1.7.3';
      74
      75             /**
      76              * The message for any attempt to serialize or unserialize a client.
