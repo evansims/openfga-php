@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 20 of 20.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Responses/ListStoresResponse.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Responses/ListStoresResponse.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -71,7 +71,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      54                 HttpRequestInterface $request,
      55                 SchemaValidatorInterface $validator,
      56             ): ListStoresResponseInterface {
-+    57   131x          if (200 === $response->getStatusCode()) {
++    57   137x          if (200 === $response->getStatusCode()) {
 +    58   102x              $data = self::parseResponse($response, $request);
      59
 +    60   101x              $validator->registerSchema(Store::schema());
@@ -81,10 +81,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +    64   101x              return $validator->validateAndTransform($data, self::class);
      65                 }
      66
-+    67    31x          RequestManager::handleResponseException(
-+    68    31x              response: $response,
-+    69    31x              request: $request,
-+    70    31x          );
++    67    37x          RequestManager::handleResponseException(
++    68    37x              response: $response,
++    69    37x              request: $request,
++    70    37x          );
      71             }
      72
      73             /**

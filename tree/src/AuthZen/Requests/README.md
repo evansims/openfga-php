@@ -2,13 +2,13 @@
 
 # `src/AuthZen/Requests/`
 
-**100.0%** covered: 158 of 158.
+**100.0%** covered: 159 of 159.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
 | [ActionSearchRequest.php](ActionSearchRequest.php.md) | 100.0% | ██████████ | 27 | 27 | 0 |
 | [ConfigurationRequest.php](ConfigurationRequest.php.md) | 100.0% | ██████████ | 10 | 10 | 0 |
-| [EvaluationRequest.php](EvaluationRequest.php.md) | 100.0% | ██████████ | 25 | 25 | 0 |
+| [EvaluationRequest.php](EvaluationRequest.php.md) | 100.0% | ██████████ | 26 | 26 | 0 |
 | [EvaluationsRequest.php](EvaluationsRequest.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |
 | [Paging.php](Paging.php.md) | 100.0% | ██████████ | 9 | 9 | 0 |
 | [ResourceSearchRequest.php](ResourceSearchRequest.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |

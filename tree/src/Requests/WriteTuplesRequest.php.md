@@ -2,9 +2,9 @@
 
 # `src/Requests/WriteTuplesRequest.php`
 
-**100.0%** of lines covered: 84 of 84.
+**100.0%** of lines covered: 74 of 74.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Requests/WriteTuplesRequest.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Requests/WriteTuplesRequest.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -14,6 +14,7 @@ None.
 
 | Date | Change | Coverage | Pull request |
 | :--- | ---: | ---: | :--- |
+| 2026-12-22 | no change | 100.0% | [#194 feat: bound responses and retry waits; drop unused network classes](https://github.com/evansims/openfga-php/pull/194) |
 | 2026-12-16 | no change | 100.0% | [#160 fix: retry refused responses, honor Retry-After and bound result-less streams](https://github.com/evansims/openfga-php/pull/160) |
 | 2026-12-16 | no change | 100.0% | [#159 feat: request parity with OpenFGA v1.23.1](https://github.com/evansims/openfga-php/pull/159) |
 
@@ -34,9 +35,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      10         use JsonException;
      11         use OpenFGA\Exceptions\{ClientError, ClientThrowable};
      12         use OpenFGA\Messages;
-     13         use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface};
+     13         use OpenFGA\Models\Collections\TupleKeysInterface;
      14         use OpenFGA\Models\Enums\{OnDuplicateWrites, OnMissingDeletes};
-     15         use OpenFGA\Models\TupleKeyInterface;
+     15         use OpenFGA\Models\TupleChunks;
      16         use OpenFGA\Network\{ChunkRetry, RequestContext, RequestMethod};
      17         use OpenFGA\Translation\Translator;
      18         use Override;
@@ -106,23 +107,23 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      82                 private ?OnDuplicateWrites $onDuplicateWrites = null,
      83                 private ?OnMissingDeletes $onMissingDeletes = null,
      84             ) {
-+    85   179x          if ('' === $this->store) {
++    85   152x          if ('' === $this->store) {
 +    86     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      87                 }
      88
-+    89   178x          PathSegment::assertStore($this->store);
++    89   151x          PathSegment::assertStore($this->store);
      90
-+    91   177x          if ('' === $this->model) {
++    91   150x          if ('' === $this->model) {
 +    92     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
      93                 }
      94
      95                 // Normalize parameters during initialization
-+    96   176x          $this->maxParallelRequests = max(1, min($maxParallelRequests, self::MAX_PARALLEL_REQUESTS));
-+    97   176x          $this->maxTuplesPerChunk = max(1, min($maxTuplesPerChunk, 100));
-+    98   176x          $this->maxRetries = ChunkRetry::retries($maxRetries);
-+    99   176x          $this->retryDelaySeconds = is_nan($retryDelaySeconds)
++    96   149x          $this->maxParallelRequests = max(1, min($maxParallelRequests, self::MAX_PARALLEL_REQUESTS));
++    97   149x          $this->maxTuplesPerChunk = max(1, min($maxTuplesPerChunk, 100));
++    98   149x          $this->maxRetries = ChunkRetry::retries($maxRetries);
++    99   149x          $this->retryDelaySeconds = is_nan($retryDelaySeconds)
 +   100     1x              ? 0.0
-+   101   175x              : min(ChunkRetry::MAX_DELAY_SECONDS, max(0.0, $retryDelaySeconds));
++   101   148x              : min(ChunkRetry::MAX_DELAY_SECONDS, max(0.0, $retryDelaySeconds));
     102             }
     103
     104             /**
@@ -139,287 +140,263 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     115             public function chunk(int $chunkSize): array
     116             {
     117                 // Validate chunk size
-+   118    98x          if (0 >= $chunkSize) {
++   118    75x          if (0 >= $chunkSize) {
     119                     throw new InvalidArgumentException('Chunk size must be a positive integer');
     120                 }
     121
-+   122    98x          if (100 < $chunkSize) {
++   122    75x          if (100 < $chunkSize) {
     123                     throw new InvalidArgumentException('Chunk size cannot exceed 100');
     124                 }
     125
     126                 // Empty operations should return empty array
-+   127    98x          if ($this->isEmpty()) {
++   127    75x          if ($this->isEmpty()) {
     128                     return [];
     129                 }
     130
     131                 // If no chunking needed, return self
-+   132    98x          if ($this->getTotalOperations() <= $chunkSize) {
-+   133    46x              return [$this];
++   132    75x          if ($this->getTotalOperations() <= $chunkSize) {
++   133    28x              return [$this];
     134                 }
     135
-+   136    52x          $chunks = [];
++   136    47x          $chunks = [];
     137
-    138                 /** @var array<TupleKeyInterface> $writes */
-+   139    52x          $writes = $this->writes instanceof TupleKeysInterface ? [...$this->writes] : [];
-    140
-    141                 /** @var array<TupleKeyInterface> $deletes */
-+   142    52x          $deletes = $this->deletes instanceof TupleKeysInterface ? [...$this->deletes] : [];
-    143
-+   144    52x          while ([] !== $writes || [] !== $deletes) {
-    145                     /** @var array<TupleKeyInterface> $chunkWrites */
-+   146    52x              $chunkWrites = [];
-    147
-    148                     /** @var array<TupleKeyInterface> $chunkDeletes */
-+   149    52x              $chunkDeletes = [];
-+   150    52x              $remaining = $chunkSize;
-    151
-    152                     // Take writes first, up to the remaining capacity
-+   153    52x              while ([] !== $writes && 0 < $remaining) {
-+   154    51x                  $chunkWrites[] = array_shift($writes);
-+   155    51x                  --$remaining;
-    156                     }
++   138    47x          foreach (TupleChunks::split($this->writes, $this->deletes, $chunkSize) as [$writes, $deletes]) {
++   139    47x              $chunks[] = new self(
++   140    47x                  store: $this->store,
++   141    47x                  model: $this->model,
++   142    47x                  writes: $writes,
++   143    47x                  deletes: $deletes,
++   144    47x                  transactional: false, // Chunks are always non-transactional
++   145    47x                  maxParallelRequests: $this->maxParallelRequests,
++   146    47x                  maxTuplesPerChunk: $this->maxTuplesPerChunk,
++   147    47x                  maxRetries: $this->maxRetries,
++   148    47x                  retryDelaySeconds: $this->retryDelaySeconds,
++   149    47x                  stopOnFirstError: $this->stopOnFirstError,
++   150    47x                  onDuplicateWrites: $this->onDuplicateWrites,
++   151    47x                  onMissingDeletes: $this->onMissingDeletes,
++   152    47x              );
+    153                 }
+    154
++   155    47x          return $chunks;
+    156             }
     157
-    158                     // Take deletes with remaining capacity
-+   159    52x              while ([] !== $deletes && 0 < $remaining) {
-+   160     2x                  $chunkDeletes[] = array_shift($deletes);
-+   161     2x                  --$remaining;
-    162                     }
-    163
-+   164    52x              $chunks[] = new self(
-+   165    52x                  store: $this->store,
-+   166    52x                  model: $this->model,
-+   167    52x                  writes: [] !== $chunkWrites ? new TupleKeys($chunkWrites) : null,
-+   168    52x                  deletes: [] !== $chunkDeletes ? new TupleKeys($chunkDeletes) : null,
-+   169    52x                  transactional: false, // Chunks are always non-transactional
-+   170    52x                  maxParallelRequests: $this->maxParallelRequests,
-+   171    52x                  maxTuplesPerChunk: $this->maxTuplesPerChunk,
-+   172    52x                  maxRetries: $this->maxRetries,
-+   173    52x                  retryDelaySeconds: $this->retryDelaySeconds,
-+   174    52x                  stopOnFirstError: $this->stopOnFirstError,
-+   175    52x                  onDuplicateWrites: $this->onDuplicateWrites,
-+   176    52x                  onMissingDeletes: $this->onMissingDeletes,
-+   177    52x              );
-    178                 }
-    179
-+   180    52x          return $chunks;
-    181             }
-    182
-    183             /**
-    184              * @inheritDoc
-    185              */
-    186             #[Override]
-    187             public function getDeletes(): ?TupleKeysInterface
-    188             {
-+   189     6x          return $this->deletes;
-    190             }
-    191
-    192             /**
-    193              * @inheritDoc
-    194              */
-    195             #[Override]
-    196             public function getMaxParallelRequests(): int
-    197             {
-+   198    97x          return $this->maxParallelRequests;
-    199             }
-    200
-    201             /**
-    202              * @inheritDoc
-    203              */
-    204             #[Override]
-    205             public function getMaxRetries(): int
-    206             {
-+   207    97x          return $this->maxRetries;
-    208             }
-    209
-    210             /**
-    211              * @inheritDoc
-    212              */
-    213             #[Override]
-    214             public function getMaxTuplesPerChunk(): int
-    215             {
-+   216    94x          return $this->maxTuplesPerChunk;
-    217             }
-    218
-    219             /**
-    220              * @inheritDoc
-    221              */
-    222             #[Override]
-    223             public function getModel(): ?string
-    224             {
-+   225    10x          return $this->model;
-    226             }
-    227
-    228             /**
-    229              * @inheritDoc
-    230              */
-    231             #[Override]
-    232             public function getOnDuplicateWrites(): ?OnDuplicateWrites
-    233             {
-+   234     8x          return $this->onDuplicateWrites;
-    235             }
+    158             /**
+    159              * @inheritDoc
+    160              */
+    161             #[Override]
+    162             public function getDeletes(): ?TupleKeysInterface
+    163             {
++   164    11x          return $this->deletes;
+    165             }
+    166
+    167             /**
+    168              * @inheritDoc
+    169              */
+    170             #[Override]
+    171             public function getMaxParallelRequests(): int
+    172             {
++   173    68x          return $this->maxParallelRequests;
+    174             }
+    175
+    176             /**
+    177              * @inheritDoc
+    178              */
+    179             #[Override]
+    180             public function getMaxRetries(): int
+    181             {
++   182    69x          return $this->maxRetries;
+    183             }
+    184
+    185             /**
+    186              * @inheritDoc
+    187              */
+    188             #[Override]
+    189             public function getMaxTuplesPerChunk(): int
+    190             {
++   191    65x          return $this->maxTuplesPerChunk;
+    192             }
+    193
+    194             /**
+    195              * @inheritDoc
+    196              */
+    197             #[Override]
+    198             public function getModel(): ?string
+    199             {
++   200    10x          return $this->model;
+    201             }
+    202
+    203             /**
+    204              * @inheritDoc
+    205              */
+    206             #[Override]
+    207             public function getOnDuplicateWrites(): ?OnDuplicateWrites
+    208             {
++   209     8x          return $this->onDuplicateWrites;
+    210             }
+    211
+    212             /**
+    213              * @inheritDoc
+    214              */
+    215             #[Override]
+    216             public function getOnMissingDeletes(): ?OnMissingDeletes
+    217             {
++   218     8x          return $this->onMissingDeletes;
+    219             }
+    220
+    221             /**
+    222              * @inheritDoc
+    223              *
+    224              * @throws JsonException
+    225              */
+    226             #[Override]
+    227             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
+    228             {
++   229   119x          $body = array_filter([
++   230   119x              'authorization_model_id' => $this->model,
++   231   119x              'writes' => null === $this->writes ? null : $this->writesBody($this->writes),
++   232   119x              'deletes' => null === $this->deletes ? null : $this->deletesBody($this->deletes),
++   233   119x          ], static fn ($value): bool => null !== $value);
+    234
++   235   119x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
     236
-    237             /**
-    238              * @inheritDoc
-    239              */
-    240             #[Override]
-    241             public function getOnMissingDeletes(): ?OnMissingDeletes
-    242             {
-+   243     8x          return $this->onMissingDeletes;
++   237   116x          return new RequestContext(
++   238   116x              method: RequestMethod::POST,
++   239   116x              url: '/stores/' . PathSegment::encode($this->store) . '/write',
++   240   116x              body: $stream,
++   241   116x              retryResponses: $this->isTransactional(),
++   242   116x              maxResponseBytes: RequestContext::SMALL_RESPONSE_BYTES,
++   243   116x          );
     244             }
     245
     246             /**
     247              * @inheritDoc
-    248              *
-    249              * @throws JsonException
-    250              */
-    251             #[Override]
-    252             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
-    253             {
-+   254   148x          $body = array_filter([
-+   255   148x              'authorization_model_id' => $this->model,
-+   256   148x              'writes' => null === $this->writes ? null : $this->writesBody($this->writes),
-+   257   148x              'deletes' => null === $this->deletes ? null : $this->deletesBody($this->deletes),
-+   258   148x          ], static fn ($value): bool => null !== $value);
-    259
-+   260   148x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
-    261
-+   262   145x          return new RequestContext(
-+   263   145x              method: RequestMethod::POST,
-+   264   145x              url: '/stores/' . PathSegment::encode($this->store) . '/write',
-+   265   145x              body: $stream,
-+   266   145x              retryResponses: $this->isTransactional(),
-+   267   145x          );
-    268             }
-    269
-    270             /**
-    271              * @inheritDoc
-    272              */
-    273             #[Override]
-    274             public function getRetryDelaySeconds(): float
-    275             {
-+   276    65x          return $this->retryDelaySeconds;
-    277             }
-    278
-    279             /**
-    280              * @inheritDoc
-    281              */
-    282             #[Override]
-    283             public function getStopOnFirstError(): bool
-    284             {
-+   285    68x          return $this->stopOnFirstError;
-    286             }
-    287
-    288             /**
-    289              * @inheritDoc
-    290              */
-    291             #[Override]
-    292             public function getStore(): string
-    293             {
-+   294     6x          return $this->store;
-    295             }
-    296
-    297             /**
-    298              * Get the total number of tuple operations in this request.
-    299              *
-    300              * @return int Total count of write and delete operations
-    301              */
-    302             public function getTotalOperations(): int
-    303             {
-+   304   144x          $writeCount = $this->writes?->count() ?? 0;
-+   305   144x          $deleteCount = $this->deletes?->count() ?? 0;
-    306
-+   307   144x          return $writeCount + $deleteCount;
-    308             }
-    309
-    310             /**
-    311              * @inheritDoc
-    312              */
-    313             #[Override]
-    314             public function getWrites(): ?TupleKeysInterface
-    315             {
-+   316     6x          return $this->writes;
-    317             }
-    318
-    319             /**
-    320              * Check if this request contains any operations.
-    321              *
-    322              * @return bool True if the request has no operations
+    248              */
+    249             #[Override]
+    250             public function getRetryDelaySeconds(): float
+    251             {
++   252    59x          return $this->retryDelaySeconds;
+    253             }
+    254
+    255             /**
+    256              * @inheritDoc
+    257              */
+    258             #[Override]
+    259             public function getStopOnFirstError(): bool
+    260             {
++   261    39x          return $this->stopOnFirstError;
+    262             }
+    263
+    264             /**
+    265              * @inheritDoc
+    266              */
+    267             #[Override]
+    268             public function getStore(): string
+    269             {
++   270     6x          return $this->store;
+    271             }
+    272
+    273             /**
+    274              * Get the total number of tuple operations in this request.
+    275              *
+    276              * @return int Total count of write and delete operations
+    277              */
+    278             public function getTotalOperations(): int
+    279             {
++   280   115x          $writeCount = $this->writes?->count() ?? 0;
++   281   115x          $deleteCount = $this->deletes?->count() ?? 0;
+    282
++   283   115x          return $writeCount + $deleteCount;
+    284             }
+    285
+    286             /**
+    287              * @inheritDoc
+    288              */
+    289             #[Override]
+    290             public function getWrites(): ?TupleKeysInterface
+    291             {
++   292    11x          return $this->writes;
+    293             }
+    294
+    295             /**
+    296              * Check if this request contains any operations.
+    297              *
+    298              * @return bool True if the request has no operations
+    299              */
+    300             public function isEmpty(): bool
+    301             {
++   302   115x          return 0 === $this->getTotalOperations();
+    303             }
+    304
+    305             /**
+    306              * @inheritDoc
+    307              */
+    308             #[Override]
+    309             public function isTransactional(): bool
+    310             {
++   311   136x          return $this->transactional;
+    312             }
+    313
+    314             /**
+    315              * Serialize tuples to delete the way the API takes them, without their conditions.
+    316              *
+    317              * The API identifies a tuple to delete by its user, relation and object alone, so a tuple read from the server
+    318              * can be deleted as it is, condition and all.
+    319              *
+    320              * @param  TupleKeysInterface                            $tuples The tuples to delete, such as tuples read with
+    321              *                                                               `readTuples()`
+    322              * @return array{tuple_keys: list<array<string, mixed>>} The `deletes` body
     323              */
-    324             public function isEmpty(): bool
+    324             private static function withoutConditions(TupleKeysInterface $tuples): array
     325             {
-+   326   144x          return 0 === $this->getTotalOperations();
-    327             }
-    328
-    329             /**
-    330              * @inheritDoc
-    331              */
-    332             #[Override]
-    333             public function isTransactional(): bool
-    334             {
-+   335   168x          return $this->transactional;
-    336             }
-    337
-    338             /**
-    339              * Serialize tuples to delete the way the API takes them, without their conditions.
++   326    18x          $keys = [];
+    327
++   328    18x          foreach ($tuples as $tuple) {
++   329    17x              $keys[] = array_diff_key($tuple->jsonSerialize(), ['condition' => null]);
+    330                 }
+    331
++   332    18x          return ['tuple_keys' => $keys];
+    333             }
+    334
+    335             /**
+    336              * Build the `deletes` body: the tuples without their conditions, and `on_missing` when missing tuples are ignored.
+    337              *
+    338              * The server's default fails a delete of a missing tuple, so `on_missing` is sent only for
+    339              * OnMissingDeletes::IGNORE.
     340              *
-    341              * The API identifies a tuple to delete by its user, relation and object alone, so a tuple read from the server
-    342              * can be deleted as it is, condition and all.
-    343              *
-    344              * @param  TupleKeysInterface                            $tuples The tuples to delete, such as tuples read with
-    345              *                                                               `readTuples()`
-    346              * @return array{tuple_keys: list<array<string, mixed>>} The `deletes` body
-    347              */
-    348             private static function withoutConditions(TupleKeysInterface $tuples): array
-    349             {
-+   350    20x          $keys = [];
+    341              * @param  TupleKeysInterface   $tuples The tuples to delete
+    342              * @return array<string, mixed> The `deletes` body
+    343              */
+    344             private function deletesBody(TupleKeysInterface $tuples): array
+    345             {
++   346    18x          $body = self::withoutConditions($tuples);
+    347
++   348    18x          if (OnMissingDeletes::IGNORE === $this->onMissingDeletes) {
++   349     2x              $body['on_missing'] = OnMissingDeletes::IGNORE->value;
+    350                 }
     351
-+   352    20x          foreach ($tuples as $tuple) {
-+   353    19x              $keys[] = array_diff_key($tuple->jsonSerialize(), ['condition' => null]);
-    354                 }
-    355
-+   356    20x          return ['tuple_keys' => $keys];
-    357             }
-    358
-    359             /**
-    360              * Build the `deletes` body: the tuples without their conditions, and `on_missing` when missing tuples are ignored.
-    361              *
-    362              * The server's default fails a delete of a missing tuple, so `on_missing` is sent only for
-    363              * OnMissingDeletes::IGNORE.
-    364              *
-    365              * @param  TupleKeysInterface   $tuples The tuples to delete
-    366              * @return array<string, mixed> The `deletes` body
-    367              */
-    368             private function deletesBody(TupleKeysInterface $tuples): array
-    369             {
-+   370    20x          $body = self::withoutConditions($tuples);
++   352    18x          return $body;
+    353             }
+    354
+    355             /**
+    356              * Build the `writes` body: the tuples, and `on_duplicate` when identical stored tuples are ignored.
+    357              *
+    358              * The server's default fails a write of a tuple that already exists, so `on_duplicate` is sent
+    359              * only for OnDuplicateWrites::IGNORE.
+    360              *
+    361              * @param  TupleKeysInterface       $tuples The tuples to write
+    362              * @return array<int|string, mixed> The `writes` body
+    363              */
+    364             private function writesBody(TupleKeysInterface $tuples): array
+    365             {
++   366   107x          $body = $tuples->jsonSerialize();
+    367
++   368   107x          if (OnDuplicateWrites::IGNORE === $this->onDuplicateWrites) {
++   369     3x              $body['on_duplicate'] = OnDuplicateWrites::IGNORE->value;
+    370                 }
     371
-+   372    20x          if (OnMissingDeletes::IGNORE === $this->onMissingDeletes) {
-+   373     2x              $body['on_missing'] = OnMissingDeletes::IGNORE->value;
-    374                 }
-    375
-+   376    20x          return $body;
-    377             }
-    378
-    379             /**
-    380              * Build the `writes` body: the tuples, and `on_duplicate` when identical stored tuples are ignored.
-    381              *
-    382              * The server's default fails a write of a tuple that already exists, so `on_duplicate` is sent
-    383              * only for OnDuplicateWrites::IGNORE.
-    384              *
-    385              * @param  TupleKeysInterface       $tuples The tuples to write
-    386              * @return array<int|string, mixed> The `writes` body
-    387              */
-    388             private function writesBody(TupleKeysInterface $tuples): array
-    389             {
-+   390   135x          $body = $tuples->jsonSerialize();
-    391
-+   392   135x          if (OnDuplicateWrites::IGNORE === $this->onDuplicateWrites) {
-+   393     3x              $body['on_duplicate'] = OnDuplicateWrites::IGNORE->value;
-    394                 }
-    395
-+   396   135x          return $body;
-    397             }
-    398         }
++   372   107x          return $body;
+    373             }
+    374         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

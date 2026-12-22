@@ -2,7 +2,7 @@
 
 # `src/Models/`
 
-**100.0%** covered: 1,351 of 1,351.
+**100.0%** covered: 1,358 of 1,358.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
@@ -13,7 +13,7 @@
 | [AuthorizationModel.php](AuthorizationModel.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
 | [BatchCheckItem.php](BatchCheckItem.php.md) | 100.0% | ██████████ | 89 | 89 | 0 |
 | [BatchCheckSingleResult.php](BatchCheckSingleResult.php.md) | 100.0% | ██████████ | 37 | 37 | 0 |
-| [BatchTupleOperation.php](BatchTupleOperation.php.md) | 100.0% | ██████████ | 42 | 42 | 0 |
+| [BatchTupleOperation.php](BatchTupleOperation.php.md) | 100.0% | ██████████ | 31 | 31 | 0 |
 | [BatchTupleResult.php](BatchTupleResult.php.md) | 100.0% | ██████████ | 45 | 45 | 0 |
 | [CheckError.php](CheckError.php.md) | 100.0% | ██████████ | 31 | 31 | 0 |
 | [Computed.php](Computed.php.md) | 100.0% | ██████████ | 11 | 11 | 0 |
@@ -35,6 +35,7 @@
 | [Store.php](Store.php.md) | 100.0% | ██████████ | 27 | 27 | 0 |
 | [Tuple.php](Tuple.php.md) | 100.0% | ██████████ | 16 | 16 | 0 |
 | [TupleChange.php](TupleChange.php.md) | 100.0% | ██████████ | 24 | 24 | 0 |
+| [TupleChunks.php](TupleChunks.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [TupleKey.php](TupleKey.php.md) | 100.0% | ██████████ | 31 | 31 | 0 |
 | [TupleToUsersetV1.php](TupleToUsersetV1.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [TypeDefinition.php](TypeDefinition.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |

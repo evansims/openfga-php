@@ -1,10 +1,10 @@
-[evansims/openfga-php](../../../README.md) / [src](../README.md) / [Network](README.md) / `ErrorText.php`
+[evansims/openfga-php](../../../README.md) / [src](../README.md) / [Exceptions](README.md) / `ErrorText.php`
 
-# `src/Network/ErrorText.php`
+# `src/Exceptions/ErrorText.php`
 
 **100.0%** of lines covered: 15 of 15.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Network/ErrorText.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Exceptions/ErrorText.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -14,7 +14,7 @@ None.
 
 | Date | Change | Coverage | Pull request |
 | :--- | ---: | ---: | :--- |
-| 2026-12-22 | no change | 100.0% | [#192 fix: harden the SDK against hostile servers and credential exposure](https://github.com/evansims/openfga-php/pull/192) |
+| 2026-12-22 | added | 100.0% | [#194 feat: bound responses and retry waits; drop unused network classes](https://github.com/evansims/openfga-php/pull/194) |
 
 ## Source
 
@@ -25,7 +25,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
       2
       3         declare(strict_types=1);
       4
-      5         namespace OpenFGA\Network;
+      5         namespace OpenFGA\Exceptions;
       6
       7         use function implode;
       8         use function ord;
@@ -80,10 +80,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      57              */
      58             public static function cut(string $text): string
      59             {
-+    60   539x          $shown = self::escape(self::fit($text));
++    60   525x          $shown = self::escape(self::fit($text));
      61
-+    62   539x          if (self::MAX_BYTES >= strlen($shown)) {
-+    63   527x              return $shown;
++    62   525x          if (self::MAX_BYTES >= strlen($shown)) {
++    63   513x              return $shown;
      64                 }
      65
 +    66    12x          return preg_replace(self::PARTIAL_ESCAPE, '', self::fit($shown)) ?? '';
@@ -101,11 +101,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      78              */
      79             public static function escape(string $text): string
      80             {
-+    81   586x          return preg_replace_callback(
-+    82   586x              self::CONTROL_CHARACTER,
-+    83   586x              static fn (array $match): string => rawurlencode(implode('', $match)),
-+    84   586x              $text,
-+    85   586x          ) ?? '';
++    81   572x          return preg_replace_callback(
++    82   572x              self::CONTROL_CHARACTER,
++    83   572x              static fn (array $match): string => rawurlencode(implode('', $match)),
++    84   572x              $text,
++    85   572x          ) ?? '';
      86             }
      87
      88             /**
@@ -119,8 +119,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      96              */
      97             private static function fit(string $text): string
      98             {
-+    99   539x          if (self::MAX_BYTES >= strlen($text)) {
-+   100   520x              return $text;
++    99   525x          if (self::MAX_BYTES >= strlen($text)) {
++   100   506x              return $text;
     101                 }
     102
 +   103    30x          $end = self::MAX_BYTES;

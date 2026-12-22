@@ -2,7 +2,7 @@
 
 # `src/Exceptions/`
 
-**100.0%** covered: 118 of 118.
+**100.0%** covered: 133 of 133.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
@@ -13,6 +13,7 @@
 | [ConfigurationError.php](ConfigurationError.php.md) | 100.0% | ██████████ | 21 | 21 | 0 |
 | [ConfigurationException.php](ConfigurationException.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [DefaultMessages.php](DefaultMessages.php.md) | 100.0% | ██████████ | 10 | 10 | 0 |
+| [ErrorText.php](ErrorText.php.md) | 100.0% | ██████████ | 15 | 15 | 0 |
 | [ExceptionLocationTrait.php](ExceptionLocationTrait.php.md) | 100.0% | ██████████ | 10 | 10 | 0 |
 | [ExceptionTrait.php](ExceptionTrait.php.md) | 100.0% | ██████████ | 5 | 5 | 0 |
 | [NetworkError.php](NetworkError.php.md) | 100.0% | ██████████ | 3 | 3 | 0 |

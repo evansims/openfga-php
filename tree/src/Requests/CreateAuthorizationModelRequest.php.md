@@ -2,13 +2,19 @@
 
 # `src/Requests/CreateAuthorizationModelRequest.php`
 
-**100.0%** of lines covered: 22 of 22.
+**100.0%** of lines covered: 23 of 23.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/Requests/CreateAuthorizationModelRequest.php) at `ce7156f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Requests/CreateAuthorizationModelRequest.php) at `15127cd`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-22 | no change | 100.0% | [#194 feat: bound responses and retry waits; drop unused network classes](https://github.com/evansims/openfga-php/pull/194) |
 
 ## Source
 
@@ -63,11 +69,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      46                 private SchemaVersion $schemaVersion = SchemaVersion::V1_1,
      47                 private ?ConditionsInterface $conditions = null,
      48             ) {
-+    49    14x          if ('' === $this->store) {
++    49    15x          if ('' === $this->store) {
 +    50     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      51                 }
      52
-+    53    13x          PathSegment::assertStore($this->store);
++    53    14x          PathSegment::assertStore($this->store);
      54             }
      55
      56             /**
@@ -76,7 +82,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      59             #[Override]
      60             public function getConditions(): ?ConditionsInterface
      61             {
-+    62    18x          return $this->conditions;
++    62    19x          return $this->conditions;
      63             }
      64
      65             /**
@@ -87,55 +93,56 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      70             #[Override]
      71             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      72             {
-+    73    16x          $conditions = null;
-+    74    16x          $conditionsCollection = $this->getConditions();
++    73    17x          $conditions = null;
++    74    17x          $conditionsCollection = $this->getConditions();
      75
-+    76    16x          if ($conditionsCollection instanceof ConditionsInterface && 0 < $conditionsCollection->count()) {
++    76    17x          if ($conditionsCollection instanceof ConditionsInterface && 0 < $conditionsCollection->count()) {
 +    77     2x              $conditions = $conditionsCollection->jsonSerialize();
      78                 }
      79
-+    80    16x          $body = array_filter([
-+    81    16x              'schema_version' => $this->getSchemaVersion()->value,
-+    82    16x              'type_definitions' => $this->getTypeDefinitions()->jsonSerialize(),
-+    83    16x              'conditions' => $conditions,
-+    84    16x          ], static fn ($value): bool => null !== $value);
++    80    17x          $body = array_filter([
++    81    17x              'schema_version' => $this->getSchemaVersion()->value,
++    82    17x              'type_definitions' => $this->getTypeDefinitions()->jsonSerialize(),
++    83    17x              'conditions' => $conditions,
++    84    17x          ], static fn ($value): bool => null !== $value);
      85
-+    86    16x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++    86    17x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
      87
-+    88    16x          return new RequestContext(
-+    89    16x              method: RequestMethod::POST,
-+    90    16x              url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models',
-+    91    16x              body: $stream,
-+    92    16x          );
-     93             }
-     94
-     95             /**
-     96              * @inheritDoc
-     97              */
-     98             #[Override]
-     99             public function getSchemaVersion(): SchemaVersion
-    100             {
-+   101    18x          return $this->schemaVersion;
-    102             }
-    103
-    104             /**
-    105              * @inheritDoc
-    106              */
-    107             #[Override]
-    108             public function getStore(): string
-    109             {
-+   110     2x          return $this->store;
-    111             }
-    112
-    113             /**
-    114              * @inheritDoc
-    115              */
-    116             #[Override]
-    117             public function getTypeDefinitions(): TypeDefinitionsInterface
-    118             {
-+   119    18x          return $this->typeDefinitions;
-    120             }
-    121         }
++    88    17x          return new RequestContext(
++    89    17x              method: RequestMethod::POST,
++    90    17x              url: '/stores/' . PathSegment::encode($this->store) . '/authorization-models',
++    91    17x              body: $stream,
++    92    17x              maxResponseBytes: RequestContext::SMALL_RESPONSE_BYTES,
++    93    17x          );
+     94             }
+     95
+     96             /**
+     97              * @inheritDoc
+     98              */
+     99             #[Override]
+    100             public function getSchemaVersion(): SchemaVersion
+    101             {
++   102    19x          return $this->schemaVersion;
+    103             }
+    104
+    105             /**
+    106              * @inheritDoc
+    107              */
+    108             #[Override]
+    109             public function getStore(): string
+    110             {
++   111     2x          return $this->store;
+    112             }
+    113
+    114             /**
+    115              * @inheritDoc
+    116              */
+    117             #[Override]
+    118             public function getTypeDefinitions(): TypeDefinitionsInterface
+    119             {
++   120    19x          return $this->typeDefinitions;
+    121             }
+    122         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

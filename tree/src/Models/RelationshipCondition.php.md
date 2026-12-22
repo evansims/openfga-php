@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/RelationshipCondition.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Models/RelationshipCondition.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -58,13 +58,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      41             #[Override]
      42             public static function schema(): SchemaInterface
      43             {
-+    44    54x          return self::$schema ??= new Schema(
-+    45    54x              className: self::class,
-+    46    54x              properties: [
-+    47    54x                  new SchemaProperty(name: 'name', type: 'string', required: true),
-+    48    54x                  new SchemaProperty(name: 'context', type: 'object', format: 'map', required: false),
-+    49    54x              ],
-+    50    54x          );
++    44    55x          return self::$schema ??= new Schema(
++    45    55x              className: self::class,
++    46    55x              properties: [
++    47    55x                  new SchemaProperty(name: 'name', type: 'string', required: true),
++    48    55x                  new SchemaProperty(name: 'context', type: 'object', format: 'map', required: false),
++    49    55x              ],
++    50    55x          );
      51             }
      52
      53             /**

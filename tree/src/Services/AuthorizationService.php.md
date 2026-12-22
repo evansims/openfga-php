@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 97 of 97.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Services/AuthorizationService.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Services/AuthorizationService.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -70,7 +70,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      47             public function __construct(
      48                 private HttpServiceInterface $httpService,
      49             ) {
-+    50   101x          $this->validator = new SchemaValidator;
++    50   107x          $this->validator = new SchemaValidator;
      51             }
      52
      53             /**
@@ -122,26 +122,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      99                 ?Consistency $consistency = null,
     100             ): FailureInterface | SuccessInterface {
     101                 try {
-+   102    21x              $request = new CheckRequest(
-+   103    21x                  store: $this->getStoreId($store),
-+   104    21x                  model: $this->getModelId($model),
-+   105    21x                  tupleKey: $tupleKey,
-+   106    21x                  trace: $trace,
-+   107    21x                  context: $context,
-+   108    21x                  contextualTuples: $contextualTuples,
-+   109    21x                  consistency: $consistency,
-+   110    21x              );
++   102    27x              $request = new CheckRequest(
++   103    27x                  store: $this->getStoreId($store),
++   104    27x                  model: $this->getModelId($model),
++   105    27x                  tupleKey: $tupleKey,
++   106    27x                  trace: $trace,
++   107    27x                  context: $context,
++   108    27x                  contextualTuples: $contextualTuples,
++   109    27x                  consistency: $consistency,
++   110    27x              );
     111
-+   112    20x              $response = $this->httpService->send($request);
-+   113     9x              $lastRequest = $this->httpService->getLastRequest();
++   112    26x              $response = $this->httpService->send($request);
++   113    10x              $lastRequest = $this->httpService->getLastRequest();
     114
-+   115     9x              if (! $lastRequest instanceof HttpRequestInterface) {
++   115    10x              if (! $lastRequest instanceof HttpRequestInterface) {
 +   116     1x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::NO_LAST_REQUEST_FOUND), ]);
     117                     }
     118
-+   119     8x              return new Success(CheckResponse::fromResponse($response, $lastRequest, $this->getValidator()));
-+   120    17x          } catch (Throwable $throwable) {
-+   121    17x              return new Failure($throwable);
++   119     9x              return new Success(CheckResponse::fromResponse($response, $lastRequest, $this->getValidator()));
++   120    22x          } catch (Throwable $throwable) {
++   121    22x              return new Failure($throwable);
     122                 }
     123             }
     124
@@ -316,11 +316,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     293              */
     294             private function getModelId(AuthorizationModelInterface | string | null $model): ?string
     295             {
-+   296    81x          if ($model instanceof AuthorizationModelInterface) {
++   296    87x          if ($model instanceof AuthorizationModelInterface) {
 +   297     6x              return $model->getId();
     298                 }
     299
-+   300    80x          return $model;
++   300    86x          return $model;
     301             }
     302
     303             /**
@@ -335,11 +335,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     312              */
     313             private function getStoreId(StoreInterface | string $store): string
     314             {
-+   315    81x          if ($store instanceof StoreInterface) {
++   315    87x          if ($store instanceof StoreInterface) {
 +   316     2x              return $store->getId();
     317                 }
     318
-+   319    79x          return $store;
++   319    85x          return $store;
     320             }
     321
     322             /**
@@ -349,7 +349,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     326              */
     327             private function getValidator(): SchemaValidator
     328             {
-+   329    41x          return $this->validator;
++   329    42x          return $this->validator;
     330             }
     331         }
 ```

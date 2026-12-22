@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Network/ChunkRetry.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Network/ChunkRetry.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -79,16 +79,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      56              */
      57             public static function delayMicroseconds(float $baseSeconds, int $attempt, ?ResponseInterface $response = null): int
      58             {
-+    59    38x          $retryAfter = $response instanceof ResponseInterface ? RetryAfter::milliseconds($response) : null;
++    59    31x          $retryAfter = $response instanceof ResponseInterface ? RetryAfter::milliseconds($response) : null;
      60
-+    61    38x          if (null !== $retryAfter) {
-+    62    13x              return $retryAfter * 1000;
++    61    31x          if (null !== $retryAfter) {
++    62    12x              return $retryAfter * 1000;
      63                 }
      64
-+    65    25x          $base = is_nan($baseSeconds) ? 0.0 : max(0.0, $baseSeconds);
-+    66    25x          $seconds = min(self::MAX_DELAY_SECONDS, $base * 2.0 ** $attempt);
++    65    19x          $base = is_nan($baseSeconds) ? 0.0 : max(0.0, $baseSeconds);
++    66    19x          $seconds = min(self::MAX_DELAY_SECONDS, $base * 2.0 ** $attempt);
      67
-+    68    25x          return (int) ($seconds * 1_000_000.0);
++    68    19x          return (int) ($seconds * 1_000_000.0);
      69             }
      70
      71             /**
@@ -99,7 +99,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      76              */
      77             public static function retries(int $requested): int
      78             {
-+    79   182x          return max(0, min(self::MAX_RETRIES, $requested));
++    79   155x          return max(0, min(self::MAX_RETRIES, $requested));
      80             }
      81
      82             /**
@@ -110,19 +110,19 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      87              */
      88             public static function shouldRetry(Throwable $error): bool
      89             {
-+    90    54x          if (! $error instanceof NetworkException) {
++    90    41x          if (! $error instanceof NetworkException) {
 +    91     8x              return false;
      92                 }
      93
-+    94    47x          $response = $error->response();
++    94    34x          $response = $error->response();
      95
-+    96    47x          if (! $response instanceof ResponseInterface) {
-+    97     4x              return false;
++    96    34x          if (! $response instanceof ResponseInterface) {
++    97     3x              return false;
      98                 }
      99
-+   100    43x          $status = $response->getStatusCode();
++   100    31x          $status = $response->getStatusCode();
     101
-+   102    43x          return 409 === $status || 429 === $status || (500 <= $status && 599 >= $status);
++   102    31x          return 409 === $status || 429 === $status || (500 <= $status && 599 >= $status);
     103             }
     104         }
 ```

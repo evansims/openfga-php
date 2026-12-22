@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 27 of 27.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Responses/WriteTuplesResponse.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Responses/WriteTuplesResponse.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -65,7 +65,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48                  */
      49                 private readonly array $errors = [],
      50             ) {
-+    51   203x      }
++    51   185x      }
      52
      53             /**
      54              * @inheritDoc
@@ -81,15 +81,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      64                 HttpRequestInterface $request,
      65                 SchemaValidatorInterface $validator,
      66             ): WriteTuplesResponseInterface {
-+    67   126x          if (200 === $response->getStatusCode() || 204 === $response->getStatusCode()) {
++    67    97x          if (200 === $response->getStatusCode() || 204 === $response->getStatusCode()) {
      68                     // Simple transactional success
-+    69    75x              return new self;
++    69    60x              return new self;
      70                 }
      71
-+    72    66x          RequestManager::handleResponseException(
-+    73    66x              response: $response,
-+    74    66x              request: $request,
-+    75    66x          );
++    72    47x          RequestManager::handleResponseException(
++    73    47x              response: $response,
++    74    47x              request: $request,
++    75    47x          );
      76             }
      77
      78             /**
@@ -98,7 +98,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      81             #[Override]
      82             public function getErrors(): array
      83             {
-+    84    11x          return $this->errors;
++    84     9x          return $this->errors;
      85             }
      86
      87             /**
@@ -107,7 +107,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      90             #[Override]
      91             public function getFailedChunks(): int
      92             {
-+    93    25x          return $this->failedChunks;
++    93    23x          return $this->failedChunks;
      94             }
      95
      96             /**
@@ -125,7 +125,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     108             #[Override]
     109             public function getSuccessfulChunks(): int
     110             {
-+   111    34x          return $this->successfulChunks;
++   111    29x          return $this->successfulChunks;
     112             }
     113
     114             /**
@@ -147,7 +147,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     130             #[Override]
     131             public function getTotalChunks(): int
     132             {
-+   133    29x          return $this->totalChunks;
++   133    22x          return $this->totalChunks;
     134             }
     135
     136             /**
@@ -156,7 +156,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     139             #[Override]
     140             public function getTotalOperations(): int
     141             {
-+   142    23x          return $this->totalOperations;
++   142    13x          return $this->totalOperations;
     143             }
     144
     145             /**
@@ -192,7 +192,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     175             #[Override]
     176             public function isTransactional(): bool
     177             {
-+   178    15x          return $this->transactional;
++   178     8x          return $this->transactional;
     179             }
     180
     181             /**

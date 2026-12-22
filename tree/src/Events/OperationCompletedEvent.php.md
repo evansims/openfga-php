@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 15 of 15.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Events/OperationCompletedEvent.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Events/OperationCompletedEvent.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -56,15 +56,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      33                 private readonly array $context = [],
      34                 private readonly mixed $result = null,
      35             ) {
-+    36   621x          parent::__construct([
-+    37   621x              'operation' => $this->operation,
-+    38   621x              'success' => $this->success,
-+    39   621x              'store_id' => $this->storeId,
-+    40   621x              'model_id' => $this->modelId,
-+    41   621x              'context' => $this->context,
-+    42   621x              'error_message' => $this->exception?->getMessage(),
-+    43   621x              'result_type' => is_object($this->result) ? $this->result::class : null,
-+    44   621x          ]);
++    36   636x          parent::__construct([
++    37   636x              'operation' => $this->operation,
++    38   636x              'success' => $this->success,
++    39   636x              'store_id' => $this->storeId,
++    40   636x              'model_id' => $this->modelId,
++    41   636x              'context' => $this->context,
++    42   636x              'error_message' => $this->exception?->getMessage(),
++    43   636x              'result_type' => is_object($this->result) ? $this->result::class : null,
++    44   636x          ]);
      45             }
      46
      47             /**

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 49 of 49.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Network/ExponentialBackoffRetryStrategy.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Network/ExponentialBackoffRetryStrategy.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -75,7 +75,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      58                 private float $backoffFactor = self::DEFAULT_BACKOFF_FACTOR,
      59                 private float $jitterFactor = self::DEFAULT_JITTER_FACTOR,
      60             ) {
-+    61   865x      }
++    61   848x      }
      62
      63             /**
      64              * @inheritDoc
@@ -83,12 +83,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      66             #[Override]
      67             public function execute(callable $operation, array $config = []): mixed
      68             {
-+    69    84x          $maxRetries = $this->getConfigInt($config, 'max_retries', $this->maxRetries);
-+    70    84x          $lastException = null;
++    69    94x          $maxRetries = $this->getConfigInt($config, 'max_retries', $this->maxRetries);
++    70    94x          $lastException = null;
      71
-+    72    84x          for ($attempt = 1; $attempt <= $maxRetries + 1; ++$attempt) {
++    72    94x          for ($attempt = 1; $attempt <= $maxRetries + 1; ++$attempt) {
      73                     try {
-+    74    84x                  return $operation();
++    74    94x                  return $operation();
 +    75    54x              } catch (Throwable $e) {
 +    76    54x                  $lastException = $e;
      77
@@ -116,25 +116,25 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      99             #[Override]
     100             public function getRetryDelay(int $attempt, array $config = []): int
     101             {
-+   102    25x          $initialDelay = $this->getConfigInt($config, 'initial_delay_ms', $this->initialDelayMs);
-+   103    25x          $maxDelay = $this->getConfigInt($config, 'max_delay_ms', $this->maxDelayMs);
-+   104    25x          $backoffFactor = $this->getConfigFloat($config, 'backoff_factor', $this->backoffFactor);
-+   105    25x          $jitterFactor = $this->getConfigFloat($config, 'jitter_factor', $this->jitterFactor);
++   102    26x          $initialDelay = $this->getConfigInt($config, 'initial_delay_ms', $this->initialDelayMs);
++   103    26x          $maxDelay = $this->getConfigInt($config, 'max_delay_ms', $this->maxDelayMs);
++   104    26x          $backoffFactor = $this->getConfigFloat($config, 'backoff_factor', $this->backoffFactor);
++   105    26x          $jitterFactor = $this->getConfigFloat($config, 'jitter_factor', $this->jitterFactor);
     106
     107                 // Calculate exponential delay
-+   108    25x          $delay = (int) ((float) $initialDelay * $backoffFactor ** (float) ($attempt - 1));
++   108    26x          $delay = (int) ((float) $initialDelay * $backoffFactor ** (float) ($attempt - 1));
     109
     110                 // Cap at maximum delay
-+   111    25x          $delay = min($delay, $maxDelay);
++   111    26x          $delay = min($delay, $maxDelay);
     112
     113                 // Add jitter to prevent thundering herd
-+   114    25x          if (0 < $jitterFactor && 0 < $delay) {
++   114    26x          if (0 < $jitterFactor && 0 < $delay) {
 +   115     4x              $jitterRange = (int) ((float) $delay * $jitterFactor);
 +   116     4x              $jitter = random_int(-$jitterRange, $jitterRange);
 +   117     4x              $delay = max(0, $delay + $jitter);
     118                 }
     119
-+   120    25x          return $delay;
++   120    26x          return $delay;
     121             }
     122
     123             /**
@@ -190,9 +190,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     173             private function getConfigFloat(array $config, string $key, float $default): float
     174             {
     175                 /** @var mixed $value */
-+   176    25x          $value = $config[$key] ?? null;
++   176    26x          $value = $config[$key] ?? null;
     177
-+   178    25x          return is_float($value) ? $value : $default;
++   178    26x          return is_float($value) ? $value : $default;
     179             }
     180
     181             /**
@@ -205,9 +205,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     188             private function getConfigInt(array $config, string $key, int $default): int
     189             {
     190                 /** @var mixed $value */
-+   191    88x          $value = $config[$key] ?? null;
++   191    98x          $value = $config[$key] ?? null;
     192
-+   193    88x          return is_int($value) ? $value : $default;
++   193    98x          return is_int($value) ? $value : $default;
     194             }
     195
     196             /**

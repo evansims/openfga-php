@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 82 of 82.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Translation/Translator.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Translation/Translator.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -121,7 +121,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      97             #[Override]
      98             public static function getDefaultLocale(): string
      99             {
-+   100   609x          return self::$defaultLocale;
++   100   624x          return self::$defaultLocale;
     101             }
     102
     103             /**
@@ -142,9 +142,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     118             #[Override]
     119             public static function reset(): void
     120             {
-+   121  5861x          self::$translations = [];
-+   122  5861x          self::$initialized = false;
-+   123  5861x          self::$defaultLocale = Language::default()->locale();
++   121  5855x          self::$translations = [];
++   122  5855x          self::$initialized = false;
++   123  5855x          self::$defaultLocale = Language::default()->locale();
     124             }
     125
     126             /**
@@ -153,7 +153,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     129             #[Override]
     130             public static function setDefaultLanguage(Language $language): void
     131             {
-+   132  5861x          self::$defaultLocale = $language->locale();
++   132  5855x          self::$defaultLocale = $language->locale();
     133             }
     134
     135             /**
@@ -162,7 +162,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     138             #[Override]
     139             public static function setDefaultLocale(string $locale): void
     140             {
-+   141   617x          self::$defaultLocale = $locale;
++   141   632x          self::$defaultLocale = $locale;
     142             }
     143
     144             /**
@@ -171,19 +171,19 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     147             #[Override]
     148             public static function trans(Messages $message, array $parameters = [], ?Language $language = null): string
     149             {
-+   150  1883x          $locale = $language instanceof Language ? $language->locale() : null;
++   150  1874x          $locale = $language instanceof Language ? $language->locale() : null;
     151
-+   152  1883x          $formattedParameters = array_combine(
-+   153  1883x              array_map(
-+   154  1883x                  static fn (string $key): string => str_starts_with($key, '%') && str_ends_with($key, '%')
++   152  1874x          $formattedParameters = array_combine(
++   153  1874x              array_map(
++   154  1874x                  static fn (string $key): string => str_starts_with($key, '%') && str_ends_with($key, '%')
 +   155     5x                      ? $key
-+   156  1143x                      : sprintf('%%%s%%', $key),
-+   157  1883x                  array_keys($parameters),
-+   158  1883x              ),
-+   159  1883x              $parameters,
-+   160  1883x          );
++   156  1135x                      : sprintf('%%%s%%', $key),
++   157  1874x                  array_keys($parameters),
++   158  1874x              ),
++   159  1874x              $parameters,
++   160  1874x          );
     161
-+   162  1883x          return self::translate($message->key(), $formattedParameters, 'messages', $locale);
++   162  1874x          return self::translate($message->key(), $formattedParameters, 'messages', $locale);
     163             }
     164
     165             /**
@@ -207,10 +207,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     183              */
     184             private static function addTranslations(array $translations, string $locale, string $domain = 'messages'): void
     185             {
-+   186  1889x          self::$translations[$locale][$domain] = array_replace(
-+   187  1889x              self::$translations[$locale][$domain] ?? [],
-+   188  1889x              $translations,
-+   189  1889x          );
++   186  1880x          self::$translations[$locale][$domain] = array_replace(
++   187  1880x              self::$translations[$locale][$domain] ?? [],
++   188  1880x              $translations,
++   189  1880x          );
     190             }
     191
     192             /**
@@ -226,8 +226,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     202              */
     203             private static function bundledTranslations(string $translationFile): ?array
     204             {
-+   205  1889x          if (array_key_exists($translationFile, self::$bundled)) {
-+   206  1889x              return self::$bundled[$translationFile];
++   205  1880x          if (array_key_exists($translationFile, self::$bundled)) {
++   206  1880x              return self::$bundled[$translationFile];
     207                 }
     208
     209                 try {
@@ -247,24 +247,24 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     223              */
     224             private static function ensureInitialized(): void
     225             {
-+   226  1889x          if (self::$initialized) {
-+   227   869x              return;
++   226  1880x          if (self::$initialized) {
++   227   867x              return;
     228                 }
     229
-+   230  1889x          self::$initialized = true;
++   230  1880x          self::$initialized = true;
     231
-+   232  1889x          $translationFiles = glob(dirname(__DIR__, 2) . '/translations/messages.*.yaml');
++   232  1880x          $translationFiles = glob(dirname(__DIR__, 2) . '/translations/messages.*.yaml');
     233
-+   234  1889x          if (! is_array($translationFiles)) {
++   234  1880x          if (! is_array($translationFiles)) {
     235                     return;
     236                 }
     237
-+   238  1889x          foreach ($translationFiles as $translationFile) {
-+   239  1889x              if (1 === preg_match('/^messages\.([a-z]{2}(?:[_-][A-Z]{2})?)\.yaml$/', basename($translationFile), $matches)) {
-+   240  1889x                  $translations = self::bundledTranslations($translationFile);
++   238  1880x          foreach ($translationFiles as $translationFile) {
++   239  1880x              if (1 === preg_match('/^messages\.([a-z]{2}(?:[_-][A-Z]{2})?)\.yaml$/', basename($translationFile), $matches)) {
++   240  1880x                  $translations = self::bundledTranslations($translationFile);
     241
-+   242  1889x                  if (null !== $translations) {
-+   243  1889x                      self::addTranslations($translations, $matches[1]);
++   242  1880x                  if (null !== $translations) {
++   243  1880x                      self::addTranslations($translations, $matches[1]);
     244                         }
     245                     }
     246                 }
@@ -312,22 +312,22 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     288              */
     289             private static function getTranslation(string $key, string $locale, string $domain): ?string
     290             {
-+   291  1889x          if (! array_key_exists($locale, self::$translations)) {
++   291  1880x          if (! array_key_exists($locale, self::$translations)) {
 +   292     3x              return null;
     293                 }
     294
-+   295  1888x          if (! array_key_exists($domain, self::$translations[$locale])) {
++   295  1879x          if (! array_key_exists($domain, self::$translations[$locale])) {
     296                     return null;
     297                 }
     298
-+   299  1888x          if (! array_key_exists($key, self::$translations[$locale][$domain])) {
++   299  1879x          if (! array_key_exists($key, self::$translations[$locale][$domain])) {
 +   300     1x              return null;
     301                 }
     302
     303                 /** @var mixed $translation */
-+   304  1888x          $translation = self::$translations[$locale][$domain][$key];
++   304  1879x          $translation = self::$translations[$locale][$domain][$key];
     305
-+   306  1888x          return is_string($translation) ? $translation : null;
++   306  1879x          return is_string($translation) ? $translation : null;
     307             }
     308
     309             /**
@@ -341,23 +341,23 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     317              */
     318             private static function substituteParameters(string $translation, array $parameters): string
     319             {
-+   320  1886x          if ([] === $parameters) {
-+   321   751x              return $translation;
++   320  1877x          if ([] === $parameters) {
++   321   750x              return $translation;
     322                 }
     323
-+   324  1144x          $result = preg_replace_callback('/%%?([^%]+)%%?/', static function ($matches) use ($parameters) {
-+   325   895x              $paramName = $matches[1];
++   324  1136x          $result = preg_replace_callback('/%%?([^%]+)%%?/', static function ($matches) use ($parameters) {
++   325   900x              $paramName = $matches[1];
     326
     327                     // Try with % wrapper first
-+   328   895x              $wrappedKey = sprintf('%%%s%%', $paramName);
++   328   900x              $wrappedKey = sprintf('%%%s%%', $paramName);
     329
-+   330   895x              if (array_key_exists($wrappedKey, $parameters)) {
++   330   900x              if (array_key_exists($wrappedKey, $parameters)) {
     331                         /** @var mixed $value */
-+   332   882x                  $value = $parameters[$wrappedKey];
++   332   887x                  $value = $parameters[$wrappedKey];
     333
-+   334   882x                  return is_scalar($value) || (is_object($value) && method_exists($value, '__toString'))
-+   335   882x                      ? (string) $value
-+   336   882x                      : $matches[0];
++   334   887x                  return is_scalar($value) || (is_object($value) && method_exists($value, '__toString'))
++   335   887x                      ? (string) $value
++   336   887x                      : $matches[0];
     337                     }
     338
     339                     // Try without % wrapper
@@ -372,9 +372,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     348
     349                     // Return original if parameter not found
 +   350    15x              return $matches[0];
-+   351  1144x          }, $translation);
++   351  1136x          }, $translation);
     352
-+   353  1144x          return $result ?? $translation;
++   353  1136x          return $result ?? $translation;
     354             }
     355
     356             /**
@@ -388,25 +388,25 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     364              */
     365             private static function translate(string $key, array $parameters = [], string $domain = 'messages', ?string $locale = null): string
     366             {
-+   367  1886x          self::ensureInitialized();
++   367  1877x          self::ensureInitialized();
     368
-+   369  1886x          $locale ??= self::$defaultLocale;
++   369  1877x          $locale ??= self::$defaultLocale;
     370
     371                 // Try to get translation for requested locale
-+   372  1886x          $translation = self::getTranslation($key, $locale, $domain);
++   372  1877x          $translation = self::getTranslation($key, $locale, $domain);
     373
     374                 // Fallback to default locale if not found and different from requested
-+   375  1886x          if (null === $translation && $locale !== self::$defaultLocale) {
++   375  1877x          if (null === $translation && $locale !== self::$defaultLocale) {
 +   376     1x              $translation = self::getTranslation($key, self::$defaultLocale, $domain);
     377                 }
     378
     379                 // If still not found, return the key
-+   380  1886x          if (null === $translation) {
++   380  1877x          if (null === $translation) {
 +   381     2x              return $key;
     382                 }
     383
     384                 // Substitute parameters
-+   385  1886x          return self::substituteParameters($translation, $parameters);
++   385  1877x          return self::substituteParameters($translation, $parameters);
     386             }
     387         }
 ```

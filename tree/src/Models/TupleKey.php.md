@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 31 of 31.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/TupleKey.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Models/TupleKey.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -65,11 +65,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48             ) {
      49                 // Validate that identifiers don't contain internal whitespace
      50                 // We check for whitespace between non-whitespace characters, not leading/trailing
-+    51   784x          if (1 === preg_match('/\S\s+\S/', $this->user)) {
++    51   770x          if (1 === preg_match('/\S\s+\S/', $this->user)) {
 +    52     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => $this->user, ])]);
      53                 }
      54
-+    55   783x          if (1 === preg_match('/\S\s+\S/', $this->object)) {
++    55   769x          if (1 === preg_match('/\S\s+\S/', $this->object)) {
 +    56     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => $this->object, ])]);
      57                 }
      58             }
@@ -80,20 +80,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      63             #[Override]
      64             public static function schema(): SchemaInterface
      65             {
-+    66    57x          return self::$schema ??= new Schema(
-+    67    57x              className: self::class,
-+    68    57x              properties: [
-+    69    57x                  new SchemaProperty(name: 'user', type: 'string', required: true),
-+    70    57x                  new SchemaProperty(name: 'relation', type: 'string', required: true),
-+    71    57x                  new SchemaProperty(name: 'object', type: 'string', required: true),
-+    72    57x                  new SchemaProperty(
-+    73    57x                      name: 'condition',
-+    74    57x                      type: 'object',
-+    75    57x                      className: RelationshipCondition::class,
-+    76    57x                      required: false,
-+    77    57x                  ),
-+    78    57x              ],
-+    79    57x          );
++    66    58x          return self::$schema ??= new Schema(
++    67    58x              className: self::class,
++    68    58x              properties: [
++    69    58x                  new SchemaProperty(name: 'user', type: 'string', required: true),
++    70    58x                  new SchemaProperty(name: 'relation', type: 'string', required: true),
++    71    58x                  new SchemaProperty(name: 'object', type: 'string', required: true),
++    72    58x                  new SchemaProperty(
++    73    58x                      name: 'condition',
++    74    58x                      type: 'object',
++    75    58x                      className: RelationshipCondition::class,
++    76    58x                      required: false,
++    77    58x                  ),
++    78    58x              ],
++    79    58x          );
      80             }
      81
      82             /**
@@ -102,7 +102,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      85             #[Override]
      86             public function getCondition(): ?RelationshipConditionInterface
      87             {
-+    88   176x          return $this->condition;
++    88   177x          return $this->condition;
      89             }
      90
      91             /**
@@ -111,7 +111,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      94             #[Override]
      95             public function getObject(): string
      96             {
-+    97   308x          return $this->object;
++    97   318x          return $this->object;
      98             }
      99
     100             /**
@@ -120,7 +120,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     103             #[Override]
     104             public function getRelation(): string
     105             {
-+   106   318x          return $this->relation;
++   106   328x          return $this->relation;
     107             }
     108
     109             /**
@@ -129,7 +129,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     112             #[Override]
     113             public function getUser(): string
     114             {
-+   115   350x          return $this->user;
++   115   369x          return $this->user;
     116             }
     117
     118             /**
@@ -138,16 +138,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     121             #[Override]
     122             public function jsonSerialize(): array
     123             {
-+   124   243x          $condition = null === $this->condition
-+   125   220x              ? null
++   124   216x          $condition = null === $this->condition
++   125   193x              ? null
 +   126    25x              : new RelationshipCondition($this->condition->getName(), $this->condition->getContext());
     127
-+   128   243x          return array_filter([
-+   129   243x              'user' => $this->user,
-+   130   243x              'relation' => $this->relation,
-+   131   243x              'object' => $this->object,
-+   132   243x              'condition' => $condition?->jsonSerialize(),
-+   133   243x          ], static fn ($value): bool => null !== $value);
++   128   216x          return array_filter([
++   129   216x              'user' => $this->user,
++   130   216x              'relation' => $this->relation,
++   131   216x              'object' => $this->object,
++   132   216x              'condition' => $condition?->jsonSerialize(),
++   133   216x          ], static fn ($value): bool => null !== $value);
     134             }
     135         }
 ```

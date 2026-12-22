@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 19 of 19.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Services/RenewingAuthenticationService.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Services/RenewingAuthenticationService.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -67,8 +67,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      44                 private ClientCredentialAuthentication $authentication,
      45             ) {
      46                 /** @var WeakMap<object, bool> $renewed */
-+    47   109x          $renewed = new WeakMap;
-+    48   109x          $this->renewed = $renewed;
++    47   113x          $renewed = new WeakMap;
++    48   113x          $this->renewed = $renewed;
      49             }
      50
      51             /**
@@ -84,15 +84,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      61              */
      62             public function duringCall(callable $call): mixed
      63             {
-+    64   107x          $caller = $this->caller();
-+    65   107x          $outer = $this->renewed[$caller] ?? null;
-+    66   107x          $this->renewed[$caller] = false;
++    64   111x          $caller = $this->caller();
++    65   111x          $outer = $this->renewed[$caller] ?? null;
++    66   111x          $this->renewed[$caller] = false;
      67
      68                 try {
-+    69   107x              return $call();
++    69   111x              return $call();
      70                 } finally {
-+    71   107x              if (null === $outer) {
-+    72   107x                  unset($this->renewed[$caller]);
++    71   111x              if (null === $outer) {
++    72   111x                  unset($this->renewed[$caller]);
      73                     } else {
 +    74     1x                  $this->renewed[$caller] = $outer;
      75                     }
@@ -107,7 +107,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      84                 StreamFactoryInterface $streamFactory,
      85                 ?callable $requestSender = null,
      86             ): ?string {
-+    87   106x          return $this->service->getAuthorizationHeader($streamFactory, $requestSender);
++    87   110x          return $this->service->getAuthorizationHeader($streamFactory, $requestSender);
      88             }
      89
      90             /**
@@ -125,19 +125,19 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     102              */
     103             public function renew(#[SensitiveParameter] string $refused): bool
     104             {
-+   105    21x          $caller = $this->caller();
++   105    23x          $caller = $this->caller();
     106
-+   107    21x          if ($this->renewed[$caller] ?? true) {
++   107    23x          if ($this->renewed[$caller] ?? true) {
 +   108     6x              return false;
     109                 }
     110
-+   111    20x          $this->renewed[$caller] = true;
++   111    22x          $this->renewed[$caller] = true;
     112
-+   113    20x          if ($this->authentication->getAuthorizationHeader() === $refused) {
-+   114    19x              $this->authentication->clearToken();
++   113    22x          if ($this->authentication->getAuthorizationHeader() === $refused) {
++   114    21x              $this->authentication->clearToken();
     115                 }
     116
-+   117    20x          return true;
++   117    22x          return true;
     118             }
     119
     120             /**
@@ -159,7 +159,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     136              */
     137             private function caller(): object
     138             {
-+   139   108x          return Fiber::getCurrent() ?? $this;
++   139   112x          return Fiber::getCurrent() ?? $this;
     140             }
     141         }
 ```

@@ -2,12 +2,12 @@
 
 # `src/AuthZen/`
 
-**100.0%** covered: 561 of 561.
+**100.0%** covered: 562 of 562.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
 | [Models/](Models/README.md) | 100.0% | ██████████ | 160 | 160 | 0 |
-| [Requests/](Requests/README.md) | 100.0% | ██████████ | 158 | 158 | 0 |
+| [Requests/](Requests/README.md) | 100.0% | ██████████ | 159 | 159 | 0 |
 | [Responses/](Responses/README.md) | 100.0% | ██████████ | 140 | 140 | 0 |
 | [AuthZen.php](AuthZen.php.md) | 100.0% | ██████████ | 103 | 103 | 0 |
 

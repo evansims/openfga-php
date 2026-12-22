@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/TypeDefinition.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Models/TypeDefinition.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -53,7 +53,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36                 private readonly ?TypeDefinitionRelationsInterface $relations = null,
      37                 private readonly ?MetadataInterface $metadata = null,
      38             ) {
-+    39   541x      }
++    39   542x      }
      40
      41             /**
      42              * @inheritDoc
@@ -61,14 +61,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      44             #[Override]
      45             public static function schema(): SchemaInterface
      46             {
-+    47  1045x          return self::$schema ??= new Schema(
-+    48  1045x              className: self::class,
-+    49  1045x              properties: [
-+    50  1045x                  new SchemaProperty(name: 'type', type: 'string', required: true),
-+    51  1045x                  new SchemaProperty(name: 'relations', type: 'object', className: TypeDefinitionRelations::class, required: false),
-+    52  1045x                  new SchemaProperty(name: 'metadata', type: 'object', className: Metadata::class, required: false),
-+    53  1045x              ],
-+    54  1045x          );
++    47  1054x          return self::$schema ??= new Schema(
++    48  1054x              className: self::class,
++    49  1054x              properties: [
++    50  1054x                  new SchemaProperty(name: 'type', type: 'string', required: true),
++    51  1054x                  new SchemaProperty(name: 'relations', type: 'object', className: TypeDefinitionRelations::class, required: false),
++    52  1054x                  new SchemaProperty(name: 'metadata', type: 'object', className: Metadata::class, required: false),
++    53  1054x              ],
++    54  1054x          );
      55             }
      56
      57             /**
@@ -104,24 +104,24 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      87             #[Override]
      88             public function jsonSerialize(): array
      89             {
-+    90   198x          $data = [
-+    91   198x              'type' => $this->type,
-+    92   198x          ];
++    90   199x          $data = [
++    91   199x              'type' => $this->type,
++    92   199x          ];
      93
      94                 // Always include relations (even if empty)
-+    95   198x          $relations = $this->relations;
++    95   199x          $relations = $this->relations;
      96
-+    97   198x          if ($relations instanceof TypeDefinitionRelationsInterface && 0 < $relations->count()) {
++    97   199x          if ($relations instanceof TypeDefinitionRelationsInterface && 0 < $relations->count()) {
 +    98   177x              $data['relations'] = $relations->jsonSerialize();
      99                 } else {
-+   100   195x              $data['relations'] = new stdClass; // Empty object for empty relations
++   100   196x              $data['relations'] = new stdClass; // Empty object for empty relations
     101                 }
     102
-+   103   198x          if ($this->metadata instanceof MetadataInterface) {
++   103   199x          if ($this->metadata instanceof MetadataInterface) {
 +   104   181x              $data['metadata'] = $this->metadata->jsonSerialize();
     105                 }
     106
-+   107   198x          return $data;
++   107   199x          return $data;
     108             }
     109         }
 ```

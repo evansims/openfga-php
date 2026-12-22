@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 31 of 31.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Network/PsrHttpClient.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Network/PsrHttpClient.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -67,7 +67,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      44              */
      45             public function __construct(#[SensitiveParameter] ?ClientInterface $httpClient = null)
      46             {
-+    47   826x          $this->httpClient = new SensitiveParameterValue($httpClient ?? $this->discoverHttpClient());
++    47   814x          $this->httpClient = new SensitiveParameterValue($httpClient ?? $this->discoverHttpClient());
      48             }
      49
      50             /**
@@ -79,7 +79,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      56             #[Override]
      57             public function send(#[SensitiveParameter] RequestInterface $request): ResponseInterface
      58             {
-+    59   781x          return HeldValue::psrClient($this->httpClient)->sendRequest($request);
++    59   768x          return HeldValue::psrClient($this->httpClient)->sendRequest($request);
      60             }
      61
      62             /**
@@ -107,17 +107,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      84              */
      85             public function sendAll(#[SensitiveParameter] array $requests): array
      86             {
-+    87    38x          $client = $this->asyncClient();
++    87    39x          $client = $this->asyncClient();
      88
-+    89    38x          if (! $client instanceof HttpAsyncClient) {
++    89    39x          if (! $client instanceof HttpAsyncClient) {
 +    90     1x              throw new LogicException("sendAll() needs a PSR-18 client that implements HTTPlug's HttpAsyncClient; check sendsConcurrently() first.");
      91                 }
      92
-+    93    37x          $pending = [];
++    93    38x          $pending = [];
      94
-+    95    37x          foreach ($requests as $request) {
++    95    38x          foreach ($requests as $request) {
      96                     try {
-+    97    34x                  $pending[] = $client->sendAsyncRequest($request);
++    97    35x                  $pending[] = $client->sendAsyncRequest($request);
 +    98     4x              } catch (LogicException) {
 +    99     3x                  $pending[] = $this->sendNow($request);
 +   100     1x              } catch (Throwable $throwable) {
@@ -125,7 +125,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     102                     }
     103                 }
     104
-+   105    37x          return array_map(self::settle(...), $pending);
++   105    38x          return array_map(self::settle(...), $pending);
     106             }
     107
     108             /**
@@ -143,7 +143,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     120              */
     121             public function sendsConcurrently(): bool
     122             {
-+   123    37x          return $this->asyncClient() instanceof HttpAsyncClient;
++   123    38x          return $this->asyncClient() instanceof HttpAsyncClient;
     124             }
     125
     126             /**
@@ -156,19 +156,19 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     133              */
     134             private static function settle(Promise | ResponseInterface | Throwable $pending): ResponseInterface | Throwable
     135             {
-+   136    34x          if ($pending instanceof ResponseInterface || $pending instanceof Throwable) {
++   136    35x          if ($pending instanceof ResponseInterface || $pending instanceof Throwable) {
 +   137     4x              return $pending;
     138                 }
     139
     140                 try {
     141                     /** @var mixed $response */
-+   142    33x              $response = $pending->wait(true);
++   142    34x              $response = $pending->wait(true);
 +   143     7x          } catch (Throwable $throwable) {
 +   144     7x              return $throwable;
     145                 }
     146
-+   147    33x          if ($response instanceof ResponseInterface) {
-+   148    32x              return $response;
++   147    34x          if ($response instanceof ResponseInterface) {
++   148    33x              return $response;
     149                 }
     150
 +   151     1x          return new UnexpectedValueException('The HTTP client fulfilled a promise with something other than a PSR-7 response.');
@@ -184,13 +184,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     161              */
     162             private function asyncClient(): ?HttpAsyncClient
     163             {
-+   164    47x          if (! interface_exists(HttpAsyncClient::class)) {
++   164    48x          if (! interface_exists(HttpAsyncClient::class)) {
     165                     return null;
     166                 }
     167
-+   168    47x          $client = HeldValue::psrClient($this->httpClient);
++   168    48x          $client = HeldValue::psrClient($this->httpClient);
     169
-+   170    47x          return $client instanceof HttpAsyncClient ? $client : null;
++   170    48x          return $client instanceof HttpAsyncClient ? $client : null;
     171             }
     172
     173             /**

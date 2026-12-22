@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 5 of 5.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/Collections/TypeDefinitionRelations.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Models/Collections/TypeDefinitionRelations.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -47,11 +47,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      30             #[Override]
      31             public static function schema(): CollectionSchemaInterface
      32             {
-+    33  1044x          return self::$schema ??= new CollectionSchema(
-+    34  1044x              className: self::class,
-+    35  1044x              itemType: /** @var class-string */ self::$itemType,
-+    36  1044x              requireItems: false,
-+    37  1044x          );
++    33  1053x          return self::$schema ??= new CollectionSchema(
++    34  1053x              className: self::class,
++    35  1053x              itemType: /** @var class-string */ self::$itemType,
++    36  1053x              requireItems: false,
++    37  1053x          );
      38             }
      39         }
 ```

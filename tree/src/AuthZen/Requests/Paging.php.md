@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 9 of 9.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/AuthZen/Requests/Paging.php) at `ce7156f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/AuthZen/Requests/Paging.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -62,8 +62,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      39              */
      40             public static function assertLimit(?int $limit): void
      41             {
-+    42    82x          if (null === $limit || (self::MIN_LIMIT <= $limit && self::MAX_LIMIT >= $limit)) {
-+    43    60x              return;
++    42    85x          if (null === $limit || (self::MIN_LIMIT <= $limit && self::MAX_LIMIT >= $limit)) {
++    43    63x              return;
      44                 }
      45
 +    46    22x          throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_AUTHZEN_PAGE_LIMIT_INVALID, ['limit' => $limit]), ]);
@@ -81,17 +81,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      58              */
      59             public static function body(?string $token, ?int $limit): ?array
      60             {
-+    61    78x          $page = [];
++    61    81x          $page = [];
      62
-+    63    78x          if (null !== $token) {
++    63    81x          if (null !== $token) {
 +    64     7x              $page['token'] = $token;
      65                 }
      66
-+    67    78x          if (null !== $limit) {
++    67    81x          if (null !== $limit) {
 +    68    19x              $page['limit'] = $limit;
      69                 }
      70
-+    71    78x          return [] === $page ? null : $page;
++    71    81x          return [] === $page ? null : $page;
      72             }
      73         }
 ```

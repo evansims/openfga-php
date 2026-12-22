@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 17 of 17.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/ce7156f901bbe67b6e38e62557bc5abd44cbb4e1/src/AuthZen/Models/SubjectFilter.php) at `ce7156f`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/AuthZen/Models/SubjectFilter.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -61,7 +61,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      38                 private readonly ?string $id = null,
      39                 private readonly ?array $properties = null,
      40             ) {
-+    41    40x      }
++    41    41x      }
      42
      43             /**
      44              * @inheritDoc
@@ -122,11 +122,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      99             #[Override]
     100             public function jsonSerialize(): array
     101             {
-+   102    30x          return array_filter([
-+   103    30x              'type' => $this->type,
-+   104    30x              'id' => $this->id,
-+   105    30x              'properties' => null === $this->properties ? null : JsonObject::from($this->properties),
-+   106    30x          ], static fn ($value): bool => null !== $value);
++   102    31x          return array_filter([
++   103    31x              'type' => $this->type,
++   104    31x              'id' => $this->id,
++   105    31x              'properties' => null === $this->properties ? null : JsonObject::from($this->properties),
++   106    31x          ], static fn ($value): bool => null !== $value);
     107             }
     108         }
 ```

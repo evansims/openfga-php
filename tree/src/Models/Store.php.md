@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 27 of 27.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/Store.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Models/Store.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -58,7 +58,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      41                 private readonly DateTimeInterface $updatedAt,
      42                 private readonly ?DateTimeInterface $deletedAt = null,
      43             ) {
-+    44   412x      }
++    44   414x      }
      45
      46             /**
      47              * @inheritDoc
@@ -102,7 +102,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      85             #[Override]
      86             public function getId(): string
      87             {
-+    88   218x          return $this->id;
++    88   220x          return $this->id;
      89             }
      90
      91             /**

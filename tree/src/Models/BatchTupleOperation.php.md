@@ -2,13 +2,19 @@
 
 # `src/Models/BatchTupleOperation.php`
 
-**100.0%** of lines covered: 42 of 42.
+**100.0%** of lines covered: 31 of 31.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/BatchTupleOperation.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Models/BatchTupleOperation.php) at `15127cd`
 
 ## Uncovered lines
 
 None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-22 | no change | 100.0% | [#194 feat: bound responses and retry waits; drop unused network classes](https://github.com/evansims/openfga-php/pull/194) |
 
 ## Source
 
@@ -60,7 +66,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      43                 private readonly ?TupleKeysInterface $writes = null,
      44                 private readonly ?TupleKeysInterface $deletes = null,
      45             ) {
-+    46    31x      }
++    46    36x      }
      47
      48             /**
      49              * @inheritDoc
@@ -88,143 +94,118 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      71             public function chunk(int $chunkSize = self::MAX_TUPLES_PER_REQUEST): array
      72             {
      73                 // Validate chunk size
-+    74    15x          if (0 >= $chunkSize) {
++    74    20x          if (0 >= $chunkSize) {
 +    75     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::BATCH_TUPLE_CHUNK_SIZE_POSITIVE)]);
      76                 }
      77
-+    78    14x          if (self::MAX_TUPLES_PER_REQUEST < $chunkSize) {
++    78    19x          if (self::MAX_TUPLES_PER_REQUEST < $chunkSize) {
 +    79     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::BATCH_TUPLE_CHUNK_SIZE_EXCEEDED, ['max_size' => self::MAX_TUPLES_PER_REQUEST])]);
      80                 }
      81
      82                 // Empty operations should return empty array
-+    83    12x          if ($this->isEmpty()) {
++    83    17x          if ($this->isEmpty()) {
 +    84     2x              return [];
      85                 }
      86
-+    87    10x          if (! $this->requiresChunking($chunkSize)) {
++    87    15x          if (! $this->requiresChunking($chunkSize)) {
 +    88     2x              return [$this];
      89                 }
      90
-+    91     8x          $chunks = [];
++    91    13x          $chunks = [];
      92
-     93                 /** @var array<TupleKeyInterface> $writes */
-+    94     8x          $writes = $this->writes instanceof TupleKeysInterface ? [...$this->writes] : [];
-     95
-     96                 /** @var array<TupleKeyInterface> $deletes */
-+    97     8x          $deletes = $this->deletes instanceof TupleKeysInterface ? [...$this->deletes] : [];
-     98
-+    99     8x          while ([] !== $writes || [] !== $deletes) {
-    100                     /** @var array<TupleKeyInterface> $chunkWrites */
-+   101     8x              $chunkWrites = [];
++    93    13x          foreach (TupleChunks::split($this->writes, $this->deletes, $chunkSize) as [$writes, $deletes]) {
++    94    13x              $chunks[] = new self(
++    95    13x                  writes: $writes,
++    96    13x                  deletes: $deletes,
++    97    13x              );
+     98                 }
+     99
++   100    13x          return $chunks;
+    101             }
     102
-    103                     /** @var array<TupleKeyInterface> $chunkDeletes */
-+   104     8x              $chunkDeletes = [];
-+   105     8x              $remaining = $chunkSize;
-    106
-    107                     // Take writes first, up to the remaining capacity
-+   108     8x              while ([] !== $writes && 0 < $remaining) {
-+   109     7x                  $chunkWrites[] = array_shift($writes);
-+   110     7x                  --$remaining;
-    111                     }
-    112
-    113                     // Take deletes with remaining capacity
-+   114     8x              while ([] !== $deletes && 0 < $remaining) {
-+   115     4x                  $chunkDeletes[] = array_shift($deletes);
-+   116     4x                  --$remaining;
-    117                     }
-    118
-+   119     8x              $chunks[] = new self(
-+   120     8x                  writes: [] !== $chunkWrites ? new TupleKeys($chunkWrites) : null,
-+   121     8x                  deletes: [] !== $chunkDeletes ? new TupleKeys($chunkDeletes) : null,
-+   122     8x              );
-    123                 }
-    124
-+   125     8x          return $chunks;
-    126             }
-    127
-    128             /**
-    129              * @inheritDoc
-    130              */
-    131             #[Override]
-    132             public function getDeletes(): ?TupleKeysInterface
-    133             {
-+   134     9x          return $this->deletes;
-    135             }
-    136
-    137             /**
-    138              * @inheritDoc
-    139              */
-    140             #[Override]
-    141             public function getTotalOperations(): int
-    142             {
-+   143    23x          $writeCount = $this->writes?->count() ?? 0;
-+   144    23x          $deleteCount = $this->deletes?->count() ?? 0;
-    145
-+   146    23x          return $writeCount + $deleteCount;
-    147             }
-    148
-    149             /**
-    150              * @inheritDoc
-    151              */
-    152             #[Override]
-    153             public function getWrites(): ?TupleKeysInterface
-    154             {
-+   155    10x          return $this->writes;
-    156             }
-    157
-    158             /**
-    159              * @inheritDoc
-    160              */
-    161             #[Override]
-    162             public function isEmpty(): bool
-    163             {
-+   164    19x          return 0 === $this->getTotalOperations();
-    165             }
-    166
-    167             /**
-    168              * @inheritDoc
-    169              *
-    170              * Writes keep their conditions. Deletes are written without them, as a write request sends them, since the API
-    171              * identifies a tuple to delete by its user, relation and object alone.
-    172              *
-    173              * @return array<string, mixed>
+    103             /**
+    104              * @inheritDoc
+    105              */
+    106             #[Override]
+    107             public function getDeletes(): ?TupleKeysInterface
+    108             {
++   109    14x          return $this->deletes;
+    110             }
+    111
+    112             /**
+    113              * @inheritDoc
+    114              */
+    115             #[Override]
+    116             public function getTotalOperations(): int
+    117             {
++   118    28x          $writeCount = $this->writes?->count() ?? 0;
++   119    28x          $deleteCount = $this->deletes?->count() ?? 0;
+    120
++   121    28x          return $writeCount + $deleteCount;
+    122             }
+    123
+    124             /**
+    125              * @inheritDoc
+    126              */
+    127             #[Override]
+    128             public function getWrites(): ?TupleKeysInterface
+    129             {
++   130    15x          return $this->writes;
+    131             }
+    132
+    133             /**
+    134              * @inheritDoc
+    135              */
+    136             #[Override]
+    137             public function isEmpty(): bool
+    138             {
++   139    24x          return 0 === $this->getTotalOperations();
+    140             }
+    141
+    142             /**
+    143              * @inheritDoc
+    144              *
+    145              * Writes keep their conditions. Deletes are written without them, as a write request sends them, since the API
+    146              * identifies a tuple to delete by its user, relation and object alone.
+    147              *
+    148              * @return array<string, mixed>
+    149              */
+    150             #[Override]
+    151             public function jsonSerialize(): array
+    152             {
++   153     4x          return array_filter([
++   154     4x              'writes' => $this->writes?->jsonSerialize(),
++   155     4x              'deletes' => null === $this->deletes ? null : self::withoutConditions($this->deletes),
++   156     4x          ], static fn ($value): bool => null !== $value);
+    157             }
+    158
+    159             /**
+    160              * @inheritDoc
+    161              */
+    162             #[Override]
+    163             public function requiresChunking(int $chunkSize = self::MAX_TUPLES_PER_REQUEST): bool
+    164             {
++   165    19x          return $chunkSize < $this->getTotalOperations();
+    166             }
+    167
+    168             /**
+    169              * Serialize tuples to delete the way the API takes them, without their conditions.
+    170              *
+    171              * @param  TupleKeysInterface                            $tuples The tuples to delete, such as tuples read with
+    172              *                                                               `readTuples()`
+    173              * @return array{tuple_keys: list<array<string, mixed>>} The `deletes` body
     174              */
-    175             #[Override]
-    176             public function jsonSerialize(): array
-    177             {
-+   178     4x          return array_filter([
-+   179     4x              'writes' => $this->writes?->jsonSerialize(),
-+   180     4x              'deletes' => null === $this->deletes ? null : self::withoutConditions($this->deletes),
-+   181     4x          ], static fn ($value): bool => null !== $value);
-    182             }
-    183
-    184             /**
-    185              * @inheritDoc
-    186              */
-    187             #[Override]
-    188             public function requiresChunking(int $chunkSize = self::MAX_TUPLES_PER_REQUEST): bool
-    189             {
-+   190    14x          return $chunkSize < $this->getTotalOperations();
-    191             }
-    192
-    193             /**
-    194              * Serialize tuples to delete the way the API takes them, without their conditions.
-    195              *
-    196              * @param  TupleKeysInterface                            $tuples The tuples to delete, such as tuples read with
-    197              *                                                               `readTuples()`
-    198              * @return array{tuple_keys: list<array<string, mixed>>} The `deletes` body
-    199              */
-    200             private static function withoutConditions(TupleKeysInterface $tuples): array
-    201             {
-+   202     2x          $keys = [];
-    203
-+   204     2x          foreach ($tuples as $tuple) {
-+   205     2x              $keys[] = array_diff_key($tuple->jsonSerialize(), ['condition' => null]);
-    206                 }
-    207
-+   208     2x          return ['tuple_keys' => $keys];
-    209             }
-    210         }
+    175             private static function withoutConditions(TupleKeysInterface $tuples): array
+    176             {
++   177     2x          $keys = [];
+    178
++   179     2x          foreach ($tuples as $tuple) {
++   180     2x              $keys[] = array_diff_key($tuple->jsonSerialize(), ['condition' => null]);
+    181                 }
+    182
++   183     2x          return ['tuple_keys' => $keys];
+    184             }
+    185         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

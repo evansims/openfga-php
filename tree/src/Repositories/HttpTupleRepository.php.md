@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 258 of 258.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Repositories/HttpTupleRepository.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Repositories/HttpTupleRepository.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -87,7 +87,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      62                 private TupleFilterServiceInterface $tupleFilterService,
      63                 private SchemaValidatorInterface $validator,
      64             ) {
-+    65   188x      }
++    65   190x      }
      66
      67             /**
      68              * @inheritDoc
@@ -198,29 +198,29 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     173             ): FailureInterface | SuccessInterface {
     174                 try {
     175                     // Normalize page size
-+   176    37x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
++   176    38x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
     177
-+   178    37x              $request = new ReadTuplesRequest(
-+   179    37x                  tupleKey: $filter,
-+   180    37x                  store: $store->getId(),
-+   181    37x                  continuationToken: $continuationToken,
-+   182    37x                  pageSize: $pageSize,
-+   183    37x                  consistency: $consistency,
-+   184    37x              );
++   178    38x              $request = new ReadTuplesRequest(
++   179    38x                  tupleKey: $filter,
++   180    38x                  store: $store->getId(),
++   181    38x                  continuationToken: $continuationToken,
++   182    38x                  pageSize: $pageSize,
++   183    38x                  consistency: $consistency,
++   184    38x              );
     185
-+   186    36x              $response = $this->httpService->send($request);
++   186    37x              $response = $this->httpService->send($request);
     187
-+   188    31x              $lastRequest = $this->httpService->getLastRequest();
++   188    32x              $lastRequest = $this->httpService->getLastRequest();
     189
-+   190    31x              if (! $lastRequest instanceof RequestInterface) {
++   190    32x              if (! $lastRequest instanceof RequestInterface) {
 +   191     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request'], );
     192                     }
     193
-+   194    30x              return new Success(ReadTuplesResponse::fromResponse(
-+   195    30x                  $response,
-+   196    30x                  $lastRequest,
-+   197    30x                  $this->validator,
-+   198    30x              ));
++   194    31x              return new Success(ReadTuplesResponse::fromResponse(
++   195    31x                  $response,
++   196    31x                  $lastRequest,
++   197    31x                  $this->validator,
++   198    31x              ));
 +   199    12x          } catch (Throwable $throwable) {
 +   200    12x              return new Failure($throwable);
     201                 }
@@ -312,14 +312,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     287                 /** @var array{maxParallelRequests?: int, maxTuplesPerChunk?: int, maxRetries?: int, retryDelaySeconds?: float, stopOnFirstError?: bool} $options */
     288                 try {
     289                     // Filter duplicates
-+   290    80x              [$filteredWrites, $filteredDeletes] = $this->tupleFilterService->filterDuplicates($writes, $deletes);
++   290    81x              [$filteredWrites, $filteredDeletes] = $this->tupleFilterService->filterDuplicates($writes, $deletes);
     291
     292                     // Check if we have any operations
-+   293    74x              $writeCount = $filteredWrites?->count() ?? 0;
-+   294    74x              $deleteCount = $filteredDeletes?->count() ?? 0;
-+   295    74x              $totalOperations = $writeCount + $deleteCount;
++   293    75x              $writeCount = $filteredWrites?->count() ?? 0;
++   294    75x              $deleteCount = $filteredDeletes?->count() ?? 0;
++   295    75x              $totalOperations = $writeCount + $deleteCount;
     296
-+   297    74x              if (0 === $totalOperations) {
++   297    75x              if (0 === $totalOperations) {
     298                         return new Success(new WriteTuplesResponse(
     299                             transactional: $transactional,
     300                             totalOperations: 0,
@@ -330,28 +330,28 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     305                     }
     306
     307                     // Validate transactional limit
-+   308    74x              if ($transactional && self::MAX_TRANSACTIONAL_OPERATIONS < $totalOperations) {
++   308    75x              if ($transactional && self::MAX_TRANSACTIONAL_OPERATIONS < $totalOperations) {
 +   309     3x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED, ['count' => $totalOperations], ), ]);
     310                     }
     311
     312                     // Create write request with both writes and deletes
-+   313    71x              $request = new WriteTuplesRequest(
-+   314    71x                  store: $store->getId(),
-+   315    71x                  model: $model?->getId(),
-+   316    71x                  writes: $filteredWrites,
-+   317    71x                  deletes: $filteredDeletes,
-+   318    71x                  transactional: $transactional,
-+   319    71x                  maxParallelRequests: $options['maxParallelRequests'] ?? 1,
-+   320    71x                  maxTuplesPerChunk: $options['maxTuplesPerChunk'] ?? 100,
-+   321    71x                  maxRetries: $options['maxRetries'] ?? 0,
-+   322    71x                  retryDelaySeconds: $options['retryDelaySeconds'] ?? 1.0,
-+   323    71x                  stopOnFirstError: $options['stopOnFirstError'] ?? false,
-+   324    71x                  onDuplicateWrites: $onDuplicateWrites,
-+   325    71x                  onMissingDeletes: $onMissingDeletes,
-+   326    71x              );
++   313    72x              $request = new WriteTuplesRequest(
++   314    72x                  store: $store->getId(),
++   315    72x                  model: $model?->getId(),
++   316    72x                  writes: $filteredWrites,
++   317    72x                  deletes: $filteredDeletes,
++   318    72x                  transactional: $transactional,
++   319    72x                  maxParallelRequests: $options['maxParallelRequests'] ?? 1,
++   320    72x                  maxTuplesPerChunk: $options['maxTuplesPerChunk'] ?? 100,
++   321    72x                  maxRetries: $options['maxRetries'] ?? 0,
++   322    72x                  retryDelaySeconds: $options['retryDelaySeconds'] ?? 1.0,
++   323    72x                  stopOnFirstError: $options['stopOnFirstError'] ?? false,
++   324    72x                  onDuplicateWrites: $onDuplicateWrites,
++   325    72x                  onMissingDeletes: $onMissingDeletes,
++   326    72x              );
     327
     328                     // Process the request
-+   329    71x              return $this->processWriteRequest($request);
++   329    72x              return $this->processWriteRequest($request);
 +   330     9x          } catch (Throwable $throwable) {
 +   331     9x              return new Failure($throwable);
     332                 }
@@ -392,8 +392,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     367              */
     368             private function concurrentService(WriteTuplesRequest $request, int $chunkCount): ?HttpService
     369             {
-+   370    64x          if (1 >= $request->getMaxParallelRequests() || 1 >= $chunkCount) {
-+   371    46x              return null;
++   370    65x          if (1 >= $request->getMaxParallelRequests() || 1 >= $chunkCount) {
++   371    47x              return null;
     372                 }
     373
 +   374    18x          if (! $this->httpService instanceof HttpService || ! $this->httpService->sendsConcurrently()) {
@@ -423,17 +423,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     398                 WriteTuplesRequest $chunk,
     399                 WriteTuplesRequest $originalRequest,
     400             ): FailureInterface | SuccessInterface {
-+   401    49x          $attempt = 0;
-+   402    49x          $maxRetries = $originalRequest->getMaxRetries();
-+   403    49x          $retryDelaySeconds = $originalRequest->getRetryDelaySeconds();
++   401    50x          $attempt = 0;
++   402    50x          $maxRetries = $originalRequest->getMaxRetries();
++   403    50x          $retryDelaySeconds = $originalRequest->getRetryDelaySeconds();
     404
-+   405    49x          while ($attempt <= $maxRetries) {
++   405    50x          while ($attempt <= $maxRetries) {
     406                     try {
-+   407    49x                  $response = $this->httpService->send($chunk);
++   407    50x                  $response = $this->httpService->send($chunk);
     408
-+   409    41x                  $lastRequest = $this->httpService->getLastRequest();
++   409    42x                  $lastRequest = $this->httpService->getLastRequest();
     410
-+   411    41x                  if (! $lastRequest instanceof RequestInterface) {
++   411    42x                  if (! $lastRequest instanceof RequestInterface) {
     412                             // For successful responses, we can create a basic WriteTuplesResponse
     413                             // even if we couldn't capture the request (for example in test scenarios)
 +   414     1x                      if (200 <= $response->getStatusCode() && 300 > $response->getStatusCode()) {
@@ -449,14 +449,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     424                             throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request'], );
     425                         }
     426
-+   427    40x                  return new Success(WriteTuplesResponse::fromResponse(
-+   428    40x                      $response,
-+   429    40x                      $lastRequest,
-+   430    40x                      $this->validator,
-+   431    40x                  ));
-+   432    34x              } catch (Throwable $throwable) {
-+   433    34x                  if ($attempt === $maxRetries || ! ChunkRetry::shouldRetry($throwable)) {
-+   434    31x                      return new Failure($throwable);
++   427    41x                  return new Success(WriteTuplesResponse::fromResponse(
++   428    41x                      $response,
++   429    41x                      $lastRequest,
++   430    41x                      $this->validator,
++   431    41x                  ));
++   432    35x              } catch (Throwable $throwable) {
++   433    35x                  if ($attempt === $maxRetries || ! ChunkRetry::shouldRetry($throwable)) {
++   434    32x                      return new Failure($throwable);
     435                         }
     436
 +   437    11x                  usleep(ChunkRetry::delayMicroseconds(
@@ -597,55 +597,55 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     572              */
     573             private function processNonTransactional(WriteTuplesRequest $request): FailureInterface | SuccessInterface
     574             {
-+   575    64x          $chunks = $request->chunk($request->getMaxTuplesPerChunk());
-+   576    64x          $concurrentService = $this->concurrentService($request, count($chunks));
++   575    65x          $chunks = $request->chunk($request->getMaxTuplesPerChunk());
++   576    65x          $concurrentService = $this->concurrentService($request, count($chunks));
     577
-+   578    64x          if ($concurrentService instanceof HttpService) {
++   578    65x          if ($concurrentService instanceof HttpService) {
 +   579    15x              return $this->processConcurrently($concurrentService, $request, $chunks);
     580                 }
     581
-+   582    49x          $totalChunks = count($chunks);
-+   583    49x          $successfulChunks = 0;
-+   584    49x          $failedChunks = 0;
++   582    50x          $totalChunks = count($chunks);
++   583    50x          $successfulChunks = 0;
++   584    50x          $failedChunks = 0;
     585
     586                 /** @var list<Throwable> $errors */
-+   587    49x          $errors = [];
++   587    50x          $errors = [];
     588
-+   589    49x          foreach ($chunks as $chunk) {
-+   590    49x              $result = $this->processChunkWithRetries($chunk, $request);
++   589    50x          foreach ($chunks as $chunk) {
++   590    50x              $result = $this->processChunkWithRetries($chunk, $request);
     591
-+   592    49x              if ($result instanceof SuccessInterface) {
-+   593    23x                  ++$successfulChunks;
++   592    50x              if ($result instanceof SuccessInterface) {
++   593    24x                  ++$successfulChunks;
     594
-+   595    23x                  continue;
++   595    24x                  continue;
     596                     }
     597
-+   598    31x              $error = $result->err();
++   598    32x              $error = $result->err();
     599
-+   600    31x              if ($error instanceof AuthenticationException) {
++   600    32x              if ($error instanceof AuthenticationException) {
 +   601     3x                  return new Failure($error);
     602                     }
     603
-+   604    28x              ++$failedChunks;
-+   605    28x              $errors[] = $error;
++   604    29x              ++$failedChunks;
++   605    29x              $errors[] = $error;
     606
-+   607    28x              if ($request->getStopOnFirstError()) {
++   607    29x              if ($request->getStopOnFirstError()) {
 +   608     3x                  break;
     609                     }
     610                 }
     611
-+   612    46x          if (0 === $successfulChunks && [] !== $errors) {
++   612    47x          if (0 === $successfulChunks && [] !== $errors) {
 +   613    24x              return new Failure($errors[0]);
     614                 }
     615
-+   616    22x          return new Success(new WriteTuplesResponse(
-+   617    22x              transactional: false,
-+   618    22x              totalOperations: $request->getTotalOperations(),
-+   619    22x              totalChunks: $totalChunks,
-+   620    22x              successfulChunks: $successfulChunks,
-+   621    22x              failedChunks: $failedChunks,
-+   622    22x              errors: $errors,
-+   623    22x          ));
++   616    23x          return new Success(new WriteTuplesResponse(
++   617    23x              transactional: false,
++   618    23x              totalOperations: $request->getTotalOperations(),
++   619    23x              totalChunks: $totalChunks,
++   620    23x              successfulChunks: $successfulChunks,
++   621    23x              failedChunks: $failedChunks,
++   622    23x              errors: $errors,
++   623    23x          ));
     624             }
     625
     626             /**
@@ -663,7 +663,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     638             private function processWriteRequest(WriteTuplesRequest $request): FailureInterface | SuccessInterface
     639             {
     640                 // Handle empty requests
-+   641   104x          if ($request->isEmpty()) {
++   641   105x          if ($request->isEmpty()) {
     642                     return new Success(new WriteTuplesResponse(
     643                         transactional: $request->isTransactional(),
     644                         totalOperations: 0,
@@ -674,7 +674,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     649                 }
     650
     651                 // Transactional mode - single request
-+   652   104x          if ($request->isTransactional()) {
++   652   105x          if ($request->isTransactional()) {
     653                     try {
 +   654    40x                  $response = $this->httpService->send($request);
     655
@@ -695,7 +695,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     670                 }
     671
     672                 // Non-transactional mode - process in chunks
-+   673    64x          return $this->processNonTransactional($request);
++   673    65x          return $this->processNonTransactional($request);
     674             }
     675
     676             /**

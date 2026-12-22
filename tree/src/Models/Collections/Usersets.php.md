@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 9 of 9.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/Collections/Usersets.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Models/Collections/Usersets.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -47,12 +47,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      30             #[Override]
      31             public static function schema(): CollectionSchemaInterface
      32             {
-+    33  1050x          return self::$schema ??= new CollectionSchema(
-+    34  1050x              className: self::class,
-+    35  1050x              itemType: /** @var class-string */ self::$itemType,
-+    36  1050x              requireItems: false,
-+    37  1050x              wrapperKey: 'child',
-+    38  1050x          );
++    33  1059x          return self::$schema ??= new CollectionSchema(
++    34  1059x              className: self::class,
++    35  1059x              itemType: /** @var class-string */ self::$itemType,
++    36  1059x              requireItems: false,
++    37  1059x              wrapperKey: 'child',
++    38  1059x          );
      39             }
      40
      41             /**

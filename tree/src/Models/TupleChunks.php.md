@@ -1,0 +1,107 @@
+[evansims/openfga-php](../../../README.md) / [src](../README.md) / [Models](README.md) / `TupleChunks.php`
+
+# `src/Models/TupleChunks.php`
+
+**100.0%** of lines covered: 18 of 18.
+
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Models/TupleChunks.php) at `15127cd`
+
+## Uncovered lines
+
+None.
+
+## History
+
+| Date | Change | Coverage | Pull request |
+| :--- | ---: | ---: | :--- |
+| 2026-12-22 | added | 100.0% | [#194 feat: bound responses and retry waits; drop unused network classes](https://github.com/evansims/openfga-php/pull/194) |
+
+## Source
+
+Lines starting with + (green) ran during the tests, lines starting with - (red) never ran, and unmarked lines are not executable. The column after the line number is how many times the line ran.
+
+```diff
+      1         <?php
+      2
+      3         declare(strict_types=1);
+      4
+      5         namespace OpenFGA\Models;
+      6
+      7         use InvalidArgumentException;
+      8         use OpenFGA\Exceptions\ClientThrowable;
+      9         use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface};
+     10         use ReflectionException;
+     11
+     12         use function count;
+     13         use function iterator_to_array;
+     14         use function min;
+     15
+     16         /**
+     17          * Split the writes and deletes of one operation into chunks the API accepts.
+     18          *
+     19          * WriteTuplesRequest and BatchTupleOperation both chunk through here, so they always
+     20          * cut the same operation in the same places. It takes time in proportion to the number of tuples.
+     21          *
+     22          * @internal
+     23          */
+     24         final class TupleChunks
+     25         {
+     26             /**
+     27              * Static helpers only; there is nothing to construct.
+     28              */
+     29             private function __construct()
+     30             {
+     31             }
+     32
+     33             /**
+     34              * Split tuples into chunks, in order, with every write before the first delete.
+     35              *
+     36              * Each chunk is full except perhaps the last, so the chunk that holds the last writes is
+     37              * topped up with the first deletes.
+     38              *
+     39              * @param TupleKeysInterface|null $writes  The tuples to write, or null for none
+     40              * @param TupleKeysInterface|null $deletes The tuples to delete, or null for none
+     41              * @param int                     $size    The most tuples in one chunk (for example 100)
+     42              *
+     43              * @psalm-param positive-int $size
+     44              *
+     45              * @throws ClientThrowable          If a chunk's tuple collection fails validation
+     46              * @throws InvalidArgumentException If message translation parameters are invalid
+     47              * @throws ReflectionException      If exception location capture fails
+     48              *
+     49              * @return list<array{TupleKeys|null, TupleKeys|null}> The writes and the deletes of each chunk, null where it
+     50              *                                                     has none
+     51              */
+     52             public static function split(?TupleKeysInterface $writes, ?TupleKeysInterface $deletes, int $size): array
+     53             {
++    54    60x          $writeList = $writes instanceof TupleKeysInterface ? iterator_to_array($writes, false) : [];
++    55    60x          $deleteList = $deletes instanceof TupleKeysInterface ? iterator_to_array($deletes, false) : [];
++    56    60x          $writeCount = count($writeList);
++    57    60x          $total = $writeCount + count($deleteList);
++    58    60x          $chunks = [];
+     59
++    60    60x          for ($start = 0; $start < $total; $start += $size) {
++    61    60x              $end = min($start + $size, $total);
++    62    60x              $chunkWrites = [];
++    63    60x              $chunkDeletes = [];
+     64
++    65    60x              for ($index = $start; $index < $end; ++$index) {
++    66    60x                  if ($index < $writeCount) {
++    67    57x                      $chunkWrites[] = $writeList[$index];
+     68                         } else {
++    69    12x                      $chunkDeletes[] = $deleteList[$index - $writeCount];
+     70                         }
+     71                     }
+     72
++    73    60x              $chunks[] = [
++    74    60x                  [] !== $chunkWrites ? new TupleKeys($chunkWrites) : null,
++    75    60x                  [] !== $chunkDeletes ? new TupleKeys($chunkDeletes) : null,
++    76    60x              ];
+     77                 }
+     78
++    79    60x          return $chunks;
+     80             }
+     81         }
+```
+
+<sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

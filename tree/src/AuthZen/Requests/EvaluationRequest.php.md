@@ -2,9 +2,9 @@
 
 # `src/AuthZen/Requests/EvaluationRequest.php`
 
-**100.0%** of lines covered: 25 of 25.
+**100.0%** of lines covered: 26 of 26.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/AuthZen/Requests/EvaluationRequest.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/AuthZen/Requests/EvaluationRequest.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -14,6 +14,7 @@ None.
 
 | Date | Change | Coverage | Pull request |
 | :--- | ---: | ---: | :--- |
+| 2026-12-22 | no change | 100.0% | [#194 feat: bound responses and retry waits; drop unused network classes](https://github.com/evansims/openfga-php/pull/194) |
 | 2026-12-17 | added | 100.0% | [#162 feat: add an experimental AuthZEN client](https://github.com/evansims/openfga-php/pull/162) |
 
 ## Source
@@ -78,13 +79,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      55                 private ?object $context = null,
      56                 private ?string $model = null,
      57             ) {
-+    58    21x          if ('' === $this->store) {
++    58    22x          if ('' === $this->store) {
 +    59     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      60                 }
      61
-+    62    19x          PathSegment::assertStore($this->store);
++    62    20x          PathSegment::assertStore($this->store);
      63
-+    64    18x          if ('' === $this->model) {
++    64    19x          if ('' === $this->model) {
 +    65     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
      66                 }
      67             }
@@ -132,56 +133,57 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     109             #[Override]
     110             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
     111             {
-+   112    27x          $body = array_filter([
-+   113    27x              'subject' => $this->subject->jsonSerialize(),
-+   114    27x              'action' => $this->action->jsonSerialize(),
-+   115    27x              'resource' => $this->resource->jsonSerialize(),
-+   116    27x              'context' => $this->context,
-+   117    27x          ], static fn ($value): bool => null !== $value);
++   112    28x          $body = array_filter([
++   113    28x              'subject' => $this->subject->jsonSerialize(),
++   114    28x              'action' => $this->action->jsonSerialize(),
++   115    28x              'resource' => $this->resource->jsonSerialize(),
++   116    28x              'context' => $this->context,
++   117    28x          ], static fn ($value): bool => null !== $value);
     118
-+   119    27x          return new RequestContext(
-+   120    27x              method: RequestMethod::POST,
-+   121    27x              url: '/stores/' . PathSegment::encode($this->store) . '/access/v1/evaluation',
-+   122    27x              body: $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR)),
-+   123    27x              headers: null === $this->model ? [] : ['Openfga-Authorization-Model-Id' => $this->model],
-+   124    27x              useApiUrl: true,
-+   125    27x              resendable: true,
-+   126    27x          );
-    127             }
-    128
-    129             /**
-    130              * @inheritDoc
-    131              *
-    132              * @experimental Experimental in OpenFGA; may change in a minor release.
-    133              */
-    134             #[Override]
-    135             public function getResource(): ResourceInterface
-    136             {
-+   137     1x          return $this->resource;
-    138             }
-    139
-    140             /**
-    141              * @inheritDoc
-    142              *
-    143              * @experimental Experimental in OpenFGA; may change in a minor release.
-    144              */
-    145             #[Override]
-    146             public function getStore(): string
-    147             {
-+   148     1x          return $this->store;
-    149             }
-    150
-    151             /**
-    152              * @inheritDoc
-    153              *
-    154              * @experimental Experimental in OpenFGA; may change in a minor release.
-    155              */
-    156             #[Override]
-    157             public function getSubject(): SubjectInterface
-    158             {
-+   159     1x          return $this->subject;
-    160             }
-    161         }
++   119    28x          return new RequestContext(
++   120    28x              method: RequestMethod::POST,
++   121    28x              url: '/stores/' . PathSegment::encode($this->store) . '/access/v1/evaluation',
++   122    28x              body: $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR)),
++   123    28x              headers: null === $this->model ? [] : ['Openfga-Authorization-Model-Id' => $this->model],
++   124    28x              useApiUrl: true,
++   125    28x              resendable: true,
++   126    28x              maxResponseBytes: RequestContext::SMALL_RESPONSE_BYTES,
++   127    28x          );
+    128             }
+    129
+    130             /**
+    131              * @inheritDoc
+    132              *
+    133              * @experimental Experimental in OpenFGA; may change in a minor release.
+    134              */
+    135             #[Override]
+    136             public function getResource(): ResourceInterface
+    137             {
++   138     1x          return $this->resource;
+    139             }
+    140
+    141             /**
+    142              * @inheritDoc
+    143              *
+    144              * @experimental Experimental in OpenFGA; may change in a minor release.
+    145              */
+    146             #[Override]
+    147             public function getStore(): string
+    148             {
++   149     1x          return $this->store;
+    150             }
+    151
+    152             /**
+    153              * @inheritDoc
+    154              *
+    155              * @experimental Experimental in OpenFGA; may change in a minor release.
+    156              */
+    157             #[Override]
+    158             public function getSubject(): SubjectInterface
+    159             {
++   160     1x          return $this->subject;
+    161             }
+    162         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

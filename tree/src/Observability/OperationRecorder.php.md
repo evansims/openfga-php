@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 35 of 35.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Observability/OperationRecorder.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Observability/OperationRecorder.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -58,7 +58,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      35                 private readonly TelemetryServiceInterface $telemetry,
      36                 private readonly TelemetryContext $context,
      37             ) {
-+    38   607x      }
++    38   622x      }
      39
      40             /**
      41              * End the operation as a success when it has not ended yet.
@@ -68,7 +68,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45              */
      46             public function __destruct()
      47             {
-+    48   607x          $this->end(null);
++    48   622x          $this->end(null);
      49             }
      50
      51             /**
@@ -97,40 +97,40 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      74                 callable $call,
      75             ): FailureInterface | SuccessInterface {
      76                 try {
-+    77   608x              $service = $telemetry();
-+    78   607x              $context = $service->startOperation($operation, $store, $model);
++    77   623x              $service = $telemetry();
++    78   622x              $context = $service->startOperation($operation, $store, $model);
 +    79     1x          } catch (Throwable) {
 +    80     1x              return $call();
      81                 }
      82
-+    83   607x          $recorder = new self($service, $context);
++    83   622x          $recorder = new self($service, $context);
      84
      85                 try {
-+    86   607x              $result = $call();
++    86   622x              $result = $call();
 +    87     3x          } catch (Throwable $throwable) {
 +    88     3x              $recorder->end($throwable);
      89
 +    90     3x              throw $throwable;
      91                 } finally {
-+    92   607x              self::deactivate($provider, $context);
++    92   622x              self::deactivate($provider, $context);
      93                 }
      94
-+    95   605x          if ($result instanceof FailureInterface) {
-+    96   389x              $recorder->end($result->err());
++    95   620x          if ($result instanceof FailureInterface) {
++    96   401x              $recorder->end($result->err());
      97
-+    98   389x              return $result;
++    98   401x              return $result;
      99                 }
     100
     101                 /** @var mixed $value */
-+   102   232x          $value = $result->val();
++   102   235x          $value = $result->val();
     103
-+   104   232x          if ($value instanceof Generator) {
++   104   235x          if ($value instanceof Generator) {
 +   105    14x              return new Success($recorder->stream($value));
     106                 }
     107
-+   108   219x          $recorder->end(null, $value);
++   108   222x          $recorder->end(null, $value);
     109
-+   110   219x          return $result;
++   110   222x          return $result;
     111             }
     112
     113             /**
@@ -144,8 +144,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     121              */
     122             private static function deactivate(?TelemetryInterface $provider, TelemetryContext $context): void
     123             {
-+   124   607x          if (! $provider instanceof OpenTelemetryProvider) {
-+   125   606x              return;
++   124   622x          if (! $provider instanceof OpenTelemetryProvider) {
++   125   621x              return;
     126                 }
     127
     128                 try {
@@ -162,17 +162,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     139              */
     140             private function end(?Throwable $error, mixed $value = null): void
     141             {
-+   142   607x          if ($this->ended) {
-+   143   605x              return;
++   142   622x          if ($this->ended) {
++   143   620x              return;
     144                 }
     145
-+   146   607x          $this->ended = true;
++   146   622x          $this->ended = true;
     147
     148                 try {
-+   149   607x              if ($error instanceof Throwable) {
-+   150   395x                  $this->telemetry->recordFailure($this->context, $error);
++   149   622x              if ($error instanceof Throwable) {
++   150   407x                  $this->telemetry->recordFailure($this->context, $error);
     151                     } else {
-+   152   607x                  $this->telemetry->recordSuccess($this->context, $value);
++   152   622x                  $this->telemetry->recordSuccess($this->context, $value);
     153                     }
     154                 } catch (Throwable) {
     155                 }

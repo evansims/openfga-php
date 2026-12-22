@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 91 of 91.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Authentication/ClientCredentialAuthentication.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Authentication/ClientCredentialAuthentication.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -133,8 +133,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     110                 #[SensitiveParameter]
     111                 string $issuer,
     112             ) {
-+   113   158x          $this->clientSecret = new SensitiveParameterValue($clientSecret);
-+   114   158x          $this->issuer = new SensitiveParameterValue($issuer);
++   113   168x          $this->clientSecret = new SensitiveParameterValue($clientSecret);
++   114   168x          $this->issuer = new SensitiveParameterValue($issuer);
     115             }
     116
     117             /**
@@ -244,8 +244,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     221              */
     222             public function clearToken(): void
     223             {
-+   224    93x          $this->token = null;
-+   225    93x          $this->refreshAt = null;
++   224    97x          $this->token = null;
++   225    97x          $this->refreshAt = null;
     226             }
     227
     228             /**
@@ -259,31 +259,31 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     236             #[Override]
     237             public function getAuthenticationRequest(StreamFactoryInterface $streamFactory): ?RequestContext
     238             {
-+   239   125x          if ($this->hasUsableToken()) {
++   239   129x          if ($this->hasUsableToken()) {
 +   240     3x              return null;
     241                 }
     242
-+   243   123x          $clientId = $this->requireField($this->clientId, 'the client ID is empty');
-+   244   119x          $clientSecret = $this->requireField(HeldValue::string($this->clientSecret), 'the client secret is empty');
-+   245   116x          $audience = $this->requireField($this->audience, 'the audience is empty');
-+   246   114x          $issuer = $this->requireField(HeldValue::string($this->issuer), 'the issuer is empty');
++   243   127x          $clientId = $this->requireField($this->clientId, 'the client ID is empty');
++   244   123x          $clientSecret = $this->requireField(HeldValue::string($this->clientSecret), 'the client secret is empty');
++   245   120x          $audience = $this->requireField($this->audience, 'the audience is empty');
++   246   118x          $issuer = $this->requireField(HeldValue::string($this->issuer), 'the issuer is empty');
     247
-+   248   112x          return new RequestContext(
-+   249   112x              method: RequestMethod::POST,
-+   250   112x              url: $this->tokenUrl($issuer),
-+   251   112x              body: $streamFactory->createStream(http_build_query([
-+   252   112x                  'grant_type' => 'client_credentials',
-+   253   112x                  'client_id' => $clientId,
-+   254   112x                  'client_secret' => $clientSecret,
-+   255   112x                  'audience' => $audience,
-+   256   112x              ], '', '&', PHP_QUERY_RFC1738)),
-+   257   112x              headers: [
-+   258   112x                  'Accept' => 'application/json',
-+   259   112x                  'Content-Type' => 'application/x-www-form-urlencoded',
-+   260   112x              ],
-+   261   112x              useApiUrl: false,
-+   262   112x              resendable: true,
-+   263   112x          );
++   248   116x          return new RequestContext(
++   249   116x              method: RequestMethod::POST,
++   250   116x              url: $this->tokenUrl($issuer),
++   251   116x              body: $streamFactory->createStream(http_build_query([
++   252   116x                  'grant_type' => 'client_credentials',
++   253   116x                  'client_id' => $clientId,
++   254   116x                  'client_secret' => $clientSecret,
++   255   116x                  'audience' => $audience,
++   256   116x              ], '', '&', PHP_QUERY_RFC1738)),
++   257   116x              headers: [
++   258   116x                  'Accept' => 'application/json',
++   259   116x                  'Content-Type' => 'application/x-www-form-urlencoded',
++   260   116x              ],
++   261   116x              useApiUrl: false,
++   262   116x              resendable: true,
++   263   116x          );
     264             }
     265
     266             /**
@@ -294,13 +294,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     271             #[Override]
     272             public function getAuthorizationHeader(): ?string
     273             {
-+   274   123x          $token = $this->token;
++   274   127x          $token = $this->token;
     275
-+   276   123x          if ($token instanceof AccessToken && $this->hasUsableToken()) {
-+   277    66x              return 'Bearer ' . $token->getToken();
++   276   127x          if ($token instanceof AccessToken && $this->hasUsableToken()) {
++   277    70x              return 'Bearer ' . $token->getToken();
     278                 }
     279
-+   280   115x          return null;
++   280   119x          return null;
     281             }
     282
     283             /**
@@ -338,19 +338,19 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     315             #[Override]
     316             public function handleAuthenticationResponse(ResponseInterface $response): void
     317             {
-+   318    92x          $this->clearToken();
++   318    96x          $this->clearToken();
     319
-+   320    92x          $token = AccessToken::fromResponse($response);
++   320    96x          $token = AccessToken::fromResponse($response);
     321
-+   322    79x          if ($token->isExpired()) {
++   322    83x          if ($token->isExpired()) {
 +   323     5x              throw AuthenticationError::TokenInvalid->exception();
     324                 }
     325
-+   326    74x          $expires = $token->getExpires();
-+   327    74x          $lifetime = $expires - time();
++   326    78x          $expires = $token->getExpires();
++   327    78x          $lifetime = $expires - time();
     328
-+   329    74x          $this->token = $token;
-+   330    74x          $this->refreshAt = $expires - min(self::EXPIRY_BUFFER_SECONDS, intdiv($lifetime, 2));
++   329    78x          $this->token = $token;
++   330    78x          $this->refreshAt = $expires - min(self::EXPIRY_BUFFER_SECONDS, intdiv($lifetime, 2));
     331             }
     332
     333             /**
@@ -359,7 +359,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     336             #[Override]
     337             public function requiresAuthentication(): bool
     338             {
-+   339   107x          return true;
++   339   111x          return true;
     340             }
     341
     342             /**
@@ -388,9 +388,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     365              */
     366             private function hasUsableToken(): bool
     367             {
-+   368   133x          return $this->token instanceof AccessToken
-+   369   133x              && null !== $this->refreshAt
-+   370   133x              && time() < $this->refreshAt;
++   368   137x          return $this->token instanceof AccessToken
++   369   137x              && null !== $this->refreshAt
++   370   137x              && time() < $this->refreshAt;
     371             }
     372
     373             /**
@@ -407,13 +407,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     384              */
     385             private function requireField(string $value, string $reason): string
     386             {
-+   387   123x          $trimmed = trim($value, self::WHITESPACE);
++   387   127x          $trimmed = trim($value, self::WHITESPACE);
     388
-+   389   123x          if ('' === $trimmed) {
++   389   127x          if ('' === $trimmed) {
 +   390    11x              throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => $reason]);
     391                 }
     392
-+   393   119x          return $trimmed;
++   393   123x          return $trimmed;
     394             }
     395
     396             /**
@@ -436,27 +436,27 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     413              */
     414             private function tokenUrl(#[SensitiveParameter] string $issuer): string
     415             {
-+   416   112x          $url = '' !== HttpUrl::schemePrefix($issuer) ? $issuer : 'https://' . $issuer;
-+   417   112x          $parts = HttpUrl::parse($url);
++   416   116x          $url = '' !== HttpUrl::schemePrefix($issuer) ? $issuer : 'https://' . $issuer;
++   417   116x          $parts = HttpUrl::parse($url);
     418
-+   419   112x          if (null === $parts) {
++   419   116x          if (null === $parts) {
 +   420     7x              throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => 'the issuer is not a valid http or https URL']);
     421                 }
     422
-+   423   105x          if (isset($parts['user']) || isset($parts['pass'])) {
++   423   109x          if (isset($parts['user']) || isset($parts['pass'])) {
 +   424     3x              throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => 'the issuer must not contain credentials']);
     425                 }
     426
-+   427   102x          $path = $parts['path'] ?? '';
++   427   106x          $path = $parts['path'] ?? '';
     428
-+   429   102x          if ('' !== $path && '/' !== $path) {
++   429   106x          if ('' !== $path && '/' !== $path) {
 +   430    12x              return $url;
     431                 }
     432
-+   433    90x          $authorityStart = strlen($parts['scheme']) + 3;
-+   434    90x          $baseLength = $authorityStart + strcspn($url, '?#', $authorityStart);
++   433    94x          $authorityStart = strlen($parts['scheme']) + 3;
++   434    94x          $baseLength = $authorityStart + strcspn($url, '?#', $authorityStart);
     435
-+   436    90x          return rtrim(substr($url, 0, $baseLength), '/') . '/oauth/token' . substr($url, $baseLength);
++   436    94x          return rtrim(substr($url, 0, $baseLength), '/') . '/oauth/token' . substr($url, $baseLength);
     437             }
     438         }
 ```

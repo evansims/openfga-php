@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 33 of 33.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/48f7d283f929d0806b5f6c46375c9b056793007f/src/Network/FiberConcurrentExecutor.php) at `48f7d28`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Network/FiberConcurrentExecutor.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -49,31 +49,31 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      32             #[Override]
      33             public function executeParallel(array $tasks, int $maxConcurrent = self::DEFAULT_MAX_CONCURRENT, bool $stopOnFirstError = false): array
      34             {
-+    35    16x          if (! $this->supportsConcurrency() || [] === $tasks) {
++    35    15x          if (! $this->supportsConcurrency() || [] === $tasks) {
 +    36     1x              return $this->executeSequential($tasks, $stopOnFirstError);
      37                 }
      38
-+    39    15x          $maxConcurrent = max(1, min($maxConcurrent, $this->getMaxRecommendedConcurrency()));
++    39    14x          $maxConcurrent = max(1, min($maxConcurrent, $this->getMaxRecommendedConcurrency()));
      40
      41                 /** @var array<int, mixed> $results */
-+    42    15x          $results = [];
-+    43    15x          $fibers = [];
++    42    14x          $results = [];
++    43    14x          $fibers = [];
      44
      45                 // Initialize empty results array - will be populated in order during execution
      46
      47                 // Create all fibers
-+    48    15x          foreach ($tasks as $index => $task) {
-+    49    15x              $fibers[$index] = $this->createFiber($task);
++    48    14x          foreach ($tasks as $index => $task) {
++    49    14x              $fibers[$index] = $this->createFiber($task);
      50                 }
      51
      52                 // Process fibers in batches
-+    53    15x          $chunks = array_chunk($fibers, $maxConcurrent, true);
++    53    14x          $chunks = array_chunk($fibers, $maxConcurrent, true);
      54
-+    55    15x          foreach ($chunks as $chunk) {
++    55    14x          foreach ($chunks as $chunk) {
      56                     // Start fibers in this chunk
-+    57    15x              foreach ($chunk as $index => $fiber) {
++    57    14x              foreach ($chunk as $index => $fiber) {
      58                         try {
-+    59    15x                      $fiber->start();
++    59    14x                      $fiber->start();
 +    60     3x                  } catch (Throwable $e) {
 +    61     3x                      $results[$index] = $e;
      62
@@ -84,21 +84,21 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      67                     }
      68
      69                     // Wait for all fibers in chunk to complete
-+    70    15x              foreach ($chunk as $index => $fiber) {
-+    71    15x                  if (isset($results[$index])) {
++    70    14x              foreach ($chunk as $index => $fiber) {
++    71    14x                  if (isset($results[$index])) {
 +    72     3x                      continue; // Already failed during start
      73                         }
      74
-+    75    15x                  $results = $this->addFiberResult($results, $index, $fiber);
++    75    14x                  $results = $this->addFiberResult($results, $index, $fiber);
      76
      77                         // Stop early on exception *or* Failure result
-+    78    15x                  if ($stopOnFirstError && ($results[$index] instanceof Throwable || $results[$index] instanceof FailureInterface)) {
++    78    14x                  if ($stopOnFirstError && ($results[$index] instanceof Throwable || $results[$index] instanceof FailureInterface)) {
      79                             return $results;
      80                         }
      81                     }
      82                 }
      83
-+    84    15x          return $results;
++    84    14x          return $results;
      85             }
      86
      87             /**
@@ -109,7 +109,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      92             {
      93                 // Conservative default based on typical HTTP connection limits
      94                 // Can be adjusted based on system resources
-+    95    16x          return 50;
++    95    15x          return 50;
      96             }
      97
      98             /**
@@ -118,7 +118,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     101             #[Override]
     102             public function supportsConcurrency(): bool
     103             {
-+   104    17x          return class_exists(Fiber::class);
++   104    16x          return class_exists(Fiber::class);
     105             }
     106
     107             /**
@@ -133,12 +133,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     116              */
     117             private function addFiberResult(array $results, int $index, Fiber $fiber): array
     118             {
-+   119    15x          $fiberResult = $this->executeFiber($fiber);
++   119    14x          $fiberResult = $this->executeFiber($fiber);
     120
     121                 // This assignment is intentionally mixed as per the class design
-+   122    15x          $results[$index] = $fiberResult;
++   122    14x          $results[$index] = $fiberResult;
     123
-+   124    15x          return $results;
++   124    14x          return $results;
     125             }
     126
     127             /**
@@ -150,9 +150,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     133             private function createFiber(callable $task): Fiber
     134             {
     135                 /** @var Fiber<void, void, mixed, void> $fiber */
-+   136    15x          $fiber = new Fiber(static fn (): mixed => $task());
++   136    14x          $fiber = new Fiber(static fn (): mixed => $task());
     137
-+   138    15x          return $fiber;
++   138    14x          return $fiber;
     139             }
     140
     141             /**
@@ -164,11 +164,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     147             private function executeFiber(Fiber $fiber): mixed
     148             {
     149                 try {
-+   150    15x              while (! $fiber->isTerminated()) {
++   150    14x              while (! $fiber->isTerminated()) {
 +   151     2x                  $fiber->resume();
     152                     }
     153
-+   154    15x              return $fiber->getReturn();
++   154    14x              return $fiber->getReturn();
     155                 } catch (Throwable $throwable) {
     156                     return $throwable;
     157                 }

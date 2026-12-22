@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 285 of 285.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Helpers.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Helpers.php) at `15127cd`
 
 ## Uncovered lines
 
@@ -100,7 +100,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      75             string $object,
      76             ?RelationshipConditionInterface $condition = null,
      77         ): TupleKeyInterface {
-+    78   208x      return new TupleKey($user, $relation, $object, $condition);
++    78   233x      return new TupleKey($user, $relation, $object, $condition);
      79         }
      80
      81         /**
@@ -122,7 +122,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      97          */
      98         function tuples(TupleKey ...$tuples): TupleKeysInterface
      99         {
-+   100   109x      return new TupleKeys($tuples);
++   100   113x      return new TupleKeys($tuples);
     101         }
     102
     103         /**
