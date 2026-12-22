@@ -47,7 +47,6 @@ use Rector\CodeQuality\Rector\Ternary\{ArrayKeyExistsTernaryThenValueToCoalescin
     TernaryEmptyArrayArrayDimFetchToCoalesceRector,
     UnnecessaryTernaryExpressionRector};
 use Rector\CodingStyle\Rector\Assign\SplitDoubleAssignRector;
-use Rector\CodingStyle\Rector\Catch_\CatchExceptionNameMatchingTypeRector;
 use Rector\CodingStyle\Rector\ClassConst\{RemoveFinalFromConstRector, SplitGroupedClassConstantsRector};
 use Rector\CodingStyle\Rector\ClassMethod\{FuncGetArgsToVariadicParamRector, MakeInheritedMethodVisibilitySameAsParentRector};
 use Rector\CodingStyle\Rector\FuncCall\{CallUserFuncArrayToVariadicRector, CallUserFuncToMethodCallRector, ConsistentImplodeRector, StrictArraySearchRector, VersionCompareFuncCallToConstantRector};
@@ -166,7 +165,6 @@ return RectorConfig::configure()
         BooleanNotIdenticalToNotIdenticalRector::class,
         CallUserFuncArrayToVariadicRector::class,
         CallUserFuncToMethodCallRector::class,
-        CatchExceptionNameMatchingTypeRector::class,
         ChangeArrayPushToArrayAssignRector::class,
         ChangeIfElseValueAssignToEarlyReturnRector::class,
         ChangeSwitchToMatchRector::class,
