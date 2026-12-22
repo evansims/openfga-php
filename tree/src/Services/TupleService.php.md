@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 197 of 197.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Services/TupleService.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Services/TupleService.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -76,7 +76,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52                 private TupleRepositoryInterface $tupleRepository,
      53                 private Language $language = Language::English,
      54             ) {
-+    55   214x      }
++    55   215x      }
      56
      57             /**
      58              * @inheritDoc
@@ -432,10 +432,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     408             ): FailureInterface | SuccessInterface {
     409                 try {
     410                     // Handle empty operations - check if there are any operations to perform
-+   411    90x              $hasWrites = $writes instanceof TupleKeysInterface && 0 < $writes->count();
-+   412    90x              $hasDeletes = $deletes instanceof TupleKeysInterface && 0 < $deletes->count();
++   411    91x              $hasWrites = $writes instanceof TupleKeysInterface && 0 < $writes->count();
++   412    91x              $hasDeletes = $deletes instanceof TupleKeysInterface && 0 < $deletes->count();
     413
-+   414    90x              if (! $hasWrites && ! $hasDeletes) {
++   414    91x              if (! $hasWrites && ! $hasDeletes) {
 +   415     4x                  return new Success(new WriteTuplesResponse(
 +   416     4x                      transactional: $transactional,
 +   417     4x                      totalOperations: 0,
@@ -446,22 +446,22 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     422                     }
     423
     424                     // Use the repository to write the tuples
-+   425    86x              return $this->tupleRepository->writeAndDelete(
-+   426    86x                  store: $this->resolveStore($store),
-+   427    86x                  model: $this->resolveModel($model),
-+   428    86x                  writes: $writes,
-+   429    86x                  deletes: $deletes,
-+   430    86x                  transactional: $transactional,
-+   431    86x                  options: [
-+   432    86x                      'maxParallelRequests' => $maxParallelRequests,
-+   433    86x                      'maxTuplesPerChunk' => $maxTuplesPerChunk,
-+   434    86x                      'maxRetries' => $maxRetries,
-+   435    86x                      'retryDelaySeconds' => $retryDelaySeconds,
-+   436    86x                      'stopOnFirstError' => $stopOnFirstError,
-+   437    86x                  ],
-+   438    86x                  onDuplicateWrites: $onDuplicateWrites,
-+   439    86x                  onMissingDeletes: $onMissingDeletes,
-+   440    86x              );
++   425    87x              return $this->tupleRepository->writeAndDelete(
++   426    87x                  store: $this->resolveStore($store),
++   427    87x                  model: $this->resolveModel($model),
++   428    87x                  writes: $writes,
++   429    87x                  deletes: $deletes,
++   430    87x                  transactional: $transactional,
++   431    87x                  options: [
++   432    87x                      'maxParallelRequests' => $maxParallelRequests,
++   433    87x                      'maxTuplesPerChunk' => $maxTuplesPerChunk,
++   434    87x                      'maxRetries' => $maxRetries,
++   435    87x                      'retryDelaySeconds' => $retryDelaySeconds,
++   436    87x                      'stopOnFirstError' => $stopOnFirstError,
++   437    87x                  ],
++   438    87x                  onDuplicateWrites: $onDuplicateWrites,
++   439    87x                  onMissingDeletes: $onMissingDeletes,
++   440    87x              );
 +   441     2x          } catch (Throwable $throwable) {
 +   442     2x              return new Failure($throwable);
     443                 }
@@ -512,21 +512,21 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     488              */
     489             private function resolveModel(AuthorizationModelInterface | string | null $model): ?AuthorizationModelInterface
     490             {
-+   491   114x          if (null === $model) {
++   491   115x          if (null === $model) {
 +   492     6x              return null;
     493                 }
     494
-+   495   108x          $id = $model instanceof AuthorizationModelInterface ? $model->getId() : $model;
++   495   109x          $id = $model instanceof AuthorizationModelInterface ? $model->getId() : $model;
     496
-+   497   108x          if ('' === $id) {
++   497   109x          if ('' === $id) {
 +   498     8x              $message = Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY, [], $this->language);
     499
 +   500     8x              throw ClientError::Validation->exception(context: ['message' => $message]);
     501                 }
     502
-+   503   100x          return $model instanceof AuthorizationModelInterface
++   503   101x          return $model instanceof AuthorizationModelInterface
 +   504    12x              ? $model
-+   505   100x              : new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]));
++   505   101x              : new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]));
     506             }
     507
     508             /**
@@ -540,9 +540,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     516              */
     517             private function resolveStore(StoreInterface | string $store): StoreInterface
     518             {
-+   519   196x          return is_string($store)
-+   520   150x              ? new Store($store, $store, new DateTimeImmutable, new DateTimeImmutable)
-+   521   196x              : $store;
++   519   197x          return is_string($store)
++   520   151x              ? new Store($store, $store, new DateTimeImmutable, new DateTimeImmutable)
++   521   197x              : $store;
     522             }
     523
     524             /**

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 15 of 15.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Exceptions/ErrorText.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Exceptions/ErrorText.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -80,10 +80,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      57              */
      58             public static function cut(string $text): string
      59             {
-+    60   525x          $shown = self::escape(self::fit($text));
++    60   527x          $shown = self::escape(self::fit($text));
      61
-+    62   525x          if (self::MAX_BYTES >= strlen($shown)) {
-+    63   513x              return $shown;
++    62   527x          if (self::MAX_BYTES >= strlen($shown)) {
++    63   515x              return $shown;
      64                 }
      65
 +    66    12x          return preg_replace(self::PARTIAL_ESCAPE, '', self::fit($shown)) ?? '';
@@ -101,11 +101,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      78              */
      79             public static function escape(string $text): string
      80             {
-+    81   572x          return preg_replace_callback(
-+    82   572x              self::CONTROL_CHARACTER,
-+    83   572x              static fn (array $match): string => rawurlencode(implode('', $match)),
-+    84   572x              $text,
-+    85   572x          ) ?? '';
++    81   581x          return preg_replace_callback(
++    82   581x              self::CONTROL_CHARACTER,
++    83   581x              static fn (array $match): string => rawurlencode(implode('', $match)),
++    84   581x              $text,
++    85   581x          ) ?? '';
      86             }
      87
      88             /**
@@ -119,8 +119,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      96              */
      97             private static function fit(string $text): string
      98             {
-+    99   525x          if (self::MAX_BYTES >= strlen($text)) {
-+   100   506x              return $text;
++    99   527x          if (self::MAX_BYTES >= strlen($text)) {
++   100   508x              return $text;
     101                 }
     102
 +   103    30x          $end = self::MAX_BYTES;

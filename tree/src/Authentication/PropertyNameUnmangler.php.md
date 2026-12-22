@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 6 of 6.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Authentication/PropertyNameUnmangler.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Authentication/PropertyNameUnmangler.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -58,16 +58,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      41              */
      42             public static function unmangle(#[SensitiveParameter] array $data): array
      43             {
-+    44    32x          $names = [];
++    44    40x          $names = [];
      45
-+    46    32x          foreach (array_keys($data) as $key) {
-+    47    31x              if (is_string($key)) {
-+    48    31x                  $prefixEnd = strrpos($key, "\0");
-+    49    31x                  $names[$key] = false === $prefixEnd ? $key : substr($key, $prefixEnd + 1);
++    46    40x          foreach (array_keys($data) as $key) {
++    47    39x              if (is_string($key)) {
++    48    39x                  $prefixEnd = strrpos($key, "\0");
++    49    39x                  $names[$key] = false === $prefixEnd ? $key : substr($key, $prefixEnd + 1);
      50                     }
      51                 }
      52
-+    53    32x          return array_combine($names, array_intersect_key($data, $names));
++    53    40x          return array_combine($names, array_intersect_key($data, $names));
      54             }
      55         }
 ```

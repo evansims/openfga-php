@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 98 of 98.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Services/StoreService.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Services/StoreService.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -84,7 +84,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      60             public function __construct(
      61                 private StoreRepositoryInterface $storeRepository,
      62             ) {
-+    63   316x      }
++    63   330x      }
      64
      65             /**
      66              * @inheritDoc
@@ -350,9 +350,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     326                 ?int $pageSize = null,
     327                 ?string $name = null,
     328             ): FailureInterface | SuccessInterface {
-+   329   251x          $result = $this->storeRepository->list($continuationToken, $pageSize, $name);
++   329   265x          $result = $this->storeRepository->list($continuationToken, $pageSize, $name);
     330
-+   331   251x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
++   331   265x          return $result instanceof FailureInterface || $result instanceof SuccessInterface ? $result : new Failure(ClientError::Serialization->exception(context: ['message' => 'Unexpected result type']));
     332             }
     333         }
 ```

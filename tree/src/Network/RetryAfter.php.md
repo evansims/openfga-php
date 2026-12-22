@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Network/RetryAfter.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Network/RetryAfter.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -91,7 +91,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      68              */
      69             public static function cap(int $milliseconds): int
      70             {
-+    71   124x          return max(0, min(self::MAX_DELAY_MS, $milliseconds));
++    71   125x          return max(0, min(self::MAX_DELAY_MS, $milliseconds));
      72             }
      73
      74             /**
@@ -110,15 +110,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      87              */
      88             public static function milliseconds(ResponseInterface $response, ?DateTimeImmutable $now = null): ?int
      89             {
-+    90   172x          $headers = array_change_key_case($response->getHeaders(), CASE_LOWER);
-+    91   172x          $value = $headers['retry-after'][0] ?? null;
++    90   173x          $headers = array_change_key_case($response->getHeaders(), CASE_LOWER);
++    91   173x          $value = $headers['retry-after'][0] ?? null;
      92
-+    93   172x          if (! is_string($value)) {
++    93   173x          if (! is_string($value)) {
 +    94    47x              return null;
      95                 }
      96
-+    97   126x          if (1 === preg_match('/\A[0-9]{1,9}\z/', $value)) {
-+    98    78x              return self::cap((int) $value * 1000);
++    97   127x          if (1 === preg_match('/\A[0-9]{1,9}\z/', $value)) {
++    98    79x              return self::cap((int) $value * 1000);
      99                 }
     100
 +   101    48x          if (1 !== preg_match(self::IMF_FIXDATE_PATTERN, $value)) {

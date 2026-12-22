@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 31 of 31.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Models/TupleKey.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Models/TupleKey.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -65,11 +65,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48             ) {
      49                 // Validate that identifiers don't contain internal whitespace
      50                 // We check for whitespace between non-whitespace characters, not leading/trailing
-+    51   770x          if (1 === preg_match('/\S\s+\S/', $this->user)) {
++    51   771x          if (1 === preg_match('/\S\s+\S/', $this->user)) {
 +    52     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => $this->user, ])]);
      53                 }
      54
-+    55   769x          if (1 === preg_match('/\S\s+\S/', $this->object)) {
++    55   770x          if (1 === preg_match('/\S\s+\S/', $this->object)) {
 +    56     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => $this->object, ])]);
      57                 }
      58             }
@@ -102,7 +102,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      85             #[Override]
      86             public function getCondition(): ?RelationshipConditionInterface
      87             {
-+    88   177x          return $this->condition;
++    88   178x          return $this->condition;
      89             }
      90
      91             /**
@@ -111,7 +111,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      94             #[Override]
      95             public function getObject(): string
      96             {
-+    97   318x          return $this->object;
++    97   319x          return $this->object;
      98             }
      99
     100             /**
@@ -120,7 +120,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     103             #[Override]
     104             public function getRelation(): string
     105             {
-+   106   328x          return $this->relation;
++   106   329x          return $this->relation;
     107             }
     108
     109             /**
@@ -129,7 +129,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     112             #[Override]
     113             public function getUser(): string
     114             {
-+   115   369x          return $this->user;
++   115   370x          return $this->user;
     116             }
     117
     118             /**
@@ -138,16 +138,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     121             #[Override]
     122             public function jsonSerialize(): array
     123             {
-+   124   216x          $condition = null === $this->condition
-+   125   193x              ? null
++   124   217x          $condition = null === $this->condition
++   125   194x              ? null
 +   126    25x              : new RelationshipCondition($this->condition->getName(), $this->condition->getContext());
     127
-+   128   216x          return array_filter([
-+   129   216x              'user' => $this->user,
-+   130   216x              'relation' => $this->relation,
-+   131   216x              'object' => $this->object,
-+   132   216x              'condition' => $condition?->jsonSerialize(),
-+   133   216x          ], static fn ($value): bool => null !== $value);
++   128   217x          return array_filter([
++   129   217x              'user' => $this->user,
++   130   217x              'relation' => $this->relation,
++   131   217x              'object' => $this->object,
++   132   217x              'condition' => $condition?->jsonSerialize(),
++   133   217x          ], static fn ($value): bool => null !== $value);
     134             }
     135         }
 ```

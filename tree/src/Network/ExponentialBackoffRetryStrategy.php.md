@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 49 of 49.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Network/ExponentialBackoffRetryStrategy.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Network/ExponentialBackoffRetryStrategy.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -75,7 +75,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      58                 private float $backoffFactor = self::DEFAULT_BACKOFF_FACTOR,
      59                 private float $jitterFactor = self::DEFAULT_JITTER_FACTOR,
      60             ) {
-+    61   848x      }
++    61   864x      }
      62
      63             /**
      64              * @inheritDoc
@@ -83,12 +83,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      66             #[Override]
      67             public function execute(callable $operation, array $config = []): mixed
      68             {
-+    69    94x          $maxRetries = $this->getConfigInt($config, 'max_retries', $this->maxRetries);
-+    70    94x          $lastException = null;
++    69    95x          $maxRetries = $this->getConfigInt($config, 'max_retries', $this->maxRetries);
++    70    95x          $lastException = null;
      71
-+    72    94x          for ($attempt = 1; $attempt <= $maxRetries + 1; ++$attempt) {
++    72    95x          for ($attempt = 1; $attempt <= $maxRetries + 1; ++$attempt) {
      73                     try {
-+    74    94x                  return $operation();
++    74    95x                  return $operation();
 +    75    54x              } catch (Throwable $e) {
 +    76    54x                  $lastException = $e;
      77
@@ -205,9 +205,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     188             private function getConfigInt(array $config, string $key, int $default): int
     189             {
     190                 /** @var mixed $value */
-+   191    98x          $value = $config[$key] ?? null;
++   191    99x          $value = $config[$key] ?? null;
     192
-+   193    98x          return is_int($value) ? $value : $default;
++   193    99x          return is_int($value) ? $value : $default;
     194             }
     195
     196             /**

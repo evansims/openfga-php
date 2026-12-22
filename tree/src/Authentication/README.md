@@ -2,12 +2,12 @@
 
 # `src/Authentication/`
 
-**100.0%** covered: 190 of 190.
+**100.0%** covered: 201 of 201.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
 | [AccessToken.php](AccessToken.php.md) | 100.0% | ██████████ | 64 | 64 | 0 |
-| [ClientCredentialAuthentication.php](ClientCredentialAuthentication.php.md) | 100.0% | ██████████ | 91 | 91 | 0 |
+| [ClientCredentialAuthentication.php](ClientCredentialAuthentication.php.md) | 100.0% | ██████████ | 102 | 102 | 0 |
 | [PropertyNameUnmangler.php](PropertyNameUnmangler.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [TokenAuthentication.php](TokenAuthentication.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |
 

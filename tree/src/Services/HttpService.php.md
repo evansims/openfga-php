@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 151 of 151.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Services/HttpService.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Services/HttpService.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -124,7 +124,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      97                 private readonly ?EventDispatcherInterface $eventDispatcher = null,
      98                 private readonly int $maxResponseBytes = 16_777_216,
      99             ) {
-+   100   864x      }
++   100   879x      }
     101
     102             /**
     103              * @inheritDoc
@@ -132,7 +132,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     105             #[Override]
     106             public function getLastRequest(): ?HttpRequestInterface
     107             {
-+   108   368x          return $this->lastRequest;
++   108   380x          return $this->lastRequest;
     109             }
     110
     111             /**
@@ -155,23 +155,23 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     128             #[Override]
     129             public function send(RequestInterface $request): HttpResponseInterface
     130             {
-+   131   801x          $httpRequest = $this->requestManager->request($request);
-+   132   724x          $safeRequest = RequestRedactor::request($httpRequest);
-+   133   724x          $this->requestSent($safeRequest);
++   131   816x          $httpRequest = $this->requestManager->request($request);
++   132   736x          $safeRequest = RequestRedactor::request($httpRequest);
++   133   736x          $this->requestSent($safeRequest);
     134
     135                 try {
-+   136   723x              $outcome = $this->requestManager->send($httpRequest);
++   136   735x              $outcome = $this->requestManager->send($httpRequest);
 +   137    96x          } catch (Throwable $throwable) {
 +   138    96x              $outcome = $throwable;
     139                 }
     140
-+   141   723x          $outcome = $this->responseReceived($request, $safeRequest, $outcome, $this->responseLimit($httpRequest));
++   141   735x          $outcome = $this->responseReceived($request, $safeRequest, $outcome, $this->responseLimit($httpRequest));
     142
-+   143   723x          if ($outcome instanceof Throwable) {
++   143   735x          if ($outcome instanceof Throwable) {
 +   144   125x              throw $outcome;
     145                 }
     146
-+   147   601x          return $outcome;
++   147   613x          return $outcome;
     148             }
     149
     150             /**
@@ -275,7 +275,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     248              */
     249             private static function pathId(string $segment): ?string
     250             {
-+   251   688x          return '' === $segment ? null : rawurldecode($segment);
++   251   700x          return '' === $segment ? null : rawurldecode($segment);
     252             }
     253
     254             /**
@@ -302,26 +302,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     275                 HttpResponseInterface $response,
     276                 int $limit,
     277             ): HttpResponseInterface {
-+   278   650x          $this->lastResponse = $response;
++   278   662x          $this->lastResponse = $response;
     279
-+   280   650x          if (! $request instanceof StreamedListObjectsRequestInterface || 200 !== $response->getStatusCode()) {
-+   281   636x              $response = $this->limitedResponse($response, $safeRequest, $limit);
-+   282   608x              $this->lastResponse = $response;
++   280   662x          if (! $request instanceof StreamedListObjectsRequestInterface || 200 !== $response->getStatusCode()) {
++   281   648x              $response = $this->limitedResponse($response, $safeRequest, $limit);
++   282   620x              $this->lastResponse = $response;
     283                 }
     284
-+   285   622x          if ($this->eventDispatcher instanceof EventDispatcherInterface) {
-+   286   593x              [$operation, $storeId, $modelId] = $this->route($safeRequest);
++   285   634x          if ($this->eventDispatcher instanceof EventDispatcherInterface) {
++   286   605x              [$operation, $storeId, $modelId] = $this->route($safeRequest);
     287
-+   288   593x              $this->eventDispatcher->dispatch(new HttpResponseReceivedEvent(
-+   289   593x                  request: $safeRequest,
-+   290   593x                  response: $response,
-+   291   593x                  operation: $operation,
-+   292   593x                  storeId: $storeId,
-+   293   593x                  modelId: $modelId,
-+   294   593x              ));
++   288   605x              $this->eventDispatcher->dispatch(new HttpResponseReceivedEvent(
++   289   605x                  request: $safeRequest,
++   290   605x                  response: $response,
++   291   605x                  operation: $operation,
++   292   605x                  storeId: $storeId,
++   293   605x                  modelId: $modelId,
++   294   605x              ));
     295                 }
     296
-+   297   621x          return $response;
++   297   633x          return $response;
     298             }
     299
     300             /**
@@ -333,7 +333,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     306              */
     307             private function basePath(): ?string
     308             {
-+   309   712x          return $this->requestManager instanceof RequestManager ? $this->requestManager->basePath() : null;
++   309   724x          return $this->requestManager instanceof RequestManager ? $this->requestManager->basePath() : null;
     310             }
     311
     312             /**
@@ -348,8 +348,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     321              */
     322             private function declaresMoreThanLimit(string $contentLength, int $limit): bool
     323             {
-+   324   636x          if (1 !== preg_match('/\A[0-9]+\z/', $contentLength)) {
-+   325   626x              return false;
++   324   648x          if (1 !== preg_match('/\A[0-9]+\z/', $contentLength)) {
++   325   638x              return false;
     326                 }
     327
 +   328    10x          $declared = ltrim($contentLength, '0');
@@ -392,25 +392,25 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     365                 HttpRequestInterface $request,
     366                 int $limit,
     367             ): HttpResponseInterface {
-+   368   636x          if ($this->declaresMoreThanLimit($response->getHeaderLine('Content-Length'), $limit)) {
++   368   648x          if ($this->declaresMoreThanLimit($response->getHeaderLine('Content-Length'), $limit)) {
 +   369     5x              throw $this->responseTooLarge($request, $response, $limit);
     370                 }
     371
     372                 try {
-+   373   631x              [$content, $rewound] = $this->readBody($response, $limit);
++   373   643x              [$content, $rewound] = $this->readBody($response, $limit);
 +   374     5x          } catch (Throwable $throwable) {
 +   375     5x              throw $this->unreadableBody($request, $response, $throwable::class, $throwable->getMessage());
     376                 }
     377
-+   378   627x          if (strlen($content) > $limit) {
++   378   639x          if (strlen($content) > $limit) {
 +   379    21x              throw $this->responseTooLarge($request, $response, $limit);
     380                 }
     381
-+   382   608x          if ($rewound) {
-+   383   605x              return $response;
++   382   620x          if ($rewound) {
++   383   616x              return $response;
     384                 }
     385
-+   386     3x          return $response->withBody($this->requestManager->getHttpStreamFactory()->createStream($content));
++   386     4x          return $response->withBody($this->requestManager->getHttpStreamFactory()->createStream($content));
     387             }
     388
     389             /**
@@ -428,31 +428,31 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     401              */
     402             private function readBody(HttpResponseInterface $response, int $limit): array
     403             {
-+   404   631x          $body = $response->getBody();
++   404   643x          $body = $response->getBody();
     405
-+   406   631x          if ($body->isSeekable()) {
-+   407   627x              $body->rewind();
++   406   643x          if ($body->isSeekable()) {
++   407   638x              $body->rewind();
     408                 }
     409
-+   410   630x          $content = '';
++   410   642x          $content = '';
     411
-+   412   630x          while (! $body->eof() && strlen($content) <= $limit) {
-+   413   612x              $chunk = $body->read(min(8192, $limit + 1 - strlen($content)));
++   412   642x          while (! $body->eof() && strlen($content) <= $limit) {
++   413   623x              $chunk = $body->read(min(8192, $limit + 1 - strlen($content)));
     414
-+   415   610x              if ('' === $chunk) {
++   415   621x              if ('' === $chunk) {
 +   416   248x                  break;
     417                     }
     418
-+   419   365x              $content .= $chunk;
++   419   376x              $content .= $chunk;
     420                 }
     421
-+   422   627x          if (strlen($content) <= $limit && $body->isSeekable() && $body->eof()) {
-+   423   605x              $body->rewind();
++   422   639x          if (strlen($content) <= $limit && $body->isSeekable() && $body->eof()) {
++   423   616x              $body->rewind();
     424
-+   425   605x              return [$content, true];
++   425   616x              return [$content, true];
     426                 }
     427
-+   428    24x          return [$content, false];
++   428    25x          return [$content, false];
     429             }
     430
     431             /**
@@ -464,21 +464,21 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     437              */
     438             private function requestSent(HttpRequestInterface $safeRequest): void
     439             {
-+   440   745x          $this->lastRequest = $safeRequest;
-+   441   745x          $this->lastResponse = null;
++   440   757x          $this->lastRequest = $safeRequest;
++   441   757x          $this->lastResponse = null;
     442
-+   443   745x          if (! $this->eventDispatcher instanceof EventDispatcherInterface) {
++   443   757x          if (! $this->eventDispatcher instanceof EventDispatcherInterface) {
 +   444    33x              return;
     445                 }
     446
-+   447   712x          [$operation, $storeId, $modelId] = $this->route($safeRequest);
++   447   724x          [$operation, $storeId, $modelId] = $this->route($safeRequest);
     448
-+   449   712x          $this->eventDispatcher->dispatch(new HttpRequestSentEvent(
-+   450   712x              request: $safeRequest,
-+   451   712x              operation: $operation,
-+   452   712x              storeId: $storeId,
-+   453   712x              modelId: $modelId,
-+   454   712x          ));
++   449   724x          $this->eventDispatcher->dispatch(new HttpRequestSentEvent(
++   450   724x              request: $safeRequest,
++   451   724x              operation: $operation,
++   452   724x              storeId: $storeId,
++   453   724x              modelId: $modelId,
++   454   724x          ));
     455             }
     456
     457             /**
@@ -495,11 +495,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     468              */
     469             private function responseLimit(#[SensitiveParameter] HttpRequestInterface $request): int
     470             {
-+   471   744x          $ceiling = $this->requestManager instanceof RequestManager
-+   472   700x              ? $this->requestManager->responseCeiling($request)
++   471   756x          $ceiling = $this->requestManager instanceof RequestManager
++   472   712x              ? $this->requestManager->responseCeiling($request)
 +   473    44x              : null;
     474
-+   475   744x          return null === $ceiling ? $this->maxResponseBytes : max(1, min($this->maxResponseBytes, $ceiling));
++   475   756x          return null === $ceiling ? $this->maxResponseBytes : max(1, min($this->maxResponseBytes, $ceiling));
     476             }
     477
     478             /**
@@ -522,12 +522,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     495                 HttpResponseInterface | Throwable $outcome,
     496                 int $limit,
     497             ): HttpResponseInterface | Throwable {
-+   498   744x          $this->lastRequest = $safeRequest;
-+   499   744x          $this->lastResponse = null;
++   498   756x          $this->lastRequest = $safeRequest;
++   499   756x          $this->lastResponse = null;
     500
-+   501   744x          if ($outcome instanceof HttpResponseInterface) {
++   501   756x          if ($outcome instanceof HttpResponseInterface) {
     502                     try {
-+   503   650x                  return $this->accepted($request, $safeRequest, $outcome, $limit);
++   503   662x                  return $this->accepted($request, $safeRequest, $outcome, $limit);
 +   504    33x              } catch (Throwable $throwable) {
 +   505    33x                  $outcome = $throwable;
     506                     }
@@ -601,10 +601,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     574              */
     575             private function route(HttpRequestInterface $request): array
     576             {
-+   577   712x          foreach ($this->routeCandidates($request->getUri()->getPath()) as $path) {
-+   578   711x              foreach (self::ROUTES as $pattern => $operation) {
-+   579   711x                  if (1 === preg_match($pattern, $path, $matches)) {
-+   580   688x                      return [$operation, self::pathId($matches['store'] ?? ''), self::pathId($matches['model'] ?? '')];
++   577   724x          foreach ($this->routeCandidates($request->getUri()->getPath()) as $path) {
++   578   723x              foreach (self::ROUTES as $pattern => $operation) {
++   579   723x                  if (1 === preg_match($pattern, $path, $matches)) {
++   580   700x                      return [$operation, self::pathId($matches['store'] ?? ''), self::pathId($matches['model'] ?? '')];
     581                         }
     582                     }
     583                 }
@@ -629,10 +629,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     602              */
     603             private function routeCandidates(string $path): array
     604             {
-+   605   712x          $segments = explode('/', $path);
-+   606   712x          $basePath = $this->basePath();
++   605   724x          $segments = explode('/', $path);
++   606   724x          $basePath = $this->basePath();
     607
-+   608   712x          if (null === $basePath) {
++   608   724x          if (null === $basePath) {
 +   609    38x              if ('stores' === $segments[array_key_last($segments)]) {
 +   610     5x                  return ['stores'];
     611                     }
@@ -646,14 +646,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   619    33x              return $candidates;
     620                 }
     621
-+   622   674x          $base = explode('/', rtrim($basePath, '/'));
-+   623   674x          $prefix = array_slice($segments, 0, count($base));
++   622   686x          $base = explode('/', rtrim($basePath, '/'));
++   623   686x          $prefix = array_slice($segments, 0, count($base));
     624
-+   625   674x          if (array_map(rawurldecode(...), $prefix) !== array_map(rawurldecode(...), $base)) {
++   625   686x          if (array_map(rawurldecode(...), $prefix) !== array_map(rawurldecode(...), $base)) {
 +   626     1x              return [];
     627                 }
     628
-+   629   673x          return [ltrim(implode('/', array_slice($segments, count($base))), '/')];
++   629   685x          return [ltrim(implode('/', array_slice($segments, count($base))), '/')];
     630             }
     631
     632             /**

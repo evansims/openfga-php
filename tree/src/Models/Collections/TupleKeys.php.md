@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 3 of 3.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Models/Collections/TupleKeys.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Models/Collections/TupleKeys.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -56,9 +56,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      39             #[Override]
      40             public function jsonSerialize(): array
      41             {
-+    42   141x          return [
-+    43   141x              'tuple_keys' => parent::jsonSerialize(),
-+    44   141x          ];
++    42   142x          return [
++    43   142x              'tuple_keys' => parent::jsonSerialize(),
++    44   142x          ];
      45             }
      46         }
 ```

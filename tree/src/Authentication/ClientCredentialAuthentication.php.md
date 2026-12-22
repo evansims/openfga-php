@@ -2,9 +2,9 @@
 
 # `src/Authentication/ClientCredentialAuthentication.php`
 
-**100.0%** of lines covered: 91 of 91.
+**100.0%** of lines covered: 102 of 102.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Authentication/ClientCredentialAuthentication.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Authentication/ClientCredentialAuthentication.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -14,6 +14,7 @@ None.
 
 | Date | Change | Coverage | Pull request |
 | :--- | ---: | ---: | :--- |
+| 2026-12-22 | no change | 100.0% | [#196 feat: opt-in token renewal interfaces and a client credentials scope](https://github.com/evansims/openfga-php/pull/196) |
 | 2026-12-22 | no change | 100.0% | [#192 fix: harden the SDK against hostile servers and credential exposure](https://github.com/evansims/openfga-php/pull/192) |
 
 ## Source
@@ -42,423 +43,469 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      19         use SensitiveParameterValue;
      20         use UnexpectedValueException;
      21
-     22         use function http_build_query;
-     23         use function intdiv;
-     24         use function is_int;
-     25         use function is_string;
-     26         use function min;
-     27         use function rtrim;
-     28         use function sprintf;
-     29         use function strcspn;
-     30         use function strlen;
-     31         use function substr;
-     32         use function time;
-     33         use function trim;
-     34
-     35         /**
-     36          * OAuth 2.0 Client Credentials authentication strategy for OpenFGA client.
-     37          *
-     38          * This authentication strategy implements the OAuth 2.0 Client Credentials flow
-     39          * for authenticating with the OpenFGA API. It requests a token from the issuer
-     40          * with a form-encoded request, sends it with the Bearer scheme, and reuses it
-     41          * until shortly before it expires.
-     42          *
-     43          * The token is treated as opaque: the SDK never decodes it, because the OpenFGA
-     44          * API server verifies it. The issuer may be a bare host (https:// is assumed),
-     45          * a base URL (the token path /oauth/token is added), or the full token endpoint
-     46          * URL, which is used exactly as given.
-     47          *
-     48          * @see https://openfga.dev/docs/getting-started/setup-sdk-client#configuring-authentication Authentication configuration guide
-     49          * @see https://datatracker.ietf.org/doc/html/rfc6749#section-4.4 OAuth 2.0 Client Credentials Grant
-     50          */
-     51         final class ClientCredentialAuthentication implements AuthenticationInterface
-     52         {
-     53             /**
-     54              * Seconds before expiry at which a token stops being reused.
-     55              */
-     56             private const int EXPIRY_BUFFER_SECONDS = 10;
-     57
-     58             /**
-     59              * The message for a serialized field that is missing or has the wrong type, given the field's name.
-     60              */
-     61             private const string UNSERIALIZE_ERROR = 'Cannot unserialize ClientCredentialAuthentication: '
-     62                 . '%s is missing or has the wrong type.';
-     63
-     64             /**
-     65              * The characters trimmed from both ends of a configured value.
-     66              */
-     67             private const string WHITESPACE = " \t\n\r\0\x0B\x0C";
-     68
-     69             /**
-     70              * The OAuth client secret, held so that only the token request reveals it.
-     71              *
-     72              * @var SensitiveParameterValue<mixed>
-     73              */
-     74             private readonly SensitiveParameterValue $clientSecret;
-     75
-     76             /**
-     77              * The issuer as configured, held so that user info written into it stays hidden.
-     78              *
-     79              * @var SensitiveParameterValue<mixed>
-     80              */
-     81             private readonly SensitiveParameterValue $issuer;
-     82
-     83             /**
-     84              * Unix timestamp from which the current token is no longer reused, if any.
-     85              */
-     86             private ?int $refreshAt = null;
-     87
-     88             /**
-     89              * The current access token, if any.
-     90              */
-     91             private ?AccessToken $token = null;
-     92
-     93             /**
-     94              * Create a new client credentials authentication strategy.
-     95              *
-     96              * Initializes an OAuth 2.0 Client Credentials flow authentication strategy
-     97              * with the required parameters for token acquisition. The strategy
-     98              * automatically handles token requests and refreshes as needed.
-     99              *
-    100              * @param string $clientId     The OAuth client ID obtained from your authorization server
-    101              * @param string $clientSecret The OAuth client secret obtained from your authorization server
-    102              * @param string $audience     The OAuth audience parameter (typically the OpenFGA API address)
-    103              * @param string $issuer       The issuer host, base URL or token endpoint URL (for example 'auth.example.com')
-    104              */
-    105             public function __construct(
-    106                 private readonly string $clientId,
-    107                 #[SensitiveParameter]
-    108                 string $clientSecret,
-    109                 private readonly string $audience,
-    110                 #[SensitiveParameter]
-    111                 string $issuer,
-    112             ) {
-+   113   168x          $this->clientSecret = new SensitiveParameterValue($clientSecret);
-+   114   168x          $this->issuer = new SensitiveParameterValue($issuer);
-    115             }
-    116
-    117             /**
-    118              * Describe the strategy for var_dump() and print_r() without revealing its secret.
-    119              *
-    120              * The client secret is replaced with a placeholder. The issuer is shown without its query
-    121              * string or fragment, and anything in it before its last @ is shown as [redacted].
-    122              * The current access token, if any, is shown as an object that redacts its own value
-    123              * when dumped. dump(), var_export() and array casts read the properties directly and
-    124              * see a SensitiveParameterValue in place of the client secret and the issuer, and the
-    125              * token hides its own value from them too. serialize() still writes out the secret, the issuer and the token.
-    126              *
-    127              * @throws LogicException If the held issuer is not a string
-    128              *
-    129              * @return array{
-    130              *     clientId: string,
-    131              *     clientSecret: string,
-    132              *     audience: string,
-    133              *     issuer: string,
-    134              *     token: AccessToken|null,
-    135              * } The configuration and current token, with the client secret redacted
-    136              */
-    137             public function __debugInfo(): array
-    138             {
-+   139    29x          $issuer = trim(HeldValue::string($this->issuer), self::WHITESPACE);
-    140
-+   141    29x          return [
-+   142    29x              'clientId' => $this->clientId,
-+   143    29x              'clientSecret' => '[redacted]',
-+   144    29x              'audience' => $this->audience,
-+   145    29x              'issuer' => '' === $issuer ? '' : HttpUrl::shown($issuer),
-+   146    29x              'token' => $this->token,
-+   147    29x          ];
-    148             }
-    149
-    150             /**
-    151              * Serialize the strategy, its client secret and current token included.
-    152              *
-    153              * The client ID, the audience, the secret and the issuer as configured are written out
-    154              * in full, with the SDK's own AccessToken this strategy last fetched (or null) and the
-    155              * Unix timestamp from which that token is no longer reused (or null). A strategy
-    156              * restored with unserialize() can reuse the token and fetch the next one. Store the
-    157              * result as you would store the client secret itself.
-    158              *
-    159              * @throws LogicException If the held client secret or issuer is not a string
-    160              *
-    161              * @return array{
-    162              *     clientId: string,
-    163              *     clientSecret: string,
-    164              *     audience: string,
-    165              *     issuer: string,
-    166              *     token: AccessToken|null,
-    167              *     refreshAt: int|null,
-    168              * } The configuration, the current token and its refresh point
-    169              */
-    170             public function __serialize(): array
-    171             {
-+   172     4x          return [
-+   173     4x              'clientId' => $this->clientId,
-+   174     4x              'clientSecret' => HeldValue::string($this->clientSecret),
-+   175     4x              'audience' => $this->audience,
-+   176     4x              'issuer' => HeldValue::string($this->issuer),
-+   177     4x              'token' => $this->token,
-+   178     4x              'refreshAt' => $this->refreshAt,
-+   179     4x          ];
-    180             }
-    181
-    182             /**
-    183              * Restore a strategy from what __serialize() wrote, or from what 1.6.1 serialized.
-    184              *
-    185              * A missing token or refresh point is read as null, so the strategy asks for a new
-    186              * token before its next call. A token must be the SDK's own AccessToken, the only
-    187              * kind this strategy ever fetches, so __debugInfo() never hands out another object.
-    188              *
-    189              * @param array<mixed> $data The serialized fields, keyed by property name
-    190              *
-    191              * @throws UnexpectedValueException If a credential field is missing, or a field has the wrong type
-    192              */
-    193             public function __unserialize(#[SensitiveParameter] array $data): void
-    194             {
-+   195    13x          $fields = PropertyNameUnmangler::unmangle($data);
-+   196    13x          $token = $fields['token'] ?? null;
-+   197    13x          $refreshAt = $fields['refreshAt'] ?? null;
-    198
-+   199    13x          if (null !== $token && ! $token instanceof AccessToken) {
-+   200     3x              throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'token'));
-    201                 }
-    202
-+   203    10x          if (null !== $refreshAt && ! is_int($refreshAt)) {
-+   204     1x              throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'refreshAt'));
-    205                 }
-    206
-+   207     9x          $this->clientId = self::serializedString($fields, 'clientId');
-+   208     9x          $this->clientSecret = new SensitiveParameterValue(self::serializedString($fields, 'clientSecret'));
-+   209     8x          $this->audience = self::serializedString($fields, 'audience');
-+   210     8x          $this->issuer = new SensitiveParameterValue(self::serializedString($fields, 'issuer'));
-+   211     7x          $this->token = $token;
-+   212     7x          $this->refreshAt = $refreshAt;
-    213             }
-    214
-    215             /**
-    216              * Clear the current access token and force re-authentication.
-    217              *
-    218              * Removes the stored access token, forcing the authentication strategy
-    219              * to request a new token on the next API call. This is useful for
-    220              * handling authentication errors or forcing token refresh.
-    221              */
-    222             public function clearToken(): void
-    223             {
-+   224    97x          $this->token = null;
-+   225    97x          $this->refreshAt = null;
-    226             }
-    227
-    228             /**
-    229              * @inheritDoc
-    230              *
-    231              * @throws AuthenticationException  If a credential is blank or the issuer is not a valid http or https URL
-    232              * @throws InvalidArgumentException If message translation parameters are invalid
-    233              * @throws LogicException           If the held client secret or issuer is not a string
-    234              * @throws ReflectionException      If exception location capture fails
-    235              */
-    236             #[Override]
-    237             public function getAuthenticationRequest(StreamFactoryInterface $streamFactory): ?RequestContext
-    238             {
-+   239   129x          if ($this->hasUsableToken()) {
-+   240     3x              return null;
-    241                 }
-    242
-+   243   127x          $clientId = $this->requireField($this->clientId, 'the client ID is empty');
-+   244   123x          $clientSecret = $this->requireField(HeldValue::string($this->clientSecret), 'the client secret is empty');
-+   245   120x          $audience = $this->requireField($this->audience, 'the audience is empty');
-+   246   118x          $issuer = $this->requireField(HeldValue::string($this->issuer), 'the issuer is empty');
-    247
-+   248   116x          return new RequestContext(
-+   249   116x              method: RequestMethod::POST,
-+   250   116x              url: $this->tokenUrl($issuer),
-+   251   116x              body: $streamFactory->createStream(http_build_query([
-+   252   116x                  'grant_type' => 'client_credentials',
-+   253   116x                  'client_id' => $clientId,
-+   254   116x                  'client_secret' => $clientSecret,
-+   255   116x                  'audience' => $audience,
-+   256   116x              ], '', '&', PHP_QUERY_RFC1738)),
-+   257   116x              headers: [
-+   258   116x                  'Accept' => 'application/json',
-+   259   116x                  'Content-Type' => 'application/x-www-form-urlencoded',
-+   260   116x              ],
-+   261   116x              useApiUrl: false,
-+   262   116x              resendable: true,
-+   263   116x          );
-    264             }
-    265
-    266             /**
-    267              * @inheritDoc
-    268              *
-    269              * @throws LogicException If the held token's value is not a string
-    270              */
-    271             #[Override]
-    272             public function getAuthorizationHeader(): ?string
-    273             {
-+   274   127x          $token = $this->token;
-    275
-+   276   127x          if ($token instanceof AccessToken && $this->hasUsableToken()) {
-+   277    70x              return 'Bearer ' . $token->getToken();
-    278                 }
-    279
-+   280   119x          return null;
-    281             }
-    282
-    283             /**
-    284              * Get the current access token if available.
-    285              *
-    286              * Returns the stored access token, which may be null if no authentication
-    287              * has been performed yet or if the token has been explicitly cleared.
-    288              * The returned token may be expired; use the token's isExpired() method
-    289              * to check validity.
-    290              *
-    291              * @return AccessTokenInterface|null The current access token, or null if not authenticated
-    292              */
-    293             public function getToken(): ?AccessTokenInterface
-    294             {
-+   295    11x          return $this->token;
-    296             }
-    297
-    298             /**
-    299              * Handle the authentication response and update the stored token.
-    300              *
-    301              * Processes the OAuth token response and stores the access token it carries,
-    302              * together with the point from which it is no longer reused. The token itself
-    303              * is treated as opaque. Any previous token is discarded first, so a response
-    304              * that cannot be used leaves no token behind.
-    305              *
-    306              * @param ResponseInterface $response The authentication response from the OAuth server
-    307              *
-    308              * @throws AuthenticationException  If the token has already expired when it arrives
-    309              * @throws ClientThrowable          If the response format is invalid, contains unexpected data types, or is missing required fields
-    310              * @throws InvalidArgumentException If message translation parameters are invalid
-    311              * @throws JsonException            If JSON parsing of the response fails
-    312              * @throws ReflectionException      If location capture fails during exception creation
-    313              * @throws RuntimeException         If reading the response body fails
-    314              */
-    315             #[Override]
-    316             public function handleAuthenticationResponse(ResponseInterface $response): void
-    317             {
-+   318    96x          $this->clearToken();
-    319
-+   320    96x          $token = AccessToken::fromResponse($response);
-    321
-+   322    83x          if ($token->isExpired()) {
-+   323     5x              throw AuthenticationError::TokenInvalid->exception();
-    324                 }
+     22         use function array_key_exists;
+     23         use function http_build_query;
+     24         use function intdiv;
+     25         use function is_int;
+     26         use function is_string;
+     27         use function min;
+     28         use function rtrim;
+     29         use function sprintf;
+     30         use function strcspn;
+     31         use function strlen;
+     32         use function substr;
+     33         use function time;
+     34         use function trim;
+     35
+     36         /**
+     37          * OAuth 2.0 Client Credentials authentication strategy for OpenFGA client.
+     38          *
+     39          * This authentication strategy implements the OAuth 2.0 Client Credentials flow
+     40          * for authenticating with the OpenFGA API. It requests a token from the issuer
+     41          * with a form-encoded request, sends it with the Bearer scheme, and reuses it
+     42          * until shortly before it expires.
+     43          *
+     44          * The token is treated as opaque: the SDK never decodes it, because the OpenFGA
+     45          * API server verifies it. The issuer may be a bare host (https:// is assumed),
+     46          * a base URL (the token path /oauth/token is added), or the full token endpoint
+     47          * URL, which is used exactly as given.
+     48          *
+     49          * Issuers differ in how a client says which API it wants a token for. Pass an audience,
+     50          * such as 'https://api.us1.fga.dev/', to an issuer that identifies the API that way. Pass a
+     51          * scope, such as 'openfga.read openfga.write', to one that grants named permissions, with a
+     52          * null audience if it takes no audience. Pass both to an issuer that wants both, and neither
+     53          * to one that decides from the client ID alone.
+     54          *
+     55          * @see https://openfga.dev/docs/getting-started/setup-sdk-client#configuring-authentication Authentication configuration guide
+     56          * @see https://datatracker.ietf.org/doc/html/rfc6749#section-4.4 OAuth 2.0 Client Credentials Grant
+     57          * @see https://datatracker.ietf.org/doc/html/rfc6749#section-3.3 OAuth 2.0 access token scope
+     58          */
+     59         final class ClientCredentialAuthentication implements RenewableAuthenticationInterface
+     60         {
+     61             /**
+     62              * Seconds before expiry at which a token stops being reused.
+     63              */
+     64             private const int EXPIRY_BUFFER_SECONDS = 10;
+     65
+     66             /**
+     67              * The message for a serialized field that is missing or has the wrong type, given the field's name.
+     68              */
+     69             private const string UNSERIALIZE_ERROR = 'Cannot unserialize ClientCredentialAuthentication: '
+     70                 . '%s is missing or has the wrong type.';
+     71
+     72             /**
+     73              * The characters trimmed from both ends of a configured value.
+     74              */
+     75             private const string WHITESPACE = " \t\n\r\0\x0B\x0C";
+     76
+     77             /**
+     78              * The OAuth client secret, held so that only the token request reveals it.
+     79              *
+     80              * @var SensitiveParameterValue<mixed>
+     81              */
+     82             private readonly SensitiveParameterValue $clientSecret;
+     83
+     84             /**
+     85              * The issuer as configured, held so that user info written into it stays hidden.
+     86              *
+     87              * @var SensitiveParameterValue<mixed>
+     88              */
+     89             private readonly SensitiveParameterValue $issuer;
+     90
+     91             /**
+     92              * Unix timestamp from which the current token is no longer reused, if any.
+     93              */
+     94             private ?int $refreshAt = null;
+     95
+     96             /**
+     97              * The current access token, if any.
+     98              */
+     99             private ?AccessToken $token = null;
+    100
+    101             /**
+    102              * Create a new client credentials authentication strategy.
+    103              *
+    104              * Initializes an OAuth 2.0 Client Credentials flow authentication strategy
+    105              * with the required parameters for token acquisition. The strategy
+    106              * automatically handles token requests and refreshes as needed.
+    107              *
+    108              * Null for the audience or the scope leaves that field out of the token request. A blank
+    109              * string, such as an unset environment variable gives, is a mistake instead: the first
+    110              * call fails before anything is sent.
+    111              *
+    112              * @param string      $clientId     The OAuth client ID obtained from your authorization server
+    113              * @param string      $clientSecret The OAuth client secret obtained from your authorization server
+    114              * @param string|null $audience     The API the token is for, typically the OpenFGA API address (for example
+    115              *                                  'https://api.us1.fga.dev/'), or null for an issuer that takes no audience
+    116              * @param string      $issuer       The issuer host, base URL or token endpoint URL (for example 'auth.example.com')
+    117              * @param string|null $scope        The scopes to ask for, separated by spaces (for example
+    118              *                                  'openfga.read openfga.write'), or null for an issuer that needs none
+    119              */
+    120             public function __construct(
+    121                 private readonly string $clientId,
+    122                 #[SensitiveParameter]
+    123                 string $clientSecret,
+    124                 private readonly ?string $audience,
+    125                 #[SensitiveParameter]
+    126                 string $issuer,
+    127                 private readonly ?string $scope = null,
+    128             ) {
++   129   182x          $this->clientSecret = new SensitiveParameterValue($clientSecret);
++   130   182x          $this->issuer = new SensitiveParameterValue($issuer);
+    131             }
+    132
+    133             /**
+    134              * Describe the strategy for var_dump() and print_r() without revealing its secret.
+    135              *
+    136              * The client secret is replaced with a placeholder. The issuer is shown without its query
+    137              * string or fragment, and anything in it before its last @ is shown as [redacted].
+    138              * The current access token, if any, is shown as an object that redacts its own value
+    139              * when dumped. dump(), var_export() and array casts read the properties directly and
+    140              * see a SensitiveParameterValue in place of the client secret and the issuer, and the
+    141              * token hides its own value from them too. serialize() still writes out the secret, the issuer and the token.
+    142              *
+    143              * @throws LogicException If the held issuer is not a string
+    144              *
+    145              * @return array{
+    146              *     clientId: string,
+    147              *     clientSecret: string,
+    148              *     audience: string|null,
+    149              *     issuer: string,
+    150              *     scope: string|null,
+    151              *     token: AccessToken|null,
+    152              * } The configuration and current token, with the client secret redacted
+    153              */
+    154             public function __debugInfo(): array
+    155             {
++   156    36x          $issuer = trim(HeldValue::string($this->issuer), self::WHITESPACE);
+    157
++   158    36x          return [
++   159    36x              'clientId' => $this->clientId,
++   160    36x              'clientSecret' => '[redacted]',
++   161    36x              'audience' => $this->audience,
++   162    36x              'issuer' => '' === $issuer ? '' : HttpUrl::shown($issuer),
++   163    36x              'scope' => $this->scope,
++   164    36x              'token' => $this->token,
++   165    36x          ];
+    166             }
+    167
+    168             /**
+    169              * Serialize the strategy, its client secret and current token included.
+    170              *
+    171              * The client ID, the audience, the scope, the secret and the issuer as configured are written out
+    172              * in full, with the SDK's own AccessToken this strategy last fetched (or null) and the
+    173              * Unix timestamp from which that token is no longer reused (or null). A strategy
+    174              * restored with unserialize() can reuse the token and fetch the next one. Store the
+    175              * result as you would store the client secret itself.
+    176              *
+    177              * @throws LogicException If the held client secret or issuer is not a string
+    178              *
+    179              * @return array{
+    180              *     clientId: string,
+    181              *     clientSecret: string,
+    182              *     audience: string|null,
+    183              *     issuer: string,
+    184              *     scope: string|null,
+    185              *     token: AccessToken|null,
+    186              *     refreshAt: int|null,
+    187              * } The configuration, the current token and its refresh point
+    188              */
+    189             public function __serialize(): array
+    190             {
++   191     8x          return [
++   192     8x              'clientId' => $this->clientId,
++   193     8x              'clientSecret' => HeldValue::string($this->clientSecret),
++   194     8x              'audience' => $this->audience,
++   195     8x              'issuer' => HeldValue::string($this->issuer),
++   196     8x              'scope' => $this->scope,
++   197     8x              'token' => $this->token,
++   198     8x              'refreshAt' => $this->refreshAt,
++   199     8x          ];
+    200             }
+    201
+    202             /**
+    203              * Restore a strategy from what __serialize() wrote, or from what 1.6.1 serialized.
+    204              *
+    205              * A missing scope is read as null, because versions before 1.8.0 had none. A missing
+    206              * token or refresh point is read as null too, so the strategy asks for a new token
+    207              * before its next call. A token must be the SDK's own AccessToken, the only kind this
+    208              * strategy ever fetches, so __debugInfo() never hands out another object.
+    209              *
+    210              * @param array<mixed> $data The serialized fields, keyed by property name
+    211              *
+    212              * @throws UnexpectedValueException If a credential field is missing, or a field has the wrong type
+    213              */
+    214             public function __unserialize(#[SensitiveParameter] array $data): void
+    215             {
++   216    21x          $fields = PropertyNameUnmangler::unmangle($data);
++   217    21x          $scope = $fields['scope'] ?? null;
++   218    21x          $token = $fields['token'] ?? null;
++   219    21x          $refreshAt = $fields['refreshAt'] ?? null;
+    220
++   221    21x          if (null !== $scope && ! is_string($scope)) {
++   222     1x              throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'scope'));
+    223                 }
+    224
++   225    20x          if (null !== $token && ! $token instanceof AccessToken) {
++   226     3x              throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'token'));
+    227                 }
+    228
++   229    17x          if (null !== $refreshAt && ! is_int($refreshAt)) {
++   230     1x              throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, 'refreshAt'));
+    231                 }
+    232
++   233    16x          $this->clientId = self::serializedString($fields, 'clientId');
++   234    16x          $this->clientSecret = new SensitiveParameterValue(self::serializedString($fields, 'clientSecret'));
++   235    15x          $this->audience = array_key_exists('audience', $fields) && null === $fields['audience']
++   236     2x              ? null
++   237    13x              : self::serializedString($fields, 'audience');
++   238    13x          $this->issuer = new SensitiveParameterValue(self::serializedString($fields, 'issuer'));
++   239    12x          $this->scope = $scope;
++   240    12x          $this->token = $token;
++   241    12x          $this->refreshAt = $refreshAt;
+    242             }
+    243
+    244             /**
+    245              * @inheritDoc
+    246              */
+    247             #[Override]
+    248             public function clearToken(): void
+    249             {
++   250   102x          $this->token = null;
++   251   102x          $this->refreshAt = null;
+    252             }
+    253
+    254             /**
+    255              * @inheritDoc
+    256              *
+    257              * @throws AuthenticationException  If a credential is blank or the issuer is not a valid http or https URL
+    258              * @throws InvalidArgumentException If message translation parameters are invalid
+    259              * @throws LogicException           If the held client secret or issuer is not a string
+    260              * @throws ReflectionException      If exception location capture fails
+    261              */
+    262             #[Override]
+    263             public function getAuthenticationRequest(StreamFactoryInterface $streamFactory): ?RequestContext
+    264             {
++   265   146x          if ($this->hasUsableToken()) {
++   266     3x              return null;
+    267                 }
+    268
++   269   144x          $clientId = $this->requireField($this->clientId, 'the client ID is empty');
++   270   140x          $clientSecret = $this->requireField(HeldValue::string($this->clientSecret), 'the client secret is empty');
++   271   137x          $audience = $this->optionalField($this->audience, 'the audience is empty (pass null to send none)');
++   272   134x          $issuer = $this->requireField(HeldValue::string($this->issuer), 'the issuer is empty');
++   273   132x          $scope = $this->optionalField($this->scope, 'the scope is empty (pass null to send none)');
+    274
++   275   130x          return new RequestContext(
++   276   130x              method: RequestMethod::POST,
++   277   130x              url: $this->tokenUrl($issuer),
++   278   130x              body: $streamFactory->createStream(http_build_query([
++   279   130x                  'grant_type' => 'client_credentials',
++   280   130x                  'client_id' => $clientId,
++   281   130x                  'client_secret' => $clientSecret,
++   282   130x                  'audience' => $audience,
++   283   130x                  'scope' => $scope,
++   284   130x              ], '', '&', PHP_QUERY_RFC1738)),
++   285   130x              headers: [
++   286   130x                  'Accept' => 'application/json',
++   287   130x                  'Content-Type' => 'application/x-www-form-urlencoded',
++   288   130x              ],
++   289   130x              useApiUrl: false,
++   290   130x              resendable: true,
++   291   130x          );
+    292             }
+    293
+    294             /**
+    295              * @inheritDoc
+    296              *
+    297              * @throws LogicException If the held token's value is not a string
+    298              */
+    299             #[Override]
+    300             public function getAuthorizationHeader(): ?string
+    301             {
++   302   136x          $token = $this->token;
+    303
++   304   136x          if ($token instanceof AccessToken && $this->hasUsableToken()) {
++   305    76x              return 'Bearer ' . $token->getToken();
+    306                 }
+    307
++   308   129x          return null;
+    309             }
+    310
+    311             /**
+    312              * Get the current access token if available.
+    313              *
+    314              * Returns the stored access token, which may be null if no authentication
+    315              * has been performed yet or if the token has been explicitly cleared.
+    316              * The returned token may be expired; use the token's isExpired() method
+    317              * to check validity.
+    318              *
+    319              * @return AccessTokenInterface|null The current access token, or null if not authenticated
+    320              */
+    321             public function getToken(): ?AccessTokenInterface
+    322             {
++   323     9x          return $this->token;
+    324             }
     325
-+   326    78x          $expires = $token->getExpires();
-+   327    78x          $lifetime = $expires - time();
-    328
-+   329    78x          $this->token = $token;
-+   330    78x          $this->refreshAt = $expires - min(self::EXPIRY_BUFFER_SECONDS, intdiv($lifetime, 2));
-    331             }
-    332
-    333             /**
-    334              * @inheritDoc
-    335              */
-    336             #[Override]
-    337             public function requiresAuthentication(): bool
-    338             {
-+   339   111x          return true;
-    340             }
-    341
-    342             /**
-    343              * Read a required string field from a serialized strategy.
-    344              *
-    345              * @param array<string, mixed> $fields The serialized fields, keyed by property name
-    346              * @param string               $name   The field to read (for example 'clientSecret')
-    347              *
-    348              * @throws UnexpectedValueException If the field is missing or is not a string
-    349              *
-    350              * @return string The field's value
-    351              */
-    352             private static function serializedString(#[SensitiveParameter] array $fields, string $name): string
-    353             {
-+   354     9x          if (isset($fields[$name]) && is_string($fields[$name])) {
-+   355     9x              return $fields[$name];
-    356                 }
-    357
-+   358     2x          throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, $name));
+    326             /**
+    327              * Handle the authentication response and update the stored token.
+    328              *
+    329              * Processes the OAuth token response and stores the access token it carries,
+    330              * together with the point from which it is no longer reused. The token itself
+    331              * is treated as opaque. Any previous token is discarded first, so a response
+    332              * that cannot be used leaves no token behind.
+    333              *
+    334              * @param ResponseInterface $response The authentication response from the OAuth server
+    335              *
+    336              * @throws AuthenticationException  If the token has already expired when it arrives
+    337              * @throws ClientThrowable          If the response format is invalid, contains unexpected data types, or is missing required fields
+    338              * @throws InvalidArgumentException If message translation parameters are invalid
+    339              * @throws JsonException            If JSON parsing of the response fails
+    340              * @throws ReflectionException      If location capture fails during exception creation
+    341              * @throws RuntimeException         If reading the response body fails
+    342              */
+    343             #[Override]
+    344             public function handleAuthenticationResponse(ResponseInterface $response): void
+    345             {
++   346   101x          $this->clearToken();
+    347
++   348   101x          $token = AccessToken::fromResponse($response);
+    349
++   350    88x          if ($token->isExpired()) {
++   351     5x              throw AuthenticationError::TokenInvalid->exception();
+    352                 }
+    353
++   354    83x          $expires = $token->getExpires();
++   355    83x          $lifetime = $expires - time();
+    356
++   357    83x          $this->token = $token;
++   358    83x          $this->refreshAt = $expires - min(self::EXPIRY_BUFFER_SECONDS, intdiv($lifetime, 2));
     359             }
     360
     361             /**
-    362              * Check whether a token is held and has not reached its refresh point.
-    363              *
-    364              * @return bool True while the stored token may still be sent
-    365              */
-    366             private function hasUsableToken(): bool
-    367             {
-+   368   137x          return $this->token instanceof AccessToken
-+   369   137x              && null !== $this->refreshAt
-+   370   137x              && time() < $this->refreshAt;
-    371             }
-    372
-    373             /**
-    374              * Trim a credential field and reject it when it is blank.
+    362              * @inheritDoc
+    363              */
+    364             #[Override]
+    365             public function requiresAuthentication(): bool
+    366             {
++   367   123x          return true;
+    368             }
+    369
+    370             /**
+    371              * Read a required string field from a serialized strategy.
+    372              *
+    373              * @param array<string, mixed> $fields The serialized fields, keyed by property name
+    374              * @param string               $name   The field to read (for example 'clientSecret')
     375              *
-    376              * @param string $value  The configured value
-    377              * @param string $reason The failure reason to report when the value is blank (for example 'the issuer is empty')
-    378              *
-    379              * @throws AuthenticationException  If the value is blank
-    380              * @throws InvalidArgumentException If message translation parameters are invalid
-    381              * @throws ReflectionException      If exception location capture fails
-    382              *
-    383              * @return string The trimmed value
-    384              */
-    385             private function requireField(string $value, string $reason): string
-    386             {
-+   387   127x          $trimmed = trim($value, self::WHITESPACE);
+    376              * @throws UnexpectedValueException If the field is missing or is not a string
+    377              *
+    378              * @return string The field's value
+    379              */
+    380             private static function serializedString(#[SensitiveParameter] array $fields, string $name): string
+    381             {
++   382    16x          if (isset($fields[$name]) && is_string($fields[$name])) {
++   383    16x              return $fields[$name];
+    384                 }
+    385
++   386     4x          throw new UnexpectedValueException(sprintf(self::UNSERIALIZE_ERROR, $name));
+    387             }
     388
-+   389   127x          if ('' === $trimmed) {
-+   390    11x              throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => $reason]);
-    391                 }
-    392
-+   393   123x          return $trimmed;
-    394             }
-    395
-    396             /**
-    397              * Build the token endpoint URL from the configured issuer.
-    398              *
-    399              * An issuer without a scheme gets https://. The issuer is rejected when it holds
-    400              * whitespace or a control character, cannot be parsed, has a scheme other than
-    401              * http or https, has no host, or carries credentials. Nothing else is checked: the
-    402              * PSR-7 factory and the HTTP client reject what they cannot send. An issuer whose
-    403              * path is empty or "/" gets the path /oauth/token; any other issuer is used exactly
-    404              * as given, query string included.
-    405              *
-    406              * @param string $issuer The trimmed issuer (for example 'auth.example.com' or 'https://auth.example.com/oauth/token')
+    389             /**
+    390              * Check whether a token is held and has not reached its refresh point.
+    391              *
+    392              * @return bool True while the stored token may still be sent
+    393              */
+    394             private function hasUsableToken(): bool
+    395             {
++   396   151x          return $this->token instanceof AccessToken
++   397   151x              && null !== $this->refreshAt
++   398   151x              && time() < $this->refreshAt;
+    399             }
+    400
+    401             /**
+    402              * Trim a field the issuer may not need, and reject it when it is set but blank.
+    403              *
+    404              * @param string|null $value  The configured value, or null for none
+    405              * @param string      $reason The failure reason to report when the value is blank
+    406              *                            (for example 'the scope is empty (pass null to send none)')
     407              *
-    408              * @throws AuthenticationException  If the issuer is not a valid http or https URL or contains credentials
+    408              * @throws AuthenticationException  If the value is blank
     409              * @throws InvalidArgumentException If message translation parameters are invalid
     410              * @throws ReflectionException      If exception location capture fails
     411              *
-    412              * @return string The URL the token request is sent to
+    412              * @return string|null The trimmed value, or null, which http_build_query() leaves out of the token request
     413              */
-    414             private function tokenUrl(#[SensitiveParameter] string $issuer): string
+    414             private function optionalField(?string $value, string $reason): ?string
     415             {
-+   416   116x          $url = '' !== HttpUrl::schemePrefix($issuer) ? $issuer : 'https://' . $issuer;
-+   417   116x          $parts = HttpUrl::parse($url);
++   416   137x          return null === $value ? null : $this->requireField($value, $reason);
+    417             }
     418
-+   419   116x          if (null === $parts) {
-+   420     7x              throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => 'the issuer is not a valid http or https URL']);
-    421                 }
-    422
-+   423   109x          if (isset($parts['user']) || isset($parts['pass'])) {
-+   424     3x              throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => 'the issuer must not contain credentials']);
-    425                 }
-    426
-+   427   106x          $path = $parts['path'] ?? '';
-    428
-+   429   106x          if ('' !== $path && '/' !== $path) {
-+   430    12x              return $url;
-    431                 }
-    432
-+   433    94x          $authorityStart = strlen($parts['scheme']) + 3;
-+   434    94x          $baseLength = $authorityStart + strcspn($url, '?#', $authorityStart);
-    435
-+   436    94x          return rtrim(substr($url, 0, $baseLength), '/') . '/oauth/token' . substr($url, $baseLength);
-    437             }
-    438         }
+    419             /**
+    420              * Trim a credential field and reject it when it is blank.
+    421              *
+    422              * @param string $value  The configured value
+    423              * @param string $reason The failure reason to report when the value is blank (for example 'the issuer is empty')
+    424              *
+    425              * @throws AuthenticationException  If the value is blank
+    426              * @throws InvalidArgumentException If message translation parameters are invalid
+    427              * @throws ReflectionException      If exception location capture fails
+    428              *
+    429              * @return string The trimmed value
+    430              */
+    431             private function requireField(string $value, string $reason): string
+    432             {
++   433   144x          $trimmed = trim($value, self::WHITESPACE);
+    434
++   435   144x          if ('' === $trimmed) {
++   436    14x              throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => $reason]);
+    437                 }
+    438
++   439   140x          return $trimmed;
+    440             }
+    441
+    442             /**
+    443              * Build the token endpoint URL from the configured issuer.
+    444              *
+    445              * An issuer without a scheme gets https://. The issuer is rejected when it holds
+    446              * whitespace or a control character, cannot be parsed, has a scheme other than
+    447              * http or https, has no host, or carries credentials. Nothing else is checked: the
+    448              * PSR-7 factory and the HTTP client reject what they cannot send. An issuer whose
+    449              * path is empty or "/" gets the path /oauth/token; any other issuer is used exactly
+    450              * as given, query string included.
+    451              *
+    452              * @param string $issuer The trimmed issuer (for example 'auth.example.com' or 'https://auth.example.com/oauth/token')
+    453              *
+    454              * @throws AuthenticationException  If the issuer is not a valid http or https URL or contains credentials
+    455              * @throws InvalidArgumentException If message translation parameters are invalid
+    456              * @throws ReflectionException      If exception location capture fails
+    457              *
+    458              * @return string The URL the token request is sent to
+    459              */
+    460             private function tokenUrl(#[SensitiveParameter] string $issuer): string
+    461             {
++   462   130x          $url = '' !== HttpUrl::schemePrefix($issuer) ? $issuer : 'https://' . $issuer;
++   463   130x          $parts = HttpUrl::parse($url);
+    464
++   465   130x          if (null === $parts) {
++   466     7x              throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => 'the issuer is not a valid http or https URL']);
+    467                 }
+    468
++   469   123x          if (isset($parts['user']) || isset($parts['pass'])) {
++   470     3x              throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => 'the issuer must not contain credentials']);
+    471                 }
+    472
++   473   120x          $path = $parts['path'] ?? '';
+    474
++   475   120x          if ('' !== $path && '/' !== $path) {
++   476    12x              return $url;
+    477                 }
+    478
++   479   108x          $authorityStart = strlen($parts['scheme']) + 3;
++   480   108x          $baseLength = $authorityStart + strcspn($url, '?#', $authorityStart);
+    481
++   482   108x          return rtrim(substr($url, 0, $baseLength), '/') . '/oauth/token' . substr($url, $baseLength);
+    483             }
+    484         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

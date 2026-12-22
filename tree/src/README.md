@@ -2,28 +2,28 @@
 
 # `src/`
 
-**100.0%** covered: 7,829 of 7,829.
+**100.0%** covered: 7,822 of 7,822.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
 | [AuthZen/](AuthZen/README.md) | 100.0% | ██████████ | 562 | 562 | 0 |
-| [Authentication/](Authentication/README.md) | 100.0% | ██████████ | 190 | 190 | 0 |
+| [Authentication/](Authentication/README.md) | 100.0% | ██████████ | 201 | 201 | 0 |
 | [Context/](Context/README.md) | 100.0% | ██████████ | 41 | 41 | 0 |
 | [Dsl/](Dsl/README.md) | 100.0% | ██████████ | 174 | 174 | 0 |
 | [Events/](Events/README.md) | 100.0% | ██████████ | 79 | 79 | 0 |
 | [Exceptions/](Exceptions/README.md) | 100.0% | ██████████ | 133 | 133 | 0 |
 | [Integration/](Integration/README.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [Models/](Models/README.md) | 100.0% | ██████████ | 1,358 | 1,358 | 0 |
-| [Network/](Network/README.md) | 100.0% | ██████████ | 680 | 680 | 0 |
+| [Network/](Network/README.md) | 100.0% | ██████████ | 682 | 682 | 0 |
 | [Observability/](Observability/README.md) | 100.0% | ██████████ | 353 | 353 | 0 |
 | [Repositories/](Repositories/README.md) | 100.0% | ██████████ | 410 | 410 | 0 |
 | [Requests/](Requests/README.md) | 100.0% | ██████████ | 462 | 462 | 0 |
 | [Responses/](Responses/README.md) | 100.0% | ██████████ | 445 | 445 | 0 |
 | [Results/](Results/README.md) | 100.0% | ██████████ | 37 | 37 | 0 |
 | [Schemas/](Schemas/README.md) | 100.0% | ██████████ | 420 | 420 | 0 |
-| [Services/](Services/README.md) | 100.0% | ██████████ | 1,086 | 1,086 | 0 |
+| [Services/](Services/README.md) | 100.0% | ██████████ | 1,073 | 1,073 | 0 |
 | [Translation/](Translation/README.md) | 100.0% | ██████████ | 132 | 132 | 0 |
-| [Client.php](Client.php.md) | 100.0% | ██████████ | 454 | 454 | 0 |
+| [Client.php](Client.php.md) | 100.0% | ██████████ | 447 | 447 | 0 |
 | [Helpers.php](Helpers.php.md) | 100.0% | ██████████ | 285 | 285 | 0 |
 | [Language.php](Language.php.md) | 100.0% | ██████████ | 56 | 56 | 0 |
 | [Messages.php](Messages.php.md) | 100.0% | ██████████ | 119 | 119 | 0 |

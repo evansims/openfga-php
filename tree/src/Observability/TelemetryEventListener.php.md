@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 25 of 25.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Observability/TelemetryEventListener.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Observability/TelemetryEventListener.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -45,7 +45,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      22             public function __construct(
      23                 private ?TelemetryInterface $telemetry,
      24             ) {
-+    25   606x      }
++    25   621x      }
      26
      27             /**
      28              * @inheritDoc
@@ -55,15 +55,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      32             #[Override]
      33             public function onHttpRequestSent(HttpRequestSentEvent $event): void
      34             {
-+    35   469x          $request = $event->getRequest();
-+    36   469x          $this->telemetry?->recordSpan('http.request.sent', [
-+    37   469x              'http.method' => $request->getMethod(),
-+    38   469x              'http.url' => RequestRedactor::url($request->getUri()),
-+    39   469x              'http.request.body.size' => $request->getBody()->getSize(),
-+    40   469x              'openfga.operation' => $event->getOperation(),
-+    41   469x              'openfga.store_id' => $event->getStoreId(),
-+    42   469x              'openfga.model_id' => $event->getModelId(),
-+    43   469x          ]);
++    35   481x          $request = $event->getRequest();
++    36   481x          $this->telemetry?->recordSpan('http.request.sent', [
++    37   481x              'http.method' => $request->getMethod(),
++    38   481x              'http.url' => RequestRedactor::url($request->getUri()),
++    39   481x              'http.request.body.size' => $request->getBody()->getSize(),
++    40   481x              'openfga.operation' => $event->getOperation(),
++    41   481x              'openfga.store_id' => $event->getStoreId(),
++    42   481x              'openfga.model_id' => $event->getModelId(),
++    43   481x          ]);
      44             }
      45
      46             /**
@@ -72,24 +72,24 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      49             #[Override]
      50             public function onHttpResponseReceived(HttpResponseReceivedEvent $event): void
      51             {
-+    52   466x          $response = $event->getResponse();
-+    53   466x          $attributes = [
-+    54   466x              'openfga.operation' => $event->getOperation(),
-+    55   466x              'openfga.store_id' => $event->getStoreId(),
-+    56   466x              'openfga.model_id' => $event->getModelId(),
-+    57   466x          ];
++    52   478x          $response = $event->getResponse();
++    53   478x          $attributes = [
++    54   478x              'openfga.operation' => $event->getOperation(),
++    55   478x              'openfga.store_id' => $event->getStoreId(),
++    56   478x              'openfga.model_id' => $event->getModelId(),
++    57   478x          ];
      58
-+    59   466x          if ($response instanceof ResponseInterface) {
-+    60   373x              $attributes['http.status_code'] = $response->getStatusCode();
-+    61   373x              $attributes['http.response.body.size'] = $response->getBody()->getSize();
++    59   478x          if ($response instanceof ResponseInterface) {
++    60   385x              $attributes['http.status_code'] = $response->getStatusCode();
++    61   385x              $attributes['http.response.body.size'] = $response->getBody()->getSize();
      62                 }
      63
-+    64   466x          if ($event->getException() instanceof Throwable) {
++    64   478x          if ($event->getException() instanceof Throwable) {
 +    65   122x              $attributes['exception.type'] = $event->getException()::class;
 +    66   122x              $attributes['exception.message'] = $event->getException()->getMessage();
      67                 }
      68
-+    69   466x          $this->telemetry?->recordSpan('http.response.received', $attributes);
++    69   478x          $this->telemetry?->recordSpan('http.response.received', $attributes);
      70             }
      71
      72             /**
@@ -104,7 +104,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      81             #[Override]
      82             public function onOperationCompleted(OperationCompletedEvent $event): void
      83             {
-+    84   601x      }
++    84   616x      }
      85
      86             /**
      87              * Record nothing for the start of an operation.
@@ -117,7 +117,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      94             #[Override]
      95             public function onOperationStarted(OperationStartedEvent $event): void
      96             {
-+    97   601x      }
++    97   616x      }
      98         }
 ```
 

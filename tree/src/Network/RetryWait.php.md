@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 6 of 6.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Network/RetryWait.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Network/RetryWait.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -50,7 +50,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      27              */
      28             public function __construct(private readonly ?float $limit)
      29             {
-+    30   833x      }
++    30   849x      }
      31
      32             /**
      33              * Take a wait from the budget, when the budget still covers it.
@@ -62,15 +62,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      39              */
      40             public function take(int $milliseconds): bool
      41             {
-+    42    66x          $total = $this->waited + $milliseconds;
++    42    67x          $total = $this->waited + $milliseconds;
      43
-+    44    66x          if (null !== $this->limit && (0.0 === $this->limit || $this->limit < $total)) {
++    44    67x          if (null !== $this->limit && (0.0 === $this->limit || $this->limit < $total)) {
 +    45    15x              return false;
      46                 }
      47
-+    48    59x          $this->waited = $total;
++    48    60x          $this->waited = $total;
      49
-+    50    59x          return true;
++    50    60x          return true;
      51             }
      52         }
 ```

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 8 of 8.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Events/AbstractEvent.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Events/AbstractEvent.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -46,8 +46,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      29             public function __construct(
      30                 private readonly array $payload = [],
      31             ) {
-+    32   913x          $this->eventId = uniqid('event_', true);
-+    33   913x          $this->occurredAt = new DateTimeImmutable;
++    32   928x          $this->eventId = uniqid('event_', true);
++    33   928x          $this->occurredAt = new DateTimeImmutable;
      34             }
      35
      36             /**
@@ -65,7 +65,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48             #[Override]
      49             public function getEventType(): string
      50             {
-+    51   881x          return static::class;
++    51   896x          return static::class;
      52             }
      53
      54             /**

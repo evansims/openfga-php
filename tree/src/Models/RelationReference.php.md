@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Models/RelationReference.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Models/RelationReference.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -61,15 +61,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      44             #[Override]
      45             public static function schema(): SchemaInterface
      46             {
-+    47  1054x          return self::$schema ??= new Schema(
-+    48  1054x              className: self::class,
-+    49  1054x              properties: [
-+    50  1054x                  new SchemaProperty(name: 'type', type: 'string', required: true),
-+    51  1054x                  new SchemaProperty(name: 'relation', type: 'string', required: false),
-+    52  1054x                  new SchemaProperty(name: 'wildcard', type: 'object', required: false),
-+    53  1054x                  new SchemaProperty(name: 'condition', type: 'string', required: false),
-+    54  1054x              ],
-+    55  1054x          );
++    47  1069x          return self::$schema ??= new Schema(
++    48  1069x              className: self::class,
++    49  1069x              properties: [
++    50  1069x                  new SchemaProperty(name: 'type', type: 'string', required: true),
++    51  1069x                  new SchemaProperty(name: 'relation', type: 'string', required: false),
++    52  1069x                  new SchemaProperty(name: 'wildcard', type: 'object', required: false),
++    53  1069x                  new SchemaProperty(name: 'condition', type: 'string', required: false),
++    54  1069x              ],
++    55  1069x          );
      56             }
      57
      58             /**

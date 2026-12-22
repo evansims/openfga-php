@@ -2,17 +2,16 @@
 
 # `src/Services/`
 
-**100.0%** covered: 1,086 of 1,086.
+**100.0%** covered: 1,073 of 1,073.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
 | [AssertionService.php](AssertionService.php.md) | 100.0% | ██████████ | 167 | 167 | 0 |
-| [AuthenticationService.php](AuthenticationService.php.md) | 100.0% | ██████████ | 82 | 82 | 0 |
+| [AuthenticationService.php](AuthenticationService.php.md) | 100.0% | ██████████ | 88 | 88 | 0 |
 | [AuthorizationService.php](AuthorizationService.php.md) | 100.0% | ██████████ | 97 | 97 | 0 |
 | [EventAwareTelemetryService.php](EventAwareTelemetryService.php.md) | 100.0% | ██████████ | 83 | 83 | 0 |
 | [HttpService.php](HttpService.php.md) | 100.0% | ██████████ | 151 | 151 | 0 |
 | [ModelService.php](ModelService.php.md) | 100.0% | ██████████ | 60 | 60 | 0 |
-| [RenewingAuthenticationService.php](RenewingAuthenticationService.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
 | [StoreService.php](StoreService.php.md) | 100.0% | ██████████ | 98 | 98 | 0 |
 | [TelemetryService.php](TelemetryService.php.md) | 100.0% | ██████████ | 55 | 55 | 0 |
 | [TelemetryServiceInterface.php](TelemetryServiceInterface.php.md) | 100.0% | ██████████ | 10 | 10 | 0 |

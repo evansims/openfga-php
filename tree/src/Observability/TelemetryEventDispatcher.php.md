@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 19 of 19.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Observability/TelemetryEventDispatcher.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Observability/TelemetryEventDispatcher.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -52,7 +52,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      29                 private EventDispatcherInterface $dispatcher,
      30                 private TelemetryEventListenerInterface $listener,
      31             ) {
-+    32   607x      }
++    32   622x      }
      33
      34             /**
      35              * @inheritDoc
@@ -76,11 +76,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      53             public function dispatch(EventInterface $event): void
      54             {
      55                 try {
-+    56   605x              $this->notifyListener($event);
++    56   620x              $this->notifyListener($event);
 +    57     2x          } catch (Throwable) {
      58                 }
      59
-+    60   605x          $this->dispatcher->dispatch($event);
++    60   620x          $this->dispatcher->dispatch($event);
      61             }
      62
      63             /**
@@ -121,26 +121,26 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      98              */
      99             private function notifyListener(EventInterface $event): void
     100             {
-+   101   605x          if ($event instanceof HttpRequestSentEvent) {
-+   102   471x              $this->listener->onHttpRequestSent($event);
++   101   620x          if ($event instanceof HttpRequestSentEvent) {
++   102   483x              $this->listener->onHttpRequestSent($event);
     103
-+   104   469x              return;
++   104   481x              return;
     105                 }
     106
-+   107   603x          if ($event instanceof HttpResponseReceivedEvent) {
-+   108   467x              $this->listener->onHttpResponseReceived($event);
++   107   618x          if ($event instanceof HttpResponseReceivedEvent) {
++   108   479x              $this->listener->onHttpResponseReceived($event);
     109
-+   110   466x              return;
++   110   478x              return;
     111                 }
     112
-+   113   602x          if ($event instanceof OperationStartedEvent) {
-+   114   602x              $this->listener->onOperationStarted($event);
++   113   617x          if ($event instanceof OperationStartedEvent) {
++   114   617x              $this->listener->onOperationStarted($event);
     115
-+   116   602x              return;
++   116   617x              return;
     117                 }
     118
-+   119   601x          if ($event instanceof OperationCompletedEvent) {
-+   120   601x              $this->listener->onOperationCompleted($event);
++   119   616x          if ($event instanceof OperationCompletedEvent) {
++   120   616x              $this->listener->onOperationCompleted($event);
     121                 }
     122             }
     123         }

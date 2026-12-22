@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Network/ChunkRetry.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Network/ChunkRetry.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -99,7 +99,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      76              */
      77             public static function retries(int $requested): int
      78             {
-+    79   155x          return max(0, min(self::MAX_RETRIES, $requested));
++    79   156x          return max(0, min(self::MAX_RETRIES, $requested));
      80             }
      81
      82             /**

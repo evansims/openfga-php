@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 19 of 19.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Network/HttpUrl.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Network/HttpUrl.php) at `58d607d`
 
 ## Uncovered lines
 
@@ -72,22 +72,22 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      49              */
      50             public static function parse(#[SensitiveParameter] string $url): ?array
      51             {
-+    52   760x          if (1 === preg_match('/[\x00-\x20\x7F]/', $url)) {
++    52   781x          if (1 === preg_match('/[\x00-\x20\x7F]/', $url)) {
 +    53    17x              return null;
      54                 }
      55
-+    56   746x          $parts = parse_url($url);
++    56   767x          $parts = parse_url($url);
      57
      58                 if (
-+    59   746x              ! is_array($parts)
-+    60   746x              || ! isset($parts['scheme'], $parts['host'])
-+    61   746x              || ! in_array(strtolower($parts['scheme']), ['http', 'https'], true)
-+    62   746x              || '' === $parts['host']
++    59   767x              ! is_array($parts)
++    60   767x              || ! isset($parts['scheme'], $parts['host'])
++    61   767x              || ! in_array(strtolower($parts['scheme']), ['http', 'https'], true)
++    62   767x              || '' === $parts['host']
      63                 ) {
 +    64    28x              return null;
      65                 }
      66
-+    67   721x          return $parts;
++    67   742x          return $parts;
      68             }
      69
      70             /**
@@ -98,7 +98,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      75              */
      76             public static function schemePrefix(#[SensitiveParameter] string $url): string
      77             {
-+    78   148x          return 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $url, $match) ? $match[0] : '';
++    78   162x          return 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $url, $match) ? $match[0] : '';
      79             }
      80
      81             /**
@@ -115,15 +115,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      92              */
      93             public static function shown(#[SensitiveParameter] string $url): string
      94             {
-+    95    73x          $length = strcspn($url, '?#');
++    95    80x          $length = strcspn($url, '?#');
      96
-+    97    73x          if (str_contains(substr($url, $length), '@')) {
++    97    80x          if (str_contains(substr($url, $length), '@')) {
 +    98    11x              return self::schemePrefix($url) . RequestRedactor::PLACEHOLDER;
      99                 }
     100
-+   101    62x          $shown = self::withoutUserInfo(strtr(ErrorText::escape(substr($url, 0, $length)), [' ' => '%20']));
++   101    69x          $shown = self::withoutUserInfo(strtr(ErrorText::escape(substr($url, 0, $length)), [' ' => '%20']));
     102
-+   103    62x          return '' === $shown ? RequestRedactor::PLACEHOLDER : $shown;
++   103    69x          return '' === $shown ? RequestRedactor::PLACEHOLDER : $shown;
     104             }
     105
     106             /**
@@ -138,10 +138,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     115              */
     116             public static function withoutUserInfo(#[SensitiveParameter] string $url): string
     117             {
-+   118    67x          $at = strrpos($url, '@');
++   118    74x          $at = strrpos($url, '@');
     119
-+   120    67x          if (false === $at) {
-+   121    51x              return $url;
++   120    74x          if (false === $at) {
++   121    58x              return $url;
     122                 }
     123
 +   124    16x          return self::schemePrefix($url) . RequestRedactor::PLACEHOLDER . '@' . substr($url, $at + 1);
