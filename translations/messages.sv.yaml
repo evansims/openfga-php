@@ -55,6 +55,7 @@ network:
   unexpected_status: 'API svarade med en oväntad statuskod: %status_code%'
   response_too_large: 'Svaret är större än gränsen på %limit% byte'
   continuation_token_repeated: 'Servern returnerade en fortsättningstoken som den redan hade returnerat, så listningen kan inte slutföras'
+  listing_no_results: 'Servern returnerade %count% sidor i rad utan resultat, så listningen kan inte slutföras'
   stream_line_too_large: 'En rad i det strömmade svaret är längre än gränsen på %limit% byte'
   stream_stalled: 'Det strömmade svaret stannade innan det var slut'
   stream_no_results: 'Strömmen skickade %count% rader i rad utan resultat'
@@ -74,6 +75,7 @@ request:
   store_name_empty: 'Butiksnamn kan inte vara tomt'
   transactional_limit_exceeded: 'Transaktionell writeTuples överskred gränsen: %count% operationer (max 100). Använd icke-transaktionellt läge eller dela upp i flera förfrågningar.'
   continuation_token_empty: 'Fortsättningstoken kan inte vara tomt'
+  invalid_encoding: 'Ett värde i förfrågan är inte giltig UTF-8. Konvertera det till UTF-8 innan du skickar det till SDK:n'
   page_size_invalid: 'Ogiltig pageSize tillhandahållen till %className%'
   authzen_page_limit_invalid: 'AuthZEN-sidgränsen måste vara mellan 1 och 1000, fick %limit%'
   object_type_empty: 'Objekttyp kan inte vara tom'
@@ -133,6 +135,7 @@ consistency:
 schema:
   class_not_found: 'Klass "%className%" existerar inte eller kan inte autoladdas'
   item_type_not_found: 'Objekttyp "%itemType%" existerar inte eller kan inte autoladdas'
+  value_not_accepted: 'Datan innehåller ett värde som %className% inte accepterar'
 
 exception:
   client:

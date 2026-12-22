@@ -55,6 +55,7 @@ network:
   unexpected_status: 'APIが予期しないステータスコードで応答しました: %status_code%'
   response_too_large: 'レスポンスが上限の%limit%バイトを超えています'
   continuation_token_repeated: 'サーバーが既に返した継続トークンを再び返したため、一覧を完了できません'
+  listing_no_results: 'サーバーが結果のないページを%count%ページ連続で返したため、一覧を完了できません'
   stream_line_too_large: 'ストリーミングレスポンスの行が上限の%limit%バイトを超えています'
   stream_stalled: 'ストリーミングレスポンスが終了前に停止しました'
   stream_no_results: 'ストリームが結果なしの行を%count%行連続で送信しました'
@@ -74,6 +75,7 @@ request:
   store_name_empty: 'ストア名を空にすることはできません'
   transactional_limit_exceeded: 'トランザクショナルwriteTuplesが制限を超えました: %count%個の操作（最大100個）。非トランザクショナルモードを使用するか、複数のリクエストに分割してください。'
   continuation_token_empty: '継続トークンを空にすることはできません'
+  invalid_encoding: 'リクエスト内の値が有効なUTF-8ではありません。SDKに渡す前にUTF-8に変換してください'
   page_size_invalid: '%className%に無効なpageSizeが提供されました'
   authzen_page_limit_invalid: 'AuthZENのページ上限は1から1000の間である必要があります（指定値: %limit%）'
   object_type_empty: 'オブジェクトタイプを空にすることはできません'
@@ -133,6 +135,7 @@ consistency:
 schema:
   class_not_found: 'クラス「%className%」は存在しないか、自動読み込みできません'
   item_type_not_found: 'アイテムタイプ「%itemType%」は存在しないか、自動読み込みできません'
+  value_not_accepted: 'データに%className%が受け付けない値が含まれています'
 
 exception:
   client:

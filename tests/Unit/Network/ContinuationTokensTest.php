@@ -9,6 +9,9 @@ use OpenFGA\Language;
 use OpenFGA\Network\ContinuationTokens;
 
 use function json_encode;
+use function serialize;
+use function str_repeat;
+use function strlen;
 
 describe('ContinuationTokens', function (): void {
     test('a token seen for the first time is not a repeat', function (): void {
@@ -35,6 +38,49 @@ describe('ContinuationTokens', function (): void {
         ['01', '1'],
         ['0', ''],
     ]);
+
+    test('a token of any size is remembered without keeping it', function (): void {
+        $tokens = new ContinuationTokens;
+        $token = str_repeat('tok-7f3a', 1000);
+        $tokens->repeated($token);
+
+        expect(serialize($tokens))->not->toContain('tok-7f3a');
+        expect(strlen(serialize($tokens)))->toBeLessThan(1000);
+        expect($tokens->repeated($token . 'x'))->toBeFalse();
+        expect($tokens->repeated($token))->toBeTrue();
+    });
+
+    test('the 100th page in a row without results is one too many', function (): void {
+        $tokens = new ContinuationTokens;
+
+        for ($page = 1; 100 > $page; ++$page) {
+            expect($tokens->tooManyWithoutResults(0))->toBeFalse();
+        }
+
+        expect($tokens->tooManyWithoutResults(0))->toBeTrue();
+    });
+
+    test('a page with a result starts the count again', function (): void {
+        $tokens = new ContinuationTokens;
+
+        for ($page = 1; 100 > $page; ++$page) {
+            $tokens->tooManyWithoutResults(0);
+        }
+
+        expect($tokens->tooManyWithoutResults(1))->toBeFalse();
+        expect($tokens->tooManyWithoutResults(0))->toBeFalse();
+    });
+
+    test('the exception for pages without results names the limit', function (): void {
+        $message = 'The server returned 100 pages in a row without a result, so the listing cannot finish';
+        $exception = ContinuationTokens::withoutResultsException();
+
+        expect($exception)->toBeInstanceOf(NetworkException::class);
+        expect($exception->kind())->toBe(NetworkError::Unexpected);
+        expect($exception->context())->toBe(['message' => $message]);
+        expect($exception->getMessage())->toBe($message);
+        expect(ContinuationTokens::withoutResultsException(Language::German)->getMessage())->toContain('100 Seiten');
+    });
 
     test('the exception is an unexpected network error with the translated message', function (): void {
         $message = 'The server returned a continuation token it had already returned, so the listing cannot finish';

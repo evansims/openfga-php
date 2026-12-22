@@ -55,6 +55,7 @@ network:
   unexpected_status: 'L''API ha risposto con un codice di stato inaspettato: %status_code%'
   response_too_large: 'La risposta supera il limite di %limit% byte'
   continuation_token_repeated: 'Il server ha restituito un token di continuazione che aveva già restituito, quindi l''elenco non può essere completato'
+  listing_no_results: 'Il server ha restituito %count% pagine di fila senza alcun risultato, quindi l''elenco non può essere completato'
   stream_line_too_large: 'Una riga della risposta in streaming supera il limite di %limit% byte'
   stream_stalled: 'La risposta in streaming si è interrotta prima della fine'
   stream_no_results: 'Lo stream ha inviato %count% righe di fila senza alcun risultato'
@@ -74,6 +75,7 @@ request:
   store_name_empty: 'Il nome dello store non può essere vuoto'
   transactional_limit_exceeded: 'writeTuples transazionale ha superato il limite: %count% operazioni (massimo 100). Usa la modalità non transazionale o dividi in più richieste.'
   continuation_token_empty: 'Il token di continuazione non può essere vuoto'
+  invalid_encoding: 'Un valore nella richiesta non è UTF-8 valido. Convertirlo in UTF-8 prima di passarlo all''SDK'
   page_size_invalid: 'pageSize non valido fornito a %className%'
   authzen_page_limit_invalid: 'Il limite di pagina AuthZEN deve essere compreso tra 1 e 1000, ricevuto %limit%'
   object_type_empty: 'Il tipo di oggetto non può essere vuoto'
@@ -133,6 +135,7 @@ consistency:
 schema:
   class_not_found: 'La classe "%className%" non esiste o non può essere auto-caricata'
   item_type_not_found: 'Il tipo di elemento "%itemType%" non esiste o non può essere auto-caricato'
+  value_not_accepted: 'I dati contengono un valore che %className% non accetta'
 
 exception:
   client:

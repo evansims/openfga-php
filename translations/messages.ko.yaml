@@ -55,6 +55,7 @@ network:
   unexpected_status: 'API가 예상치 못한 상태 코드로 응답했습니다: %status_code%'
   response_too_large: '응답이 %limit%바이트 제한보다 큽니다'
   continuation_token_repeated: '서버가 이미 반환한 연속 토큰을 다시 반환했으므로 목록을 완료할 수 없습니다'
+  listing_no_results: '서버가 결과 없는 페이지를 %count%번 연속으로 반환했으므로 목록을 완료할 수 없습니다'
   stream_line_too_large: '스트리밍 응답의 한 줄이 %limit%바이트 제한보다 깁니다'
   stream_stalled: '스트리밍 응답이 끝나기 전에 멈췄습니다'
   stream_no_results: '스트림이 결과 없이 %count%줄을 연속으로 보냈습니다'
@@ -74,6 +75,7 @@ request:
   store_name_empty: '스토어 이름은 비어있을 수 없습니다'
   transactional_limit_exceeded: '트랜잭션 writeTuples가 제한을 초과했습니다: %count%개 작업 (최대 100개). 비트랜잭션 모드를 사용하거나 여러 요청으로 분할하세요.'
   continuation_token_empty: '연속 토큰은 비어있을 수 없습니다'
+  invalid_encoding: '요청의 값이 유효한 UTF-8이 아닙니다. SDK에 전달하기 전에 UTF-8로 변환하세요'
   page_size_invalid: '%className%에 잘못된 pageSize가 제공되었습니다'
   authzen_page_limit_invalid: 'AuthZEN 페이지 제한은 1에서 1000 사이여야 합니다. 받은 값: %limit%'
   object_type_empty: '객체 타입은 비어있을 수 없습니다'
@@ -133,6 +135,7 @@ consistency:
 schema:
   class_not_found: '클래스 "%className%"가 존재하지 않거나 자동로드할 수 없습니다'
   item_type_not_found: '항목 타입 "%itemType%"이 존재하지 않거나 자동로드할 수 없습니다'
+  value_not_accepted: '데이터에 %className%에서 허용하지 않는 값이 있습니다'
 
 exception:
   client:

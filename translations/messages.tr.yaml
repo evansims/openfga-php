@@ -55,6 +55,7 @@ network:
   unexpected_status: 'API beklenmeyen durum koduyla yanıt verdi: %status_code%'
   response_too_large: 'Yanıt %limit% baytlık sınırdan büyük'
   continuation_token_repeated: 'Sunucu daha önce döndürdüğü bir devam tokenini yeniden döndürdü, bu nedenle listeleme tamamlanamıyor'
+  listing_no_results: 'Sunucu art arda sonuç içermeyen %count% sayfa döndürdü, bu nedenle listeleme tamamlanamıyor'
   stream_line_too_large: 'Akış yanıtındaki bir satır %limit% baytlık sınırdan uzun'
   stream_stalled: 'Akış yanıtı bitmeden durdu'
   stream_no_results: 'Akış sonuç içermeyen %count% satırı art arda gönderdi'
@@ -74,6 +75,7 @@ request:
   store_name_empty: 'Mağaza adı boş olamaz'
   transactional_limit_exceeded: 'İşlemsel writeTuples sınırı aştı: %count% işlem (maksimum 100). İşlemsel olmayan modu kullanın veya birden fazla isteğe bölün.'
   continuation_token_empty: 'Devam tokeni boş olamaz'
+  invalid_encoding: 'İstekteki bir değer geçerli UTF-8 değil. SDK''ya iletmeden önce UTF-8''e dönüştürün'
   page_size_invalid: '%className% için geçersiz pageSize sağlandı'
   authzen_page_limit_invalid: 'AuthZEN sayfa sınırı 1 ile 1000 arasında olmalıdır, alınan: %limit%'
   object_type_empty: 'Nesne türü boş olamaz'
@@ -133,6 +135,7 @@ consistency:
 schema:
   class_not_found: 'Sınıf "%className%" mevcut değil veya otomatik yüklenemiyor'
   item_type_not_found: 'Öğe türü "%itemType%" mevcut değil veya otomatik yüklenemiyor'
+  value_not_accepted: 'Veriler, %className% tarafından kabul edilmeyen bir değer içeriyor'
 
 exception:
   client:

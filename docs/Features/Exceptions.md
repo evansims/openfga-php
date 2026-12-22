@@ -56,14 +56,14 @@ Most failures you handle are a `NetworkException`: the server refused the reques
 | `NetworkError::Timeout` | `422`. Despite its name, a timeout in your HTTP client is `Request`, not `Timeout`. |
 | `NetworkError::Server` | `500`. |
 | `NetworkError::Request` | Your HTTP client couldn't complete the request, for example the connection was refused or timed out. |
-| `NetworkError::Unexpected` | Any other status, such as a `429` or `503` that the client's [retries](Retries.md) didn't get past, and a response larger than `httpMaxResponseBytes`. |
+| `NetworkError::Unexpected` | Any other status, such as a `429` or `503` that the client's [retries](Retries.md) didn't get past, a response larger than `httpMaxResponseBytes`, and a listing the server never finishes: it repeats a continuation token, or returns 100 pages in a row with a token but no results. |
 
 ### The other exception types
 
-- **`ClientException`**: the SDK refused to send the request. `ClientError::Validation` covers input it rejects, such as an empty store ID, and calling `err()` on a `Success`. `ClientError::Configuration` means a helper had no client, because you passed none and no `context()` set one. Its message says so and tells you to pass `$client` or call the helper inside `context()`. The SDK also uses `ClientError::Network` and `ClientError::Serialization` for a few internal failures.
+- **`ClientException`**: the SDK refused to send the request. `ClientError::Validation` covers input it rejects, such as an empty store ID or a tuple, context, or other request field that isn't valid UTF-8, and calling `err()` on a `Success`. `ClientError::Configuration` means a helper had no client, because you passed none and no `context()` set one. Its message says so and tells you to pass `$client` or call the helper inside `context()`. The SDK also uses `ClientError::Network` and `ClientError::Serialization` for a few internal failures.
 - **`AuthenticationException`**: the client credentials flow failed. `AuthenticationError::TokenRequestFailed` means the issuer gave no token, `TokenInvalid` means a token or its response couldn't be used, and `TokenExpired` means a token has expired.
 - **`ConfigurationException`**: the SDK can't work with how it's set up. The constructor throws `ConfigurationError::InvalidUrl`, and every call fails with `ConfigurationError::HttpClientMissing` (`HTTP client is not configured`) when you passed no PSR-18 client and none can be discovered. With client credentials authentication, the token request fails first, as an `AuthenticationException` (`TokenRequestFailed`) whose message ends in `HTTP client is not configured`.
-- **`SerializationException`**: a response or model couldn't be read. `SerializationError::Response` means a response body wasn't what the API returns.
+- **`SerializationException`**: a response or model couldn't be read. `SerializationError::Response` means a response body wasn't what the API returns, and `SerializationError::InvalidItemType` means a value in it wasn't, such as a schema version the SDK doesn't know. `previous()` can hold the reason.
 
 A wrong pre-shared key is a `NetworkException` of kind `Unauthenticated`, not an `AuthenticationException`: the server refuses the key, and no token flow is involved.
 

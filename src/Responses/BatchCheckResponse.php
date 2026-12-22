@@ -14,7 +14,6 @@ use Psr\Http\Message\{RequestInterface as HttpRequestInterface, ResponseInterfac
 use ReflectionException;
 
 use function is_array;
-use function is_string;
 
 /**
  * Response containing the results of a batch authorization check.
@@ -33,7 +32,7 @@ final class BatchCheckResponse extends Response implements BatchCheckResponseInt
     /**
      * Create a new batch check response instance.
      *
-     * @param array<string, BatchCheckSingleResultInterface> $result Map of correlation ID to check result
+     * @param array<array-key, BatchCheckSingleResultInterface> $result Map of correlation ID to check result
      */
     public function __construct(
         private readonly array $result = [],
@@ -64,7 +63,7 @@ final class BatchCheckResponse extends Response implements BatchCheckResponseInt
             if (isset($body['result']) && is_array($body['result'])) {
                 /** @var mixed $resultData */
                 foreach ($body['result'] as $correlationId => $resultData) {
-                    if (is_string($correlationId) && is_array($resultData)) {
+                    if (is_array($resultData)) {
                         /** @var array<string, mixed> $resultData */
                         $result[$correlationId] = BatchCheckSingleResult::fromArray($resultData);
                     }

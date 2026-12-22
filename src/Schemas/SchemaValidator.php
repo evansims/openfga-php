@@ -10,13 +10,16 @@ use DateTimeImmutable;
 use Exception;
 use InvalidArgumentException;
 use OpenFGA\Exceptions\{ClientThrowable, SerializationError};
+use OpenFGA\Messages;
 use OpenFGA\Models\Collections\KeyedCollection;
 use OpenFGA\Models\UsersListUser;
+use OpenFGA\Translation\Translator;
 use Override;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionNamedType;
 use ReflectionParameter;
+use ValueError;
 
 use function array_key_exists;
 use function count;
@@ -238,7 +241,14 @@ final class SchemaValidator implements SchemaValidatorInterface
         }
 
         // Create data class instance using reflection
-        return $this->createInstance($className, $transformedData);
+        try {
+            return $this->createInstance($className, $transformedData);
+        } catch (InvalidArgumentException | ValueError $error) {
+            $message = Translator::trans(Messages::SCHEMA_VALUE_NOT_ACCEPTED, ['className' => $className]);
+            $context = ['message' => $message, 'className' => $className];
+
+            throw SerializationError::InvalidItemType->exception(context: $context, prev: $error);
+        }
     }
 
     /**

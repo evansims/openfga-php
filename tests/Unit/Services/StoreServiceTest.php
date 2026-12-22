@@ -247,6 +247,47 @@ describe('listAllStores', function (): void {
         'a cycle after progress' => [['a', 'b', 'c', 'b'], 4],
     ]);
 
+    it('returns a Failure at the 100th empty page in a row that carries a new token', function (callable $list): void {
+        $page = 0;
+
+        $this->mockRepository
+            ->expects(test()->exactly(100))
+            ->method('list')
+            ->willReturnCallback(static function () use (&$page): Success {
+                ++$page;
+
+                return new Success(new ListStoresResponse(new Stores, "secret-{$page}"));
+            });
+
+        $error = $list($this->service)->err();
+
+        expect($error)->toBeInstanceOf(NetworkException::class);
+        expect($error->kind())->toBe(NetworkError::Unexpected);
+        expect($error->getMessage())->toContain('100 pages in a row')->not->toContain('secret');
+    })->with([
+        'listAllStores()' => [static fn (StoreService $service) => $service->listAllStores()],
+        'listAllStores() with a limit' => [static fn (StoreService $service) => $service->listAllStores(maxItems: 5)],
+        'findStoresByName()' => [static fn (StoreService $service) => $service->findStoresByName('budget')],
+        'getOrCreateStore()' => [static fn (StoreService $service) => $service->getOrCreateStore('budget')],
+    ]);
+
+    it('returns the stores found when fewer than 100 empty pages come before them', function (): void {
+        $page = 0;
+
+        $this->mockRepository
+            ->expects(test()->exactly(100))
+            ->method('list')
+            ->willReturnCallback(static function () use (&$page): Success {
+                ++$page;
+
+                return new Success(100 === $page
+                    ? new ListStoresResponse(storesNamed('store-1'), null)
+                    : new ListStoresResponse(new Stores, "token-{$page}"));
+            });
+
+        expect($this->service->listAllStores()->unwrap())->toHaveCount(1);
+    });
+
     it('returns its one store when the first page fills the limit', function (?string $token): void {
         $this->mockRepository
             ->expects(test()->once())

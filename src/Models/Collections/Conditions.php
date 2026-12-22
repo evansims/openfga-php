@@ -49,6 +49,13 @@ final class Conditions extends IndexedCollection implements ConditionsInterface
     private static ?CollectionSchemaInterface $schema = null;
 
     /**
+     * The conditions keyed by name, or null when the map has to be built from the collection.
+     *
+     * @var array<array-key, ConditionInterface>|null
+     */
+    private ?array $byName = null;
+
+    /**
      * @inheritDoc
      */
     #[Override]
@@ -76,7 +83,20 @@ final class Conditions extends IndexedCollection implements ConditionsInterface
     {
         $this->assertNameIsFree($item);
 
-        return parent::add($item);
+        parent::add($item);
+        $this->renew(null, $item);
+
+        return $this;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
+    public function clear(): void
+    {
+        parent::clear();
+        $this->byName = null;
     }
 
     /**
@@ -110,38 +130,100 @@ final class Conditions extends IndexedCollection implements ConditionsInterface
     #[Override]
     public function offsetSet(mixed $offset, mixed $value): void
     {
-        $this->assertNameIsFree($value, is_int($offset) || is_string($offset) ? (string) $offset : null);
+        $index = is_int($offset) || is_string($offset) ? $offset : null;
+        $this->assertNameIsFree($value, $index);
+        $replaced = $this->offsetGet($index);
 
         parent::offsetSet($offset, $value);
+
+        if ($index !== $offset) {
+            $this->byName = null;
+
+            return;
+        }
+
+        $this->renew($replaced, $value);
     }
 
     /**
-     * Refuse a condition whose name a condition in the collection already has, reading the collection in place.
+     * @inheritDoc
+     */
+    #[Override]
+    public function offsetUnset(mixed $offset): void
+    {
+        $removed = $this->offsetGet($offset);
+
+        parent::offsetUnset($offset);
+        $this->renew($removed, null);
+    }
+
+    /**
+     * Refuse a condition whose name a condition in the collection already has.
      *
      * A value that is not a condition passes, so that the collection refuses it for its type instead. The condition
-     * at the index being replaced, if any, is skipped, since the candidate takes its place.
+     * at the index being replaced, if any, may share the name, since the candidate takes its place.
      *
-     * @param mixed       $candidate The value to add, such as a condition named `in_region`
-     * @param string|null $replacing The index the candidate replaces, such as '0', or null when it is added
+     * @param mixed           $candidate The value to add, such as a condition named `in_region`
+     * @param int|string|null $replacing The index the candidate replaces, such as 0, or null when it is added
      *
      * @throws ClientThrowable          If another condition in the collection has the condition's name
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
-    private function assertNameIsFree(mixed $candidate, ?string $replacing = null): void
+    private function assertNameIsFree(mixed $candidate, int | string | null $replacing = null): void
     {
         if (! $candidate instanceof ConditionInterface) {
             return;
         }
 
         $name = $candidate->getName();
+        $holder = $this->conditionsByName()[$name] ?? null;
 
-        foreach ($this->toArray() as $index => $other) {
-            if ((string) $index !== $replacing && $other->getName() === $name) {
-                $message = Translator::trans(Messages::MODEL_DUPLICATE_CONDITION, ['condition' => $name]);
+        if (null === $holder || (null !== $replacing && $holder === $this->offsetGet($replacing))) {
+            return;
+        }
 
-                throw ClientError::Validation->exception(context: ['message' => $message]);
+        $message = Translator::trans(Messages::MODEL_DUPLICATE_CONDITION, ['condition' => $name]);
+
+        throw ClientError::Validation->exception(context: ['message' => $message]);
+    }
+
+    /**
+     * Get the conditions keyed by name, building the map when it is not known.
+     *
+     * @return array<array-key, ConditionInterface>
+     */
+    private function conditionsByName(): array
+    {
+        if (null === $this->byName) {
+            $this->byName = [];
+
+            foreach ($this->toArray() as $condition) {
+                $this->byName[$condition->getName()] = $condition;
             }
+        }
+
+        return $this->byName;
+    }
+
+    /**
+     * Record that one condition took the place of another in the collection, or was added or removed.
+     *
+     * @param ConditionInterface|null $removed The condition no longer in the collection, or null when none left it
+     * @param ConditionInterface|null $added   The condition now in the collection, or null when none joined it
+     */
+    private function renew(?ConditionInterface $removed, ?ConditionInterface $added): void
+    {
+        if (null === $this->byName) {
+            return;
+        }
+
+        if ($removed instanceof ConditionInterface) {
+            unset($this->byName[$removed->getName()]);
+        }
+
+        if ($added instanceof ConditionInterface) {
+            $this->byName[$added->getName()] = $added;
         }
     }
 }

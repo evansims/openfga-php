@@ -54,9 +54,12 @@ use OpenFGA\Responses\{
     WriteTuplesResponseInterface,
 };
 use OpenFGA\Results\{Failure, Success};
+use OpenFGA\Tests\Support\Http\RecordingHttpClient;
+use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 use Throwable;
 
+use function array_map;
 use function OpenFGA\{
     allowed,
     changes,
@@ -2918,6 +2921,26 @@ condition condition1(region: string) {
 
             expect($results)->toHaveCount(1);
             expect($results)->toBe(['same-id' => false]);
+        });
+
+        test('checks returns the result of a check whose correlation ID is made only of digits', function (): void {
+            $ids = ['42', '0', '007', '123456789012345678901234567890123456'];
+            $http = new RecordingHttpClient(static fn (): ResponseInterface => RecordingHttpClient::json(
+                200,
+                '{"result":{"42":{"allowed":true},"0":{"allowed":false},"007":{"allowed":true},'
+                    . '"123456789012345678901234567890123456":{"allowed":true}}}',
+            ));
+
+            $results = checks($http->client(), 'store-1', null, ...array_map(
+                static fn (string $id): BatchCheckItem => new BatchCheckItem(
+                    tuple('user:anne', 'viewer', "document:{$id}"),
+                    $id,
+                ),
+                $ids,
+            ));
+
+            expect($results)->toHaveCount(4);
+            expect(array_map(static fn (string $id): bool => $results[$id], $ids))->toBe([true, false, true, true]);
         });
 
         test('checks refuses one correlation ID given to two different checks before sending', function (): void {

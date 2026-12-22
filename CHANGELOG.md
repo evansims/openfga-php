@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Upgrading from 1.7.2
+
+- **Listings:** `read()`, `models()`, `getTupleStatistics()`, and the `StoreService` methods that page through stores (`listAllStores()`, `findStoresByName()`, and `getOrCreateStore()`) now fail with a `NetworkException` (`NetworkError::Unexpected`) once the server has returned 100 pages in a row that carry a continuation token but no results.
+- **Batch checks:** `checks()` and `BatchCheckResponse::getResult()` now include results whose correlation ID is a decimal integer, such as `'42'`. PHP makes those array keys integers, so cast the key to a string when you loop over the results. The documented type of both arrays is now `array<array-key, …>` instead of `array<string, …>`, which a static analyzer may point out.
+- **Errors:** these now arrive as the SDK's own exceptions, so code that caught the PHP ones needs to change:
+  - A value from the server that a model does not accept is a `SerializationException` (`SerializationError::InvalidItemType`), where 1.7.2 gave a `ValueError` or an `InvalidArgumentException`. The original is in `previous()`.
+  - A request with a string that is not valid UTF-8 is a `ClientException` (`ClientError::Validation`), where 1.7.2 gave a `JsonException`.
+
+### Fixed
+
+- Listings that follow continuation tokens for you no longer run for ever when the server returns a new token on every page and no results. They stop after 100 such pages in a row, and a page with a result starts the count again. They also keep a 32-byte digest of each token instead of the token, so large tokens no longer add up in memory.
+- `checks()`, `BatchCheckResponse::getResult()`, and `getResultForCorrelationId()` no longer lose the result of a check whose correlation ID is a decimal integer, such as `'42'` or `'0'`. `checks()` left it out even when the server allowed the check.
+- An unknown tuple change operation, an unknown schema version, or an empty relation from the server, and a tuple, context, or other request field that is not valid UTF-8, now fail with an exception that `catch (ClientThrowable)` catches. The message for invalid UTF-8 says what to fix without repeating the value, and nothing is sent.
+- Looping over a collection takes time in proportion to its size instead of the square of it, and so does building a `Conditions` collection, so large results and models load faster.
+
 ## [1.7.2] - 2026-12-17
 
 ### Upgrading from 1.7.1

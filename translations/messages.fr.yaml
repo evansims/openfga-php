@@ -55,6 +55,7 @@ network:
   unexpected_status: "L'API a répondu avec un code de statut inattendu : %status_code%"
   response_too_large: "La réponse dépasse la limite de %limit% octets"
   continuation_token_repeated: "Le serveur a renvoyé un jeton de continuation qu'il avait déjà renvoyé, la liste ne peut donc pas se terminer"
+  listing_no_results: "Le serveur a renvoyé %count% pages de suite sans aucun résultat, la liste ne peut donc pas se terminer"
   stream_line_too_large: "Une ligne de la réponse en flux dépasse la limite de %limit% octets"
   stream_stalled: "La réponse en flux s'est arrêtée avant sa fin"
   stream_no_results: "Le flux a envoyé %count% lignes de suite sans aucun résultat"
@@ -74,6 +75,7 @@ request:
   store_name_empty: "Le nom du magasin ne peut pas être vide"
   transactional_limit_exceeded: "Limite de writeTuples transactionnel dépassée : %count% opérations (max 100). Utilisez le mode non transactionnel ou divisez en plusieurs requêtes."
   continuation_token_empty: "Le jeton de continuation ne peut pas être vide"
+  invalid_encoding: "Une valeur de la requête n'est pas de l'UTF-8 valide. Convertissez-la en UTF-8 avant de la transmettre au SDK"
   page_size_invalid: "pageSize invalide fourni à %className%"
   authzen_page_limit_invalid: "La limite de page AuthZEN doit être comprise entre 1 et 1000, reçu %limit%"
   object_type_empty: "Le type d'objet ne peut pas être vide"
@@ -133,6 +135,7 @@ consistency:
 schema:
   class_not_found: 'La classe "%className%" n''existe pas ou ne peut pas être chargée automatiquement'
   item_type_not_found: 'Le type d''élément "%itemType%" n''existe pas ou ne peut pas être chargé automatiquement'
+  value_not_accepted: 'Les données contiennent une valeur que %className% n''accepte pas'
 
 exception:
   client:

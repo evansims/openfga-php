@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Network;
 
+use const JSON_ERROR_UTF8;
 use const JSON_THROW_ON_ERROR;
 use const PHP_URL_PATH;
 
@@ -14,6 +15,7 @@ use OpenFGA\{Client, Messages};
 use OpenFGA\Exceptions\{
     AuthenticationError,
     AuthenticationException,
+    ClientError,
     ConfigurationError,
     ConfigurationException,
     NetworkError,
@@ -408,7 +410,17 @@ final class RequestManager implements RequestManagerInterface
     #[Override]
     public function request(ClientRequestInterface $request): RequestInterface
     {
-        $context = $request->getRequest($this->getHttpStreamFactory());
+        try {
+            $context = $request->getRequest($this->getHttpStreamFactory());
+        } catch (JsonException $jsonException) {
+            if (JSON_ERROR_UTF8 !== $jsonException->getCode()) {
+                throw $jsonException;
+            }
+
+            $message = Translator::trans(Messages::REQUEST_INVALID_ENCODING);
+
+            throw ClientError::Validation->exception(context: ['message' => $message]);
+        }
 
         $method = $context->getMethod();
         $uri = $context->getUrl();

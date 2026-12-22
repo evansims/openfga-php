@@ -767,7 +767,8 @@ function revoke(
  * @param ?Consistency               $consistency Optional consistency level for the query
  *
  * @throws ClientException  If required parameters are missing and not available in context
- * @throws NetworkException If the server returns a continuation token it already returned
+ * @throws NetworkException If the server returns a continuation token it already returned, or 100 pages in a row
+ *                          that carry a token but no results
  * @throws Throwable        If the read operation fails
  *
  * @return array<TupleKeyInterface> Array of all tuples matching the query
@@ -831,6 +832,10 @@ function read(
 
         if ($tokens->repeated($continuationToken)) {
             throw ContinuationTokens::repeatedTokenException();
+        }
+
+        if ($tokens->tooManyWithoutResults($response->getTuples()->count())) {
+            throw ContinuationTokens::withoutResultsException();
         }
     }
 
@@ -1158,7 +1163,8 @@ function objects(
  * @param StoreInterface|string|null $store  The store to list models from (optional if in context)
  *
  * @throws ClientException  If required parameters are missing and not available in context
- * @throws NetworkException If the server returns a continuation token it already returned
+ * @throws NetworkException If the server returns a continuation token it already returned, or 100 pages in a row
+ *                          that carry a token but no results
  * @throws Throwable        If the operation fails
  *
  * @return array<AuthorizationModelInterface> Array of all authorization models in the store
@@ -1212,6 +1218,10 @@ function models(
         if ($tokens->repeated($continuationToken)) {
             throw ContinuationTokens::repeatedTokenException();
         }
+
+        if ($tokens->tooManyWithoutResults($response->getModels()->count())) {
+            throw ContinuationTokens::withoutResultsException();
+        }
     }
 
     return $allModels;
@@ -1251,7 +1261,8 @@ function models(
  * @throws ReflectionException      If schema reflection fails
  * @throws Throwable                If the batch check operation fails
  *
- * @return array<string, bool> Map of correlation ID to allowed/denied result
+ * @return array<array-key, bool> Map of correlation ID to allowed/denied result; PHP turns a correlation ID that is a
+ *                                decimal integer, such as '42', into an int key, and `$results['42']` still finds it
  *
  * @example Simple batch check with explicit parameters
  * $results = checks(

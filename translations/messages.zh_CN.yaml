@@ -55,6 +55,7 @@ network:
   unexpected_status: 'API返回了意外的状态代码：%status_code%'
   response_too_large: '响应大于 %limit% 字节的限制'
   continuation_token_repeated: '服务器返回了一个之前已返回过的继续令牌，因此无法完成列表'
+  listing_no_results: '服务器连续返回了 %count% 页没有任何结果的页面，因此无法完成列表'
   stream_line_too_large: '流式响应中的一行超过了 %limit% 字节的限制'
   stream_stalled: '流式响应在结束前停止了'
   stream_no_results: '流连续发送了 %count% 行，其中没有任何结果'
@@ -74,6 +75,7 @@ request:
   store_name_empty: '存储名称不能为空'
   transactional_limit_exceeded: '事务性writeTuples超出限制：%count%个操作（最大100个）。请使用非事务模式或拆分为多个请求。'
   continuation_token_empty: '继续令牌不能为空'
+  invalid_encoding: '请求中的某个值不是有效的 UTF-8。请先将其转换为 UTF-8，再传给 SDK'
   page_size_invalid: '提供给%className%的pageSize无效'
   authzen_page_limit_invalid: 'AuthZEN 页面限制必须介于 1 和 1000 之间，实际为 %limit%'
   object_type_empty: '对象类型不能为空'
@@ -133,6 +135,7 @@ consistency:
 schema:
   class_not_found: '类"%className%"不存在或无法自动加载'
   item_type_not_found: '项目类型"%itemType%"不存在或无法自动加载'
+  value_not_accepted: '数据包含 %className% 不接受的值'
 
 exception:
   client:

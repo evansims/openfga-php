@@ -495,6 +495,8 @@ foreach ($results as $correlationId => $allowed) {
 
 `checks()` throws when the request fails, for example with more than the server's limit of 50 checks. A single check that fails comes back as `false`, like a denial.
 
+PHP turns a correlation ID that is a decimal integer, such as `'42'`, into an integer array key. `$results['42']` still finds the result, but inside the loop `$correlationId` is the integer `42`, so cast it with `(string)` when you compare it with your own ID.
+
 Items with the same correlation ID and the same check are sent once and appear once in the results. One correlation ID given to two different checks throws a `ClientException` (`ClientError::Validation`) before anything is sent. "The same check" means the same JSON on the wire, so a `context` with the same keys in another order counts as a different check.
 
 ## Result helpers
