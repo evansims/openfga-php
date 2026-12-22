@@ -70,7 +70,7 @@ final class Client implements ClientInterface
     /**
      * The version of the OpenFGA PHP SDK.
      */
-    public const string VERSION = '1.7.2';
+    public const string VERSION = '1.7.3';
 
     /**
      * The message for any attempt to serialize or unserialize a client.
