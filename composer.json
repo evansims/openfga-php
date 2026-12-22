@@ -46,7 +46,7 @@
     "ext-simplexml": "*",
     "ergebnis/composer-normalize": "^2",
     "friendsofphp/php-cs-fixer": "^3",
-    "guzzlehttp/promises": "^2",
+    "guzzlehttp/promises": "^2 || ^3",
     "kriswallsmith/buzz": "^1.3",
     "nyholm/psr7": "^1.8",
     "open-telemetry/api": "^1.1",
