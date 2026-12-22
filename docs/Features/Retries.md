@@ -1,4 +1,4 @@
-A permission check that fails because one packet went missing, or because the server was briefly busy, is a failure your users notice. The SDK retries those failures for you, within limits you control. It also limits how much it reads from the server, so a misbehaving server can't exhaust your memory. Timeouts are yours to set on your HTTP client, as [Response limits](#response-limits) shows. This page explains what's retried, how long the SDK waits, and the settings that bound both.
+A permission check that fails because one packet went missing, or because the server was briefly busy, is a failure your users notice. The SDK retries those failures for you, within limits you control. It also limits how much it reads from the server, so you can bound the memory a misbehaving server costs you. Timeouts are yours to set on your HTTP client, as [Response limits](#response-limits) shows. This page explains what's retried, how long the SDK waits, and the settings that bound both.
 
 ## What's retried
 
@@ -114,13 +114,18 @@ A transactional `writeTuples()` sends a single request and ignores `maxRetries` 
 
 ## Response limits
 
-A runaway response shouldn't exhaust your memory, so the SDK reads at most `httpMaxResponseBytes` of a response body, 16 MiB (`16_777_216` bytes) by default. A response whose body, or whose `Content-Length`, is larger fails the call with a `NetworkException` of kind `NetworkError::Unexpected`, and a declared length that's too large fails it before the body is read. The limit also applies to error responses. A value below 1 counts as 1. Keep the limit well below PHP's `memory_limit`.
+To bound what a runaway response can cost you, the SDK reads at most `httpMaxResponseBytes` of a response body, 16 MiB (`16_777_216` bytes) by default. A response whose body, or whose `Content-Length`, is larger fails the call with a `NetworkException` of kind `NetworkError::Unexpected`, and a declared length that's too large fails it before the body is read. The limit also applies to error responses. A value below 1 counts as 1.
+
+The limit counts the bytes of the body, and decoding them takes far more memory. JSON made of many small objects decodes to about 50 times its size: on PHP 8.6, a 16 MiB body took about 850 MB. So the default limit doesn't keep such a response within a `memory_limit` of 128 MB, or even 512 MB, and PHP stops with a fatal error you can't catch.
+
+To choose a limit, take your `memory_limit`, subtract what your application already uses at its peak, and divide the rest by 75. That covers the worst case we measured for a whole call, about 60 times the body, with some room to spare. With a `memory_limit` of 128 MB and an application that uses 40 MB, that's a little over 1 MB, so set `httpMaxResponseBytes: 1_000_000`. The 4 MiB limit in the example below needs about 315 MB to spare. If a limit that low refuses responses you need, ask for smaller pages or raise `memory_limit`.
 
 A few other limits are fixed:
 
 - A streamed list of objects answered with `200` is read line by line instead, so `httpMaxResponseBytes` doesn't apply to it. A line over 1 MiB fails with a `SerializationException`.
 - A client credentials token response over 1 MiB fails with an `AuthenticationException` of kind `AuthenticationError::TokenInvalid`.
-- Error text from the server is cut to 8 KiB before it goes into an exception's `context()`.
+- Error text from the server is cut to 8 KiB before it goes into an exception's message or `context()`, and its control characters are escaped, so a line break reads `%0A`.
+- A client credentials token is reused for at most 24 hours, even when the issuer gives it a longer life.
 - A non-transactional write sends at most 100 tuples per chunk (`maxTuplesPerChunk`) and at most 20 chunks at once (`maxParallelRequests`). Higher values count as the limit.
 
 The SDK sets no connect or read timeouts of its own. Set them on the PSR-18 client you pass as `httpClient`, for example with Guzzle:

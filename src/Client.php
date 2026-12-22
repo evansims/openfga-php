@@ -14,7 +14,7 @@ use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, Config
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, ConditionsInterface, TupleKeysInterface, TypeDefinitionsInterface, UserTypeFiltersInterface};
 use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
-use OpenFGA\Network\{HeldValue, HttpUrl, RequestManager, RequestRedactor, RetryStrategyInterface};
+use OpenFGA\Network\{HeldValue, HttpUrl, RequestManager, RetryStrategyInterface};
 use OpenFGA\Observability\{OperationRecorder, TelemetryEventDispatcher, TelemetryEventListener, TelemetryEventListenerInterface, TelemetryInterface};
 use OpenFGA\Repositories\{HttpAssertionRepository, HttpModelRepository, HttpStoreRepository, HttpTupleRepository, StoreRepositoryInterface, TupleRepositoryInterface};
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
@@ -45,8 +45,6 @@ use ReflectionException;
 use SensitiveParameter;
 use SensitiveParameterValue;
 use Throwable;
-
-use function ord;
 
 /**
  * OpenFGA Client implementation for relationship-based access control operations.
@@ -200,7 +198,7 @@ final class Client implements ClientInterface
         }
 
         if (! self::isValidUrl($url)) {
-            throw ConfigurationError::InvalidUrl->exception(context: ['url' => self::shownUrl($url)]);
+            throw ConfigurationError::InvalidUrl->exception(context: ['url' => HttpUrl::shown($url)]);
         }
 
         $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
@@ -1020,35 +1018,6 @@ final class Client implements ClientInterface
             && ! isset($parts['pass'])
             && ! isset($parts['query'])
             && ! isset($parts['fragment']);
-    }
-
-    /**
-     * Show a rejected base URL without anything secret or unprintable in it.
-     *
-     * When an @ follows the first ? or #, user info holding a raw ? or # cannot be told apart
-     * from a query holding an @, so only the scheme:// prefix and [redacted] are shown.
-     * Otherwise the URL is cut at its first ? or #, every whitespace or control byte is
-     * percent-encoded, and any user info is replaced with [redacted]. A URL that leaves
-     * nothing to show is shown as [redacted].
-     *
-     * @param  string $url The rejected base URL (for example 'https://user:pass@api.fga.example?api_key=abc')
-     * @return string The URL to show (for example 'https://[redacted]@api.fga.example')
-     */
-    private static function shownUrl(#[SensitiveParameter] string $url): string
-    {
-        $length = strcspn($url, '?#');
-
-        if (str_contains(substr($url, $length), '@')) {
-            return HttpUrl::schemePrefix($url) . RequestRedactor::PLACEHOLDER;
-        }
-
-        $encoded = implode('', array_map(
-            static fn (string $byte): string => 0x20 >= ord($byte) || 0x7F === ord($byte) ? rawurlencode($byte) : $byte,
-            str_split(substr($url, 0, $length)),
-        ));
-        $shown = HttpUrl::withoutUserInfo($encoded);
-
-        return '' === $shown ? RequestRedactor::PLACEHOLDER : $shown;
     }
 
     /**

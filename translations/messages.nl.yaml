@@ -36,6 +36,7 @@ auth:
   missing_required_fields: 'Ontbrekende vereiste velden in respons'
   access_token_must_be_string: 'access_token moet een string zijn'
   expires_in_must_be_integer: 'expires_in moet een geheel getal zijn'
+  unsupported_token_type: 'token_type moet Bearer zijn, niet %type%'
   user_message:
     token_expired: 'Uw sessie is verlopen. Log opnieuw in.'
     token_invalid: 'Ongeldige authenticatiegegevens verstrekt.'

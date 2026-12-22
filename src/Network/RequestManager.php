@@ -613,7 +613,8 @@ final class RequestManager implements RequestManagerInterface
      * reason phrase (for example 'Bad Request'), or else the fallback. A body that is a JSON
      * string gives that string, and any other body, including a JSON object with neither a
      * message nor a code, gives itself as it is under `error`, with no `code`. An empty body
-     * gives the fallback. Text longer than 8 KiB is cut to 8 KiB.
+     * gives the fallback. Control characters in the text are escaped, such as a line break as
+     * %0A, and text longer than 8 KiB is cut to 8 KiB.
      *
      * @param  ResponseInterface                   $response The HTTP error response to read
      * @param  string                              $fallback The text for an empty body, or for an error with no
@@ -992,10 +993,11 @@ final class RequestManager implements RequestManagerInterface
     /**
      * Build the exception for a request the HTTP client could not send.
      *
-     * The exception carries the redacted request, the failure's message cut to 8 KiB and
-     * the class name of what was thrown. It takes them as strings and never the throwable
-     * itself, so its own trace cannot hold the HTTP client's exception, which may hold the
-     * real request, credentials included.
+     * The exception carries the redacted request, the failure's message and the class name
+     * of what was thrown. The message is shown as RequestRedactor::failureText() shows it: without
+     * the request URL's user info, query or fragment, its control characters escaped, and cut to
+     * 8 KiB. It takes them as strings and never the throwable itself, so its own trace cannot hold
+     * the HTTP client's exception, which may hold the real request, credentials included.
      *
      * @param RequestInterface $safe    The request with its credentials redacted
      * @param string           $class   The class of what was thrown
@@ -1007,10 +1009,16 @@ final class RequestManager implements RequestManagerInterface
      *
      * @return NetworkException A Request failure whose context holds `message` and `exception`
      */
-    private function requestFailure(RequestInterface $safe, string $class, string $message): NetworkException
-    {
+    private function requestFailure(
+        RequestInterface $safe,
+        string $class,
+        #[SensitiveParameter]
+        string $message,
+    ): NetworkException {
+        $shown = RequestRedactor::failureText($message, (string) $safe->getUri());
+
         return NetworkError::Request->exception(request: $safe, context: [
-            'message' => Translator::trans(Messages::NETWORK_ERROR, ['message' => ErrorText::cut($message)]),
+            'message' => Translator::trans(Messages::NETWORK_ERROR, ['message' => $shown]),
             'exception' => $class,
         ]);
     }

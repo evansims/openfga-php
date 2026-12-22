@@ -117,12 +117,12 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
     /**
      * Describe the strategy for var_dump() and print_r() without revealing its secret.
      *
-     * The client secret is replaced with a placeholder, and anything in the issuer
-     * before its last @ is shown as [redacted]. The current access token, if any, is
-     * shown as an object that redacts its own value when dumped. dump(), var_export()
-     * and array casts read the properties directly and see a SensitiveParameterValue in
-     * place of the client secret and the issuer, and the token hides its own value from
-     * them too. serialize() still writes out the secret, the issuer and the token.
+     * The client secret is replaced with a placeholder. The issuer is shown without its query
+     * string or fragment, and anything in it before its last @ is shown as [redacted].
+     * The current access token, if any, is shown as an object that redacts its own value
+     * when dumped. dump(), var_export() and array casts read the properties directly and
+     * see a SensitiveParameterValue in place of the client secret and the issuer, and the
+     * token hides its own value from them too. serialize() still writes out the secret, the issuer and the token.
      *
      * @throws LogicException If the held issuer is not a string
      *
@@ -136,11 +136,13 @@ final class ClientCredentialAuthentication implements AuthenticationInterface
      */
     public function __debugInfo(): array
     {
+        $issuer = trim(HeldValue::string($this->issuer), self::WHITESPACE);
+
         return [
             'clientId' => $this->clientId,
             'clientSecret' => '[redacted]',
             'audience' => $this->audience,
-            'issuer' => HttpUrl::withoutUserInfo(trim(HeldValue::string($this->issuer), self::WHITESPACE)),
+            'issuer' => '' === $issuer ? '' : HttpUrl::shown($issuer),
             'token' => $this->token,
         ];
     }

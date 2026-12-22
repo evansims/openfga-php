@@ -431,6 +431,20 @@ describe('ValidationService', function (): void {
             expect($message)->toBe('Invalid item type for tags[second] in TestClass: expected string, got int');
         });
 
+        test('a key holding control characters is escaped', function (): void {
+            $data = ['name' => 'anne', 'tags' => ["first\nforged" => 2]];
+
+            try {
+                $this->service->validate($data, 'TestClass');
+            } catch (SerializationException $exception) {
+            }
+
+            expect($exception ?? null)->toBeInstanceOf(SerializationException::class);
+            expect($exception->context()['path'])->toBe('TestClass.tags[first%0Aforged]');
+            expect($exception->context()['property'])->toBe('tags[first%0Aforged]');
+            expect($exception->getMessage())->toContain('tags[first%0Aforged]')->not->toContain("\n");
+        });
+
         test('a property validated on its own names its path', function (): void {
             $property = new SchemaProperty(name: 'region', type: 'string');
 

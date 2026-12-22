@@ -36,6 +36,7 @@ auth:
   missing_required_fields: '响应中缺少必需字段'
   access_token_must_be_string: 'access_token必须是字符串'
   expires_in_must_be_integer: 'expires_in必须是整数'
+  unsupported_token_type: 'token_type必须是Bearer，而不是%type%'
   user_message:
     token_expired: '您的会话已过期，请重新登录。'
     token_invalid: '提供的身份验证凭据无效。'

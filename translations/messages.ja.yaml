@@ -36,6 +36,7 @@ auth:
   missing_required_fields: 'レスポンスに必須フィールドがありません'
   access_token_must_be_string: 'access_tokenは文字列である必要があります'
   expires_in_must_be_integer: 'expires_inは整数である必要があります'
+  unsupported_token_type: 'token_typeはBearerである必要がありますが、%type%でした'
   user_message:
     token_expired: 'セッションの有効期限が切れました。再度サインインしてください。'
     token_invalid: '無効な認証資格情報が提供されました。'

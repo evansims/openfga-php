@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Authentication;
 
+use const PHP_INT_MAX;
+
 use JsonException;
 use Nyholm\Psr7\{Response, Stream};
 use OpenFGA\Authentication\{AccessToken, AccessTokenInterface};
@@ -224,6 +226,55 @@ describe('AccessToken', function (): void {
 
         AccessToken::fromResponse($response);
     })->throws(SerializationException::class, trans(Messages::AUTH_EXPIRES_IN_MUST_BE_INTEGER));
+
+    test('fromResponse accepts a bearer token_type in any case, and a response without one', function (array $type): void {
+        $token = AccessToken::fromResponse(createMockResponse(['access_token' => 't', 'expires_in' => 60, ...$type]));
+
+        expect($token->getToken())->toBe('t');
+    })->with([
+        'Bearer' => [['token_type' => 'Bearer']],
+        'bearer' => [['token_type' => 'bearer']],
+        'BEARER' => [['token_type' => 'BEARER']],
+        'missing' => [[]],
+    ]);
+
+    test('fromResponse rejects any other token_type and names it', function (mixed $type, string $shown): void {
+        $response = createMockResponse(['access_token' => 't', 'expires_in' => 60, 'token_type' => $type]);
+
+        try {
+            AccessToken::fromResponse($response);
+        } catch (SerializationException $exception) {
+        }
+
+        expect($exception ?? null)->toBeInstanceOf(SerializationException::class);
+        expect($exception->kind())->toBe(SerializationError::InvalidItemType);
+        expect($exception->getMessage())->toBe(trans(Messages::AUTH_UNSUPPORTED_TOKEN_TYPE, ['type' => $shown]));
+    })->with([
+        'DPoP' => ['DPoP', 'DPoP'],
+        'MAC' => ['mac', 'mac'],
+        'padded' => [' Bearer', ' Bearer'],
+        'empty' => ['', ''],
+        'control characters' => ["DPoP\n\x1B[31m", 'DPoP%0A%1B[31m'],
+        'a long type' => [str_repeat('x', 20_000), str_repeat('x', 8_192)],
+        'an integer' => [1, 'int'],
+        'a list' => [['Bearer'], 'array'],
+        'null' => [null, 'null'],
+    ]);
+
+    test('fromResponse limits expires_in to 24 hours', function (int $expiresIn, int $lifetime): void {
+        $before = time();
+        $token = AccessToken::fromResponse(createMockResponse(['access_token' => 't', 'expires_in' => $expiresIn]));
+        $after = time();
+
+        expect($token->getExpires())->toBeGreaterThanOrEqual($before + $lifetime);
+        expect($token->getExpires())->toBeLessThanOrEqual($after + $lifetime);
+    })->with([
+        'under the limit' => [86_399, 86_399],
+        'the limit' => [86_400, 86_400],
+        'over the limit' => [86_401, 86_400],
+        'far over the limit' => [999_999_999_999, 86_400],
+        'the largest integer' => [PHP_INT_MAX, 86_400],
+    ]);
 
     test('fromResponse handles non-string scope gracefully', function (): void {
         $responseData = [

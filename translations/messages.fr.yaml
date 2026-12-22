@@ -36,6 +36,7 @@ auth:
   missing_required_fields: "Champs obligatoires manquants dans la réponse"
   access_token_must_be_string: "access_token doit être une chaîne"
   expires_in_must_be_integer: "expires_in doit être un entier"
+  unsupported_token_type: 'token_type doit être Bearer, et non %type%'
   user_message:
     token_expired: "Votre session a expiré. Veuillez vous reconnecter."
     token_invalid: "Identifiants d'authentification invalides fournis."

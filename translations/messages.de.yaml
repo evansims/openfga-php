@@ -36,6 +36,7 @@ auth:
   missing_required_fields: "Erforderliche Felder in der Antwort fehlen"
   access_token_must_be_string: "access_token muss eine Zeichenkette sein"
   expires_in_must_be_integer: "expires_in muss eine Ganzzahl sein"
+  unsupported_token_type: 'token_type muss Bearer sein, nicht %type%'
   user_message:
     token_expired: "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an."
     token_invalid: "Ungültige Authentifizierungsdaten bereitgestellt."

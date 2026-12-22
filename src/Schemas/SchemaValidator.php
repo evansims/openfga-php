@@ -13,6 +13,7 @@ use OpenFGA\Exceptions\{ClientThrowable, SerializationError};
 use OpenFGA\Messages;
 use OpenFGA\Models\Collections\KeyedCollection;
 use OpenFGA\Models\UsersListUser;
+use OpenFGA\Network\ErrorText;
 use OpenFGA\Translation\Translator;
 use Override;
 use ReflectionClass;
@@ -245,14 +246,20 @@ final class SchemaValidator implements SchemaValidatorInterface
             return $this->createInstance($className, $transformedData);
         } catch (InvalidArgumentException | ValueError $error) {
             $message = Translator::trans(Messages::SCHEMA_VALUE_NOT_ACCEPTED, ['className' => $className]);
-            $context = ['message' => $message, 'className' => $className];
+            $context = [
+                'message' => $message,
+                'className' => $className,
+                'error' => ErrorText::cut($error->getMessage()),
+            ];
 
-            throw SerializationError::InvalidItemType->exception(context: $context, prev: $error);
+            throw SerializationError::InvalidItemType->exception(context: $context);
         }
     }
 
     /**
      * Build the context of an InvalidItemType exception, with every key its message uses.
+     *
+     * The property can hold a key the server chose, so its control characters are escaped and it is cut to 8 KiB.
      *
      * @param  string                $property  The property, index or key of the value, such as 'data[2]'
      * @param  string                $className The class being read, such as `AuthorizationModel::class`
@@ -263,7 +270,7 @@ final class SchemaValidator implements SchemaValidatorInterface
     private static function mismatch(string $property, string $className, string $expected, mixed $value): array
     {
         return [
-            'property' => $property,
+            'property' => ErrorText::cut($property),
             'className' => $className,
             'expected' => $expected,
             'actual_type' => get_debug_type($value),

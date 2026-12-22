@@ -36,6 +36,7 @@ auth:
   missing_required_fields: 'Missing required fields in response'
   access_token_must_be_string: 'access_token must be a string'
   expires_in_must_be_integer: 'expires_in must be an integer'
+  unsupported_token_type: 'token_type must be Bearer, not %type%'
   user_message:
     token_expired: 'Your session has expired. Please sign in again.'
     token_invalid: 'Invalid authentication credentials provided.'

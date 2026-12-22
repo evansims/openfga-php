@@ -44,6 +44,8 @@ enum Messages: string
 
     case AUTH_MISSING_REQUIRED_FIELDS = 'auth.missing_required_fields';
 
+    case AUTH_UNSUPPORTED_TOKEN_TYPE = 'auth.unsupported_token_type';
+
     // User-friendly authentication messages
     case AUTH_USER_MESSAGE_TOKEN_EXPIRED = 'auth.user_message.token_expired';
 
@@ -370,6 +372,7 @@ enum Messages: string
      *         'auth.missing_required_fields',
      *         'auth.access_token_must_be_string',
      *         'auth.expires_in_must_be_integer',
+     *         'auth.unsupported_token_type',
      *         'auth.jwt.invalid_format',
      *         'auth.jwt.invalid_header',
      *         'auth.jwt.invalid_payload',
@@ -489,6 +492,7 @@ enum Messages: string
                 self::AUTH_MISSING_REQUIRED_FIELDS->value,
                 self::AUTH_ACCESS_TOKEN_MUST_BE_STRING->value,
                 self::AUTH_EXPIRES_IN_MUST_BE_INTEGER->value,
+                self::AUTH_UNSUPPORTED_TOKEN_TYPE->value,
                 self::JWT_INVALID_FORMAT->value,
                 self::JWT_INVALID_HEADER->value,
                 self::JWT_INVALID_PAYLOAD->value,

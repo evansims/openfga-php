@@ -31,6 +31,11 @@ final class MockTelemetry implements TelemetryInterface
     public array $metrics = [];
 
     /**
+     * @var list<array<string, mixed>> The attributes each operation ended with, in order
+     */
+    public array $operationAttributes = [];
+
+    /**
      * @var list<array{
      *     operation: string,
      *     store: StoreInterface|string,
@@ -74,6 +79,8 @@ final class MockTelemetry implements TelemetryInterface
         array $attributes = [],
     ): void {
         $this->failIf(__FUNCTION__);
+
+        $this->operationAttributes[] = $attributes;
 
         if ($span instanceof stdClass && isset($span->index, $this->operations[$span->index])) {
             $this->operations[$span->index]['ends'][] = ['success' => $success, 'exception' => $exception];

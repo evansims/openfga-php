@@ -19,6 +19,7 @@ describe('Messages', function (): void {
         expect(Messages::AUTH_EXPIRES_IN_MUST_BE_INTEGER->value)->toBe('auth.expires_in_must_be_integer');
         expect(Messages::AUTH_INVALID_RESPONSE_FORMAT->value)->toBe('auth.invalid_response_format');
         expect(Messages::AUTH_MISSING_REQUIRED_FIELDS->value)->toBe('auth.missing_required_fields');
+        expect(Messages::AUTH_UNSUPPORTED_TOKEN_TYPE->value)->toBe('auth.unsupported_token_type');
     });
 
     test('Messages enum has all required JWT message cases', function (): void {
@@ -242,6 +243,7 @@ describe('Messages', function (): void {
             'auth.missing_required_fields',
             'auth.access_token_must_be_string',
             'auth.expires_in_must_be_integer',
+            'auth.unsupported_token_type',
             'auth.jwt.invalid_format',
             'auth.jwt.invalid_header',
             'auth.jwt.invalid_payload',

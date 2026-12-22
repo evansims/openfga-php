@@ -12,7 +12,7 @@ use OpenFGA\Authentication\{
     TokenAuthentication,
 };
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ClientThrowable};
-use OpenFGA\Network\RequestContext;
+use OpenFGA\Network\{RequestContext, RequestRedactor};
 use Override;
 use Psr\Http\Message\{ResponseInterface as HttpResponseInterface, StreamFactoryInterface};
 use ReflectionException;
@@ -135,7 +135,7 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
                 microtime(true) - $startTime,
                 [
                     'method' => $context->getMethod()->value,
-                    'url' => $context->getUrl(),
+                    'url' => RequestRedactor::urlString($context->getUrl()),
                 ],
             );
 
@@ -147,7 +147,7 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
                 microtime(true) - $startTime,
                 [
                     'method' => $context->getMethod()->value,
-                    'url' => $context->getUrl(),
+                    'url' => RequestRedactor::urlString($context->getUrl()),
                     'error' => $throwable::class,
                 ],
             );
@@ -185,7 +185,8 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
      * Send the token request and turn the issuer's answer into an authorization header.
      *
      * Transport failures and answers outside 200-299 become TokenRequestFailed; a response
-     * the strategy cannot use becomes TokenInvalid. An AuthenticationException raised by the
+     * the strategy cannot use becomes TokenInvalid. The message of what was thrown is kept, as
+     * RequestRedactor::failureText() shows it for the token request's URL. An AuthenticationException raised by the
      * sender or the strategy is passed through unchanged.
      *
      * @param AuthenticationInterface         $authentication The strategy that built the token request
@@ -209,7 +210,9 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
         } catch (AuthenticationException $exception) {
             throw $exception;
         } catch (Throwable $throwable) {
-            throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => $throwable->getMessage()]);
+            $reason = RequestRedactor::failureText($throwable->getMessage(), $authRequest->getUrl());
+
+            throw AuthenticationError::TokenRequestFailed->exception(context: ['reason' => $reason]);
         }
 
         if (! $response instanceof HttpResponseInterface) {
@@ -227,7 +230,9 @@ final readonly class AuthenticationService implements AuthenticationServiceInter
         } catch (AuthenticationException $exception) {
             throw $exception;
         } catch (Throwable $throwable) {
-            throw AuthenticationError::TokenInvalid->exception(context: ['message' => $throwable->getMessage()]);
+            $message = RequestRedactor::failureText($throwable->getMessage(), $authRequest->getUrl());
+
+            throw AuthenticationError::TokenInvalid->exception(context: ['message' => $message]);
         }
 
         return $authentication->getAuthorizationHeader() ?? throw AuthenticationError::TokenInvalid->exception();

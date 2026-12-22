@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Authentication;
 
+use const JSON_THROW_ON_ERROR;
+
 use Closure;
 use InvalidArgumentException;
 use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
+use Nyholm\Psr7\Response;
 use OpenFGA\Authentication\{
     AccessToken,
     AccessTokenInterface,
@@ -16,10 +19,17 @@ use OpenFGA\Authentication\{
     TokenAuthentication,
 };
 use OpenFGA\Client;
-use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
-use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ClientThrowable, ConfigurationException};
+use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent};
+use OpenFGA\Exceptions\{
+    AuthenticationError,
+    AuthenticationException,
+    ClientThrowable,
+    ConfigurationException,
+    NetworkException,
+};
 use OpenFGA\Network\{
     HttpClientInterface,
+    HttpUrl,
     PsrHttpClient,
     RequestContext,
     RequestManager,
@@ -29,13 +39,16 @@ use OpenFGA\Network\{
     RequestRedactor,
 };
 use OpenFGA\Requests\{ListStoresRequest, RequestInterface as ClientRequestInterface};
-use OpenFGA\Services\{AuthenticationService, HttpService, HttpServiceInterface};
+use OpenFGA\Responses\StreamedListObjectsResponse;
+use OpenFGA\Schemas\SchemaValidator;
+use OpenFGA\Services\{AuthenticationService, EventAwareTelemetryService, HttpService, HttpServiceInterface};
 use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
 use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
 use OpenFGA\Tests\Support\Observability\MockTelemetry;
 use Psr\Http\Client\ClientInterface;
-use Psr\Http\Message\{RequestInterface, ResponseInterface, StreamFactoryInterface};
+use Psr\Http\Message\{RequestInterface, ResponseInterface, StreamFactoryInterface, StreamInterface};
 use ReflectionParameter;
+use RuntimeException;
 use SensitiveParameter;
 use SensitiveParameterValue;
 use Throwable;
@@ -63,6 +76,20 @@ function credentialHttp(): RecordingHttpClient
         }
 
         return RecordingHttpClient::json(200, '{"stores":[]}');
+    });
+}
+
+/**
+ * Build an HTTP client that fails every request with a message quoting the full request URL, as Symfony's does.
+ *
+ * @return RecordingHttpClient A recorder that throws a TransportException for every request
+ */
+function unresolvableHttp(): RecordingHttpClient
+{
+    return new RecordingHttpClient(static function (RequestInterface $request): never {
+        $message = 'Could not resolve host for "' . $request->getUri() . '".';
+
+        throw new TransportException($request, $message);
     });
 }
 
@@ -767,6 +794,13 @@ test('secret parameters are marked sensitive', function (string $class, string $
     [RequestRedactor::class, 'headers', 'headers'],
     [RequestRedactor::class, 'request', 'request'],
     [RequestRedactor::class, 'withoutBody', 'request'],
+    [RequestRedactor::class, 'failureText', 'message'],
+    [RequestRedactor::class, 'failureText', 'url'],
+    [RequestRedactor::class, 'urlString', 'url'],
+    [RequestManager::class, 'requestFailure', 'message'],
+    [HttpService::class, 'unreadableBody', 'message'],
+    [StreamedListObjectsResponse::class, 'unreadable', 'message'],
+    [HttpUrl::class, 'shown', 'url'],
     [Client::class, '__construct', 'httpClient'],
     [RequestManager::class, '__construct', 'httpClient'],
     [RequestManager::class, '__construct', 'httpClientWrapper'],
@@ -788,7 +822,143 @@ test('dumping a client credentials strategy does not print the issuer credential
     'slash in the password' => ['https://user:p/w@host', 'https://[redacted]@host'],
     'no scheme before the authority' => ['//user:pw@host', '[redacted]@host'],
     'no credentials' => [" https://issuer.example.test/x\f", 'https://issuer.example.test/x'],
+    'a query' => ['https://issuer.example.test/x?key=pw#pw', 'https://issuer.example.test/x'],
+    'user info and a query' => ['user:pw@issuer.example.test/x?key=pw', '[redacted]@issuer.example.test/x'],
+    'an @ after the first question mark' => ['https://user:pw?x@host', 'https://[redacted]'],
+    'an empty issuer' => ['', ''],
 ]);
+
+test('a query secret in the issuer stays out of a failed token request', function (int $retries): void {
+    $payloads = [];
+    $dispatcher = new EventDispatcher;
+    $dispatcher->addListener(OperationCompletedEvent::class, function (OperationCompletedEvent $event) use (
+        &$payloads,
+    ): void {
+        $payloads[] = $event->getPayload();
+    });
+    $telemetry = new MockTelemetry;
+    $retryStrategy = new RecordingRetryStrategy;
+    $http = unresolvableHttp();
+    $strategy = new ClientCredentialAuthentication(
+        'id',
+        'client-secret',
+        'aud',
+        'https://issuer.example.test/token?key=SECRET-VALUE',
+    );
+    $error = $http->client($strategy, [
+        'eventDispatcher' => $dispatcher,
+        'httpMaxRetries' => $retries,
+        'retryStrategy' => $retryStrategy,
+        'telemetry' => $telemetry,
+    ])->listStores()->err();
+
+    expect((string) $http->requests[0]->getUri())->toBe('https://issuer.example.test/token?key=SECRET-VALUE');
+    expect($error)->toBeInstanceOf(AuthenticationException::class);
+    expect($error->kind())->toBe(AuthenticationError::TokenRequestFailed);
+    expect($error->getMessage())->toContain('Could not resolve host for "https://issuer.example.test/token".');
+    expect(json_encode($error->context(), JSON_THROW_ON_ERROR))->not->toContain('SECRET-VALUE');
+
+    expect($payloads)->toHaveCount(1);
+    expect($payloads[0]['error_message'])->toBe($error->getMessage());
+    expect($telemetry->operationAttributes)->toHaveCount(1);
+    expect($telemetry->operationAttributes[0]['error_message'])->toBe($error->getMessage());
+    expect($telemetry->authenticationEvents)->not->toBe([]);
+    expect($retryStrategy->exceptions)->toHaveCount($retries);
+
+    foreach ([$payloads, $telemetry->operationAttributes, $telemetry->authenticationEvents] as $recorded) {
+        expect(json_encode($recorded, JSON_THROW_ON_ERROR))->not->toContain('SECRET-VALUE');
+    }
+
+    foreach ([...$telemetry->httpExceptions, ...$retryStrategy->exceptions] as $received) {
+        expect($received->getMessage())->toContain('issuer.example.test/token')->not->toContain('SECRET-VALUE');
+        expect(json_encode($received->context(), JSON_THROW_ON_ERROR))->not->toContain('SECRET-VALUE');
+    }
+
+    expect(leakingDumpers(dumpsOf($strategy)))->toBe([]);
+})->with(['without a retry' => 0, 'with a retry strategy' => 1]);
+
+test('no dumper shows a query secret in the issuer after a failed token request', function (): void {
+    $http = unresolvableHttp();
+    $error = $http->client(new ClientCredentialAuthentication(
+        'id',
+        'client-secret',
+        'aud',
+        'https://issuer.example.test/token?key=SECRET-VALUE',
+    ))->listStores()->err();
+
+    expect($error)->toBeInstanceOf(AuthenticationException::class);
+    expect(leakingDumpers(dumpsOf(exceptionParts($error), export: false)))->toBe([]);
+});
+
+test('a query secret in the issuer stays out of a token response that cannot be read', function (): void {
+    $url = 'https://issuer.example.test/token?key=SECRET-VALUE';
+    $body = $this->createStub(StreamInterface::class);
+    $body->method('eof')->willReturn(false);
+    $body->method('read')->willThrowException(new RuntimeException('Transfer closed for "' . $url . '".'));
+    $http = new RecordingHttpClient(static fn (): ResponseInterface => new Response(200, [], $body));
+    $error = $http->client(new ClientCredentialAuthentication('id', 'client-secret', 'aud', $url))->listStores()->err();
+
+    expect($error)->toBeInstanceOf(AuthenticationException::class);
+    expect($error->kind())->toBe(AuthenticationError::TokenInvalid);
+    expect($error->getMessage())->toBe('Transfer closed for "https://issuer.example.test/token".');
+});
+
+test('an API request that fails shows its URL without the query', function (string $failure): void {
+    $quote = static fn (RequestInterface $request): string => 'Failed for "' . $request->getUri() . '".';
+    $http = new RecordingHttpClient(function (RequestInterface $request) use ($failure, $quote): ResponseInterface {
+        if ('transport' === $failure) {
+            throw new TransportException($request, $quote($request));
+        }
+
+        $body = $this->createStub(StreamInterface::class);
+        $body->method('eof')->willReturn(false);
+        $body->method('read')->willThrowException(new RuntimeException($quote($request)));
+
+        return new Response(200, [], $body);
+    });
+    $error = $http->client()->listStores(continuationToken: 'SECRET-VALUE')->err();
+
+    expect($http->requests[0]->getUri()->getQuery())->toContain('SECRET-VALUE');
+    expect($error->getMessage())->toContain('Failed for "https://fga.example.test/stores".');
+    expect(json_encode($error->context(), JSON_THROW_ON_ERROR))->not->toContain('SECRET-VALUE');
+})->with(['while it is sent' => 'transport', 'while its body is read' => 'body']);
+
+test('a stream that fails shows its URL without the query', function (): void {
+    $url = 'https://fga.example.test/stores/s/streamed-list-objects?key=SECRET-VALUE';
+    $body = $this->createStub(StreamInterface::class);
+    $body->method('eof')->willReturn(false);
+    $body->method('read')->willThrowException(new RuntimeException('Failed for "' . $url . '".'));
+    $stream = StreamedListObjectsResponse::fromResponse(
+        new Response(200, [], $body),
+        (new Psr17Factory)->createRequest('POST', $url),
+        new SchemaValidator,
+    );
+
+    try {
+        $stream->current();
+    } catch (NetworkException $error) {
+    }
+
+    expect($error ?? null)->toBeInstanceOf(NetworkException::class);
+    expect($error->getMessage())->toBe('Failed for "https://fga.example.test/stores/s/streamed-list-objects".');
+});
+
+test('an authentication request is recorded without the query of its URL', function (bool $succeeds): void {
+    $telemetry = new MockTelemetry;
+    $service = new AuthenticationService(null, new EventAwareTelemetryService($telemetry));
+    $context = new RequestContext(RequestMethod::POST, 'https://issuer.example.test/token?key=SECRET-VALUE');
+
+    try {
+        $service->sendAuthenticationRequest($context, static fn (): ResponseInterface => $succeeds
+            ? RecordingHttpClient::json(200, '{}')
+            : throw new RuntimeException('refused'));
+    } catch (RuntimeException) {
+    }
+
+    expect($telemetry->authenticationEvents)->toHaveCount(1);
+    expect($telemetry->authenticationEvents[0]['success'])->toBe($succeeds);
+    expect($telemetry->authenticationEvents[0]['attributes']['url'])->toBe('https://issuer.example.test/token');
+})->with([true, false]);
 
 test('an issuer rejected for its credentials keeps them out of the stack trace', function (): void {
     $http = new RecordingHttpClient(fn () => RecordingHttpClient::json(200, '{}'));

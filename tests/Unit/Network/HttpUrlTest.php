@@ -41,3 +41,14 @@ test('reads the scheme prefix of a URL', function (string $url, string $prefix):
     ['user:pw@api.fga.example', ''],
     [' https://api.fga.example', ''],
 ]);
+
+test('shows a configured URL without its user info, query or control characters', function (string $url, string $shown): void {
+    expect(HttpUrl::shown($url))->toBe($shown);
+})->with([
+    'a plain URL' => ['https://issuer.example.test/x', 'https://issuer.example.test/x'],
+    'a query and a fragment' => ['https://issuer.example.test/x?key=pw#pw', 'https://issuer.example.test/x'],
+    'user info and a query' => ['https://user:pw@issuer.example.test?key=pw', 'https://[redacted]@issuer.example.test'],
+    'an @ after the first question mark' => ['https://user:p?w@issuer.example.test', 'https://[redacted]'],
+    'a space and control characters' => ["https://a b\n\u{9B}", 'https://a%20b%0A%C2%9B'],
+    'nothing but a query' => ['?key=pw', '[redacted]'],
+]);

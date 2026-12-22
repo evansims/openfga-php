@@ -36,6 +36,7 @@ auth:
   missing_required_fields: 'Saknade obligatoriska fält i svar'
   access_token_must_be_string: 'access_token måste vara en sträng'
   expires_in_must_be_integer: 'expires_in måste vara ett heltal'
+  unsupported_token_type: 'token_type måste vara Bearer, inte %type%'
   user_message:
     token_expired: 'Din session har gått ut. Vänligen logga in igen.'
     token_invalid: 'Ogiltiga autentiseringsuppgifter tillhandahållna.'

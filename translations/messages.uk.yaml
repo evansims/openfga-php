@@ -36,6 +36,7 @@ auth:
   missing_required_fields: "Відсутні обов'язкові поля у відповіді"
   access_token_must_be_string: 'access_token має бути рядком'
   expires_in_must_be_integer: 'expires_in має бути цілим числом'
+  unsupported_token_type: 'token_type має бути Bearer, а не %type%'
   user_message:
     token_expired: 'Ваша сесія закінчилася. Будь ласка, увійдіть знову.'
     token_invalid: 'Надано недійсні облікові дані автентифікації.'

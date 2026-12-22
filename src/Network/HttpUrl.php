@@ -10,15 +10,18 @@ use function in_array;
 use function is_array;
 use function parse_url;
 use function preg_match;
+use function str_contains;
+use function strcspn;
 use function strrpos;
 use function strtolower;
+use function strtr;
 use function substr;
 
 /**
  * Check and redact the http and https URLs an application configures.
  *
  * The client's base URL and the client credentials issuer are both checked here, so they
- * accept the same URLs, and both are shown here without the user info they may carry.
+ * accept the same URLs, and both are shown here without the user info or query they may carry.
  *
  * @internal
  */
@@ -72,6 +75,31 @@ final class HttpUrl
     public static function schemePrefix(#[SensitiveParameter] string $url): string
     {
         return 1 === preg_match('#^[a-z][a-z0-9+.\-]*://#i', $url, $match) ? $match[0] : '';
+    }
+
+    /**
+     * Show a configured URL without anything secret or unprintable in it.
+     *
+     * When an @ follows the first ? or #, user info holding a raw ? or # cannot be told apart
+     * from a query holding an @, so only the scheme:// prefix and [redacted] are shown.
+     * Otherwise the URL is cut at its first ? or #, every space or control character is
+     * percent-encoded, and any user info is replaced with [redacted]. A URL that leaves
+     * nothing to show is shown as [redacted].
+     *
+     * @param  string $url The URL as configured (for example 'https://user:pass@api.fga.example?api_key=abc')
+     * @return string The URL to show (for example 'https://[redacted]@api.fga.example')
+     */
+    public static function shown(#[SensitiveParameter] string $url): string
+    {
+        $length = strcspn($url, '?#');
+
+        if (str_contains(substr($url, $length), '@')) {
+            return self::schemePrefix($url) . RequestRedactor::PLACEHOLDER;
+        }
+
+        $shown = self::withoutUserInfo(strtr(ErrorText::escape(substr($url, 0, $length)), [' ' => '%20']));
+
+        return '' === $shown ? RequestRedactor::PLACEHOLDER : $shown;
     }
 
     /**

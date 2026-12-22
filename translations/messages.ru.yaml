@@ -36,6 +36,7 @@ auth:
   missing_required_fields: 'Отсутствуют обязательные поля в ответе'
   access_token_must_be_string: 'access_token должен быть строкой'
   expires_in_must_be_integer: 'expires_in должен быть целым числом'
+  unsupported_token_type: 'token_type должен быть Bearer, а не %type%'
   user_message:
     token_expired: 'Ваша сессия истекла. Пожалуйста, войдите снова.'
     token_invalid: 'Предоставлены недопустимые учетные данные аутентификации.'

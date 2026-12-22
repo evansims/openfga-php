@@ -211,6 +211,8 @@ test('an unusable token response fails the call', function (string $body): void 
         '{"access_token":"t","expires_in":-5}',
         '{"access_token":"","expires_in":3600}',
         '{"access_token":"   ","expires_in":3600}',
+        '{"access_token":"t","expires_in":3600,"token_type":"DPoP"}',
+        '{"access_token":"t","expires_in":3600,"token_type":1}',
     ],
 );
 

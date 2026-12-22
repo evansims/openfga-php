@@ -36,6 +36,7 @@ auth:
   missing_required_fields: 'Yanıtta gerekli alanlar eksik'
   access_token_must_be_string: 'access_token bir dize olmalıdır'
   expires_in_must_be_integer: 'expires_in bir tamsayı olmalıdır'
+  unsupported_token_type: 'token_type Bearer olmalıdır, %type% değil'
   user_message:
     token_expired: 'Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.'
     token_invalid: 'Geçersiz kimlik doğrulama bilgileri sağlandı.'

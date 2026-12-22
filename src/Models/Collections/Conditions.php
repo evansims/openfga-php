@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use OpenFGA\Exceptions\{ClientError, ClientThrowable};
 use OpenFGA\Messages;
 use OpenFGA\Models\{Condition, ConditionInterface, ModelInterface};
+use OpenFGA\Network\ErrorText;
 use OpenFGA\Schemas\{CollectionSchema, CollectionSchemaInterface};
 use OpenFGA\Translation\Translator;
 use Override;
@@ -183,7 +184,7 @@ final class Conditions extends IndexedCollection implements ConditionsInterface
             return;
         }
 
-        $message = Translator::trans(Messages::MODEL_DUPLICATE_CONDITION, ['condition' => $name]);
+        $message = Translator::trans(Messages::MODEL_DUPLICATE_CONDITION, ['condition' => ErrorText::cut($name)]);
 
         throw ClientError::Validation->exception(context: ['message' => $message]);
     }

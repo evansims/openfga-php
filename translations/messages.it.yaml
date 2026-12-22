@@ -36,6 +36,7 @@ auth:
   missing_required_fields: 'Campi obbligatori mancanti nella risposta'
   access_token_must_be_string: 'access_token deve essere una stringa'
   expires_in_must_be_integer: 'expires_in deve essere un numero intero'
+  unsupported_token_type: 'token_type deve essere Bearer, non %type%'
   user_message:
     token_expired: 'La tua sessione è scaduta. Per favore, accedi di nuovo.'
     token_invalid: 'Credenziali di autenticazione non valide fornite.'

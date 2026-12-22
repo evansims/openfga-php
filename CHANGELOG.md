@@ -7,8 +7,11 @@
 - **Listings:** `read()`, `models()`, `getTupleStatistics()`, and the `StoreService` methods that page through stores (`listAllStores()`, `findStoresByName()`, and `getOrCreateStore()`) now fail with a `NetworkException` (`NetworkError::Unexpected`) once the server has returned 100 pages in a row that carry a continuation token but no results.
 - **Batch checks:** `checks()` and `BatchCheckResponse::getResult()` now include results whose correlation ID is a decimal integer, such as `'42'`. PHP makes those array keys integers, so cast the key to a string when you loop over the results. The documented type of both arrays is now `array<array-key, …>` instead of `array<string, …>`, which a static analyzer may point out.
 - **Errors:** these now arrive as the SDK's own exceptions, so code that caught the PHP ones needs to change:
-  - A value from the server that a model does not accept is a `SerializationException` (`SerializationError::InvalidItemType`), where 1.7.2 gave a `ValueError` or an `InvalidArgumentException`. The original is in `previous()`.
+  - A value from the server that a model does not accept is a `SerializationException` (`SerializationError::InvalidItemType`), where 1.7.2 gave a `ValueError` or an `InvalidArgumentException`. The original's message is in `context()['error']`.
   - A request with a string that is not valid UTF-8 is a `ClientException` (`ClientError::Validation`), where 1.7.2 gave a `JsonException`.
+- **Error text:** control characters in text from the server or your HTTP client are now percent-encoded in exception messages and `context()`, so a line break reads `%0A` and a tab `%09`. Code that splits `context()['error']` into lines needs to split on `%0A`.
+- **URLs in errors:** when your HTTP client's error quotes the request's URL, the message shows it without user info, query string, or fragment. The `url` attribute of the `auth_http_request` telemetry event and the issuer of a dumped `ClientCredentialAuthentication` leave out the query string and fragment too.
+- **Client credentials:** a token response whose `token_type` is anything but `Bearer`, in any case, now fails with an `AuthenticationException` (`AuthenticationError::TokenInvalid`), where 1.7.2 sent the token as a bearer token anyway. A response without a `token_type` still works. A token is reused for at most 24 hours, so `getExpires()` is never later than that, even when the issuer's `expires_in` is longer.
 
 ### Fixed
 
@@ -16,6 +19,10 @@
 - `checks()`, `BatchCheckResponse::getResult()`, and `getResultForCorrelationId()` no longer lose the result of a check whose correlation ID is a decimal integer, such as `'42'` or `'0'`. `checks()` left it out even when the server allowed the check.
 - An unknown tuple change operation, an unknown schema version, or an empty relation from the server, and a tuple, context, or other request field that is not valid UTF-8, now fail with an exception that `catch (ClientThrowable)` catches. The message for invalid UTF-8 says what to fix without repeating the value, and nothing is sent.
 - Looping over a collection takes time in proportion to its size instead of the square of it, and so does building a `Conditions` collection, so large results and models load faster.
+- A server can no longer forge log lines or send escape sequences to a terminal through its error text. Line breaks, tabs, and every other control character are shown escaped, such as `%0A` or `%1B`, in error responses, streamed error frames, refused values, and keys or condition names that an error quotes. The text is still at most 8 KiB, now also when a model refuses a long value.
+- An issuer whose query string holds a secret, such as `https://issuer.example/token?key=…`, no longer shows it in the exception, the operation's span and event, or a dump of the authentication object when the token request fails. URLs of API requests in such errors lose their query string too.
+- A token response with an `expires_in` close to PHP's largest integer no longer fails the call.
+- The retries guide no longer says that the response size limit keeps a response from exhausting your memory. JSON can decode to about 50 times its size, and the guide now shows how to choose `httpMaxResponseBytes` for your `memory_limit`.
 
 ## [1.7.2] - 2026-12-17
 
