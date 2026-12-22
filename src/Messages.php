@@ -219,6 +219,8 @@ enum Messages: string
 
     case NETWORK_LISTING_NO_RESULTS = 'network.listing_no_results';
 
+    case NETWORK_OPERATION_RESPONSE_TOO_LARGE = 'network.operation_response_too_large';
+
     case NETWORK_RESPONSE_TOO_LARGE = 'network.response_too_large';
 
     case NETWORK_STREAM_LINE_TOO_LARGE = 'network.stream_line_too_large';
@@ -386,6 +388,7 @@ enum Messages: string
      *         'network.error',
      *         'network.unexpected_status',
      *         'network.response_too_large',
+     *         'network.operation_response_too_large',
      *         'network.continuation_token_repeated',
      *         'network.listing_no_results',
      *         'network.stream_line_too_large',
@@ -506,6 +509,7 @@ enum Messages: string
                 self::NETWORK_ERROR->value,
                 self::NETWORK_UNEXPECTED_STATUS->value,
                 self::NETWORK_RESPONSE_TOO_LARGE->value,
+                self::NETWORK_OPERATION_RESPONSE_TOO_LARGE->value,
                 self::NETWORK_CONTINUATION_TOKEN_REPEATED->value,
                 self::NETWORK_LISTING_NO_RESULTS->value,
                 self::NETWORK_STREAM_LINE_TOO_LARGE->value,

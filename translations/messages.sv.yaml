@@ -55,6 +55,7 @@ network:
   error: 'Nätverksfel: %message%'
   unexpected_status: 'API svarade med en oväntad statuskod: %status_code%'
   response_too_large: 'Svaret är större än gränsen på %limit% byte'
+  operation_response_too_large: 'Svaret är större än %limit% byte, gränsen för den här åtgärden, som httpMaxResponseBytes inte kan höja. Kontrollera att klientens URL pekar på din OpenFGA-server'
   continuation_token_repeated: 'Servern returnerade en fortsättningstoken som den redan hade returnerat, så listningen kan inte slutföras'
   listing_no_results: 'Servern returnerade %count% sidor i rad utan resultat, så listningen kan inte slutföras'
   stream_line_too_large: 'En rad i det strömmade svaret är längre än gränsen på %limit% byte'

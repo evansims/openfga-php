@@ -9,9 +9,16 @@ use const JSON_THROW_ON_ERROR;
 use Generator;
 use InvalidArgumentException;
 use JsonException;
-use OpenFGA\Exceptions\{ClientThrowable, NetworkError, NetworkException, SerializationError, SerializationException};
+use OpenFGA\Exceptions\{
+    ClientThrowable,
+    ErrorText,
+    NetworkError,
+    NetworkException,
+    SerializationError,
+    SerializationException,
+};
 use OpenFGA\Messages;
-use OpenFGA\Network\{ErrorText, RequestManager, RequestRedactor};
+use OpenFGA\Network\{RequestManager, RequestRedactor};
 use OpenFGA\Schemas\SchemaValidatorInterface;
 use OpenFGA\Translation\Translator;
 use Override;

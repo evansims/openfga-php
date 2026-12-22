@@ -75,6 +75,7 @@ final readonly class CreateStoreRequest implements CreateStoreRequestInterface
             headers: [
                 'Content-Type' => 'application/json',
             ],
+            maxResponseBytes: RequestContext::SMALL_RESPONSE_BYTES,
         );
     }
 }

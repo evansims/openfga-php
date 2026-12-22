@@ -2,6 +2,33 @@
 
 ## [Unreleased]
 
+### Upgrading from 1.7.3
+
+- **Retry waits:** `httpMaxRetryAfterWait` now defaults to 90 seconds instead of no limit, and the token requests made for an API request count against the same limit. You can see a difference if you set `httpMaxRetries` above 3, or if your server or token issuer sends long `Retry-After` values: a call that would wait longer than 90 seconds in all now fails with the refused response instead. To get the old behavior back, pass `httpMaxRetryAfterWait: null`. If you set a limit of your own, token requests now use it up too, where each had a limit to itself. A `RequestManager` you build yourself has the same new default for `maxRetryAfterWait`.
+- **Response sizes:** `check()`, `writeTuples()`, `writeAssertions()`, `createStore()`, `getStore()`, `deleteStore()`, `createAuthorizationModel()`, and a single AuthZEN evaluation now fail with a `NetworkException` (`NetworkError::Unexpected`) when the response is larger than 1 MiB, even if `httpMaxResponseBytes` is higher. OpenFGA's answers to them are far smaller.
+- **Removed classes:** `RequestManagerFactory`, `BatchRequestProcessor`, and `ParallelTaskExecutor` in `OpenFGA\Network` are gone. The client doesn't use them, so you need to change something only if your code names one:
+  - Instead of `BatchRequestProcessor`, call the client's `writeTuples()`, with `transactional: false` for a write sent in chunks, or the `writes()` helper, which always sends chunks and returns the response or throws. Both take the chunk size, parallelism, and retry settings that `WriteTuplesRequest` does.
+  - Instead of `RequestManagerFactory`, build a `RequestManager` directly, with named arguments, because its parameters are in a different order. `create()` used `maxRetries: 3` unless you set `defaultMaxRetries`, and `createForBatch()` used `maxRetries: 0`.
+  - Instead of `ParallelTaskExecutor`, call `executeParallel()` on a `RequestManager`. It takes the same arguments.
+
+### Added
+
+- `RequestContext` takes an optional `maxResponseBytes`, so a request class of your own can set a lower size limit for its response than the client's `httpMaxResponseBytes`. Without it, the client's limit applies as before.
+
+### Changed
+
+- The SDK reads at most 1 MiB of the response to an operation whose answers are always small, such as a check or a write, or `httpMaxResponseBytes` when that's lower. JSON can decode to more than 50 times its size, so a broken or hostile server could exhaust your memory by answering a check with 16 MiB. The error says which limit applied. Listings, reads, `expand()`, batch checks, and every other operation keep `httpMaxResponseBytes` alone.
+- One API request and the token requests made for it wait at most 90 seconds in all before resending refused requests, unless you set `httpMaxRetryAfterWait`. A server and an issuer that both kept answering `429` could hold one call for several minutes.
+- The installation and authentication guides say to use `https` for the API URL and the issuer outside local development, because the SDK sends your credentials unencrypted over `http`.
+
+### Removed
+
+- `OpenFGA\Network\RequestManagerFactory`, `OpenFGA\Network\BatchRequestProcessor`, and `OpenFGA\Network\ParallelTaskExecutor`. The client didn't use them and no guide described them.
+
+### Fixed
+
+- Splitting a large write into chunks takes time in proportion to the number of tuples instead of the square of it. That applies to a non-transactional `writeTuples()`, the `writes()` helper, and `BatchTupleOperation::chunk()`. The chunks are the same as before.
+
 ## [1.7.3] - 2026-12-22
 
 ### Upgrading from 1.7.2

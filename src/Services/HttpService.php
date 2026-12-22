@@ -28,6 +28,7 @@ use function count;
 use function explode;
 use function implode;
 use function ltrim;
+use function max;
 use function min;
 use function preg_match;
 use function rawurldecode;
@@ -87,7 +88,9 @@ final class HttpService implements HttpServiceInterface
      * @param RequestManagerInterface       $requestManager   The request manager for handling HTTP operations
      * @param EventDispatcherInterface|null $eventDispatcher  Optional event dispatcher for telemetry events
      * @param positive-int                  $maxResponseBytes Largest body to read, in bytes (for example 1048576);
-     *                                                        a streamed list of objects answered with 200 is exempt
+     *                                                        an operation whose answers are always small has a lower
+     *                                                        ceiling of its own, and a streamed list of objects
+     *                                                        answered with 200 is exempt
      */
     public function __construct(
         private readonly RequestManagerInterface $requestManager,
@@ -135,7 +138,7 @@ final class HttpService implements HttpServiceInterface
             $outcome = $throwable;
         }
 
-        $outcome = $this->responseReceived($request, $safeRequest, $outcome);
+        $outcome = $this->responseReceived($request, $safeRequest, $outcome, $this->responseLimit($httpRequest));
 
         if ($outcome instanceof Throwable) {
             throw $outcome;
@@ -197,7 +200,12 @@ final class HttpService implements HttpServiceInterface
         foreach ($manager->sendAll($httpRequests) as $index => $outcome) {
             $results[] = [
                 $safeRequests[$index],
-                $this->responseReceived($requests[$index], $safeRequests[$index], $outcome),
+                $this->responseReceived(
+                    $requests[$index],
+                    $safeRequests[$index],
+                    $outcome,
+                    $this->responseLimit($httpRequests[$index]),
+                ),
             ];
         }
 
@@ -251,6 +259,7 @@ final class HttpService implements HttpServiceInterface
      * @param RequestInterface      $request     The SDK request the response answers
      * @param HttpRequestInterface  $safeRequest The request with its credentials redacted
      * @param HttpResponseInterface $response    The response as the request manager returned it
+     * @param int                   $limit       The most bytes to read of the body (for example 1048576)
      *
      * @throws ClientThrowable          If no PSR-17 stream factory is available for a body that cannot be rewound
      * @throws InvalidArgumentException If message translation parameters are invalid
@@ -264,11 +273,12 @@ final class HttpService implements HttpServiceInterface
         RequestInterface $request,
         HttpRequestInterface $safeRequest,
         HttpResponseInterface $response,
+        int $limit,
     ): HttpResponseInterface {
         $this->lastResponse = $response;
 
         if (! $request instanceof StreamedListObjectsRequestInterface || 200 !== $response->getStatusCode()) {
-            $response = $this->limitedResponse($response, $safeRequest);
+            $response = $this->limitedResponse($response, $safeRequest, $limit);
             $this->lastResponse = $response;
         }
 
@@ -307,21 +317,22 @@ final class HttpService implements HttpServiceInterface
      * for an integer still counts as over the limit.
      *
      * @param string $contentLength The Content-Length header line (for example '2048')
+     * @param int    $limit         The most bytes to read of the body (for example 1048576)
      */
-    private function declaresMoreThanLimit(string $contentLength): bool
+    private function declaresMoreThanLimit(string $contentLength, int $limit): bool
     {
         if (1 !== preg_match('/\A[0-9]+\z/', $contentLength)) {
             return false;
         }
 
         $declared = ltrim($contentLength, '0');
-        $limit = (string) $this->maxResponseBytes;
+        $allowed = (string) $limit;
 
-        if (strlen($declared) !== strlen($limit)) {
-            return strlen($declared) > strlen($limit);
+        if (strlen($declared) !== strlen($allowed)) {
+            return strlen($declared) > strlen($allowed);
         }
 
-        return 0 < strcmp($declared, $limit);
+        return 0 < strcmp($declared, $allowed);
     }
 
     /**
@@ -340,6 +351,7 @@ final class HttpService implements HttpServiceInterface
      *
      * @param HttpResponseInterface $response The response as the HTTP client returned it
      * @param HttpRequestInterface  $request  The request with its credentials redacted, for the exception
+     * @param int                   $limit    The most bytes to read of the body (for example 1048576)
      *
      * @throws ClientThrowable          If no PSR-17 stream factory is available for a body that cannot be rewound
      * @throws InvalidArgumentException If message translation parameters are invalid
@@ -351,19 +363,20 @@ final class HttpService implements HttpServiceInterface
     private function limitedResponse(
         HttpResponseInterface $response,
         HttpRequestInterface $request,
+        int $limit,
     ): HttpResponseInterface {
-        if ($this->declaresMoreThanLimit($response->getHeaderLine('Content-Length'))) {
-            throw $this->responseTooLarge($request, $response);
+        if ($this->declaresMoreThanLimit($response->getHeaderLine('Content-Length'), $limit)) {
+            throw $this->responseTooLarge($request, $response, $limit);
         }
 
         try {
-            [$content, $rewound] = $this->readBody($response);
+            [$content, $rewound] = $this->readBody($response, $limit);
         } catch (Throwable $throwable) {
             throw $this->unreadableBody($request, $response, $throwable::class, $throwable->getMessage());
         }
 
-        if (strlen($content) > $this->maxResponseBytes) {
-            throw $this->responseTooLarge($request, $response);
+        if (strlen($content) > $limit) {
+            throw $this->responseTooLarge($request, $response, $limit);
         }
 
         if ($rewound) {
@@ -380,12 +393,13 @@ final class HttpService implements HttpServiceInterface
      * seekable and at its end, it is rewound again, so the response can be passed on as it is.
      *
      * @param HttpResponseInterface $response The response whose body is read
+     * @param int                   $limit    The most bytes to read of the body (for example 1048576)
      *
      * @throws RuntimeException If the body cannot be read or rewound
      *
      * @return array{string, bool} What was read, and whether the body was rewound after it
      */
-    private function readBody(HttpResponseInterface $response): array
+    private function readBody(HttpResponseInterface $response, int $limit): array
     {
         $body = $response->getBody();
 
@@ -395,8 +409,8 @@ final class HttpService implements HttpServiceInterface
 
         $content = '';
 
-        while (! $body->eof() && strlen($content) <= $this->maxResponseBytes) {
-            $chunk = $body->read(min(8192, $this->maxResponseBytes + 1 - strlen($content)));
+        while (! $body->eof() && strlen($content) <= $limit) {
+            $chunk = $body->read(min(8192, $limit + 1 - strlen($content)));
 
             if ('' === $chunk) {
                 break;
@@ -405,7 +419,7 @@ final class HttpService implements HttpServiceInterface
             $content .= $chunk;
         }
 
-        if (strlen($content) <= $this->maxResponseBytes && $body->isSeekable() && $body->eof()) {
+        if (strlen($content) <= $limit && $body->isSeekable() && $body->eof()) {
             $body->rewind();
 
             return [$content, true];
@@ -441,6 +455,27 @@ final class HttpService implements HttpServiceInterface
     }
 
     /**
+     * Work out how much of the response to a request may be read.
+     *
+     * An operation whose valid answers are always small has a ceiling of its own, which applies
+     * when it is below the client's limit. Only the SDK's own request manager knows the ceiling.
+     *
+     * @param HttpRequestInterface $request The request as the request manager built it
+     *
+     * @throws LogicException If the request manager holds the ceilings in the wrong type
+     *
+     * @return int The most bytes to read of the body (for example 1048576)
+     */
+    private function responseLimit(#[SensitiveParameter] HttpRequestInterface $request): int
+    {
+        $ceiling = $this->requestManager instanceof RequestManager
+            ? $this->requestManager->responseCeiling($request)
+            : null;
+
+        return null === $ceiling ? $this->maxResponseBytes : max(1, min($this->maxResponseBytes, $ceiling));
+    }
+
+    /**
      * Handle what came back for a request as send() does, returning a failure instead of throwing it.
      *
      * The request becomes the last one. A response is accepted: its body is held to the limit
@@ -451,19 +486,21 @@ final class HttpService implements HttpServiceInterface
      * @param  RequestInterface                $request     The SDK request that was sent
      * @param  HttpRequestInterface            $safeRequest The request with its credentials redacted
      * @param  HttpResponseInterface|Throwable $outcome     The response, or what sending the request threw
+     * @param  int                             $limit       The most bytes to read of the body (for example 1048576)
      * @return HttpResponseInterface|Throwable The response to pass on, or the failure to report
      */
     private function responseReceived(
         RequestInterface $request,
         HttpRequestInterface $safeRequest,
         HttpResponseInterface | Throwable $outcome,
+        int $limit,
     ): HttpResponseInterface | Throwable {
         $this->lastRequest = $safeRequest;
         $this->lastResponse = null;
 
         if ($outcome instanceof HttpResponseInterface) {
             try {
-                return $this->accepted($request, $safeRequest, $outcome);
+                return $this->accepted($request, $safeRequest, $outcome, $limit);
             } catch (Throwable $throwable) {
                 $outcome = $throwable;
             }
@@ -498,18 +535,28 @@ final class HttpService implements HttpServiceInterface
     /**
      * Build the failure for a response body larger than the limit.
      *
+     * When the operation's own ceiling applied, the message says that httpMaxResponseBytes cannot raise it.
+     *
      * @param HttpRequestInterface  $request  The request with its credentials redacted
      * @param HttpResponseInterface $response The response whose body is too large
+     * @param int                   $limit    The limit that applied, in bytes (for example 1048576)
      *
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      *
      * @return NetworkException An Unexpected failure whose context message names the limit
      */
-    private function responseTooLarge(HttpRequestInterface $request, HttpResponseInterface $response): NetworkException
-    {
+    private function responseTooLarge(
+        HttpRequestInterface $request,
+        HttpResponseInterface $response,
+        int $limit,
+    ): NetworkException {
+        $message = $limit < $this->maxResponseBytes
+            ? Messages::NETWORK_OPERATION_RESPONSE_TOO_LARGE
+            : Messages::NETWORK_RESPONSE_TOO_LARGE;
+
         return NetworkError::Unexpected->exception(request: $request, response: $response, context: [
-            'message' => Translator::trans(Messages::NETWORK_RESPONSE_TOO_LARGE, ['limit' => $this->maxResponseBytes]),
+            'message' => Translator::trans($message, ['limit' => $limit]),
         ]);
     }
 

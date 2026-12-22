@@ -54,6 +54,7 @@ final readonly class DeleteStoreRequest implements DeleteStoreRequestInterface
             method: RequestMethod::DELETE,
             url: '/stores/' . PathSegment::encode($this->store),
             resendable: true,
+            maxResponseBytes: RequestContext::SMALL_RESPONSE_BYTES,
         );
     }
 

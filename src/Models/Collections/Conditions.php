@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace OpenFGA\Models\Collections;
 
 use InvalidArgumentException;
-use OpenFGA\Exceptions\{ClientError, ClientThrowable};
+use OpenFGA\Exceptions\{ClientError, ClientThrowable, ErrorText};
 use OpenFGA\Messages;
 use OpenFGA\Models\{Condition, ConditionInterface, ModelInterface};
-use OpenFGA\Network\ErrorText;
 use OpenFGA\Schemas\{CollectionSchema, CollectionSchemaInterface};
 use OpenFGA\Translation\Translator;
 use Override;

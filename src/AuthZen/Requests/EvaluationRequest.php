@@ -123,6 +123,7 @@ final readonly class EvaluationRequest implements EvaluationRequestInterface
             headers: null === $this->model ? [] : ['Openfga-Authorization-Model-Id' => $this->model],
             useApiUrl: true,
             resendable: true,
+            maxResponseBytes: RequestContext::SMALL_RESPONSE_BYTES,
         );
     }
 

@@ -56,7 +56,7 @@ Most failures you handle are a `NetworkException`: the server refused the reques
 | `NetworkError::Timeout` | `422`. Despite its name, a timeout in your HTTP client is `Request`, not `Timeout`. |
 | `NetworkError::Server` | `500`. |
 | `NetworkError::Request` | Your HTTP client couldn't complete the request, for example the connection was refused or timed out. |
-| `NetworkError::Unexpected` | Any other status, such as a `429` or `503` that the client's [retries](Retries.md) didn't get past, a response larger than `httpMaxResponseBytes`, and a listing the server never finishes: it repeats a continuation token, or returns 100 pages in a row with a token but no results. |
+| `NetworkError::Unexpected` | Any other status, such as a `429` or `503` that the client's [retries](Retries.md) didn't get past, a response over its [size limit](Retries.md#response-limits), and a listing the server never finishes: it repeats a continuation token, or returns 100 pages in a row with a token but no results. |
 
 ### The other exception types
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Network;
 
 use InvalidArgumentException;
+use OpenFGA\Exceptions\ErrorText;
 use Psr\Http\Message\{RequestInterface, StreamFactoryInterface, UriInterface};
 use SensitiveParameter;
 

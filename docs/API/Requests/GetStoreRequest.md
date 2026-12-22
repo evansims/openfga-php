@@ -66,7 +66,7 @@ public function getStore(): string
 
 Get the ID of the store to retrieve. Returns the unique identifier of the store whose information should be fetched. This will return metadata about the store including its name, creation timestamp, and other administrative details.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/GetStoreRequest.php#L64)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/GetStoreRequest.php#L65)
 
 #### Returns
 

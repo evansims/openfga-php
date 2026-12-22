@@ -55,6 +55,7 @@ network:
   error: 'Ağ hatası: %message%'
   unexpected_status: 'API beklenmeyen durum koduyla yanıt verdi: %status_code%'
   response_too_large: 'Yanıt %limit% baytlık sınırdan büyük'
+  operation_response_too_large: 'Yanıt, bu işlemin sınırı olan %limit% bayttan büyük; bu sınır httpMaxResponseBytes ile artırılamaz. İstemcinin URL adresinin OpenFGA sunucunuzu gösterdiğini kontrol edin'
   continuation_token_repeated: 'Sunucu daha önce döndürdüğü bir devam tokenini yeniden döndürdü, bu nedenle listeleme tamamlanamıyor'
   listing_no_results: 'Sunucu art arda sonuç içermeyen %count% sayfa döndürdü, bu nedenle listeleme tamamlanamıyor'
   stream_line_too_large: 'Akış yanıtındaki bir satır %limit% baytlık sınırdan uzun'

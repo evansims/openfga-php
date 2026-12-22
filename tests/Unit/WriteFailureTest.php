@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit;
 
-use OpenFGA\Exceptions\{ClientError, ClientException, NetworkException};
+use OpenFGA\Exceptions\{ClientError, ClientException, NetworkError, NetworkException};
 use OpenFGA\Messages;
 use OpenFGA\Models\RelationshipCondition;
 use OpenFGA\Results\FailureInterface;
@@ -84,6 +84,24 @@ test('a non-transactional write with one confirmed chunk is a Success that lists
 
     expect($response->getSuccessfulChunks())->toBe(1);
     expect($response->getFailedChunks())->toBe(1);
+});
+
+test('a chunk answered with a 2xx status other than 200 and 204 is listed as failed', function (): void {
+    $http = new RecordingHttpClient(
+        fn ($r, int $n) => RecordingHttpClient::json(1 === $n ? 200 : 207, '{}'),
+    );
+    $response = $http->client()->writeTuples(
+        store: 'store-id',
+        model: 'model-id',
+        writes: tuples(tuple('user:a', 'viewer', 'document:1'), tuple('user:b', 'viewer', 'document:1')),
+        transactional: false,
+        maxTuplesPerChunk: 1,
+    )->unwrap();
+
+    expect($response->getSuccessfulChunks())->toBe(1);
+    expect($response->getFailedChunks())->toBe(1);
+    expect($response->getFirstError())->toBeInstanceOf(NetworkException::class);
+    expect($response->getFirstError()->kind())->toBe(NetworkError::Unexpected);
 });
 
 test('writes() throws when the batch fails completely', function (): void {

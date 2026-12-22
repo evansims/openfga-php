@@ -2,6 +2,8 @@ Your OpenFGA server decides who may read and change your authorization data, so 
 
 ## Configurations
 
+**Use `https` for the API URL and the issuer**, for anything but a local development server. The SDK accepts `http` for both, but then your pre-shared key, client secret, and access tokens cross the network unencrypted, and anyone who can read the traffic can use them. Examples with `http://localhost` or `127.0.0.1` are for local development, where the traffic never leaves your machine.
+
 ### Client credentials (OIDC)
 
 This is the recommended authentication method when using the SDK with [Auth0 FGA](https://auth0.com/fine-grained-authorization), and it also works with a self-hosted OpenFGA server started with `--authn-method=oidc`. With this configuration, the SDK handles OAuth token management automatically.

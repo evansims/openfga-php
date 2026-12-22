@@ -241,7 +241,7 @@ The request events have these methods:
 | ------ | ------- |
 | `getResponse()` | The PSR-7 response, or `null` when none arrived |
 | `getException()` | What failed the request, such as a `NetworkException`, or `null` |
-| `isSuccessful()` | `false` when the request failed without a response the SDK could use, such as a transport error or a body over `httpMaxResponseBytes`. A `400` or `500` response counts as successful here, so read `getResponse()->getStatusCode()` |
+| `isSuccessful()` | `false` when the request failed without a response the SDK could use, such as a transport error or a body over its [size limit](Retries.md#response-limits). A `400` or `500` response counts as successful here, so read `getResponse()->getStatusCode()` |
 
 ### Listening to events
 

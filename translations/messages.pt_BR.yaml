@@ -55,6 +55,7 @@ network:
   error: 'Erro de rede: %message%'
   unexpected_status: 'API respondeu com código de status inesperado: %status_code%'
   response_too_large: 'A resposta é maior que o limite de %limit% bytes'
+  operation_response_too_large: 'A resposta é maior que %limit% bytes, o limite desta operação, que httpMaxResponseBytes não pode aumentar. Verifique se a URL do cliente aponta para o seu servidor OpenFGA'
   continuation_token_repeated: 'O servidor retornou um token de continuação que já havia retornado, portanto a listagem não pode ser concluída'
   listing_no_results: 'O servidor retornou %count% páginas seguidas sem nenhum resultado, portanto a listagem não pode ser concluída'
   stream_line_too_large: 'Uma linha da resposta transmitida excede o limite de %limit% bytes'
