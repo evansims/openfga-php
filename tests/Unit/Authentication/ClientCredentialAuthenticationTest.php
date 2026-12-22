@@ -574,6 +574,27 @@ describe('ClientCredentialAuthentication', function (): void {
         });
     });
 
+    describe('debug info', function (): void {
+        test('shows the scope and the audience, with null for one that is not sent', function (
+            ?string $audience,
+            ?string $scope,
+        ): void {
+            $auth = new ClientCredentialAuthentication('c', 's', $audience, 'https://issuer.example.test', $scope);
+
+            expect($auth->__debugInfo())->toBe([
+                'clientId' => 'c',
+                'clientSecret' => '[redacted]',
+                'audience' => $audience,
+                'issuer' => 'https://issuer.example.test',
+                'scope' => $scope,
+                'token' => null,
+            ]);
+        })->with([
+            'an audience alone' => ['https://api.example.com', null],
+            'a scope alone' => [null, 'openfga.read openfga.write'],
+        ]);
+    });
+
     describe('token request validation', function (): void {
         test('a blank field throws TokenRequestFailed naming the field', function (array $fields, string $reason): void {
             $auth = new ClientCredentialAuthentication(...$fields);

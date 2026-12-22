@@ -184,6 +184,7 @@ final readonly class LlmsGenerator
         $sections[] = '### Authentication';
         $sections[] = $this->buildApiLinks([
             'AuthenticationInterface.md' => 'Base authentication interface',
+            'RenewableAuthenticationInterface.md' => 'Strategies that replace a refused token',
             'TokenAuthentication.md' => 'Pre-shared key authentication',
             'ClientCredentialAuthentication.md' => 'OAuth 2.0 client credentials',
             'AccessToken.md' => 'OAuth access token management',
@@ -539,7 +540,8 @@ final readonly class LlmsGenerator
             $auth = new ClientCredentialAuthentication(
                 clientId: 'your-client-id',
                 clientSecret: 'your-client-secret',
-                tokenUrl: 'https://auth.fga.example/oauth/token'
+                audience: 'https://api.fga.example/',
+                issuer: 'auth.fga.example'
             );
             $client = new Client(
                 url: 'https://api.fga.example',
@@ -551,8 +553,7 @@ final readonly class LlmsGenerator
 
             - **Install:** `composer require evansims/openfga-php`
             - **Run Tests:** `composer test`
-            - **Generate API Docs:** `composer docs:api`
-            - **Generate LLMs.txt:** `composer docs:llms`
+            - **Regenerate API Docs and LLMs.txt:** `composer docs:update`
             - **Lint Code:** `composer lint`
 
             ### Framework Integration

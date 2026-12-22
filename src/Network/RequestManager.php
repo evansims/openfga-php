@@ -26,7 +26,7 @@ use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\Observability\TelemetryInterface;
 use OpenFGA\Requests\RequestInterface as ClientRequestInterface;
 use OpenFGA\Results\{Failure, FailureInterface, Success, SuccessInterface};
-use OpenFGA\Services\{AuthenticationServiceInterface, RenewingAuthenticationService};
+use OpenFGA\Services\{AuthenticationServiceInterface, RenewingAuthenticationServiceInterface};
 use OpenFGA\Translation\Translator;
 use Override;
 use Psr\Http\Client\ClientInterface;
@@ -883,12 +883,12 @@ final class RequestManager implements RequestManagerInterface
      * with the authentication service's Authorization header carries the header the
      * service gives at that moment when it is sent again after a refused response. Any other request is sent again as it is.
      *
-     * A 401 to a request that carries a client credentials token of the client's own
-     * authentication service is answered by discarding that token and sending the
-     * request once more with a new one, also when it is a write, does not retry
-     * responses or has no retries left, because the server refused it before acting on
-     * it. That happens once per SDK call, without a wait, is reported to telemetry as a
-     * retry, and leaves the retry budget as it was.
+     * A 401 to a request that carries the authentication service's Authorization header
+     * is reported to that service when it implements RenewingAuthenticationServiceInterface.
+     * If the service renews its token, the request is sent once more with the new header,
+     * also when it is a write, does not retry responses or has no retries left, because
+     * the server refused it before acting on it. That happens once per request, without a
+     * wait, is reported to telemetry as a retry, and leaves the retry budget as it was.
      *
      * When a limit on waiting is set, the refused response is returned instead of
      * waiting once the next wait would take the API request's total wait past it,
@@ -909,7 +909,7 @@ final class RequestManager implements RequestManagerInterface
      * @param bool                           $retryResponses       Whether the request may be sent again after a refused
      *                                                             response
      * @param bool                           $refreshAuthorization Whether a retry after a refused response carries a fresh
-     *                                                             Authorization header, and a 401 may renew the token
+     *                                                             Authorization header, and the first 401 may renew it
      *                                                             (true only for a request request() built with the
      *                                                             authentication service's header)
      * @param RetryWait                      $retryWait            The waiting left to the API request and its token
@@ -932,12 +932,14 @@ final class RequestManager implements RequestManagerInterface
     ): ResponseInterface {
         $sends = 0;
         $maxRetries = $this->maxRetries;
+        $mayRenew = $refreshAuthorization;
 
         try {
             while (true) {
                 $response = $this->transmit($safe, $real, $resendable, $maxRetries, $sends);
 
-                if ($refreshAuthorization && $this->renewsAuthorization($response, $real)) {
+                if ($mayRenew && $this->renewsAuthorization($response, $real)) {
+                    $mayRenew = false;
                     $response->getBody()->close();
                     $real = $this->withCurrentAuthorization($real, $retryWait);
                     $this->recordRetry($safe, $sends + 1, static fn (): int => 0, null);
@@ -1047,19 +1049,19 @@ final class RequestManager implements RequestManagerInterface
     }
 
     /**
-     * Discard the client credentials token behind a 401, when this call may still renew it.
+     * Report a 401 to the authentication service, when it can replace the token behind it.
      *
      * @param ResponseInterface              $response The response to the request
      * @param SensitiveParameterValue<mixed> $real     The request as it was sent on the wire
      *
-     * @throws LogicException If the held value is not a PSR-7 request, or the held token is not a string
+     * @throws LogicException If the held value is not a PSR-7 request
      *
-     * @return bool True when the token was discarded and the request should be sent again with a new one
+     * @return bool True when the request should be sent again with the header the service gives next
      */
     private function renewsAuthorization(ResponseInterface $response, SensitiveParameterValue $real): bool
     {
         return 401 === $response->getStatusCode()
-            && $this->authenticationService instanceof RenewingAuthenticationService
+            && $this->authenticationService instanceof RenewingAuthenticationServiceInterface
             && $this->authenticationService->renew(HeldValue::request($real)->getHeaderLine('Authorization'));
     }
 

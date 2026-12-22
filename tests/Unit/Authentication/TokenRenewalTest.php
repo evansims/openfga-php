@@ -5,21 +5,35 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Unit\Authentication;
 
 use Closure;
-use OpenFGA\Authentication\{AuthenticationInterface, ClientCredentialAuthentication, TokenAuthentication};
+use Fiber;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use OpenFGA\Authentication\{
+    AuthenticationInterface,
+    ClientCredentialAuthentication,
+    RenewableAuthenticationInterface,
+    TokenAuthentication,
+};
 use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent};
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, NetworkError, NetworkException};
-use OpenFGA\Network\RequestContext;
+use OpenFGA\Network\{RequestContext, RequestManager, RequestMethod};
 use OpenFGA\Observability\TelemetryInterface;
-use OpenFGA\Services\AuthenticationService;
+use OpenFGA\Requests\ListStoresRequest;
+use OpenFGA\Services\{
+    AuthenticationService,
+    AuthenticationServiceInterface,
+    RenewingAuthenticationServiceInterface,
+};
 use OpenFGA\Tests\Support\Http\{RecordingHttpClient, TransportException};
 use Psr\Http\Message\{RequestInterface, ResponseInterface, StreamFactoryInterface};
 
+use function array_fill;
 use function array_filter;
 use function array_map;
 use function array_shift;
 use function array_values;
 use function count;
+use function json_decode;
 use function OpenFGA\{tuple, tuples};
 
 /**
@@ -103,6 +117,111 @@ function apiHeaders(RecordingHttpClient $http): array
     );
 }
 
+/**
+ * Build a strategy of your own that fetches its token from issuer.example.test and can discard it.
+ *
+ * @return RenewableAuthenticationInterface The strategy, which sends its token with the scheme it was issued for
+ */
+function renewableStrategy(): RenewableAuthenticationInterface
+{
+    return new class implements RenewableAuthenticationInterface {
+        private ?string $token = null;
+
+        public function clearToken(): void
+        {
+            $this->token = null;
+        }
+
+        public function getAuthenticationRequest(StreamFactoryInterface $streamFactory): ?RequestContext
+        {
+            return new RequestContext(RequestMethod::POST, 'https://issuer.example.test/token', useApiUrl: false);
+        }
+
+        public function getAuthorizationHeader(): ?string
+        {
+            return null === $this->token ? null : 'Custom ' . $this->token;
+        }
+
+        public function handleAuthenticationResponse(ResponseInterface $response): void
+        {
+            $this->token = json_decode((string) $response->getBody(), true)['access_token'];
+        }
+
+        public function requiresAuthentication(): bool
+        {
+            return true;
+        }
+    };
+}
+
+/**
+ * Build an authentication service of your own that cannot renew its header.
+ *
+ * @return AuthenticationServiceInterface A service that always gives 'Bearer service'
+ */
+function plainService(): AuthenticationServiceInterface
+{
+    return new class implements AuthenticationServiceInterface {
+        public function getAuthorizationHeader(
+            StreamFactoryInterface $streamFactory,
+            ?callable $requestSender = null,
+        ): ?string {
+            return 'Bearer service';
+        }
+
+        public function sendAuthenticationRequest(RequestContext $context, callable $requestSender): ResponseInterface
+        {
+            return $requestSender($context);
+        }
+    };
+}
+
+/**
+ * Build an authentication service of your own that renews its header, or says it cannot.
+ *
+ * @param  bool                                   $renews Whether renew() replaces the header
+ * @return RenewingAuthenticationServiceInterface A service that gives 'Bearer service-1', then 'Bearer service-2' and
+ *                                                so on, and lists the headers renew() was given in $refused
+ */
+function renewingService(bool $renews): RenewingAuthenticationServiceInterface
+{
+    return new class($renews) implements RenewingAuthenticationServiceInterface {
+        /**
+         * @var list<string>
+         */
+        public array $refused = [];
+
+        private int $number = 1;
+
+        public function __construct(private readonly bool $renews)
+        {
+        }
+
+        public function getAuthorizationHeader(
+            StreamFactoryInterface $streamFactory,
+            ?callable $requestSender = null,
+        ): ?string {
+            return 'Bearer service-' . $this->number;
+        }
+
+        public function renew(string $refused): bool
+        {
+            $this->refused[] = $refused;
+
+            if ($this->renews) {
+                ++$this->number;
+            }
+
+            return $this->renews;
+        }
+
+        public function sendAuthenticationRequest(RequestContext $context, callable $requestSender): ResponseInterface
+        {
+            return $requestSender($context);
+        }
+    };
+}
+
 test('a 401 is answered with a new token and one resend', function (int $maxRetries): void {
     $http = renewalHttp([apiAnswer(401), apiAnswer(200), apiAnswer(200)]);
     $client = $http->client(renewalStrategy(), ['httpMaxRetries' => $maxRetries]);
@@ -182,8 +301,8 @@ test('a refused write is resent with the same body', function (bool $transaction
     expect($bodies[1])->toBe($bodies[0]);
 })->with([true, false]);
 
-test('a write in several chunks renews the token once', function (): void {
-    $http = renewalHttp([apiAnswer(401), apiAnswer(401), apiAnswer(401), apiAnswer(401)]);
+test('each chunk of a write may renew the token once', function (): void {
+    $http = renewalHttp(array_fill(0, 7, apiAnswer(401)));
 
     $result = $http->client(renewalStrategy())->writeTuples(
         store: 'store-id',
@@ -198,7 +317,28 @@ test('a write in several chunks renews the token once', function (): void {
     );
 
     expect($result->err()->kind())->toBe(NetworkError::Unauthenticated);
-    expect(requestsTo($http))->toHaveCount(4);
+    expect(apiHeaders($http))->toBe([
+        'Bearer token-1', 'Bearer token-2',
+        'Bearer token-2', 'Bearer token-3',
+        'Bearer token-3', 'Bearer token-4',
+    ]);
+    expect(requestsTo($http, 'issuer.example.test'))->toHaveCount(4);
+});
+
+test('the chunks after a renewed token are sent once with it', function (): void {
+    $written = RecordingHttpClient::json(200, '{}');
+    $http = renewalHttp([apiAnswer(401), $written, $written]);
+
+    $result = $http->client(renewalStrategy())->writeTuples(
+        store: 'store-id',
+        model: 'model-id',
+        writes: tuples(tuple('user:anne', 'viewer', 'document:1'), tuple('user:anne', 'viewer', 'document:2')),
+        transactional: false,
+        maxTuplesPerChunk: 1,
+    );
+
+    expect($result->succeeded())->toBeTrue();
+    expect(apiHeaders($http))->toBe(['Bearer token-1', 'Bearer token-2', 'Bearer token-2']);
     expect(requestsTo($http, 'issuer.example.test'))->toHaveCount(2);
 });
 
@@ -237,7 +377,7 @@ test('a 401 is not resent for an authentication the SDK cannot renew', function 
 })->with([
     'none' => [null],
     'a pre-shared key' => [fn () => new TokenAuthentication('SECRET-VALUE')],
-    'a strategy of your own' => [fn () => new class implements AuthenticationInterface {
+    'a strategy of your own that is not renewable' => [fn () => new class implements AuthenticationInterface {
         public function getAuthenticationRequest(StreamFactoryInterface $streamFactory): ?RequestContext
         {
             return null;
@@ -259,13 +399,69 @@ test('a 401 is not resent for an authentication the SDK cannot renew', function 
     }],
 ]);
 
-test('a 401 is not resent when you supply the authentication service', function (): void {
+test('an authentication service passed to the client renews the token', function (): void {
     $http = renewalHttp([apiAnswer(401), apiAnswer(200)]);
-    $strategy = renewalStrategy();
-    $client = $http->client($strategy, ['authenticationService' => new AuthenticationService($strategy)]);
+    $client = $http->client(options: ['authenticationService' => new AuthenticationService(renewalStrategy())]);
 
-    expect($client->listStores()->err()->kind())->toBe(NetworkError::Unauthenticated);
+    expect($client->listStores()->succeeded())->toBeTrue();
+    expect(apiHeaders($http))->toBe(['Bearer token-1', 'Bearer token-2']);
+    expect(requestsTo($http, 'issuer.example.test'))->toHaveCount(2);
+});
+
+test('a request manager built directly renews the token', function (): void {
+    $http = renewalHttp([apiAnswer(401), apiAnswer(200)]);
+    $factory = new Psr17Factory;
+    $manager = new RequestManager(
+        url: 'https://fga.example.test',
+        maxRetries: 0,
+        httpClient: $http,
+        httpResponseFactory: $factory,
+        httpStreamFactory: $factory,
+        httpRequestFactory: $factory,
+        authenticationService: new AuthenticationService(renewalStrategy()),
+    );
+
+    expect($manager->send($manager->request(new ListStoresRequest))->getStatusCode())->toBe(200);
+    expect(apiHeaders($http))->toBe(['Bearer token-1', 'Bearer token-2']);
+});
+
+test('a renewable strategy of your own gets a new token after a 401', function (): void {
+    $http = renewalHttp([apiAnswer(401), apiAnswer(200)]);
+
+    expect($http->client(renewableStrategy())->listStores()->succeeded())->toBeTrue();
+    expect(apiHeaders($http))->toBe(['Custom token-1', 'Custom token-2']);
+    expect(requestsTo($http, 'issuer.example.test'))->toHaveCount(2);
+});
+
+test('a renewing service of your own is given the refused header and asked for the next', function (): void {
+    $http = renewalHttp([apiAnswer(401), apiAnswer(401), apiAnswer(200)]);
+    $service = renewingService(true);
+
+    $error = $http->client(options: ['authenticationService' => $service])->listStores()->err();
+
+    expect($error->kind())->toBe(NetworkError::Unauthenticated);
+    expect(apiHeaders($http))->toBe(['Bearer service-1', 'Bearer service-2']);
+    expect($service->refused)->toBe(['Bearer service-1']);
+});
+
+test('a 401 is not resent when the service says it cannot renew', function (): void {
+    $http = renewalHttp([apiAnswer(401), apiAnswer(200)]);
+    $service = renewingService(false);
+
+    $error = $http->client(options: ['authenticationService' => $service])->listStores()->err();
+
+    expect($error->kind())->toBe(NetworkError::Unauthenticated);
     expect(requestsTo($http))->toHaveCount(1);
+    expect($service->refused)->toBe(['Bearer service-1']);
+});
+
+test('a 401 is not resent for a service of your own without renewal', function (): void {
+    $http = renewalHttp([apiAnswer(401), apiAnswer(200)]);
+
+    $error = $http->client(options: ['authenticationService' => plainService()])->listStores()->err();
+
+    expect($error->kind())->toBe(NetworkError::Unauthenticated);
+    expect(apiHeaders($http))->toBe(['Bearer service']);
 });
 
 test('no other refusal renews the token', function (int $status): void {
@@ -291,6 +487,16 @@ test('a 401 leaves the retries for a transient failure after it', function (Clos
     expect($client->listStores()->failed())->toBeTrue();
     expect(apiHeaders($http))->toBe(['Bearer token-1', 'Bearer token-2', 'Bearer token-2']);
 })->with('transient failures');
+
+test('a second 401 surfaces also after a transient failure between them', function (): void {
+    $throttled = RecordingHttpClient::json(429, '{}')->withHeader('Retry-After', '0');
+    $http = renewalHttp([apiAnswer(401), $throttled, apiAnswer(401), apiAnswer(200)]);
+
+    $error = $http->client(renewalStrategy(), ['httpMaxRetries' => 3])->listStores()->err();
+
+    expect($error->kind())->toBe(NetworkError::Unauthenticated);
+    expect(apiHeaders($http))->toBe(['Bearer token-1', 'Bearer token-2', 'Bearer token-2']);
+});
 
 dataset('transient failures', [
     'a 429' => [fn () => RecordingHttpClient::json(429, '{}')->withHeader('Retry-After', '0')],
@@ -371,4 +577,26 @@ test('two calls holding the same refused token fetch one new token between them'
     expect($http->client($strategy)->listStores()->succeeded())->toBeTrue();
     expect(apiHeaders($http))->toBe(['Bearer token-1', 'Bearer renewed-elsewhere']);
     expect(requestsTo($http, 'issuer.example.test'))->toHaveCount(1);
+});
+
+test('two Fibers refused with the same token fetch one new token between them', function (): void {
+    $refusedLater = static function (): ResponseInterface {
+        Fiber::suspend();
+
+        return apiAnswer(401);
+    };
+    $http = renewalHttp([$refusedLater, $refusedLater, apiAnswer(200), apiAnswer(200)]);
+    $client = $http->client(renewalStrategy());
+    $call = static fn (): bool => $client->listStores()->succeeded();
+    $first = new Fiber($call);
+    $second = new Fiber($call);
+
+    $first->start();
+    $second->start();
+    $first->resume();
+    $second->resume();
+
+    expect([$first->getReturn(), $second->getReturn()])->toBe([true, true]);
+    expect(apiHeaders($http))->toBe(['Bearer token-1', 'Bearer token-1', 'Bearer token-2', 'Bearer token-2']);
+    expect(requestsTo($http, 'issuer.example.test'))->toHaveCount(2);
 });

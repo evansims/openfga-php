@@ -7,7 +7,12 @@ namespace OpenFGA\Tests\Unit\Services;
 use Closure;
 use Exception;
 use JsonException;
-use OpenFGA\Authentication\{AccessToken, AuthenticationInterface, TokenAuthentication};
+use OpenFGA\Authentication\{
+    AccessToken,
+    AuthenticationInterface,
+    RenewableAuthenticationInterface,
+    TokenAuthentication,
+};
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, ClientThrowable};
 use OpenFGA\Network\{RequestContext, RequestMethod};
 use OpenFGA\Services\{AuthenticationService, AuthenticationServiceInterface, TelemetryServiceInterface};
@@ -445,6 +450,42 @@ describe('AuthenticationService', function (): void {
             $result = $this->serviceWithoutTelemetry->getAuthorizationHeader($this->mockStreamFactory);
 
             expect($result)->toBe($cachedHeader);
+        });
+    });
+
+    describe('renew', function (): void {
+        it('discards the token while the strategy still offers the refused header', function (string $offered): void {
+            $this->mockAuthentication->expects($this->never())->method($this->anything());
+            $this->mockTelemetryService->expects($this->never())->method($this->anything());
+            $strategy = $this->createMock(RenewableAuthenticationInterface::class);
+            $strategy->method('getAuthorizationHeader')->willReturn($offered);
+            $strategy->expects($this->once())->method('clearToken');
+
+            expect((new AuthenticationService($strategy))->renew('Bearer token-1'))->toBeTrue();
+        })->with([
+            'as it was sent' => ['Bearer token-1'],
+            'with spaces the PSR-7 library trimmed' => [" Bearer token-1 \t"],
+        ]);
+
+        it('keeps the token when the refused one was replaced or discarded already', function (?string $offered): void {
+            $this->mockAuthentication->expects($this->never())->method($this->anything());
+            $this->mockTelemetryService->expects($this->never())->method($this->anything());
+            $strategy = $this->createMock(RenewableAuthenticationInterface::class);
+            $strategy->method('getAuthorizationHeader')->willReturn($offered);
+            $strategy->expects($this->never())->method('clearToken');
+
+            expect((new AuthenticationService($strategy))->renew('Bearer token-1'))->toBeTrue();
+        })->with([
+            'replaced' => ['Bearer token-2'],
+            'discarded' => [null],
+        ]);
+
+        it('declines without a renewable strategy', function (): void {
+            $this->mockAuthentication->expects($this->never())->method($this->anything());
+            $this->mockTelemetryService->expects($this->never())->method($this->anything());
+
+            expect($this->service->renew('Bearer token-1'))->toBeFalse();
+            expect($this->serviceWithoutAuth->renew('Bearer token-1'))->toBeFalse();
         });
     });
 

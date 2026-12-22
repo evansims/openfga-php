@@ -9,7 +9,7 @@ The SDK sends a request again only when a second send can't store anything twice
 | A transport failure: the connection failed or dropped, so no answer arrived | Retried | Never retried |
 | A `429 Too Many Requests` answer | Retried | Retried |
 | A `408`, `422`, `502`, `503`, or `504` answer | Retried | Never retried |
-| A `401` to a request that carries a client credentials token | Sent once more with a new token | Sent once more with a new token |
+| A `401` to a request with a token the SDK can renew, such as a client credentials token | Sent once more with a new token | Sent once more with a new token |
 | Any other error status, such as `400` or `500` | Never retried | Never retried |
 
 A request is safe to repeat when sending it twice has the same effect as sending it once:
@@ -28,7 +28,7 @@ When the retries run out, you get the last failure: a `Failure` from a client me
 
 A request sent again after a refused answer carries the access token that's current when it's sent, so a long wait can't send an expired client credentials token.
 
-A `401` means the server refused the token before acting on the request, so even a write is safe to send again. The SDK discards the client credentials token, fetches a new one, and resends the request without waiting. It does that at most once per call, outside the retry budget below, so `httpMaxRetries: 0` doesn't turn it off. A second `401` is the call's failure. With a pre-shared key or a strategy of your own, a `401` is never retried. [Refused tokens](../Getting%20Started/Authentication.md#refused-tokens) lists the exceptions.
+A `401` means the server refused the token before acting on the request, so even a write is safe to send again. The SDK discards the client credentials token, fetches a new one, and resends the request without waiting. It does that at most once for each request, outside the retry budget below, so `httpMaxRetries: 0` doesn't turn it off. A second `401` is the request's failure. The same goes for [a strategy of your own](../Getting%20Started/Authentication.md#an-authentication-strategy-of-your-own) that can renew its token. With a pre-shared key, or a strategy that can't, a `401` is never retried, and neither is one to a chunk sent at the same time as others. [Refused tokens](../Getting%20Started/Authentication.md#refused-tokens) has the details.
 
 ## How long the SDK waits
 
@@ -108,7 +108,7 @@ Your background workers can keep the defaults, so they wait out a busy server in
 
 A non-transactional `writeTuples()`, and the `writes()` helper, splits the write into chunks of `maxTuplesPerChunk` tuples, 100 at most. A chunk is a write, so the client's retries above don't apply to it: `httpMaxRetries` and `httpMaxRetryAfterWait` have no effect on chunks. Instead, the write retries each chunk itself:
 
-- A chunk is sent again only after a `409`, a `429`, or a `5xx` answer. Any other answer fails the chunk at once, except the first `401` to a client credentials token when chunks go out one at a time, and a transport failure is never retried, because the server may have applied the chunk.
+- A chunk is sent again only after a `409`, a `429`, or a `5xx` answer. Any other answer fails the chunk at once, except a `401` to a token the SDK can renew when chunks go out one at a time, which gets the chunk sent once more with a new token, and a transport failure is never retried, because the server may have applied the chunk.
 - `maxRetries` sets how many times one chunk may be sent again. It defaults to `0`, so a refused chunk fails unless you raise it, and it's limited to 10.
 - `retryDelaySeconds` sets the first wait, `1.0` by default, and each later wait doubles, up to 30 seconds. A negative value counts as `0`.
 - When the answer carries a readable `Retry-After`, the chunk waits as long as it asks instead, up to 30 seconds.
