@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-22
+
 ### Upgrading from 1.7.2
 
 - **Listings:** `read()`, `models()`, `getTupleStatistics()`, and the `StoreService` methods that page through stores (`listAllStores()`, `findStoresByName()`, and `getOrCreateStore()`) now fail with a `NetworkException` (`NetworkError::Unexpected`) once the server has returned 100 pages in a row that carry a continuation token but no results.
