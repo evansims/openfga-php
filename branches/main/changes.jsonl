@@ -27,3 +27,4 @@
 {"sha":"9d3477502c4c570a6fea888ea652f0999e93df90","at":"2026-12-17T18:01:26Z","pr":{"number":182,"title":"fix: merge added translation resources, and restore English on reset"},"score":[97.93106981289702,97.932761294548],"files":[{"path":"src/Translation/Translator.php","was":[75,75],"now":[82,82]}]}
 {"sha":"f7a40ca4b0e6164df7489b75e35792a141892bce","at":"2026-12-17T18:03:37Z","pr":{"number":183,"title":"chore: release 1.7.2"},"score":[97.932761294548,97.932761294548],"files":[]}
 {"sha":"11d46bf58620dd66cd825421910c08e639cf95d0","at":"2026-12-22T20:24:44Z","pr":{"number":186,"title":"chore(deps-dev): bump guzzlehttp/promises from 2.6.2 to 3.2.0"},"score":[97.932761294548,97.932761294548],"files":[]}
+{"sha":"8c148601f1b603648c11cd643c718d7baafc08f1","at":"2026-12-22T20:30:04Z","pr":{"number":185,"title":"chore(deps-dev): bump the opentelemetry group across 1 directory with 2 updates"},"score":[97.932761294548,97.932761294548],"files":[]}
