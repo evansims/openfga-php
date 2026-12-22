@@ -4,7 +4,7 @@
 
 Business logic services that orchestrate between repositories and external systems.
 
-**Total Components:** 19
+**Total Components:** 20
 
 ## Interfaces
 
@@ -15,6 +15,7 @@ Business logic services that orchestrate between repositories and external syste
 | [`AuthorizationServiceInterface`](./AuthorizationServiceInterface.md) | Service interface for authorization operations. This interface defines methods for all authorizat... |
 | [`HttpServiceInterface`](./HttpServiceInterface.md) | Service for handling HTTP communication. This service abstracts HTTP operations from the Client c... |
 | [`ModelServiceInterface`](./ModelServiceInterface.md) | Service interface for managing OpenFGA authorization models. This service provides business-focus... |
+| [`RenewingAuthenticationServiceInterface`](./RenewingAuthenticationServiceInterface.md) | Authentication service that can replace a token the API refused. A token can be revoked before it... |
 | [`StoreServiceInterface`](./StoreServiceInterface.md) | Service interface for high-level store operations. This interface provides a business-focused abs... |
 | [`TelemetryServiceInterface`](./TelemetryServiceInterface.md) | Service interface for managing telemetry and observability in OpenFGA operations. This service pr... |
 | [`TupleFilterServiceInterface`](./TupleFilterServiceInterface.md) | Service for filtering and deduplicating tuple operations. Use it before sending a write request s... |
