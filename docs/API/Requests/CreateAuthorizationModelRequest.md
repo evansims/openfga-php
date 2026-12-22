@@ -84,7 +84,7 @@ public function getSchemaVersion(): OpenFGA\Models\Enums\SchemaVersion
 
 Get the schema version for the authorization model. Specifies which version of the OpenFGA modeling language should be used to interpret the authorization model definition. Different schema versions support different features and syntax, allowing OpenFGA to evolve while maintaining backward compatibility. The schema version determines: - Available relationship operators and syntax - Supported conditional expression features - Type definition validation rules - API compatibility and behavior
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CreateAuthorizationModelRequest.php#L99)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CreateAuthorizationModelRequest.php#L100)
 
 #### Returns
 
@@ -99,7 +99,7 @@ public function getStore(): string
 
 Get the store ID where the authorization model will be created. Identifies the OpenFGA store that will contain the new authorization model. Each store can have multiple model versions, allowing you to evolve your authorization schema over time while maintaining access to previous versions for consistency and rollback scenarios.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CreateAuthorizationModelRequest.php#L108)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CreateAuthorizationModelRequest.php#L109)
 
 #### Returns
 
@@ -114,7 +114,7 @@ public function getTypeDefinitions(): OpenFGA\Models\Collections\TypeDefinitions
 
 Get the type definitions for the authorization model. Returns a collection of type definitions that specify the object types and their allowed relationships within the authorization model. Type definitions form the core schema that defines what objects exist in your system and how they can be related to users and other objects. Each type definition includes: - Object type name (for example &quot;document,&quot; &quot;folder,&quot; &quot;organization&quot;) - Allowed relationships (for example &quot;owner,&quot; &quot;editor,&quot; &quot;viewer&quot;) - Relationship inheritance and computation rules - References to conditional logic for dynamic authorization
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CreateAuthorizationModelRequest.php#L117)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CreateAuthorizationModelRequest.php#L118)
 
 #### Returns
 
