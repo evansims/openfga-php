@@ -30,3 +30,4 @@
 {"sha":"8c148601f1b603648c11cd643c718d7baafc08f1","at":"2026-12-22T20:30:04Z","pr":{"number":185,"title":"chore(deps-dev): bump the opentelemetry group across 1 directory with 2 updates"},"score":[97.932761294548,97.932761294548],"files":[]}
 {"sha":"9d4f8a7e79fcf8823cdef6a4cee91964cfd17ea4","at":"2026-12-22T20:45:04Z","pr":{"number":187,"title":"chore(deps-dev): bump psalm to 7.45.0 and rector to 2.9.7"},"score":[97.932761294548,97.932761294548],"files":[]}
 {"sha":"48f7d283f929d0806b5f6c46375c9b056793007f","at":"2026-12-22T21:00:24Z","pr":{"number":189,"title":"chore(deps-dev): bump psalm to 7.47.0"},"score":[97.932761294548,97.932761294548],"files":[]}
+{"sha":"85b65bd712c355159ce969914af154b462ba2833","at":"2026-12-22T21:15:37Z","pr":{"number":190,"title":"chore: drop the deprecated Rector catch-naming rule"},"score":[97.932761294548,97.932761294548],"files":[]}
