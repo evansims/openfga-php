@@ -37,6 +37,8 @@ define('OPENFGA_TESTS_DIR', __DIR__);
 
 require_once implode(DIRECTORY_SEPARATOR, [OPENFGA_TESTS_DIR, '..', 'vendor', 'autoload.php']);
 
+require_once implode(DIRECTORY_SEPARATOR, [OPENFGA_TESTS_DIR, 'Support', 'Network', 'usleep.php']);
+
 ini_set('zend.exception_ignore_args', '0');
 ini_set('memory_limit', MemoryLimit::atLeast((string) ini_get('memory_limit'), '512M'));
 

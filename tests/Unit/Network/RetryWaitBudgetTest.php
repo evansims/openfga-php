@@ -17,8 +17,6 @@ use function array_filter;
 use function array_shift;
 use function count;
 
-require_once __DIR__ . '/../../Support/Network/usleep.php';
-
 /**
  * Build a 429 that asks for a wait of 30 seconds.
  *
