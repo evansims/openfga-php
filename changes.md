@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-22 23:40 | [#195 chore: regenerate the API reference in composer release](https://github.com/evansims/openfga-php/pull/195) | 98.0% | no change |  |
 | 2026-12-22 23:35 | [#196 feat: opt-in token renewal interfaces and a client credentials scope](https://github.com/evansims/openfga-php/pull/196) | 98.0% | no change | 1 removed: [src/Authentication/ClientCredentialAuthentication.php](tree/src/Authentication/ClientCredentialAuthentication.php.md) no change, [src/Client.php](tree/src/Client.php.md) no change, [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) no change and 2 more |
 | 2026-12-22 23:32 | [#194 feat: bound responses and retry waits; drop unused network classes](https://github.com/evansims/openfga-php/pull/194) | 98.0% | no change | 3 added, 4 removed: [src/AuthZen/Requests/EvaluationRequest.php](tree/src/AuthZen/Requests/EvaluationRequest.php.md) no change, [src/Exceptions/ErrorText.php](tree/src/Exceptions/ErrorText.php.md) added, [src/Messages.php](tree/src/Messages.php.md) no change and 17 more |
 | 2026-12-22 22:21 | [#193 chore: release 1.7.3](https://github.com/evansims/openfga-php/pull/193) | 98.0% | no change |  |
