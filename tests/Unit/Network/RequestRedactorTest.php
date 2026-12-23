@@ -33,7 +33,7 @@ test('drops the body of a token request', function (): void {
     $request = $factory->createRequest('POST', 'https://issuer.example.test/oauth/token')
         ->withBody($factory->createStream('{"client_secret":"SECRET-VALUE"}'));
 
-    expect((string) RequestRedactor::withoutBody($request, $factory)->getBody())->toBe('');
+    expect((string) RequestRedactor::withoutBody($request, $factory, $factory)->getBody())->toBe('');
     expect((string) $request->getBody())->toContain('SECRET-VALUE');
 });
 

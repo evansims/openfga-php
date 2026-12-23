@@ -26,6 +26,8 @@
 - `getTupleStatistics()` with a `maxItems` stops counting at the limit when the server returns more tuples than it was asked for. It counted all of them. If tuples were left uncounted, `complete` is `false`, even on the last page.
 - `listAuthorizationModels()`, `getAuthorizationModel()`, and `createAuthorizationModel()` return a `Failure` when the store ID is empty, as every other client method does. They threw out of the call.
 - `listAuthorizationModels()` treats a page size below 1 as `listStores()`, `listTupleChanges()`, and `readTuples()` do, and asks the server for 1. It threw a validation error.
+- A request is sent with its credentials whatever PSR-7 implementation you use. The SDK redacts a copy of each request for exceptions, events, and telemetry, and when the implementation changes requests in place, or its clones share their headers, it redacted the request it was about to send too. The server then got `Authorization: [redacted]`, and a client credentials token request went out with an empty body.
+- An event listener or telemetry provider that changes, reads, or closes the request it is given no longer affects the request the SDK sends. The two shared one body, and were the same object when the request held no credentials.
 
 ## [1.8.0] - 2026-12-22
 

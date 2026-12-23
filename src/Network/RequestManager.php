@@ -33,6 +33,7 @@ use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\{RequestFactoryInterface, RequestInterface, ResponseFactoryInterface, ResponseInterface, StreamFactoryInterface, StreamInterface};
 use PsrDiscovery\Discover;
 use ReflectionException;
+use RuntimeException;
 use SensitiveParameter;
 use SensitiveParameterValue;
 use Throwable;
@@ -536,7 +537,7 @@ final class RequestManager implements RequestManagerInterface
         $tokenWait = $this->serviceAuthorized()[$request] ?? null;
 
         return $this->sendPrepared(
-            RequestRedactor::request($request),
+            RequestRedactor::copy($request, $this->getHttpRequestFactory(), $this->getHttpStreamFactory()),
             new SensitiveParameterValue($request),
             $this->resendable()->offsetExists($request),
             ! $this->responsesNotRetried()->offsetExists($request),
@@ -569,6 +570,7 @@ final class RequestManager implements RequestManagerInterface
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws LogicException           If the HTTP client cannot send asynchronously; check sendsConcurrently() first
      * @throws ReflectionException      If exception location capture fails
+     * @throws RuntimeException         If a request's body cannot be read
      *
      * @return list<NetworkException|ResponseInterface> Each request's response, or its Request failure, in request order
      */
@@ -585,7 +587,7 @@ final class RequestManager implements RequestManagerInterface
         $sending = [];
 
         foreach ($requests as $index => $request) {
-            $safe = RequestRedactor::request($request);
+            $safe = RequestRedactor::copy($request, $this->getHttpRequestFactory(), $this->getHttpStreamFactory());
 
             try {
                 $opened[] = [$index, $safe, $this->telemetry?->startHttpRequest($safe)];
@@ -1190,7 +1192,7 @@ final class RequestManager implements RequestManagerInterface
         }
 
         return $this->sendPrepared(
-            RequestRedactor::withoutBody($request, $this->getHttpStreamFactory()),
+            RequestRedactor::withoutBody($request, $this->getHttpRequestFactory(), $this->getHttpStreamFactory()),
             new SensitiveParameterValue($request),
             $context->isResendable(),
             $context->retriesResponses(),
