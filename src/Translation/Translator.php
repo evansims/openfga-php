@@ -236,7 +236,7 @@ final class Translator implements TranslatorInterface
         }
 
         foreach ($translationFiles as $translationFile) {
-            if (1 === preg_match('/^messages\.([a-z]{2}(?:[_-][A-Z]{2})?)\.yaml$/', basename($translationFile), $matches)) {
+            if (1 === preg_match('/^messages\.([a-z]{2}(?:[_-][A-Z]{2})?)\.yaml$/D', basename($translationFile), $matches)) {
                 $translations = self::bundledTranslations($translationFile);
 
                 if (null !== $translations) {
