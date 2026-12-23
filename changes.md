@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-23 01:38 | [#200 docs: take llms.txt examples from tested snippets; correct filter and page-size docblocks](https://github.com/evansims/openfga-php/pull/200) | 98.0% | no change |  |
 | 2026-12-23 01:19 | [#199 feat: item limits on listings; escape server text; correct examples](https://github.com/evansims/openfga-php/pull/199) | 98.0% | no change | [src/Helpers.php](tree/src/Helpers.php.md) no change, [src/Responses/StreamedListObjectsResponse.php](tree/src/Responses/StreamedListObjectsResponse.php.md) no change, [src/Services/StoreService.php](tree/src/Services/StoreService.php.md) no change and 1 more |
 | 2026-12-23 01:16 | [#198 chore: bind example servers to localhost; steady the token leak test](https://github.com/evansims/openfga-php/pull/198) | 98.0% | no change |  |
 | 2026-12-22 23:45 | [#197 chore: release 1.8.0](https://github.com/evansims/openfga-php/pull/197) | 98.0% | no change |  |

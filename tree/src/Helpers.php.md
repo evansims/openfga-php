@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 302 of 302.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Helpers.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/cc6b5036b645d33cd65f3c019725c5b5434df9f2/src/Helpers.php) at `cc6b503`
 
 ## Uncovered lines
 
@@ -1447,312 +1447,307 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1421          *
    1422          * @param string                                           $object           The object to check relationships for (for example, 'document:budget')
    1423          * @param string                                           $relation         The relationship to check (for example, 'viewer', 'editor', 'owner')
-   1424          * @param UserTypeFilterInterface|UserTypeFiltersInterface $filters          Filters for user types to include
-   1425          * @param ?ClientInterface                                 $client           The OpenFGA client (optional if in context)
-   1426          * @param StoreInterface|string|null                       $store            The store to query (optional if in context)
-   1427          * @param AuthorizationModelInterface|string|null          $model            The authorization model to use (optional;
-   1428          *                                                                           null for the store's latest model)
-   1429          * @param ?object                                          $context          Optional additional context for evaluation
-   1430          * @param ?TupleKeysInterface                              $contextualTuples Optional contextual tuples for the query
-   1431          * @param ?Consistency                                     $consistency      Optional consistency level for the query
-   1432          *
-   1433          * @throws ClientException If the client or store is missing and not available in context
-   1434          * @throws Throwable       If the request fails
-   1435          *
-   1436          * @return array<string> The users who have the relationship, in the server's order: 'type:id' for an object,
-   1437          *                       'type:*' for a wildcard, and 'type:id#relation' for a userset
-   1438          *
-   1439          * @example Find all users who can view a document with explicit parameters
-   1440          * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
-   1441          * // Returns: ['user:anne', 'user:bob', 'user:charlie']
-   1442          * @example Find both users and groups with edit access
-   1443          * $editors = users('document:budget', 'editor',
-   1444          *     filters(filter('user'), filter('group', 'member')),
-   1445          *     $client, $store, $model
-   1446          * );
-   1447          * // Returns: ['user:*', 'user:anne', 'group:engineering#member']
-   1448          * @example Using with context (no explicit client/store/model needed)
-   1449          * context(function() {
-   1450          *     return users('document:budget', 'viewer', filter('user'));
-   1451          * }, client: $client, store: $store, model: $model);
-   1452          * @example Find users with contextual tuples
-   1453          * $editors = users('document:technical-spec', 'editor', filter('user'),
-   1454          *     $client, $store, $model,
-   1455          *     contextualTuples: tuples(
-   1456          *         tuple('user:anne', 'member', 'team:engineering')
-   1457          *     )
-   1458          * );
-   1459          *
-   1460          * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
-   1461          */
-   1462         function users(
-   1463             string $object,
-   1464             string $relation,
-   1465             UserTypeFiltersInterface | UserTypeFilterInterface $filters,
-   1466             ?ClientInterface $client = null,
-   1467             StoreInterface | string | null $store = null,
-   1468             AuthorizationModelInterface | string | null $model = null,
-   1469             ?object $context = null,
-   1470             ?TupleKeysInterface $contextualTuples = null,
-   1471             ?Consistency $consistency = null,
-   1472         ): array {
-+  1473    13x      $client = ClientResolver::resolve($client);
-+  1474    11x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-+  1475    11x      $model ??= Context::getModel();
-   1476
-+  1477    11x      if ($filters instanceof UserTypeFilterInterface) {
-+  1478     4x          $filters = new UserTypeFilters([$filters]);
-   1479             }
-   1480
-   1481             /** @var Responses\ListUsersResponseInterface $response */
-+  1482    11x      $response = $client->listUsers(
-+  1483    11x          store: $store,
-+  1484    11x          model: $model,
-+  1485    11x          object: $object,
-+  1486    11x          relation: $relation,
-+  1487    11x          userFilters: $filters,
-+  1488    11x          context: $context,
-+  1489    11x          contextualTuples: $contextualTuples,
-+  1490    11x          consistency: $consistency,
-+  1491    11x      )->unwrap();
-   1492
-+  1493     9x      $users = [];
+   1424          * @param UserTypeFilterInterface|UserTypeFiltersInterface $filters          The type of user to include; OpenFGA v1.23.1 accepts
+   1425          *                                                                           exactly one filter per request
+   1426          * @param ?ClientInterface                                 $client           The OpenFGA client (optional if in context)
+   1427          * @param StoreInterface|string|null                       $store            The store to query (optional if in context)
+   1428          * @param AuthorizationModelInterface|string|null          $model            The authorization model to use (optional;
+   1429          *                                                                           null for the store's latest model)
+   1430          * @param ?object                                          $context          Optional additional context for evaluation
+   1431          * @param ?TupleKeysInterface                              $contextualTuples Optional contextual tuples for the query
+   1432          * @param ?Consistency                                     $consistency      Optional consistency level for the query
+   1433          *
+   1434          * @throws ClientException If the client or store is missing and not available in context
+   1435          * @throws Throwable       If the request fails
+   1436          *
+   1437          * @return array<string> The users who have the relationship, in the server's order: 'type:id' for an object,
+   1438          *                       'type:*' for a wildcard, and 'type:id#relation' for a userset
+   1439          *
+   1440          * @example Find all users who can view a document with explicit parameters
+   1441          * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
+   1442          * // Returns: ['user:anne', 'user:bob', 'user:charlie']
+   1443          * @example Find both users and groups with edit access, with one call per type
+   1444          * $editors = [];
+   1445          *
+   1446          * foreach ([filter('user'), filter('group', 'member')] as $filter) {
+   1447          *     $editors[$filter->getType()] = users('document:budget', 'editor', $filter, $client, $store, $model);
+   1448          * }
+   1449          * // $editors['user']: ['user:*', 'user:anne'], $editors['group']: ['group:engineering#member']
+   1450          * @example Using with context (no explicit client/store/model needed)
+   1451          * context(function() {
+   1452          *     return users('document:budget', 'viewer', filter('user'));
+   1453          * }, client: $client, store: $store, model: $model);
+   1454          * @example Find users with contextual tuples
+   1455          * $editors = users('document:technical-spec', 'editor', filter('user'),
+   1456          *     $client, $store, $model,
+   1457          *     contextualTuples: tuples(
+   1458          *         tuple('user:anne', 'member', 'team:engineering')
+   1459          *     )
+   1460          * );
+   1461          *
+   1462          * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
+   1463          */
+   1464         function users(
+   1465             string $object,
+   1466             string $relation,
+   1467             UserTypeFiltersInterface | UserTypeFilterInterface $filters,
+   1468             ?ClientInterface $client = null,
+   1469             StoreInterface | string | null $store = null,
+   1470             AuthorizationModelInterface | string | null $model = null,
+   1471             ?object $context = null,
+   1472             ?TupleKeysInterface $contextualTuples = null,
+   1473             ?Consistency $consistency = null,
+   1474         ): array {
++  1475    13x      $client = ClientResolver::resolve($client);
++  1476    11x      $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
++  1477    11x      $model ??= Context::getModel();
+   1478
++  1479    11x      if ($filters instanceof UserTypeFilterInterface) {
++  1480     4x          $filters = new UserTypeFilters([$filters]);
+   1481             }
+   1482
+   1483             /** @var Responses\ListUsersResponseInterface $response */
++  1484    11x      $response = $client->listUsers(
++  1485    11x          store: $store,
++  1486    11x          model: $model,
++  1487    11x          object: $object,
++  1488    11x          relation: $relation,
++  1489    11x          userFilters: $filters,
++  1490    11x          context: $context,
++  1491    11x          contextualTuples: $contextualTuples,
++  1492    11x          consistency: $consistency,
++  1493    11x      )->unwrap();
    1494
-+  1495     9x      foreach ($response->getUsers() as $user) {
-+  1496     8x          $object = $user->getObject();
-+  1497     8x          $wildcard = $user->getWildcard();
-+  1498     8x          $userset = $user->getUserset();
-   1499
-+  1500     8x          if (is_string($object)) {
-+  1501     7x              $users[] = $object;
-+  1502     2x          } elseif ($object instanceof UserObjectInterface) {
-+  1503     1x              $users[] = (string) $object;
-+  1504     2x          } elseif (null !== $wildcard) {
-+  1505     1x              $users[] = $wildcard->getType() . ':*';
-+  1506     2x          } elseif (null !== $userset) {
-+  1507     2x              $users[] = $userset->getType() . ':' . $userset->getId() . '#' . $userset->getRelation();
-   1508                 }
-   1509             }
-   1510
-+  1511     9x      return $users;
-   1512         }
-   1513
-   1514         /**
-   1515          * Helper for creating a UserTypeFilter for user type filtering.
-   1516          *
-   1517          * This helper provides a convenient way to create UserTypeFilter instances without
-   1518          * needing to write the full class name. UserTypeFilter is used to specify which
-   1519          * types of users should be included in authorization queries like listUsers.
-   1520          *
-   1521          * @param string      $type     The user type to filter by (for example, 'user', 'group', 'organization')
-   1522          * @param string|null $relation Optional relation to filter by (for example, 'member', 'admin', 'owner')
-   1523          *
-   1524          * @throws InvalidArgumentException If filter parameters are invalid
-   1525          * @throws ReflectionException      If exception location capture fails
-   1526          *
-   1527          * @return UserTypeFilterInterface The created user type filter
++  1495     9x      $users = [];
+   1496
++  1497     9x      foreach ($response->getUsers() as $user) {
++  1498     8x          $object = $user->getObject();
++  1499     8x          $wildcard = $user->getWildcard();
++  1500     8x          $userset = $user->getUserset();
+   1501
++  1502     8x          if (is_string($object)) {
++  1503     7x              $users[] = $object;
++  1504     2x          } elseif ($object instanceof UserObjectInterface) {
++  1505     1x              $users[] = (string) $object;
++  1506     2x          } elseif (null !== $wildcard) {
++  1507     1x              $users[] = $wildcard->getType() . ':*';
++  1508     2x          } elseif (null !== $userset) {
++  1509     2x              $users[] = $userset->getType() . ':' . $userset->getId() . '#' . $userset->getRelation();
+   1510                 }
+   1511             }
+   1512
++  1513     9x      return $users;
+   1514         }
+   1515
+   1516         /**
+   1517          * Helper for creating a UserTypeFilter for user type filtering.
+   1518          *
+   1519          * This helper provides a convenient way to create UserTypeFilter instances without
+   1520          * needing to write the full class name. UserTypeFilter is used to specify which
+   1521          * types of users should be included in authorization queries like listUsers.
+   1522          *
+   1523          * @param string      $type     The user type to filter by (for example, 'user', 'group', 'organization')
+   1524          * @param string|null $relation Optional relation to filter by (for example, 'member', 'admin', 'owner')
+   1525          *
+   1526          * @throws InvalidArgumentException If filter parameters are invalid
+   1527          * @throws ReflectionException      If exception location capture fails
    1528          *
-   1529          * @example Filter for direct users only
-   1530          * $userFilter = filter('user');
-   1531          * @example Filter for group members
-   1532          * $groupMemberFilter = filter('group', 'member');
-   1533          * @example Filter for organization admins
-   1534          * $orgAdminFilter = filter('organization', 'admin');
-   1535          * @example Using with users() helper
-   1536          * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
-   1537          *
-   1538          * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
-   1539          */
-   1540         function filter(string $type, ?string $relation = null): UserTypeFilterInterface
-   1541         {
-+  1542    16x      return new UserTypeFilter($type, $relation);
-   1543         }
-   1544
-   1545         /**
-   1546          * Helper for creating UserTypeFilters collection from multiple UserTypeFilter instances.
-   1547          *
-   1548          * This helper provides a convenient way to create UserTypeFilters collections for
-   1549          * authorization queries. It accepts a variable number of UserTypeFilter instances
-   1550          * and creates a properly typed collection that can be used with listUsers operations.
-   1551          *
-   1552          * @param UserTypeFilterInterface ...$filters Variable number of UserTypeFilter instances
+   1529          * @return UserTypeFilterInterface The created user type filter
+   1530          *
+   1531          * @example Filter for users, including those who have access through a group
+   1532          * $userFilter = filter('user');
+   1533          * @example Filter for group members
+   1534          * $groupMemberFilter = filter('group', 'member');
+   1535          * @example Filter for organization admins
+   1536          * $orgAdminFilter = filter('organization', 'admin');
+   1537          * @example Using with users() helper
+   1538          * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
+   1539          *
+   1540          * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
+   1541          */
+   1542         function filter(string $type, ?string $relation = null): UserTypeFilterInterface
+   1543         {
++  1544    16x      return new UserTypeFilter($type, $relation);
+   1545         }
+   1546
+   1547         /**
+   1548          * Helper for creating a UserTypeFilters collection from UserTypeFilter instances.
+   1549          *
+   1550          * This helper provides a convenient way to create the collection that the client's
+   1551          * listUsers() takes. OpenFGA v1.23.1 accepts exactly one filter per request, so pass
+   1552          * one filter here and make one call for each type of user.
    1553          *
-   1554          * @throws InvalidArgumentException If filter validation fails
-   1555          * @throws ReflectionException      If exception location capture fails
-   1556          * @throws ClientThrowable          If collection creation fails
-   1557          *
-   1558          * @return UserTypeFiltersInterface The created collection of user type filters
+   1554          * @param UserTypeFilterInterface ...$filters The filters to collect, one for a listUsers() request
+   1555          *
+   1556          * @throws InvalidArgumentException If filter validation fails
+   1557          * @throws ReflectionException      If exception location capture fails
+   1558          * @throws ClientThrowable          If collection creation fails
    1559          *
-   1560          * @example Simple user filter
-   1561          * $userFilters = filters(filter('user'));
-   1562          * @example Multiple user types
-   1563          * $mixedFilters = filters(
-   1564          *     filter('user'),
-   1565          *     filter('group'),
-   1566          *     filter('organization', 'admin')
-   1567          * );
-   1568          * @example Using with users() helper
-   1569          * $editors = users('document:budget', 'editor',
-   1570          *     filters(
-   1571          *         filter('user'),
-   1572          *         filter('group', 'member')
-   1573          *     ),
-   1574          *     $client, $store, $model
-   1575          * );
-   1576          * @example Complex authorization queries
-   1577          * $contributors = users('project:website', 'contributor',
-   1578          *     filters(
-   1579          *         filter('user'),
-   1580          *         filter('service_account'),
-   1581          *         filter('team', 'member'),
-   1582          *         filter('organization', 'developer')
-   1583          *     ),
-   1584          *     $client, $store, $model
-   1585          * );
-   1586          *
-   1587          * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
-   1588          */
-   1589         function filters(UserTypeFilterInterface ...$filters): UserTypeFiltersInterface
-   1590         {
-+  1591     6x      return new UserTypeFilters($filters);
-   1592         }
-   1593
-   1594         // ==============================================================================
-   1595         // Language Helpers
-   1596         // ==============================================================================
-   1597
-   1598         /**
-   1599          * Helper for quickly obtaining a Language enum instance without extra boilerplate.
-   1600          *
-   1601          * This helper provides a convenient way to get Language enum instances either
-   1602          * by locale code (string) or by returning the default language. It eliminates
-   1603          * the need to write `Language::fromLocale()` or `Language::default()` in most cases.
-   1604          *
-   1605          * @param  string|null $locale Optional locale code (for example, 'en', 'de', 'pt_BR')
-   1606          * @return Language    The matching Language enum or default if locale not provided/found
-   1607          *
-   1608          * @example Getting default language
-   1609          * $defaultLang = lang(); // Returns Language::English
-   1610          * @example Getting language by locale
-   1611          * $portuguese = lang('pt_BR'); // Returns Language::PortugueseBrazilian
-   1612          * $german = lang('de'); // Returns Language::German
-   1613          * @example Using in client configuration
-   1614          * $client = new Client($url, language: lang('de'));
-   1615          */
-   1616         function lang(?string $locale = null): Language
-   1617         {
-+  1618    11x      if (null === $locale) {
-+  1619     4x          return Language::default();
-   1620             }
-   1621
-+  1622     9x      return Language::fromLocale($locale) ?? Language::default();
-   1623         }
-   1624
-   1625         /**
-   1626          * Helper for translating messages without needing to call Translator::trans() directly.
-   1627          *
-   1628          * This helper provides a convenient shortcut for translating Messages enum values
-   1629          * using the Translator class. It eliminates the need to write the full
-   1630          * `Translator::trans()` static method call and provides a more fluent API.
-   1631          *
-   1632          * @param Messages             $message    The message enum case to translate
-   1633          * @param array<string, mixed> $parameters Parameters to substitute in the message
-   1634          * @param Language|null        $language   Optional language override for translation
-   1635          *
-   1636          * @throws InvalidArgumentException If message translation parameters are invalid
-   1637          *
-   1638          * @return string The translated message
-   1639          *
-   1640          * @example Basic translation
-   1641          * $message = trans(Messages::NO_LAST_REQUEST_FOUND);
-   1642          * @example Translation with parameters
-   1643          * $message = trans(Messages::NETWORK_ERROR, ['message' => 'Connection timeout']);
-   1644          * @example Translation with specific language
-   1645          * $message = trans(Messages::AUTH_USER_MESSAGE_TOKEN_EXPIRED, [], Language::German);
-   1646          * @example Using in service error handling
-   1647          * throw new ClientException(trans(Messages::MODEL_NO_MODELS_IN_STORE, ['store_id' => $storeId]));
-   1648          */
-   1649         function trans(Messages $message, array $parameters = [], ?Language $language = null): string
-   1650         {
-+  1651   117x      return Translator::trans($message, $parameters, $language);
-   1652         }
-   1653
-   1654         // ==============================================================================
-   1655         // Context Helpers
-   1656         // ==============================================================================
-   1657
-   1658         /**
-   1659          * Execute a callable within an ambient context.
-   1660          *
-   1661          * This helper provides a convenient way to set client, store, and model values
-   1662          * that can be used implicitly by other helper functions within the callable.
-   1663          * Contexts support inheritance - child contexts automatically inherit values
-   1664          * from their parent context unless explicitly overridden. An inner context that
-   1665          * sets a different store (compared by ID) and no model does not inherit the outer
-   1666          * model, so the server uses that store's latest model.
-   1667          *
-   1668          * Inside a context that sets a model, passing `null` as a helper's model does not select the
-   1669          * store's latest model; pass the model ID explicitly.
+   1560          * @return UserTypeFiltersInterface The created collection of user type filters
+   1561          *
+   1562          * @example Simple user filter
+   1563          * $userFilters = filters(filter('user'));
+   1564          * @example Listing users with the client
+   1565          * $result = $client->listUsers(
+   1566          *     store: $store,
+   1567          *     model: $model,
+   1568          *     object: 'document:budget',
+   1569          *     relation: 'editor',
+   1570          *     userFilters: filters(filter('user'))
+   1571          * );
+   1572          * @example Several types of user, with one call per type
+   1573          * $contributors = [];
+   1574          *
+   1575          * foreach ([filter('user'), filter('service_account'), filter('team', 'member')] as $filter) {
+   1576          *     $contributors = [
+   1577          *         ...$contributors,
+   1578          *         ...users('project:website', 'contributor', filters($filter), $client, $store, $model),
+   1579          *     ];
+   1580          * }
+   1581          *
+   1582          * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
+   1583          */
+   1584         function filters(UserTypeFilterInterface ...$filters): UserTypeFiltersInterface
+   1585         {
++  1586     6x      return new UserTypeFilters($filters);
+   1587         }
+   1588
+   1589         // ==============================================================================
+   1590         // Language Helpers
+   1591         // ==============================================================================
+   1592
+   1593         /**
+   1594          * Helper for quickly obtaining a Language enum instance without extra boilerplate.
+   1595          *
+   1596          * This helper provides a convenient way to get Language enum instances either
+   1597          * by locale code (string) or by returning the default language. It eliminates
+   1598          * the need to write `Language::fromLocale()` or `Language::default()` in most cases.
+   1599          *
+   1600          * @param  string|null $locale Optional locale code (for example, 'en', 'de', 'pt_BR')
+   1601          * @return Language    The matching Language enum or default if locale not provided/found
+   1602          *
+   1603          * @example Getting default language
+   1604          * $defaultLang = lang(); // Returns Language::English
+   1605          * @example Getting language by locale
+   1606          * $portuguese = lang('pt_BR'); // Returns Language::PortugueseBrazilian
+   1607          * $german = lang('de'); // Returns Language::German
+   1608          * @example Using in client configuration
+   1609          * $client = new Client($url, language: lang('de'));
+   1610          */
+   1611         function lang(?string $locale = null): Language
+   1612         {
++  1613    11x      if (null === $locale) {
++  1614     4x          return Language::default();
+   1615             }
+   1616
++  1617     9x      return Language::fromLocale($locale) ?? Language::default();
+   1618         }
+   1619
+   1620         /**
+   1621          * Helper for translating messages without needing to call Translator::trans() directly.
+   1622          *
+   1623          * This helper provides a convenient shortcut for translating Messages enum values
+   1624          * using the Translator class. It eliminates the need to write the full
+   1625          * `Translator::trans()` static method call and provides a more fluent API.
+   1626          *
+   1627          * @param Messages             $message    The message enum case to translate
+   1628          * @param array<string, mixed> $parameters Parameters to substitute in the message
+   1629          * @param Language|null        $language   Optional language override for translation
+   1630          *
+   1631          * @throws InvalidArgumentException If message translation parameters are invalid
+   1632          *
+   1633          * @return string The translated message
+   1634          *
+   1635          * @example Basic translation
+   1636          * $message = trans(Messages::NO_LAST_REQUEST_FOUND);
+   1637          * @example Translation with parameters
+   1638          * $message = trans(Messages::NETWORK_ERROR, ['message' => 'Connection timeout']);
+   1639          * @example Translation with specific language
+   1640          * $message = trans(Messages::AUTH_USER_MESSAGE_TOKEN_EXPIRED, [], Language::German);
+   1641          * @example Using in service error handling
+   1642          * throw new ClientException(trans(Messages::MODEL_NO_MODELS_IN_STORE, ['store_id' => $storeId]));
+   1643          */
+   1644         function trans(Messages $message, array $parameters = [], ?Language $language = null): string
+   1645         {
++  1646   117x      return Translator::trans($message, $parameters, $language);
+   1647         }
+   1648
+   1649         // ==============================================================================
+   1650         // Context Helpers
+   1651         // ==============================================================================
+   1652
+   1653         /**
+   1654          * Execute a callable within an ambient context.
+   1655          *
+   1656          * This helper provides a convenient way to set client, store, and model values
+   1657          * that can be used implicitly by other helper functions within the callable.
+   1658          * Contexts support inheritance - child contexts automatically inherit values
+   1659          * from their parent context unless explicitly overridden. An inner context that
+   1660          * sets a different store (compared by ID) and no model does not inherit the outer
+   1661          * model, so the server uses that store's latest model.
+   1662          *
+   1663          * Inside a context that sets a model, passing `null` as a helper's model does not select the
+   1664          * store's latest model; pass the model ID explicitly.
+   1665          *
+   1666          * @param callable                                $fn     The callable to execute within the context
+   1667          * @param ?ClientInterface                        $client Optional client for the context
+   1668          * @param StoreInterface|string|null              $store  Optional store for the context
+   1669          * @param AuthorizationModelInterface|string|null $model  Optional model for the context
    1670          *
-   1671          * @param callable                                $fn     The callable to execute within the context
-   1672          * @param ?ClientInterface                        $client Optional client for the context
-   1673          * @param StoreInterface|string|null              $store  Optional store for the context
-   1674          * @param AuthorizationModelInterface|string|null $model  Optional model for the context
-   1675          *
-   1676          * @throws Throwable Re-throws any exception from the callable
-   1677          *
-   1678          * @return mixed The result of the callable execution
-   1679          *
-   1680          * @example Basic usage with all parameters
-   1681          * $result = context(function() {
-   1682          *     // All helper functions can now omit client/store/model parameters
-   1683          *     $allowed = allowed(tuple: tuple('user:anne', 'viewer', 'doc:1'));
-   1684          *     $users = users('doc:1', 'viewer', filter('user'));
-   1685          *     write(tuple('user:bob', 'editor', 'doc:1'));
-   1686          *     return $allowed;
-   1687          * }, client: $client, store: $store, model: $model);
-   1688          * @example Nested contexts with inheritance
-   1689          * context(function() {
-   1690          *     // Uses outer context's client and store
-   1691          *     $users1 = users('doc:1', 'viewer', filter('user')); // Uses model1
+   1671          * @throws Throwable Re-throws any exception from the callable
+   1672          *
+   1673          * @return mixed The result of the callable execution
+   1674          *
+   1675          * @example Basic usage with all parameters
+   1676          * $result = context(function() {
+   1677          *     // All helper functions can now omit client/store/model parameters
+   1678          *     $allowed = allowed(tuple: tuple('user:anne', 'viewer', 'doc:1'));
+   1679          *     $users = users('doc:1', 'viewer', filter('user'));
+   1680          *     write(tuple('user:bob', 'editor', 'doc:1'));
+   1681          *     return $allowed;
+   1682          * }, client: $client, store: $store, model: $model);
+   1683          * @example Nested contexts with inheritance
+   1684          * context(function() {
+   1685          *     // Uses outer context's client and store
+   1686          *     $users1 = users('doc:1', 'viewer', filter('user')); // Uses model1
+   1687          *
+   1688          *     context(function() {
+   1689          *         // Inherits client/store, but uses different model
+   1690          *         $users2 = users('doc:2', 'editor', filter('user')); // Uses model2
+   1691          *     }, model: $model2);
    1692          *
-   1693          *     context(function() {
-   1694          *         // Inherits client/store, but uses different model
-   1695          *         $users2 = users('doc:2', 'editor', filter('user')); // Uses model2
-   1696          *     }, model: $model2);
-   1697          *
-   1698          * }, client: $client, store: $store, model: $model1);
-   1699          * @example Switching store in a nested context
-   1700          * context(function() {
+   1693          * }, client: $client, store: $store, model: $model1);
+   1694          * @example Switching store in a nested context
+   1695          * context(function() {
+   1696          *     context(function() {
+   1697          *         // A different store and no model: uses $adminStore's latest model
+   1698          *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
+   1699          *     }, store: $adminStore);
+   1700          *
    1701          *     context(function() {
-   1702          *         // A different store and no model: uses $adminStore's latest model
+   1702          *         // A different store with a model: uses $adminModel
    1703          *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
-   1704          *     }, store: $adminStore);
-   1705          *
-   1706          *     context(function() {
-   1707          *         // A different store with a model: uses $adminModel
-   1708          *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
-   1709          *     }, store: $adminStore, model: $adminModel);
-   1710          * }, client: $client, store: $userStore, model: $model);
+   1704          *     }, store: $adminStore, model: $adminModel);
+   1705          * }, client: $client, store: $userStore, model: $model);
+   1706          */
+   1707         /**
+   1708          * @param callable(): mixed $fn
+   1709          *
+   1710          * @throws Throwable
    1711          */
-   1712         /**
-   1713          * @param callable(): mixed $fn
-   1714          *
-   1715          * @throws Throwable
-   1716          */
-   1717         function context(
-   1718             callable $fn,
-   1719             ?ClientInterface $client = null,
-   1720             StoreInterface | string | null $store = null,
-   1721             AuthorizationModelInterface | string | null $model = null,
-   1722         ): mixed {
-+  1723    11x      return Context::with(
-+  1724    11x          fn: $fn,
-+  1725    11x          client: $client,
-+  1726    11x          store: $store,
-+  1727    11x          model: $model,
-+  1728    11x      );
-   1729         }
+   1712         function context(
+   1713             callable $fn,
+   1714             ?ClientInterface $client = null,
+   1715             StoreInterface | string | null $store = null,
+   1716             AuthorizationModelInterface | string | null $model = null,
+   1717         ): mixed {
++  1718    11x      return Context::with(
++  1719    11x          fn: $fn,
++  1720    11x          client: $client,
++  1721    11x          store: $store,
++  1722    11x          model: $model,
++  1723    11x      );
+   1724         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

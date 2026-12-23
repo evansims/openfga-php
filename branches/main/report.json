@@ -1,4 +1,4 @@
-{"schema":1,"sha":"fab9cf94edd8760e45355f90fc00991942305e7b","at":"2026-12-23T01:19:43Z","files":[
+{"schema":1,"sha":"cc6b5036b645d33cd65f3c019725c5b5434df9f2","at":"2026-12-23T01:38:34Z","files":[
 {"path":"src/AuthZen/AuthZen.php","report_path":"AuthZen/AuthZen.php","kind":"lines","line":[103,103],"page":{"sha":"693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769","inputs":"1719a3c83b22ef8c989741f6162547368e1fc1732a0268af4475bb688fc669df"}},
 {"path":"src/AuthZen/Models/Action.php","report_path":"AuthZen/Models/Action.php","kind":"lines","line":[14,14],"page":{"sha":"15127cddcf7bde5100df88922aa482040319b7bf","inputs":"7b3ad3f9a2c21feb02fe504291679d6bf8c32aaeb66a39ec433f6ffd544aead8"}},
 {"path":"src/AuthZen/Models/Collections/Actions.php","report_path":"AuthZen/Models/Collections/Actions.php","kind":"lines","line":[5,5],"page":{"sha":"6b05b0c9bc98adc36c0397a55ae741ee5c1a706e","inputs":"02b200b19c6d72f9e1a052cb60a738c4cdf4ea40dc3deea85931f4c8b36d33ac"}},
@@ -55,7 +55,7 @@
 {"path":"src/Exceptions/NetworkException.php","report_path":"Exceptions/NetworkException.php","kind":"lines","line":[6,6],"page":{"sha":"fab9cf94edd8760e45355f90fc00991942305e7b","inputs":"7c7c2375e4f19325ef15b44f931db3f39808f5b0d436fdd807878da6192f7b97"}},
 {"path":"src/Exceptions/SerializationError.php","report_path":"Exceptions/SerializationError.php","kind":"lines","line":[19,19],"page":{"sha":"693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769","inputs":"6f213ec18af9681bf6095fe308210249f4938e858042116a743a9f8b02ea8c85"}},
 {"path":"src/Exceptions/SerializationException.php","report_path":"Exceptions/SerializationException.php","kind":"lines","line":[6,6],"page":{"sha":"693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769","inputs":"3860d0390c621f68352ee8ee73fcef23b76a074ec699d52d83484c067b8a3c90"}},
-{"path":"src/Helpers.php","report_path":"Helpers.php","kind":"lines","line":[302,302],"page":{"sha":"fab9cf94edd8760e45355f90fc00991942305e7b","inputs":"04e1451918884bc2ba1498ccc1b53f8c61d1617051f59b2c82988391bde9fde2"}},
+{"path":"src/Helpers.php","report_path":"Helpers.php","kind":"lines","line":[302,302],"page":{"sha":"cc6b5036b645d33cd65f3c019725c5b5434df9f2","inputs":"21cefed951ce8d0ad65d045141472705ac502030ad934c77ae4570fa19165a17"}},
 {"path":"src/Integration/ServiceProvider.php","report_path":"Integration/ServiceProvider.php","kind":"lines","line":[18,18],"page":{"sha":"47f619851a81dd98518e4abc1a22f4f1133487a9","inputs":"f852f8bcda765d95e4608d51c12cb14b66c21a836e386606c08c0d60c3ff9c66"}},
 {"path":"src/Language.php","report_path":"Language.php","kind":"lines","line":[56,56],"page":{"sha":"fab9cf94edd8760e45355f90fc00991942305e7b","inputs":"cc119aa8dd2180c2a1e0aded8becff67a97e1c9def879d45bc941ef8fa075376"}},
 {"path":"src/Messages.php","report_path":"Messages.php","kind":"lines","line":[119,119],"page":{"sha":"fab9cf94edd8760e45355f90fc00991942305e7b","inputs":"5008e7f0d4903bb90b5fa78f75bbd67f6266d5e32abbd4e146a0793a4c685410"}},
