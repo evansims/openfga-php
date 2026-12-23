@@ -23,7 +23,8 @@ use Override;
  *
  *     if (null !== $error) {
  *         $code = $error->getInputError() ?? $error->getInternalError() ?? 'unknown';
- *         echo "Check {$correlationId} failed ({$code}): {$error->getMessage()}\n";
+ *         $message = json_encode(substr($error->getMessage() ?? '', 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
+ *         echo "Check {$correlationId} failed ({$code}): {$message}\n";
  *     }
  * }
  *

@@ -770,7 +770,8 @@ function revoke(
  * @param StoreInterface|string|null $store       The store to read from (optional if in context)
  * @param ?TupleKeyInterface         $tuple       Optional tuple key to filter results (null reads all tuples);
  *                                                a condition on it is not sent
- * @param int                        $pageSize    Number of tuples per page (default: 50, max: 1000)
+ * @param int                        $pageSize    Number of tuples per page (default: 50); a value above 100 asks for 100,
+ *                                                and one below 1 asks for 50
  * @param ?Consistency               $consistency Optional consistency level for the query
  * @param ?int                       $maxItems    The most tuples to return (for example 1000), or null for all; it stops
  *                                                once it has them, and a value below 1 returns none and sends nothing
@@ -795,7 +796,7 @@ function revoke(
  *     return count($allTuples);
  * }, client: $client, store: $store);
  * @example Reading with specific page size and consistency
- * $tuples = read($client, $store, pageSize: 100, consistency: Consistency::HigherConsistency);
+ * $tuples = read($client, $store, pageSize: 100, consistency: Consistency::HIGHER_CONSISTENCY);
  * @example Reading at most 1000 tuples from a large store
  * $tuples = read($client, $store, maxItems: 1000);
  *
@@ -1209,6 +1210,7 @@ function objects(
  * This helper provides a simplified way to retrieve all authorization models from a store,
  * automatically handling pagination to collect all available models. Unlike the regular
  * listAuthorizationModels method, this continues fetching until all models are retrieved.
+ * The models come newest first.
  *
  * Everything it reads is held in memory. For a large store, set `$maxItems`, or page with the client's own
  * listAuthorizationModels(). With `$maxItems`, it asks for at most 50 models per page, which is the server's
@@ -1227,7 +1229,8 @@ function objects(
  *                          that carry a token but no results
  * @throws Throwable        If the operation fails
  *
- * @return array<AuthorizationModelInterface> Array of all authorization models in the store, or the first $maxItems of them
+ * @return array<AuthorizationModelInterface> Array of all authorization models in the store, newest first, or the
+ *                                            newest $maxItems of them
  *
  * @example Get all authorization models in a store with explicit parameters
  * $allModels = models($client, $storeId);
@@ -1237,12 +1240,11 @@ function objects(
  * @example Using with context (no explicit client/store needed)
  * context(function() {
  *     $allModels = models();
- *     return end($allModels); // Get latest model
+ *     return count($allModels);
  * }, client: $client, store: $store);
  * @example Find the latest authorization model
- * $allModels = models($client, $store);
- * $latestModel = end($allModels); // Models are typically returned in chronological order
- * @example Get at most 10 authorization models
+ * $latestModel = models($client, $store, maxItems: 1)[0] ?? null; // Null when the store has no models
+ * @example Get the 10 newest authorization models
  * $models = models($client, $store, maxItems: 10);
  *
  * @see https://openfga.dev/docs/getting-started/immutable-models#viewing-all-the-authorization-models Listing models

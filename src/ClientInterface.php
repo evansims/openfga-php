@@ -103,10 +103,10 @@ interface ClientInterface
      *     checks: $checks
      * );
      *
-     * if ($result->success()) {
-     *     $responses = $result->value()->getResults();
-     *     foreach ($responses as $response) {
-     *         echo $response->getCorrelationId() . ': ' .
+     * if ($result->succeeded()) {
+     *     $responses = $result->unwrap()->getResult();
+     *     foreach ($responses as $correlationId => $response) {
+     *         echo $correlationId . ': ' .
      *              ($response->getAllowed() ? 'ALLOWED' : 'DENIED') . "\n";
      *     }
      * }
@@ -145,8 +145,8 @@ interface ClientInterface
      *     tuple: new TupleKey('user:anne', 'reader', 'document:budget')
      * );
      *
-     * if ($result->success()) {
-     *     $allowed = $result->value()->getAllowed();
+     * if ($result->succeeded()) {
+     *     $allowed = $result->unwrap()->getAllowed();
      *     if ($allowed) {
      *         // User has permission
      *     }
@@ -209,8 +209,8 @@ interface ClientInterface
      *     typeDefinitions: $authModel->getTypeDefinitions()
      * );
      *
-     * if ($result->success()) {
-     *     $modelId = $result->value()->getAuthorizationModelId();
+     * if ($result->succeeded()) {
+     *     $modelId = $result->unwrap()->getModel();
      *     echo "Created model: {$modelId}";
      * }
      *
@@ -285,8 +285,8 @@ interface ClientInterface
      *
      * $result = $client->dsl($dsl);
      *
-     * if ($result->success()) {
-     *     $authModel = $result->value();
+     * if ($result->succeeded()) {
+     *     $authModel = $result->unwrap();
      *     echo "Parsed model with " . count($authModel->getTypeDefinitions()) . " types";
      * }
      *
@@ -540,8 +540,8 @@ interface ClientInterface
      *     user: 'user:anne'
      * );
      *
-     * if ($result->success()) {
-     *     $objects = $result->value()->getObjects();
+     * if ($result->succeeded()) {
+     *     $objects = $result->unwrap()->getObjects();
      *     echo "Anne can view " . count($objects) . " documents:\n";
      *     foreach ($objects as $object) {
      *         echo "- {$object}\n";
@@ -640,11 +640,11 @@ interface ClientInterface
      *     userFilters: $userFilters
      * );
      *
-     * if ($result->success()) {
-     *     $users = $result->value()->getUsers();
+     * if ($result->succeeded()) {
+     *     $users = $result->unwrap()->getUsers();
      *     echo "Users who can view the budget document:\n";
      *     foreach ($users as $user) {
-     *         echo "- {$user}\n";
+     *         echo "- {$user->getObject()}\n";
      *     }
      * }
      * @example Find both users and groups with access
@@ -857,7 +857,7 @@ interface ClientInterface
      *     writes: $writes
      * );
      *
-     * if ($result->success()) {
+     * if ($result->succeeded()) {
      *     echo "Successfully wrote " . count($writes) . " relationships";
      * }
      * @example Non-transactional batch processing
