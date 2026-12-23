@@ -621,7 +621,8 @@ interface ClientInterface
      *                                                                   store's latest model
      * @param  string                                  $object           The object to check relationships for
      * @param  string                                  $relation         The relationship to check
-     * @param  UserTypeFiltersInterface                $userFilters      Filters for user types to include
+     * @param  UserTypeFiltersInterface                $userFilters      The type of user to include; OpenFGA v1.23.1 accepts
+     *                                                                   exactly one filter per request
      * @param  object|null                             $context          Additional context for evaluation
      * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
      * @param  Consistency|null                        $consistency      Override the default consistency level
@@ -647,19 +648,18 @@ interface ClientInterface
      *         echo "- {$user->getObject()}\n";
      *     }
      * }
-     * @example Find both users and groups with access
-     * $userFilters = new UserTypeFilters([
-     *     new UserTypeFilter('user'),
-     *     new UserTypeFilter('group')
-     * ]);
+     * @example Find both users and groups with access, with one call per type
+     * $editors = [];
      *
-     * $result = $client->listUsers(
-     *     store: 'store-id',
-     *     model: 'model-id',
-     *     object: 'document:sensitive',
-     *     relation: 'editor',
-     *     userFilters: $userFilters
-     * );
+     * foreach ([new UserTypeFilter('user'), new UserTypeFilter('group', 'member')] as $filter) {
+     *     $editors[$filter->getType()] = $client->listUsers(
+     *         store: 'store-id',
+     *         model: 'model-id',
+     *         object: 'document:sensitive',
+     *         relation: 'editor',
+     *         userFilters: new UserTypeFilters([$filter])
+     *     )->unwrap()->getUsers();
+     * }
      */
     public function listUsers(
         StoreInterface | string $store,

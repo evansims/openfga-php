@@ -769,7 +769,8 @@ function revoke(
  * @param ?ClientInterface           $client      The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null $store       The store to read from (optional if in context)
  * @param ?TupleKeyInterface         $tuple       Optional tuple key to filter results (null reads all tuples);
- *                                                a condition on it is not sent
+ *                                                a condition on it is not sent. A filter needs an object type, and
+ *                                                with it an object ID, a user, or both
  * @param int                        $pageSize    Number of tuples per page (default: 50); a value above 100 asks for 100,
  *                                                and one below 1 asks for 50
  * @param ?Consistency               $consistency Optional consistency level for the query
@@ -788,8 +789,8 @@ function revoke(
  * foreach ($allTuples as $tuple) {
  *     echo "{$tuple->getUser()} {$tuple->getRelation()} {$tuple->getObject()}\n";
  * }
- * @example Reading tuples with filtering
- * $userTuples = read($client, $store, tuple('user:anne', '', ''));
+ * @example Reading one user's tuples on documents
+ * $annesTuples = read($client, $store, tuple('user:anne', '', 'document:'));
  * @example Using with context (no explicit client/store needed)
  * context(function() {
  *     $allTuples = read();
@@ -879,16 +880,16 @@ function read(
  *
  * @param ?ClientInterface           $client    The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null $store     The store to list changes from (optional if in context)
- * @param int                        $pageSize  Number of changes per page (default: 50, must be positive)
+ * @param int                        $pageSize  Number of changes per page (default: 50); a value above 100 asks for 100,
+ *                                              and one below 1 asks for 50
  * @param ?string                    $type      Filter changes by object type (optional)
  * @param ?DateTimeImmutable         $startTime Only include changes at or after this time (optional)
  * @param ?int                       $maxItems  The most changes to return (for example 1000), or null for all; it stops
  *                                              once it has them, and a value below 1 returns none and sends nothing
  *
- * @throws ClientException          If required parameters are missing and not available in context
- * @throws InvalidArgumentException If pageSize is not positive
- * @throws NetworkException         If the server returns a continuation token it already returned on a page of changes
- * @throws Throwable                If the operation fails
+ * @throws ClientException  If required parameters are missing and not available in context
+ * @throws NetworkException If the server returns a continuation token it already returned on a page of changes
+ * @throws Throwable        If the operation fails
  *
  * @return array<TupleChangeInterface> Array of all tuple changes in the store, or the first $maxItems of them
  *

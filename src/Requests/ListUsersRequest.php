@@ -38,7 +38,8 @@ final readonly class ListUsersRequest implements ListUsersRequestInterface
      * @param ?string                  $model            Authorization model ID, or null for the store's latest model
      * @param string                   $object           The object
      * @param string                   $relation         The relation
-     * @param UserTypeFiltersInterface $userFilters      User type filters
+     * @param UserTypeFiltersInterface $userFilters      The type of user to include; OpenFGA v1.23.1 accepts exactly
+     *                                                   one filter per request
      * @param ?object                  $context          Context object (optional)
      * @param ?TupleKeysInterface      $contextualTuples Contextual tuples (optional)
      * @param ?Consistency             $consistency      Consistency requirement (optional)

@@ -367,7 +367,7 @@ echo 'Viewers: ' . implode(', ', $viewers) . "\n";
 
 ### User type filters
 
-The `filter()` helper builds a user type filter, with an optional relation for usersets. `filters()` builds the collection that the Client's `listUsers()` takes:
+The `filter()` helper builds a user type filter, with an optional relation for usersets. `filters()` puts a filter in the collection that the Client's `listUsers()` takes. OpenFGA v1.23.1 accepts exactly one filter there too, so make one call for each type of user:
 
 ```php
 use function OpenFGA\{filter, filters};
@@ -375,7 +375,8 @@ use function OpenFGA\{filter, filters};
 $userFilter = filter('user');
 $groupMemberFilter = filter('group', 'member');
 
-$filterCollection = filters(filter('user'), filter('group', 'member'));
+$onlyUsers = filters($userFilter);
+$onlyGroupMembers = filters($groupMemberFilter);
 ```
 
 ### Reading tuples
@@ -405,7 +406,7 @@ foreach ($annesDocuments as $tupleKey) {
 }
 ```
 
-An empty `relation` matches any relation. The filter needs at least an object type: `document:` matches every document, while a filter with only a user is refused.
+An empty `relation` matches any relation. The filter needs an object type, and with it an object ID, a user, or both. The server refuses a filter with only a user, such as `user:anne`, or only an object type, such as `document:`.
 
 ### Listing tuple changes
 

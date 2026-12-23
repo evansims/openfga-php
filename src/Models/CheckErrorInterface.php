@@ -23,8 +23,8 @@ use Override;
  *
  *     if (null !== $error) {
  *         $code = $error->getInputError() ?? $error->getInternalError() ?? 'unknown';
- *         $message = json_encode(substr($error->getMessage() ?? '', 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
- *         echo "Check {$correlationId} failed ({$code}): {$message}\n";
+ *         $reason = json_encode(substr("{$code}: {$error->getMessage()}", 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
+ *         echo "Check {$correlationId} failed: {$reason}\n";
  *     }
  * }
  *
@@ -45,6 +45,7 @@ interface CheckErrorInterface extends ModelInterface
      * $code = $result->getError()?->getInputError();
      *
      * if (null !== $code) {
+     *     $code = json_encode(substr($code, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
      *     echo "Check {$correlationId} was refused ({$code}); correct the check or the model\n";
      * }
      *
