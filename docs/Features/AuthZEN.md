@@ -31,7 +31,7 @@ So asking whether `user:anne` may `viewer` `document:roadmap` is the same questi
 Start OpenFGA with the AuthZEN experiment turned on. The `--authzen-base-url` flag sets the public URL the server reports in its configuration endpoint:
 
 ```bash
-docker run -p 8080:8080 openfga/openfga run \
+docker run -p 127.0.0.1:8080:8080 openfga/openfga run \
   --experimentals=authzen \
   --authzen-base-url=http://localhost:8080
 ```
