@@ -10,8 +10,7 @@ Represents the subject side of an AuthZEN subject search: the type of subject yo
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getId()`](#getid)
+  - [`getId()`](#getid)
   - [`getProperties()`](#getproperties)
   - [`getType()`](#gettype)
   - [`jsonSerialize()`](#jsonserialize)
@@ -41,7 +40,6 @@ Represents the subject side of an AuthZEN subject search: the type of subject yo
 
 ```php
 public function getId(): string|null
-
 ```
 
 Get the subject identifier sent with the filter. The AuthZEN search ignores it; the filter matches every subject of its type.
@@ -50,16 +48,15 @@ Get the subject identifier sent with the filter. The AuthZEN search ignores it; 
 
 #### Returns
 
-`string` &#124; `null` — The identifier, for example `&#039;anne&#039;`, or null when none was given
+`string` &#124; `null` — The identifier, for example `'anne'`, or null when none was given
 
 ### getProperties
 
 ```php
 public function getProperties(): array<string, mixed>|null
-
 ```
 
-Get the attributes sent with the filter. Properties carry extra facts about the filter, such as `[&#039;department&#039; =&gt; &#039;sales&#039;]`. They are always sent as a JSON object, `{}` included.
+Get the attributes sent with the filter. Properties carry extra facts about the filter, such as `['department' => 'sales']`. They are always sent as a JSON object, `{}` included.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/SubjectFilterInterface.php#L44)
 
@@ -71,7 +68,6 @@ Get the attributes sent with the filter. Properties carry extra facts about the 
 
 ```php
 public function getType(): string
-
 ```
 
 Get the type of subject the search returns.
@@ -80,13 +76,12 @@ Get the type of subject the search returns.
 
 #### Returns
 
-`string` — The type, for example `&#039;user&#039;`
+`string` — The type, for example `'user'`
 
 ### jsonSerialize
 
 ```php
 public function jsonSerialize(): array<string, mixed>
-
 ```
 
 Serialize the filter for JSON encoding. The filter is written as its type and, when they are set, its id and properties; properties are always written as a JSON object.
@@ -95,4 +90,4 @@ Serialize the filter for JSON encoding. The filter is written as its type and, w
 
 #### Returns
 
-`array`&lt;`string`, `mixed`&gt; — The serialized filter, for example `[&#039;type&#039; =&gt; &#039;user&#039;]`
+`array`&lt;`string`, `mixed`&gt; — The serialized filter, for example `['type' => 'user']`

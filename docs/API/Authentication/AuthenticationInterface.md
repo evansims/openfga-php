@@ -8,8 +8,7 @@ Interface for OpenFGA authentication strategies. This interface defines the cont
 - [Namespace](#namespace)
 - [Source](#source)
 - [Methods](#methods)
-
-- [`getAuthenticationRequest()`](#getauthenticationrequest)
+  - [`getAuthenticationRequest()`](#getauthenticationrequest)
   - [`getAuthorizationHeader()`](#getauthorizationheader)
   - [`handleAuthenticationResponse()`](#handleauthenticationresponse)
   - [`requiresAuthentication()`](#requiresauthentication)
@@ -30,10 +29,9 @@ Interface for OpenFGA authentication strategies. This interface defines the cont
 
 ```php
 public function getAuthenticationRequest(StreamFactoryInterface $streamFactory): RequestContext|null
-
 ```
 
-Get an authentication request context if this strategy requires token acquisition. Returns a RequestContext for making an authentication request (such as OAuth token request) if the strategy needs to obtain tokens dynamically. Returns null for strategies that don&#039;t require authentication requests (like pre-shared tokens). Pass `resendable: true` to the RequestContext when the token request is safe to repeat; without it, a token request that hits a transport error is sent once and never reaches the retry strategy.
+Get an authentication request context if this strategy requires token acquisition. Returns a RequestContext for making an authentication request (such as OAuth token request) if the strategy needs to obtain tokens dynamically. Returns null for strategies that don't require authentication requests (like pre-shared tokens). Pass `resendable: true` to the RequestContext when the token request is safe to repeat; without it, a token request that hits a transport error is sent once and never reaches the retry strategy.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AuthenticationInterface.php#L34)
 
@@ -51,7 +49,6 @@ Get an authentication request context if this strategy requires token acquisitio
 
 ```php
 public function getAuthorizationHeader(): string|null
-
 ```
 
 Get the authorization header value for API requests. Returns the authorization header value to be included in HTTP requests to the OpenFGA API. The format and content depend on the specific authentication strategy implementation. For strategies that need to perform authentication requests (like OAuth), this method may trigger an authentication flow using getAuthenticationRequest().
@@ -66,10 +63,9 @@ Get the authorization header value for API requests. Returns the authorization h
 
 ```php
 public function handleAuthenticationResponse(ResponseInterface $response): void
-
 ```
 
-Handle the authentication response and update internal state. This method is called by the Client after successfully sending an authentication request to update stored tokens or other authentication state. Implementations that don&#039;t require response handling can provide an empty implementation.
+Handle the authentication response and update internal state. This method is called by the Client after successfully sending an authentication request to update stored tokens or other authentication state. Implementations that don't require response handling can provide an empty implementation.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AuthenticationInterface.php#L59)
 
@@ -87,7 +83,6 @@ Handle the authentication response and update internal state. This method is cal
 
 ```php
 public function requiresAuthentication(): bool
-
 ```
 
 Check if authentication is required for this strategy.

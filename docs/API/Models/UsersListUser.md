@@ -11,8 +11,7 @@ Represents a user entry in a users list response. UsersListUser provides a simpl
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
-
-- [`getUser()`](#getuser)
+  - [`getUser()`](#getuser)
   - [`jsonSerialize()`](#jsonserialize)
   - [`schema()`](#schema)
 
@@ -49,10 +48,9 @@ Represents a user entry in a users list response. UsersListUser provides a simpl
 
 ```php
 public function getUser(): string
-
 ```
 
-Get the user identifier string. This returns the user identifier in the format expected by OpenFGA, typically &quot;type:id&quot; where type describes the kind of user and id is the unique identifier for that user.
+Get the user identifier string. This returns the user identifier in the format expected by OpenFGA, typically "type:id" where type describes the kind of user and id is the unique identifier for that user.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersListUser.php#L65)
 
@@ -64,7 +62,6 @@ Get the user identifier string. This returns the user identifier in the format e
 
 ```php
 public function jsonSerialize(): string
-
 ```
 
 Serialize the user to its JSON representation. Returns the user identifier as a string for API serialization. This differs from most models which serialize to arrays.
@@ -81,10 +78,9 @@ Serialize the user to its JSON representation. Returns the user identifier as a 
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model&#039;s schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
 

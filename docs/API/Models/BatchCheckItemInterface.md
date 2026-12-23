@@ -10,8 +10,7 @@ Represents a single item in a batch check request. Each batch check item contain
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getContext()`](#getcontext)
+  - [`getContext()`](#getcontext)
   - [`getContextualTuples()`](#getcontextualtuples)
   - [`getCorrelationId()`](#getcorrelationid)
   - [`getTupleKey()`](#gettuplekey)
@@ -42,7 +41,6 @@ Represents a single item in a batch check request. Each batch check item contain
 
 ```php
 public function getContext(): ?object
-
 ```
 
 Get the context object for this check. This provides additional context data that can be used by conditions in the authorization model during evaluation.
@@ -51,13 +49,12 @@ Get the context object for this check. This provides additional context data tha
 
 #### Returns
 
-`object` &#124; `null`
+`object` &#124; `null` — The context object or null
 
 ### getContextualTuples
 
 ```php
 public function getContextualTuples(): ?OpenFGA\Models\Collections\TupleKeysInterface
-
 ```
 
 Get the contextual tuples for this check. These are additional tuples that are evaluated only for this specific check and are not persisted in the store.
@@ -66,13 +63,12 @@ Get the contextual tuples for this check. These are additional tuples that are e
 
 #### Returns
 
-[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`
+[`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` — The contextual tuples or null
 
 ### getCorrelationId
 
 ```php
 public function getCorrelationId(): string
-
 ```
 
 Get the correlation ID for this batch check item. This unique identifier maps the result back to this specific check. Must be alphanumeric characters or hyphens, maximum 36 characters.
@@ -87,7 +83,6 @@ Get the correlation ID for this batch check item. This unique identifier maps th
 
 ```php
 public function getTupleKey(): TupleKeyInterface
-
 ```
 
 Get the tuple key to be checked. This defines the user, relation, and object for the authorization check. The tuple is sent by its user, relation and object; a condition on it is not sent, because the API does not take one. Pass the values a condition needs as the context.
@@ -102,6 +97,5 @@ Get the tuple key to be checked. This defines the user, relation, and object for
 
 ```php
 public function jsonSerialize()
-
 ```
 

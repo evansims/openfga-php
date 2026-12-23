@@ -10,8 +10,7 @@ The answers to a batch of AuthZEN access evaluations. The results are in the ord
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getEvaluations()`](#getevaluations)
+  - [`getEvaluations()`](#getevaluations)
 
 </details>
 
@@ -38,7 +37,6 @@ The answers to a batch of AuthZEN access evaluations. The results are in the ord
 
 ```php
 public function getEvaluations(): EvaluationResultsInterface
-
 ```
 
 Get the answer to each evaluation.
@@ -47,11 +45,4 @@ Get the answer to each evaluation.
 
 #### Returns
 
-`EvaluationResultsInterface`
-
-```php
-The results, in the order the server returned them, which is the order of
-the evaluations
-
-```
-
+`EvaluationResultsInterface` — The results, in the order the server returned them, which is the order of the evaluations

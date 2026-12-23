@@ -1,6 +1,6 @@
 # SubjectSearchResponse
 
-The subjects an AuthZEN subject search found, decoded from the server&#039;s response. A response without results reads as no results, and one without a page as unpaged.
+The subjects an AuthZEN subject search found, decoded from the server's response. A response without results reads as no results, and one without a page as unpaged.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +10,7 @@ The subjects an AuthZEN subject search found, decoded from the server&#039;s res
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`fromResponse()`](#fromresponse)
+  - [`fromResponse()`](#fromresponse)
   - [`getPage()`](#getpage)
   - [`getResults()`](#getresults)
   - [`schema()`](#schema)
@@ -48,7 +47,6 @@ public function fromResponse(
     HttpRequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
-
 ```
 
 Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
@@ -71,7 +69,6 @@ Create a response instance from an HTTP response. This method transforms a raw H
 
 ```php
 public function getPage(): ?OpenFGA\AuthZen\Models\PageInterface
-
 ```
 
 Get the paging details of this page.
@@ -80,19 +77,12 @@ Get the paging details of this page.
 
 #### Returns
 
-[`PageInterface`](../../AuthZen/Models/PageInterface.md) &#124; `null`
-
-```php
-The page, whose next token is empty on the last page, or null when the server does
-not page its results
-
-```
+[`PageInterface`](../../AuthZen/Models/PageInterface.md) &#124; `null` — The page, whose next token is empty on the last page, or null when the server does not page its results
 
 ### getResults
 
 ```php
 public function getResults(): OpenFGA\AuthZen\Models\Collections\SubjectsInterface
-
 ```
 
 Get the subjects in this page. Each subject may perform the searched action on the searched resource.
@@ -109,7 +99,6 @@ Get the subjects in this page. Each subject may perform the searched action on t
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
 Get the schema definition for this response.

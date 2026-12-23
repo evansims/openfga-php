@@ -9,8 +9,7 @@ Represents a type-safe collection indexed by integers, similar to a JSON array. 
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
-
-- [`add()`](#add)
+  - [`add()`](#add)
   - [`clear()`](#clear)
   - [`count()`](#count)
   - [`current()`](#current)
@@ -57,7 +56,6 @@ Represents a type-safe collection indexed by integers, similar to a JSON array. 
 
 ```php
 public function add(T $item): static
-
 ```
 
 Add an item to the end of the collection. This method appends a new model object to the collection, automatically assigning it the next available integer index. The item is validated to ensure it matches the expected type for this collection, maintaining type safety throughout the authorization data processing pipeline. This operation modifies the current collection instance directly, making it suitable for building collections incrementally. For immutable operations, use the `withItems()` method instead, which creates new collection instances without modifying the original.
@@ -72,13 +70,12 @@ Add an item to the end of the collection. This method appends a new model object
 
 #### Returns
 
-`static`
+`static` — The same collection instance for method chaining
 
 ### clear
 
 ```php
 public function clear(): void
-
 ```
 
 Remove all items from the collection. This method empties the collection, resetting it to its initial state with no items and a count of zero.
@@ -93,7 +90,6 @@ Remove all items from the collection. This method empties the collection, resett
 
 ```php
 public function count(): int<0, max>
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L109)
@@ -106,7 +102,6 @@ public function count(): int<0, max>
 
 ```php
 public function current(): T
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L116)
@@ -119,7 +114,6 @@ public function current(): T
 
 ```php
 public function every(callable $callback): bool
-
 ```
 
 Check if all items in the collection match the given condition. This method tests whether all items in the collection satisfy the provided callback function. Returns true if all items pass the test, false if any item fails.
@@ -128,9 +122,9 @@ Check if all items in the collection match the given condition. This method test
 
 #### Parameters
 
-| Name        | Type       | Description |
-| ----------- | ---------- | ----------- |
-| `$callback` | `callable` |             |
+| Name        | Type       | Description                                           |
+| ----------- | ---------- | ----------------------------------------------------- |
+| `$callback` | `callable` | A function that tests each item and returns a boolean |
 
 #### Returns
 
@@ -140,7 +134,6 @@ Check if all items in the collection match the given condition. This method test
 
 ```php
 public function filter(callable $callback): static
-
 ```
 
 Create a new collection containing only items that match the condition. This method creates a new collection containing only the items from the current collection that satisfy the provided callback function.
@@ -149,9 +142,9 @@ Create a new collection containing only items that match the condition. This met
 
 #### Parameters
 
-| Name        | Type       | Description |
-| ----------- | ---------- | ----------- |
-| `$callback` | `callable` |             |
+| Name        | Type       | Description                                           |
+| ----------- | ---------- | ----------------------------------------------------- |
+| `$callback` | `callable` | A function that tests each item and returns a boolean |
 
 #### Returns
 
@@ -161,7 +154,6 @@ Create a new collection containing only items that match the condition. This met
 
 ```php
 public function first(?callable $callback = NULL): T|null
-
 ```
 
 Get the first item in the collection, optionally matching a condition. When called without a callback, returns the first item in the collection. When called with a callback, returns the first item that satisfies the condition.
@@ -170,9 +162,9 @@ Get the first item in the collection, optionally matching a condition. When call
 
 #### Parameters
 
-| Name        | Type                     | Description |
-| ----------- | ------------------------ | ----------- |
-| `$callback` | `callable` &#124; `null` |             |
+| Name        | Type                     | Description                         |
+| ----------- | ------------------------ | ----------------------------------- |
+| `$callback` | `callable` &#124; `null` | Optional function to test each item |
 
 #### Returns
 
@@ -182,7 +174,6 @@ Get the first item in the collection, optionally matching a condition. When call
 
 ```php
 public function get(int $offset): T|null
-
 ```
 
 Get an item by its position in the collection. This method retrieves the item at the specified index position. Returns null if the index is out of bounds.
@@ -203,7 +194,6 @@ Get an item by its position in the collection. This method retrieves the item at
 
 ```php
 public function isEmpty(): bool
-
 ```
 
 Check if the collection contains no items. This method provides a convenient way to test whether the collection is empty without needing to check the count.
@@ -218,20 +208,18 @@ Check if the collection contains no items. This method provides a convenient way
 
 ```php
 public function jsonSerialize(): array<int|string, mixed>
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L177)
 
 #### Returns
 
-`array&lt;int` &#124; `string, mixed&gt;`
+`array`&lt;`int` &#124; `string`, `mixed`&gt;
 
 ### key
 
 ```php
 public function key(): int
-
 ```
 
 Get the current iterator key. This method returns the current position in the collection iteration, which is always an integer for indexed collections.
@@ -246,7 +234,6 @@ Get the current iterator key. This method returns the current position in the co
 
 ```php
 public function next(): void
-
 ```
 
 Move the iterator to the next position. This method advances the internal iterator pointer to the next item in the collection sequence.
@@ -261,7 +248,6 @@ Move the iterator to the next position. This method advances the internal iterat
 
 ```php
 public function offsetExists(mixed $offset): bool
-
 ```
 
 Check if an offset exists in the collection. This method determines whether the collection contains an item at the specified offset position.
@@ -282,7 +268,6 @@ Check if an offset exists in the collection. This method determines whether the 
 
 ```php
 public function offsetGet(mixed $offset): T|null
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L217)
@@ -301,7 +286,6 @@ public function offsetGet(mixed $offset): T|null
 
 ```php
 public function offsetSet(int|string|null $offset, T $value): void
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L226)
@@ -321,7 +305,6 @@ public function offsetSet(int|string|null $offset, T $value): void
 
 ```php
 public function offsetUnset(mixed $offset): void
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L232)
@@ -340,7 +323,6 @@ public function offsetUnset(mixed $offset): void
 
 ```php
 public function reduce(U $initial, callable $callback): U
-
 ```
 
 Reduce the collection to a single value using a callback function. This method iteratively applies a callback function to accumulate the collection items into a single value, starting with an initial value.
@@ -349,10 +331,10 @@ Reduce the collection to a single value using a callback function. This method i
 
 #### Parameters
 
-| Name        | Type       | Description                              |
-| ----------- | ---------- | ---------------------------------------- |
-| `$initial`  | `U`        | The initial value to start the reduction |
-| `$callback` | `callable` |                                          |
+| Name        | Type       | Description                                              |
+| ----------- | ---------- | -------------------------------------------------------- |
+| `$initial`  | `U`        | The initial value to start the reduction                 |
+| `$callback` | `callable` | A function that accepts the accumulator and current item |
 
 #### Returns
 
@@ -362,7 +344,6 @@ Reduce the collection to a single value using a callback function. This method i
 
 ```php
 public function rewind(): void
-
 ```
 
 Reset the iterator to the beginning of the collection. This method moves the internal iterator pointer back to the first item in the collection.
@@ -377,7 +358,6 @@ Reset the iterator to the beginning of the collection. This method moves the int
 
 ```php
 public function some(callable $callback): bool
-
 ```
 
 Check if at least one item in the collection matches the given condition. This method tests whether at least one item in the collection satisfies the provided callback function. Returns true if any item passes the test, false if all items fail.
@@ -386,9 +366,9 @@ Check if at least one item in the collection matches the given condition. This m
 
 #### Parameters
 
-| Name        | Type       | Description |
-| ----------- | ---------- | ----------- |
-| `$callback` | `callable` |             |
+| Name        | Type       | Description                                           |
+| ----------- | ---------- | ----------------------------------------------------- |
+| `$callback` | `callable` | A function that tests each item and returns a boolean |
 
 #### Returns
 
@@ -398,7 +378,6 @@ Check if at least one item in the collection matches the given condition. This m
 
 ```php
 public function toArray(): array<int|string, T>
-
 ```
 
 Convert the collection to a standard PHP array. This method creates a native PHP array containing all items in the collection, preserving their order and indexes.
@@ -407,13 +386,12 @@ Convert the collection to a standard PHP array. This method creates a native PHP
 
 #### Returns
 
-`array&lt;int` &#124; `string, T&gt;` — A standard PHP array containing all collection items
+`array`&lt;`int` &#124; `string`, `T`&gt; — A standard PHP array containing all collection items
 
 ### valid
 
 ```php
 public function valid(): bool
-
 ```
 
 Check if the current iterator position is valid. This method determines whether the current iterator position points to a valid item in the collection.
@@ -428,19 +406,18 @@ Check if the current iterator position is valid. This method determines whether 
 
 ```php
 public function withItems(mixed $items): static
-
 ```
 
-Create a new collection with the specified items. This method creates a fresh collection instance containing only the provided items, leaving the original collection unchanged.
+Copy the collection and add items to the copy. The copy holds this collection's items followed by the provided ones. Unlike add(), this leaves the collection itself unchanged.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L302)
 
 #### Parameters
 
-| Name     | Type  | Description |
-| -------- | ----- | ----------- |
-| `$items` | mixed |             |
+| Name     | Type  | Description              |
+| -------- | ----- | ------------------------ |
+| `$items` | mixed | Items to add to the copy |
 
 #### Returns
 
-`static` — A new collection instance containing the specified items
+`static` — A new collection holding the items of both

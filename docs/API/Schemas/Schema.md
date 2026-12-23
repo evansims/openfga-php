@@ -10,8 +10,7 @@ JSON schema definition for validating and transforming data structures. This sch
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getClassName()`](#getclassname)
+  - [`getClassName()`](#getclassname)
   - [`getProperties()`](#getproperties)
   - [`getProperty()`](#getproperty)
 
@@ -39,7 +38,6 @@ JSON schema definition for validating and transforming data structures. This sch
 
 ```php
 public function getClassName(): string
-
 ```
 
 Get the fully qualified class name this schema defines. This method returns the class name that this schema describes, which is used during validation and object instantiation to ensure the correct model class is created.
@@ -54,7 +52,6 @@ Get the fully qualified class name this schema defines. This method returns the 
 
 ```php
 public function getProperties(): array
-
 ```
 
 Get all properties defined in this schema. This method returns a comprehensive collection of all properties that make up this schema, including their validation rules, types, and default values. Each property defines how a specific field should be validated and processed.
@@ -69,7 +66,6 @@ Get all properties defined in this schema. This method returns a comprehensive c
 
 ```php
 public function getProperty(string $name): ?OpenFGA\Schemas\SchemaProperty
-
 ```
 
 Get a specific property definition by name. This method retrieves the schema definition for a particular property, allowing you to access its validation rules, type information, and other metadata for individual fields.

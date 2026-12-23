@@ -9,8 +9,7 @@ Base interface for all OpenFGA model objects. This interface establishes the fou
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
-
-- [`jsonSerialize()`](#jsonserialize)
+  - [`jsonSerialize()`](#jsonserialize)
 
 </details>
 
@@ -32,6 +31,5 @@ Base interface for all OpenFGA model objects. This interface establishes the fou
 
 ```php
 public function jsonSerialize()
-
 ```
 

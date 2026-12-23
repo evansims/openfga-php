@@ -10,8 +10,7 @@ Response confirming successful writing of test assertions. This response indicat
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`fromResponse()`](#fromresponse)
+  - [`fromResponse()`](#fromresponse)
 
 </details>
 
@@ -45,7 +44,6 @@ public function fromResponse(
     HttpRequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
-
 ```
 
 Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.

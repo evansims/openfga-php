@@ -10,8 +10,7 @@ Interface for creating a new OpenFGA store. This interface defines the contract 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getName()`](#getname)
+  - [`getName()`](#getname)
   - [`getRequest()`](#getrequest)
 
 </details>
@@ -39,7 +38,6 @@ Interface for creating a new OpenFGA store. This interface defines the contract 
 
 ```php
 public function getName(): string
-
 ```
 
 Get the name for the new store. Returns the human-readable name that will be assigned to the new store. This name is used for identification and administrative purposes and should be descriptive enough to distinguish the store from others in your organization. The store name: - Must be a non-empty string - Should be descriptive and meaningful for administrative purposes - Is used for display in management interfaces and logging - Does not need to be globally unique (the store ID serves that purpose)
@@ -54,7 +52,6 @@ Get the name for the new store. Returns the human-readable name that will be ass
 
 ```php
 public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
-
 ```
 
 Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.

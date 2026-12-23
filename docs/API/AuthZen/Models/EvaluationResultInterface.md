@@ -10,8 +10,7 @@ Represents the answer to one AuthZEN evaluation: whether the subject may perform
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getContext()`](#getcontext)
+  - [`getContext()`](#getcontext)
   - [`getDecision()`](#getdecision)
   - [`jsonSerialize()`](#jsonserialize)
 
@@ -40,7 +39,6 @@ Represents the answer to one AuthZEN evaluation: whether the subject may perform
 
 ```php
 public function getContext(): array<string, mixed>|null
-
 ```
 
 Get the context the server returned with the decision. The server may return details here, such as why an evaluation in a batch failed.
@@ -55,7 +53,6 @@ Get the context the server returned with the decision. The server may return det
 
 ```php
 public function getDecision(): bool
-
 ```
 
 Get the decision.
@@ -70,7 +67,6 @@ Get the decision.
 
 ```php
 public function jsonSerialize(): array<string, mixed>
-
 ```
 
 Serialize the result for JSON encoding. The result is written as its decision and, when one is set, its context, which is always written as a JSON object.
@@ -79,4 +75,4 @@ Serialize the result for JSON encoding. The result is written as its decision an
 
 #### Returns
 
-`array`&lt;`string`, `mixed`&gt; — The serialized result, for example `[&#039;decision&#039; =&gt; true]`
+`array`&lt;`string`, `mixed`&gt; — The serialized result, for example `['decision' => true]`

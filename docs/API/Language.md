@@ -11,8 +11,7 @@ Supported languages for OpenFGA SDK internationalization. This enum represents a
 - [Constants](#constants)
 - [Cases](#cases)
 - [Methods](#methods)
-
-- [`apply()`](#apply)
+  - [`apply()`](#apply)
   - [`displayName()`](#displayname)
   - [`isActive()`](#isactive)
   - [`isRightToLeft()`](#isrighttoleft)
@@ -81,7 +80,6 @@ Supported languages for OpenFGA SDK internationalization. This enum represents a
 
 ```php
 public function apply(): void
-
 ```
 
 Apply this language as the active translation locale. Sets this language as the default locale for all subsequent translation operations until changed or reset.
@@ -96,7 +94,6 @@ Apply this language as the active translation locale. Sets this language as the 
 
 ```php
 public function displayName(): string
-
 ```
 
 Get the display name of the language in English. Returns the English name of the language for UI display and documentation purposes.
@@ -111,7 +108,6 @@ Get the display name of the language in English. Returns the English name of the
 
 ```php
 public function isActive(): bool
-
 ```
 
 Check if this language is the currently active locale. Determines whether this language is currently set as the default locale for translation operations.
@@ -126,7 +122,6 @@ Check if this language is the currently active locale. Determines whether this l
 
 ```php
 public function isRightToLeft(): bool
-
 ```
 
 Check if this language uses right-to-left text direction. Useful for UI implementations that need to adjust layout direction based on the selected language.
@@ -141,7 +136,6 @@ Check if this language uses right-to-left text direction. Useful for UI implemen
 
 ```php
 public function isoCode(): string
-
 ```
 
 Get the ISO 639-1 two-letter language code. Returns the base language code without region specifier. For regional variants, this returns the primary language code.
@@ -156,10 +150,9 @@ Get the ISO 639-1 two-letter language code. Returns the base language code witho
 
 ```php
 public function locale(): string
-
 ```
 
-Get the locale code for this language. Returns the full locale identifier including any region specifier (for example, &quot;pt_BR&quot; for Brazilian Portuguese).
+Get the locale code for this language. Returns the full locale identifier including any region specifier (for example, "pt_BR" for Brazilian Portuguese).
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Language.php#L224)
 
@@ -171,7 +164,6 @@ Get the locale code for this language. Returns the full locale identifier includ
 
 ```php
 public function nativeName(): string
-
 ```
 
 Get the native name of the language. Returns the language name as written in that language, useful for language selection interfaces.
@@ -186,7 +178,6 @@ Get the native name of the language. Returns the language name as written in tha
 
 ```php
 public function regionCode(): string|null
-
 ```
 
 Get the region code if this is a regional language variant. Returns the ISO 3166-1 alpha-2 country code for regional language variants, or null for generic language codes.
@@ -201,7 +192,6 @@ Get the region code if this is a regional language variant. Returns the ISO 3166
 
 ```php
 public function withLocale(callable $callback): T
-
 ```
 
 Execute a callback with this language as the active locale. Temporarily sets this language as the active locale, executes the provided callback, then restores the previous locale. This ensures proper cleanup even if the callback throws.
@@ -210,9 +200,9 @@ Execute a callback with this language as the active locale. Temporarily sets thi
 
 #### Parameters
 
-| Name        | Type       | Description |
-| ----------- | ---------- | ----------- |
-| `$callback` | `callable` |             |
+| Name        | Type       | Description             |
+| ----------- | ---------- | ----------------------- |
+| `$callback` | `callable` | The callback to execute |
 
 #### Returns
 

@@ -10,8 +10,7 @@ The resources an AuthZEN resource search found, a page at a time. Read `getResul
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getPage()`](#getpage)
+  - [`getPage()`](#getpage)
   - [`getResults()`](#getresults)
 
 </details>
@@ -39,7 +38,6 @@ The resources an AuthZEN resource search found, a page at a time. Read `getResul
 
 ```php
 public function getPage(): PageInterface|null
-
 ```
 
 Get the paging details of this page.
@@ -48,19 +46,12 @@ Get the paging details of this page.
 
 #### Returns
 
-`PageInterface` &#124; `null`
-
-```php
-The page, whose next token is empty on the last page, or null when the server does
-not page its results
-
-```
+`PageInterface` &#124; `null` — The page, whose next token is empty on the last page, or null when the server does not page its results
 
 ### getResults
 
 ```php
 public function getResults(): ResourcesInterface
-
 ```
 
 Get the resources in this page. The searched subject may perform the searched action on each resource.

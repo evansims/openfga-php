@@ -10,8 +10,7 @@ Simple event dispatcher implementation. Manages event listeners and dispatches e
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`addListener()`](#addlistener)
+  - [`addListener()`](#addlistener)
   - [`dispatch()`](#dispatch)
   - [`getListeners()`](#getlisteners)
   - [`hasListeners()`](#haslisteners)
@@ -41,7 +40,6 @@ Simple event dispatcher implementation. Manages event listeners and dispatches e
 
 ```php
 public function addListener(string $eventType, callable $listener): void
-
 ```
 
 Register an event listener for a specific event type.
@@ -53,7 +51,7 @@ Register an event listener for a specific event type.
 | Name         | Type       | Description                                             |
 | ------------ | ---------- | ------------------------------------------------------- |
 | `$eventType` | `string`   | The class name or identifier of the event to listen for |
-| `$listener`  | `callable` |                                                         |
+| `$listener`  | `callable` | The callable to invoke when the event is dispatched     |
 
 #### Returns
 
@@ -63,10 +61,9 @@ Register an event listener for a specific event type.
 
 ```php
 public function dispatch(OpenFGA\Events\EventInterface $event): void
-
 ```
 
-Dispatch an event to all registered listeners. Calls all listeners registered for the given event&#039;s type. If an event is stoppable and a listener stops propagation, remaining listeners will not be called.
+Dispatch an event to all registered listeners. Calls all listeners registered for the given event's type. If an event is stoppable and a listener stops propagation, remaining listeners will not be called.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Events/EventDispatcher.php#L41)
 
@@ -84,7 +81,6 @@ Dispatch an event to all registered listeners. Calls all listeners registered fo
 
 ```php
 public function getListeners(string $eventType): array<callable(object): void>
-
 ```
 
 Get all registered listeners for a specific event type.
@@ -105,7 +101,6 @@ Get all registered listeners for a specific event type.
 
 ```php
 public function hasListeners(string $eventType): bool
-
 ```
 
 Check if there are any listeners for a specific event type.
@@ -126,7 +121,6 @@ Check if there are any listeners for a specific event type.
 
 ```php
 public function removeListeners(string $eventType): void
-
 ```
 
 Remove all listeners for a specific event type.

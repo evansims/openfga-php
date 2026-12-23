@@ -10,8 +10,7 @@ Interface for tuple reading response objects. This interface defines the contrac
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getContinuationToken()`](#getcontinuationtoken)
+  - [`getContinuationToken()`](#getcontinuationtoken)
   - [`getTuples()`](#gettuples)
 
 </details>
@@ -39,7 +38,6 @@ Interface for tuple reading response objects. This interface defines the contrac
 
 ```php
 public function getContinuationToken(): string|null
-
 ```
 
 Get the continuation token for pagination. Returns a token that can be used to retrieve the next page of results when the total number of matching tuples exceeds the page size limit. If null, there are no more results to fetch.
@@ -54,7 +52,6 @@ Get the continuation token for pagination. Returns a token that can be used to r
 
 ```php
 public function getTuples(): TuplesInterface
-
 ```
 
 Get the collection of relationship tuples. Returns a type-safe collection containing the tuple objects that match the read query criteria. Each tuple represents a relationship between a user and an object through a specific relation.

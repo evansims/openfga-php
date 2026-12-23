@@ -1,6 +1,6 @@
 # Metadata
 
-Contains metadata information about type definitions in your authorization model. Metadata provides additional context about how your authorization types behave, including module information, relation constraints, and source details. This information helps with model validation, debugging, and understanding the structure of your authorization system. Use this when you need insights into the properties and constraints of your authorization model&#039;s type definitions.
+Contains metadata information about type definitions in your authorization model. Metadata provides additional context about how your authorization types behave, including module information, relation constraints, and source details. This information helps with model validation, debugging, and understanding the structure of your authorization system. Use this when you need insights into the properties and constraints of your authorization model's type definitions.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -11,8 +11,7 @@ Contains metadata information about type definitions in your authorization model
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
-
-- [`getModule()`](#getmodule)
+  - [`getModule()`](#getmodule)
   - [`getRelations()`](#getrelations)
   - [`getSourceInfo()`](#getsourceinfo)
   - [`jsonSerialize()`](#jsonserialize)
@@ -50,7 +49,6 @@ Contains metadata information about type definitions in your authorization model
 
 ```php
 public function getModule(): ?string
-
 ```
 
 Get the module name for this metadata. Modules provide a way to organize and namespace authorization model components, similar to packages in programming languages. This helps with model organization and prevents naming conflicts in large authorization systems.
@@ -65,7 +63,6 @@ Get the module name for this metadata. Modules provide a way to organize and nam
 
 ```php
 public function getRelations(): ?OpenFGA\Models\Collections\RelationMetadataCollection
-
 ```
 
 Get the collection of relation metadata. Relation metadata provides additional configuration and context for specific relations within a type definition. This can include documentation, constraints, or other relation-specific settings that enhance the authorization model.
@@ -80,7 +77,6 @@ Get the collection of relation metadata. Relation metadata provides additional c
 
 ```php
 public function getSourceInfo(): ?OpenFGA\Models\SourceInfoInterface
-
 ```
 
 Get the source code information for this metadata. Source information provides debugging and development context by tracking where authorization model elements were defined. This is particularly useful for development tools and error reporting.
@@ -95,7 +91,6 @@ Get the source code information for this metadata. Source information provides d
 
 ```php
 public function jsonSerialize(): array
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Metadata.php#L89)
@@ -110,10 +105,9 @@ public function jsonSerialize(): array
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model&#039;s schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
 

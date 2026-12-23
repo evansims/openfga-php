@@ -11,8 +11,7 @@ Network error types for the OpenFGA SDK. Defines specific network and HTTP-relat
 - [Constants](#constants)
 - [Cases](#cases)
 - [Methods](#methods)
-
-- [`exception()`](#exception)
+  - [`exception()`](#exception)
 
 </details>
 
@@ -41,7 +40,7 @@ Network error types for the OpenFGA SDK. Defines specific network and HTTP-relat
 | `Timeout`           | `http_422`       | HTTP 422 Unprocessable Entity - Request timeout or processing limit exceeded. The server understands the request but cannot process it due to timeout constraints or processing limits being exceeded. |
 | `Unauthenticated`   | `http_401`       | HTTP 401 Unauthorized - Authentication required or failed. The request requires valid authentication credentials that were not provided or are no longer valid.                                        |
 | `UndefinedEndpoint` | `http_404`       | HTTP 404 Not Found - Requested endpoint or resource does not exist. The server cannot find the requested resource, which may indicate an invalid API endpoint or a resource that has been deleted.     |
-| `Unexpected`        | `unexpected`     | Unexpected network error that doesn&#039;t fit other categories. Represents unusual network conditions or errors that are not covered by the standard HTTP status code categories.                     |
+| `Unexpected`        | `unexpected`     | Unexpected network error that doesn't fit other categories. Represents unusual network conditions or errors that are not covered by the standard HTTP status code categories.                          |
 
 ## Cases
 
@@ -55,7 +54,7 @@ Network error types for the OpenFGA SDK. Defines specific network and HTTP-relat
 | `Timeout`           | `http_422`       | HTTP 422 Unprocessable Entity - Request timeout or processing limit exceeded. The server understands the request but cannot process it due to timeout constraints or processing limits being exceeded. |
 | `Unauthenticated`   | `http_401`       | HTTP 401 Unauthorized - Authentication required or failed. The request requires valid authentication credentials that were not provided or are no longer valid.                                        |
 | `UndefinedEndpoint` | `http_404`       | HTTP 404 Not Found - Requested endpoint or resource does not exist. The server cannot find the requested resource, which may indicate an invalid API endpoint or a resource that has been deleted.     |
-| `Unexpected`        | `unexpected`     | Unexpected network error that doesn&#039;t fit other categories. Represents unusual network conditions or errors that are not covered by the standard HTTP status code categories.                     |
+| `Unexpected`        | `unexpected`     | Unexpected network error that doesn't fit other categories. Represents unusual network conditions or errors that are not covered by the standard HTTP status code categories.                          |
 
 ## Methods
 
@@ -68,7 +67,6 @@ public function exception(
     array<string, mixed> $context = [],
     Throwable|null $prev = NULL,
 ): NetworkException
-
 ```
 
 Create a new NetworkException for this error type. Factory method that creates a NetworkException instance with the current error type and provided context information. This provides a convenient way to generate typed exceptions with proper error categorization and rich debugging context for OpenFGA network failures. The exception will automatically capture the correct file and line location where this method was called (typically where `throw` occurs), ensuring debuggers show the actual throw location rather than this factory method.
@@ -77,12 +75,12 @@ Create a new NetworkException for this error type. Factory method that creates a
 
 #### Parameters
 
-| Name        | Type                                                                   | Description                                                              |
-| ----------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `$request`  | [`RequestInterface`](../Requests/RequestInterface.md) &#124; `null`    | The PSR-7 HTTP request that triggered the network failure, if applicable |
-| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The PSR-7 HTTP response containing error details, if applicable          |
-| `$context`  | `array`&lt;`string`, `mixed`&gt;                                       |                                                                          |
-| `$prev`     | `Throwable` &#124; `null`                                              | The previous throwable used for exception chaining, if any               |
+| Name        | Type                                                                   | Description                                                                              |
+| ----------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `$request`  | [`RequestInterface`](../Requests/RequestInterface.md) &#124; `null`    | The PSR-7 HTTP request that triggered the network failure, if applicable                 |
+| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The PSR-7 HTTP response containing error details, if applicable                          |
+| `$context`  | `array`&lt;`string`, `mixed`&gt;                                       | Additional context data including network details, error information, and debugging data |
+| `$prev`     | `Throwable` &#124; `null`                                              | The previous throwable used for exception chaining, if any                               |
 
 #### Returns
 

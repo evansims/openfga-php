@@ -10,8 +10,7 @@ Represents source file information for OpenFGA model elements. Source informatio
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getFile()`](#getfile)
+  - [`getFile()`](#getfile)
   - [`jsonSerialize()`](#jsonserialize)
 
 </details>
@@ -39,7 +38,6 @@ Represents source file information for OpenFGA model elements. Source informatio
 
 ```php
 public function getFile(): string
-
 ```
 
 Get the source file path where the model element was defined. This provides debugging and tooling information about the original source file location for the model element. This is particularly useful for development tools, error reporting, and tracing model definitions back to their source.
@@ -54,7 +52,6 @@ Get the source file path where the model element was defined. This provides debu
 
 ```php
 public function jsonSerialize(): array
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/SourceInfoInterface.php#L45)

@@ -10,8 +10,7 @@ Interface for collection schema definitions in the OpenFGA system. This interfac
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getClassName()`](#getclassname)
+  - [`getClassName()`](#getclassname)
   - [`getItemType()`](#getitemtype)
   - [`getProperties()`](#getproperties)
   - [`getProperty()`](#getproperty)
@@ -43,7 +42,6 @@ Interface for collection schema definitions in the OpenFGA system. This interfac
 
 ```php
 public function getClassName(): string
-
 ```
 
 Get the fully qualified class name this schema defines. This method returns the class name that this schema describes, which is used during validation and object instantiation to ensure the correct model class is created.
@@ -58,7 +56,6 @@ Get the fully qualified class name this schema defines. This method returns the 
 
 ```php
 public function getItemType(): string
-
 ```
 
 Get the type of each item in the collection.
@@ -73,7 +70,6 @@ Get the type of each item in the collection.
 
 ```php
 public function getProperties(): array<string, SchemaProperty>
-
 ```
 
 Get all properties defined in this schema. This method returns a comprehensive collection of all properties that make up this schema, including their validation rules, types, and default values. Each property defines how a specific field should be validated and processed.
@@ -88,7 +84,6 @@ Get all properties defined in this schema. This method returns a comprehensive c
 
 ```php
 public function getProperty(string $name): SchemaProperty|null
-
 ```
 
 Get a specific property definition by name. This method retrieves the schema definition for a particular property, allowing you to access its validation rules, type information, and other metadata for individual fields.
@@ -109,10 +104,9 @@ Get a specific property definition by name. This method retrieves the schema def
 
 ```php
 public function getWrapperKey(): string|null
-
 ```
 
-Get the wrapper key for the collection data if any. Some collections expect data wrapped in a specific key (for example, Usersets uses &#039;child&#039;).
+Get the wrapper key for the collection data if any. Some collections expect data wrapped in a specific key (for example, Usersets uses 'child').
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/CollectionSchemaInterface.php#L47)
 
@@ -124,7 +118,6 @@ Get the wrapper key for the collection data if any. Some collections expect data
 
 ```php
 public function requiresItems(): bool
-
 ```
 
 Whether the collection requires at least one item.

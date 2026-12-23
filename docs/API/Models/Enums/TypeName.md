@@ -11,8 +11,7 @@ Data types supported in OpenFGA condition parameters. This enum defines the avai
 - [Constants](#constants)
 - [Cases](#cases)
 - [Methods](#methods)
-
-- [`getPhpType()`](#getphptype)
+  - [`getPhpType()`](#getphptype)
   - [`isCollection()`](#iscollection)
   - [`isFlexible()`](#isflexible)
   - [`isNumeric()`](#isnumeric)
@@ -73,7 +72,6 @@ Data types supported in OpenFGA condition parameters. This enum defines the avai
 
 ```php
 public function getPhpType(): string
-
 ```
 
 Get the corresponding PHP type for this OpenFGA type. Returns the equivalent PHP type name that would be used for values of this type in PHP code.
@@ -88,7 +86,6 @@ Get the corresponding PHP type for this OpenFGA type. Returns the equivalent PHP
 
 ```php
 public function isCollection(): bool
-
 ```
 
 Check if this type represents a collection of values. Useful for determining if iteration or collection-specific operations can be performed on parameters of this type.
@@ -103,7 +100,6 @@ Check if this type represents a collection of values. Useful for determining if 
 
 ```php
 public function isFlexible(): bool
-
 ```
 
 Check if this type accepts flexible or dynamic values. Useful for determining if runtime type checking is needed or if strict type validation can be bypassed.
@@ -118,7 +114,6 @@ Check if this type accepts flexible or dynamic values. Useful for determining if
 
 ```php
 public function isNumeric(): bool
-
 ```
 
 Check if this type represents a numeric value. Useful for validation and type checking in condition parameter processing where numeric operations are involved.
@@ -133,7 +128,6 @@ Check if this type represents a numeric value. Useful for validation and type ch
 
 ```php
 public function isTemporal(): bool
-
 ```
 
 Check if this type represents a temporal value. Useful for determining if time-based operations can be performed on parameters of this type.

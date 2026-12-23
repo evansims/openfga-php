@@ -9,8 +9,7 @@ Event fired when a high-level operation completes. This event tracks the complet
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
-
-- [`getContext()`](#getcontext)
+  - [`getContext()`](#getcontext)
   - [`getEventId()`](#geteventid)
   - [`getEventType()`](#geteventtype)
   - [`getException()`](#getexception)
@@ -44,7 +43,6 @@ Event fired when a high-level operation completes. This event tracks the complet
 
 ```php
 public function getContext(): array<string, mixed>
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L50)
@@ -57,7 +55,6 @@ public function getContext(): array<string, mixed>
 
 ```php
 public function getEventId(): string
-
 ```
 
 Get the unique identifier for this event.
@@ -72,7 +69,6 @@ Get the unique identifier for this event.
 
 ```php
 public function getEventType(): string
-
 ```
 
 Get the name/type of this event.
@@ -87,7 +83,6 @@ Get the name/type of this event.
 
 ```php
 public function getException(): Throwable|null
-
 ```
 
 Get the exception if the operation failed.
@@ -102,7 +97,6 @@ Get the exception if the operation failed.
 
 ```php
 public function getModelId(): string|null
-
 ```
 
 Get the model ID for the operation.
@@ -117,7 +111,6 @@ Get the model ID for the operation.
 
 ```php
 public function getOccurredAt(): DateTimeImmutable
-
 ```
 
 Get when this event occurred.
@@ -132,7 +125,6 @@ Get when this event occurred.
 
 ```php
 public function getOperation(): string
-
 ```
 
 Get the OpenFGA operation name.
@@ -141,13 +133,12 @@ Get the OpenFGA operation name.
 
 #### Returns
 
-`string` — The operation name (for example, &#039;check&#039;, &#039;write&#039;, &#039;read&#039;)
+`string` — The operation name (for example, 'check', 'write', 'read')
 
 ### getPayload
 
 ```php
 public function getPayload(): array
-
 ```
 
 Get the event payload data.
@@ -162,7 +153,6 @@ Get the event payload data.
 
 ```php
 public function getResult(): mixed
-
 ```
 
 Get the result of the operation.
@@ -177,7 +167,6 @@ Get the result of the operation.
 
 ```php
 public function getStoreId(): string|null
-
 ```
 
 Get the store ID for the operation.
@@ -192,7 +181,6 @@ Get the store ID for the operation.
 
 ```php
 public function isPropagationStopped(): bool
-
 ```
 
 Check if event propagation should be stopped.
@@ -207,7 +195,6 @@ Check if event propagation should be stopped.
 
 ```php
 public function isSuccessful(): bool
-
 ```
 
 Check if the operation completed successfully.
@@ -222,7 +209,6 @@ Check if the operation completed successfully.
 
 ```php
 public function stopPropagation(): void
-
 ```
 
 Stop event propagation to remaining listeners.

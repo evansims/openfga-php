@@ -10,8 +10,7 @@ The answer to an AuthZEN access evaluation. Read `getDecision()` to learn whethe
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getContext()`](#getcontext)
+  - [`getContext()`](#getcontext)
   - [`getDecision()`](#getdecision)
 
 </details>
@@ -39,7 +38,6 @@ The answer to an AuthZEN access evaluation. Read `getDecision()` to learn whethe
 
 ```php
 public function getContext(): array<string, mixed>|null
-
 ```
 
 Get the details the server returned with the decision.
@@ -48,19 +46,12 @@ Get the details the server returned with the decision.
 
 #### Returns
 
-`array`&lt;`string`, `mixed`&gt; &#124; `null`
-
-```php
-The context, for example `[&#039;id&#039; =&gt; &#039;evaluation-1&#039;]`, or null when none was
-returned
-
-```
+`array`&lt;`string`, `mixed`&gt; &#124; `null` — The context, for example `['id' => 'evaluation-1']`, or null when none was returned
 
 ### getDecision
 
 ```php
 public function getDecision(): bool
-
 ```
 
 Get whether the subject may perform the action on the resource. A response without a decision reads as a denial.

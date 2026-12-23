@@ -28,16 +28,16 @@ How an AuthZEN batch evaluation proceeds after each decision. By default every e
 
 ## Constants
 
-| Name                     | Value                    | Description                                                   |
-| ------------------------ | ------------------------ | ------------------------------------------------------------- |
-| `DENY_ON_FIRST_DENY`     | `deny_on_first_deny`     | Stop at the first evaluation that is denied.                  |
-| `EXECUTE_ALL`            | `execute_all`            | Run every evaluation in the batch, the server&#039;s default. |
-| `PERMIT_ON_FIRST_PERMIT` | `permit_on_first_permit` | Stop at the first evaluation that is permitted.               |
+| Name                     | Value                    | Description                                              |
+| ------------------------ | ------------------------ | -------------------------------------------------------- |
+| `DENY_ON_FIRST_DENY`     | `deny_on_first_deny`     | Stop at the first evaluation that is denied.             |
+| `EXECUTE_ALL`            | `execute_all`            | Run every evaluation in the batch, the server's default. |
+| `PERMIT_ON_FIRST_PERMIT` | `permit_on_first_permit` | Stop at the first evaluation that is permitted.          |
 
 ## Cases
 
-| Name                     | Value                    | Description                                                   |
-| ------------------------ | ------------------------ | ------------------------------------------------------------- |
-| `DENY_ON_FIRST_DENY`     | `deny_on_first_deny`     | Stop at the first evaluation that is denied.                  |
-| `EXECUTE_ALL`            | `execute_all`            | Run every evaluation in the batch, the server&#039;s default. |
-| `PERMIT_ON_FIRST_PERMIT` | `permit_on_first_permit` | Stop at the first evaluation that is permitted.               |
+| Name                     | Value                    | Description                                              |
+| ------------------------ | ------------------------ | -------------------------------------------------------- |
+| `DENY_ON_FIRST_DENY`     | `deny_on_first_deny`     | Stop at the first evaluation that is denied.             |
+| `EXECUTE_ALL`            | `execute_all`            | Run every evaluation in the batch, the server's default. |
+| `PERMIT_ON_FIRST_PERMIT` | `permit_on_first_permit` | Stop at the first evaluation that is permitted.          |

@@ -10,8 +10,7 @@ Response containing a list of objects that a user has a specific relationship wi
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`fromResponse()`](#fromresponse)
+  - [`fromResponse()`](#fromresponse)
   - [`getObjects()`](#getobjects)
   - [`schema()`](#schema)
 
@@ -47,7 +46,6 @@ public function fromResponse(
     HttpRequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
-
 ```
 
 Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
@@ -70,7 +68,6 @@ Create a response instance from an HTTP response. This method transforms a raw H
 
 ```php
 public function getObjects(): array
-
 ```
 
 Get the array of object identifiers the user has access to. Returns an array of object identifiers that the queried user has the specified relationship with. Each string represents an object ID of the requested type that the user can access through the specified relation.
@@ -87,7 +84,6 @@ Get the array of object identifiers the user has access to. Returns an array of 
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
 Get the schema definition for this response. Returns the schema that defines the structure and validation rules for object listing response data, ensuring consistent parsing and validation of API responses.

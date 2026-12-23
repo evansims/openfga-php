@@ -10,8 +10,7 @@ Represents a change event for a relationship tuple in OpenFGA. Tuple changes cap
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getOperation()`](#getoperation)
+  - [`getOperation()`](#getoperation)
   - [`getTimestamp()`](#gettimestamp)
   - [`getTupleKey()`](#gettuplekey)
   - [`jsonSerialize()`](#jsonserialize)
@@ -41,7 +40,6 @@ Represents a change event for a relationship tuple in OpenFGA. Tuple changes cap
 
 ```php
 public function getOperation(): TupleOperation
-
 ```
 
 Get the type of operation performed on the tuple. Operations indicate whether the tuple was written (created) or deleted from the authorization store. This information is crucial for understanding the nature of the change.
@@ -56,7 +54,6 @@ Get the type of operation performed on the tuple. Operations indicate whether th
 
 ```php
 public function getTimestamp(): DateTimeImmutable
-
 ```
 
 Get the timestamp when this tuple change occurred. Timestamps help track the chronological order of changes and provide audit trail capabilities. They are essential for understanding the sequence of relationship modifications.
@@ -71,7 +68,6 @@ Get the timestamp when this tuple change occurred. Timestamps help track the chr
 
 ```php
 public function getTupleKey(): TupleKeyInterface
-
 ```
 
 Get the tuple key that was affected by this change. The tuple key identifies which specific relationship was created or deleted, containing the user, relation, object, and optional condition information.
@@ -86,7 +82,6 @@ Get the tuple key that was affected by this change. The tuple key identifies whi
 
 ```php
 public function jsonSerialize(): array<string, mixed>
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/TupleChangeInterface.php#L67)

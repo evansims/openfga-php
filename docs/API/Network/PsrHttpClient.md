@@ -9,8 +9,7 @@ PSR-18 compliant HTTP client implementation. This implementation wraps any PSR-1
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
-
-- [`send()`](#send)
+  - [`send()`](#send)
 
 </details>
 
@@ -32,7 +31,6 @@ PSR-18 compliant HTTP client implementation. This implementation wraps any PSR-1
 
 ```php
 public function send(Psr\Http\Message\RequestInterface $request): Psr\Http\Message\ResponseInterface
-
 ```
 
 Send an HTTP request and return the response.

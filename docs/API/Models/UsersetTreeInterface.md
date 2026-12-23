@@ -10,8 +10,7 @@ Defines a tree structure for representing complex userset operations. UsersetTre
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getRoot()`](#getroot)
+  - [`getRoot()`](#getroot)
   - [`jsonSerialize()`](#jsonserialize)
 
 </details>
@@ -39,7 +38,6 @@ Defines a tree structure for representing complex userset operations. UsersetTre
 
 ```php
 public function getRoot(): NodeInterface
-
 ```
 
 Get the root node of the userset tree structure. This returns the top-level node that represents the entry point for userset expansion. The tree structure allows for complex authorization logic including unions, intersections, and difference operations.
@@ -54,7 +52,6 @@ Get the root node of the userset tree structure. This returns the top-level node
 
 ```php
 public function jsonSerialize(): array<string, mixed>
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersetTreeInterface.php#L39)

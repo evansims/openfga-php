@@ -10,8 +10,7 @@ Circuit breaker implementation for preventing cascade failures in distributed sy
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getFailureCount()`](#getfailurecount)
+  - [`getFailureCount()`](#getfailurecount)
   - [`isOpen()`](#isopen)
   - [`recordFailure()`](#recordfailure)
   - [`recordSuccess()`](#recordsuccess)
@@ -41,7 +40,6 @@ Circuit breaker implementation for preventing cascade failures in distributed sy
 
 ```php
 public function getFailureCount(string $endpoint): int
-
 ```
 
 Get the current failure count for an endpoint. Returns the number of consecutive failures recorded for the specified endpoint. This can be useful for logging and monitoring purposes.
@@ -62,7 +60,6 @@ Get the current failure count for an endpoint. Returns the number of consecutive
 
 ```php
 public function isOpen(string $endpoint): bool
-
 ```
 
 Check if the circuit is currently open for an endpoint. Returns true if the circuit breaker is currently blocking requests to the specified endpoint due to excessive failures.
@@ -83,7 +80,6 @@ Check if the circuit is currently open for an endpoint. Returns true if the circ
 
 ```php
 public function recordFailure(string $endpoint): void
-
 ```
 
 Record a failure for the specified endpoint. Increments the failure count for the endpoint and updates the failure timestamp. If the failure threshold is reached, the circuit will open and block subsequent requests until the cooldown period expires.
@@ -104,7 +100,6 @@ Record a failure for the specified endpoint. Increments the failure count for th
 
 ```php
 public function recordSuccess(string $endpoint): void
-
 ```
 
 Record a successful request for the specified endpoint. Resets the failure state for the endpoint, effectively closing the circuit and allowing normal operation to resume. This should be called whenever a request succeeds after previous failures.
@@ -125,7 +120,6 @@ Record a successful request for the specified endpoint. Resets the failure state
 
 ```php
 public function shouldRetry(string $endpoint): bool
-
 ```
 
 Check if the circuit breaker should allow a request to the specified endpoint. Evaluates whether a request should be allowed based on the current circuit state for the given endpoint. If the cooldown period has passed, the circuit is automatically reset to allow new attempts.

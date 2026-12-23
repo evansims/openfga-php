@@ -1,6 +1,6 @@
 # ConfigurationResponseInterface
 
-A store&#039;s AuthZEN configuration: the Policy Decision Point and the endpoints it serves. OpenFGA returns absolute URLs for the store you asked about, ready to hand to an AuthZEN client or gateway. The policy decision point and the access evaluation endpoint are always present; the other endpoints are present when the server advertises them.
+A store's AuthZEN configuration: the Policy Decision Point and the endpoints it serves. OpenFGA returns absolute URLs for the store you asked about, ready to hand to an AuthZEN client or gateway. The policy decision point and the access evaluation endpoint are always present; the other endpoints are present when the server advertises them.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +10,7 @@ A store&#039;s AuthZEN configuration: the Policy Decision Point and the endpoint
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getAccessEvaluationEndpoint()`](#getaccessevaluationendpoint)
+  - [`getAccessEvaluationEndpoint()`](#getaccessevaluationendpoint)
   - [`getAccessEvaluationsEndpoint()`](#getaccessevaluationsendpoint)
   - [`getCapabilities()`](#getcapabilities)
   - [`getPolicyDecisionPoint()`](#getpolicydecisionpoint)
@@ -45,7 +44,6 @@ A store&#039;s AuthZEN configuration: the Policy Decision Point and the endpoint
 
 ```php
 public function getAccessEvaluationEndpoint(): string
-
 ```
 
 Get the URL of the access evaluation endpoint.
@@ -54,19 +52,12 @@ Get the URL of the access evaluation endpoint.
 
 #### Returns
 
-`string`
-
-```php
-The URL, for example
-`https://fga.example.com/stores/01ARZ3NDEKTSV4RRFFQ69G5FAV/access/v1/evaluation`
-
-```
+`string` — The URL, for example `https://fga.example.com/stores/01ARZ3NDEKTSV4RRFFQ69G5FAV/access/v1/evaluation`
 
 ### getAccessEvaluationsEndpoint
 
 ```php
 public function getAccessEvaluationsEndpoint(): string|null
-
 ```
 
 Get the URL of the batch evaluations endpoint.
@@ -81,7 +72,6 @@ Get the URL of the batch evaluations endpoint.
 
 ```php
 public function getCapabilities(): list<string>
-
 ```
 
 Get the capabilities the server supports.
@@ -96,7 +86,6 @@ Get the capabilities the server supports.
 
 ```php
 public function getPolicyDecisionPoint(): string
-
 ```
 
 Get the identifier of the Policy Decision Point.
@@ -105,19 +94,12 @@ Get the identifier of the Policy Decision Point.
 
 #### Returns
 
-`string`
-
-```php
-The PDP identifier, an HTTPS URL such as
-`https://fga.example.com/stores/01ARZ3NDEKTSV4RRFFQ69G5FAV`
-
-```
+`string` — The PDP identifier, an HTTPS URL such as `https://fga.example.com/stores/01ARZ3NDEKTSV4RRFFQ69G5FAV`
 
 ### getSearchActionEndpoint
 
 ```php
 public function getSearchActionEndpoint(): string|null
-
 ```
 
 Get the URL of the action search endpoint.
@@ -132,7 +114,6 @@ Get the URL of the action search endpoint.
 
 ```php
 public function getSearchResourceEndpoint(): string|null
-
 ```
 
 Get the URL of the resource search endpoint.
@@ -147,7 +128,6 @@ Get the URL of the resource search endpoint.
 
 ```php
 public function getSearchSubjectEndpoint(): string|null
-
 ```
 
 Get the URL of the subject search endpoint.
@@ -162,7 +142,6 @@ Get the URL of the subject search endpoint.
 
 ```php
 public function getSignedMetadata(): string|null
-
 ```
 
 Get the signed metadata the server published.

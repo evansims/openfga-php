@@ -10,8 +10,7 @@ Interface for authorization model retrieval response objects. This interface def
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getModel()`](#getmodel)
+  - [`getModel()`](#getmodel)
 
 </details>
 
@@ -38,7 +37,6 @@ Interface for authorization model retrieval response objects. This interface def
 
 ```php
 public function getModel(): AuthorizationModelInterface|null
-
 ```
 
 Get the retrieved authorization model. Returns the complete authorization model including its type definitions, schema version, and any conditions. The model defines the relationship types and permission logic that govern authorization decisions within the store.

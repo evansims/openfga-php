@@ -1,6 +1,6 @@
 # HttpResponseReceivedEvent
 
-Event fired when an HTTP response is received from the OpenFGA API. This event contains both the request and response for complete telemetry tracking. The request shows the values of the Authorization, Proxy-Authorization and Cookie headers as &#039;[redacted]&#039;.
+Event fired when an HTTP response is received from the OpenFGA API. This event contains both the request and response for complete telemetry tracking. The request shows the values of the Authorization, Proxy-Authorization and Cookie headers as '[redacted]'.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -9,8 +9,7 @@ Event fired when an HTTP response is received from the OpenFGA API. This event c
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
-
-- [`getEventId()`](#geteventid)
+  - [`getEventId()`](#geteventid)
   - [`getEventType()`](#geteventtype)
   - [`getException()`](#getexception)
   - [`getModelId()`](#getmodelid)
@@ -44,7 +43,6 @@ Event fired when an HTTP response is received from the OpenFGA API. This event c
 
 ```php
 public function getEventId(): string
-
 ```
 
 Get the unique identifier for this event.
@@ -59,7 +57,6 @@ Get the unique identifier for this event.
 
 ```php
 public function getEventType(): string
-
 ```
 
 Get the name/type of this event.
@@ -74,7 +71,6 @@ Get the name/type of this event.
 
 ```php
 public function getException(): Throwable|null
-
 ```
 
 Get the exception if the request failed.
@@ -89,7 +85,6 @@ Get the exception if the request failed.
 
 ```php
 public function getModelId(): string|null
-
 ```
 
 Get the model ID for the operation.
@@ -104,7 +99,6 @@ Get the model ID for the operation.
 
 ```php
 public function getOccurredAt(): DateTimeImmutable
-
 ```
 
 Get when this event occurred.
@@ -119,7 +113,6 @@ Get when this event occurred.
 
 ```php
 public function getOperation(): string
-
 ```
 
 Get the OpenFGA operation name.
@@ -128,13 +121,12 @@ Get the OpenFGA operation name.
 
 #### Returns
 
-`string` — The operation name (for example, &#039;check&#039;, &#039;write&#039;, &#039;read&#039;)
+`string` — The operation name (for example, 'check', 'write', 'read')
 
 ### getPayload
 
 ```php
 public function getPayload(): array
-
 ```
 
 Get the event payload data.
@@ -149,7 +141,6 @@ Get the event payload data.
 
 ```php
 public function getRequest(): RequestInterface
-
 ```
 
 Get the HTTP request that was sent.
@@ -158,13 +149,12 @@ Get the HTTP request that was sent.
 
 #### Returns
 
-[`RequestInterface`](../Requests/RequestInterface.md) — The PSR-7 request, with &#039;[redacted]&#039; in place of credential header values
+[`RequestInterface`](../Requests/RequestInterface.md) — The PSR-7 request, with '[redacted]' in place of credential header values
 
 ### getResponse
 
 ```php
 public function getResponse(): ResponseInterface|null
-
 ```
 
 Get the HTTP response received.
@@ -179,7 +169,6 @@ Get the HTTP response received.
 
 ```php
 public function getStoreId(): string|null
-
 ```
 
 Get the store ID for the operation.
@@ -194,7 +183,6 @@ Get the store ID for the operation.
 
 ```php
 public function isPropagationStopped(): bool
-
 ```
 
 Check if event propagation should be stopped.
@@ -209,7 +197,6 @@ Check if event propagation should be stopped.
 
 ```php
 public function isSuccessful(): bool
-
 ```
 
 Check if the HTTP request was successful.
@@ -224,7 +211,6 @@ Check if the HTTP request was successful.
 
 ```php
 public function stopPropagation(): void
-
 ```
 
 Stop event propagation to remaining listeners.

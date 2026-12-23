@@ -1,6 +1,6 @@
 # StreamedListObjectsRequest
 
-Request for streaming objects that a user has a specific relationship with. This request finds all objects of a given type where the specified user has the requested relationship, returning results as a stream for efficient processing of large datasets. It&#039;s useful for building resource lists, dashboards, or any interface that shows what a user can access when dealing with thousands of objects.
+Request for streaming objects that a user has a specific relationship with. This request finds all objects of a given type where the specified user has the requested relationship, returning results as a stream for efficient processing of large datasets. It's useful for building resource lists, dashboards, or any interface that shows what a user can access when dealing with thousands of objects.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +10,7 @@ Request for streaming objects that a user has a specific relationship with. This
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getConsistency()`](#getconsistency)
+  - [`getConsistency()`](#getconsistency)
   - [`getContext()`](#getcontext)
   - [`getContextualTuples()`](#getcontextualtuples)
   - [`getModel()`](#getmodel)
@@ -47,7 +46,6 @@ Request for streaming objects that a user has a specific relationship with. This
 
 ```php
 public function getConsistency(): ?OpenFGA\Models\Enums\Consistency
-
 ```
 
 Get the consistency requirement for this request.
@@ -62,7 +60,6 @@ Get the consistency requirement for this request.
 
 ```php
 public function getContext(): ?object
-
 ```
 
 Get the context object for this request.
@@ -77,7 +74,6 @@ Get the context object for this request.
 
 ```php
 public function getContextualTuples(): ?OpenFGA\Models\Collections\TupleKeysInterface
-
 ```
 
 Get the contextual tuples for this request.
@@ -92,7 +88,6 @@ Get the contextual tuples for this request.
 
 ```php
 public function getModel(): ?string
-
 ```
 
 Get the authorization model ID for this request.
@@ -101,13 +96,12 @@ Get the authorization model ID for this request.
 
 #### Returns
 
-`string` &#124; `null` — The authorization model ID, or null for the store&#039;s latest model
+`string` &#124; `null` — The authorization model ID, or null for the store's latest model
 
 ### getRelation
 
 ```php
 public function getRelation(): string
-
 ```
 
 Get the relation name for this request.
@@ -122,7 +116,6 @@ Get the relation name for this request.
 
 ```php
 public function getRequest(Psr\Http\Message\StreamFactoryInterface $streamFactory): OpenFGA\Network\RequestContext
-
 ```
 
 Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
@@ -143,7 +136,6 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 ```php
 public function getStore(): string
-
 ```
 
 Get the store ID for this request.
@@ -158,7 +150,6 @@ Get the store ID for this request.
 
 ```php
 public function getType(): string
-
 ```
 
 Get the object type for this request.
@@ -173,7 +164,6 @@ Get the object type for this request.
 
 ```php
 public function getUser(): string
-
 ```
 
 Get the user identifier for this request.

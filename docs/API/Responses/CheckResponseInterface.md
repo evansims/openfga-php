@@ -10,8 +10,7 @@ Interface for permission check response objects. This interface defines the cont
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getAllowed()`](#getallowed)
+  - [`getAllowed()`](#getallowed)
   - [`getResolution()`](#getresolution)
 
 </details>
@@ -39,7 +38,6 @@ Interface for permission check response objects. This interface defines the cont
 
 ```php
 public function getAllowed(): bool|null
-
 ```
 
 Get whether the permission check was allowed. This is the primary result of the permission check operation, indicating whether the specified user has the requested permission on the given object according to the authorization model and current relationship data.
@@ -54,7 +52,6 @@ Get whether the permission check was allowed. This is the primary result of the 
 
 ```php
 public function getResolution(): string|null
-
 ```
 
 Get the resolution details for the permission decision. This provides additional information about how the permission decision was reached, which can be useful for understanding complex authorization logic or debugging permission issues.

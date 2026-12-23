@@ -2,6 +2,8 @@
 
 [API Documentation](../../README.md) > AuthZen > Responses
 
+Response objects for the AuthZEN endpoints.
+
 **Total Components:** 12
 
 ## Interfaces

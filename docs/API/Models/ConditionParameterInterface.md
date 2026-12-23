@@ -10,8 +10,7 @@ Defines a parameter type for use in authorization conditions. ConditionParameter
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getGenericTypes()`](#getgenerictypes)
+  - [`getGenericTypes()`](#getgenerictypes)
   - [`getTypeName()`](#gettypename)
   - [`jsonSerialize()`](#jsonserialize)
 
@@ -40,22 +39,20 @@ Defines a parameter type for use in authorization conditions. ConditionParameter
 
 ```php
 public function getGenericTypes(): ?OpenFGA\Models\Collections\ConditionGenericTypesInterface
-
 ```
 
-Get the generic type parameters for complex types like maps and lists. This provides the nested type information for complex parameter types. A list parameter&#039;s generic type is the type of its elements, and a map parameter&#039;s is the type of its values (map keys are always strings). The server sends an empty collection for a type with no generic types.
+Get the generic type parameters for complex types like maps and lists. This provides the nested type information for complex parameter types. A list parameter's generic type is the type of its elements, and a map parameter's is the type of its values (map keys are always strings). The server sends an empty collection for a type with no generic types.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameterInterface.php#L34)
 
 #### Returns
 
-[`ConditionGenericTypesInterface`](../Models/Collections/ConditionGenericTypesInterface.md) &#124; `null`
+[`ConditionGenericTypesInterface`](../Models/Collections/ConditionGenericTypesInterface.md) &#124; `null` — The generic types in order, or null when none were given
 
 ### getTypeName
 
 ```php
 public function getTypeName(): TypeName
-
 ```
 
 Get the primary type name of the parameter. This returns the fundamental type of the condition parameter, such as string, int, bool, list, map, etc. This type information is used during condition evaluation to ensure type safety.
@@ -70,7 +67,6 @@ Get the primary type name of the parameter. This returns the fundamental type of
 
 ```php
 public function jsonSerialize(): array
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameterInterface.php#L51)

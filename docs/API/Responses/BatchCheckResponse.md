@@ -10,8 +10,7 @@ Response containing the results of a batch authorization check. This response co
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`fromResponse()`](#fromresponse)
+  - [`fromResponse()`](#fromresponse)
   - [`getResult()`](#getresult)
   - [`getResultForCorrelationId()`](#getresultforcorrelationid)
 
@@ -47,7 +46,6 @@ public function fromResponse(
     HttpRequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
-
 ```
 
 Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
@@ -70,10 +68,9 @@ Create a response instance from an HTTP response. This method transforms a raw H
 
 ```php
 public function getResult(): array
-
 ```
 
-Get the results map from correlation IDs to check results. Each key in the map is a correlation ID from the original request, and each value is the result of that specific check. PHP turns a correlation ID that is a decimal integer, such as &#039;42&#039;, into an int key. Reading `$result[&#039;42&#039;]` still finds it, but cast the key to a string when you loop over the map.
+Get the results map from correlation IDs to check results. Each key in the map is a correlation ID from the original request, and each value is the result of that specific check. PHP turns a correlation ID that is a decimal integer, such as '42', into an int key. Reading `$result['42']` still finds it, but cast the key to a string when you loop over the map.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/BatchCheckResponse.php#L101)
 
@@ -85,7 +82,6 @@ Get the results map from correlation IDs to check results. Each key in the map i
 
 ```php
 public function getResultForCorrelationId(string $correlationId): ?OpenFGA\Models\BatchCheckSingleResultInterface
-
 ```
 
 Get the result for a specific correlation ID. Returns the check result for the given correlation ID, or null if no result exists for that ID.
@@ -100,4 +96,4 @@ Get the result for a specific correlation ID. Returns the check result for the g
 
 #### Returns
 
-[`BatchCheckSingleResultInterface`](../Models/BatchCheckSingleResultInterface.md) &#124; `null`
+[`BatchCheckSingleResultInterface`](../Models/BatchCheckSingleResultInterface.md) &#124; `null` — The check result or null if not found

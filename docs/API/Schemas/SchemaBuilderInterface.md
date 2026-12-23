@@ -1,6 +1,6 @@
 # SchemaBuilderInterface
 
-Interface for building schema definitions using the builder pattern. This interface provides a fluent API for constructing schema definitions that describe the structure and validation rules for OpenFGA model objects. The builder pattern allows for easy, readable schema creation with method chaining. Schema builders support all common data types including strings, integers, booleans, dates, arrays, and complex objects. Each property can be configured with validation rules such as required status, default values, format constraints, and enumeration restrictions. Example usage: ```php $schema = $builder -&gt;string(&#039;name&#039;, required: true) -&gt;integer(&#039;age&#039;, required: false, default: 0) -&gt;object(&#039;address&#039;, Address::class, required: true) -&gt;register(); ``` The built schemas are automatically registered in the SchemaRegistry for use during validation and object transformation throughout the OpenFGA system.
+Interface for building schema definitions using the builder pattern. This interface provides a fluent API for constructing schema definitions that describe the structure and validation rules for OpenFGA model objects. The builder pattern allows for easy, readable schema creation with method chaining. Schema builders support all common data types including strings, integers, booleans, dates, arrays, and complex objects. Each property can be configured with validation rules such as required status, default values, format constraints, and enumeration restrictions. Example usage: ```php $schema = $builder ->string('name', required: true) ->integer('age', required: false, default: 0) ->object('address', Address::class, required: true) ->register(); ``` The built schemas are automatically registered in the SchemaRegistry for use during validation and object transformation throughout the OpenFGA system.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -9,8 +9,7 @@ Interface for building schema definitions using the builder pattern. This interf
 - [Source](#source)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`array()`](#array)
+  - [`array()`](#array)
   - [`boolean()`](#boolean)
   - [`date()`](#date)
   - [`datetime()`](#datetime)
@@ -45,7 +44,6 @@ public function array(
     bool $required = false,
     mixed $default = NULL,
 ): self
-
 ```
 
 Add an array property to the schema.
@@ -57,7 +55,7 @@ Add an array property to the schema.
 | Name        | Type     | Description                           |
 | ----------- | -------- | ------------------------------------- |
 | `$name`     | `string` | The property name                     |
-| `$items`    | `array`  |                                       |
+| `$items`    | `array`  | Array item type specification         |
 | `$required` | `bool`   | Whether the property is required      |
 | `$default`  | `mixed`  | Default value for optional properties |
 
@@ -69,7 +67,6 @@ Add an array property to the schema.
 
 ```php
 public function boolean(string $name, bool $required = false, mixed|null $default = NULL): self
-
 ```
 
 Add a boolean property to the schema.
@@ -92,7 +89,6 @@ Add a boolean property to the schema.
 
 ```php
 public function date(string $name, bool $required = false, mixed|null $default = NULL): self
-
 ```
 
 Add a date property to the schema.
@@ -115,7 +111,6 @@ Add a date property to the schema.
 
 ```php
 public function datetime(string $name, bool $required = false, mixed|null $default = NULL): self
-
 ```
 
 Add a datetime property to the schema.
@@ -138,7 +133,6 @@ Add a datetime property to the schema.
 
 ```php
 public function integer(string $name, bool $required = false, mixed|null $default = NULL): self
-
 ```
 
 Add an integer property to the schema.
@@ -161,7 +155,6 @@ Add an integer property to the schema.
 
 ```php
 public function number(string $name, bool $required = false, mixed|null $default = NULL): self
-
 ```
 
 Add a number (float) property to the schema.
@@ -184,7 +177,6 @@ Add a number (float) property to the schema.
 
 ```php
 public function object(string $name, string $className, bool $required = false): self
-
 ```
 
 Add an object property to the schema.
@@ -207,7 +199,6 @@ Add an object property to the schema.
 
 ```php
 public function register(): Schema
-
 ```
 
 Build and register the schema. Creates a Schema instance with all defined properties and registers it in the SchemaRegistry for use in validation.
@@ -228,7 +219,6 @@ public function string(
     array<string>|null $enum = NULL,
     mixed $default = NULL,
 ): self
-
 ```
 
 Add a string property to the schema.
@@ -237,13 +227,13 @@ Add a string property to the schema.
 
 #### Parameters
 
-| Name        | Type                                  | Description                                                                   |
-| ----------- | ------------------------------------- | ----------------------------------------------------------------------------- |
-| `$name`     | `string`                              | The property name                                                             |
-| `$required` | `bool`                                | Whether the property is required                                              |
-| `$format`   | `string` &#124; `null`                | String format constraint (for example &#039;date&#039;, &#039;datetime&#039;) |
-| `$enum`     | `array`&lt;`string`&gt; &#124; `null` | Array of allowed string values                                                |
-| `$default`  | `mixed`                               | Default value for optional properties                                         |
+| Name        | Type                                  | Description                                               |
+| ----------- | ------------------------------------- | --------------------------------------------------------- |
+| `$name`     | `string`                              | The property name                                         |
+| `$required` | `bool`                                | Whether the property is required                          |
+| `$format`   | `string` &#124; `null`                | String format constraint (for example 'date', 'datetime') |
+| `$enum`     | `array`&lt;`string`&gt; &#124; `null` | Array of allowed string values                            |
+| `$default`  | `mixed`                               | Default value for optional properties                     |
 
 #### Returns
 

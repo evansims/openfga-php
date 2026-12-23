@@ -8,8 +8,7 @@ Repository contract for authorization model operations. This interface defines t
 - [Namespace](#namespace)
 - [Source](#source)
 - [Methods](#methods)
-
-- [`create()`](#create)
+  - [`create()`](#create)
   - [`get()`](#get)
   - [`list()`](#list)
 
@@ -33,10 +32,9 @@ public function create(
     SchemaVersion $schemaVersion = OpenFGA\Models\Enums\SchemaVersion::V1_1,
     ConditionsInterface|null $conditions = NULL,
 ): FailureInterface|SuccessInterface
-
 ```
 
-Create a new authorization model in the store. Creates an immutable authorization model that defines your application&#039;s permission structure. The model includes type definitions for objects and the relationships between them, and optionally conditions for dynamic permissions.
+Create a new authorization model in the store. Creates an immutable authorization model that defines your application's permission structure. The model includes type definitions for objects and the relationships between them, and optionally conditions for dynamic permissions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/ModelRepositoryInterface.php#L40)
 
@@ -56,7 +54,6 @@ Create a new authorization model in the store. Creates an immutable authorizatio
 
 ```php
 public function get(string $modelId): FailureInterface|SuccessInterface
-
 ```
 
 Get a specific authorization model by ID. Retrieves the complete authorization model including all type definitions, relationships, and conditions. Models are immutable, so the returned model will never change once created.
@@ -71,13 +68,7 @@ Get a specific authorization model by ID. Retrieves the complete authorization m
 
 #### Returns
 
-[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
-
-```php
-Success with the GetAuthorizationModelResponseInterface, or Failure
-with error details
-
-```
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the GetAuthorizationModelResponseInterface, or Failure with error details
 
 ### list
 
@@ -86,7 +77,6 @@ public function list(
     int|null $pageSize = NULL,
     string|null $continuationToken = NULL,
 ): FailureInterface|SuccessInterface
-
 ```
 
 List authorization models in the store. Returns a paginated list of authorization models, ordered by creation time (newest first). Use pagination parameters to retrieve large lists efficiently.
@@ -102,11 +92,4 @@ List authorization models in the store. Returns a paginated list of authorizatio
 
 #### Returns
 
-[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
-
-```php
-Success with a ListAuthorizationModelsResponseInterface, or Failure
-with error details
-
-```
-
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with a ListAuthorizationModelsResponseInterface, or Failure with error details

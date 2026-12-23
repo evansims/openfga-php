@@ -2,14 +2,16 @@
 
 [API Documentation](../../README.md) > AuthZen > Models
 
+The subjects, actions, resources, and results of AuthZEN requests.
+
 **Total Components:** 16
 
 ## Subdirectories
 
 | Directory | Description |
 |-----------|-------------|
-| [`Collections`](./Collections/README.md) |  |
-| [`Enums`](./Enums/README.md) |  |
+| [`Collections`](./Collections/README.md) | Type-safe collections of AuthZEN evaluations, results, subjects, actions, and resources. |
+| [`Enums`](./Enums/README.md) | Enumeration types for AuthZEN requests. |
 
 ## Interfaces
 

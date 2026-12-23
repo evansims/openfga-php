@@ -10,8 +10,7 @@ Interface for authorization model creation response objects. This interface defi
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getModel()`](#getmodel)
+  - [`getModel()`](#getmodel)
 
 </details>
 
@@ -38,7 +37,6 @@ Interface for authorization model creation response objects. This interface defi
 
 ```php
 public function getModel(): string
-
 ```
 
 Get the unique identifier of the created authorization model. Returns the system-generated unique identifier for the newly created authorization model. This ID is used in subsequent API operations to reference this specific model version for authorization checks and other operations.

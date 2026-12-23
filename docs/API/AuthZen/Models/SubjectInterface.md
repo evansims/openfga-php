@@ -10,8 +10,7 @@ Represents the subject of an AuthZEN request: the user, service or other princip
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getId()`](#getid)
+  - [`getId()`](#getid)
   - [`getProperties()`](#getproperties)
   - [`getType()`](#gettype)
   - [`jsonSerialize()`](#jsonserialize)
@@ -41,7 +40,6 @@ Represents the subject of an AuthZEN request: the user, service or other princip
 
 ```php
 public function getId(): string
-
 ```
 
 Get the identifier of the subject within its type.
@@ -50,16 +48,15 @@ Get the identifier of the subject within its type.
 
 #### Returns
 
-`string` — The identifier, for example `&#039;anne&#039;`
+`string` — The identifier, for example `'anne'`
 
 ### getProperties
 
 ```php
 public function getProperties(): array<string, mixed>|null
-
 ```
 
-Get the attributes sent with the subject. Properties carry extra facts about the subject, such as `[&#039;department&#039; =&gt; &#039;sales&#039;]`. They are always sent as a JSON object, `{}` included.
+Get the attributes sent with the subject. Properties carry extra facts about the subject, such as `['department' => 'sales']`. They are always sent as a JSON object, `{}` included.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/SubjectInterface.php#L43)
 
@@ -71,7 +68,6 @@ Get the attributes sent with the subject. Properties carry extra facts about the
 
 ```php
 public function getType(): string
-
 ```
 
 Get the type of the subject. The type is one of the types in your authorization model.
@@ -80,13 +76,12 @@ Get the type of the subject. The type is one of the types in your authorization 
 
 #### Returns
 
-`string` — The type, for example `&#039;user&#039;`
+`string` — The type, for example `'user'`
 
 ### jsonSerialize
 
 ```php
 public function jsonSerialize(): array<string, mixed>
-
 ```
 
 Serialize the subject for JSON encoding. The subject is written as its type and id and, when they are set, its properties, which are always written as a JSON object.
@@ -95,4 +90,4 @@ Serialize the subject for JSON encoding. The subject is written as its type and 
 
 #### Returns
 
-`array`&lt;`string`, `mixed`&gt; — The serialized subject, for example `[&#039;type&#039; =&gt; &#039;user&#039;, &#039;id&#039; =&gt; &#039;anne&#039;]`
+`array`&lt;`string`, `mixed`&gt; — The serialized subject, for example `['type' => 'user', 'id' => 'anne']`

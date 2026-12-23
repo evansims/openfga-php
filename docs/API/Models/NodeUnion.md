@@ -11,8 +11,7 @@ Represents a union of multiple nodes in an authorization model tree. When OpenFG
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
-
-- [`getNodes()`](#getnodes)
+  - [`getNodes()`](#getnodes)
   - [`jsonSerialize()`](#jsonserialize)
   - [`schema()`](#schema)
 
@@ -48,7 +47,6 @@ Represents a union of multiple nodes in an authorization model tree. When OpenFG
 
 ```php
 public function getNodes(): array<int, NodeInterface>
-
 ```
 
 Get the collection of nodes that participate in this union. Returns all the nodes that are combined in this union operation. The union result includes users from any of these nodes.
@@ -63,7 +61,6 @@ Get the collection of nodes that participate in this union. Returns all the node
 
 ```php
 public function jsonSerialize(): array
-
 ```
 
 Serialize the node union to its JSON representation.
@@ -72,7 +69,7 @@ Serialize the node union to its JSON representation.
 
 #### Returns
 
-`array`
+`array` — The serialized node union data
 
 ### schema
 
@@ -80,10 +77,9 @@ Serialize the node union to its JSON representation.
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model&#039;s schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
 

@@ -10,8 +10,7 @@ Interface for retrieving a specific authorization model. This interface defines 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getModel()`](#getmodel)
+  - [`getModel()`](#getmodel)
   - [`getRequest()`](#getrequest)
   - [`getStore()`](#getstore)
 
@@ -40,7 +39,6 @@ Interface for retrieving a specific authorization model. This interface defines 
 
 ```php
 public function getModel(): string
-
 ```
 
 Get the authorization model ID to retrieve. Specifies which version of the authorization model should be fetched from the store. Each model has a unique identifier that allows you to retrieve specific versions even as new models are created.
@@ -55,7 +53,6 @@ Get the authorization model ID to retrieve. Specifies which version of the autho
 
 ```php
 public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
-
 ```
 
 Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
@@ -76,7 +73,6 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 ```php
 public function getStore(): string
-
 ```
 
 Get the store ID containing the authorization model. Identifies which OpenFGA store contains the authorization model to retrieve. Each store can contain multiple model versions, and this specifies which store context to search within.

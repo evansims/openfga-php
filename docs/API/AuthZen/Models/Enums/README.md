@@ -2,6 +2,8 @@
 
 [API Documentation](../../../README.md) > AuthZen > Models > Enums
 
+Enumeration types for AuthZEN requests.
+
 **Total Components:** 1
 
 ## Enumerations

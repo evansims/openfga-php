@@ -9,8 +9,7 @@ HTTP implementation of assertion repository for OpenFGA API communication. This 
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
-
-- [`read()`](#read)
+  - [`read()`](#read)
   - [`write()`](#write)
 
 </details>
@@ -35,7 +34,6 @@ HTTP implementation of assertion repository for OpenFGA API communication. This 
 public function read(
     string $authorizationModelId,
 ): OpenFGA\Results\Failure|OpenFGA\Results\Success|OpenFGA\Results\SuccessInterface
-
 ```
 
 Read assertions from an authorization model. Retrieves all test assertions defined for the specified authorization model. Assertions validate that the model behaves correctly for specific scenarios.
@@ -50,13 +48,7 @@ Read assertions from an authorization model. Retrieves all test assertions defin
 
 #### Returns
 
-[`Failure`](../Results/Failure.md) &#124; [`Success`](../Results/Success.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
-
-```php
-Success with the ReadAssertionsResponseInterface, or Failure with error
-details
-
-```
+[`Failure`](../Results/Failure.md) &#124; [`Success`](../Results/Success.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the ReadAssertionsResponseInterface, or Failure with error details
 
 ### write
 
@@ -65,7 +57,6 @@ public function write(
     string $authorizationModelId,
     OpenFGA\Models\Collections\AssertionsInterface $assertions,
 ): OpenFGA\Results\Failure|OpenFGA\Results\Success|OpenFGA\Results\SuccessInterface
-
 ```
 
 Write assertions to an authorization model. Updates the test assertions for the specified authorization model. This replaces any existing assertions with the provided collection.

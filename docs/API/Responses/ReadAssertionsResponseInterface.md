@@ -10,8 +10,7 @@ Interface for assertions reading response objects. This interface defines the co
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getAssertions()`](#getassertions)
+  - [`getAssertions()`](#getassertions)
   - [`getModel()`](#getmodel)
 
 </details>
@@ -39,7 +38,6 @@ Interface for assertions reading response objects. This interface defines the co
 
 ```php
 public function getAssertions(): AssertionsInterface|null
-
 ```
 
 Get the collection of assertions from the authorization model. Returns a type-safe collection containing the assertion objects associated with the authorization model. Each assertion defines a test case with expected permission check results for validating model behavior.
@@ -54,7 +52,6 @@ Get the collection of assertions from the authorization model. Returns a type-sa
 
 ```php
 public function getModel(): string
-
 ```
 
 Get the authorization model identifier for these assertions. Returns the unique identifier of the authorization model that contains these assertions. This ties the assertions to a specific model version for validation and testing purposes.

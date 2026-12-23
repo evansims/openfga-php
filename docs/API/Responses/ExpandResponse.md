@@ -10,8 +10,7 @@ Response containing the expanded userset tree for a relationship query. This res
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`fromResponse()`](#fromresponse)
+  - [`fromResponse()`](#fromresponse)
   - [`getTree()`](#gettree)
   - [`schema()`](#schema)
 
@@ -47,7 +46,6 @@ public function fromResponse(
     HttpRequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
-
 ```
 
 Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
@@ -70,7 +68,6 @@ Create a response instance from an HTTP response. This method transforms a raw H
 
 ```php
 public function getTree(): ?OpenFGA\Models\UsersetTreeInterface
-
 ```
 
 Get the expansion tree for the queried relationship. Returns a hierarchical tree structure that represents all users and usersets that have the specified relationship with the target object. The tree shows both direct relationships and computed relationships through other relations.
@@ -87,7 +84,6 @@ Get the expansion tree for the queried relationship. Returns a hierarchical tree
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
 Get the schema definition for this response. Returns the schema that defines the structure and validation rules for relationship expansion response data, ensuring consistent parsing and validation of API responses.

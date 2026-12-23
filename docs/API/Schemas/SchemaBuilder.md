@@ -1,6 +1,6 @@
 # SchemaBuilder
 
-Fluent builder for creating JSON schemas for data validation and transformation. This builder provides a fluent API for defining validation schemas for model classes, supporting various data types, formats, and validation constraints. It&#039;s used internally by the SDK to validate API responses and ensure data integrity.
+Fluent builder for creating JSON schemas for data validation and transformation. This builder provides a fluent API for defining validation schemas for model classes, supporting various data types, formats, and validation constraints. It's used internally by the SDK to validate API responses and ensure data integrity.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +10,7 @@ Fluent builder for creating JSON schemas for data validation and transformation.
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`array()`](#array)
+  - [`array()`](#array)
   - [`boolean()`](#boolean)
   - [`date()`](#date)
   - [`datetime()`](#datetime)
@@ -50,7 +49,6 @@ public function array(
     bool $required = false,
     mixed $default = NULL,
 ): OpenFGA\Schemas\SchemaBuilder
-
 ```
 
 Add an array property to the schema.
@@ -62,7 +60,7 @@ Add an array property to the schema.
 | Name        | Type     | Description                           |
 | ----------- | -------- | ------------------------------------- |
 | `$name`     | `string` | The property name                     |
-| `$items`    | `array`  |                                       |
+| `$items`    | `array`  | Array item type specification         |
 | `$required` | `bool`   | Whether the property is required      |
 | `$default`  | `mixed`  | Default value for optional properties |
 
@@ -74,7 +72,6 @@ Add an array property to the schema.
 
 ```php
 public function boolean(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
-
 ```
 
 Add a boolean property to the schema.
@@ -97,7 +94,6 @@ Add a boolean property to the schema.
 
 ```php
 public function date(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
-
 ```
 
 Add a date property to the schema.
@@ -120,7 +116,6 @@ Add a date property to the schema.
 
 ```php
 public function datetime(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
-
 ```
 
 Add a datetime property to the schema.
@@ -143,7 +138,6 @@ Add a datetime property to the schema.
 
 ```php
 public function integer(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
-
 ```
 
 Add an integer property to the schema.
@@ -166,7 +160,6 @@ Add an integer property to the schema.
 
 ```php
 public function number(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
-
 ```
 
 Add a number (float) property to the schema.
@@ -189,7 +182,6 @@ Add a number (float) property to the schema.
 
 ```php
 public function object(string $name, string $className, bool $required = false): OpenFGA\Schemas\SchemaBuilder
-
 ```
 
 Add an object property to the schema.
@@ -212,7 +204,6 @@ Add an object property to the schema.
 
 ```php
 public function register(): OpenFGA\Schemas\Schema
-
 ```
 
 Build and register the schema. Creates a Schema instance with all defined properties and registers it in the SchemaRegistry for use in validation.
@@ -233,7 +224,6 @@ public function string(
     ?array $enum = NULL,
     mixed $default = NULL,
 ): OpenFGA\Schemas\SchemaBuilder
-
 ```
 
 Add a string property to the schema.
@@ -242,13 +232,13 @@ Add a string property to the schema.
 
 #### Parameters
 
-| Name        | Type                   | Description                                                                   |
-| ----------- | ---------------------- | ----------------------------------------------------------------------------- |
-| `$name`     | `string`               | The property name                                                             |
-| `$required` | `bool`                 | Whether the property is required                                              |
-| `$format`   | `string` &#124; `null` | String format constraint (for example &#039;date&#039;, &#039;datetime&#039;) |
-| `$enum`     | `array` &#124; `null`  | Array of allowed string values                                                |
-| `$default`  | `mixed`                | Default value for optional properties                                         |
+| Name        | Type                   | Description                                               |
+| ----------- | ---------------------- | --------------------------------------------------------- |
+| `$name`     | `string`               | The property name                                         |
+| `$required` | `bool`                 | Whether the property is required                          |
+| `$format`   | `string` &#124; `null` | String format constraint (for example 'date', 'datetime') |
+| `$enum`     | `array` &#124; `null`  | Array of allowed string values                            |
+| `$default`  | `mixed`                | Default value for optional properties                     |
 
 #### Returns
 

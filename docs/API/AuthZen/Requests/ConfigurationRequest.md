@@ -1,6 +1,6 @@
 # ConfigurationRequest
 
-Request for a store&#039;s AuthZEN configuration. The request is sent to `GET /.well-known/authzen-configuration/{store_id}` without a body.
+Request for a store's AuthZEN configuration. The request is sent to `GET /.well-known/authzen-configuration/{store_id}` without a body.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +10,7 @@ Request for a store&#039;s AuthZEN configuration. The request is sent to `GET /.
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getRequest()`](#getrequest)
+  - [`getRequest()`](#getrequest)
   - [`getStore()`](#getstore)
 
 </details>
@@ -40,7 +39,6 @@ Request for a store&#039;s AuthZEN configuration. The request is sent to `GET /.
 
 ```php
 public function getRequest(Psr\Http\Message\StreamFactoryInterface $streamFactory): OpenFGA\Network\RequestContext
-
 ```
 
 Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
@@ -61,7 +59,6 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 ```php
 public function getStore(): string
-
 ```
 
 Get the store whose configuration to read.

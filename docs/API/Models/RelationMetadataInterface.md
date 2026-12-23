@@ -10,8 +10,7 @@ Represents metadata associated with a relation in OpenFGA authorization models. 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getDirectlyRelatedUserTypes()`](#getdirectlyrelatedusertypes)
+  - [`getDirectlyRelatedUserTypes()`](#getdirectlyrelatedusertypes)
   - [`getModule()`](#getmodule)
   - [`getSourceInfo()`](#getsourceinfo)
   - [`jsonSerialize()`](#jsonserialize)
@@ -41,10 +40,9 @@ Represents metadata associated with a relation in OpenFGA authorization models. 
 
 ```php
 public function getDirectlyRelatedUserTypes(): RelationReferencesInterface|null
-
 ```
 
-Get the user types that can be directly related through this relation. This defines which types of users can have this relation to objects, providing type safety and helping with authorization model validation. For example, a &quot;member&quot; relation might allow &quot;user&quot; and &quot;group&quot; types.
+Get the user types that can be directly related through this relation. This defines which types of users can have this relation to objects, providing type safety and helping with authorization model validation. For example, a "member" relation might allow "user" and "group" types.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/RelationMetadataInterface.php#L41)
 
@@ -56,7 +54,6 @@ Get the user types that can be directly related through this relation. This defi
 
 ```php
 public function getModule(): string|null
-
 ```
 
 Get the optional module name for organization. This provides organizational information about which module or namespace contains the relation definition, helping with model organization and debugging.
@@ -71,7 +68,6 @@ Get the optional module name for organization. This provides organizational info
 
 ```php
 public function getSourceInfo(): SourceInfoInterface|null
-
 ```
 
 Get optional source file information for debugging and tooling. This provides information about the source file where the relation was originally defined, which is useful for development tools, debugging, and error reporting.
@@ -86,7 +82,6 @@ Get optional source file information for debugging and tooling. This provides in
 
 ```php
 public function jsonSerialize(): array
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/RelationMetadataInterface.php#L69)

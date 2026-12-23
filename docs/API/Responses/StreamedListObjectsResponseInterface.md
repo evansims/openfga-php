@@ -9,8 +9,7 @@ Response interface for streaming objects that a user has a specific relationship
 - [Source](#source)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getObject()`](#getobject)
+  - [`getObject()`](#getobject)
 
 </details>
 
@@ -33,7 +32,6 @@ Response interface for streaming objects that a user has a specific relationship
 
 ```php
 public function getObject(): string
-
 ```
 
 Get a single object identifier from a streamed response chunk.

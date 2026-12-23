@@ -1,6 +1,6 @@
 # SubjectSearchRequestInterface
 
-Finds the subjects that may perform an action on a resource, the AuthZEN way. This is AuthZEN&#039;s Subject Search API: give a resource, an action and the type of subject to find, such as every `user` who is a `viewer` of `document` `roadmap`. Results come a page at a time.
+Finds the subjects that may perform an action on a resource, the AuthZEN way. This is AuthZEN's Subject Search API: give a resource, an action and the type of subject to find, such as every `user` who is a `viewer` of `document` `roadmap`. Results come a page at a time.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +10,7 @@ Finds the subjects that may perform an action on a resource, the AuthZEN way. Th
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getAction()`](#getaction)
+  - [`getAction()`](#getaction)
   - [`getContext()`](#getcontext)
   - [`getModel()`](#getmodel)
   - [`getPageLimit()`](#getpagelimit)
@@ -46,7 +45,6 @@ Finds the subjects that may perform an action on a resource, the AuthZEN way. Th
 
 ```php
 public function getAction(): ActionInterface
-
 ```
 
 Get the action the subjects may perform.
@@ -61,7 +59,6 @@ Get the action the subjects may perform.
 
 ```php
 public function getContext(): object|null
-
 ```
 
 Get the values for conditions in your model.
@@ -70,13 +67,12 @@ Get the values for conditions in your model.
 
 #### Returns
 
-`object` &#124; `null` — The context, for example `(object) [&#039;ip&#039; =&gt; &#039;10.0.0.1&#039;]`, or null when none is sent
+`object` &#124; `null` — The context, for example `(object) ['ip' => '10.0.0.1']`, or null when none is sent
 
 ### getModel
 
 ```php
 public function getModel(): string|null
-
 ```
 
 Get the authorization model the request is pinned to. The model ID is sent as the `Openfga-Authorization-Model-Id` header.
@@ -85,13 +81,12 @@ Get the authorization model the request is pinned to. The model ID is sent as th
 
 #### Returns
 
-`string` &#124; `null` — The authorization model ID, or null for the store&#039;s latest model
+`string` &#124; `null` — The authorization model ID, or null for the store's latest model
 
 ### getPageLimit
 
 ```php
 public function getPageLimit(): int|null
-
 ```
 
 Get the most results the page may hold.
@@ -100,13 +95,12 @@ Get the most results the page may hold.
 
 #### Returns
 
-`int` &#124; `null` — The page limit, or null for the server&#039;s default
+`int` &#124; `null` — The page limit, or null for the server's default
 
 ### getPageToken
 
 ```php
 public function getPageToken(): string|null
-
 ```
 
 Get the token of the page to fetch. Pass the next token of the previous page to fetch the page after it.
@@ -121,7 +115,6 @@ Get the token of the page to fetch. Pass the next token of the previous page to 
 
 ```php
 public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
-
 ```
 
 Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
@@ -142,7 +135,6 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 ```php
 public function getResource(): ResourceInterface
-
 ```
 
 Get the resource the subjects may act on.
@@ -157,7 +149,6 @@ Get the resource the subjects may act on.
 
 ```php
 public function getStore(): string
-
 ```
 
 Get the store to query.
@@ -172,7 +163,6 @@ Get the store to query.
 
 ```php
 public function getSubject(): SubjectFilterInterface
-
 ```
 
 Get the type of subject to find.

@@ -11,8 +11,7 @@ Represents a filter for limiting users by type and optional relation. UserTypeFi
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
-
-- [`getRelation()`](#getrelation)
+  - [`getRelation()`](#getrelation)
   - [`getType()`](#gettype)
   - [`jsonSerialize()`](#jsonserialize)
   - [`schema()`](#schema)
@@ -49,22 +48,20 @@ Represents a filter for limiting users by type and optional relation. UserTypeFi
 
 ```php
 public function getRelation(): ?string
-
 ```
 
-Get the relation of the usersets to return. When set, the request returns usersets such as &#039;group:engineering#member&#039;, for the type &#039;group&#039; and the relation &#039;member&#039;, instead of single users.
+Get the relation of the usersets to return. When set, the request returns usersets such as 'group:engineering#member', for the type 'group' and the relation 'member', instead of single users.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilter.php#L56)
 
 #### Returns
 
-`string` &#124; `null`
+`string` &#124; `null` — The relation (for example 'member'), or null to return users of the type
 
 ### getType
 
 ```php
 public function getType(): string
-
 ```
 
 Get the type of user to return. This is the type of the users in the answer, not of the object whose users are listed.
@@ -73,13 +70,12 @@ Get the type of user to return. This is the type of the users in the answer, not
 
 #### Returns
 
-`string` — The user type (for example &#039;user&#039; or &#039;group&#039;)
+`string` — The user type (for example 'user' or 'group')
 
 ### jsonSerialize
 
 ```php
 public function jsonSerialize(): array
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilter.php#L74)
@@ -94,10 +90,9 @@ public function jsonSerialize(): array
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model&#039;s schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
 

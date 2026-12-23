@@ -10,8 +10,7 @@ Interface for relationship expansion response objects. This interface defines th
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getTree()`](#gettree)
+  - [`getTree()`](#gettree)
 
 </details>
 
@@ -38,7 +37,6 @@ Interface for relationship expansion response objects. This interface defines th
 
 ```php
 public function getTree(): UsersetTreeInterface|null
-
 ```
 
 Get the expansion tree for the queried relationship. Returns a hierarchical tree structure that represents all users and usersets that have the specified relationship with the target object. The tree shows both direct relationships and computed relationships through other relations.

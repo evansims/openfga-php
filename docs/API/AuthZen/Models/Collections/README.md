@@ -2,6 +2,8 @@
 
 [API Documentation](../../../README.md) > AuthZen > Models > Collections
 
+Type-safe collections of AuthZEN evaluations, results, subjects, actions, and resources.
+
 **Total Components:** 10
 
 ## Interfaces

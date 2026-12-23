@@ -10,8 +10,7 @@ Request for an AuthZEN action search: which actions may this subject perform on 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getContext()`](#getcontext)
+  - [`getContext()`](#getcontext)
   - [`getModel()`](#getmodel)
   - [`getPageLimit()`](#getpagelimit)
   - [`getPageToken()`](#getpagetoken)
@@ -46,7 +45,6 @@ Request for an AuthZEN action search: which actions may this subject perform on 
 
 ```php
 public function getContext(): ?object
-
 ```
 
 Get the values for conditions in your model.
@@ -55,13 +53,12 @@ Get the values for conditions in your model.
 
 #### Returns
 
-`object` &#124; `null` — The context, for example `(object) [&#039;ip&#039; =&gt; &#039;10.0.0.1&#039;]`, or null when none is sent
+`object` &#124; `null` — The context, for example `(object) ['ip' => '10.0.0.1']`, or null when none is sent
 
 ### getModel
 
 ```php
 public function getModel(): ?string
-
 ```
 
 Get the authorization model the request is pinned to. The model ID is sent as the `Openfga-Authorization-Model-Id` header.
@@ -70,13 +67,12 @@ Get the authorization model the request is pinned to. The model ID is sent as th
 
 #### Returns
 
-`string` &#124; `null` — The authorization model ID, or null for the store&#039;s latest model
+`string` &#124; `null` — The authorization model ID, or null for the store's latest model
 
 ### getPageLimit
 
 ```php
 public function getPageLimit(): ?int
-
 ```
 
 Get the most results the page may hold.
@@ -85,13 +81,12 @@ Get the most results the page may hold.
 
 #### Returns
 
-`int` &#124; `null` — The page limit, or null for the server&#039;s default
+`int` &#124; `null` — The page limit, or null for the server's default
 
 ### getPageToken
 
 ```php
 public function getPageToken(): ?string
-
 ```
 
 Get the token of the page to fetch. Pass the next token of the previous page to fetch the page after it.
@@ -106,7 +101,6 @@ Get the token of the page to fetch. Pass the next token of the previous page to 
 
 ```php
 public function getRequest(Psr\Http\Message\StreamFactoryInterface $streamFactory): OpenFGA\Network\RequestContext
-
 ```
 
 Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
@@ -127,7 +121,6 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 ```php
 public function getResource(): OpenFGA\AuthZen\Models\ResourceInterface
-
 ```
 
 Get the resource to act on.
@@ -142,7 +135,6 @@ Get the resource to act on.
 
 ```php
 public function getStore(): string
-
 ```
 
 Get the store to query.
@@ -157,7 +149,6 @@ Get the store to query.
 
 ```php
 public function getSubject(): OpenFGA\AuthZen\Models\SubjectInterface
-
 ```
 
 Get the subject asking for access.

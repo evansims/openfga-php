@@ -10,8 +10,7 @@ Centralized registry for managing schema definitions across the OpenFGA system. 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`create()`](#create)
+  - [`create()`](#create)
   - [`get()`](#get)
   - [`register()`](#register)
 
@@ -41,7 +40,6 @@ Centralized registry for managing schema definitions across the OpenFGA system. 
 
 ```php
 public function create(string $className): SchemaBuilder
-
 ```
 
 Create a new schema builder for the specified class.
@@ -64,7 +62,6 @@ Create a new schema builder for the specified class.
 
 ```php
 public function get(string $className): ?OpenFGA\Schemas\Schema
-
 ```
 
 Retrieve a registered schema by class name.
@@ -79,7 +76,7 @@ Retrieve a registered schema by class name.
 
 #### Returns
 
-[`Schema`](Schema.md) &#124; `null`
+[`Schema`](Schema.md) &#124; `null` — The schema instance or null if not found
 
 ### register
 
@@ -87,7 +84,6 @@ Retrieve a registered schema by class name.
 
 ```php
 public function register(Schema $schema): void
-
 ```
 
 Register a schema in the registry.

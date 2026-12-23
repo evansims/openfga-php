@@ -2,15 +2,17 @@
 
 [API Documentation](../README.md) > AuthZen
 
+The client's AuthZEN calls, which ask authorization questions in the OpenID AuthZEN shape.
+
 **Total Components:** 2
 
 ## Subdirectories
 
 | Directory | Description |
 |-----------|-------------|
-| [`Models`](./Models/README.md) |  |
-| [`Requests`](./Requests/README.md) |  |
-| [`Responses`](./Responses/README.md) |  |
+| [`Models`](./Models/README.md) | The subjects, actions, resources, and results of AuthZEN requests. |
+| [`Requests`](./Requests/README.md) | Request objects for the AuthZEN endpoints. |
+| [`Responses`](./Responses/README.md) | Response objects for the AuthZEN endpoints. |
 
 ## Interfaces
 

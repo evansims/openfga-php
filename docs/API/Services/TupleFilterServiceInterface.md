@@ -9,8 +9,7 @@ Service for filtering and deduplicating tuple operations. Use it before sending 
 - [Source](#source)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`filterDuplicates()`](#filterduplicates)
+  - [`filterDuplicates()`](#filterduplicates)
 
 </details>
 
@@ -32,7 +31,6 @@ Service for filtering and deduplicating tuple operations. Use it before sending 
 
 ```php
 public function filterDuplicates(TupleKeysInterface|null $writes, TupleKeysInterface|null $deletes): array
-
 ```
 
 Filter duplicate tuples from writes and deletes collections. Two writes with the same user, relation, object and condition become one, the first kept, while two writes of one tuple with different conditions, or one with a condition and one without, are refused: write the tuple once. Two deletes with the same user, relation and object become one, the first kept, whatever their conditions. A write is removed when a delete has the same user, relation, object and condition, so the final state is deletion, even when that delete is a duplicate that is not sent. A write whose tuple is deleted only with other conditions, or without a condition, is refused: delete the tuple in one request and write it in the next. Empty results are returned as null.
@@ -48,4 +46,4 @@ Filter duplicate tuples from writes and deletes collections. Two writes with the
 
 #### Returns
 
-`array`
+`array` — Filtered writes and deletes, null if empty

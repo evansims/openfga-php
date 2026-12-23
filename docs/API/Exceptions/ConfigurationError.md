@@ -11,8 +11,7 @@ Configuration error types for the OpenFGA SDK. Defines specific configuration-re
 - [Constants](#constants)
 - [Cases](#cases)
 - [Methods](#methods)
-
-- [`exception()`](#exception)
+  - [`exception()`](#exception)
   - [`getRequiredPsrInterface()`](#getrequiredpsrinterface)
   - [`isHttpComponentMissing()`](#ishttpcomponentmissing)
 
@@ -66,7 +65,6 @@ public function exception(
     array<string, mixed> $context = [],
     Throwable|null $prev = NULL,
 ): ConfigurationException
-
 ```
 
 Create a new ConfigurationException for this error type. Factory method that creates a ConfigurationException instance with the current error type and provided context information. This provides a convenient way to generate typed exceptions with proper error categorization and rich debugging context for OpenFGA configuration failures. The exception will automatically capture the correct file and line location where this method was called (typically where `throw` occurs), ensuring debuggers show the actual throw location rather than this factory method.
@@ -75,12 +73,12 @@ Create a new ConfigurationException for this error type. Factory method that cre
 
 #### Parameters
 
-| Name        | Type                                                                   | Description                                                                             |
-| ----------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `$request`  | [`RequestInterface`](../Requests/RequestInterface.md) &#124; `null`    | The PSR-7 HTTP request being processed when configuration error occurred, if applicable |
-| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The PSR-7 HTTP response received, if applicable                                         |
-| `$context`  | `array`&lt;`string`, `mixed`&gt;                                       |                                                                                         |
-| `$prev`     | `Throwable` &#124; `null`                                              | The previous throwable used for exception chaining, if any                              |
+| Name        | Type                                                                   | Description                                                                                            |
+| ----------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `$request`  | [`RequestInterface`](../Requests/RequestInterface.md) &#124; `null`    | The PSR-7 HTTP request being processed when configuration error occurred, if applicable                |
+| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The PSR-7 HTTP response received, if applicable                                                        |
+| `$context`  | `array`&lt;`string`, `mixed`&gt;                                       | Additional context data including configuration details, missing components, and debugging information |
+| `$prev`     | `Throwable` &#124; `null`                                              | The previous throwable used for exception chaining, if any                                             |
 
 #### Returns
 
@@ -90,7 +88,6 @@ Create a new ConfigurationException for this error type. Factory method that cre
 
 ```php
 public function getRequiredPsrInterface(): string
-
 ```
 
 Get the recommended PSR interface for this configuration error. Provides the specific PSR interface name that should be implemented to resolve this configuration error, useful for error messages and documentation.
@@ -105,7 +102,6 @@ Get the recommended PSR interface for this configuration error. Provides the spe
 
 ```php
 public function isHttpComponentMissing(): bool
-
 ```
 
 Check if this configuration error is related to missing PSR HTTP components. Useful for providing specific error handling and setup guidance when PSR HTTP dependencies are not properly configured.

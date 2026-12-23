@@ -8,8 +8,7 @@ HTTP client interface for sending HTTP requests. This interface abstracts the HT
 - [Namespace](#namespace)
 - [Source](#source)
 - [Methods](#methods)
-
-- [`send()`](#send)
+  - [`send()`](#send)
 
 </details>
 
@@ -27,7 +26,6 @@ HTTP client interface for sending HTTP requests. This interface abstracts the HT
 
 ```php
 public function send(RequestInterface $request): ResponseInterface
-
 ```
 
 Send an HTTP request and return the response.

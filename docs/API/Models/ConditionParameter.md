@@ -1,6 +1,6 @@
 # ConditionParameter
 
-Represents a parameter type definition for ABAC conditions. ConditionParameter defines the type structure for parameters used in attribute-based access control conditions. It specifies the data type (string, int, list, map, etc.) and, for a list or a map, the generic type of its elements. Use this when defining the expected parameter types for conditions in your authorization model. The parameter&#039;s name is the key you give it in ConditionParameters.
+Represents a parameter type definition for ABAC conditions. ConditionParameter defines the type structure for parameters used in attribute-based access control conditions. It specifies the data type (string, int, list, map, etc.) and, for a list or a map, the generic type of its elements. Use this when defining the expected parameter types for conditions in your authorization model. The parameter's name is the key you give it in ConditionParameters.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -11,8 +11,7 @@ Represents a parameter type definition for ABAC conditions. ConditionParameter d
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
-
-- [`getGenericTypes()`](#getgenerictypes)
+  - [`getGenericTypes()`](#getgenerictypes)
   - [`getTypeName()`](#gettypename)
   - [`jsonSerialize()`](#jsonserialize)
   - [`schema()`](#schema)
@@ -50,22 +49,20 @@ Represents a parameter type definition for ABAC conditions. ConditionParameter d
 
 ```php
 public function getGenericTypes(): ?OpenFGA\Models\Collections\ConditionGenericTypesInterface
-
 ```
 
-Get the generic type parameters for complex types like maps and lists. This provides the nested type information for complex parameter types. A list parameter&#039;s generic type is the type of its elements, and a map parameter&#039;s is the type of its values (map keys are always strings). The server sends an empty collection for a type with no generic types.
+Get the generic type parameters for complex types like maps and lists. This provides the nested type information for complex parameter types. A list parameter's generic type is the type of its elements, and a map parameter's is the type of its values (map keys are always strings). The server sends an empty collection for a type with no generic types.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameter.php#L74)
 
 #### Returns
 
-[`ConditionGenericTypesInterface`](../Models/Collections/ConditionGenericTypesInterface.md) &#124; `null`
+[`ConditionGenericTypesInterface`](../Models/Collections/ConditionGenericTypesInterface.md) &#124; `null` — The generic types in order, or null when none were given
 
 ### getTypeName
 
 ```php
 public function getTypeName(): OpenFGA\Models\Enums\TypeName
-
 ```
 
 Get the primary type name of the parameter. This returns the fundamental type of the condition parameter, such as string, int, bool, list, map, etc. This type information is used during condition evaluation to ensure type safety.
@@ -80,7 +77,6 @@ Get the primary type name of the parameter. This returns the fundamental type of
 
 ```php
 public function jsonSerialize(): array
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameter.php#L92)
@@ -95,10 +91,9 @@ public function jsonSerialize(): array
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model&#039;s schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
 

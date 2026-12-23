@@ -10,8 +10,7 @@ Interface for listing historical changes to relationship tuples. This interface 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getContinuationToken()`](#getcontinuationtoken)
+  - [`getContinuationToken()`](#getcontinuationtoken)
   - [`getPageSize()`](#getpagesize)
   - [`getRequest()`](#getrequest)
   - [`getStartTime()`](#getstarttime)
@@ -43,7 +42,6 @@ Interface for listing historical changes to relationship tuples. This interface 
 
 ```php
 public function getContinuationToken(): string|null
-
 ```
 
 Get the continuation token for paginated results. Returns the pagination token from a previous list changes operation to continue retrieving results from where the last request left off. This enables efficient pagination through large change histories without missing or duplicating entries.
@@ -58,7 +56,6 @@ Get the continuation token for paginated results. Returns the pagination token f
 
 ```php
 public function getPageSize(): int|null
-
 ```
 
 Get the maximum number of changes to return per page. Specifies the page size for paginated results. This controls how many change entries are returned in a single response. Smaller page sizes reduce memory usage and latency, while larger page sizes reduce the number of API calls needed for extensive change histories.
@@ -73,7 +70,6 @@ Get the maximum number of changes to return per page. Specifies the page size fo
 
 ```php
 public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
-
 ```
 
 Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
@@ -94,7 +90,6 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 ```php
 public function getStartTime(): DateTimeImmutable|null
-
 ```
 
 Get the earliest time to include in the change history. Specifies the starting point for the time range of changes to retrieve. Only changes that occurred at or after this time will be included in the results. This allows you to focus on recent changes or specific time periods of interest.
@@ -109,7 +104,6 @@ Get the earliest time to include in the change history. Specifies the starting p
 
 ```php
 public function getStore(): string
-
 ```
 
 Get the store ID containing the tuple changes to list. Identifies which OpenFGA store contains the change history to query. Each store maintains its own independent change log, ensuring complete isolation of audit trails between different authorization domains.
@@ -124,10 +118,9 @@ Get the store ID containing the tuple changes to list. Identifies which OpenFGA 
 
 ```php
 public function getType(): string|null
-
 ```
 
-Get the object type filter for changes. Specifies an optional filter to only include changes affecting tuples of a specific object type. This helps narrow the results to changes relevant to particular resource types, such as &quot;document,&quot; &quot;folder,&quot; or &quot;organization.&quot;
+Get the object type filter for changes. Specifies an optional filter to only include changes affecting tuples of a specific object type. This helps narrow the results to changes relevant to particular resource types, such as "document," "folder," or "organization."
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListTupleChangesRequestInterface.php#L95)
 

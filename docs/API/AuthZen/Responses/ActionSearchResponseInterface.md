@@ -10,8 +10,7 @@ The actions an AuthZEN action search found, a page at a time. Read `getResults()
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getPage()`](#getpage)
+  - [`getPage()`](#getpage)
   - [`getResults()`](#getresults)
 
 </details>
@@ -39,7 +38,6 @@ The actions an AuthZEN action search found, a page at a time. Read `getResults()
 
 ```php
 public function getPage(): PageInterface|null
-
 ```
 
 Get the paging details of this page.
@@ -48,19 +46,12 @@ Get the paging details of this page.
 
 #### Returns
 
-`PageInterface` &#124; `null`
-
-```php
-The page, whose next token is empty on the last page, or null when the server does
-not page its results
-
-```
+`PageInterface` &#124; `null` — The page, whose next token is empty on the last page, or null when the server does not page its results
 
 ### getResults
 
 ```php
 public function getResults(): ActionsInterface
-
 ```
 
 Get the actions in this page. The searched subject may perform each action on the searched resource.

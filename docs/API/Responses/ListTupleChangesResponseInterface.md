@@ -10,8 +10,7 @@ Interface for tuple changes listing response objects. This interface defines the
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getChanges()`](#getchanges)
+  - [`getChanges()`](#getchanges)
   - [`getContinuationToken()`](#getcontinuationtoken)
 
 </details>
@@ -39,7 +38,6 @@ Interface for tuple changes listing response objects. This interface defines the
 
 ```php
 public function getChanges(): TupleChangesInterface
-
 ```
 
 Get the collection of tuple changes. Returns a type-safe collection containing the tuple change objects from the current page of results. Each change represents a modification (insert or delete) to the relationship data, including timestamps and operation details.
@@ -54,7 +52,6 @@ Get the collection of tuple changes. Returns a type-safe collection containing t
 
 ```php
 public function getContinuationToken(): string|null
-
 ```
 
 Get the continuation token for pagination. Returns a token that can be used to retrieve the next page of results when the total number of tuple changes exceeds the page size limit. If null, there are no more results to fetch.

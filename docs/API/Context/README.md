@@ -2,6 +2,8 @@
 
 [API Documentation](../README.md) > Context
 
+Ambient context that lets helper functions leave out the client, store, and model.
+
 **Total Components:** 2
 
 ## Interfaces

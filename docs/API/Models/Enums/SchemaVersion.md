@@ -1,6 +1,6 @@
 # SchemaVersion
 
-OpenFGA authorization model schema versions. This enum defines the supported schema versions for authorization models in OpenFGA, ensuring compatibility between client libraries and the OpenFGA service. Each schema version represents a specific format and feature set for authorization models, with newer versions introducing enhanced capabilities while maintaining backward compatibility wherever possible. Schema versioning enables: - Gradual migration between OpenFGA versions - Feature availability validation - Compatibility checking between clients and servers - Forward and backward compatibility planning When creating authorization models, choose the appropriate schema version based on the features you need and the OpenFGA service version you&#039;re targeting. Newer schema versions provide access to the latest OpenFGA capabilities but may require minimum service versions.
+OpenFGA authorization model schema versions. This enum defines the supported schema versions for authorization models in OpenFGA, ensuring compatibility between client libraries and the OpenFGA service. Each schema version represents a specific format and feature set for authorization models, with newer versions introducing enhanced capabilities while maintaining backward compatibility wherever possible. Schema versioning enables: - Gradual migration between OpenFGA versions - Feature availability validation - Compatibility checking between clients and servers - Forward and backward compatibility planning When creating authorization models, choose the appropriate schema version based on the features you need and the OpenFGA service version you're targeting. Newer schema versions provide access to the latest OpenFGA capabilities but may require minimum service versions.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -11,8 +11,7 @@ OpenFGA authorization model schema versions. This enum defines the supported sch
 - [Constants](#constants)
 - [Cases](#cases)
 - [Methods](#methods)
-
-- [`compareTo()`](#compareto)
+  - [`compareTo()`](#compareto)
   - [`getNumericVersion()`](#getnumericversion)
   - [`isLatest()`](#islatest)
   - [`isLegacy()`](#islegacy)
@@ -53,7 +52,6 @@ OpenFGA authorization model schema versions. This enum defines the supported sch
 
 ```php
 public function compareTo(SchemaVersion $other): int
-
 ```
 
 Compare this schema version with another version. Returns negative, zero, or positive value if this version is respectively less than, equal to, or greater than the compared version.
@@ -74,7 +72,6 @@ Compare this schema version with another version. Returns negative, zero, or pos
 
 ```php
 public function getNumericVersion(): float
-
 ```
 
 Get the numeric version as a float for comparison operations. Useful for version comparison logic and feature detection.
@@ -89,7 +86,6 @@ Get the numeric version as a float for comparison operations. Useful for version
 
 ```php
 public function isLatest(): bool
-
 ```
 
 Check if this is the latest schema version. Useful for determining if an authorization model is using the most current feature set and capabilities.
@@ -104,7 +100,6 @@ Check if this is the latest schema version. Useful for determining if an authori
 
 ```php
 public function isLegacy(): bool
-
 ```
 
 Check if this is a legacy schema version. Legacy versions are still supported but may lack features available in newer versions. Consider upgrading for better functionality.
@@ -119,7 +114,6 @@ Check if this is a legacy schema version. Legacy versions are still supported bu
 
 ```php
 public function supportsConditions(): bool
-
 ```
 
 Check if this schema version supports conditional relationships. Conditional relationships allow runtime parameter evaluation to determine relationship validity, enabling context-aware authorization decisions.

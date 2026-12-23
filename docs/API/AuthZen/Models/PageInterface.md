@@ -10,8 +10,7 @@ Represents where an AuthZEN search page sits in the full result set. A search re
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getCount()`](#getcount)
+  - [`getCount()`](#getcount)
   - [`getNextToken()`](#getnexttoken)
   - [`getTotal()`](#gettotal)
   - [`hasMore()`](#hasmore)
@@ -42,7 +41,6 @@ Represents where an AuthZEN search page sits in the full result set. A search re
 
 ```php
 public function getCount(): int
-
 ```
 
 Get the number of results in this page.
@@ -57,7 +55,6 @@ Get the number of results in this page.
 
 ```php
 public function getNextToken(): string
-
 ```
 
 Get the token that fetches the next page.
@@ -72,7 +69,6 @@ Get the token that fetches the next page.
 
 ```php
 public function getTotal(): int
-
 ```
 
 Get the total number of results across every page.
@@ -87,7 +83,6 @@ Get the total number of results across every page.
 
 ```php
 public function hasMore(): bool
-
 ```
 
 Check whether another page follows this one.
@@ -102,7 +97,6 @@ Check whether another page follows this one.
 
 ```php
 public function jsonSerialize(): array
-
 ```
 
 Serialize the page for JSON encoding.
@@ -111,4 +105,4 @@ Serialize the page for JSON encoding.
 
 #### Returns
 
-`array`
+`array` — The serialized page

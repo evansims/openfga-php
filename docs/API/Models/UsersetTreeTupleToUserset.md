@@ -11,8 +11,7 @@ Represents a tuple-to-userset operation node in authorization evaluation trees. 
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
-
-- [`getComputed()`](#getcomputed)
+  - [`getComputed()`](#getcomputed)
   - [`getTupleset()`](#gettupleset)
   - [`jsonSerialize()`](#jsonserialize)
   - [`schema()`](#schema)
@@ -49,7 +48,6 @@ Represents a tuple-to-userset operation node in authorization evaluation trees. 
 
 ```php
 public function getComputed(): array<int, ComputedInterface>
-
 ```
 
 Get the array of computed usersets for the tuple-to-userset operation. This returns a collection of computed userset references that define how to resolve the users from the tuple-to-userset mapping in the tree expansion.
@@ -64,7 +62,6 @@ Get the array of computed usersets for the tuple-to-userset operation. This retu
 
 ```php
 public function getTupleset(): string
-
 ```
 
 Get the tupleset string identifying which tuples to use for computation. This string identifies the specific tupleset that should be used to resolve users through the tuple-to-userset operation during tree expansion.
@@ -79,7 +76,6 @@ Get the tupleset string identifying which tuples to use for computation. This st
 
 ```php
 public function jsonSerialize(): array
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersetTreeTupleToUserset.php#L76)
@@ -94,10 +90,9 @@ public function jsonSerialize(): array
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model&#039;s schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
 

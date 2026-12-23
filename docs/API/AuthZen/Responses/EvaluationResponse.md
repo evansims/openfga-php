@@ -1,6 +1,6 @@
 # EvaluationResponse
 
-The answer to an AuthZEN access evaluation, decoded from the server&#039;s response.
+The answer to an AuthZEN access evaluation, decoded from the server's response.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +10,7 @@ The answer to an AuthZEN access evaluation, decoded from the server&#039;s respo
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`fromResponse()`](#fromresponse)
+  - [`fromResponse()`](#fromresponse)
   - [`getContext()`](#getcontext)
   - [`getDecision()`](#getdecision)
   - [`schema()`](#schema)
@@ -48,7 +47,6 @@ public function fromResponse(
     HttpRequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
-
 ```
 
 Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
@@ -71,7 +69,6 @@ Create a response instance from an HTTP response. This method transforms a raw H
 
 ```php
 public function getContext(): ?array
-
 ```
 
 Get the details the server returned with the decision.
@@ -80,19 +77,12 @@ Get the details the server returned with the decision.
 
 #### Returns
 
-`array` &#124; `null`
-
-```php
-The context, for example `[&#039;id&#039; =&gt; &#039;evaluation-1&#039;]`, or null when none was
-returned
-
-```
+`array` &#124; `null` — The context, for example `['id' => 'evaluation-1']`, or null when none was returned
 
 ### getDecision
 
 ```php
 public function getDecision(): bool
-
 ```
 
 Get whether the subject may perform the action on the resource. A response without a decision reads as a denial.
@@ -109,7 +99,6 @@ Get whether the subject may perform the action on the resource. A response witho
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
 Get the schema definition for this response.

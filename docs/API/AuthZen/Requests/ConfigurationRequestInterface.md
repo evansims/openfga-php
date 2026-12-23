@@ -1,6 +1,6 @@
 # ConfigurationRequestInterface
 
-Reads a store&#039;s AuthZEN configuration: the Policy Decision Point and the endpoints it serves. This is AuthZEN&#039;s PDP metadata discovery. OpenFGA serves it per store, so the endpoints it returns are absolute URLs for that store. Use it to point an AuthZEN client or gateway at OpenFGA without hard-coding its URLs.
+Reads a store's AuthZEN configuration: the Policy Decision Point and the endpoints it serves. This is AuthZEN's PDP metadata discovery. OpenFGA serves it per store, so the endpoints it returns are absolute URLs for that store. Use it to point an AuthZEN client or gateway at OpenFGA without hard-coding its URLs.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +10,7 @@ Reads a store&#039;s AuthZEN configuration: the Policy Decision Point and the en
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getRequest()`](#getrequest)
+  - [`getRequest()`](#getrequest)
   - [`getStore()`](#getstore)
 
 </details>
@@ -39,7 +38,6 @@ Reads a store&#039;s AuthZEN configuration: the Policy Decision Point and the en
 
 ```php
 public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
-
 ```
 
 Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
@@ -60,7 +58,6 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 ```php
 public function getStore(): string
-
 ```
 
 Get the store whose configuration to read.

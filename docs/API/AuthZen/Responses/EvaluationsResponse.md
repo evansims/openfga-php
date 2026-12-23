@@ -1,6 +1,6 @@
 # EvaluationsResponse
 
-The answers to a batch of AuthZEN access evaluations, decoded from the server&#039;s response. A response without evaluations reads as no results.
+The answers to a batch of AuthZEN access evaluations, decoded from the server's response. A response without evaluations reads as no results.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +10,7 @@ The answers to a batch of AuthZEN access evaluations, decoded from the server&#0
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`fromResponse()`](#fromresponse)
+  - [`fromResponse()`](#fromresponse)
   - [`getEvaluations()`](#getevaluations)
   - [`schema()`](#schema)
 
@@ -47,7 +46,6 @@ public function fromResponse(
     HttpRequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
-
 ```
 
 Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
@@ -70,7 +68,6 @@ Create a response instance from an HTTP response. This method transforms a raw H
 
 ```php
 public function getEvaluations(): OpenFGA\AuthZen\Models\Collections\EvaluationResultsInterface
-
 ```
 
 Get the answer to each evaluation.
@@ -79,13 +76,7 @@ Get the answer to each evaluation.
 
 #### Returns
 
-[`EvaluationResultsInterface`](../../AuthZen/Models/Collections/EvaluationResultsInterface.md)
-
-```php
-The results, in the order the server returned them, which is the order of
-the evaluations
-
-```
+[`EvaluationResultsInterface`](../../AuthZen/Models/Collections/EvaluationResultsInterface.md) — The results, in the order the server returned them, which is the order of the evaluations
 
 ### schema
 
@@ -93,7 +84,6 @@ the evaluations
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
 Get the schema definition for this response.

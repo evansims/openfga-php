@@ -10,8 +10,7 @@ Represents metadata associated with OpenFGA authorization model components. Meta
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getModule()`](#getmodule)
+  - [`getModule()`](#getmodule)
   - [`getRelations()`](#getrelations)
   - [`getSourceInfo()`](#getsourceinfo)
   - [`jsonSerialize()`](#jsonserialize)
@@ -41,7 +40,6 @@ Represents metadata associated with OpenFGA authorization model components. Meta
 
 ```php
 public function getModule(): string|null
-
 ```
 
 Get the module name for this metadata. Modules provide a way to organize and namespace authorization model components, similar to packages in programming languages. This helps with model organization and prevents naming conflicts in large authorization systems.
@@ -56,7 +54,6 @@ Get the module name for this metadata. Modules provide a way to organize and nam
 
 ```php
 public function getRelations(): RelationMetadataCollection|null
-
 ```
 
 Get the collection of relation metadata. Relation metadata provides additional configuration and context for specific relations within a type definition. This can include documentation, constraints, or other relation-specific settings that enhance the authorization model.
@@ -71,7 +68,6 @@ Get the collection of relation metadata. Relation metadata provides additional c
 
 ```php
 public function getSourceInfo(): SourceInfoInterface|null
-
 ```
 
 Get the source code information for this metadata. Source information provides debugging and development context by tracking where authorization model elements were defined. This is particularly useful for development tools and error reporting.
@@ -86,7 +82,6 @@ Get the source code information for this metadata. Source information provides d
 
 ```php
 public function jsonSerialize(): array
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/MetadataInterface.php#L62)

@@ -10,8 +10,7 @@ Represents a user in a list context for authorization operations. UsersListUser 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getUser()`](#getuser)
+  - [`getUser()`](#getuser)
   - [`jsonSerialize()`](#jsonserialize)
 
 </details>
@@ -40,10 +39,9 @@ Represents a user in a list context for authorization operations. UsersListUser 
 
 ```php
 public function getUser(): string
-
 ```
 
-Get the user identifier string. This returns the user identifier in the format expected by OpenFGA, typically &quot;type:id&quot; where type describes the kind of user and id is the unique identifier for that user.
+Get the user identifier string. This returns the user identifier in the format expected by OpenFGA, typically "type:id" where type describes the kind of user and id is the unique identifier for that user.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersListUserInterface.php#L42)
 
@@ -55,7 +53,6 @@ Get the user identifier string. This returns the user identifier in the format e
 
 ```php
 public function jsonSerialize(): string
-
 ```
 
 Serialize the user to its JSON representation. Returns the user identifier as a string for API serialization. This differs from most models which serialize to arrays.

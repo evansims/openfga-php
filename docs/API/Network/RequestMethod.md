@@ -11,8 +11,7 @@ HTTP request methods supported by the OpenFGA API. This enum defines the specifi
 - [Constants](#constants)
 - [Cases](#cases)
 - [Methods](#methods)
-
-- [`hasRequestBody()`](#hasrequestbody)
+  - [`hasRequestBody()`](#hasrequestbody)
   - [`isIdempotent()`](#isidempotent)
   - [`isSafe()`](#issafe)
 
@@ -55,7 +54,6 @@ HTTP request methods supported by the OpenFGA API. This enum defines the specifi
 
 ```php
 public function hasRequestBody(): bool
-
 ```
 
 Check if this HTTP method typically expects a request body. Useful for client implementations to determine whether to include request body serialization and content-type headers.
@@ -70,7 +68,6 @@ Check if this HTTP method typically expects a request body. Useful for client im
 
 ```php
 public function isIdempotent(): bool
-
 ```
 
 Check if this HTTP method is idempotent. Idempotent methods can be called multiple times with the same effect. This is useful for retry logic and caching decisions in HTTP clients.
@@ -85,7 +82,6 @@ Check if this HTTP method is idempotent. Idempotent methods can be called multip
 
 ```php
 public function isSafe(): bool
-
 ```
 
 Check if this HTTP method is safe. Safe methods do not modify server state and can be cached. This is important for HTTP middleware and caching strategies.

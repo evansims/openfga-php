@@ -10,8 +10,7 @@ Represents the resource of an AuthZEN request: the object a subject wants to act
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getId()`](#getid)
+  - [`getId()`](#getid)
   - [`getProperties()`](#getproperties)
   - [`getType()`](#gettype)
   - [`jsonSerialize()`](#jsonserialize)
@@ -41,7 +40,6 @@ Represents the resource of an AuthZEN request: the object a subject wants to act
 
 ```php
 public function getId(): string
-
 ```
 
 Get the identifier of the resource within its type.
@@ -50,16 +48,15 @@ Get the identifier of the resource within its type.
 
 #### Returns
 
-`string` — The identifier, for example `&#039;roadmap&#039;`
+`string` — The identifier, for example `'roadmap'`
 
 ### getProperties
 
 ```php
 public function getProperties(): array<string, mixed>|null
-
 ```
 
-Get the attributes sent with the resource. Properties carry extra facts about the resource, such as `[&#039;owner&#039; =&gt; &#039;anne&#039;]`. They are always sent as a JSON object, `{}` included.
+Get the attributes sent with the resource. Properties carry extra facts about the resource, such as `['owner' => 'anne']`. They are always sent as a JSON object, `{}` included.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/ResourceInterface.php#L42)
 
@@ -71,7 +68,6 @@ Get the attributes sent with the resource. Properties carry extra facts about th
 
 ```php
 public function getType(): string
-
 ```
 
 Get the type of the resource. The type is one of the types in your authorization model.
@@ -80,13 +76,12 @@ Get the type of the resource. The type is one of the types in your authorization
 
 #### Returns
 
-`string` — The type, for example `&#039;document&#039;`
+`string` — The type, for example `'document'`
 
 ### jsonSerialize
 
 ```php
 public function jsonSerialize(): array<string, mixed>
-
 ```
 
 Serialize the resource for JSON encoding. The resource is written as its type and id and, when they are set, its properties, which are always written as a JSON object.
@@ -95,4 +90,4 @@ Serialize the resource for JSON encoding. The resource is written as its type an
 
 #### Returns
 
-`array`&lt;`string`, `mixed`&gt; — The serialized resource, for example `[&#039;type&#039; =&gt; &#039;document&#039;, &#039;id&#039; =&gt; &#039;roadmap&#039;]`
+`array`&lt;`string`, `mixed`&gt; — The serialized resource, for example `['type' => 'document', 'id' => 'roadmap']`

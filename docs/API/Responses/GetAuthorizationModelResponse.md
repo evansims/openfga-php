@@ -10,8 +10,7 @@ Response containing a specific authorization model from the store. This response
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`fromResponse()`](#fromresponse)
+  - [`fromResponse()`](#fromresponse)
   - [`getModel()`](#getmodel)
   - [`schema()`](#schema)
 
@@ -47,7 +46,6 @@ public function fromResponse(
     HttpRequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
-
 ```
 
 Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
@@ -70,7 +68,6 @@ Create a response instance from an HTTP response. This method transforms a raw H
 
 ```php
 public function getModel(): ?OpenFGA\Models\AuthorizationModelInterface
-
 ```
 
 Get the retrieved authorization model. Returns the complete authorization model including its type definitions, schema version, and any conditions. The model defines the relationship types and permission logic that govern authorization decisions within the store.
@@ -87,7 +84,6 @@ Get the retrieved authorization model. Returns the complete authorization model 
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
 Get the schema definition for this response. Returns the schema that defines the structure and validation rules for authorization model response data, ensuring consistent parsing and validation of API responses.

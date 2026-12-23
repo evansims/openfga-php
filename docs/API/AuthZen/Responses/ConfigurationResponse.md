@@ -1,6 +1,6 @@
 # ConfigurationResponse
 
-A store&#039;s AuthZEN configuration, decoded from the server&#039;s response.
+A store's AuthZEN configuration, decoded from the server's response.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +10,7 @@ A store&#039;s AuthZEN configuration, decoded from the server&#039;s response.
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`fromResponse()`](#fromresponse)
+  - [`fromResponse()`](#fromresponse)
   - [`getAccessEvaluationEndpoint()`](#getaccessevaluationendpoint)
   - [`getAccessEvaluationsEndpoint()`](#getaccessevaluationsendpoint)
   - [`getCapabilities()`](#getcapabilities)
@@ -54,7 +53,6 @@ public function fromResponse(
     HttpRequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
-
 ```
 
 Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
@@ -77,7 +75,6 @@ Create a response instance from an HTTP response. This method transforms a raw H
 
 ```php
 public function getAccessEvaluationEndpoint(): string
-
 ```
 
 Get the URL of the access evaluation endpoint.
@@ -86,19 +83,12 @@ Get the URL of the access evaluation endpoint.
 
 #### Returns
 
-`string`
-
-```php
-The URL, for example
-`https://fga.example.com/stores/01ARZ3NDEKTSV4RRFFQ69G5FAV/access/v1/evaluation`
-
-```
+`string` — The URL, for example `https://fga.example.com/stores/01ARZ3NDEKTSV4RRFFQ69G5FAV/access/v1/evaluation`
 
 ### getAccessEvaluationsEndpoint
 
 ```php
 public function getAccessEvaluationsEndpoint(): ?string
-
 ```
 
 Get the URL of the batch evaluations endpoint.
@@ -113,7 +103,6 @@ Get the URL of the batch evaluations endpoint.
 
 ```php
 public function getCapabilities(): array
-
 ```
 
 Get the capabilities the server supports.
@@ -128,7 +117,6 @@ Get the capabilities the server supports.
 
 ```php
 public function getPolicyDecisionPoint(): string
-
 ```
 
 Get the identifier of the Policy Decision Point.
@@ -137,19 +125,12 @@ Get the identifier of the Policy Decision Point.
 
 #### Returns
 
-`string`
-
-```php
-The PDP identifier, an HTTPS URL such as
-`https://fga.example.com/stores/01ARZ3NDEKTSV4RRFFQ69G5FAV`
-
-```
+`string` — The PDP identifier, an HTTPS URL such as `https://fga.example.com/stores/01ARZ3NDEKTSV4RRFFQ69G5FAV`
 
 ### getSearchActionEndpoint
 
 ```php
 public function getSearchActionEndpoint(): ?string
-
 ```
 
 Get the URL of the action search endpoint.
@@ -164,7 +145,6 @@ Get the URL of the action search endpoint.
 
 ```php
 public function getSearchResourceEndpoint(): ?string
-
 ```
 
 Get the URL of the resource search endpoint.
@@ -179,7 +159,6 @@ Get the URL of the resource search endpoint.
 
 ```php
 public function getSearchSubjectEndpoint(): ?string
-
 ```
 
 Get the URL of the subject search endpoint.
@@ -194,7 +173,6 @@ Get the URL of the subject search endpoint.
 
 ```php
 public function getSignedMetadata(): ?string
-
 ```
 
 Get the signed metadata the server published.
@@ -211,7 +189,6 @@ Get the signed metadata the server published.
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
 Get the schema definition for this response.

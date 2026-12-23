@@ -10,8 +10,7 @@ Represents one evaluation in an AuthZEN batch request. A batch request can set a
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getAction()`](#getaction)
+  - [`getAction()`](#getaction)
   - [`getContext()`](#getcontext)
   - [`getResource()`](#getresource)
   - [`getSubject()`](#getsubject)
@@ -42,7 +41,6 @@ Represents one evaluation in an AuthZEN batch request. A batch request can set a
 
 ```php
 public function getAction(): ActionInterface|null
-
 ```
 
 Get the action this evaluation asks about.
@@ -57,10 +55,9 @@ Get the action this evaluation asks about.
 
 ```php
 public function getContext(): object|null
-
 ```
 
-Get the context this evaluation is made with. The context supplies values that conditions in your authorization model read, such as the caller&#039;s IP address.
+Get the context this evaluation is made with. The context supplies values that conditions in your authorization model read, such as the caller's IP address.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/EvaluationItemInterface.php#L43)
 
@@ -72,7 +69,6 @@ Get the context this evaluation is made with. The context supplies values that c
 
 ```php
 public function getResource(): ResourceInterface|null
-
 ```
 
 Get the resource this evaluation asks about.
@@ -87,7 +83,6 @@ Get the resource this evaluation asks about.
 
 ```php
 public function getSubject(): SubjectInterface|null
-
 ```
 
 Get the subject this evaluation asks about.
@@ -102,7 +97,6 @@ Get the subject this evaluation asks about.
 
 ```php
 public function jsonSerialize(): array<string, mixed>|stdClass
-
 ```
 
 Serialize the evaluation for JSON encoding. Only the fields the item sets are written, and an item that sets nothing is written as `{}`. The context is passed to `json_encode()` as it is, as `check()` sends its context.
@@ -111,11 +105,4 @@ Serialize the evaluation for JSON encoding. Only the fields the item sets are wr
 
 #### Returns
 
-`array`&lt;`string`, `mixed`&gt; &#124; `stdClass`
-
-```php
-The serialized evaluation, for example
-`[&#039;action&#039; =&gt; [&#039;name&#039; =&gt; &#039;can_write&#039;]]`
-
-```
-
+`array`&lt;`string`, `mixed`&gt; &#124; `stdClass` — The serialized evaluation, for example `['action' => ['name' => 'can_write']]`

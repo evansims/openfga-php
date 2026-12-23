@@ -10,8 +10,7 @@ Interface for listing available OpenFGA stores. This interface defines the contr
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getContinuationToken()`](#getcontinuationtoken)
+  - [`getContinuationToken()`](#getcontinuationtoken)
   - [`getName()`](#getname)
   - [`getPageSize()`](#getpagesize)
   - [`getRequest()`](#getrequest)
@@ -41,7 +40,6 @@ Interface for listing available OpenFGA stores. This interface defines the contr
 
 ```php
 public function getContinuationToken(): string|null
-
 ```
 
 Get the continuation token for paginated results. Returns the pagination token from a previous list stores operation to continue retrieving results from where the last request left off. This enables efficient pagination through large numbers of stores without missing or duplicating entries.
@@ -56,7 +54,6 @@ Get the continuation token for paginated results. Returns the pagination token f
 
 ```php
 public function getName(): string|null
-
 ```
 
 Get the store name to filter by. When set, the server returns only the stores with exactly this name, which saves paging through every store to find one. An empty string is sent as an empty filter rather than dropped.
@@ -65,13 +62,12 @@ Get the store name to filter by. When set, the server returns only the stores wi
 
 #### Returns
 
-`string` &#124; `null` — The store name to match, for example &#039;acme-production&#039;, or null to list every store
+`string` &#124; `null` — The store name to match, for example 'acme-production', or null to list every store
 
 ### getPageSize
 
 ```php
 public function getPageSize(): int|null
-
 ```
 
 Get the maximum number of stores to return per page. Specifies the page size for paginated results. This controls how many stores are returned in a single response. Smaller page sizes reduce memory usage and latency, while larger page sizes reduce the number of API calls needed to retrieve all stores.
@@ -86,7 +82,6 @@ Get the maximum number of stores to return per page. Specifies the page size for
 
 ```php
 public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
-
 ```
 
 Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.

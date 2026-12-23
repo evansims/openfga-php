@@ -1,6 +1,6 @@
 # ConditionParameters
 
-The typed parameters of a condition, keyed by parameter name. A condition&#039;s CEL expression refers to its parameters by name, so the API takes them as a map from each name to its type. Key the array you pass by parameter name, the way you write them in the DSL: `condition in_region(region: string)` becomes `[&#039;region&#039; =&gt; new ConditionParameter(TypeName::STRING)]`.
+The typed parameters of a condition, keyed by parameter name. A condition's CEL expression refers to its parameters by name, so the API takes them as a map from each name to its type. Key the array you pass by parameter name, the way you write them in the DSL: `condition in_region(region: string)` becomes `['region' => new ConditionParameter(TypeName::STRING)]`.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +10,7 @@ The typed parameters of a condition, keyed by parameter name. A condition&#039;s
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`add()`](#add)
+  - [`add()`](#add)
   - [`count()`](#count)
   - [`current()`](#current)
   - [`get()`](#get)
@@ -59,7 +58,6 @@ The typed parameters of a condition, keyed by parameter name. A condition&#039;s
 
 ```php
 public function add(string $key, OpenFGA\Models\ModelInterface $item): static
-
 ```
 
 Add an item to the collection with the specified key. This method associates an item with a string key, allowing for named access to collection elements similar to an associative array.
@@ -75,13 +73,12 @@ Add an item to the collection with the specified key. This method associates an 
 
 #### Returns
 
-`static`
+`static` — The collection instance for method chaining
 
 ### count
 
 ```php
 public function count(): int<0, max>
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L161)
@@ -94,7 +91,6 @@ public function count(): int<0, max>
 
 ```php
 public function current(): OpenFGA\Models\ModelInterface
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L174)
@@ -107,7 +103,6 @@ public function current(): OpenFGA\Models\ModelInterface
 
 ```php
 public function get(string $key)
-
 ```
 
 Get an item by its string key. This method retrieves the item associated with the specified key. Returns null if no item is found with the given key.
@@ -124,7 +119,6 @@ Get an item by its string key. This method retrieves the item associated with th
 
 ```php
 public function has(string $key): bool
-
 ```
 
 Check if a key exists in the collection. This method determines whether the collection contains an item associated with the specified key.
@@ -145,7 +139,6 @@ Check if a key exists in the collection. This method determines whether the coll
 
 ```php
 public function isEmpty(): bool
-
 ```
 
 Check if the collection contains no items. This method provides a convenient way to test whether the collection is empty without needing to check the count.
@@ -160,7 +153,6 @@ Check if the collection contains no items. This method provides a convenient way
 
 ```php
 public function jsonSerialize(): array<string, mixed>
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L214)
@@ -173,7 +165,6 @@ public function jsonSerialize(): array<string, mixed>
 
 ```php
 public function key(): string
-
 ```
 
 Get the current iterator key. This method returns the current string key in the collection iteration. For keyed collections, this is always a string identifier.
@@ -188,7 +179,6 @@ Get the current iterator key. This method returns the current string key in the 
 
 ```php
 public function next(): void
-
 ```
 
 Move the iterator to the next position. This method advances the internal iterator pointer to the next key-value pair in the collection.
@@ -203,7 +193,6 @@ Move the iterator to the next position. This method advances the internal iterat
 
 ```php
 public function offsetExists(mixed $offset): bool
-
 ```
 
 Check if an offset exists in the collection. This method determines whether the collection contains an item with the specified key.
@@ -224,7 +213,6 @@ Check if an offset exists in the collection. This method determines whether the 
 
 ```php
 public function offsetGet(mixed $offset): ?OpenFGA\Models\ModelInterface
-
 ```
 
 Get an item by its offset key.
@@ -245,7 +233,6 @@ Get an item by its offset key.
 
 ```php
 public function offsetSet(mixed $offset, mixed $value): void
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/ConditionParameters.php#L88)
@@ -265,7 +252,6 @@ public function offsetSet(mixed $offset, mixed $value): void
 
 ```php
 public function offsetUnset(mixed $offset): void
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L314)
@@ -284,7 +270,6 @@ public function offsetUnset(mixed $offset): void
 
 ```php
 public function rewind(): void
-
 ```
 
 Reset the iterator to the beginning of the collection. This method moves the internal iterator pointer back to the first key-value pair in the collection.
@@ -301,7 +286,6 @@ Reset the iterator to the beginning of the collection. This method moves the int
 
 ```php
 public function schema(): CollectionSchemaInterface
-
 ```
 
 Get the schema definition for this collection type. Returns the schema that defines the structure and validation rules for this collection, including the expected item type and constraints.
@@ -316,7 +300,6 @@ Get the schema definition for this collection type. Returns the schema that defi
 
 ```php
 public function toArray(): array
-
 ```
 
 Convert the collection to a standard PHP associative array. This method creates a native PHP associative array containing all items in the collection, preserving their string keys and values.
@@ -331,7 +314,6 @@ Convert the collection to a standard PHP associative array. This method creates 
 
 ```php
 public function valid(): bool
-
 ```
 
 Check if the current iterator position is valid. This method determines whether the current iterator position points to a valid key-value pair in the collection.

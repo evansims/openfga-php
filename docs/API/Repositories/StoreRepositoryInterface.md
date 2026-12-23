@@ -8,8 +8,7 @@ Repository interface for store operations. This interface defines the contract f
 - [Namespace](#namespace)
 - [Source](#source)
 - [Methods](#methods)
-
-- [`create()`](#create)
+  - [`create()`](#create)
   - [`delete()`](#delete)
   - [`get()`](#get)
   - [`list()`](#list)
@@ -30,7 +29,6 @@ Repository interface for store operations. This interface defines the contract f
 
 ```php
 public function create(string $name): ResultInterface
-
 ```
 
 Create a new store with the specified name. Creates a new OpenFGA store which serves as a container for authorization models and relationship tuples. Each store is isolated from others, allowing you to manage multiple authorization configurations in a single OpenFGA instance.
@@ -51,7 +49,6 @@ Create a new store with the specified name. Creates a new OpenFGA store which se
 
 ```php
 public function delete(string $storeId): ResultInterface
-
 ```
 
 Delete an existing store by ID. Permanently removes a store and all its associated data including authorization models and relationship tuples. This operation cannot be undone, so use with caution in production environments.
@@ -72,7 +69,6 @@ Delete an existing store by ID. Permanently removes a store and all its associat
 
 ```php
 public function get(string $storeId): ResultInterface
-
 ```
 
 Get a store by ID. Retrieves the details of an existing store including its name and timestamps. Use this to verify a store exists or to get its current metadata.
@@ -97,7 +93,6 @@ public function list(
     int|null $pageSize = NULL,
     string|null $name = NULL,
 ): ResultInterface
-
 ```
 
 List available stores with optional pagination. Retrieves a paginated list of all stores accessible to the authenticated client. Use the continuation token from a previous response to fetch subsequent pages when dealing with large numbers of stores.
@@ -106,11 +101,11 @@ List available stores with optional pagination. Retrieves a paginated list of al
 
 #### Parameters
 
-| Name                 | Type                   | Description                                                                 |
-| -------------------- | ---------------------- | --------------------------------------------------------------------------- |
-| `$continuationToken` | `string` &#124; `null` | Token from previous response to get next page                               |
-| `$pageSize`          | `int` &#124; `null`    | Maximum number of stores to return (1-100)                                  |
-| `$name`              | `string` &#124; `null` | Return only the stores with exactly this name, for example &#039;acme&#039; |
+| Name                 | Type                   | Description                                                       |
+| -------------------- | ---------------------- | ----------------------------------------------------------------- |
+| `$continuationToken` | `string` &#124; `null` | Token from previous response to get next page                     |
+| `$pageSize`          | `int` &#124; `null`    | Maximum number of stores to return (1-100)                        |
+| `$name`              | `string` &#124; `null` | Return only the stores with exactly this name, for example 'acme' |
 
 #### Returns
 

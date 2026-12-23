@@ -10,8 +10,7 @@ Represents a union operation between multiple nodes in a userset tree. A node un
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getNodes()`](#getnodes)
+  - [`getNodes()`](#getnodes)
   - [`jsonSerialize()`](#jsonserialize)
 
 </details>
@@ -39,7 +38,6 @@ Represents a union operation between multiple nodes in a userset tree. A node un
 
 ```php
 public function getNodes(): array<int, NodeInterface>
-
 ```
 
 Get the collection of nodes that participate in this union. Returns all the nodes that are combined in this union operation. The union result includes users from any of these nodes.
@@ -54,7 +52,6 @@ Get the collection of nodes that participate in this union. Returns all the node
 
 ```php
 public function jsonSerialize(): array
-
 ```
 
 Serialize the node union to its JSON representation.
@@ -63,4 +60,4 @@ Serialize the node union to its JSON representation.
 
 #### Returns
 
-`array`
+`array` — The serialized node union data

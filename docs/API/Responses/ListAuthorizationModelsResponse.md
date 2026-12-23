@@ -10,8 +10,7 @@ Response containing a paginated list of authorization models. This response prov
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`fromResponse()`](#fromresponse)
+  - [`fromResponse()`](#fromresponse)
   - [`getContinuationToken()`](#getcontinuationtoken)
   - [`getModels()`](#getmodels)
   - [`schema()`](#schema)
@@ -48,7 +47,6 @@ public function fromResponse(
     HttpRequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
-
 ```
 
 Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
@@ -71,7 +69,6 @@ Create a response instance from an HTTP response. This method transforms a raw H
 
 ```php
 public function getContinuationToken(): ?string
-
 ```
 
 Get the continuation token for pagination. Returns a token that can be used to retrieve the next page of results when the total number of authorization models exceeds the page size limit. If null, there are no more results to fetch.
@@ -86,7 +83,6 @@ Get the continuation token for pagination. Returns a token that can be used to r
 
 ```php
 public function getModels(): OpenFGA\Models\Collections\AuthorizationModelsInterface
-
 ```
 
 Get the collection of authorization models. Returns a type-safe collection containing the authorization model objects from the current page of results. Each model includes its ID, type definitions, schema version, and any conditions.
@@ -103,7 +99,6 @@ Get the collection of authorization models. Returns a type-safe collection conta
 
 ```php
 public function schema(): SchemaInterface
-
 ```
 
 Get the schema definition for this response. Returns the schema that defines the structure and validation rules for authorization models listing response data, ensuring consistent parsing and validation of API responses.
