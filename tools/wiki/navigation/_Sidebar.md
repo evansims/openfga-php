@@ -54,9 +54,6 @@
 - **[Serialization Exception](API-Exceptions-SerializationException)**
 - **[More Exceptions …](API-Exceptions-README)**
 
-### Integration
-- **[Service Provider](API-Integration-ServiceProvider)**
-
 ### Models
 - **[Authorization Model](API-Models-AuthorizationModel)**
 - **[Store](API-Models-Store)**

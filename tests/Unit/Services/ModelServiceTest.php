@@ -140,7 +140,7 @@ describe('ModelService', function (): void {
         });
     });
 
-    describe('listAllModels', function (): void {
+    describe('listModels', function (): void {
         it('forwards pagination parameters to the repository', function (): void {
             $continuationToken = 'token-abc';
             $pageSize = 10;
@@ -151,7 +151,7 @@ describe('ModelService', function (): void {
                 ->with($pageSize, $continuationToken)
                 ->willReturn(new Success(null));
 
-            $result = $this->service->listAllModels(
+            $result = $this->service->listModels(
                 continuationToken: $continuationToken,
                 pageSize: $pageSize,
             );
@@ -167,7 +167,7 @@ describe('ModelService', function (): void {
                 ->method('list')
                 ->willReturn($failure);
 
-            $result = $this->service->listAllModels();
+            $result = $this->service->listModels();
 
             expect($result)->toBe($failure);
         });

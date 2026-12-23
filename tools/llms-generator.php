@@ -339,13 +339,6 @@ final readonly class LlmsGenerator
         ];
         $sections[] = $this->buildApiLinks($translationLinks, 'Translation/');
 
-        // Integration
-        $sections[] = '### Framework Integration';
-        $integrationLinks = [
-            'ServiceProvider.md' => 'Service provider for containers that use tbachert/spi',
-        ];
-        $sections[] = $this->buildApiLinks($integrationLinks, 'Integration/');
-
         return implode("\n\n", $sections);
     }
 
@@ -480,7 +473,7 @@ final readonly class LlmsGenerator
             ));
             ```
 
-            The SDK has no Laravel service provider, so bind the client in one of yours. `OpenFGA\Integration\ServiceProvider` is for containers that use `tbachert/spi`, and it doesn't register the client.
+            The SDK has no Laravel service provider, so bind the client in one of yours.
 
             ### Key Architecture Concepts
 

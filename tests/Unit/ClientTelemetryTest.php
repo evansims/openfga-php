@@ -10,10 +10,9 @@ use OpenFGA\AuthZen\Models\{Action, EvaluationItem, Resource, ResourceFilter, Su
 use OpenFGA\AuthZen\Models\Collections\EvaluationItems;
 use OpenFGA\Client;
 use OpenFGA\Events\{EventDispatcher, HttpRequestSentEvent, HttpResponseReceivedEvent, OperationCompletedEvent, OperationStartedEvent};
-use OpenFGA\Exceptions\ClientException;
 use OpenFGA\Models\{Assertion, AssertionTupleKey, BatchCheckItem, UserTypeFilter};
 use OpenFGA\Models\Collections\{Assertions, BatchCheckItems, TypeDefinitions, UserTypeFilters};
-use OpenFGA\Services\{AuthenticationService, HttpServiceInterface, TelemetryService};
+use OpenFGA\Services\{AuthenticationService, HttpServiceInterface, StoreServiceInterface, TelemetryService};
 use OpenFGA\Tests\Support\Http\RecordingHttpClient;
 use OpenFGA\Tests\Support\Observability\MockTelemetry;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
@@ -153,13 +152,11 @@ describe('Client telemetry', function (): void {
     });
 
     test('records a call whose work throws as failed and rethrows', function (): void {
-        $client = ($this->client)(
-            ['telemetry' => $telemetry = new MockTelemetry, 'httpMaxRetries' => 0],
-            $this->refused,
-        );
+        $stores = $this->createStub(StoreServiceInterface::class);
+        $stores->method('listStores')->willThrowException(new RuntimeException('broken service'));
+        $client = ($this->client)(['telemetry' => $telemetry = new MockTelemetry, 'storeService' => $stores]);
 
-        expect(static fn () => $client->listAuthorizationModels(store: 'store-id', pageSize: 0))
-            ->toThrow(ClientException::class);
+        expect(static fn () => $client->listStores())->toThrow(RuntimeException::class, 'broken service');
         expect($telemetry->operations)->toHaveCount(1);
         expect($telemetry->operations[0]['ends'])->toHaveCount(1);
         expect($telemetry->operations[0]['ends'][0]['success'])->toBeFalse();

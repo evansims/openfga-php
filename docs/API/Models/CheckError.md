@@ -62,7 +62,8 @@ $code = $result->getError()?->getInputError();
 
 if (null !== $code) {
     $code = json_encode(substr($code, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
-    echo "Check {$correlationId} was refused ({$code}); correct the check or the model\n";
+    $id = json_encode(substr((string) $correlationId, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
+    echo "Check {$id} was refused ({$code}); correct the check or the model\n";
 }
 
 ```
@@ -115,9 +116,10 @@ Get the server&#039;s description of what went wrong. Use this text in logs and 
 **Log why a check of a batch failed:**
 
 ```php
+$id = json_encode(substr((string) $correlationId, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
 $message = $result->getError()?->getMessage() ?? 'no message from the server';
 
-$logger->warning("Check {$correlationId} failed: " . json_encode(
+$logger->warning("Check {$id} failed: " . json_encode(
     substr($message, 0, 1_000),
     JSON_INVALID_UTF8_SUBSTITUTE,
 ));

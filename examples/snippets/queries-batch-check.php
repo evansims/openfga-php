@@ -85,14 +85,15 @@ if ($result->succeeded()) {
     $results = $response->getResult();
 
     foreach ($results as $correlationId => $checkResult) {
+        $id = json_encode(substr((string) $correlationId, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
         $error = $checkResult->getError();
 
         if (null !== $error) {
             $message = json_encode(substr($error->getMessage() ?? '', 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
-            echo "Check {$correlationId} failed: {$message}\n";
+            echo "Check {$id} failed: {$message}\n";
         } else {
             $allowed = $checkResult->getAllowed();
-            echo "Check {$correlationId}: " . ($allowed ? 'allowed' : 'denied') . "\n";
+            echo "Check {$id}: " . ($allowed ? 'allowed' : 'denied') . "\n";
         }
     }
 }

@@ -58,7 +58,7 @@ public function getContext(): ?object
 
 Get the context object for this check. This provides additional context data that can be used by conditions in the authorization model during evaluation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L192)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L194)
 
 #### Returns
 
@@ -73,7 +73,7 @@ public function getContextualTuples(): ?OpenFGA\Models\Collections\TupleKeysInte
 
 Get the contextual tuples for this check. These are additional tuples that are evaluated only for this specific check and are not persisted in the store.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L201)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L203)
 
 #### Returns
 
@@ -88,7 +88,7 @@ public function getCorrelationId(): string
 
 Get the correlation ID for this batch check item. This unique identifier maps the result back to this specific check. Must be alphanumeric characters or hyphens, maximum 36 characters.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L210)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L212)
 
 #### Returns
 
@@ -103,7 +103,7 @@ public function getTupleKey(): OpenFGA\Models\TupleKeyInterface
 
 Get the tuple key to be checked. This defines the user, relation, and object for the authorization check. The tuple is sent by its user, relation and object; a condition on it is not sent, because the API does not take one. Pass the values a condition needs as the context.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L219)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L221)
 
 #### Returns
 
@@ -116,7 +116,7 @@ public function jsonSerialize(): array<string, mixed>
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L234)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L236)
 
 #### Returns
 
@@ -148,7 +148,7 @@ public function toArray(): array<string, mixed>
 
 Write the item as an array that `fromArray()` reads back as the same item. This is the in-process round trip, such as for caching an item or queueing a check: `tuple_key` holds the checked tuple with its condition, `contextual_tuples` a list of tuple arrays with their conditions, and `context` the context object as it is. It is not what the API takes; `jsonSerialize()` writes that shape.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L257)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L259)
 
 #### Returns
 

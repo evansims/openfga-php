@@ -88,7 +88,7 @@ $allowed = $client->authZen()->evaluate(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L309)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L310)
 
 #### Returns
 
@@ -106,7 +106,7 @@ public function batchCheck(
 
 ```
 
-Performs multiple authorization checks in a single batch request. This method allows checking multiple user-object relationships simultaneously for better performance when multiple authorization decisions are needed. Each check in the batch has a correlation ID to map results back to the original requests. The batch check operation supports the same features as individual checks: contextual tuples, custom contexts, and detailed error information for each check.
+Performs multiple authorization checks in a single batch request. This method allows checking multiple user-object relationships simultaneously for better performance when multiple authorization decisions are needed. Each check in the batch has a correlation ID to map results back to the original requests. The server accepts at most 50 checks per request by default. An empty collection returns a Failure and sends nothing. The server refuses a batch that uses one correlation ID twice. The batch check operation supports the same features as individual checks: contextual tuples, custom contexts, and detailed error information for each check.
 
 **Batch checking multiple permissions efficiently:**
 
@@ -135,14 +135,14 @@ $result = $client->batchCheck(
 if ($result->succeeded()) {
     $responses = $result->unwrap()->getResult();
     foreach ($responses as $correlationId => $response) {
-        echo $correlationId . ': ' .
-             ($response->getAllowed() ? 'ALLOWED' : 'DENIED') . "\n";
+        $id = json_encode(substr((string) $correlationId, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
+        echo $id . ': ' . ($response->getAllowed() ? 'ALLOWED' : 'DENIED') . "\n";
     }
 }
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L324)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L325)
 
 #### Parameters
 
@@ -155,7 +155,7 @@ if ($result->succeeded()) {
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — The batch check results
+[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains BatchCheckResponseInterface, Failure contains Throwable
 
 ### check
 
@@ -208,7 +208,7 @@ $result = $client->check(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L348)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L349)
 
 #### Parameters
 
@@ -270,7 +270,7 @@ if ($result->succeeded()) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L386)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L387)
 
 #### Parameters
 
@@ -292,19 +292,19 @@ public function createStore(string $name): OpenFGA\Results\FailureInterface|Open
 
 ```
 
-Creates a new store with the given name. Stores provide data isolation for different applications or environments. Each store maintains its own authorization models, relationship tuples, and provides complete separation from other stores.
+Creates a new store with the given name. Stores provide data isolation for different applications or environments. Each store maintains its own authorization models, relationship tuples, and provides complete separation from other stores. Whitespace around the name is removed. A name that is then empty, or longer than 256 characters, returns a Failure and sends nothing.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L414)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L412)
 
 #### Parameters
 
-| Name    | Type     | Description                |
-| ------- | -------- | -------------------------- |
-| `$name` | `string` | The name for the new store |
+| Name    | Type     | Description                                      |
+| ------- | -------- | ------------------------------------------------ |
+| `$name` | `string` | The name for the new store, up to 256 characters |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains CreateStoreResponseInterface, Failure contains Throwable
+[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains the new StoreInterface, Failure contains Throwable
 
 ### deleteStore
 
@@ -315,9 +315,9 @@ public function deleteStore(
 
 ```
 
-Deletes a store.
+Deletes a store. It reads the store first, so a store that does not exist returns a Failure that names its ID.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L432)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L430)
 
 #### Parameters
 
@@ -327,7 +327,7 @@ Deletes a store.
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains DeleteStoreResponseInterface, Failure contains Throwable
+[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains null, Failure contains Throwable
 
 ### dsl
 
@@ -367,7 +367,7 @@ if ($result->succeeded()) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L451)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L449)
 
 #### Parameters
 
@@ -377,7 +377,13 @@ if ($result->succeeded()) {
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains AuthorizationModelInterface, Failure contains Throwable
+[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md)
+
+```php
+Success contains AuthorizationModelInterface, Failure contains Throwable,
+a SerializationException when the DSL syntax is invalid
+
+```
 
 ### executeAssertions
 
@@ -411,7 +417,7 @@ if (0 !== $report['failed']) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L473)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L471)
 
 #### Parameters
 
@@ -444,19 +450,19 @@ public function expand(
 
 ```
 
-Expands a relationship tuple to show all users that have the relationship.
+Expands a relationship on an object into the tree of usersets that grant it. Use it to see why a relationship holds: the tree has the users and usersets written directly on the object, and the relations the model computes it from. It goes one level deep. A userset such as &#039;group:finance#member&#039; and a computed relation are named, not resolved, so expand them in turn, or use listUsers() for the users themselves.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L496)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L494)
 
 #### Parameters
 
-| Name                | Type                                                                                                               | Description                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
-| `$store`            | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store containing the tuple              |
-| `$tuple`            | [`TupleKeyInterface`](Models/TupleKeyInterface.md)                                                                 | The tuple to expand; only its relation and  |
-| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model to use              |
-| `$contextualTuples` | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | Additional tuples for contextual evaluation |
-| `$consistency`      | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`                                                         | Override the default consistency level      |
+| Name                | Type                                                                                                               | Description                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `$store`            | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store containing the tuple                  |
+| `$tuple`            | [`TupleKeyInterface`](Models/TupleKeyInterface.md)                                                                 | The tuple to expand; only its relation and      |
+| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model to use, or null for the |
+| `$contextualTuples` | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | Additional tuples for contextual evaluation     |
+| `$consistency`      | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`                                                         | Override the default consistency level          |
 
 #### Returns
 
@@ -484,7 +490,7 @@ echo "{$statistics['total_assertions']} assertions cover {$metrics['coverage_per
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L528)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L526)
 
 #### Parameters
 
@@ -515,7 +521,7 @@ public function getAuthorizationModel(
 
 Retrieves an authorization model by ID.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L550)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L548)
 
 #### Parameters
 
@@ -537,7 +543,7 @@ public function getLanguage(): string
 
 Get the configured language for i18n translations.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L569)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L568)
 
 #### Returns
 
@@ -552,7 +558,7 @@ public function getLanguageEnum(): Language
 
 Get the configured language enum for type-safe access. Returns the Language enum representing the currently configured language, providing access to language metadata and type-safe operations.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L582)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L581)
 
 #### Returns
 
@@ -567,7 +573,7 @@ public function getLastRequest(): ?Psr\Http\Message\RequestInterface
 
 Retrieves the HTTP request the most recent call on the client sent. After a call that sent several requests, such as a non-transactional writeTuples() in chunks, this is the last of them. After a call that sent nothing, such as one with rejected arguments, one whose authentication failed, or dsl(), this is null; it never describes an earlier call. The returned request shows `[redacted]` in place of credential headers, so it is for inspection and not for sending again. A token request to an identity provider is never recorded here. With an HTTP service of your own, passed to the constructor as `httpService`, this and getLastResponse() rely on that service returning the same request instance from its getLastRequest() until it sends another request. Before the client&#039;s first call, both return what that service already holds.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L593)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L592)
 
 #### Returns
 
@@ -582,7 +588,7 @@ public function getLastResponse(): ?Psr\Http\Message\ResponseInterface
 
 Retrieves the HTTP response to the last request the most recent call on the client sent. This is the response to the request that getLastRequest() returns, so after a call that sent several requests it answers the last of them. A response with an error status, or with a body over the size limit, is still recorded. When that request got no response, for example because the connection failed, this is null. After a call that sent nothing, such as one with rejected arguments, one whose authentication failed, or dsl(), both getLastRequest() and getLastResponse() are null; they never describe an earlier call. A token request to an identity provider, and its response, are never recorded here. With an HTTP service of your own, see getLastRequest() for what this relies on.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L606)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L605)
 
 #### Returns
 
@@ -599,7 +605,7 @@ public function getStore(
 
 Retrieves store details by ID.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L621)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L620)
 
 #### Parameters
 
@@ -638,7 +644,7 @@ if (! $statistics['complete']) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L640)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L639)
 
 #### Parameters
 
@@ -662,9 +668,9 @@ public function listAuthorizationModels(
 
 ```
 
-Lists authorization models in a store with pagination. A page size below 1 is refused, one above 100 asks for 100, and null leaves it to the server.
+Lists authorization models in a store with pagination. Each call returns one page, newest model first. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server. An empty store ID returns a Failure and sends nothing.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L660)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L659)
 
 #### Parameters
 
@@ -694,7 +700,7 @@ public function listObjects(
 
 ```
 
-Lists objects that have a specific relationship with a user.
+Lists objects that have a specific relationship with a user. The server returns at most 1,000 objects by default, with nothing to say that it left some out. Use streamedListObjects() when there can be more.
 
 **List all documents a user can view:**
 
@@ -737,7 +743,7 @@ $result = $client->listObjects(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L689)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L682)
 
 #### Parameters
 
@@ -769,7 +775,7 @@ public function listStores(
 
 Lists all stores with pagination. Pass a name to find the stores with exactly that name instead of paging through every store. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L730)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L723)
 
 #### Parameters
 
@@ -798,7 +804,7 @@ public function listTupleChanges(
 
 Lists changes to relationship tuples in a store. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L753)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L746)
 
 #### Parameters
 
@@ -830,7 +836,7 @@ public function listUsers(
 
 ```
 
-Lists users that have a specific relationship with an object.
+Lists users that have a specific relationship with an object. The server returns at most 1,000 users by default, with nothing to say that it left some out.
 
 **List all users who can view a document:**
 
@@ -875,7 +881,7 @@ foreach ([new UserTypeFilter('user'), new UserTypeFilter('group', 'member')] as 
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L785)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L778)
 
 #### Parameters
 
@@ -906,7 +912,7 @@ public function readAssertions(
 
 Retrieves assertions for an authorization model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L826)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L819)
 
 #### Parameters
 
@@ -934,7 +940,7 @@ public function readTuples(
 
 Reads relationship tuples from a store with optional filtering and pagination. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L847)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L840)
 
 #### Parameters
 
@@ -968,7 +974,7 @@ public function streamedListObjects(
 
 Streams objects that a user has a specific relationship with. Returns all objects of a given type that the specified user has a relationship with, using a streaming response for memory-efficient processing of large result sets. This is ideal for handling thousands of objects without loading them all into memory. An error status from the server, such as 401 or 500, returns a Failure before anything is iterated. While you iterate, the generator delivers each object as it arrives and then throws a NetworkException when the stream carries an error, fails while it is read, or stops sending without ending: at once when the stream reports a read timeout, otherwise after 100 empty reads in a row. Objects delivered before the exception stay valid. A line longer than 1 MiB throws a SerializationException. Dropping the generator after you started reading it, but before its end, closes the response&#039;s body.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L879)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L872)
 
 #### Parameters
 
@@ -1012,7 +1018,7 @@ if (! $isReader) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L920)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L913)
 
 #### Parameters
 
@@ -1042,21 +1048,21 @@ public function writeAssertions(
 
 ```
 
-Creates or updates assertions for an authorization model.
+Replaces the assertions stored for an authorization model. To add one, read the stored assertions first and write them all. An empty collection, or an empty store ID, returns a Failure and sends nothing.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L942)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L935)
 
 #### Parameters
 
-| Name          | Type                                                                                   | Description                        |
-| ------------- | -------------------------------------------------------------------------------------- | ---------------------------------- |
-| `$store`      | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                           | The store containing the model     |
-| `$model`      | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` | The model to update assertions for |
-| `$assertions` | [`AssertionsInterface`](Models/Collections/AssertionsInterface.md)                     | The assertions to upsert           |
+| Name          | Type                                                                                   | Description                           |
+| ------------- | -------------------------------------------------------------------------------------- | ------------------------------------- |
+| `$store`      | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                           | The store containing the model        |
+| `$model`      | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `string` | The model whose assertions to replace |
+| `$assertions` | [`AssertionsInterface`](Models/Collections/AssertionsInterface.md)                     | The assertions to store               |
 
 #### Returns
 
-[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains WriteAssertionsResponseInterface, Failure contains Throwable
+[`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains true, Failure contains Throwable
 
 ### writeTuples
 
@@ -1078,7 +1084,7 @@ public function writeTuples(
 
 ```
 
-Writes or deletes relationship tuples in a store. This method supports both transactional (all-or-nothing) and non-transactional (independent operations) modes. In transactional mode, all operations must succeed or the entire request fails. In non-transactional mode, operations are processed independently with detailed success/failure tracking. In non-transactional mode, a chunk is sent again only when the server answers 409, 429, or 5xx, up to `maxRetries` times (at most 10). The first retry waits `retryDelaySeconds` and each later one twice as long, unless the answer carries a readable `Retry-After`, whose wait replaces it. No wait is longer than 30 seconds. A chunk is never sent again after a connection failure, because the server may already have applied it. `maxParallelRequests` sends up to that many chunks at once only when the PSR-18 client also implements HTTPlug&#039;s `HttpAsyncClient`, such as Guzzle 7 with `php-http/guzzle7-adapter`, or Symfony&#039;s `HttplugClient` with `guzzlehttp/promises`. With any other client, chunks are sent one after another. Results are reported in chunk order either way. Without a model, the server uses the store&#039;s latest model. An empty model ID fails with ClientError::Validation and sends nothing. The server fails a write of a tuple that already exists and a delete of a tuple that does not. `onDuplicateWrites: OnDuplicateWrites::IGNORE` skips a tuple already stored with the same condition; one stored with a different condition still fails. `onMissingDeletes: OnMissingDeletes::IGNORE` skips a tuple that does not exist. Every chunk of a non-transactional write carries the same settings.
+Writes or deletes relationship tuples in a store. This method supports both transactional (all-or-nothing) and non-transactional (independent chunks) modes. In transactional mode, all operations must succeed or the entire request fails, and one call holds at most 100 writes and deletes together; a larger one returns a Failure and sends nothing. In non-transactional mode, the operations are split into chunks, and each chunk is applied or refused as a whole. The call is then a Success when the server confirmed at least one chunk, so check `isCompleteSuccess()` on the response. In non-transactional mode, a chunk is sent again only when the server answers 409, 429, or 5xx, up to `maxRetries` times (at most 10). The first retry waits `retryDelaySeconds` and each later one twice as long, unless the answer carries a readable `Retry-After`, whose wait replaces it. No wait is longer than 30 seconds. A chunk is never sent again after a connection failure, because the server may already have applied it. `maxParallelRequests` sends up to that many chunks at once only when the PSR-18 client also implements HTTPlug&#039;s `HttpAsyncClient`, such as Guzzle 7 with `php-http/guzzle7-adapter`, or Symfony&#039;s `HttplugClient` with `guzzlehttp/promises`. With any other client, chunks are sent one after another. Results are reported in chunk order either way. Without a model, the server uses the store&#039;s latest model. An empty model ID fails with ClientError::Validation and sends nothing. The server fails a write of a tuple that already exists and a delete of a tuple that does not. `onDuplicateWrites: OnDuplicateWrites::IGNORE` skips a tuple already stored with the same condition; one stored with a different condition still fails. `onMissingDeletes: OnMissingDeletes::IGNORE` skips a tuple that does not exist. Every chunk of a non-transactional write carries the same settings.
 
 **Transactional write (all-or-nothing):**
 
@@ -1167,24 +1173,24 @@ $client->writeTuples(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L965)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L958)
 
 #### Parameters
 
-| Name                   | Type                                                                                                               | Description                                                     |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| `$store`               | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store to modify                                             |
-| `$model`               | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model to use; null for                        |
-| `$writes`              | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | Tuples to write (create or update)                              |
-| `$deletes`             | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | Tuples to delete, identified by user, relation                  |
-| `$transactional`       | `bool`                                                                                                             | Whether to use transactional mode (default: true)               |
-| `$maxParallelRequests` | `int`                                                                                                              | Chunks sent at once when the HTTP client can send               |
-| `$maxTuplesPerChunk`   | `int`                                                                                                              | Maximum tuples per chunk (non-transactional only, default: 100) |
-| `$maxRetries`          | `int`                                                                                                              | Chunk retries, 0 to 10 (default: 0)                             |
-| `$retryDelaySeconds`   | `float`                                                                                                            | Retry wait in seconds, up to 30 (default: 1.0)                  |
-| `$stopOnFirstError`    | `bool`                                                                                                             | Stop on first error (non-transactional only, default: false)    |
-| `$onDuplicateWrites`   | [`OnDuplicateWrites`](Models/Enums/OnDuplicateWrites.md) &#124; `null`                                             | How the server treats a write of a tuple                        |
-| `$onMissingDeletes`    | [`OnMissingDeletes`](Models/Enums/OnMissingDeletes.md) &#124; `null`                                               | How the server treats a delete of a tuple that                  |
+| Name                   | Type                                                                                                               | Description                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `$store`               | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store to modify                                          |
+| `$model`               | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model to use; null for                     |
+| `$writes`              | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | Tuples to write; one that is already stored fails            |
+| `$deletes`             | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | Tuples to delete, identified by user, relation               |
+| `$transactional`       | `bool`                                                                                                             | Whether to use transactional mode (default: true)            |
+| `$maxParallelRequests` | `int`                                                                                                              | Chunks sent at once when the HTTP client can send            |
+| `$maxTuplesPerChunk`   | `int`                                                                                                              | Maximum tuples per chunk, 1 to 100 (non-transactional        |
+| `$maxRetries`          | `int`                                                                                                              | Chunk retries, 0 to 10 (default: 0)                          |
+| `$retryDelaySeconds`   | `float`                                                                                                            | Retry wait in seconds, up to 30 (default: 1.0)               |
+| `$stopOnFirstError`    | `bool`                                                                                                             | Stop on first error (non-transactional only, default: false) |
+| `$onDuplicateWrites`   | [`OnDuplicateWrites`](Models/Enums/OnDuplicateWrites.md) &#124; `null`                                             | How the server treats a write of a tuple                     |
+| `$onMissingDeletes`    | [`OnMissingDeletes`](Models/Enums/OnMissingDeletes.md) &#124; `null`                                               | How the server treats a delete of a tuple that               |
 
 #### Returns
 

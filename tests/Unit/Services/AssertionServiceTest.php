@@ -557,6 +557,9 @@ describe('AssertionService', function (): void {
         ]);
 
         it('leaves the message on the server error itself as the server sent it', function (): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+            $this->authorizationService->expects($this->never())->method($this->anything());
+
             $message = "bad relation\n\e[31m" . str_repeat('x', 10_000);
             $error = new CheckError(message: $message);
 

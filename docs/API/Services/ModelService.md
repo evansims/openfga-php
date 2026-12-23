@@ -15,7 +15,7 @@ Service implementation for managing OpenFGA authorization models. Provides busin
   - [`createModel()`](#createmodel)
   - [`findModel()`](#findmodel)
   - [`getLatestModel()`](#getlatestmodel)
-  - [`listAllModels()`](#listallmodels)
+  - [`listModels()`](#listmodels)
   - [`validateModel()`](#validatemodel)
 
 </details>
@@ -70,7 +70,7 @@ public function createModel(
 
 ```
 
-Create a new authorization model with validation. Creates an immutable authorization model from the provided type definitions and optional conditions. The model is validated before creation to ensure it conforms to OpenFGA&#039;s schema requirements.
+Create a new authorization model with validation. Creates an immutable authorization model from the provided type definitions and optional conditions. The type definitions first go through validateModel(), and the server checks everything else.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L85)
 
@@ -84,7 +84,13 @@ Create a new authorization model with validation. Creates an immutable authoriza
 
 #### Returns
 
-[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the created model, or Failure with validation/creation errors
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
+
+```php
+Success with the CreateAuthorizationModelResponseInterface, which holds
+the new model&#039;s ID, or Failure with validation/creation errors
+
+```
 
 ### findModel
 
@@ -93,9 +99,9 @@ public function findModel(string $modelId): OpenFGA\Results\FailureInterface|Ope
 
 ```
 
-Find a specific authorization model by ID. Retrieves a model with enhanced error handling, providing clear messages when models are not found or other errors occur.
+Find a specific authorization model by ID. Read a model back to inspect its types and relations. A failure is returned as the repository gives it.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L105)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L103)
 
 #### Parameters
 
@@ -109,7 +115,7 @@ Find a specific authorization model by ID. Retrieves a model with enhanced error
 
 ```php
 Success with the repository&#039;s GetAuthorizationModelResponseInterface,
-or Failure with detailed error information
+or Failure with error details
 
 ```
 
@@ -122,7 +128,7 @@ public function getLatestModel(OpenFGA\Models\StoreInterface|string $store): Fai
 
 Get the most recent authorization model for a store. Retrieves the latest model version, which is typically the active model being used for authorization decisions. This is a convenience method that avoids needing to list all models and manually find the newest one. A service built over an HttpModelRepository works with that repository&#039;s store only: asking about another store returns a Failure and sends no request.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L123)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L120)
 
 #### Parameters
 
@@ -140,30 +146,36 @@ the store has no models, is not the repository&#039;s, or the request fails
 
 ```
 
-### listAllModels
+### listModels
 
 ```php
-public function listAllModels(
+public function listModels(
     ?string $continuationToken = NULL,
     ?int $pageSize = NULL,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 
 ```
 
-List all authorization models for a store. Retrieves all models with automatic pagination handling. This method aggregates results across multiple pages up to the specified limit.
+List one page of a store&#039;s authorization models, newest first. To get the next page, call it again with the continuation token of the response, until that token is null or empty. The models() helper follows the pages for you. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server, which returns 50 by default.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L172)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L169)
 
 #### Parameters
 
-| Name                 | Type                   | Description                                                    |
-| -------------------- | ---------------------- | -------------------------------------------------------------- |
-| `$continuationToken` | `string` &#124; `null` | Pagination token from a previous response                      |
-| `$pageSize`          | `int` &#124; `null`    | Maximum number of models to retrieve (null for server default) |
+| Name                 | Type                   | Description                                         |
+| -------------------- | ---------------------- | --------------------------------------------------- |
+| `$continuationToken` | `string` &#124; `null` | Token from the previous page, or null for the first |
+| `$pageSize`          | `int` &#124; `null`    | Maximum number of models per page, from 1 to 100    |
 
 #### Returns
 
-[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the models collection, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)
+
+```php
+Success with the ListAuthorizationModelsResponseInterface, or Failure
+with error details
+
+```
 
 ### validateModel
 
@@ -175,17 +187,17 @@ public function validateModel(
 
 ```
 
-Validate type definitions before creating a model. Performs validation on type definitions to catch errors before attempting to create a model. This is useful for providing immediate feedback in user interfaces or validation pipelines.
+Validate type definitions before creating a model. Catch two mistakes without a request: no type definitions at all, and two with the same type name. Everything else, such as a relation that names an unknown type, is checked by the server when you create the model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L185)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L180)
 
 #### Parameters
 
-| Name               | Type                                                                            | Description                            |
-| ------------------ | ------------------------------------------------------------------------------- | -------------------------------------- |
-| `$typeDefinitions` | [`TypeDefinitionsInterface`](../Models/Collections/TypeDefinitionsInterface.md) | The type definitions to validate       |
-| `$schemaVersion`   | [`SchemaVersion`](../Models/Enums/SchemaVersion.md)                             | The schema version to validate against |
+| Name               | Type                                                                            | Description                                                         |
+| ------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `$typeDefinitions` | [`TypeDefinitionsInterface`](../Models/Collections/TypeDefinitionsInterface.md) | The type definitions to validate                                    |
+| `$schemaVersion`   | [`SchemaVersion`](../Models/Enums/SchemaVersion.md)                             | The schema version of the model; it does not change what is checked |
 
 #### Returns
 
-[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success if valid, or Failure with validation errors
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with true, or Failure with the first mistake found

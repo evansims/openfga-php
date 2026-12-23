@@ -53,12 +53,13 @@ $code = $result->getError()?->getInputError();
 
 if (null !== $code) {
     $code = json_encode(substr($code, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
-    echo "Check {$correlationId} was refused ({$code}); correct the check or the model\n";
+    $id = json_encode(substr((string) $correlationId, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
+    echo "Check {$id} was refused ({$code}); correct the check or the model\n";
 }
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L54)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L56)
 
 #### Returns
 
@@ -82,7 +83,7 @@ if (null !== $result->getError()?->getInternalError()) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L73)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L75)
 
 #### Returns
 
@@ -106,16 +107,17 @@ Get the server&#039;s description of what went wrong. Use this text in logs and 
 **Log why a check of a batch failed:**
 
 ```php
+$id = json_encode(substr((string) $correlationId, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
 $message = $result->getError()?->getMessage() ?? 'no message from the server';
 
-$logger->warning("Check {$correlationId} failed: " . json_encode(
+$logger->warning("Check {$id} failed: " . json_encode(
     substr($message, 0, 1_000),
     JSON_INVALID_UTF8_SUBSTITUTE,
 ));
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L96)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L99)
 
 #### Returns
 
@@ -134,7 +136,7 @@ public function jsonSerialize(): array
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L102)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L105)
 
 #### Returns
 

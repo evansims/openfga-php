@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Models;
 
 use InvalidArgumentException;
-use OpenFGA\Exceptions\{ClientError, ClientThrowable};
+use OpenFGA\Exceptions\{ClientError, ClientThrowable, ErrorText};
 use OpenFGA\Messages;
 use OpenFGA\Models\Collections\{TupleKeys, TupleKeysInterface};
 use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
@@ -53,8 +53,8 @@ final class BatchCheckItem implements BatchCheckItemInterface
         private readonly ?object $context = null,
     ) {
         // Validate correlation ID format
-        if (1 !== preg_match('/^[\w\d-]{1,36}$/', $this->correlationId)) {
-            throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::INVALID_CORRELATION_ID, ['correlationId' => $this->correlationId, 'pattern' => '^[\w\d-]{1,36}$', ], ), ]);
+        if (1 !== preg_match('/^[\w\d-]{1,36}$/D', $this->correlationId)) {
+            throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::INVALID_CORRELATION_ID, ['correlationId' => ErrorText::cut($this->correlationId), 'pattern' => '^[\w\d-]{1,36}$', ], ), ]);
         }
     }
 
@@ -77,6 +77,8 @@ final class BatchCheckItem implements BatchCheckItemInterface
      * @throws ClientThrowable          If the batch check item creation fails
      * @throws InvalidArgumentException If the provided data structure is invalid
      * @throws ReflectionException      If schema reflection fails
+     *
+     * @return static The batch check item the data describes
      */
     public static function fromArray(array $data): static
     {

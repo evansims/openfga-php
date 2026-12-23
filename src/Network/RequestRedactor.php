@@ -6,8 +6,10 @@ namespace OpenFGA\Network;
 
 use InvalidArgumentException;
 use OpenFGA\Exceptions\ErrorText;
-use Psr\Http\Message\{RequestInterface, StreamFactoryInterface, UriInterface};
+use Psr\Http\Message\{RequestFactoryInterface, RequestInterface, StreamFactoryInterface, StreamInterface, UriInterface};
+use RuntimeException;
 use SensitiveParameter;
+use WeakMap;
 
 use function array_keys;
 use function in_array;
@@ -43,6 +45,42 @@ final class RequestRedactor
      * The most of a third-party message searched for the request's URL, in bytes.
      */
     private const int MAX_SEARCHED_BYTES = 4 * ErrorText::MAX_BYTES;
+
+    /**
+     * The copies copy() made, each kept only as long as the request it was made from.
+     *
+     * @var WeakMap<RequestInterface, RequestInterface>|null
+     */
+    private static ?WeakMap $copies = null;
+
+    /**
+     * Build a separate request that shows what a request sends, with its credentials redacted.
+     *
+     * Use this on a request that is still to be sent. The copy is a new request from the factory, so
+     * the two share nothing, even when the PSR-7 implementation changes a request in place or its clones
+     * share their headers. The body is copied into a new stream and the original's read position is
+     * kept. A body that cannot be rewound can be read only once, so the copy holds that same stream.
+     *
+     * @param RequestInterface        $request  The request as it is sent on the wire
+     * @param RequestFactoryInterface $requests The factory that creates the copy
+     * @param StreamFactoryInterface  $streams  The factory that creates the copy's body
+     *
+     * @throws InvalidArgumentException If the PSR-7 implementation rejects a part another one accepted
+     * @throws RuntimeException         If the body cannot be read
+     *
+     * @return RequestInterface The copy, with 'Authorization', 'Proxy-Authorization' and 'Cookie' shown as '[redacted]'
+     */
+    public static function copy(
+        #[SensitiveParameter]
+        RequestInterface $request,
+        RequestFactoryInterface $requests,
+        StreamFactoryInterface $streams,
+    ): RequestInterface {
+        self::$copies ??= new WeakMap;
+
+        return self::$copies[$request] ??= self::rebuild($request, $requests)
+            ->withBody(self::copyBody($request->getBody(), $streams));
+    }
 
     /**
      * Show the message of a failed request without the secrets the request's own URL may hold.
@@ -103,9 +141,11 @@ final class RequestRedactor
     /**
      * Copy a request with its credential header values replaced by the placeholder.
      *
-     * Use this before a request is stored, returned, thrown or dispatched. The original
-     * request is left untouched, and a request with no credential header (or one that
-     * is already redacted) is returned as the same instance.
+     * Use this before a request is stored, returned, thrown or dispatched, and copy() for one that
+     * is still to be sent. A request with no credential header (or one that is already redacted) is
+     * returned as the same instance. Otherwise the original is cloned first, so it keeps its headers
+     * even when the PSR-7 implementation changes a request in place. Only an implementation whose
+     * clones share their headers still changes the original.
      *
      * @param RequestInterface $request The request as it is sent on the wire
      *
@@ -123,15 +163,7 @@ final class RequestRedactor
             return $request;
         }
 
-        foreach (array_keys($headers) as $name) {
-            $request = $request->withoutHeader((string) $name);
-        }
-
-        foreach ($redacted as $name => $values) {
-            $request = $request->withHeader((string) $name, $values);
-        }
-
-        return $request;
+        return self::withHeaders(clone $request, $redacted);
     }
 
     /**
@@ -148,7 +180,7 @@ final class RequestRedactor
      */
     public static function url(#[SensitiveParameter] UriInterface $uri): string
     {
-        return (string) $uri->withUserInfo('')->withQuery('')->withFragment('');
+        return (string) (clone $uri)->withUserInfo('')->withQuery('')->withFragment('');
     }
 
     /**
@@ -174,13 +206,15 @@ final class RequestRedactor
     }
 
     /**
-     * Copy a request with its credential headers redacted and its body emptied.
+     * Build a separate request with its credential headers redacted and an empty body.
      *
-     * Use this for a token request, whose body carries the client secret.
+     * Use this for a token request, whose body carries the client secret. The copy shares nothing
+     * with the request, as copy() describes.
      *
-     * @param RequestInterface       $request The request as it is sent on the wire
-     *                                        (for example a client credentials token request)
-     * @param StreamFactoryInterface $streams The factory that creates the empty body
+     * @param RequestInterface        $request  The request as it is sent on the wire
+     *                                          (for example a client credentials token request)
+     * @param RequestFactoryInterface $requests The factory that creates the copy
+     * @param StreamFactoryInterface  $streams  The factory that creates the empty body
      *
      * @throws InvalidArgumentException If the PSR-7 implementation rejects a header or the empty body
      *
@@ -189,8 +223,80 @@ final class RequestRedactor
     public static function withoutBody(
         #[SensitiveParameter]
         RequestInterface $request,
+        RequestFactoryInterface $requests,
         StreamFactoryInterface $streams,
     ): RequestInterface {
-        return self::request($request)->withBody($streams->createStream(''));
+        return self::rebuild($request, $requests)->withBody($streams->createStream(''));
+    }
+
+    /**
+     * Copy a body into a new stream, leaving the original where it was read to.
+     *
+     * @param StreamInterface        $body    The body of the request as it is sent on the wire
+     * @param StreamFactoryInterface $streams The factory that creates the new stream
+     *
+     * @throws RuntimeException If the body cannot be read
+     *
+     * @return StreamInterface The new stream, or the same one when it cannot be rewound
+     */
+    private static function copyBody(StreamInterface $body, StreamFactoryInterface $streams): StreamInterface
+    {
+        if (! $body->isSeekable() || ! $body->isReadable()) {
+            return $body;
+        }
+
+        $position = $body->tell();
+        $body->rewind();
+        $content = $body->getContents();
+        $body->seek($position);
+
+        return $streams->createStream($content);
+    }
+
+    /**
+     * Build a new request with the method, URI, protocol version and redacted headers of another.
+     *
+     * @param RequestInterface        $request  The request as it is sent on the wire
+     * @param RequestFactoryInterface $requests The factory that creates the new request
+     *
+     * @throws InvalidArgumentException If the PSR-7 implementation rejects a part another one accepted
+     *
+     * @return RequestInterface The new request, without a body
+     */
+    private static function rebuild(
+        #[SensitiveParameter]
+        RequestInterface $request,
+        RequestFactoryInterface $requests,
+    ): RequestInterface {
+        $built = $requests->createRequest($request->getMethod(), (string) $request->getUri());
+
+        if ($built->getProtocolVersion() !== $request->getProtocolVersion()) {
+            $built = $built->withProtocolVersion($request->getProtocolVersion());
+        }
+
+        return self::withHeaders($built, self::headers($request->getHeaders()));
+    }
+
+    /**
+     * Give a request exactly these headers, in this order.
+     *
+     * @param RequestInterface     $request The request whose own headers are dropped; it may change in place
+     * @param array<array<string>> $headers The headers, keyed by name (for example `['Cookie' => ['[redacted]']]`)
+     *
+     * @throws InvalidArgumentException If the PSR-7 implementation rejects a header another one accepted
+     *
+     * @return RequestInterface The request with those headers
+     */
+    private static function withHeaders(RequestInterface $request, array $headers): RequestInterface
+    {
+        foreach (array_keys($request->getHeaders()) as $name) {
+            $request = $request->withoutHeader((string) $name);
+        }
+
+        foreach ($headers as $name => $values) {
+            $request = $request->withHeader((string) $name, $values);
+        }
+
+        return $request;
     }
 }

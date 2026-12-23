@@ -52,7 +52,7 @@ public function getRelation(): ?string
 
 ```
 
-Get the optional relation filter for limiting user types. When specified, this filter limits the results to users that have the specified relation to objects of the target type. This allows for more specific filtering beyond just the object type.
+Get the relation of the usersets to return. When set, the request returns usersets such as &#039;group:engineering#member&#039;, for the type &#039;group&#039; and the relation &#039;member&#039;, instead of single users.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilter.php#L56)
 
@@ -67,13 +67,13 @@ public function getType(): string
 
 ```
 
-Get the object type to filter by. This specifies the type of objects that users should be related to when filtering results. Only users connected to objects of this type will be included in the filtered results.
+Get the type of user to return. This is the type of the users in the answer, not of the object whose users are listed.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilter.php#L65)
 
 #### Returns
 
-`string` — The object type to filter by
+`string` — The user type (for example &#039;user&#039; or &#039;group&#039;)
 
 ### jsonSerialize
 

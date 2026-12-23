@@ -522,7 +522,8 @@ $results = checks(
 );
 
 foreach ($results as $correlationId => $allowed) {
-    echo "{$correlationId}: " . ($allowed ? 'allowed' : 'denied') . "\n";
+    $id = json_encode(substr((string) $correlationId, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
+    echo "{$id}: " . ($allowed ? 'allowed' : 'denied') . "\n";
 }
 ```
 

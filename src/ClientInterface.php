@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA;
 
 use DateTimeImmutable;
-use InvalidArgumentException;
 use OpenFGA\AuthZen\AuthZenInterface;
-use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\{AssertionsInterface, ConditionsInterface, TupleKeysInterface, TypeDefinitionsInterface, UserTypeFiltersInterface};
 use OpenFGA\Models\Collections\BatchCheckItemsInterface;
@@ -62,24 +60,23 @@ interface ClientInterface
      * This method allows checking multiple user-object relationships simultaneously
      * for better performance when multiple authorization decisions are needed.
      * Each check in the batch has a correlation ID to map results back to the
-     * original requests.
+     * original requests. The server accepts at most 50 checks per request by default.
+     *
+     * An empty collection returns a Failure and sends nothing. The server refuses a batch that uses one
+     * correlation ID twice.
      *
      * The batch check operation supports the same features as individual checks:
      * contextual tuples, custom contexts, and detailed error information for each check.
      *
-     * @param StoreInterface|string                   $store       The store to check against
-     * @param AuthorizationModelInterface|string|null $model       The authorization model to use, or null for the
-     *                                                             store's latest model
-     * @param BatchCheckItemsInterface                $checks      The batch check items; each item's tuple is sent without
-     *                                                             its condition, so put the values a condition needs in its
-     *                                                             context
-     * @param Consistency|null                        $consistency Override the default consistency level for every check in
-     *                                                             the batch, for example Consistency::HIGHER_CONSISTENCY
-     *
-     * @throws InvalidArgumentException If request validation fails
-     * @throws ClientThrowable          If the request cannot be built or sent
-     *
-     * @return FailureInterface|SuccessInterface The batch check results
+     * @param  StoreInterface|string                   $store       The store to check against
+     * @param  AuthorizationModelInterface|string|null $model       The authorization model to use, or null for the
+     *                                                              store's latest model
+     * @param  BatchCheckItemsInterface                $checks      The batch check items; each item's tuple is sent without
+     *                                                              its condition, so put the values a condition needs in its
+     *                                                              context
+     * @param  Consistency|null                        $consistency Override the default consistency level for every check in
+     *                                                              the batch, for example Consistency::HIGHER_CONSISTENCY
+     * @return FailureInterface|SuccessInterface       Success contains BatchCheckResponseInterface, Failure contains Throwable
      *
      * @example Batch checking multiple permissions efficiently
      * $checks = new BatchCheckItems([
@@ -106,8 +103,8 @@ interface ClientInterface
      * if ($result->succeeded()) {
      *     $responses = $result->unwrap()->getResult();
      *     foreach ($responses as $correlationId => $response) {
-     *         echo $correlationId . ': ' .
-     *              ($response->getAllowed() ? 'ALLOWED' : 'DENIED') . "\n";
+     *         $id = json_encode(substr((string) $correlationId, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
+     *         echo $id . ': ' . ($response->getAllowed() ? 'ALLOWED' : 'DENIED') . "\n";
      *     }
      * }
      *
@@ -231,8 +228,11 @@ interface ClientInterface
      * Each store maintains its own authorization models, relationship tuples,
      * and provides complete separation from other stores.
      *
-     * @param  string                            $name The name for the new store
-     * @return FailureInterface|SuccessInterface Success contains CreateStoreResponseInterface, Failure contains Throwable
+     * Whitespace around the name is removed. A name that is then empty, or longer than
+     * 256 characters, returns a Failure and sends nothing.
+     *
+     * @param  string                            $name The name for the new store, up to 256 characters
+     * @return FailureInterface|SuccessInterface Success contains the new StoreInterface, Failure contains Throwable
      *
      * @see https://openfga.dev/docs/getting-started/create-store Creating and managing stores
      */
@@ -243,8 +243,10 @@ interface ClientInterface
     /**
      * Deletes a store.
      *
+     * It reads the store first, so a store that does not exist returns a Failure that names its ID.
+     *
      * @param  StoreInterface|string             $store The store to delete
-     * @return FailureInterface|SuccessInterface Success contains DeleteStoreResponseInterface, Failure contains Throwable
+     * @return FailureInterface|SuccessInterface Success contains null, Failure contains Throwable
      */
     public function deleteStore(
         StoreInterface | string $store,
@@ -259,11 +261,9 @@ interface ClientInterface
      *
      * DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
      *
-     * @param string $dsl The DSL string to parse
-     *
-     * @throws Exceptions\SerializationException If the DSL syntax is invalid
-     *
-     * @return FailureInterface|SuccessInterface Success contains AuthorizationModelInterface, Failure contains Throwable
+     * @param  string                            $dsl The DSL string to parse
+     * @return FailureInterface|SuccessInterface Success contains AuthorizationModelInterface, Failure contains Throwable,
+     *                                           a SerializationException when the DSL syntax is invalid
      *
      * @example Parse a complete authorization model from DSL
      * $dsl = '
@@ -349,12 +349,18 @@ interface ClientInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Expands a relationship tuple to show all users that have the relationship.
+     * Expands a relationship on an object into the tree of usersets that grant it.
+     *
+     * Use it to see why a relationship holds: the tree has the users and usersets written
+     * directly on the object, and the relations the model computes it from. It goes one level
+     * deep. A userset such as 'group:finance#member' and a computed relation are named, not
+     * resolved, so expand them in turn, or use listUsers() for the users themselves.
      *
      * @param  StoreInterface|string                   $store            The store containing the tuple
      * @param  TupleKeyInterface                       $tuple            The tuple to expand; only its relation and
      *                                                                   object are sent
-     * @param  AuthorizationModelInterface|string|null $model            The authorization model to use
+     * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
+     *                                                                   store's latest model
      * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
      * @param  Consistency|null                        $consistency      Override the default consistency level
      * @return FailureInterface|SuccessInterface       Success contains ExpandResponseInterface, Failure contains Throwable
@@ -503,14 +509,12 @@ interface ClientInterface
     /**
      * Lists authorization models in a store with pagination.
      *
-     * A page size below 1 is refused, one above 100 asks for 100, and null leaves it to the server.
+     * Each call returns one page, newest model first. A page size below 1 asks for 1, one above 100
+     * asks for 100, and null leaves it to the server. An empty store ID returns a Failure and sends nothing.
      *
-     * @param StoreInterface|string $store             The store to list models from
-     * @param string|null           $continuationToken Token for pagination
-     * @param int|null              $pageSize          Maximum number of models per page, from 1 to 100
-     *
-     * @throws ClientThrowable If the store ID is empty or pageSize is below 1; nothing is sent
-     *
+     * @param  StoreInterface|string             $store             The store to list models from
+     * @param  string|null                       $continuationToken Token for pagination
+     * @param  int|null                          $pageSize          Maximum number of models per page, from 1 to 100
      * @return FailureInterface|SuccessInterface Success contains ListAuthorizationModelsResponseInterface, Failure contains Throwable
      */
     public function listAuthorizationModels(
@@ -521,6 +525,9 @@ interface ClientInterface
 
     /**
      * Lists objects that have a specific relationship with a user.
+     *
+     * The server returns at most 1,000 objects by default, with nothing to say that it left some out.
+     * Use streamedListObjects() when there can be more.
      *
      * @param  StoreInterface|string                   $store            The store to query
      * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
@@ -615,6 +622,8 @@ interface ClientInterface
 
     /**
      * Lists users that have a specific relationship with an object.
+     *
+     * The server returns at most 1,000 users by default, with nothing to say that it left some out.
      *
      * @param  StoreInterface|string                   $store            The store to query
      * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
@@ -777,12 +786,15 @@ interface ClientInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Creates or updates assertions for an authorization model.
+     * Replaces the assertions stored for an authorization model.
+     *
+     * To add one, read the stored assertions first and write them all. An empty collection, or an empty
+     * store ID, returns a Failure and sends nothing.
      *
      * @param  StoreInterface|string              $store      The store containing the model
-     * @param  AuthorizationModelInterface|string $model      The model to update assertions for
-     * @param  AssertionsInterface                $assertions The assertions to upsert
-     * @return FailureInterface|SuccessInterface  Success contains WriteAssertionsResponseInterface, Failure contains Throwable
+     * @param  AuthorizationModelInterface|string $model      The model whose assertions to replace
+     * @param  AssertionsInterface                $assertions The assertions to store
+     * @return FailureInterface|SuccessInterface  Success contains true, Failure contains Throwable
      */
     public function writeAssertions(
         StoreInterface | string $store,
@@ -794,9 +806,12 @@ interface ClientInterface
      * Writes or deletes relationship tuples in a store.
      *
      * This method supports both transactional (all-or-nothing) and non-transactional
-     * (independent operations) modes. In transactional mode, all operations must
-     * succeed or the entire request fails. In non-transactional mode, operations
-     * are processed independently with detailed success/failure tracking.
+     * (independent chunks) modes. In transactional mode, all operations must succeed
+     * or the entire request fails, and one call holds at most 100 writes and deletes
+     * together; a larger one returns a Failure and sends nothing. In non-transactional
+     * mode, the operations are split into chunks, and each chunk is applied or refused
+     * as a whole. The call is then a Success when the server confirmed at least one
+     * chunk, so check `isCompleteSuccess()` on the response.
      *
      * In non-transactional mode, a chunk is sent again only when the server
      * answers 409, 429, or 5xx, up to `maxRetries` times (at most 10). The
@@ -824,13 +839,15 @@ interface ClientInterface
      * @param  StoreInterface|string                   $store               The store to modify
      * @param  AuthorizationModelInterface|string|null $model               The authorization model to use; null for
      *                                                                      the store's latest model
-     * @param  TupleKeysInterface|null                 $writes              Tuples to write (create or update)
+     * @param  TupleKeysInterface|null                 $writes              Tuples to write; one that is already stored fails
+     *                                                                      the write unless `$onDuplicateWrites` skips it
      * @param  TupleKeysInterface|null                 $deletes             Tuples to delete, identified by user, relation
      *                                                                      and object; a condition on them is not sent
      * @param  bool                                    $transactional       Whether to use transactional mode (default: true)
      * @param  int                                     $maxParallelRequests Chunks sent at once when the HTTP client can send
      *                                                                      asynchronously, 1 to 20 (non-transactional only, default: 1)
-     * @param  int                                     $maxTuplesPerChunk   Maximum tuples per chunk (non-transactional only, default: 100)
+     * @param  int                                     $maxTuplesPerChunk   Maximum tuples per chunk, 1 to 100 (non-transactional
+     *                                                                      only, default: 100)
      * @param  int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
      * @param  float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
      * @param  bool                                    $stopOnFirstError    Stop on first error (non-transactional only, default: false)

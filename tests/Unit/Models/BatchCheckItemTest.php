@@ -7,13 +7,14 @@ namespace OpenFGA\Tests\Unit\Models;
 use Closure;
 use Exception;
 use InvalidArgumentException;
-use OpenFGA\Exceptions\ClientException;
+use OpenFGA\Exceptions\{ClientException, ErrorText};
 use OpenFGA\Models\{BatchCheckItem, Condition, RelationshipCondition, RelationshipConditionInterface};
 use OpenFGA\Models\Collections\TupleKeys;
 use OpenFGA\Schemas\SchemaInterface;
 use stdClass;
 
 use function OpenFGA\{tuple, tuples};
+use function strlen;
 
 it('creates a batch check item with required parameters', function (): void {
     $tupleKey = tuple('user:alice', 'reader', 'document:budget');
@@ -109,6 +110,28 @@ it('validates correlation ID format - invalid formats', function (): void {
             correlationId: $correlationId,
         ))->toThrow(ClientException::class);
     }
+});
+
+it('refuses a correlation ID that ends with a line break', function (): void {
+    expect(fn () => new BatchCheckItem(
+        tupleKey: tuple('user:alice', 'reader', 'document:budget'),
+        correlationId: "check-1\n",
+    ))->toThrow(ClientException::class);
+});
+
+it('cuts a refused correlation ID and escapes its control characters in the error', function (): void {
+    $create = fn () => new BatchCheckItem(
+        tupleKey: tuple('user:alice', 'reader', 'document:budget'),
+        correlationId: "a\nforged \x1B[31mred" . str_repeat('x', 20_000),
+    );
+
+    expect($create)->toThrow(function (ClientException $exception): void {
+        $message = $exception->getMessage();
+
+        expect($message)->toContain('a%0Aforged %1B[31mred');
+        expect(strlen($message))->toBeLessThan(ErrorText::MAX_BYTES + 512);
+        expect($message)->not->toMatch('/[\x00-\x1F\x7F]/');
+    });
 });
 
 it('serializes to JSON correctly with minimal data', function (): void {

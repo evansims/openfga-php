@@ -58,7 +58,6 @@ This documentation provides a complete reference for all classes, interfaces, an
   * [`Transformer`](./Transformer.md) - DSL to API model transformer
 * **[Translation](./Translation/README.md)** - Internationalization support
   * [`Messages`](./Messages.md) - All translatable messages in the SDK
-* **[Integration](./Integration/README.md)** - Framework integration helpers
 
 ### Validation & Schemas
 
@@ -223,7 +222,7 @@ This documentation provides a complete reference for all classes, interfaces, an
 | [`TypedWildcardInterface`](./Models/TypedWildcardInterface.md)                                          | `Models`                     | Defines the contract for typed wildcard specifications. A typed wildcard represents &quot;all users of a specific type&quot; in... |
 | [`UserInterface`](./Models/UserInterface.md)                                                            | `Models`                     | Represents a user in an OpenFGA authorization model. In OpenFGA, users are flexible entities that can represent vario...           |
 | [`UserObjectInterface`](./Models/UserObjectInterface.md)                                                | `Models`                     | Represents a user object in OpenFGA authorization model. User objects are typed entities that can be subjects in auth...           |
-| [`UserTypeFilterInterface`](./Models/UserTypeFilterInterface.md)                                        | `Models`                     | Represents a filter for limiting users by their relationships to specific object types. User type filters are used in...           |
+| [`UserTypeFilterInterface`](./Models/UserTypeFilterInterface.md)                                        | `Models`                     | Represents the type of user a list users request returns. OpenFGA lists the users of one type at a time, so a listUse...           |
 | [`UserTypeFiltersInterface`](./Models/Collections/UserTypeFiltersInterface.md)                          | `Models\Collections`         |                                                                                                                                    |
 | [`UsersInterface`](./Models/Collections/UsersInterface.md)                                              | `Models\Collections`         | Represents a collection of users in authorization contexts. This collection manages users who have been granted acces...           |
 | [`UsersListInterface`](./Models/Collections/UsersListInterface.md)                                      | `Models\Collections`         |                                                                                                                                    |
@@ -367,7 +366,6 @@ This documentation provides a complete reference for all classes, interfaces, an
 | [`SchemaRegistry`](./Schemas/SchemaRegistry.md)                                        | `Schemas`                    | Centralized registry for managing schema definitions across the OpenFGA system. This registry provides a static, glob...                |
 | [`SchemaValidator`](./Schemas/SchemaValidator.md)                                      | `Schemas`                    | Validates and transforms data according to registered JSON schemas. This validator ensures that API response data con...                |
 | [`SerializationException`](./Exceptions/SerializationException.md)                     | `Exceptions`                 | Serialization-related exception for the OpenFGA SDK. Thrown when data serialization, deserialization, or validation e...                |
-| [`ServiceProvider`](./Integration/ServiceProvider.md)                                  | `Integration`                | Service provider for automatic dependency injection container registration. This class enables automatic registration...                |
 | [`SimpleConcurrentExecutor`](./Network/SimpleConcurrentExecutor.md)                    | `Network`                    | Simple concurrent executor implementation. This implementation provides a fallback for environments without Fiber sup...                |
 | [`SourceInfo`](./Models/SourceInfo.md)                                                 | `Models`                     | Represents source file information for debugging and development tools. SourceInfo provides metadata about where elem...                |
 | [`Store`](./Models/Store.md)                                                           | `Models`                     | Represents an OpenFGA authorization store that contains your permission data. A Store is a container for all your aut...                |

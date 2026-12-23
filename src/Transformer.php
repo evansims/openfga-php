@@ -567,7 +567,7 @@ final class Transformer implements TransformerInterface
         }
 
         // Handle direct type assignments: [user] or [user, organization#member]
-        if (1 === preg_match('/^\[(.+)\]$/', $term, $m)) {
+        if (1 === preg_match('/^\[(.+)\]$/D', $term, $m)) {
             $types = self::trimEach(explode(',', $m[1]));
 
             if (in_array('', $types, true)) {

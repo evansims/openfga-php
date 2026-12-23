@@ -1,6 +1,6 @@
 # AssertionServiceInterface
 
-Service interface for managing OpenFGA authorization model assertions. This service provides business-focused operations for working with assertions, which are test cases that validate the behavior of authorization models. Assertions help ensure that your authorization model works as expected by defining specific scenarios and their expected outcomes. ## Core Operations The service supports assertion management with enhanced functionality: - Read existing assertions from authorization models - Write new assertions to validate model behavior - Validate assertion syntax and logic - Batch operations for managing multiple assertions ## Assertion Validation Assertions define test cases like: - &quot;user:anne should have reader access to document:budget-2024&quot; - &quot;user:bob should NOT have admin access to folder:public&quot; - &quot;group:finance#member should have write access to report:quarterly&quot; ## Usage Example ```php $assertionService = new AssertionService( assertionRepository: $assertionRepository, authorizationService: $authorizationService, storeId: $storeId, ); Read existing assertions $assertions = $assertionService-&gt;readAssertions($modelId)-&gt;unwrap()-&gt;getAssertions(); Write new assertions $newAssertions = new Assertions([ new Assertion( new AssertionTupleKey(&#039;user:anne&#039;, &#039;reader&#039;, &#039;document:budget&#039;), true // expected result ) ]); $assertionService-&gt;writeAssertions($modelId, $newAssertions)-&gt;unwrap(); Run them against the model $report = $assertionService-&gt;executeAssertions($modelId, $newAssertions)-&gt;unwrap(); echo &quot;{$report[&#039;passed&#039;]} of {$report[&#039;total&#039;]} assertions passed\n&quot;; ```
+Service interface for managing OpenFGA authorization model assertions. This service provides business-focused operations for working with assertions, which are test cases that validate the behavior of authorization models. Assertions help ensure that your authorization model works as expected by defining specific scenarios and their expected outcomes. ## Core Operations The service supports assertion management with enhanced functionality: - Read existing assertions from authorization models - Replace a model&#039;s assertions, or clear them - Check that assertions are complete before you write them - Run assertions and report which ones hold, and which relations they cover ## Assertion Validation Assertions define test cases like: - &quot;user:anne should have reader access to document:budget-2024&quot; - &quot;user:bob should NOT have admin access to folder:public&quot; - &quot;group:finance#member should have write access to report:quarterly&quot; ## Usage Example ```php $assertionService = new AssertionService( assertionRepository: $assertionRepository, authorizationService: $authorizationService, storeId: $storeId, ); Read existing assertions $assertions = $assertionService-&gt;readAssertions($modelId)-&gt;unwrap()-&gt;getAssertions(); Replace them with new assertions $newAssertions = new Assertions([ new Assertion( new AssertionTupleKey(&#039;user:anne&#039;, &#039;reader&#039;, &#039;document:budget&#039;), true // expected result ) ]); $assertionService-&gt;writeAssertions($modelId, $newAssertions)-&gt;unwrap(); Run them against the model $report = $assertionService-&gt;executeAssertions($modelId, $newAssertions)-&gt;unwrap(); echo &quot;{$report[&#039;passed&#039;]} of {$report[&#039;total&#039;]} assertions passed\n&quot;; ```
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -147,20 +147,20 @@ public function validateAssertions(
 
 ```
 
-Validate assertion syntax and logic. Checks that assertions are properly formatted and reference valid types and relations from the authorization model. This helps catch errors before deploying assertions to production.
+Check that assertions are complete, without a request. Refuses an empty collection, and an assertion with an empty user, relation or object. It does not read the model, so an assertion that names a type or relation the model does not define passes here; the server refuses it when you write it.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AssertionServiceInterface.php#L188)
 
 #### Parameters
 
-| Name                    | Type                                                                  | Description                                 |
-| ----------------------- | --------------------------------------------------------------------- | ------------------------------------------- |
-| `$assertions`           | [`AssertionsInterface`](../Models/Collections/AssertionsInterface.md) | The assertions to validate                  |
-| `$authorizationModelId` | `string`                                                              | The authorization model to validate against |
+| Name                    | Type                                                                  | Description                                    |
+| ----------------------- | --------------------------------------------------------------------- | ---------------------------------------------- |
+| `$assertions`           | [`AssertionsInterface`](../Models/Collections/AssertionsInterface.md) | The assertions to validate                     |
+| `$authorizationModelId` | `string`                                                              | The authorization model they are for; not read |
 
 #### Returns
 
-[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success if valid, or Failure with validation errors
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with true, or Failure with the first mistake found
 
 ### writeAssertions
 
@@ -172,9 +172,9 @@ public function writeAssertions(
 
 ```
 
-Write assertions to an authorization model. Updates the test assertions for the specified authorization model. Assertions help validate that your authorization model works as expected by defining specific test cases and their expected outcomes.
+Write assertions to an authorization model. Replaces every assertion stored for the specified authorization model with these. To add one, read the stored assertions first and write them all. An empty collection returns a Failure; use clearAssertions() to remove them all. Assertions help validate that your authorization model works as expected by defining specific test cases and their expected outcomes.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AssertionServiceInterface.php#L204)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AssertionServiceInterface.php#L207)
 
 #### Parameters
 

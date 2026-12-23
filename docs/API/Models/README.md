@@ -49,7 +49,7 @@ Domain models representing OpenFGA entities like stores, tuples, and authorizati
 | [`TypedWildcardInterface`](./TypedWildcardInterface.md) | Defines the contract for typed wildcard specifications. A typed wildcard represents "all users of... |
 | [`UserInterface`](./UserInterface.md) | Represents a user in an OpenFGA authorization model. In OpenFGA, users are flexible entities that... |
 | [`UserObjectInterface`](./UserObjectInterface.md) | Represents a user object in OpenFGA authorization model. User objects are typed entities that can... |
-| [`UserTypeFilterInterface`](./UserTypeFilterInterface.md) | Represents a filter for limiting users by their relationships to specific object types. User type... |
+| [`UserTypeFilterInterface`](./UserTypeFilterInterface.md) | Represents the type of user a list users request returns. OpenFGA lists the users of one type at ... |
 | [`UsersListUserInterface`](./UsersListUserInterface.md) | Represents a user in a list context for authorization operations. UsersListUser provides a simple... |
 | [`UsersetInterface`](./UsersetInterface.md) | Defines the contract for userset specifications in authorization models. A userset represents a c... |
 | [`UsersetTreeDifferenceInterface`](./UsersetTreeDifferenceInterface.md) | Defines a difference operation node in authorization evaluation trees. UsersetTreeDifference repr... |

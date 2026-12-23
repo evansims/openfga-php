@@ -24,6 +24,8 @@ interface ContextInterface
      * Get the current ambient context.
      *
      * @throws RuntimeException when no context is active
+     *
+     * @return self The innermost active context
      */
     public static function current(): self;
 
@@ -50,6 +52,8 @@ interface ContextInterface
 
     /**
      * Get the previous context in the stack.
+     *
+     * @return self|null The context the current one was entered in, or null when there is none
      */
     public static function getPrevious(): ?self;
 

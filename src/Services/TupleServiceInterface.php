@@ -30,10 +30,9 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  * ## Batch Operations
  *
  * For high-throughput scenarios, the service provides:
- * - Batch writes for multiple tuples in a single operation
- * - Transaction support for atomicity guarantees
- * - Automatic chunking to respect API limits
- * - Duplicate filtering to optimize performance
+ * - Transactional writes of at most 100 tuples, applied all or none
+ * - Non-transactional writes of any size, split into chunks of at most 100 tuples
+ * - Duplicate filtering, so a tuple given twice is sent once
  *
  * ## Usage Example
  *
@@ -256,15 +255,19 @@ interface TupleServiceInterface
     /**
      * List changes to tuples over time for auditing purposes.
      *
-     * Retrieves a chronological log of tuple changes (writes and deletes)
-     * within the specified time range, useful for compliance and debugging.
+     * Follow who gained and lost access, for compliance or debugging. Each call returns one page of
+     * writes and deletes, oldest first. To get the next page, call it again with the continuation
+     * token of the response, until a page holds no changes.
+     *
+     * A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server,
+     * which returns 50 by default.
      *
      * @param  StoreInterface|string             $store             The store to list changes from
-     * @param  string|null                       $type              Filter by object type (optional)
-     * @param  DateTimeImmutable|null            $startTime         Start time for changes (optional)
-     * @param  string|null                       $continuationToken Token for pagination (optional)
-     * @param  int|null                          $pageSize          Maximum number of changes to retrieve (default: 100)
-     * @return FailureInterface|SuccessInterface Success with changes collection, or Failure with error details
+     * @param  string|null                       $type              Filter by object type (for example 'document')
+     * @param  DateTimeImmutable|null            $startTime         Only include changes at or after this time
+     * @param  string|null                       $continuationToken Token from the previous page, or null for the first
+     * @param  int|null                          $pageSize          Maximum number of changes per page, from 1 to 100
+     * @return FailureInterface|SuccessInterface Success with the ListTupleChangesResponse, or Failure with error details
      */
     public function listChanges(
         StoreInterface | string $store,
@@ -277,15 +280,19 @@ interface TupleServiceInterface
     /**
      * Read relationship tuples with optional filtering.
      *
-     * Retrieves tuples matching the specified criteria, with automatic pagination
-     * handling for large result sets.
+     * See which relationships are stored, such as everyone who was made a reader of a document. Each
+     * call returns one page. To get the next one, call it again with the continuation token of the
+     * response, until that token is null or empty.
+     *
+     * A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server,
+     * which returns 50 by default.
      *
      * @param  StoreInterface|string             $store             The store to read from
      * @param  TupleKeyInterface|null            $tupleKey          The tuple key to filter by (optional)
-     * @param  string|null                       $continuationToken Token for pagination (optional)
-     * @param  int|null                          $pageSize          Maximum number of tuples to retrieve (null for all)
+     * @param  string|null                       $continuationToken Token from the previous page, or null for the first
+     * @param  int|null                          $pageSize          Maximum number of tuples per page, from 1 to 100
      * @param  Consistency|null                  $consistency       Read consistency level (optional)
-     * @return FailureInterface|SuccessInterface Success with tuples collection, or Failure with error details
+     * @return FailureInterface|SuccessInterface Success with the ReadTuplesResponse, or Failure with error details
      */
     public function read(
         StoreInterface | string $store,
@@ -341,8 +348,16 @@ interface TupleServiceInterface
     /**
      * Write multiple relationship tuples in a batch operation.
      *
-     * Efficiently writes multiple tuples, with automatic chunking to respect
-     * API limits and optional duplicate filtering for performance optimization.
+     * Grant and revoke many relationships at once. A tuple given twice is sent once. A transactional
+     * batch applies all of its writes and deletes or none, and holds at most 100 of them together; a
+     * larger one fails with ClientError::Validation and sends nothing. With `$transactional` false,
+     * the batch is split into chunks, and each chunk is applied or refused as a whole.
+     *
+     * With `$transactional` false, a Success can hold chunks that failed: the call succeeds when the
+     * server confirmed at least one chunk. Check `isCompleteSuccess()` on the response, and read
+     * `getErrors()` for the chunks that failed. `$maxParallelRequests`, `$maxTuplesPerChunk`,
+     * `$maxRetries`, `$retryDelaySeconds` and `$stopOnFirstError` apply only to such a batch.
+     *
      * Without a model, the server uses the store's latest model; an empty model
      * ID fails with ClientError::Validation and sends nothing.
      *
@@ -359,9 +374,9 @@ interface TupleServiceInterface
      *                                                                      or Symfony's HttplugClient with
      *                                                                      guzzlehttp/promises); otherwise chunks
      *                                                                      are sent one after another, 1 to 20 (default: 1)
-     * @param  int                                     $maxTuplesPerChunk   Maximum tuples per chunk (default: 100)
-     * @param  int                                     $maxRetries          Maximum retries (default: 0)
-     * @param  float                                   $retryDelaySeconds   Retry delay in seconds (default: 1.0)
+     * @param  int                                     $maxTuplesPerChunk   Maximum tuples per chunk, 1 to 100 (default: 100)
+     * @param  int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
+     * @param  float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
      * @param  bool                                    $stopOnFirstError    Whether to stop on first error
      *                                                                      (default: false)
      * @param  OnDuplicateWrites|null                  $onDuplicateWrites   How the server treats a write of a tuple
@@ -370,7 +385,7 @@ interface TupleServiceInterface
      * @param  OnMissingDeletes|null                   $onMissingDeletes    How the server treats a delete of a tuple
      *                                                                      that does not exist; null or Error fails,
      *                                                                      Ignore skips it
-     * @return FailureInterface|SuccessInterface       Success if all written, or Failure with error details
+     * @return FailureInterface|SuccessInterface       Success with the WriteTuplesResponse, or Failure
      */
     public function writeBatch(
         StoreInterface | string $store,

@@ -129,7 +129,7 @@ final class HttpService implements HttpServiceInterface
     public function send(RequestInterface $request): HttpResponseInterface
     {
         $httpRequest = $this->requestManager->request($request);
-        $safeRequest = RequestRedactor::request($httpRequest);
+        $safeRequest = $this->redacted($httpRequest);
         $this->requestSent($safeRequest);
 
         try {
@@ -189,7 +189,7 @@ final class HttpService implements HttpServiceInterface
             $httpRequests[] = $manager->request($request);
         }
 
-        $safeRequests = array_map(RequestRedactor::request(...), $httpRequests);
+        $safeRequests = array_map($this->redacted(...), $httpRequests);
 
         foreach ($safeRequests as $safeRequest) {
             $this->requestSent($safeRequest);
@@ -383,7 +383,7 @@ final class HttpService implements HttpServiceInterface
             return $response;
         }
 
-        return $response->withBody($this->requestManager->getHttpStreamFactory()->createStream($content));
+        return (clone $response)->withBody($this->requestManager->getHttpStreamFactory()->createStream($content));
     }
 
     /**
@@ -426,6 +426,31 @@ final class HttpService implements HttpServiceInterface
         }
 
         return [$content, false];
+    }
+
+    /**
+     * Copy a request that is still to be sent, with its credentials redacted.
+     *
+     * With the SDK's own request manager the copy is a new request, so nothing an application does to it
+     * reaches the request that is sent. A request manager you supply may have no working PSR-17
+     * factories, so the request is cloned instead, or passed on as it is when it holds no credentials.
+     *
+     * @param HttpRequestInterface $request The request as it is sent on the wire
+     *
+     * @throws ClientThrowable          If no PSR-17 factory is available
+     * @throws InvalidArgumentException If the PSR-7 implementation rejects a header it returned itself
+     * @throws ReflectionException      If exception location capture fails
+     * @throws RuntimeException         If the request's body cannot be read
+     *
+     * @return HttpRequestInterface The request with its credentials redacted
+     */
+    private function redacted(#[SensitiveParameter] HttpRequestInterface $request): HttpRequestInterface
+    {
+        $manager = $this->requestManager;
+
+        return $manager instanceof RequestManager
+            ? RequestRedactor::copy($request, $manager->getHttpRequestFactory(), $manager->getHttpStreamFactory())
+            : RequestRedactor::request($request);
     }
 
     /**
