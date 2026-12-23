@@ -67,8 +67,7 @@
   "suggest": {
     "open-telemetry/api": "For observability support with metrics, tracing and logging",
     "open-telemetry/sdk": "For OpenTelemetry SDK implementation",
-    "php-http/httplug": "Lets maxParallelRequests send chunks concurrently through an async client such as Guzzle 7 with php-http/guzzle7-adapter, or Symfony's HttplugClient with guzzlehttp/promises",
-    "tbachert/spi": "For automatic service provider registration in SPI-compatible frameworks"
+    "php-http/httplug": "Lets maxParallelRequests send chunks concurrently through an async client such as Guzzle 7 with php-http/guzzle7-adapter, or Symfony's HttplugClient with guzzlehttp/promises"
   },
   "minimum-stability": "stable",
   "prefer-stable": true,
@@ -117,17 +116,6 @@
       "merge-scripts": true,
       "recurse": true,
       "replace": true
-    },
-    "spi": {
-      "OpenFGA\\Application\\Telemetry\\TelemetryInterface": [
-        "OpenFGA\\Integration\\ServiceProvider"
-      ],
-      "OpenFGA\\Domain\\Schema\\SchemaValidatorInterface": [
-        "OpenFGA\\Integration\\ServiceProvider"
-      ],
-      "OpenFGA\\TransformerInterface": [
-        "OpenFGA\\Integration\\ServiceProvider"
-      ]
     }
   },
   "scripts": {

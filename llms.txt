@@ -201,10 +201,6 @@ Complete API documentation is available in the GitHub wiki. Here's the organized
 - [Translator interface](https://github.com/evansims/openfga-php/wiki/API-Translation-TranslatorInterface)
 - [YAML parser for translation files](https://github.com/evansims/openfga-php/wiki/API-Translation-YamlParser)
 
-### Framework Integration
-
-- [Service provider for containers that use tbachert/spi](https://github.com/evansims/openfga-php/wiki/API-Integration-ServiceProvider)
-
 ## Quick Reference for AI Assistants
 
 ### Common Usage Patterns
@@ -487,7 +483,7 @@ $this->app->singleton(ClientInterface::class, static fn (): ClientInterface => n
 ));
 ```
 
-The SDK has no Laravel service provider, so bind the client in one of yours. `OpenFGA\Integration\ServiceProvider` is for containers that use `tbachert/spi`, and it doesn't register the client.
+The SDK has no Laravel service provider, so bind the client in one of yours.
 
 ### Key Architecture Concepts
 

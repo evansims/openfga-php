@@ -11,7 +11,6 @@
 | [`Context`](./Context/README.md) |  |
 | [`Events`](./Events/README.md) | Event system for cross-cutting concerns like logging and metrics collection. |
 | [`Exceptions`](./Exceptions/README.md) | Exception hierarchy for type-safe error handling throughout the SDK. |
-| [`Integration`](./Integration/README.md) | Framework integration helpers and service providers. |
 | [`Models`](./Models/README.md) | Domain models representing OpenFGA entities like stores, tuples, and authorization models. |
 | [`Network`](./Network/README.md) | HTTP client abstractions, retry strategies, and low-level networking components. |
 | [`Observability`](./Observability/README.md) | Telemetry providers and monitoring integrations for operational visibility. |

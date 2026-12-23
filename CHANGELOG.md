@@ -10,6 +10,7 @@
 - **Limits on listing stores:** `StoreService::listAllStores()` with a `maxItems` below 1 returns an empty collection without a request, so it no longer reports a server it can't reach. With a limit, its requests now carry a page size.
 - **Model calls with bad input:** `listAuthorizationModels()`, `getAuthorizationModel()`, and `createAuthorizationModel()` return a `Failure` for an empty store ID, where they threw a `ClientException`. If you catch that exception around the call, check the result or call `unwrap()` instead. `listAuthorizationModels()` with a page size below 1 now asks for 1 and succeeds, where it threw.
 - **Listing models through the model service:** `ModelServiceInterface::listAllModels()` is now `listModels()`, because it returns one page, as `StoreServiceInterface::listStores()` does. Rename your calls, and the method in any class of yours that implements the interface. `Client::listAuthorizationModels()` and the `models()` helper are unchanged.
+- **The SPI service provider is gone:** `OpenFGA\Integration\ServiceProvider` and the `extra.spi` entries in `composer.json` are removed. They registered the class for interfaces it doesn't implement, two of which don't exist, so `tbachert/spi` could not load anything through them. Create the `Transformer`, the `SchemaValidator`, or the client yourself, or bind them in your own container. See [Integration](docs/Features/Integration.md).
 
 ### Added
 
@@ -21,6 +22,10 @@
 - `executeAssertions()` cuts the server's text in each result's `error` to 8 KiB and shows its control characters escaped, such as `%0A` or `%1B`, as exceptions already do. A server could forge lines or send escape sequences to the terminal of an assertion runner that prints it. `CheckError::getMessage()` still returns the server's text exactly as sent, and its documentation now says so.
 - The error for a tuple whose user or object holds whitespace cuts the identifier it quotes to 8 KiB and shows its control characters escaped. A server could make `readTuples()` or `read()` fail with a message of any length, holding line breaks and escape sequences.
 - `ModelServiceInterface::listAllModels()` is renamed to `listModels()`. It returns one page of models, and the old name promised all of them.
+
+### Removed
+
+- `OpenFGA\Integration\ServiceProvider`, its `extra.spi` entries in `composer.json`, and the suggestion to install `tbachert/spi`. The entries named the class as an implementation of three interfaces, none of which it implements and two of which don't exist.
 
 ### Fixed
 

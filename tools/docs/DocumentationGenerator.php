@@ -1771,7 +1771,6 @@ final class DocumentationGenerator
             'Events' => 'Event system for cross-cutting concerns like logging and metrics collection.',
             'Factories' => 'Factory classes for consistent object creation and configuration.',
             'DI' => 'Dependency injection container and service provider for framework integration.',
-            'Integration' => 'Framework integration helpers and service providers.',
             'Language' => 'DSL parser and transformer for human-readable authorization models.',
             'Translation' => 'Internationalization support and message translation utilities.',
             'Schemas' => 'JSON schema validation for ensuring data integrity and type safety.',
