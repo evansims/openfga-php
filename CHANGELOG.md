@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-23
+
 ### Upgrading from 1.8.0
 
 - **Streams you stop reading early:** when you stop iterating `streamedListObjects()` before its end and drop the generator, the SDK now closes the response's body, so you can't read the rest of it from `getLastResponse()`. A stream read to its end, or one that failed, is left as it was.
