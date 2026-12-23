@@ -11,6 +11,7 @@ Represents a reference to a specific relation with optional conditions. A Relati
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getCondition()`](#getcondition)
   - [`getRelation()`](#getrelation)
   - [`getType()`](#gettype)
@@ -46,6 +47,28 @@ Represents a reference to a specific relation with optional conditions. A Relati
 | `OPENAPI_MODEL` | `RelationReference` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $type,
+    string|null $relation = null,
+    object|null $wildcard = null,
+    string|null $condition = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/RelationReference.php#L33)
+
+#### Parameters
+
+| Name         | Type                   | Description                              |
+| ------------ | ---------------------- | ---------------------------------------- |
+| `$type`      | `string`               | The type name for the relation reference |
+| `$relation`  | `string` &#124; `null` | Optional relation name                   |
+| `$wildcard`  | `object` &#124; `null` | Optional wildcard object                 |
+| `$condition` | `string` &#124; `null` | Optional condition name                  |
 
 ### getCondition
 

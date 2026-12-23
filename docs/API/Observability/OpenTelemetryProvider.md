@@ -9,6 +9,7 @@ OpenTelemetry implementation for OpenFGA SDK observability. This class provides 
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`endHttpRequest()`](#endhttprequest)
   - [`endOperation()`](#endoperation)
   - [`recordAuthenticationEvent()`](#recordauthenticationevent)
@@ -35,13 +36,30 @@ OpenTelemetry implementation for OpenFGA SDK observability. This class provides 
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(object $tracer, object $meter)
+```
+
+Create a new OpenTelemetry provider for OpenFGA SDK observability.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/OpenTelemetryProvider.php#L99)
+
+#### Parameters
+
+| Name      | Type     | Description                                   |
+| --------- | -------- | --------------------------------------------- |
+| `$tracer` | `object` | The OpenTelemetry tracer for creating spans   |
+| `$meter`  | `object` | The OpenTelemetry meter for recording metrics |
+
 ### endHttpRequest
 
 ```php
 public function endHttpRequest(
     ?object $span,
-    ?Psr\Http\Message\ResponseInterface $response = NULL,
-    ?Throwable $exception = NULL,
+    ?Psr\Http\Message\ResponseInterface $response = null,
+    ?Throwable $exception = null,
 ): void
 ```
 
@@ -67,7 +85,7 @@ End tracing for an HTTP request. Completes the HTTP request span, recording the 
 public function endOperation(
     ?object $span,
     bool $success,
-    ?Throwable $exception = NULL,
+    ?Throwable $exception = null,
     array $attributes = [],
 ): void
 ```
@@ -152,7 +170,7 @@ public function recordOperationMetrics(
     string $operation,
     float $duration,
     OpenFGA\Models\StoreInterface|string $store,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
     array $attributes = [],
 ): void
 ```
@@ -183,7 +201,7 @@ public function recordRetryAttempt(
     int $attempt,
     int $delayMs,
     string $outcome,
-    ?Throwable $exception = NULL,
+    ?Throwable $exception = null,
 ): void
 ```
 
@@ -256,7 +274,7 @@ Start tracing an HTTP request. Creates a new trace span for an outgoing HTTP req
 public function startOperation(
     string $operation,
     OpenFGA\Models\StoreInterface|string $store,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
     array $attributes = [],
 ): object
 ```

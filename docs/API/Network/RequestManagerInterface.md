@@ -110,7 +110,7 @@ Get the configured PSR-17 HTTP stream factory. Returns the factory used for crea
 ```php
 public static function handleResponseException(
     ResponseInterface $response,
-    HttpRequestInterface|null $request = NULL,
+    Psr\Http\Message\RequestInterface|null $request = null,
 ): never
 ```
 
@@ -136,7 +136,7 @@ Handle error responses by throwing appropriate exceptions. Analyzes HTTP error r
 ### request
 
 ```php
-public function request(RequestInterface $request): HttpRequestInterface
+public function request(RequestInterface $request): Psr\Http\Message\RequestInterface
 ```
 
 Convert an OpenFGA request into a PSR-7 HTTP request. Transforms high-level OpenFGA API requests into standardized PSR-7 HTTP requests that can be executed by any PSR-18 compliant HTTP client. This process includes: - Building the complete request URL from the base API URL and endpoint path - Setting appropriate HTTP method based on the operation type - Adding authentication headers using configured credentials - Serializing request data to JSON and creating appropriate body streams - Setting required headers (Content-Type, User-Agent, etc.) The conversion process ensures that all OpenFGA API requirements are met, including proper content negotiation, authentication, and request formatting according to the OpenFGA API specification. When the request's context says it is resendable, the returned PSR-7 request is remembered as one that send() may hand to the retry strategy. The PSR-7 request carries at most one Authorization header: the configured credentials' when there are any, otherwise the one the request's context carries. A value the PSR-7 library rejects fails with an AuthenticationException that does not hold it.
@@ -162,7 +162,7 @@ Convert an OpenFGA request into a PSR-7 HTTP request. Transforms high-level Open
 ### send
 
 ```php
-public function send(HttpRequestInterface $request): ResponseInterface
+public function send(Psr\Http\Message\RequestInterface $request): ResponseInterface
 ```
 
 Send an HTTP request and return the response. Executes the provided PSR-7 HTTP request using the configured HTTP client with comprehensive error handling and retry logic. This method handles: - Network-level errors (connection failures, timeouts, DNS issues) - HTTP-level errors (4xx and 5xx status codes) - Automatic retry logic for transient failures - Response validation and error context extraction The method provides detailed error information for debugging, including request/response details, error codes, and suggested remediation steps when requests fail. Successful responses are returned as-is for further processing by the calling code. Only a request that request() built from a resendable context, and that is passed here unchanged, goes to the retry strategy after a transport error, or is sent again after a 408, 422, 502, 503 or 504. A request refused with 429 is sent again whatever it is, unless request() built it from a context that does not retry responses. Retries share one budget of maxRetries, and each response retry waits as long as Retry-After asks, up to 30 seconds.

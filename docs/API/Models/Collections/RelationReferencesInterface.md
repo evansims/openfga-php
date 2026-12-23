@@ -164,7 +164,7 @@ Create a new collection containing only items that match the condition. This met
 ### first
 
 ```php
-public function first(?callable $callback = NULL): OpenFGA\Models\RelationReferenceInterface|null
+public function first(?callable $callback = null): OpenFGA\Models\RelationReferenceInterface|null
 ```
 
 Get the first item in the collection, optionally matching a condition. When called without a callback, returns the first item in the collection. When called with a callback, returns the first item that satisfies the condition.
@@ -441,7 +441,7 @@ Check if the current iterator position is valid. This method determines whether 
 
 ```php
 public function withItems(
-    iterable<OpenFGA\Models\RelationReferenceInterface>|OpenFGA\Models\RelationReferenceInterface $items,
+    iterable<OpenFGA\Models\RelationReferenceInterface>|OpenFGA\Models\RelationReferenceInterface ...$items,
 ): static
 ```
 

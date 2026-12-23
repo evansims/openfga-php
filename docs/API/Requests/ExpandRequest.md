@@ -10,6 +10,7 @@ Request for expanding a relationship to show all users who have that relationshi
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getConsistency()`](#getconsistency)
   - [`getContextualTuples()`](#getcontextualtuples)
   - [`getModel()`](#getmodel)
@@ -38,6 +39,36 @@ Request for expanding a relationship to show all users who have that relationshi
 - [ExpandRequestInterface](../Requests/ExpandRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $store,
+    TupleKeyInterface $tupleKey,
+    ?string $model = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ExpandRequest.php#L47)
+
+#### Parameters
+
+| Name                | Type                                                                              | Description                        |
+| ------------------- | --------------------------------------------------------------------------------- | ---------------------------------- |
+| `$store`            | `string`                                                                          | The store ID                       |
+| `$tupleKey`         | [`TupleKeyInterface`](../Models/TupleKeyInterface.md)                             | The tuple key to expand            |
+| `$model`            | `string` &#124; `null`                                                            | Authorization model ID (optional)  |
+| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` | Contextual tuples (optional)       |
+| `$consistency`      | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                     | Consistency requirement (optional) |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store ID is empty, "." or ".."
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getConsistency
 

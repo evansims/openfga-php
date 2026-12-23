@@ -11,6 +11,7 @@ Represents a computed userset reference in authorization evaluation trees. A Com
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getUserset()`](#getuserset)
   - [`jsonSerialize()`](#jsonserialize)
   - [`schema()`](#schema)
@@ -43,6 +44,20 @@ Represents a computed userset reference in authorization evaluation trees. A Com
 | `OPENAPI_MODEL` | `Computed` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $userset)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Computed.php#L30)
+
+#### Parameters
+
+| Name       | Type     | Description                                         |
+| ---------- | -------- | --------------------------------------------------- |
+| `$userset` | `string` | The userset specification for the computed relation |
 
 ### getUserset
 

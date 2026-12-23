@@ -11,6 +11,7 @@ Represents a reference to a specific relation on an object. In authorization mod
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getObject()`](#getobject)
   - [`getRelation()`](#getrelation)
   - [`jsonSerialize()`](#jsonserialize)
@@ -43,6 +44,25 @@ Represents a reference to a specific relation on an object. In authorization mod
 | `OPENAPI_MODEL` | `ObjectRelation` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(?string $object = null, string $relation = '')
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ObjectRelation.php#L34)
+
+#### Parameters
+
+| Name        | Type                   | Description                   |
+| ----------- | ---------------------- | ----------------------------- |
+| `$object`   | `string` &#124; `null` | The object identifier or null |
+| `$relation` | `string`               | The non-empty relation name   |
+
+#### Throws
+
+- `InvalidArgumentException` — If relation is empty
 
 ### getObject
 

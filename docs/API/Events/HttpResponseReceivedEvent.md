@@ -9,6 +9,7 @@ Event fired when an HTTP response is received from the OpenFGA API. This event c
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getEventId()`](#geteventid)
   - [`getEventType()`](#geteventtype)
   - [`getException()`](#getexception)
@@ -38,6 +39,38 @@ Event fired when an HTTP response is received from the OpenFGA API. This event c
 - [`EventInterface`](EventInterface.md)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    RequestInterface $request,
+    ResponseInterface|null $response = null,
+    Throwable|null $exception = null,
+    string $operation = '',
+    string|null $storeId = null,
+    string|null $modelId = null,
+)
+```
+
+Create a new HTTP response received event.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/HttpResponseReceivedEvent.php#L38)
+
+#### Parameters
+
+| Name         | Type                                               | Description                                                     |
+| ------------ | -------------------------------------------------- | --------------------------------------------------------------- |
+| `$request`   | `Psr\Http\Message\RequestInterface`                | The HTTP request that was sent; the event keeps a redacted copy |
+| `$response`  | `Psr\Http\Message\ResponseInterface` &#124; `null` | The HTTP response received (null if exception occurred)         |
+| `$exception` | `Throwable` &#124; `null`                          | The exception if the request failed                             |
+| `$operation` | `string`                                           | The OpenFGA operation name (for example, 'check', 'write')      |
+| `$storeId`   | `string` &#124; `null`                             | The store ID for the operation                                  |
+| `$modelId`   | `string` &#124; `null`                             | The model ID for the operation                                  |
+
+#### Throws
+
+- `InvalidArgumentException` — If the PSR-7 implementation rejects a redacted header
 
 ### getEventId
 

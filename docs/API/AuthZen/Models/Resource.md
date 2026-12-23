@@ -11,6 +11,7 @@ The object an AuthZEN request asks about, such as a document, folder or reposito
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getId()`](#getid)
   - [`getProperties()`](#getproperties)
   - [`getType()`](#gettype)
@@ -44,6 +45,22 @@ The object an AuthZEN request asks about, such as a document, folder or reposito
 | `OPENAPI_MODEL` | `Resource` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $type, string $id, array<string, mixed>|null $properties = null)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/Resource.php#L38)
+
+#### Parameters
+
+| Name          | Type                                           | Description                                                                                          |
+| ------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `$type`       | `string`                                       | The resource's type in your authorization model, for example `'document'`                            |
+| `$id`         | `string`                                       | The resource's identifier within its type, for example `'roadmap'`                                   |
+| `$properties` | `array`&lt;`string`, `mixed`&gt; &#124; `null` | Optional attributes of the resource, for example `['owner' => 'anne']`; always sent as a JSON object |
 
 ### getId
 

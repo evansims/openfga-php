@@ -11,6 +11,7 @@ Represents a user or user specification in authorization contexts. A User can re
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getDifference()`](#getdifference)
   - [`getObject()`](#getobject)
   - [`getUserset()`](#getuserset)
@@ -45,6 +46,28 @@ Represents a user or user specification in authorization contexts. A User can re
 | `OPENAPI_MODEL` | `User` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    mixed $object = null,
+    UsersetUserInterface|null $userset = null,
+    TypedWildcardInterface|null $wildcard = null,
+    DifferenceV1Interface|null $difference = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/User.php#L38)
+
+#### Parameters
+
+| Name          | Type                                                                | Description                                                   |
+| ------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `$object`     | `mixed`                                                             | The user object (string, UserObjectInterface, or other types) |
+| `$userset`    | [`UsersetUserInterface`](UsersetUserInterface.md) &#124; `null`     | Optional userset user specification                           |
+| `$wildcard`   | [`TypedWildcardInterface`](TypedWildcardInterface.md) &#124; `null` | Optional wildcard type specification                          |
+| `$difference` | [`DifferenceV1Interface`](DifferenceV1Interface.md) &#124; `null`   | Optional difference operation                                 |
 
 ### getDifference
 

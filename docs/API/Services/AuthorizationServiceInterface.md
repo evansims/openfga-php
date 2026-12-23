@@ -39,7 +39,7 @@ public function batchCheck(
     StoreInterface|string $store,
     AuthorizationModelInterface|string|null $model,
     BatchCheckItemsInterface $checks,
-    Consistency|null $consistency = NULL,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -67,10 +67,10 @@ public function check(
     StoreInterface|string $store,
     AuthorizationModelInterface|string|null $model,
     TupleKeyInterface $tupleKey,
-    bool|null $trace = NULL,
-    object|null $context = NULL,
-    TupleKeysInterface|null $contextualTuples = NULL,
-    Consistency|null $consistency = NULL,
+    bool|null $trace = null,
+    object|null $context = null,
+    TupleKeysInterface|null $contextualTuples = null,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -100,9 +100,9 @@ Checks if a user has a specific relationship with an object. This method verifie
 public function expand(
     StoreInterface|string $store,
     TupleKeyInterface $tupleKey,
-    AuthorizationModelInterface|string|null $model = NULL,
-    TupleKeysInterface|null $contextualTuples = NULL,
-    Consistency|null $consistency = NULL,
+    AuthorizationModelInterface|string|null $model = null,
+    TupleKeysInterface|null $contextualTuples = null,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -133,9 +133,9 @@ public function listObjects(
     string $type,
     string $relation,
     string $user,
-    object|null $context = NULL,
-    TupleKeysInterface|null $contextualTuples = NULL,
-    Consistency|null $consistency = NULL,
+    object|null $context = null,
+    TupleKeysInterface|null $contextualTuples = null,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -169,9 +169,9 @@ public function listUsers(
     string $object,
     string $relation,
     UserTypeFiltersInterface $userFilters,
-    object|null $context = NULL,
-    TupleKeysInterface|null $contextualTuples = NULL,
-    Consistency|null $consistency = NULL,
+    object|null $context = null,
+    TupleKeysInterface|null $contextualTuples = null,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -205,9 +205,9 @@ public function streamedListObjects(
     string $type,
     string $relation,
     string $user,
-    object|null $context = NULL,
-    TupleKeysInterface|null $contextualTuples = NULL,
-    Consistency|null $consistency = NULL,
+    object|null $context = null,
+    TupleKeysInterface|null $contextualTuples = null,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 

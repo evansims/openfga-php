@@ -11,6 +11,7 @@ Represents a user entry in a users list response. UsersListUser provides a simpl
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getUser()`](#getuser)
   - [`jsonSerialize()`](#jsonserialize)
   - [`schema()`](#schema)
@@ -43,6 +44,20 @@ Represents a user entry in a users list response. UsersListUser provides a simpl
 | `OPENAPI_MODEL` | `UsersListUser` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $user)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersListUser.php#L29)
+
+#### Parameters
+
+| Name    | Type     | Description                                 |
+| ------- | -------- | ------------------------------------------- |
+| `$user` | `string` | The user identifier for the users list user |
 
 ### getUser
 

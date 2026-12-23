@@ -11,6 +11,7 @@ Represents a specific user object with type and identifier. A UserObject provide
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getId()`](#getid)
   - [`getType()`](#gettype)
   - [`jsonSerialize()`](#jsonserialize)
@@ -44,6 +45,21 @@ Represents a specific user object with type and identifier. A UserObject provide
 | `OPENAPI_MODEL` | `UserObject` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $type, string $id)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserObject.php#L31)
+
+#### Parameters
+
+| Name    | Type     | Description                              |
+| ------- | -------- | ---------------------------------------- |
+| `$type` | `string` | The type of the user object              |
+| `$id`   | `string` | The unique identifier of the user object |
 
 ### getId
 

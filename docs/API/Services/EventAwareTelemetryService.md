@@ -9,6 +9,7 @@ Event-aware telemetry service that emits domain events. This service extends the
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`recordAuthenticationEvent()`](#recordauthenticationevent)
   - [`recordFailure()`](#recordfailure)
   - [`recordHttpRequest()`](#recordhttprequest)
@@ -31,6 +32,23 @@ Event-aware telemetry service that emits domain events. This service extends the
 - [`TelemetryServiceInterface`](TelemetryServiceInterface.md)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(TelemetryInterface|null $telemetry, EventDispatcherInterface|null $eventDispatcher = null)
+```
+
+Create a new event-aware telemetry service instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/EventAwareTelemetryService.php#L31)
+
+#### Parameters
+
+| Name               | Type                                                                              | Description                                 |
+| ------------------ | --------------------------------------------------------------------------------- | ------------------------------------------- |
+| `$telemetry`       | [`TelemetryInterface`](../Observability/TelemetryInterface.md) &#124; `null`      | The underlying telemetry provider           |
+| `$eventDispatcher` | [`EventDispatcherInterface`](../Events/EventDispatcherInterface.md) &#124; `null` | Optional event dispatcher for domain events |
 
 ### recordAuthenticationEvent
 
@@ -66,7 +84,7 @@ Record an authentication event with duration and outcome. Tracks authentication-
 public function recordFailure(
     OpenFGA\Services\TelemetryContext $context,
     Throwable $exception,
-    mixed $result = NULL,
+    mixed $result = null,
 ): void
 ```
 
@@ -91,9 +109,9 @@ Record a failed operation with error details. Completes an operation context wit
 ```php
 public function recordHttpRequest(
     Psr\Http\Message\RequestInterface $request,
-    ?Psr\Http\Message\ResponseInterface $response = NULL,
-    ?Throwable $exception = NULL,
-    ?float $duration = NULL,
+    ?Psr\Http\Message\ResponseInterface $response = null,
+    ?Throwable $exception = null,
+    ?float $duration = null,
 ): void
 ```
 
@@ -121,7 +139,7 @@ public function recordOperationMetrics(
     string $operation,
     float $duration,
     OpenFGA\Models\StoreInterface|string $store,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
     array $attributes = [],
 ): void
 ```
@@ -147,7 +165,7 @@ Record operational metrics for performance monitoring. Tracks operation-level me
 ### recordSuccess
 
 ```php
-public function recordSuccess(OpenFGA\Services\TelemetryContext $context, mixed $result = NULL): void
+public function recordSuccess(OpenFGA\Services\TelemetryContext $context, mixed $result = null): void
 ```
 
 Record a successful operation with results. Completes an operation context with success information and any relevant result data. This tracks successful operation patterns and performance characteristics.
@@ -171,7 +189,7 @@ Record a successful operation with results. Completes an operation context with 
 public function startOperation(
     string $operation,
     OpenFGA\Models\StoreInterface|string $store,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
     array $attributes = [],
 ): OpenFGA\Services\TelemetryContext
 ```

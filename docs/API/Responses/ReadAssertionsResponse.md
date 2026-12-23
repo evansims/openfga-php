@@ -10,6 +10,7 @@ Response containing test assertions associated with an authorization model. This
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getAssertions()`](#getassertions)
   - [`getModel()`](#getmodel)
@@ -36,6 +37,23 @@ Response containing test assertions associated with an authorization model. This
 - [ReadAssertionsRequest](../Requests/ReadAssertionsRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(?OpenFGA\Models\Collections\AssertionsInterface $assertions, string $model)
+```
+
+Create a new read assertions response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ReadAssertionsResponse.php#L36)
+
+#### Parameters
+
+| Name          | Type                                                                                | Description                                                                        |
+| ------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `$assertions` | [`AssertionsInterface`](../Models/Collections/AssertionsInterface.md) &#124; `null` | The collection of assertions from the authorization model, or null if none defined |
+| `$model`      | `string`                                                                            | The authorization model identifier containing these assertions                     |
 
 ### fromResponse
 

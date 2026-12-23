@@ -31,8 +31,8 @@ Base interface for all OpenFGA API response objects. This interface establishes 
 
 ```php
 public static function fromResponse(
-    HttpResponseInterface $response,
-    HttpRequestInterface $request,
+    Psr\Http\Message\ResponseInterface $response,
+    Psr\Http\Message\RequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
 ```

@@ -11,6 +11,7 @@ Represents a wildcard that matches all users of a specific type. In authorizatio
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getType()`](#gettype)
   - [`jsonSerialize()`](#jsonserialize)
   - [`schema()`](#schema)
@@ -43,6 +44,26 @@ Represents a wildcard that matches all users of a specific type. In authorizatio
 | `OPENAPI_MODEL` | `TypedWildcard` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $type)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/TypedWildcard.php#L38)
+
+#### Parameters
+
+| Name    | Type     | Description                                                      |
+| ------- | -------- | ---------------------------------------------------------------- |
+| `$type` | `string` | The type name for the wildcard (will be normalized to lowercase) |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the type is empty after normalization
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getType
 

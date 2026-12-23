@@ -10,6 +10,7 @@ Request for an AuthZEN access evaluation: may this subject perform this action o
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getAction()`](#getaction)
   - [`getContext()`](#getcontext)
   - [`getModel()`](#getmodel)
@@ -39,6 +40,38 @@ Request for an AuthZEN access evaluation: may this subject perform this action o
 - [EvaluationRequestInterface](../../AuthZen/Requests/EvaluationRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $store,
+    SubjectInterface $subject,
+    ActionInterface $action,
+    ResourceInterface $resource,
+    object|null $context = null,
+    string|null $model = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationRequest.php#L50)
+
+#### Parameters
+
+| Name        | Type                                                             | Description                                                                                                             |
+| ----------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `$store`    | `string`                                                         | The store ID                                                                                                            |
+| `$subject`  | [`SubjectInterface`](../../AuthZen/Models/SubjectInterface.md)   | The subject asking for access, for example `new Subject('user', 'anne')`                                                |
+| `$action`   | [`ActionInterface`](../../AuthZen/Models/ActionInterface.md)     | The action, whose name is a relation, for example `new Action('viewer')`                                                |
+| `$resource` | [`ResourceInterface`](../../AuthZen/Models/ResourceInterface.md) | The resource, for example `new Resource('document', 'roadmap')`                                                         |
+| `$context`  | `object` &#124; `null`                                           | Values for conditions, for example `(object) ['ip' => '10.0.0.1']`; sent as `json_encode()` writes it, as for `check()` |
+| `$model`    | `string` &#124; `null`                                           | The authorization model ID, or null for the store's latest model                                                        |
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the store ID or the model ID (when given) is empty, or the store ID is "." or ".."
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getAction
 

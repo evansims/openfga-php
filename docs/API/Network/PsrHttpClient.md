@@ -9,6 +9,7 @@ PSR-18 compliant HTTP client implementation. This implementation wraps any PSR-1
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`send()`](#send)
 
 </details>
@@ -26,6 +27,22 @@ PSR-18 compliant HTTP client implementation. This implementation wraps any PSR-1
 - [`HttpClientInterface`](HttpClientInterface.md)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(ClientInterface|null $httpClient = null)
+```
+
+Create a new PSR HTTP client instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/PsrHttpClient.php#L45)
+
+#### Parameters
+
+| Name          | Type                                            | Description                                                     |
+| ------------- | ----------------------------------------------- | --------------------------------------------------------------- |
+| `$httpClient` | `Psr\Http\Client\ClientInterface` &#124; `null` | Optional PSR-18 HTTP client; will use discovery if not provided |
 
 ### send
 

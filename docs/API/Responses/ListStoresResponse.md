@@ -10,6 +10,7 @@ Response containing a paginated list of available stores. This response provides
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getContinuationToken()`](#getcontinuationtoken)
   - [`getStores()`](#getstores)
@@ -36,6 +37,23 @@ Response containing a paginated list of available stores. This response provides
 - [ListStoresRequest](../Requests/ListStoresRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(StoresInterface $stores, ?string $continuationToken = null)
+```
+
+Create a new list stores response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ListStoresResponse.php#L37)
+
+#### Parameters
+
+| Name                 | Type                                                          | Description                                                                      |
+| -------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `$stores`            | [`StoresInterface`](../Models/Collections/StoresInterface.md) | The collection of stores for the current page                                    |
+| `$continuationToken` | `string` &#124; `null`                                        | Pagination token for fetching additional results, or null if no more pages exist |
 
 ### fromResponse
 

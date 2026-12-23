@@ -10,6 +10,7 @@ Response containing a paginated list of relationship tuples. This response provi
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getContinuationToken()`](#getcontinuationtoken)
   - [`getTuples()`](#gettuples)
@@ -36,6 +37,23 @@ Response containing a paginated list of relationship tuples. This response provi
 - [ReadTuplesRequest](../Requests/ReadTuplesRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(TuplesInterface $tuples, string|null $continuationToken = null)
+```
+
+Create a new read tuples response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ReadTuplesResponse.php#L36)
+
+#### Parameters
+
+| Name                 | Type                                                          | Description                                                                      |
+| -------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `$tuples`            | [`TuplesInterface`](../Models/Collections/TuplesInterface.md) | The collection of relationship tuples for the current page                       |
+| `$continuationToken` | `string` &#124; `null`                                        | Pagination token for fetching additional results, or null if no more pages exist |
 
 ### fromResponse
 

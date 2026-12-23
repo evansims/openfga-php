@@ -10,6 +10,7 @@ Concrete implementation of HTTP request management for OpenFGA API communication
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`executeParallel()`](#executeparallel)
   - [`getHttpClient()`](#gethttpclient)
   - [`getHttpRequestFactory()`](#gethttprequestfactory)
@@ -38,6 +39,48 @@ Concrete implementation of HTTP request management for OpenFGA API communication
 - [RequestManagerInterface](../Network/RequestManagerInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $url,
+    int $maxRetries,
+    string|null $authorizationHeader = null,
+    ClientInterface|null $httpClient = null,
+    ResponseFactoryInterface|null $httpResponseFactory = null,
+    StreamFactoryInterface|null $httpStreamFactory = null,
+    RequestFactoryInterface|null $httpRequestFactory = null,
+    TelemetryInterface|null $telemetry = null,
+    HttpClientInterface|null $httpClientWrapper = null,
+    RetryStrategyInterface|null $retryStrategy = null,
+    ConcurrentExecutorInterface|null $concurrentExecutor = null,
+    AuthenticationServiceInterface|null $authenticationService = null,
+    float|null $maxRetryAfterWait = 90.0,
+)
+```
+
+Create a new RequestManager for OpenFGA API communication. Constructs a request manager with the specified configuration for communicating with the OpenFGA API. PSR components can be explicitly provided for testing or specific HTTP client requirements, or left null for automatic discovery.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L180)
+
+#### Parameters
+
+| Name                     | Type                                                                                            | Description                                                                                                                                                                                                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$url`                   | `string`                                                                                        | The base URL for the OpenFGA API endpoint                                                                                                                                                                                                                                           |
+| `$maxRetries`            | `int`                                                                                           | Maximum number of retry attempts for failed requests                                                                                                                                                                                                                                |
+| `$authorizationHeader`   | `string` &#124; `null`                                                                          | Optional Authorization header value for API authentication (deprecated - use authenticationService)                                                                                                                                                                                 |
+| `$httpClient`            | `Psr\Http\Client\ClientInterface` &#124; `null`                                                 | Optional PSR-18 HTTP client, auto-discovered if not provided                                                                                                                                                                                                                        |
+| `$httpResponseFactory`   | `Psr\Http\Message\ResponseFactoryInterface` &#124; `null`                                       | Optional PSR-17 response factory, auto-discovered if not provided                                                                                                                                                                                                                   |
+| `$httpStreamFactory`     | `Psr\Http\Message\StreamFactoryInterface` &#124; `null`                                         | Optional PSR-17 stream factory, auto-discovered if not provided                                                                                                                                                                                                                     |
+| `$httpRequestFactory`    | `Psr\Http\Message\RequestFactoryInterface` &#124; `null`                                        | Optional PSR-17 request factory, auto-discovered if not provided                                                                                                                                                                                                                    |
+| `$telemetry`             | [`TelemetryInterface`](../Observability/TelemetryInterface.md) &#124; `null`                    | Optional telemetry provider that records requests and retries; null records nothing                                                                                                                                                                                                 |
+| `$httpClientWrapper`     | [`HttpClientInterface`](HttpClientInterface.md) &#124; `null`                                   | Optional HTTP client wrapper                                                                                                                                                                                                                                                        |
+| `$retryStrategy`         | [`RetryStrategyInterface`](RetryStrategyInterface.md) &#124; `null`                             | Optional retry strategy                                                                                                                                                                                                                                                             |
+| `$concurrentExecutor`    | [`ConcurrentExecutorInterface`](ConcurrentExecutorInterface.md) &#124; `null`                   | Optional concurrent executor                                                                                                                                                                                                                                                        |
+| `$authenticationService` | [`AuthenticationServiceInterface`](../Services/AuthenticationServiceInterface.md) &#124; `null` | Optional authentication service for dynamic header resolution                                                                                                                                                                                                                       |
+| `$maxRetryAfterWait`     | `float` &#124; `null`                                                                           | The most seconds one API request may wait in all before resending refused responses (for example 2.0), counting the waits of any token request made for it; 90 seconds by default, null for no limit, and a negative or NaN value is treated as 0, which turns response retries off |
 
 ### executeParallel
 
@@ -155,7 +198,7 @@ Get the configured PSR-17 HTTP stream factory. Returns the factory used for crea
 ```php
 public static function handleResponseException(
     Psr\Http\Message\ResponseInterface $response,
-    ?Psr\Http\Message\RequestInterface $request = NULL,
+    ?Psr\Http\Message\RequestInterface $request = null,
 ): never
 ```
 

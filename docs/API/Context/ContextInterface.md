@@ -141,9 +141,9 @@ Check if an ambient context is currently active.
 ```php
 public static function with(
     callable $fn,
-    ?OpenFGA\ClientInterface $client = NULL,
-    StoreInterface|string|null $store = NULL,
-    AuthorizationModelInterface|string|null $model = NULL,
+    ?OpenFGA\ClientInterface $client = null,
+    StoreInterface|string|null $store = null,
+    AuthorizationModelInterface|string|null $model = null,
 ): T
 ```
 

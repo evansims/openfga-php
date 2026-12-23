@@ -11,6 +11,7 @@ Represents a batch tuple operation containing both writes and deletes. This mode
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`chunk()`](#chunk)
   - [`getDeletes()`](#getdeletes)
   - [`getTotalOperations()`](#gettotaloperations)
@@ -48,6 +49,23 @@ Represents a batch tuple operation containing both writes and deletes. This mode
 | `OPENAPI_MODEL`          | `BatchTupleOperation` |                                                   |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(TupleKeysInterface|null $writes = null, TupleKeysInterface|null $deletes = null)
+```
+
+Create a new batch tuple operation.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L42)
+
+#### Parameters
+
+| Name       | Type                                                                              | Description                    |
+| ---------- | --------------------------------------------------------------------------------- | ------------------------------ |
+| `$writes`  | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` | Collection of tuples to write  |
+| `$deletes` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` | Collection of tuples to delete |
 
 ### chunk
 

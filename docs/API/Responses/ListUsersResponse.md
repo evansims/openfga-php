@@ -10,6 +10,7 @@ Response containing a list of users that have a specific relationship with an ob
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getUsers()`](#getusers)
   - [`schema()`](#schema)
@@ -35,6 +36,22 @@ Response containing a list of users that have a specific relationship with an ob
 - [ListUsersRequest](../Requests/ListUsersRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(UsersInterface $users)
+```
+
+Create a new list users response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ListUsersResponse.php#L36)
+
+#### Parameters
+
+| Name     | Type                                                        | Description                                                                  |
+| -------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `$users` | [`UsersInterface`](../Models/Collections/UsersInterface.md) | The collection of users that have the specified relationship with the object |
 
 ### fromResponse
 

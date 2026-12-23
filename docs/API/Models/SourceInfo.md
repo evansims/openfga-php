@@ -11,6 +11,7 @@ Represents source file information for debugging and development tools. SourceIn
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getFile()`](#getfile)
   - [`jsonSerialize()`](#jsonserialize)
   - [`schema()`](#schema)
@@ -42,6 +43,26 @@ Represents source file information for debugging and development tools. SourceIn
 | `OPENAPI_MODEL` | `SourceInfo` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $file)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/SourceInfo.php#L39)
+
+#### Parameters
+
+| Name    | Type     | Description                  |
+| ------- | -------- | ---------------------------- |
+| `$file` | `string` | The source file path or name |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the file parameter is empty
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getFile
 

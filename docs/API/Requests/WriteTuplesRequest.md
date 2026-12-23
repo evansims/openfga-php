@@ -11,6 +11,7 @@ Request for writing and deleting relationship tuples in OpenFGA. This request en
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`chunk()`](#chunk)
   - [`getDeletes()`](#getdeletes)
   - [`getMaxParallelRequests()`](#getmaxparallelrequests)
@@ -55,6 +56,50 @@ Request for writing and deleting relationship tuples in OpenFGA. This request en
 | `MAX_PARALLEL_REQUESTS` | `20`  |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $store,
+    string|null $model,
+    TupleKeysInterface|null $writes = null,
+    TupleKeysInterface|null $deletes = null,
+    bool $transactional = true,
+    int $maxParallelRequests = 1,
+    int $maxTuplesPerChunk = 100,
+    int $maxRetries = 0,
+    float $retryDelaySeconds = 1.0,
+    bool $stopOnFirstError = false,
+    OnDuplicateWrites|null $onDuplicateWrites = null,
+    OnMissingDeletes|null $onMissingDeletes = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/WriteTuplesRequest.php#L71)
+
+#### Parameters
+
+| Name                   | Type                                                                              | Description                                                                                                                                                 |
+| ---------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$store`               | `string`                                                                          | The store ID                                                                                                                                                |
+| `$model`               | `string` &#124; `null`                                                            | Authorization model ID, or null for the store's latest model                                                                                                |
+| `$writes`              | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` | Tuples to write (optional)                                                                                                                                  |
+| `$deletes`             | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` | Tuples to delete (optional)                                                                                                                                 |
+| `$transactional`       | `bool`                                                                            | Whether to use transactional mode (default: true)                                                                                                           |
+| `$maxParallelRequests` | `int`                                                                             | Maximum parallel requests for non-transactional mode, 1 to 20 (default: 1)                                                                                  |
+| `$maxTuplesPerChunk`   | `int`                                                                             | Maximum tuples per chunk for non-transactional mode, 1 to 100 (default: 100)                                                                                |
+| `$maxRetries`          | `int`                                                                             | Maximum retries for failed chunks, 0 to 10 (default: 0)                                                                                                     |
+| `$retryDelaySeconds`   | `float`                                                                           | Retry delay, 0 to 30 seconds; NAN is 0 (default: 1.0)                                                                                                       |
+| `$stopOnFirstError`    | `bool`                                                                            | Stop processing on first error (default: false)                                                                                                             |
+| `$onDuplicateWrites`   | [`OnDuplicateWrites`](../Models/Enums/OnDuplicateWrites.md) &#124; `null`         | How the server treats a write of a tuple already stored; Ignore skips it only when its condition matches, and null leaves the server's default, which fails |
+| `$onMissingDeletes`    | [`OnMissingDeletes`](../Models/Enums/OnMissingDeletes.md) &#124; `null`           | How the server treats a delete of a tuple that does not exist; null leaves the server's default, which fails                                                |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store ID is empty, "." or "..", or the model ID is an empty string
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### chunk
 

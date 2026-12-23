@@ -10,6 +10,7 @@ Validates and transforms data according to registered JSON schemas. This validat
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getSchemas()`](#getschemas)
   - [`registerSchema()`](#registerschema)
   - [`validateAndTransform()`](#validateandtransform)
@@ -33,6 +34,22 @@ Validates and transforms data according to registered JSON schemas. This validat
 - [SchemaValidatorInterface](../Schemas/SchemaValidatorInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(ValidationServiceInterface|null $validationService = null)
+```
+
+Create a new schema validator instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/SchemaValidator.php#L65)
+
+#### Parameters
+
+| Name                 | Type                                                                        | Description                 |
+| -------------------- | --------------------------------------------------------------------------- | --------------------------- |
+| `$validationService` | [`ValidationServiceInterface`](ValidationServiceInterface.md) &#124; `null` | Optional validation service |
 
 ### getSchemas
 

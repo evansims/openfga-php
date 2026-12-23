@@ -9,6 +9,7 @@ Exponential backoff retry strategy implementation. This strategy implements expo
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`execute()`](#execute)
   - [`getRetryDelay()`](#getretrydelay)
   - [`isRetryable()`](#isretryable)
@@ -28,6 +29,32 @@ Exponential backoff retry strategy implementation. This strategy implements expo
 - [`RetryStrategyInterface`](RetryStrategyInterface.md)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    int $maxRetries = 3,
+    int $initialDelayMs = 100,
+    int $maxDelayMs = 5000,
+    float $backoffFactor = 2.0,
+    float $jitterFactor = 0.1,
+)
+```
+
+Create a new exponential backoff retry strategy.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/ExponentialBackoffRetryStrategy.php#L54)
+
+#### Parameters
+
+| Name              | Type    | Description                                                                                           |
+| ----------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `$maxRetries`     | `int`   | Maximum number of retry attempts; the client passes its own limit instead                             |
+| `$initialDelayMs` | `int`   | Initial delay in milliseconds                                                                         |
+| `$maxDelayMs`     | `int`   | Maximum delay in milliseconds, before jitter                                                          |
+| `$backoffFactor`  | `float` | Multiplication factor for each retry                                                                  |
+| `$jitterFactor`   | `float` | How far a delay moves at random, as a share of it from 0.0 to 1.0: 0.1 is up to 10% shorter or longer |
 
 ### execute
 

@@ -9,6 +9,7 @@ HTTP implementation of assertion repository for OpenFGA API communication. This 
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`read()`](#read)
   - [`write()`](#write)
 
@@ -27,6 +28,24 @@ HTTP implementation of assertion repository for OpenFGA API communication. This 
 - [`AssertionRepositoryInterface`](AssertionRepositoryInterface.md)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(HttpServiceInterface $httpService, SchemaValidatorInterface $validator, string $storeId)
+```
+
+Create a new HTTP assertion repository instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpAssertionRepository.php#L37)
+
+#### Parameters
+
+| Name           | Type                                                                 | Description                              |
+| -------------- | -------------------------------------------------------------------- | ---------------------------------------- |
+| `$httpService` | [`HttpServiceInterface`](../Services/HttpServiceInterface.md)        | HTTP service for API communication       |
+| `$validator`   | [`SchemaValidatorInterface`](../Schemas/SchemaValidatorInterface.md) | Schema validator for response validation |
+| `$storeId`     | `string`                                                             | Store ID for scoped operations           |
 
 ### read
 

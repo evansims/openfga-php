@@ -10,6 +10,7 @@ Request for a store's AuthZEN configuration. The request is sent to `GET /.well-
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getRequest()`](#getrequest)
   - [`getStore()`](#getstore)
 
@@ -34,6 +35,26 @@ Request for a store's AuthZEN configuration. The request is sent to `GET /.well-
 - [ConfigurationRequestInterface](../../AuthZen/Requests/ConfigurationRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $store)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/ConfigurationRequest.php#L38)
+
+#### Parameters
+
+| Name     | Type     | Description  |
+| -------- | -------- | ------------ |
+| `$store` | `string` | The store ID |
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the store ID is empty, ".", or ".."
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getRequest
 

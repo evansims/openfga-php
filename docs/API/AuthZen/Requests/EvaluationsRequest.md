@@ -10,6 +10,7 @@ Request for a batch of AuthZEN access evaluations that share defaults. The reque
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getAction()`](#getaction)
   - [`getContext()`](#getcontext)
   - [`getEvaluations()`](#getevaluations)
@@ -41,6 +42,42 @@ Request for a batch of AuthZEN access evaluations that share defaults. The reque
 - [EvaluationsRequestInterface](../../AuthZen/Requests/EvaluationsRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $store,
+    EvaluationItemsInterface $evaluations,
+    SubjectInterface|null $subject = null,
+    ActionInterface|null $action = null,
+    ResourceInterface|null $resource = null,
+    object|null $context = null,
+    EvaluationsSemantic|null $semantic = null,
+    string|null $model = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationsRequest.php#L58)
+
+#### Parameters
+
+| Name           | Type                                                                                       | Description                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `$store`       | `string`                                                                                   | The store ID                                                                                                                      |
+| `$evaluations` | [`EvaluationItemsInterface`](../../AuthZen/Models/Collections/EvaluationItemsInterface.md) | The evaluations, each setting only what differs from the defaults, for example `new EvaluationItem(action: new Action('editor'))` |
+| `$subject`     | [`SubjectInterface`](../../AuthZen/Models/SubjectInterface.md) &#124; `null`               | The subject every evaluation uses unless it sets its own                                                                          |
+| `$action`      | [`ActionInterface`](../../AuthZen/Models/ActionInterface.md) &#124; `null`                 | The action every evaluation uses unless it sets its own                                                                           |
+| `$resource`    | [`ResourceInterface`](../../AuthZen/Models/ResourceInterface.md) &#124; `null`             | The resource every evaluation uses unless it sets its own                                                                         |
+| `$context`     | `object` &#124; `null`                                                                     | Values for conditions every evaluation uses unless it sets its own; sent as `json_encode()` writes it, as for `check()`           |
+| `$semantic`    | [`EvaluationsSemantic`](../../AuthZen/Models/Enums/EvaluationsSemantic.md) &#124; `null`   | How the server proceeds after each decision, or null for its default of running every evaluation                                  |
+| `$model`       | `string` &#124; `null`                                                                     | The authorization model ID, or null for the store's latest model                                                                  |
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the store ID or the model ID (when given) is empty, or the store ID is "." or ".."
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getAction
 

@@ -11,6 +11,7 @@ Represents a node in the authorization evaluation tree structure. When OpenFGA e
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getDifference()`](#getdifference)
   - [`getIntersection()`](#getintersection)
   - [`getLeaf()`](#getleaf)
@@ -47,6 +48,30 @@ Represents a node in the authorization evaluation tree structure. When OpenFGA e
 | `OPENAPI_MODEL` | `Node` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $name,
+    LeafInterface|null $leaf = null,
+    UsersetTreeDifferenceInterface|null $difference = null,
+    NodeInterface|NodeUnionInterface|null $union = null,
+    NodeInterface|NodeUnionInterface|null $intersection = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Node.php#L33)
+
+#### Parameters
+
+| Name            | Type                                                                                                   | Description                     |
+| --------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| `$name`         | `string`                                                                                               | The name of the node            |
+| `$leaf`         | [`LeafInterface`](LeafInterface.md) &#124; `null`                                                      | Optional leaf node              |
+| `$difference`   | [`UsersetTreeDifferenceInterface`](UsersetTreeDifferenceInterface.md) &#124; `null`                    | Optional difference operation   |
+| `$union`        | [`NodeInterface`](NodeInterface.md) &#124; [`NodeUnionInterface`](NodeUnionInterface.md) &#124; `null` | Optional union operation        |
+| `$intersection` | [`NodeInterface`](NodeInterface.md) &#124; [`NodeUnionInterface`](NodeUnionInterface.md) &#124; `null` | Optional intersection operation |
 
 ### getDifference
 

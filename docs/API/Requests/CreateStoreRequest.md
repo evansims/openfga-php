@@ -10,6 +10,7 @@ Request for creating a new OpenFGA store. Stores provide data isolation for diff
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getName()`](#getname)
   - [`getRequest()`](#getrequest)
 
@@ -34,6 +35,28 @@ Request for creating a new OpenFGA store. Stores provide data isolation for diff
 - [CreateStoreRequestInterface](../Requests/CreateStoreRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $name)
+```
+
+Create a new store creation request.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CreateStoreRequest.php#L40)
+
+#### Parameters
+
+| Name    | Type     | Description                                          |
+| ------- | -------- | ---------------------------------------------------- |
+| `$name` | `string` | The descriptive name for the new authorization store |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store name is empty
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getName
 

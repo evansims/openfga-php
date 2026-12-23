@@ -10,6 +10,7 @@ Response containing streaming objects that a user has a specific relationship wi
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getObject()`](#getobject)
 
@@ -33,6 +34,22 @@ Response containing streaming objects that a user has a specific relationship wi
 - [StreamedListObjectsRequest](../Requests/StreamedListObjectsRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $object)
+```
+
+Create a new streamed list objects response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/StreamedListObjectsResponse.php#L76)
+
+#### Parameters
+
+| Name      | Type     | Description                                      |
+| --------- | -------- | ------------------------------------------------ |
+| `$object` | `string` | The object identifier from the streamed response |
 
 ### fromResponse
 

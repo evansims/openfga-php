@@ -10,6 +10,7 @@ Request for writing test assertions to validate authorization model behavior. Th
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getAssertions()`](#getassertions)
   - [`getModel()`](#getmodel)
   - [`getRequest()`](#getrequest)
@@ -36,6 +37,30 @@ Request for writing test assertions to validate authorization model behavior. Th
 - [WriteAssertionsRequestInterface](../Requests/WriteAssertionsRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(AssertionsInterface $assertions, string $store, string $model)
+```
+
+Create a new assertions writing request.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/WriteAssertionsRequest.php#L43)
+
+#### Parameters
+
+| Name          | Type                                                                  | Description                                               |
+| ------------- | --------------------------------------------------------------------- | --------------------------------------------------------- |
+| `$assertions` | [`AssertionsInterface`](../Models/Collections/AssertionsInterface.md) | The collection of assertions to write                     |
+| `$store`      | `string`                                                              | The ID of the store to write assertions to                |
+| `$model`      | `string`                                                              | The ID of the authorization model to write assertions for |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store ID or model ID is empty, "." or ".."
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getAssertions
 

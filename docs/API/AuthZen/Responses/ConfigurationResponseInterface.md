@@ -46,8 +46,8 @@ A store's AuthZEN configuration: the Policy Decision Point and the endpoints it 
 
 ```php
 public static function fromResponse(
-    HttpResponseInterface $response,
-    HttpRequestInterface $request,
+    Psr\Http\Message\ResponseInterface $response,
+    Psr\Http\Message\RequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
 ```

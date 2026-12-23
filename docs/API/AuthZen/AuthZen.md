@@ -79,8 +79,8 @@ public function evaluate(
     OpenFGA\AuthZen\Models\SubjectInterface $subject,
     OpenFGA\AuthZen\Models\ActionInterface $action,
     OpenFGA\AuthZen\Models\ResourceInterface $resource,
-    ?object $context = NULL,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
+    ?object $context = null,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -124,12 +124,12 @@ $allowed = $client->authZen()->evaluate(
 public function evaluations(
     OpenFGA\Models\StoreInterface|string $store,
     OpenFGA\AuthZen\Models\Collections\EvaluationItemsInterface $evaluations,
-    ?OpenFGA\AuthZen\Models\SubjectInterface $subject = NULL,
-    ?OpenFGA\AuthZen\Models\ActionInterface $action = NULL,
-    ?OpenFGA\AuthZen\Models\ResourceInterface $resource = NULL,
-    ?object $context = NULL,
-    ?OpenFGA\AuthZen\Models\Enums\EvaluationsSemantic $semantic = NULL,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
+    ?OpenFGA\AuthZen\Models\SubjectInterface $subject = null,
+    ?OpenFGA\AuthZen\Models\ActionInterface $action = null,
+    ?OpenFGA\AuthZen\Models\ResourceInterface $resource = null,
+    ?object $context = null,
+    ?OpenFGA\AuthZen\Models\Enums\EvaluationsSemantic $semantic = null,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -179,10 +179,10 @@ public function searchActions(
     OpenFGA\Models\StoreInterface|string $store,
     OpenFGA\AuthZen\Models\SubjectInterface $subject,
     OpenFGA\AuthZen\Models\ResourceInterface $resource,
-    ?object $context = NULL,
-    ?string $pageToken = NULL,
-    ?int $pageLimit = NULL,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
+    ?object $context = null,
+    ?string $pageToken = null,
+    ?int $pageLimit = null,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -228,10 +228,10 @@ public function searchResources(
     OpenFGA\AuthZen\Models\SubjectInterface $subject,
     OpenFGA\AuthZen\Models\ActionInterface $action,
     OpenFGA\AuthZen\Models\ResourceFilterInterface $resource,
-    ?object $context = NULL,
-    ?string $pageToken = NULL,
-    ?int $pageLimit = NULL,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
+    ?object $context = null,
+    ?string $pageToken = null,
+    ?int $pageLimit = null,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -280,10 +280,10 @@ public function searchSubjects(
     OpenFGA\AuthZen\Models\ResourceInterface $resource,
     OpenFGA\AuthZen\Models\ActionInterface $action,
     OpenFGA\AuthZen\Models\SubjectFilterInterface $subject,
-    ?object $context = NULL,
-    ?string $pageToken = NULL,
-    ?int $pageLimit = NULL,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
+    ?object $context = null,
+    ?string $pageToken = null,
+    ?int $pageLimit = null,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 

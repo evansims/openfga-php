@@ -41,8 +41,8 @@ Represents an access token for OpenFGA API authentication. Access tokens are cre
 ```php
 public static function fromResponse(
     ResponseInterface $response,
-    string|null $expectedIssuer = NULL,
-    string|null $expectedAudience = NULL,
+    string|null $expectedIssuer = null,
+    string|null $expectedAudience = null,
 ): self
 ```
 

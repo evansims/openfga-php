@@ -10,6 +10,7 @@ Service implementation for authorization operations. This service handles all au
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`batchCheck()`](#batchcheck)
   - [`check()`](#check)
   - [`expand()`](#expand)
@@ -37,6 +38,22 @@ Service implementation for authorization operations. This service handles all au
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(HttpServiceInterface $httpService)
+```
+
+Create a new authorization service instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationService.php#L47)
+
+#### Parameters
+
+| Name           | Type                                              | Description                              |
+| -------------- | ------------------------------------------------- | ---------------------------------------- |
+| `$httpService` | [`HttpServiceInterface`](HttpServiceInterface.md) | The HTTP service for making API requests |
+
 ### batchCheck
 
 ```php
@@ -44,7 +61,7 @@ public function batchCheck(
     OpenFGA\Models\StoreInterface|string $store,
     OpenFGA\Models\AuthorizationModelInterface|string|null $model,
     OpenFGA\Models\Collections\BatchCheckItemsInterface $checks,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -76,10 +93,10 @@ public function check(
     OpenFGA\Models\StoreInterface|string $store,
     OpenFGA\Models\AuthorizationModelInterface|string|null $model,
     OpenFGA\Models\TupleKeyInterface $tupleKey,
-    ?bool $trace = NULL,
-    ?object $context = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = NULL,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    ?bool $trace = null,
+    ?object $context = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -113,9 +130,9 @@ Checks if a user has a specific relationship with an object. This method verifie
 public function expand(
     OpenFGA\Models\StoreInterface|string $store,
     OpenFGA\Models\TupleKeyInterface $tupleKey,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = NULL,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -150,9 +167,9 @@ public function listObjects(
     string $type,
     string $relation,
     string $user,
-    ?object $context = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = NULL,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    ?object $context = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -190,9 +207,9 @@ public function listUsers(
     string $object,
     string $relation,
     OpenFGA\Models\Collections\UserTypeFiltersInterface $userFilters,
-    ?object $context = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = NULL,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    ?object $context = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -230,9 +247,9 @@ public function streamedListObjects(
     string $type,
     string $relation,
     string $user,
-    ?object $context = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = NULL,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    ?object $context = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 

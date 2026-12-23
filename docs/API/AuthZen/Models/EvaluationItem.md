@@ -11,6 +11,7 @@ One evaluation in an AuthZEN batch request, setting only what differs from the r
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getAction()`](#getaction)
   - [`getContext()`](#getcontext)
   - [`getResource()`](#getresource)
@@ -46,6 +47,28 @@ One evaluation in an AuthZEN batch request, setting only what differs from the r
 | `OPENAPI_MODEL` | `EvaluationsItemRequest` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    SubjectInterface|null $subject = null,
+    ActionInterface|null $action = null,
+    ResourceInterface|null $resource = null,
+    object|null $context = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/EvaluationItem.php#L38)
+
+#### Parameters
+
+| Name        | Type                                                      | Description                                                                                                                                           |
+| ----------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$subject`  | [`SubjectInterface`](SubjectInterface.md) &#124; `null`   | The subject to ask about, or null to use the request's                                                                                                |
+| `$action`   | [`ActionInterface`](ActionInterface.md) &#124; `null`     | The action to ask about, or null to use the request's                                                                                                 |
+| `$resource` | [`ResourceInterface`](ResourceInterface.md) &#124; `null` | The resource to ask about, or null to use the request's                                                                                               |
+| `$context`  | `object` &#124; `null`                                    | Values for conditions, for example `(object) ['ip' => '10.0.0.1']`, or null to use the request's; sent as `json_encode()` writes it, as for `check()` |
 
 ### getAction
 

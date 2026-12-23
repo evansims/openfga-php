@@ -10,6 +10,7 @@ Request for streaming objects that a user has a specific relationship with. This
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getConsistency()`](#getconsistency)
   - [`getContext()`](#getcontext)
   - [`getContextualTuples()`](#getcontextualtuples)
@@ -41,6 +42,42 @@ Request for streaming objects that a user has a specific relationship with. This
 - [StreamedListObjectsRequestInterface](../Requests/StreamedListObjectsRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $store,
+    string $type,
+    string $relation,
+    string $user,
+    ?string $model = null,
+    ?object $context = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/StreamedListObjectsRequest.php#L52)
+
+#### Parameters
+
+| Name                | Type                                                                              | Description                        |
+| ------------------- | --------------------------------------------------------------------------------- | ---------------------------------- |
+| `$store`            | `string`                                                                          | The store ID                       |
+| `$type`             | `string`                                                                          | The object type                    |
+| `$relation`         | `string`                                                                          | The relation                       |
+| `$user`             | `string`                                                                          | The user                           |
+| `$model`            | `string` &#124; `null`                                                            | Authorization model ID (optional)  |
+| `$context`          | `object` &#124; `null`                                                            | Context object (optional)          |
+| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` | Contextual tuples (optional)       |
+| `$consistency`      | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                     | Consistency requirement (optional) |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store ID, type, relation, user, or model ID (when provided) is empty, or the store ID is "." or ".."
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getConsistency
 

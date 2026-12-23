@@ -11,6 +11,7 @@ Represents a tuple-to-userset relationship that derives permissions from related
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getComputedUserset()`](#getcomputeduserset)
   - [`getTupleset()`](#gettupleset)
   - [`jsonSerialize()`](#jsonserialize)
@@ -43,6 +44,21 @@ Represents a tuple-to-userset relationship that derives permissions from related
 | `OPENAPI_MODEL` | `v1.TupleToUserset` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(ObjectRelationInterface $tupleset, ObjectRelationInterface $computedUserset)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/TupleToUsersetV1.php#L30)
+
+#### Parameters
+
+| Name               | Type                                                    | Description                          |
+| ------------------ | ------------------------------------------------------- | ------------------------------------ |
+| `$tupleset`        | [`ObjectRelationInterface`](ObjectRelationInterface.md) | The tupleset object relation         |
+| `$computedUserset` | [`ObjectRelationInterface`](ObjectRelationInterface.md) | The computed userset object relation |
 
 ### getComputedUserset
 

@@ -10,6 +10,7 @@ Response for tuple writing operations supporting both transactional and non-tran
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getErrors()`](#geterrors)
   - [`getFailedChunks()`](#getfailedchunks)
@@ -45,6 +46,34 @@ Response for tuple writing operations supporting both transactional and non-tran
 - [WriteTuplesRequest](../Requests/WriteTuplesRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    bool $transactional = true,
+    int $totalOperations = 0,
+    int $totalChunks = 1,
+    int $successfulChunks = 1,
+    int $failedChunks = 0,
+    array<Throwable> $errors = [],
+)
+```
+
+Create a new WriteTuplesResponse.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L40)
+
+#### Parameters
+
+| Name                | Type                       | Description                             |
+| ------------------- | -------------------------- | --------------------------------------- |
+| `$transactional`    | `bool`                     | Whether the operation was transactional |
+| `$totalOperations`  | `int`                      | Total number of operations              |
+| `$totalChunks`      | `int`                      | Total number of chunks processed        |
+| `$successfulChunks` | `int`                      | Number of successful chunks             |
+| `$failedChunks`     | `int`                      | Number of failed chunks                 |
+| `$errors`           | `array`&lt;`Throwable`&gt; | Errors from failed operations           |
 
 ### fromResponse
 

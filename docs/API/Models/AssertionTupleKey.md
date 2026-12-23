@@ -11,6 +11,7 @@ Represents a tuple key used for testing authorization model assertions. An Asser
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getObject()`](#getobject)
   - [`getRelation()`](#getrelation)
   - [`getUser()`](#getuser)
@@ -44,6 +45,22 @@ Represents a tuple key used for testing authorization model assertions. An Asser
 | `OPENAPI_MODEL` | `AssertionTupleKey` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $user, string $relation, string $object)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/AssertionTupleKey.php#L32)
+
+#### Parameters
+
+| Name        | Type     | Description                                       |
+| ----------- | -------- | ------------------------------------------------- |
+| `$user`     | `string` | The user identifier for the assertion tuple key   |
+| `$relation` | `string` | The relation name for the assertion tuple key     |
+| `$object`   | `string` | The object identifier for the assertion tuple key |
 
 ### getObject
 

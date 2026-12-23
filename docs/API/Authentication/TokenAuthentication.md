@@ -9,6 +9,7 @@ Token-based authentication strategy for OpenFGA client. This authentication stra
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getAuthenticationRequest()`](#getauthenticationrequest)
   - [`getAuthorizationHeader()`](#getauthorizationheader)
   - [`getToken()`](#gettoken)
@@ -30,6 +31,22 @@ Token-based authentication strategy for OpenFGA client. This authentication stra
 - [`AuthenticationInterface`](AuthenticationInterface.md)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(AccessTokenInterface|string $token)
+```
+
+Create a new token authentication strategy. Accepts either a string token (for simple bearer tokens or API keys) or an AccessTokenInterface instance (for tokens with expiration tracking). String tokens are treated as never-expiring credentials.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/TokenAuthentication.php#L71)
+
+#### Parameters
+
+| Name     | Type                                                              | Description                                      |
+| -------- | ----------------------------------------------------------------- | ------------------------------------------------ |
+| `$token` | [`AccessTokenInterface`](AccessTokenInterface.md) &#124; `string` | The authentication token to use for API requests |
 
 ### getAuthenticationRequest
 

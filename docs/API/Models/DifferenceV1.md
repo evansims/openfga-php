@@ -11,6 +11,7 @@ Represents a set difference operation between two usersets. In authorization mod
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getBase()`](#getbase)
   - [`getSubtract()`](#getsubtract)
   - [`jsonSerialize()`](#jsonserialize)
@@ -43,6 +44,21 @@ Represents a set difference operation between two usersets. In authorization mod
 | `OPENAPI_MODEL` | `v1.Difference` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(UsersetInterface $base, UsersetInterface $subtract)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/DifferenceV1.php#L31)
+
+#### Parameters
+
+| Name        | Type                                      | Description                                   |
+| ----------- | ----------------------------------------- | --------------------------------------------- |
+| `$base`     | [`UsersetInterface`](UsersetInterface.md) | The base userset to calculate difference from |
+| `$subtract` | [`UsersetInterface`](UsersetInterface.md) | The userset to subtract from base             |
 
 ### getBase
 

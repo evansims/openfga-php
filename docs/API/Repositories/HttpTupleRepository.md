@@ -9,6 +9,7 @@ HTTP implementation of the tuple repository. This repository handles tuple opera
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`delete()`](#delete)
   - [`listChanges()`](#listchanges)
   - [`read()`](#read)
@@ -31,6 +32,26 @@ HTTP implementation of the tuple repository. This repository handles tuple opera
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(
+    HttpServiceInterface $httpService,
+    TupleFilterServiceInterface $tupleFilterService,
+    SchemaValidatorInterface $validator,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpTupleRepository.php#L60)
+
+#### Parameters
+
+| Name                  | Type                                                                        | Description                            |
+| --------------------- | --------------------------------------------------------------------------- | -------------------------------------- |
+| `$httpService`        | [`HttpServiceInterface`](../Services/HttpServiceInterface.md)               | Service for making HTTP requests       |
+| `$tupleFilterService` | [`TupleFilterServiceInterface`](../Services/TupleFilterServiceInterface.md) | Service for filtering duplicate tuples |
+| `$validator`          | [`SchemaValidatorInterface`](../Schemas/SchemaValidatorInterface.md)        | Validator for API responses            |
+
 ### delete
 
 ```php
@@ -40,7 +61,7 @@ public function delete(
     OpenFGA\Models\Collections\TupleKeysInterface $tuples,
     bool $transactional = true,
     array $options = [],
-    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = NULL,
+    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -68,10 +89,10 @@ Delete relationship tuples from the store. Removes existing relationship tuples 
 ```php
 public function listChanges(
     OpenFGA\Models\StoreInterface $store,
-    ?string $type = NULL,
-    ?DateTimeImmutable $startTime = NULL,
-    ?string $continuationToken = NULL,
-    ?int $pageSize = NULL,
+    ?string $type = null,
+    ?DateTimeImmutable $startTime = null,
+    ?string $continuationToken = null,
+    ?int $pageSize = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -99,9 +120,9 @@ List changes to relationship tuples over time. Retrieves a chronological log of 
 public function read(
     OpenFGA\Models\StoreInterface $store,
     OpenFGA\Models\TupleKeyInterface $filter,
-    ?string $continuationToken = NULL,
-    ?int $pageSize = NULL,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    ?string $continuationToken = null,
+    ?int $pageSize = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -132,7 +153,7 @@ public function write(
     OpenFGA\Models\Collections\TupleKeysInterface $tuples,
     bool $transactional = true,
     array $options = [],
-    ?OpenFGA\Models\Enums\OnDuplicateWrites $onDuplicateWrites = NULL,
+    ?OpenFGA\Models\Enums\OnDuplicateWrites $onDuplicateWrites = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -161,12 +182,12 @@ Write relationship tuples to the store. Creates new relationship tuples in the s
 public function writeAndDelete(
     StoreInterface $store,
     AuthorizationModelInterface|null $model,
-    TupleKeysInterface|null $writes = NULL,
-    TupleKeysInterface|null $deletes = NULL,
+    TupleKeysInterface|null $writes = null,
+    TupleKeysInterface|null $deletes = null,
     bool $transactional = true,
     array<string, mixed> $options = [],
-    OnDuplicateWrites|null $onDuplicateWrites = NULL,
-    OnMissingDeletes|null $onMissingDeletes = NULL,
+    OnDuplicateWrites|null $onDuplicateWrites = null,
+    OnMissingDeletes|null $onMissingDeletes = null,
 ): FailureInterface|SuccessInterface
 ```
 

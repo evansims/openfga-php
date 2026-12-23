@@ -40,8 +40,8 @@ The answer to an AuthZEN access evaluation. Read `getDecision()` to learn whethe
 
 ```php
 public static function fromResponse(
-    HttpResponseInterface $response,
-    HttpRequestInterface $request,
+    Psr\Http\Message\ResponseInterface $response,
+    Psr\Http\Message\RequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
 ```

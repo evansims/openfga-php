@@ -10,6 +10,7 @@ Response confirming successful creation of a new authorization model. This respo
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getModel()`](#getmodel)
   - [`schema()`](#schema)
@@ -35,6 +36,22 @@ Response confirming successful creation of a new authorization model. This respo
 - [CreateAuthorizationModelRequest](../Requests/CreateAuthorizationModelRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $model)
+```
+
+Create a new create authorization model response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CreateAuthorizationModelResponse.php#L33)
+
+#### Parameters
+
+| Name     | Type     | Description                                              |
+| -------- | -------- | -------------------------------------------------------- |
+| `$model` | `string` | The unique identifier of the created authorization model |
 
 ### fromResponse
 

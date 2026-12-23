@@ -10,6 +10,7 @@ Default implementation of HttpServiceInterface. This implementation delegates to
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getLastRequest()`](#getlastrequest)
   - [`getLastResponse()`](#getlastresponse)
   - [`send()`](#send)
@@ -33,6 +34,28 @@ Default implementation of HttpServiceInterface. This implementation delegates to
 - [HttpServiceInterface](../Services/HttpServiceInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    RequestManagerInterface $requestManager,
+    EventDispatcherInterface|null $eventDispatcher = null,
+    int $maxResponseBytes = 16777216,
+)
+```
+
+Create a new HttpService instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/HttpService.php#L95)
+
+#### Parameters
+
+| Name                | Type                                                                              | Description                                                                                                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$requestManager`   | [`RequestManagerInterface`](../Network/RequestManagerInterface.md)                | The request manager for handling HTTP operations                                                                                                                                             |
+| `$eventDispatcher`  | [`EventDispatcherInterface`](../Events/EventDispatcherInterface.md) &#124; `null` | Optional event dispatcher for telemetry events                                                                                                                                               |
+| `$maxResponseBytes` | `positive-int`                                                                    | Largest body to read, in bytes (for example 1048576); an operation whose answers are always small has a lower ceiling of its own, and a streamed list of objects answered with 200 is exempt |
 
 ### getLastRequest
 

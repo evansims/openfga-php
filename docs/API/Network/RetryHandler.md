@@ -10,6 +10,7 @@ Concrete implementation of the retry handler using standard sleep delays. This f
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`executeWithRetry()`](#executewithretry)
 
 </details>
@@ -31,6 +32,23 @@ Concrete implementation of the retry handler using standard sleep delays. This f
 - [RetryHandlerInterface](../Network/RetryHandlerInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(CircuitBreakerInterface $circuitBreaker, int $maxRetries = 3)
+```
+
+Create a new retry handler with circuit breaker integration.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/AbstractRetryHandler.php#L93)
+
+#### Parameters
+
+| Name              | Type                                                    | Description                                      |
+| ----------------- | ------------------------------------------------------- | ------------------------------------------------ |
+| `$circuitBreaker` | [`CircuitBreakerInterface`](CircuitBreakerInterface.md) | The circuit breaker for tracking endpoint health |
+| `$maxRetries`     | `int`                                                   | Maximum number of retry attempts (defaults to 3) |
 
 ### executeWithRetry
 

@@ -164,7 +164,7 @@ Create a new collection containing only items that match the condition. This met
 ### first
 
 ```php
-public function first(?callable $callback = NULL): OpenFGA\Models\TupleInterface|null
+public function first(?callable $callback = null): OpenFGA\Models\TupleInterface|null
 ```
 
 Get the first item in the collection, optionally matching a condition. When called without a callback, returns the first item in the collection. When called with a callback, returns the first item that satisfies the condition.
@@ -438,7 +438,7 @@ Check if the current iterator position is valid. This method determines whether 
 ### withItems
 
 ```php
-public function withItems(iterable<OpenFGA\Models\TupleInterface>|OpenFGA\Models\TupleInterface $items): static
+public function withItems(iterable<OpenFGA\Models\TupleInterface>|OpenFGA\Models\TupleInterface ...$items): static
 ```
 
 Copy the collection and add items to the copy. The copy holds this collection's items followed by the provided ones. Unlike add(), this leaves the collection itself unchanged.

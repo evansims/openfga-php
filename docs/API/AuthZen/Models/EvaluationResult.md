@@ -11,6 +11,7 @@ The answer to one AuthZEN evaluation, as the server returns it. Read `getDecisio
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getContext()`](#getcontext)
   - [`getDecision()`](#getdecision)
   - [`jsonSerialize()`](#jsonserialize)
@@ -43,6 +44,21 @@ The answer to one AuthZEN evaluation, as the server returns it. Read `getDecisio
 | `OPENAPI_MODEL` | `EvaluationResponse` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(bool $decision, array<string, mixed>|null $context = null)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/EvaluationResult.php#L35)
+
+#### Parameters
+
+| Name        | Type                                           | Description                                                                      |
+| ----------- | ---------------------------------------------- | -------------------------------------------------------------------------------- |
+| `$decision` | `bool`                                         | Whether the subject may perform the action on the resource                       |
+| `$context`  | `array`&lt;`string`, `mixed`&gt; &#124; `null` | Optional details the server returned, for example `['reason' => 'not an owner']` |
 
 ### getContext
 

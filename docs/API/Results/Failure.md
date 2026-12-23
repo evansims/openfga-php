@@ -10,6 +10,7 @@ Concrete implementation of a failed result containing an error. This class repre
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`err()`](#err)
   - [`failed()`](#failed)
   - [`failure()`](#failure)
@@ -41,6 +42,22 @@ Concrete implementation of a failed result containing an error. This class repre
 - [FailureInterface](../Results/FailureInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(Throwable $error)
+```
+
+Creates a new failed result containing the provided error.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Results/Failure.php#L29)
+
+#### Parameters
+
+| Name     | Type        | Description                       |
+| -------- | ----------- | --------------------------------- |
+| `$error` | `Throwable` | The error that caused the failure |
 
 ### err
 
@@ -121,7 +138,7 @@ Recovers from a failure by transforming it into a success or different failure. 
 ### rethrow
 
 ```php
-public function rethrow(?Throwable $throwable = NULL): OpenFGA\Results\ResultInterface
+public function rethrow(?Throwable $throwable = null): OpenFGA\Results\ResultInterface
 ```
 
 Throws the contained error or continues the chain. For Failure results, this throws either the provided throwable or the contained error. For Success results, this method has no effect and returns the result unchanged.
@@ -199,7 +216,7 @@ Transforms a successful result using a callback and continues the chain. The cal
 ### unwrap
 
 ```php
-public function unwrap(?callable $fn = NULL): mixed
+public function unwrap(?callable $fn = null): mixed
 ```
 
 Extracts the value from the result or applies a transformation. Without a callback, this returns the success value (specific response interface) or throws the failure error. With a callback, the function is called with either the response interface or failure error, and its return value is returned instead of throwing.

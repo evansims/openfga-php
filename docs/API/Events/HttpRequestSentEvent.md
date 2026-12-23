@@ -9,6 +9,7 @@ Event fired when an HTTP request is sent to the OpenFGA API. This event contains
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getEventId()`](#geteventid)
   - [`getEventType()`](#geteventtype)
   - [`getModelId()`](#getmodelid)
@@ -35,6 +36,34 @@ Event fired when an HTTP request is sent to the OpenFGA API. This event contains
 - [`EventInterface`](EventInterface.md)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    RequestInterface $request,
+    string $operation,
+    string|null $storeId = null,
+    string|null $modelId = null,
+)
+```
+
+Create a new HTTP request sent event.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/HttpRequestSentEvent.php#L35)
+
+#### Parameters
+
+| Name         | Type                                | Description                                                  |
+| ------------ | ----------------------------------- | ------------------------------------------------------------ |
+| `$request`   | `Psr\Http\Message\RequestInterface` | The HTTP request being sent; the event keeps a redacted copy |
+| `$operation` | `string`                            | The OpenFGA operation name (for example, 'check', 'write')   |
+| `$storeId`   | `string` &#124; `null`              | The store ID for the operation                               |
+| `$modelId`   | `string` &#124; `null`              | The model ID for the operation                               |
+
+#### Throws
+
+- `InvalidArgumentException` — If the PSR-7 implementation rejects a redacted header
 
 ### getEventId
 

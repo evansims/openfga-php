@@ -40,8 +40,8 @@ Interface for tuple changes listing response objects. This interface defines the
 
 ```php
 public static function fromResponse(
-    HttpResponseInterface $response,
-    HttpRequestInterface $request,
+    Psr\Http\Message\ResponseInterface $response,
+    Psr\Http\Message\RequestInterface $request,
     SchemaValidatorInterface $validator,
 ): static
 ```

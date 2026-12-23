@@ -10,6 +10,7 @@ Service implementation for managing OpenFGA authorization model assertions. Prov
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`clearAssertions()`](#clearassertions)
   - [`executeAssertions()`](#executeassertions)
   - [`getAssertionStatistics()`](#getassertionstatistics)
@@ -36,6 +37,32 @@ Service implementation for managing OpenFGA authorization model assertions. Prov
 - [AssertionServiceInterface](../Services/AssertionServiceInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    AssertionRepositoryInterface $assertionRepository,
+    Language $language = OpenFGA\Language::English,
+    AuthorizationServiceInterface|null $authorizationService = null,
+    string|null $storeId = null,
+    ModelRepositoryInterface|null $modelRepository = null,
+)
+```
+
+Create a new assertion service instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AssertionService.php#L75)
+
+#### Parameters
+
+| Name                    | Type                                                                                    | Description                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `$assertionRepository`  | [`AssertionRepositoryInterface`](../Repositories/AssertionRepositoryInterface.md)       | Repository for assertion data access                                                          |
+| `$language`             | [`Language`](../Language.md)                                                            | Language for error messages                                                                   |
+| `$authorizationService` | [`AuthorizationServiceInterface`](AuthorizationServiceInterface.md) &#124; `null`       | Service that runs the checks executeAssertions() sends; without it executeAssertions() fails  |
+| `$storeId`              | `string` &#124; `null`                                                                  | The store the assertions are checked against, for example '01HV...'                           |
+| `$modelRepository`      | [`ModelRepositoryInterface`](../Repositories/ModelRepositoryInterface.md) &#124; `null` | Repository getAssertionStatistics() reads the model from; without it coverage is not computed |
 
 ### clearAssertions
 
@@ -64,7 +91,7 @@ Clear all assertions from an authorization model. Removes all test assertions fr
 ```php
 public function executeAssertions(
     string $authorizationModelId,
-    ?OpenFGA\Models\Collections\AssertionsInterface $assertions = NULL,
+    ?OpenFGA\Models\Collections\AssertionsInterface $assertions = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 

@@ -33,8 +33,8 @@ Response interface for streaming objects that a user has a specific relationship
 
 ```php
 public static function fromResponse(
-    HttpResponseInterface $response,
-    HttpRequestInterface $request,
+    Psr\Http\Message\ResponseInterface $response,
+    Psr\Http\Message\RequestInterface $request,
     SchemaValidatorInterface $validator,
 ): Generator<int, StreamedListObjectsResponseInterface>
 ```

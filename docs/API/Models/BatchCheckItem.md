@@ -11,6 +11,7 @@ Represents a single item in a batch check request. Each batch check item contain
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromArray()`](#fromarray)
   - [`getContext()`](#getcontext)
   - [`getContextualTuples()`](#getcontextualtuples)
@@ -48,6 +49,36 @@ Represents a single item in a batch check request. Each batch check item contain
 | `OPENAPI_MODEL` | `BatchCheckItem` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    TupleKeyInterface $tupleKey,
+    string $correlationId,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?object $context = null,
+)
+```
+
+Create a new batch check item.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L49)
+
+#### Parameters
+
+| Name                | Type                                                                              | Description                                                                        |
+| ------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `$tupleKey`         | [`TupleKeyInterface`](TupleKeyInterface.md)                                       | The tuple key to check                                                             |
+| `$correlationId`    | `string`                                                                          | Unique identifier for this check (1 to 36 letters, digits, underscores or hyphens) |
+| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` | Optional contextual tuples for this check                                          |
+| `$context`          | `object` &#124; `null`                                                            | Optional context object for this check                                             |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the correlation ID is invalid
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### fromArray
 

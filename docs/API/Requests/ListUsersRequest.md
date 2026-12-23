@@ -10,6 +10,7 @@ Request for listing users who have a specific relationship with an object. This 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getConsistency()`](#getconsistency)
   - [`getContext()`](#getcontext)
   - [`getContextualTuples()`](#getcontextualtuples)
@@ -41,6 +42,42 @@ Request for listing users who have a specific relationship with an object. This 
 - [ListUsersRequestInterface](../Requests/ListUsersRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $store,
+    ?string $model,
+    string $object,
+    string $relation,
+    UserTypeFiltersInterface $userFilters,
+    ?object $context = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListUsersRequest.php#L52)
+
+#### Parameters
+
+| Name                | Type                                                                              | Description                                                                         |
+| ------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `$store`            | `string`                                                                          | The store ID                                                                        |
+| `$model`            | `string` &#124; `null`                                                            | Authorization model ID, or null for the store's latest model                        |
+| `$object`           | `string`                                                                          | The object                                                                          |
+| `$relation`         | `string`                                                                          | The relation                                                                        |
+| `$userFilters`      | [`UserTypeFiltersInterface`](../Models/Collections/UserTypeFiltersInterface.md)   | The type of user to include; OpenFGA v1.23.1 accepts exactly one filter per request |
+| `$context`          | `object` &#124; `null`                                                            | Context object (optional)                                                           |
+| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` | Contextual tuples (optional)                                                        |
+| `$consistency`      | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                     | Consistency requirement (optional)                                                  |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store ID, model ID (when provided), object, or relation is empty, or the store ID is "." or ".."
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getConsistency
 

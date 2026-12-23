@@ -10,6 +10,7 @@ The subjects an AuthZEN subject search found, decoded from the server's response
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getPage()`](#getpage)
   - [`getResults()`](#getresults)
@@ -36,6 +37,21 @@ The subjects an AuthZEN subject search found, decoded from the server's response
 - [SubjectSearchRequest](../../AuthZen/Requests/SubjectSearchRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(SubjectsInterface|null $results = null, PageInterface|null $page = null)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/SubjectSearchResponse.php#L40)
+
+#### Parameters
+
+| Name       | Type                                                                                       | Description                                                           |
+| ---------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `$results` | [`SubjectsInterface`](../../AuthZen/Models/Collections/SubjectsInterface.md) &#124; `null` | The subjects in this page, or null for none                           |
+| `$page`    | [`PageInterface`](../../AuthZen/Models/PageInterface.md) &#124; `null`                     | The paging details, or null when the server does not page its results |
 
 ### fromResponse
 

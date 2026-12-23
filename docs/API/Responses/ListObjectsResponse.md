@@ -10,6 +10,7 @@ Response containing a list of objects that a user has a specific relationship wi
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getObjects()`](#getobjects)
   - [`schema()`](#schema)
@@ -35,6 +36,22 @@ Response containing a list of objects that a user has a specific relationship wi
 - [ListObjectsRequest](../Requests/ListObjectsRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(array<int, string> $objects)
+```
+
+Create a new list objects response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ListObjectsResponse.php#L34)
+
+#### Parameters
+
+| Name       | Type                           | Description                                                    |
+| ---------- | ------------------------------ | -------------------------------------------------------------- |
+| `$objects` | `array`&lt;`int`, `string`&gt; | The array of object identifiers returned by the list operation |
 
 ### fromResponse
 

@@ -11,6 +11,7 @@ Contains metadata information about conditions in your authorization model. Cond
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getModule()`](#getmodule)
   - [`getSourceInfo()`](#getsourceinfo)
   - [`jsonSerialize()`](#jsonserialize)
@@ -43,6 +44,21 @@ Contains metadata information about conditions in your authorization model. Cond
 | `OPENAPI_MODEL` | `ConditionMetadata` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $module, SourceInfoInterface $sourceInfo)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionMetadata.php#L31)
+
+#### Parameters
+
+| Name          | Type                                            | Description                                       |
+| ------------- | ----------------------------------------------- | ------------------------------------------------- |
+| `$module`     | `string`                                        | The module name for the condition metadata        |
+| `$sourceInfo` | [`SourceInfoInterface`](SourceInfoInterface.md) | The source information for the condition metadata |
 
 ### getModule
 

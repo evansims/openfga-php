@@ -10,6 +10,7 @@ Response containing the result of an authorization check. This response indicate
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getAllowed()`](#getallowed)
   - [`getResolution()`](#getresolution)
@@ -36,6 +37,23 @@ Response containing the result of an authorization check. This response indicate
 - [CheckRequest](../Requests/CheckRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(?bool $allowed = null, ?string $resolution = null)
+```
+
+Create a new check response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CheckResponse.php#L35)
+
+#### Parameters
+
+| Name          | Type                   | Description                                     |
+| ------------- | ---------------------- | ----------------------------------------------- |
+| `$allowed`    | `bool` &#124; `null`   | Whether the check request was allowed or not    |
+| `$resolution` | `string` &#124; `null` | The resolution explanation for the check result |
 
 ### fromResponse
 

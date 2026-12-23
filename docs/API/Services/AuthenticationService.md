@@ -10,6 +10,7 @@ Service implementation for managing authentication in OpenFGA operations. This s
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getAuthorizationHeader()`](#getauthorizationheader)
   - [`renew()`](#renew)
   - [`sendAuthenticationRequest()`](#sendauthenticationrequest)
@@ -35,12 +36,32 @@ Service implementation for managing authentication in OpenFGA operations. This s
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(
+    AuthenticationInterface|null $authentication = null,
+    TelemetryServiceInterface|null $telemetryService = null,
+)
+```
+
+Create a new authentication service instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthenticationService.php#L54)
+
+#### Parameters
+
+| Name                | Type                                                                                    | Description                               |
+| ------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `$authentication`   | [`AuthenticationInterface`](../Authentication/AuthenticationInterface.md) &#124; `null` | The authentication strategy to use        |
+| `$telemetryService` | [`TelemetryServiceInterface`](TelemetryServiceInterface.md) &#124; `null`               | Optional telemetry service for monitoring |
+
 ### getAuthorizationHeader
 
 ```php
 public function getAuthorizationHeader(
     Psr\Http\Message\StreamFactoryInterface $streamFactory,
-    ?callable $requestSender = NULL,
+    ?callable $requestSender = null,
 ): ?string
 ```
 

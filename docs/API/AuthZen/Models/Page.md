@@ -11,6 +11,7 @@ The paging details an AuthZEN search returns with its results. An empty next tok
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getCount()`](#getcount)
   - [`getNextToken()`](#getnexttoken)
   - [`getTotal()`](#gettotal)
@@ -45,6 +46,22 @@ The paging details an AuthZEN search returns with its results. An empty next tok
 | `OPENAPI_MODEL` | `PageResponse` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $nextToken = '', int $count = 0, int $total = 0)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/Page.php#L34)
+
+#### Parameters
+
+| Name         | Type     | Description                                                               |
+| ------------ | -------- | ------------------------------------------------------------------------- |
+| `$nextToken` | `string` | The token that fetches the next page, or an empty string on the last page |
+| `$count`     | `int`    | The number of results in this page                                        |
+| `$total`     | `int`    | The total number of results, or 0 when the server does not know it        |
 
 ### getCount
 

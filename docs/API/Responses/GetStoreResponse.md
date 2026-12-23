@@ -10,6 +10,7 @@ Response containing detailed information about a specific store. This response p
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getCreatedAt()`](#getcreatedat)
   - [`getDeletedAt()`](#getdeletedat)
@@ -40,6 +41,32 @@ Response containing detailed information about a specific store. This response p
 - [GetStoreRequest](../Requests/GetStoreRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $id,
+    string $name,
+    DateTimeImmutable $createdAt,
+    DateTimeImmutable $updatedAt,
+    ?DateTimeImmutable $deletedAt = null,
+)
+```
+
+Create a new get store response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/GetStoreResponse.php#L40)
+
+#### Parameters
+
+| Name         | Type                              | Description                                             |
+| ------------ | --------------------------------- | ------------------------------------------------------- |
+| `$id`        | `string`                          | The unique identifier of the store                      |
+| `$name`      | `string`                          | The human-readable name of the store                    |
+| `$createdAt` | `DateTimeImmutable`               | The timestamp when the store was created                |
+| `$updatedAt` | `DateTimeImmutable`               | The timestamp when the store was last updated           |
+| `$deletedAt` | `DateTimeImmutable` &#124; `null` | The timestamp when the store was deleted, if applicable |
 
 ### fromResponse
 

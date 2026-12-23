@@ -9,6 +9,7 @@ Configuration-related exception for the OpenFGA SDK. Thrown when configuration e
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`context()`](#context)
   - [`getCode()`](#getcode)
   - [`getFile()`](#getfile)
@@ -39,6 +40,36 @@ Configuration-related exception for the OpenFGA SDK. Thrown when configuration e
 - [`ClientThrowable`](ClientThrowable.md)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    ConfigurationError $kind,
+    RequestInterface|null $request = null,
+    ResponseInterface|null $response = null,
+    array<string, mixed> $context = [],
+    Throwable|null $previous = null,
+)
+```
+
+Create a new ConfigurationException instance. Constructs a ConfigurationException with the specified error type and context. The exception message is automatically generated from the error type unless a custom message is provided in the context.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Exceptions/ConfigurationException.php#L39)
+
+#### Parameters
+
+| Name        | Type                                               | Description                                                  |
+| ----------- | -------------------------------------------------- | ------------------------------------------------------------ |
+| `$kind`     | [`ConfigurationError`](ConfigurationError.md)      | the type of configuration error that occurred                |
+| `$request`  | `Psr\Http\Message\RequestInterface` &#124; `null`  | the HTTP request that triggered the exception, if applicable |
+| `$response` | `Psr\Http\Message\ResponseInterface` &#124; `null` | the HTTP response received, if applicable                    |
+| `$context`  | `array`&lt;`string`, `mixed`&gt;                   | additional context for the exception                         |
+| `$previous` | `Throwable` &#124; `null`                          | the previous throwable used for exception chaining, if any   |
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
 
 ### context
 

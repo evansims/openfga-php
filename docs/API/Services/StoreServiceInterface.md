@@ -97,7 +97,7 @@ Finds a store by ID with enhanced error handling. This method retrieves a store 
 ### findStoresByName
 
 ```php
-public function findStoresByName(string $pattern, int|null $maxItems = NULL): FailureInterface|SuccessInterface
+public function findStoresByName(string $pattern, int|null $maxItems = null): FailureInterface|SuccessInterface
 ```
 
 Finds stores by name pattern. This method searches for stores whose whole name matches a shell-style pattern, ignoring case. In the pattern, `*` matches any text, `?` one character, and `[ab]` one of the characters listed. It's useful for finding stores in multi-tenant scenarios or when working with naming conventions. It reads every store and compares the names itself, so `$maxItems` limits what is returned, not what is read. To find a store by its exact name, pass the name to listStores() instead.
@@ -138,7 +138,7 @@ Gets an existing store or creates a new one with the given name. This convenienc
 ### listAllStores
 
 ```php
-public function listAllStores(int|null $maxItems = NULL): FailureInterface|SuccessInterface
+public function listAllStores(int|null $maxItems = null): FailureInterface|SuccessInterface
 ```
 
 Lists all stores with simplified pagination. This method retrieves all accessible stores, automatically handling pagination to return a complete collection. It abstracts away the complexity of dealing with continuation tokens for most use cases. Pass `$maxItems` to stop after that many stores. Each page then asks only for what is still needed, at most 100 stores, and the collection never holds more than `$maxItems`, even when the server sends more. When the server returns a continuation token it already returned in the same listing, or 100 pages in a row that carry a token but no stores, the listing cannot finish, so this returns a Failure holding a NetworkException (NetworkError::Unexpected) instead of requesting the same pages again.
@@ -159,9 +159,9 @@ Lists all stores with simplified pagination. This method retrieves all accessibl
 
 ```php
 public function listStores(
-    string|null $continuationToken = NULL,
-    int|null $pageSize = NULL,
-    string|null $name = NULL,
+    string|null $continuationToken = null,
+    int|null $pageSize = null,
+    string|null $name = null,
 ): FailureInterface|SuccessInterface
 ```
 

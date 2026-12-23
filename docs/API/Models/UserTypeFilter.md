@@ -11,6 +11,7 @@ Represents a filter for limiting users by type and optional relation. UserTypeFi
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getRelation()`](#getrelation)
   - [`getType()`](#gettype)
   - [`jsonSerialize()`](#jsonserialize)
@@ -43,6 +44,21 @@ Represents a filter for limiting users by type and optional relation. UserTypeFi
 | `OPENAPI_MODEL` | `UserTypeFilter` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $type, string|null $relation = null)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilter.php#L31)
+
+#### Parameters
+
+| Name        | Type                   | Description                            |
+| ----------- | ---------------------- | -------------------------------------- |
+| `$type`     | `string`               | The type name for the user type filter |
+| `$relation` | `string` &#124; `null` | Optional relation name for the filter  |
 
 ### getRelation
 

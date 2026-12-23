@@ -10,6 +10,7 @@ The resources an AuthZEN resource search found, decoded from the server's respon
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getPage()`](#getpage)
   - [`getResults()`](#getresults)
@@ -36,6 +37,21 @@ The resources an AuthZEN resource search found, decoded from the server's respon
 - [ResourceSearchRequest](../../AuthZen/Requests/ResourceSearchRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(ResourcesInterface|null $results = null, PageInterface|null $page = null)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/ResourceSearchResponse.php#L40)
+
+#### Parameters
+
+| Name       | Type                                                                                         | Description                                                           |
+| ---------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `$results` | [`ResourcesInterface`](../../AuthZen/Models/Collections/ResourcesInterface.md) &#124; `null` | The resources in this page, or null for none                          |
+| `$page`    | [`PageInterface`](../../AuthZen/Models/PageInterface.md) &#124; `null`                       | The paging details, or null when the server does not page its results |
 
 ### fromResponse
 

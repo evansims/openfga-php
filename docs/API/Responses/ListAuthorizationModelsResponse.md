@@ -10,6 +10,7 @@ Response containing a paginated list of authorization models. This response prov
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getContinuationToken()`](#getcontinuationtoken)
   - [`getModels()`](#getmodels)
@@ -36,6 +37,23 @@ Response containing a paginated list of authorization models. This response prov
 - [ListAuthorizationModelsRequest](../Requests/ListAuthorizationModelsRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(AuthorizationModelsInterface $models, ?string $continuationToken = null)
+```
+
+Create a new list authorization models response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ListAuthorizationModelsResponse.php#L35)
+
+#### Parameters
+
+| Name                 | Type                                                                                    | Description                                                                      |
+| -------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `$models`            | [`AuthorizationModelsInterface`](../Models/Collections/AuthorizationModelsInterface.md) | The collection of authorization models for the current page                      |
+| `$continuationToken` | `string` &#124; `null`                                                                  | Pagination token for fetching additional results, or null if no more pages exist |
 
 ### fromResponse
 

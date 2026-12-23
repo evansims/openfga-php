@@ -10,6 +10,7 @@ Request for listing all available stores with pagination support. This request r
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getContinuationToken()`](#getcontinuationtoken)
   - [`getName()`](#getname)
   - [`getPageSize()`](#getpagesize)
@@ -36,6 +37,30 @@ Request for listing all available stores with pagination support. This request r
 - [ListStoresRequestInterface](../Requests/ListStoresRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string|null $continuationToken = null, int|null $pageSize = null, string|null $name = null)
+```
+
+Create a new stores listing request.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListStoresRequest.php#L39)
+
+#### Parameters
+
+| Name                 | Type                   | Description                                                        |
+| -------------------- | ---------------------- | ------------------------------------------------------------------ |
+| `$continuationToken` | `string` &#124; `null` | Token for pagination to get the next page of results               |
+| `$pageSize`          | `int` &#124; `null`    | Maximum number of stores to return per page                        |
+| `$name`              | `string` &#124; `null` | Return only the stores with exactly this name; '' is sent as it is |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the continuation token is empty (but not null)
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getContinuationToken
 

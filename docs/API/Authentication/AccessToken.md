@@ -10,6 +10,7 @@ Immutable access token implementation for OpenFGA API authentication. This class
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getExpires()`](#getexpires)
   - [`getScope()`](#getscope)
@@ -37,13 +38,31 @@ Immutable access token implementation for OpenFGA API authentication. This class
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(string $token, int $expires, string|null $scope = null)
+```
+
+Create a new access token instance. Creates an immutable access token with the provided credentials and metadata. The expiration timestamp should be calculated as the current time plus the token's lifetime in seconds (expires_in from OAuth response).
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AccessToken.php#L79)
+
+#### Parameters
+
+| Name       | Type                   | Description                                                                                   |
+| ---------- | ---------------------- | --------------------------------------------------------------------------------------------- |
+| `$token`   | `string`               | The access token value obtained from the authentication server                                |
+| `$expires` | `int`                  | Unix timestamp when the token expires and should no longer be used                            |
+| `$scope`   | `string` &#124; `null` | The optional token scope defining granted permissions, or null if no scope restrictions apply |
+
 ### fromResponse
 
 ```php
 public static function fromResponse(
     Psr\Http\Message\ResponseInterface $response,
-    ?string $expectedIssuer = NULL,
-    ?string $expectedAudience = NULL,
+    ?string $expectedIssuer = null,
+    ?string $expectedAudience = null,
 ): self
 ```
 

@@ -11,6 +11,7 @@ The type of subject an AuthZEN subject search returns. Use one to ask, for examp
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getId()`](#getid)
   - [`getProperties()`](#getproperties)
   - [`getType()`](#gettype)
@@ -44,6 +45,22 @@ The type of subject an AuthZEN subject search returns. Use one to ask, for examp
 | `OPENAPI_MODEL` | `SubjectFilter` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $type, string|null $id = null, array<string, mixed>|null $properties = null)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/SubjectFilter.php#L36)
+
+#### Parameters
+
+| Name          | Type                                           | Description                                                                                              |
+| ------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `$type`       | `string`                                       | The type of subject to search for, for example `'user'`                                                  |
+| `$id`         | `string` &#124; `null`                         | An optional subject identifier, which the search ignores                                                 |
+| `$properties` | `array`&lt;`string`, `mixed`&gt; &#124; `null` | Optional attributes of the filter, for example `['department' => 'sales']`; always sent as a JSON object |
 
 ### getId
 

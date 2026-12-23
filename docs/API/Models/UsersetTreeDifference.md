@@ -11,6 +11,7 @@ Represents a difference operation node in authorization evaluation trees. Userse
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getBase()`](#getbase)
   - [`getSubtract()`](#getsubtract)
   - [`jsonSerialize()`](#jsonserialize)
@@ -43,6 +44,21 @@ Represents a difference operation node in authorization evaluation trees. Userse
 | `OPENAPI_MODEL` | `UsersetTree.Difference` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(NodeInterface $base, NodeInterface $subtract)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersetTreeDifference.php#L31)
+
+#### Parameters
+
+| Name        | Type                                | Description                                |
+| ----------- | ----------------------------------- | ------------------------------------------ |
+| `$base`     | [`NodeInterface`](NodeInterface.md) | The base node for the difference operation |
+| `$subtract` | [`NodeInterface`](NodeInterface.md) | The node to subtract from the base         |
 
 ### getBase
 

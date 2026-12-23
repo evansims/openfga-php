@@ -10,6 +10,7 @@ Response containing a specific authorization model from the store. This response
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getModel()`](#getmodel)
   - [`schema()`](#schema)
@@ -35,6 +36,22 @@ Response containing a specific authorization model from the store. This response
 - [GetAuthorizationModelRequest](../Requests/GetAuthorizationModelRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(?OpenFGA\Models\AuthorizationModelInterface $model = null)
+```
+
+Create a new get authorization model response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/GetAuthorizationModelResponse.php#L35)
+
+#### Parameters
+
+| Name     | Type                                                                                    | Description                                    |
+| -------- | --------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `$model` | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` | The authorization model retrieved from the API |
 
 ### fromResponse
 

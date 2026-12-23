@@ -9,6 +9,7 @@ Event fired when a high-level operation starts. This event tracks business opera
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getContext()`](#getcontext)
   - [`getEventId()`](#geteventid)
   - [`getEventType()`](#geteventtype)
@@ -36,13 +37,37 @@ Event fired when a high-level operation starts. This event tracks business opera
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(
+    string $operation,
+    ?string $storeId = null,
+    ?string $modelId = null,
+    array<string, mixed> $context = [],
+)
+```
+
+Create a new operation started event.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationStartedEvent.php#L22)
+
+#### Parameters
+
+| Name         | Type                             | Description                                                |
+| ------------ | -------------------------------- | ---------------------------------------------------------- |
+| `$operation` | `string`                         | The OpenFGA operation name (for example, 'check', 'write') |
+| `$storeId`   | `string` &#124; `null`           | The store ID for the operation, or null if not applicable  |
+| `$modelId`   | `string` &#124; `null`           | The model ID for the operation, or null if not applicable  |
+| `$context`   | `array`&lt;`string`, `mixed`&gt; | Attributes recorded with the operation, by name            |
+
 ### getContext
 
 ```php
 public function getContext(): array<string, mixed>
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationStartedEvent.php#L37)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationStartedEvent.php#L39)
 
 #### Returns
 
@@ -84,7 +109,7 @@ public function getModelId(): string|null
 
 Get the model ID for the operation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationStartedEvent.php#L47)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationStartedEvent.php#L49)
 
 #### Returns
 
@@ -112,7 +137,7 @@ public function getOperation(): string
 
 Get the OpenFGA operation name.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationStartedEvent.php#L57)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationStartedEvent.php#L59)
 
 #### Returns
 
@@ -140,7 +165,7 @@ public function getStoreId(): string|null
 
 Get the store ID for the operation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationStartedEvent.php#L67)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationStartedEvent.php#L69)
 
 #### Returns
 

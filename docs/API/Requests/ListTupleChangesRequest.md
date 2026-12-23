@@ -10,6 +10,7 @@ Request for listing changes to relationship tuples over time. This request retri
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getContinuationToken()`](#getcontinuationtoken)
   - [`getPageSize()`](#getpagesize)
   - [`getRequest()`](#getrequest)
@@ -38,6 +39,38 @@ Request for listing changes to relationship tuples over time. This request retri
 - [ListTupleChangesRequestInterface](../Requests/ListTupleChangesRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $store,
+    string|null $continuationToken = null,
+    int|null $pageSize = null,
+    string|null $type = null,
+    DateTimeImmutable|null $startTime = null,
+)
+```
+
+Create a new tuple changes listing request.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListTupleChangesRequest.php#L45)
+
+#### Parameters
+
+| Name                 | Type                              | Description                                          |
+| -------------------- | --------------------------------- | ---------------------------------------------------- |
+| `$store`             | `string`                          | The ID of the store to list tuple changes from       |
+| `$continuationToken` | `string` &#124; `null`            | Token for pagination to get the next page of results |
+| `$pageSize`          | `int` &#124; `null`               | Maximum number of changes to return per page         |
+| `$type`              | `string` &#124; `null`            | Object type to filter changes by                     |
+| `$startTime`         | `DateTimeImmutable` &#124; `null` | Earliest time to include changes from                |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store ID is empty, "." or "..", or the continuation token is empty (but not null)
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getContinuationToken
 

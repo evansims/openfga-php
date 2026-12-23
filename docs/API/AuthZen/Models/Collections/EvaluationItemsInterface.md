@@ -164,7 +164,7 @@ Create a new collection containing only items that match the condition. This met
 ### first
 
 ```php
-public function first(?callable $callback = NULL): OpenFGA\AuthZen\Models\EvaluationItemInterface|null
+public function first(?callable $callback = null): OpenFGA\AuthZen\Models\EvaluationItemInterface|null
 ```
 
 Get the first item in the collection, optionally matching a condition. When called without a callback, returns the first item in the collection. When called with a callback, returns the first item that satisfies the condition.
@@ -439,7 +439,7 @@ Check if the current iterator position is valid. This method determines whether 
 
 ```php
 public function withItems(
-    iterable<OpenFGA\AuthZen\Models\EvaluationItemInterface>|OpenFGA\AuthZen\Models\EvaluationItemInterface $items,
+    iterable<OpenFGA\AuthZen\Models\EvaluationItemInterface>|OpenFGA\AuthZen\Models\EvaluationItemInterface ...$items,
 ): static
 ```
 

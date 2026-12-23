@@ -9,6 +9,7 @@ Authentication-related exception for the OpenFGA SDK. Thrown when authentication
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`context()`](#context)
   - [`getCode()`](#getcode)
   - [`getFile()`](#getfile)
@@ -39,6 +40,36 @@ Authentication-related exception for the OpenFGA SDK. Thrown when authentication
 - [`ClientThrowable`](ClientThrowable.md)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    AuthenticationError $kind,
+    RequestInterface|null $request = null,
+    ResponseInterface|null $response = null,
+    array<string, mixed> $context = [],
+    Throwable|null $previous = null,
+)
+```
+
+Create a new AuthenticationException instance. Constructs an AuthenticationException with the specified error type and context. The exception message is automatically generated from the error type unless a custom message is provided in the context.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Exceptions/AuthenticationException.php#L39)
+
+#### Parameters
+
+| Name        | Type                                               | Description                                                  |
+| ----------- | -------------------------------------------------- | ------------------------------------------------------------ |
+| `$kind`     | [`AuthenticationError`](AuthenticationError.md)    | the type of authentication error that occurred               |
+| `$request`  | `Psr\Http\Message\RequestInterface` &#124; `null`  | the HTTP request that triggered the exception, if applicable |
+| `$response` | `Psr\Http\Message\ResponseInterface` &#124; `null` | the HTTP response received, if applicable                    |
+| `$context`  | `array`&lt;`string`, `mixed`&gt;                   | additional context for the exception                         |
+| `$previous` | `Throwable` &#124; `null`                          | the previous throwable used for exception chaining, if any   |
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
 
 ### context
 

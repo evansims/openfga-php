@@ -35,8 +35,8 @@ Interface for OpenTelemetry integration in the OpenFGA SDK. This interface provi
 ```php
 public function endHttpRequest(
     object|null $span,
-    ResponseInterface|null $response = NULL,
-    Throwable|null $exception = NULL,
+    ResponseInterface|null $response = null,
+    Throwable|null $exception = null,
 ): void
 ```
 
@@ -62,7 +62,7 @@ End tracing for an HTTP request. Completes the HTTP request span, recording the 
 public function endOperation(
     object|null $span,
     bool $success,
-    Throwable|null $exception = NULL,
+    Throwable|null $exception = null,
     array<string, mixed> $attributes = [],
 ): void
 ```
@@ -147,7 +147,7 @@ public function recordOperationMetrics(
     string $operation,
     float $duration,
     StoreInterface|string $store,
-    AuthorizationModelInterface|string|null $model = NULL,
+    AuthorizationModelInterface|string|null $model = null,
     array<string, mixed> $attributes = [],
 ): void
 ```
@@ -178,7 +178,7 @@ public function recordRetryAttempt(
     int $attempt,
     int $delayMs,
     string $outcome,
-    Throwable|null $exception = NULL,
+    Throwable|null $exception = null,
 ): void
 ```
 
@@ -247,7 +247,7 @@ Start tracing an HTTP request. Creates a new trace span for an outgoing HTTP req
 public function startOperation(
     string $operation,
     StoreInterface|string $store,
-    AuthorizationModelInterface|string|null $model = NULL,
+    AuthorizationModelInterface|string|null $model = null,
     array<string, mixed> $attributes = [],
 ): object|null
 ```

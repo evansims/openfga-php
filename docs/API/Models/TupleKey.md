@@ -11,6 +11,7 @@ Represents a relationship tuple key defining a connection between user, relation
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getCondition()`](#getcondition)
   - [`getObject()`](#getobject)
   - [`getRelation()`](#getrelation)
@@ -46,6 +47,34 @@ Represents a relationship tuple key defining a connection between user, relation
 | `OPENAPI_MODEL` | `TupleKey` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $user,
+    string $relation,
+    string $object,
+    RelationshipConditionInterface|null $condition = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/TupleKey.php#L43)
+
+#### Parameters
+
+| Name         | Type                                                                                | Description                                                                            |
+| ------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `$user`      | `string`                                                                            | The user associated with the tuple key                                                 |
+| `$relation`  | `string`                                                                            | The relation associated with the tuple key                                             |
+| `$object`    | `string`                                                                            | The object associated with the tuple key                                               |
+| `$condition` | [`RelationshipConditionInterface`](RelationshipConditionInterface.md) &#124; `null` | Optional condition for the tuple key, such as `new RelationshipCondition('in_region')` |
+
+#### Throws
+
+- [`ClientException`](../Exceptions/ClientException.md) — If the user or object has whitespace between other characters
+- `InvalidArgumentException` — If translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getCondition
 

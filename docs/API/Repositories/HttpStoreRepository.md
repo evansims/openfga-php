@@ -9,6 +9,7 @@ HTTP implementation of the store repository. This repository provides a domain-f
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`create()`](#create)
   - [`delete()`](#delete)
   - [`get()`](#get)
@@ -29,6 +30,21 @@ HTTP implementation of the store repository. This repository provides a domain-f
 - [`StoreRepositoryInterface`](StoreRepositoryInterface.md)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(HttpServiceInterface $httpService, SchemaValidatorInterface $validator)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpStoreRepository.php#L56)
+
+#### Parameters
+
+| Name           | Type                                                                 | Description                      |
+| -------------- | -------------------------------------------------------------------- | -------------------------------- |
+| `$httpService` | [`HttpServiceInterface`](../Services/HttpServiceInterface.md)        | Service for making HTTP requests |
+| `$validator`   | [`SchemaValidatorInterface`](../Schemas/SchemaValidatorInterface.md) | Validator for API responses      |
 
 ### create
 
@@ -94,9 +110,9 @@ Get a store by ID. Retrieves the details of an existing store including its name
 
 ```php
 public function list(
-    ?string $continuationToken = NULL,
-    ?int $pageSize = NULL,
-    ?string $name = NULL,
+    ?string $continuationToken = null,
+    ?int $pageSize = null,
+    ?string $name = null,
 ): OpenFGA\Results\ResultInterface
 ```
 

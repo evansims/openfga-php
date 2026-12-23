@@ -10,6 +10,7 @@ Request for permanently deleting a store and all its data. This request removes 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getRequest()`](#getrequest)
   - [`getStore()`](#getstore)
 
@@ -34,6 +35,28 @@ Request for permanently deleting a store and all its data. This request removes 
 - [DeleteStoreRequestInterface](../Requests/DeleteStoreRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $store)
+```
+
+Create a new store deletion request.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/DeleteStoreRequest.php#L37)
+
+#### Parameters
+
+| Name     | Type     | Description                   |
+| -------- | -------- | ----------------------------- |
+| `$store` | `string` | The ID of the store to delete |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store ID is empty, "." or ".."
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getRequest
 

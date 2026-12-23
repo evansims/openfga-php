@@ -11,6 +11,7 @@ Represents the result of a single check within a batch check response. Each resu
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromArray()`](#fromarray)
   - [`getAllowed()`](#getallowed)
   - [`getError()`](#geterror)
@@ -45,6 +46,23 @@ Represents the result of a single check within a batch check response. Each resu
 | `OPENAPI_MODEL` | `BatchCheckSingleResult` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(?bool $allowed = null, ?OpenFGA\Models\CheckErrorInterface $error = null)
+```
+
+Create a new batch check single result.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckSingleResult.php#L41)
+
+#### Parameters
+
+| Name       | Type                                                          | Description                                                                                                        |
+| ---------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `$allowed` | `bool` &#124; `null`                                          | Whether this check was allowed                                                                                     |
+| `$error`   | [`CheckErrorInterface`](CheckErrorInterface.md) &#124; `null` | The server's error if the check failed, for example new CheckError(message: '...', inputError: 'validation_error') |
 
 ### fromArray
 

@@ -10,6 +10,7 @@ The answers to a batch of AuthZEN access evaluations, decoded from the server's 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getEvaluations()`](#getevaluations)
   - [`schema()`](#schema)
@@ -35,6 +36,20 @@ The answers to a batch of AuthZEN access evaluations, decoded from the server's 
 - [EvaluationsRequest](../../AuthZen/Requests/EvaluationsRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(EvaluationResultsInterface|null $evaluations = null)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/EvaluationsResponse.php#L40)
+
+#### Parameters
+
+| Name           | Type                                                                                                         | Description                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| `$evaluations` | [`EvaluationResultsInterface`](../../AuthZen/Models/Collections/EvaluationResultsInterface.md) &#124; `null` | The results in the order the server returned them, or null for none |
 
 ### fromResponse
 

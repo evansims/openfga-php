@@ -10,6 +10,7 @@ Implementation of request context for OpenFGA API operations. This class provide
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getBody()`](#getbody)
   - [`getHeaders()`](#getheaders)
   - [`getMethod()`](#getmethod)
@@ -38,6 +39,38 @@ Implementation of request context for OpenFGA API operations. This class provide
 - [RequestContextInterface](../Network/RequestContextInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    RequestMethod $method,
+    string $url,
+    StreamInterface|null $body = null,
+    array<string, string> $headers = [],
+    bool $useApiUrl = true,
+    bool $resendable = false,
+    bool $retryResponses = true,
+    int|null $maxResponseBytes = null,
+)
+```
+
+Create a new request context for an OpenFGA API operation. Constructs an immutable request context containing all the information necessary to execute an HTTP request to the OpenFGA API. The context encapsulates the request method, target URL, optional body content, custom headers, and routing configuration.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestContext.php#L63)
+
+#### Parameters
+
+| Name                | Type                                             | Description                                                                                                                                                                                                                           |
+| ------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$method`           | [`RequestMethod`](RequestMethod.md)              | The HTTP method for this request (GET, POST, PUT, DELETE)                                                                                                                                                                             |
+| `$url`              | `string`                                         | The target URL path for the API operation, typically relative to the base API URL                                                                                                                                                     |
+| `$body`             | `Psr\Http\Message\StreamInterface` &#124; `null` | Optional request body stream containing JSON data for POST/PUT operations                                                                                                                                                             |
+| `$headers`          | `array`&lt;`string`, `string`&gt;                | Custom HTTP headers to include with the request, merged with default headers                                                                                                                                                          |
+| `$useApiUrl`        | `bool`                                           | Whether to prepend the base API URL to the request URL (true for most operations)                                                                                                                                                     |
+| `$resendable`       | `bool`                                           | Whether the request may be sent again after a transport error, because repeating it has no further effect (true for a check, a read, or an assertion write that replaces; false for anything that creates something or writes tuples) |
+| `$retryResponses`   | `bool`                                           | Whether the request manager may send the request again after a 429, or after a 408, 422, 502, 503 or 504 when it is resendable (false for a chunk of a non-transactional write, which is retried by the write itself)                 |
+| `$maxResponseBytes` | `int` &#124; `null`                              | The most bytes a valid answer takes (for example 1048576), which limits the response when it is below the client's httpMaxResponseBytes, or null for the client's limit alone                                                         |
 
 ### getBody
 

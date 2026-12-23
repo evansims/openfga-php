@@ -10,6 +10,7 @@ Request for reading relationship tuples that match specified criteria. This requ
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getConsistency()`](#getconsistency)
   - [`getContinuationToken()`](#getcontinuationtoken)
   - [`getPageSize()`](#getpagesize)
@@ -38,6 +39,38 @@ Request for reading relationship tuples that match specified criteria. This requ
 - [ReadTuplesRequestInterface](../Requests/ReadTuplesRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $store,
+    TupleKeyInterface $tupleKey,
+    string|null $continuationToken = null,
+    int|null $pageSize = null,
+    Consistency|null $consistency = null,
+)
+```
+
+Create a new tuples reading request.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ReadTuplesRequest.php#L48)
+
+#### Parameters
+
+| Name                 | Type                                                          | Description                                          |
+| -------------------- | ------------------------------------------------------------- | ---------------------------------------------------- |
+| `$store`             | `string`                                                      | The ID of the store containing the tuples            |
+| `$tupleKey`          | [`TupleKeyInterface`](../Models/TupleKeyInterface.md)         | The tuple key filter for reading specific tuples     |
+| `$continuationToken` | `string` &#124; `null`                                        | Token for pagination to get the next page of results |
+| `$pageSize`          | `int` &#124; `null`                                           | Maximum number of tuples to return per page          |
+| `$consistency`       | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null` | The read consistency level for the operation         |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store ID is empty, "." or "..", page size is invalid, or continuation token is empty (but not null)
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getConsistency
 

@@ -9,6 +9,7 @@ Serialization-related exception for the OpenFGA SDK. Thrown when data serializat
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`context()`](#context)
   - [`getCode()`](#getcode)
   - [`getFile()`](#getfile)
@@ -39,6 +40,36 @@ Serialization-related exception for the OpenFGA SDK. Thrown when data serializat
 - [`ClientThrowable`](ClientThrowable.md)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    SerializationError $kind,
+    RequestInterface|null $request = null,
+    ResponseInterface|null $response = null,
+    array<string, mixed> $context = [],
+    Throwable|null $previous = null,
+)
+```
+
+Create a new SerializationException instance. Constructs a SerializationException with the specified error type and context. The exception message is automatically generated from the error type unless a custom message is provided in the context.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Exceptions/SerializationException.php#L40)
+
+#### Parameters
+
+| Name        | Type                                               | Description                                                  |
+| ----------- | -------------------------------------------------- | ------------------------------------------------------------ |
+| `$kind`     | [`SerializationError`](SerializationError.md)      | the type of serialization error that occurred                |
+| `$request`  | `Psr\Http\Message\RequestInterface` &#124; `null`  | the HTTP request that triggered the exception, if applicable |
+| `$response` | `Psr\Http\Message\ResponseInterface` &#124; `null` | the HTTP response received, if applicable                    |
+| `$context`  | `array`&lt;`string`, `mixed`&gt;                   | additional context for the exception                         |
+| `$previous` | `Throwable` &#124; `null`                          | the previous throwable used for exception chaining, if any   |
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
 
 ### context
 

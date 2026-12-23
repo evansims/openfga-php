@@ -43,8 +43,8 @@ public function delete(
     string $relation,
     string $object,
     bool $confirmExists = false,
-    AuthorizationModelInterface|string|null $model = NULL,
-    OnMissingDeletes|null $onMissingDeletes = NULL,
+    AuthorizationModelInterface|string|null $model = null,
+    OnMissingDeletes|null $onMissingDeletes = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -76,8 +76,8 @@ public function deleteBatch(
     TupleKeysInterface $tupleKeys,
     bool $transactional = true,
     bool $confirmExists = false,
-    AuthorizationModelInterface|string|null $model = NULL,
-    OnMissingDeletes|null $onMissingDeletes = NULL,
+    AuthorizationModelInterface|string|null $model = null,
+    OnMissingDeletes|null $onMissingDeletes = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -133,7 +133,7 @@ Check whether a specific tuple exists in the store. Find out whether a relations
 ```php
 public function getStatistics(
     StoreInterface|string $store,
-    int|null $maxItems = NULL,
+    int|null $maxItems = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -157,10 +157,10 @@ Count the tuples in a store by object type, relation and user type. See what a s
 ```php
 public function listChanges(
     StoreInterface|string $store,
-    string|null $type = NULL,
-    DateTimeImmutable|null $startTime = NULL,
-    string|null $continuationToken = NULL,
-    int|null $pageSize = NULL,
+    string|null $type = null,
+    DateTimeImmutable|null $startTime = null,
+    string|null $continuationToken = null,
+    int|null $pageSize = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -187,10 +187,10 @@ List changes to tuples over time for auditing purposes. Follow who gained and lo
 ```php
 public function read(
     StoreInterface|string $store,
-    TupleKeyInterface|null $tupleKey = NULL,
-    string|null $continuationToken = NULL,
-    int|null $pageSize = NULL,
-    Consistency|null $consistency = NULL,
+    TupleKeyInterface|null $tupleKey = null,
+    string|null $continuationToken = null,
+    int|null $pageSize = null,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -220,8 +220,8 @@ public function write(
     string $user,
     string $relation,
     string $object,
-    AuthorizationModelInterface|string|null $model = NULL,
-    OnDuplicateWrites|null $onDuplicateWrites = NULL,
+    AuthorizationModelInterface|string|null $model = null,
+    OnDuplicateWrites|null $onDuplicateWrites = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -249,17 +249,17 @@ Write a single relationship tuple. Grant one relationship, such as making anne a
 ```php
 public function writeBatch(
     StoreInterface|string $store,
-    AuthorizationModelInterface|string|null $model = NULL,
-    TupleKeysInterface|null $writes = NULL,
-    TupleKeysInterface|null $deletes = NULL,
+    AuthorizationModelInterface|string|null $model = null,
+    TupleKeysInterface|null $writes = null,
+    TupleKeysInterface|null $deletes = null,
     bool $transactional = true,
     int $maxParallelRequests = 1,
     int $maxTuplesPerChunk = 100,
     int $maxRetries = 0,
     float $retryDelaySeconds = 1.0,
     bool $stopOnFirstError = false,
-    OnDuplicateWrites|null $onDuplicateWrites = NULL,
-    OnMissingDeletes|null $onMissingDeletes = NULL,
+    OnDuplicateWrites|null $onDuplicateWrites = null,
+    OnMissingDeletes|null $onMissingDeletes = null,
 ): FailureInterface|SuccessInterface
 ```
 

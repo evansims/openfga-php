@@ -11,6 +11,7 @@ Represents a change to a relationship tuple in your authorization store. When yo
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromArray()`](#fromarray)
   - [`getOperation()`](#getoperation)
   - [`getTimestamp()`](#gettimestamp)
@@ -46,6 +47,24 @@ Represents a change to a relationship tuple in your authorization store. When yo
 | `OPENAPI_MODEL` | `TupleChange` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(TupleKeyInterface $tupleKey, TupleOperation $operation, DateTimeImmutable $timestamp)
+```
+
+Create a new tuple change record.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/TupleChange.php#L38)
+
+#### Parameters
+
+| Name         | Type                                                  | Description                                                      |
+| ------------ | ----------------------------------------------------- | ---------------------------------------------------------------- |
+| `$tupleKey`  | [`TupleKeyInterface`](TupleKeyInterface.md)           | The relationship tuple that was changed (user, relation, object) |
+| `$operation` | [`TupleOperation`](../Models/Enums/TupleOperation.md) | Whether this was a WRITE (add) or DELETE (remove) operation      |
+| `$timestamp` | `DateTimeImmutable`                                   | When this change occurred                                        |
 
 ### fromArray
 

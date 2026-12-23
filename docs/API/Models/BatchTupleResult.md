@@ -11,6 +11,7 @@ Represents the result of a batch tuple operation. This model tracks the results 
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getErrors()`](#geterrors)
   - [`getFailedChunks()`](#getfailedchunks)
   - [`getFirstError()`](#getfirsterror)
@@ -53,6 +54,34 @@ Represents the result of a batch tuple operation. This model tracks the results 
 | `OPENAPI_MODEL` | `BatchTupleResult` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    int $totalOperations,
+    int $totalChunks,
+    int $successfulChunks,
+    int $failedChunks,
+    array<mixed> $responses = [],
+    array<Throwable> $errors = [],
+)
+```
+
+Create a new batch tuple result.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleResult.php#L41)
+
+#### Parameters
+
+| Name                | Type                       | Description                                  |
+| ------------------- | -------------------------- | -------------------------------------------- |
+| `$totalOperations`  | `int`                      | Total number of tuple operations requested   |
+| `$totalChunks`      | `int`                      | Total number of chunks processed             |
+| `$successfulChunks` | `int`                      | Number of chunks that completed successfully |
+| `$failedChunks`     | `int`                      | Number of chunks that failed                 |
+| `$responses`        | `array`&lt;`mixed`&gt;     | Successful responses from completed chunks   |
+| `$errors`           | `array`&lt;`Throwable`&gt; | Errors from failed chunks                    |
 
 ### getErrors
 

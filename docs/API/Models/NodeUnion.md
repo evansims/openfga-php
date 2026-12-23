@@ -11,6 +11,7 @@ Represents a union of multiple nodes in an authorization model tree. When OpenFG
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getNodes()`](#getnodes)
   - [`jsonSerialize()`](#jsonserialize)
   - [`schema()`](#schema)
@@ -42,6 +43,20 @@ Represents a union of multiple nodes in an authorization model tree. When OpenFG
 | `OPENAPI_MODEL` | `NodeUnion` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(array<int, NodeInterface> $nodes)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/NodeUnion.php#L30)
+
+#### Parameters
+
+| Name     | Type                                                      | Description                            |
+| -------- | --------------------------------------------------------- | -------------------------------------- |
+| `$nodes` | `array`&lt;`int`, [`NodeInterface`](NodeInterface.md)&gt; | Array of node interfaces for the union |
 
 ### getNodes
 

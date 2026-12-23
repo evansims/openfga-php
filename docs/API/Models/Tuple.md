@@ -11,6 +11,7 @@ Represents a stored relationship tuple in your authorization system. A Tuple is 
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getKey()`](#getkey)
   - [`getTimestamp()`](#gettimestamp)
   - [`jsonSerialize()`](#jsonserialize)
@@ -44,6 +45,21 @@ Represents a stored relationship tuple in your authorization system. A Tuple is 
 | `OPENAPI_MODEL` | `Tuple` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(TupleKeyInterface $key, DateTimeImmutable $timestamp)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Tuple.php#L35)
+
+#### Parameters
+
+| Name         | Type                                        | Description                                         |
+| ------------ | ------------------------------------------- | --------------------------------------------------- |
+| `$key`       | [`TupleKeyInterface`](TupleKeyInterface.md) | The tuple key containing user, relation, and object |
+| `$timestamp` | `DateTimeImmutable`                         | The timestamp when the tuple was created            |
 
 ### getKey
 

@@ -11,6 +11,7 @@ The error OpenFGA reports for one check of a batch check. A check inside `batchC
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromArray()`](#fromarray)
   - [`getInputError()`](#getinputerror)
   - [`getInternalError()`](#getinternalerror)
@@ -45,6 +46,28 @@ The error OpenFGA reports for one check of a batch check. A check inside `batchC
 | `OPENAPI_MODEL` | `CheckError` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string|null $message = null,
+    string|null $inputError = null,
+    string|null $internalError = null,
+)
+```
+
+Create the error of one check.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckError.php#L35)
+
+#### Parameters
+
+| Name             | Type                   | Description                                                                |
+| ---------------- | ---------------------- | -------------------------------------------------------------------------- |
+| `$message`       | `string` &#124; `null` | The server's description, such as "relation 'document#approver' not found" |
+| `$inputError`    | `string` &#124; `null` | The code for a check that was wrong, such as "validation_error"            |
+| `$internalError` | `string` &#124; `null` | The code for a check the server failed, such as "internal_error"           |
 
 ### fromArray
 

@@ -35,7 +35,7 @@ public function delete(
     TupleKeysInterface $tuples,
     bool $transactional = true,
     array<string, mixed> $options = [],
-    OnMissingDeletes|null $onMissingDeletes = NULL,
+    OnMissingDeletes|null $onMissingDeletes = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -63,10 +63,10 @@ Delete relationship tuples from the store. Removes existing relationship tuples 
 ```php
 public function listChanges(
     StoreInterface $store,
-    string|null $type = NULL,
-    DateTimeImmutable|null $startTime = NULL,
-    string|null $continuationToken = NULL,
-    int|null $pageSize = NULL,
+    string|null $type = null,
+    DateTimeImmutable|null $startTime = null,
+    string|null $continuationToken = null,
+    int|null $pageSize = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -94,9 +94,9 @@ List changes to relationship tuples over time. Retrieves a chronological log of 
 public function read(
     StoreInterface $store,
     TupleKeyInterface $filter,
-    string|null $continuationToken = NULL,
-    int|null $pageSize = NULL,
-    Consistency|null $consistency = NULL,
+    string|null $continuationToken = null,
+    int|null $pageSize = null,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -127,7 +127,7 @@ public function write(
     TupleKeysInterface $tuples,
     bool $transactional = true,
     array<string, mixed> $options = [],
-    OnDuplicateWrites|null $onDuplicateWrites = NULL,
+    OnDuplicateWrites|null $onDuplicateWrites = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -156,12 +156,12 @@ Write relationship tuples to the store. Creates new relationship tuples in the s
 public function writeAndDelete(
     StoreInterface $store,
     AuthorizationModelInterface|null $model,
-    TupleKeysInterface|null $writes = NULL,
-    TupleKeysInterface|null $deletes = NULL,
+    TupleKeysInterface|null $writes = null,
+    TupleKeysInterface|null $deletes = null,
     bool $transactional = true,
     array<string, mixed> $options = [],
-    OnDuplicateWrites|null $onDuplicateWrites = NULL,
-    OnMissingDeletes|null $onMissingDeletes = NULL,
+    OnDuplicateWrites|null $onDuplicateWrites = null,
+    OnMissingDeletes|null $onMissingDeletes = null,
 ): FailureInterface|SuccessInterface
 ```
 

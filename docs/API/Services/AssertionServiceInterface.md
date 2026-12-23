@@ -57,7 +57,7 @@ Clear all assertions from an authorization model. Removes all test assertions fr
 ```php
 public function executeAssertions(
     string $authorizationModelId,
-    AssertionsInterface|null $assertions = NULL,
+    AssertionsInterface|null $assertions = null,
 ): FailureInterface|SuccessInterface
 ```
 

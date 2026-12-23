@@ -11,6 +11,7 @@ Represents a user reference through a userset relationship. UsersetUser defines 
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getId()`](#getid)
   - [`getRelation()`](#getrelation)
   - [`getType()`](#gettype)
@@ -44,6 +45,22 @@ Represents a user reference through a userset relationship. UsersetUser defines 
 | `OPENAPI_MODEL` | `UsersetUser` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $type, string $id, string $relation)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersetUser.php#L32)
+
+#### Parameters
+
+| Name        | Type     | Description                               |
+| ----------- | -------- | ----------------------------------------- |
+| `$type`     | `string` | The type of the userset user              |
+| `$id`       | `string` | The unique identifier of the userset user |
+| `$relation` | `string` | The relation for the userset user         |
 
 ### getId
 

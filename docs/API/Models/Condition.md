@@ -11,6 +11,7 @@ Represents an ABAC (Attribute-Based Access Control) condition in your authorizat
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getContext()`](#getcontext)
   - [`getExpression()`](#getexpression)
   - [`getMetadata()`](#getmetadata)
@@ -48,6 +49,30 @@ Represents an ABAC (Attribute-Based Access Control) condition in your authorizat
 | `OPENAPI_MODEL` | `Condition` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $name,
+    string $expression,
+    ConditionParametersInterface|null $parameters = null,
+    ConditionMetadataInterface|null $metadata = null,
+    array<string, mixed>|null $context = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Condition.php#L35)
+
+#### Parameters
+
+| Name          | Type                                                                                                  | Description                                                               |
+| ------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `$name`       | `string`                                                                                              | A unique name for the condition                                           |
+| `$expression` | `string`                                                                                              | A Google CEL expression, expressed as a string                            |
+| `$parameters` | [`ConditionParametersInterface`](../Models/Collections/ConditionParametersInterface.md) &#124; `null` | A collection of parameter names to the parameter's defined type reference |
+| `$metadata`   | [`ConditionMetadataInterface`](ConditionMetadataInterface.md) &#124; `null`                           | The collection of metadata that should be associated with the condition   |
+| `$context`    | `array`&lt;`string`, `mixed`&gt; &#124; `null`                                                        | The context for the condition                                             |
 
 ### getContext
 

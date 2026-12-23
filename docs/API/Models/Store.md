@@ -11,6 +11,7 @@ Represents an OpenFGA authorization store that contains your permission data. A 
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getCreatedAt()`](#getcreatedat)
   - [`getDeletedAt()`](#getdeletedat)
   - [`getId()`](#getid)
@@ -47,6 +48,30 @@ Represents an OpenFGA authorization store that contains your permission data. A 
 | `OPENAPI_MODEL` | `Store` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $id,
+    string $name,
+    DateTimeInterface $createdAt,
+    DateTimeInterface $updatedAt,
+    ?DateTimeInterface $deletedAt = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Store.php#L37)
+
+#### Parameters
+
+| Name         | Type                              | Description                                   |
+| ------------ | --------------------------------- | --------------------------------------------- |
+| `$id`        | `string`                          | The unique identifier of the store            |
+| `$name`      | `string`                          | The display name of the store                 |
+| `$createdAt` | `DateTimeInterface`               | The timestamp when the store was created      |
+| `$updatedAt` | `DateTimeInterface`               | The timestamp when the store was last updated |
+| `$deletedAt` | `DateTimeInterface` &#124; `null` | Optional timestamp when the store was deleted |
 
 ### getCreatedAt
 

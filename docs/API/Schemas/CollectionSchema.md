@@ -10,6 +10,7 @@ Schema definition specifically for validating and transforming collection data s
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getClassName()`](#getclassname)
   - [`getItemType()`](#getitemtype)
   - [`getProperties()`](#getproperties)
@@ -38,6 +39,36 @@ Schema definition specifically for validating and transforming collection data s
 - [Schema](../Schemas/Schema.md) (item)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $className,
+    string $itemType,
+    bool $requireItems = false,
+    string|null $wrapperKey = null,
+)
+```
+
+Create a new collection schema definition.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/CollectionSchema.php#L37)
+
+#### Parameters
+
+| Name            | Type                   | Description                                                                                                          |
+| --------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `$className`    | `class-string`         | The fully qualified collection class name this schema defines                                                        |
+| `$itemType`     | `class-string`         | The fully qualified class name for individual items in the collection                                                |
+| `$requireItems` | `bool`                 | Whether the collection must contain at least one item for validation to pass                                         |
+| `$wrapperKey`   | `string` &#124; `null` | Optional wrapper key for collections that expect data nested under a specific key (for example 'child' for Usersets) |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If className or itemType are not valid, autoloadable classes
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getClassName
 

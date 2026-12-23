@@ -57,7 +57,7 @@ Clone an authorization model as a new model. Reads the model through the service
 ```php
 public function createModel(
     TypeDefinitionsInterface $typeDefinitions,
-    ConditionsInterface|null $conditions = NULL,
+    ConditionsInterface|null $conditions = null,
     SchemaVersion $schemaVersion = OpenFGA\Models\Enums\SchemaVersion::V1_1,
 ): FailureInterface|SuccessInterface
 ```
@@ -122,8 +122,8 @@ Get the most recent authorization model for a store. Retrieves the latest model 
 
 ```php
 public function listModels(
-    string|null $continuationToken = NULL,
-    int|null $pageSize = NULL,
+    string|null $continuationToken = null,
+    int|null $pageSize = null,
 ): FailureInterface|SuccessInterface
 ```
 

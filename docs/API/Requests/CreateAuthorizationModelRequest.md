@@ -10,6 +10,7 @@ Request for creating a new authorization model in OpenFGA. Authorization models 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getConditions()`](#getconditions)
   - [`getRequest()`](#getrequest)
   - [`getSchemaVersion()`](#getschemaversion)
@@ -37,6 +38,34 @@ Request for creating a new authorization model in OpenFGA. Authorization models 
 - [CreateAuthorizationModelRequestInterface](../Requests/CreateAuthorizationModelRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $store,
+    TypeDefinitionsInterface $typeDefinitions,
+    SchemaVersion $schemaVersion = OpenFGA\Models\Enums\SchemaVersion::V1_1,
+    ?OpenFGA\Models\Collections\ConditionsInterface $conditions = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CreateAuthorizationModelRequest.php#L43)
+
+#### Parameters
+
+| Name               | Type                                                                                | Description           |
+| ------------------ | ----------------------------------------------------------------------------------- | --------------------- |
+| `$store`           | `string`                                                                            | The store ID          |
+| `$typeDefinitions` | [`TypeDefinitionsInterface`](../Models/Collections/TypeDefinitionsInterface.md)     | Type definitions      |
+| `$schemaVersion`   | [`SchemaVersion`](../Models/Enums/SchemaVersion.md)                                 | Schema version        |
+| `$conditions`      | [`ConditionsInterface`](../Models/Collections/ConditionsInterface.md) &#124; `null` | Conditions (optional) |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store ID is empty, "." or ".."
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getConditions
 

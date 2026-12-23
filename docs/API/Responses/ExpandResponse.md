@@ -10,6 +10,7 @@ Response containing the expanded userset tree for a relationship query. This res
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getTree()`](#gettree)
   - [`schema()`](#schema)
@@ -35,6 +36,22 @@ Response containing the expanded userset tree for a relationship query. This res
 - [ExpandRequest](../Requests/ExpandRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(?OpenFGA\Models\UsersetTreeInterface $tree = null)
+```
+
+Create a new expand response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ExpandResponse.php#L35)
+
+#### Parameters
+
+| Name    | Type                                                                      | Description                         |
+| ------- | ------------------------------------------------------------------------- | ----------------------------------- |
+| `$tree` | [`UsersetTreeInterface`](../Models/UsersetTreeInterface.md) &#124; `null` | The expanded userset tree structure |
 
 ### fromResponse
 

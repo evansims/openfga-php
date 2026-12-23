@@ -10,6 +10,7 @@ Fluent builder for creating JSON schemas for data validation and transformation.
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`array()`](#array)
   - [`boolean()`](#boolean)
   - [`date()`](#date)
@@ -40,6 +41,22 @@ Fluent builder for creating JSON schemas for data validation and transformation.
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(string $className)
+```
+
+Create a new schema builder for the specified class.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/SchemaBuilder.php#L30)
+
+#### Parameters
+
+| Name         | Type           | Description                                          |
+| ------------ | -------------- | ---------------------------------------------------- |
+| `$className` | `class-string` | The fully qualified class name to build a schema for |
+
 ### array
 
 ```php
@@ -47,7 +64,7 @@ public function array(
     string $name,
     array $items,
     bool $required = false,
-    mixed $default = NULL,
+    mixed $default = null,
 ): self
 ```
 
@@ -71,7 +88,7 @@ Add an array property to the schema.
 ### boolean
 
 ```php
-public function boolean(string $name, bool $required = false, mixed $default = NULL): self
+public function boolean(string $name, bool $required = false, mixed $default = null): self
 ```
 
 Add a boolean property to the schema.
@@ -93,7 +110,7 @@ Add a boolean property to the schema.
 ### date
 
 ```php
-public function date(string $name, bool $required = false, mixed $default = NULL): self
+public function date(string $name, bool $required = false, mixed $default = null): self
 ```
 
 Add a date property to the schema.
@@ -115,7 +132,7 @@ Add a date property to the schema.
 ### datetime
 
 ```php
-public function datetime(string $name, bool $required = false, mixed $default = NULL): self
+public function datetime(string $name, bool $required = false, mixed $default = null): self
 ```
 
 Add a datetime property to the schema.
@@ -137,7 +154,7 @@ Add a datetime property to the schema.
 ### integer
 
 ```php
-public function integer(string $name, bool $required = false, mixed $default = NULL): self
+public function integer(string $name, bool $required = false, mixed $default = null): self
 ```
 
 Add an integer property to the schema.
@@ -159,7 +176,7 @@ Add an integer property to the schema.
 ### number
 
 ```php
-public function number(string $name, bool $required = false, mixed $default = NULL): self
+public function number(string $name, bool $required = false, mixed $default = null): self
 ```
 
 Add a number (float) property to the schema.
@@ -220,9 +237,9 @@ Build and register the schema. Creates a Schema instance with all defined proper
 public function string(
     string $name,
     bool $required = false,
-    ?string $format = NULL,
-    ?array $enum = NULL,
-    mixed $default = NULL,
+    ?string $format = null,
+    ?array $enum = null,
+    mixed $default = null,
 ): self
 ```
 

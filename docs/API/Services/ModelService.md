@@ -10,6 +10,7 @@ Service implementation for managing OpenFGA authorization models. Provides busin
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`cloneModel()`](#clonemodel)
   - [`createModel()`](#createmodel)
   - [`findModel()`](#findmodel)
@@ -36,6 +37,23 @@ Service implementation for managing OpenFGA authorization models. Provides busin
 - [ModelServiceInterface](../Services/ModelServiceInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(ModelRepositoryInterface $modelRepository, Language $language = OpenFGA\Language::English)
+```
+
+Create a new model service instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L42)
+
+#### Parameters
+
+| Name               | Type                                                                      | Description                      |
+| ------------------ | ------------------------------------------------------------------------- | -------------------------------- |
+| `$modelRepository` | [`ModelRepositoryInterface`](../Repositories/ModelRepositoryInterface.md) | Repository for model data access |
+| `$language`        | [`Language`](../Language.md)                                              | Language for error messages      |
 
 ### cloneModel
 
@@ -68,7 +86,7 @@ Clone an authorization model as a new model. Reads the model through the service
 ```php
 public function createModel(
     OpenFGA\Models\Collections\TypeDefinitionsInterface $typeDefinitions,
-    ?OpenFGA\Models\Collections\ConditionsInterface $conditions = NULL,
+    ?OpenFGA\Models\Collections\ConditionsInterface $conditions = null,
     OpenFGA\Models\Enums\SchemaVersion $schemaVersion = OpenFGA\Models\Enums\SchemaVersion::V1_1,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
@@ -140,8 +158,8 @@ Get the most recent authorization model for a store. Retrieves the latest model 
 
 ```php
 public function listModels(
-    ?string $continuationToken = NULL,
-    ?int $pageSize = NULL,
+    ?string $continuationToken = null,
+    ?int $pageSize = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 

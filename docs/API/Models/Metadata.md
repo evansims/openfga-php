@@ -11,6 +11,7 @@ Contains metadata information about type definitions in your authorization model
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getModule()`](#getmodule)
   - [`getRelations()`](#getrelations)
   - [`getSourceInfo()`](#getsourceinfo)
@@ -44,6 +45,28 @@ Contains metadata information about type definitions in your authorization model
 | `OPENAPI_MODEL` | `Metadata` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string|null $module = null,
+    RelationMetadataCollection|null $relations = null,
+    SourceInfoInterface|null $sourceInfo = null,
+)
+```
+
+Create new metadata for a type definition.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Metadata.php#L35)
+
+#### Parameters
+
+| Name          | Type                                                                                              | Description                               |
+| ------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `$module`     | `string` &#124; `null`                                                                            | Optional module name for organization     |
+| `$relations`  | [`RelationMetadataCollection`](../Models/Collections/RelationMetadataCollection.md) &#124; `null` | Optional collection of relation metadata  |
+| `$sourceInfo` | [`SourceInfoInterface`](SourceInfoInterface.md) &#124; `null`                                     | Optional source information for debugging |
 
 ### getModule
 

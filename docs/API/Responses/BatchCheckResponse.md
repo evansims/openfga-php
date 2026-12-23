@@ -10,6 +10,7 @@ Response containing the results of a batch authorization check. This response co
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getResult()`](#getresult)
   - [`getResultForCorrelationId()`](#getresultforcorrelationid)
@@ -36,6 +37,22 @@ Response containing the results of a batch authorization check. This response co
 - [BatchCheckRequest](../Requests/BatchCheckRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(array<array-key, BatchCheckSingleResultInterface> $result = [])
+```
+
+Create a new batch check response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/BatchCheckResponse.php#L37)
+
+#### Parameters
+
+| Name      | Type                                                                                                          | Description                           |
+| --------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `$result` | `array`&lt;`array-key`, [`BatchCheckSingleResultInterface`](../Models/BatchCheckSingleResultInterface.md)&gt; | Map of correlation ID to check result |
 
 ### fromResponse
 

@@ -11,6 +11,7 @@ Tests whether your authorization model behaves correctly for specific scenarios.
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromArray()`](#fromarray)
   - [`getContext()`](#getcontext)
   - [`getContextualTuples()`](#getcontextualtuples)
@@ -46,6 +47,30 @@ Tests whether your authorization model behaves correctly for specific scenarios.
 | `OPENAPI_MODEL` | `Assertion` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    AssertionTupleKeyInterface $tupleKey,
+    bool $expectation,
+    TupleKeysInterface|null $contextualTuples = null,
+    array<array-key, mixed>|null $context = null,
+)
+```
+
+Create a new assertion to test authorization model correctness.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Assertion.php#L51)
+
+#### Parameters
+
+| Name                | Type                                                                              | Description                                                                                                                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$tupleKey`         | [`AssertionTupleKeyInterface`](AssertionTupleKeyInterface.md)                     | The tuple key defining what authorization question to test (user, relation, object)                                                                                                                |
+| `$expectation`      | `bool`                                                                            | Whether the authorization check should return true (granted) or false (denied)                                                                                                                     |
+| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null` | Optional temporary tuples that exist only for this assertion evaluation                                                                                                                            |
+| `$context`          | `array`&lt;`array-key`, `mixed`&gt; &#124; `null`                                 | Optional context data for evaluating ABAC conditions, for example `['region' => 'us']`. It is always sent as a JSON object; an empty object nested inside a context value still reads back as `[]` |
 
 ### fromArray
 

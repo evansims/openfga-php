@@ -10,6 +10,7 @@ Response containing a paginated list of tuple changes from the store. This respo
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getChanges()`](#getchanges)
   - [`getContinuationToken()`](#getcontinuationtoken)
@@ -36,6 +37,23 @@ Response containing a paginated list of tuple changes from the store. This respo
 - [ListTupleChangesRequest](../Requests/ListTupleChangesRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(TupleChangesInterface $changes, ?string $continuationToken)
+```
+
+Create a new list tuple changes response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ListTupleChangesResponse.php#L38)
+
+#### Parameters
+
+| Name                 | Type                                                                      | Description                                                                      |
+| -------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `$changes`           | [`TupleChangesInterface`](../Models/Collections/TupleChangesInterface.md) | The collection of tuple changes for the current page                             |
+| `$continuationToken` | `string` &#124; `null`                                                    | Pagination token for fetching additional results, or null if no more pages exist |
 
 ### fromResponse
 

@@ -11,6 +11,7 @@ OpenFGA Client implementation for relationship-based access control operations. 
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`authZen()`](#authzen)
   - [`batchCheck()`](#batchcheck)
   - [`check()`](#check)
@@ -66,6 +67,74 @@ OpenFGA Client implementation for relationship-based access control operations. 
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(
+    string $url,
+    AuthenticationInterface|null $authentication = null,
+    Language $language = OpenFGA\Language::English,
+    int<0, max>|null $httpMaxRetries = 3,
+    Psr\Http\Client\ClientInterface|null $httpClient = null,
+    ResponseFactoryInterface|null $httpResponseFactory = null,
+    StreamFactoryInterface|null $httpStreamFactory = null,
+    RequestFactoryInterface|null $httpRequestFactory = null,
+    TelemetryInterface|null $telemetry = null,
+    RetryStrategyInterface|null $retryStrategy = null,
+    EventDispatcherInterface|null $eventDispatcher = null,
+    AuthenticationServiceInterface|null $authenticationService = null,
+    AuthorizationServiceInterface|null $authorizationService = null,
+    HttpServiceInterface|null $httpService = null,
+    SchemaValidatorInterface|null $schemaValidator = null,
+    StoreRepositoryInterface|null $storeRepository = null,
+    StoreServiceInterface|null $storeService = null,
+    TelemetryEventListenerInterface|null $telemetryListener = null,
+    TelemetryServiceInterface|null $telemetryService = null,
+    TupleFilterServiceInterface|null $tupleFilterService = null,
+    TupleRepositoryInterface|null $tupleRepository = null,
+    int $httpMaxResponseBytes = 16777216,
+    float|null $httpMaxRetryAfterWait = 90.0,
+)
+```
+
+Create a new OpenFGA client instance. Only the URL is required. Most applications also set the authentication, and leave the services, repositories and validator null, so the client creates its own on first use.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L222)
+
+#### Parameters
+
+| Name                     | Type                                                                                                | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$url`                   | `string`                                                                                            | The base URL of the OpenFGA API, for example 'http://localhost:8080'                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `$authentication`        | [`AuthenticationInterface`](Authentication/AuthenticationInterface.md) &#124; `null`                | How to sign in to the API, for example with a TokenAuthentication; null, the default, sends no credentials                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `$language`              | [`Language`](Language.md)                                                                           | The language of the SDK's own messages, such as those of exceptions; defaults to English                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `$httpMaxRetries`        | `int`&lt;`0`, `max`&gt; &#124; `null`                                                               | Number of times one request may be sent again before giving up, from 0 to 15; defaults to 3 (even when null is passed), and 0 turns every retry off, except the one resend after a 401 with a new client credentials token, which is not counted here. A request refused with 429 is sent again, and one that is safe to repeat, such as a check or a listing, also after 408, 422, 502, 503 or 504 and after a transport error. Transport and response retries share this budget. Each response retry waits as long as a readable Retry-After asks, or else as the retry strategy's getRetryDelay() says, up to 30 seconds. createStore(), createAuthorizationModel() and a transactional writeTuples() are sent again only after a 429, because the server may already have applied them. A non-transactional writeTuples() sends each chunk once here and retries it itself after a 409, 429 or 5xx, up to its own maxRetries. |
+| `$httpClient`            | `Psr\Http\Client\ClientInterface` &#124; `null`                                                     | The PSR-18 HTTP client that sends requests; null, the default, uses the first one discovery finds among your installed packages                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `$httpResponseFactory`   | `Psr\Http\Message\ResponseFactoryInterface` &#124; `null`                                           | The PSR-17 factory for responses, which only code that asks the request manager for it uses: the client creates no response itself; null, the default, uses the first one discovery finds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `$httpStreamFactory`     | `Psr\Http\Message\StreamFactoryInterface` &#124; `null`                                             | The PSR-17 factory for request and response bodies; null, the default, uses the first one discovery finds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `$httpRequestFactory`    | `Psr\Http\Message\RequestFactoryInterface` &#124; `null`                                            | The PSR-17 factory for requests; null, the default, uses the first one discovery finds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `$telemetry`             | [`TelemetryInterface`](Observability/TelemetryInterface.md) &#124; `null`                           | The provider that records operations, requests and retries, for example an OpenTelemetryProvider; null, the default, records nothing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `$retryStrategy`         | [`RetryStrategyInterface`](Network/RetryStrategyInterface.md) &#124; `null`                         | Runs a request again after a transport error, and says how long to wait before a retry when the server names no time; defaults to exponential backoff                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `$eventDispatcher`       | [`EventDispatcherInterface`](Events/EventDispatcherInterface.md) &#124; `null`                      | The dispatcher your listeners are registered on, which receives the client's request and operation events; defaults to a new one with no listeners                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `$authenticationService` | [`AuthenticationServiceInterface`](Services/AuthenticationServiceInterface.md) &#124; `null`        | Replaces the service that authorizes requests, and with it the authentication option                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `$authorizationService`  | [`AuthorizationServiceInterface`](Services/AuthorizationServiceInterface.md) &#124; `null`          | Replaces the service behind checks, expansions and the listing of objects and users                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `$httpService`           | [`HttpServiceInterface`](Services/HttpServiceInterface.md) &#124; `null`                            | Replaces the service that sends requests, and with it the authentication, retry strategy, authentication service and every option whose name starts with http; the URL is still validated, but your service decides where requests go                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `$schemaValidator`       | [`SchemaValidatorInterface`](Schemas/SchemaValidatorInterface.md) &#124; `null`                     | Replaces the validator that reads stores, models, tuples, assertions and AuthZEN answers from responses, and models from dsl(); checks, expansions and the listing of objects and users use one of their own                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `$storeRepository`       | [`StoreRepositoryInterface`](Repositories/StoreRepositoryInterface.md) &#124; `null`                | Replaces the repository the default store service reads and writes stores with                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `$storeService`          | [`StoreServiceInterface`](Services/StoreServiceInterface.md) &#124; `null`                          | Replaces the service behind the store calls, and with it the store repository                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `$telemetryListener`     | [`TelemetryEventListenerInterface`](Observability/TelemetryEventListenerInterface.md) &#124; `null` | Replaces the listener that turns the client's events into telemetry; the default one records them with the telemetry provider                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `$telemetryService`      | [`TelemetryServiceInterface`](Services/TelemetryServiceInterface.md) &#124; `null`                  | Replaces the service that records each call as an operation and dispatches its events                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `$tupleFilterService`    | [`TupleFilterServiceInterface`](Services/TupleFilterServiceInterface.md) &#124; `null`              | Replaces the filter that drops duplicate writes and deletes before they are sent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `$tupleRepository`       | [`TupleRepositoryInterface`](Repositories/TupleRepositoryInterface.md) &#124; `null`                | Replaces the repository that reads and writes tuples, and with it the tuple filter service                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `$httpMaxResponseBytes`  | `int`                                                                                               | Largest response body to read, in bytes (for example 4_194_304); a larger body fails the call (default 16 MiB). A value below 1 is treated as 1. Operations whose answers are always small (check(), writeTuples(), writeAssertions(), createStore(), getStore(), deleteStore(), createAuthorizationModel() and a single AuthZEN evaluation) read at most 1 MiB, or this limit when it is lower. A streamed list of objects is read line by line instead, each line up to 1 MiB.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `$httpMaxRetryAfterWait` | `float` &#124; `null`                                                                               | The most seconds one request may spend waiting on Retry-After or backoff before resending a refused response (429, or 408, 422, 502, 503 or 504 for one that is safe to repeat), for example 2.0. A wait that would go past it ends retrying and returns the refused response's failure. An API request and the token requests made for it share the limit; each further API request of an SDK call has its own. The default is 90 seconds. Null sets no limit beyond httpMaxRetries and the 30-second cap on each wait; 0 turns off response retries.                                                                                                                                                                                                                                                                                                                                                                            |
+
+#### Throws
+
+- [`ConfigurationException`](Exceptions/ConfigurationException.md) — If the URL is empty, is not an http or https URL with a host, or it carries user info, a query, a fragment, whitespace or a control character
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### authZen
 
 ```php
@@ -85,7 +154,7 @@ $allowed = $client->authZen()->evaluate(
 )->unwrap()->getDecision();
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L310)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L344)
 
 #### Returns
 
@@ -98,7 +167,7 @@ public function batchCheck(
     OpenFGA\Models\StoreInterface|string $store,
     OpenFGA\Models\AuthorizationModelInterface|string|null $model,
     OpenFGA\Models\Collections\BatchCheckItemsInterface $checks,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -137,7 +206,7 @@ if ($result->succeeded()) {
 }
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L325)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L359)
 
 #### Parameters
 
@@ -163,10 +232,10 @@ public function check(
     OpenFGA\Models\StoreInterface|string $store,
     OpenFGA\Models\AuthorizationModelInterface|string|null $model,
     OpenFGA\Models\TupleKeyInterface $tuple,
-    ?bool $trace = NULL,
-    ?object $context = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = NULL,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    ?bool $trace = null,
+    ?object $context = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -204,7 +273,7 @@ $result = $client->check(
 );
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L349)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L383)
 
 #### Parameters
 
@@ -232,7 +301,7 @@ $result = $client->check(
 public function createAuthorizationModel(
     OpenFGA\Models\StoreInterface|string $store,
     OpenFGA\Models\Collections\TypeDefinitionsInterface $typeDefinitions,
-    ?OpenFGA\Models\Collections\ConditionsInterface $conditions = NULL,
+    ?OpenFGA\Models\Collections\ConditionsInterface $conditions = null,
     OpenFGA\Models\Enums\SchemaVersion $schemaVersion = OpenFGA\Models\Enums\SchemaVersion::V1_1,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
@@ -268,7 +337,7 @@ if ($result->succeeded()) {
 }
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L387)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L421)
 
 #### Parameters
 
@@ -295,7 +364,7 @@ public function createStore(string $name): OpenFGA\Results\FailureInterface|Open
 
 Creates a new store with the given name. Stores provide data isolation for different applications or environments. Each store maintains its own authorization models, relationship tuples, and provides complete separation from other stores. Whitespace around the name is removed. A name that is then empty, or longer than 256 characters, returns a Failure and sends nothing.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L412)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L446)
 
 #### Parameters
 
@@ -321,7 +390,7 @@ public function deleteStore(
 
 Deletes a store. It reads the store first, so a store that does not exist returns a Failure that names its ID.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L430)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L464)
 
 #### Parameters
 
@@ -373,7 +442,7 @@ if ($result->succeeded()) {
 }
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L449)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L483)
 
 #### Parameters
 
@@ -395,7 +464,7 @@ if ($result->succeeded()) {
 public function executeAssertions(
     OpenFGA\Models\StoreInterface|string $store,
     OpenFGA\Models\AuthorizationModelInterface|string $model,
-    ?OpenFGA\Models\Collections\AssertionsInterface $assertions = NULL,
+    ?OpenFGA\Models\Collections\AssertionsInterface $assertions = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -419,7 +488,7 @@ if (0 !== $report['failed']) {
 }
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L471)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L505)
 
 #### Parameters
 
@@ -443,15 +512,15 @@ if (0 !== $report['failed']) {
 public function expand(
     OpenFGA\Models\StoreInterface|string $store,
     OpenFGA\Models\TupleKeyInterface $tuple,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = NULL,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
 Expands a relationship on an object into the tree of usersets that grant it. Use it to see why a relationship holds: the tree has the users and usersets written directly on the object, and the relations the model computes it from. It goes one level deep. A userset such as 'group:finance#member' and a computed relation are named, not resolved, so expand them in turn, or use listUsers() for the users themselves.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L494)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L528)
 
 #### Parameters
 
@@ -491,7 +560,7 @@ $metrics = $statistics['coverage_metrics'];
 echo "{$statistics['total_assertions']} assertions cover {$metrics['coverage_percentage']}% of the model\n";
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L526)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L560)
 
 #### Parameters
 
@@ -519,7 +588,7 @@ public function getAuthorizationModel(
 
 Retrieves an authorization model by ID.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L548)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L582)
 
 #### Parameters
 
@@ -544,7 +613,7 @@ public function getLanguage(): string
 
 Get the configured language for i18n translations.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L568)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L602)
 
 #### Returns
 
@@ -558,7 +627,7 @@ public function getLanguageEnum(): Language
 
 Get the configured language enum for type-safe access. Returns the Language enum representing the currently configured language, providing access to language metadata and type-safe operations.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L581)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L615)
 
 #### Returns
 
@@ -572,7 +641,7 @@ public function getLastRequest(): ?Psr\Http\Message\RequestInterface
 
 Retrieves the HTTP request the most recent call on the client sent. After a call that sent several requests, such as a non-transactional writeTuples() in chunks, this is the last of them. After a call that sent nothing, such as one with rejected arguments, one whose authentication failed, or dsl(), this is null; it never describes an earlier call. The returned request shows `[redacted]` in place of credential headers, so it is for inspection and not for sending again. A token request to an identity provider is never recorded here. With an HTTP service of your own, passed to the constructor as `httpService`, this and getLastResponse() rely on that service returning the same request instance from its getLastRequest() until it sends another request. Before the client's first call, both return what that service already holds.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L592)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L626)
 
 #### Returns
 
@@ -590,7 +659,7 @@ public function getLastResponse(): ?Psr\Http\Message\ResponseInterface
 
 Retrieves the HTTP response to the last request the most recent call on the client sent. This is the response to the request that getLastRequest() returns, so after a call that sent several requests it answers the last of them. A response with an error status, or with a body over the size limit, is still recorded. When that request got no response, for example because the connection failed, this is null. After a call that sent nothing, such as one with rejected arguments, one whose authentication failed, or dsl(), both getLastRequest() and getLastResponse() are null; they never describe an earlier call. A token request to an identity provider, and its response, are never recorded here. With an HTTP service of your own, see getLastRequest() for what this relies on.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L605)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L639)
 
 #### Returns
 
@@ -610,7 +679,7 @@ public function getStore(
 
 Retrieves store details by ID.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L620)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L654)
 
 #### Parameters
 
@@ -631,7 +700,7 @@ Retrieves store details by ID.
 ```php
 public function getTupleStatistics(
     OpenFGA\Models\StoreInterface|string $store,
-    ?int $maxItems = NULL,
+    ?int $maxItems = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -651,7 +720,7 @@ if (! $statistics['complete']) {
 }
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L639)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L673)
 
 #### Parameters
 
@@ -673,14 +742,14 @@ if (! $statistics['complete']) {
 ```php
 public function listAuthorizationModels(
     OpenFGA\Models\StoreInterface|string $store,
-    ?string $continuationToken = NULL,
-    ?int $pageSize = NULL,
+    ?string $continuationToken = null,
+    ?int $pageSize = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
 Lists authorization models in a store with pagination. Each call returns one page, newest model first. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server. An empty store ID returns a Failure and sends nothing.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L659)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L693)
 
 #### Parameters
 
@@ -707,9 +776,9 @@ public function listObjects(
     string $type,
     string $relation,
     string $user,
-    ?object $context = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = NULL,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    ?object $context = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -754,7 +823,7 @@ $result = $client->listObjects(
 /
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L682)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L716)
 
 #### Parameters
 
@@ -781,15 +850,15 @@ $result = $client->listObjects(
 
 ```php
 public function listStores(
-    ?string $continuationToken = NULL,
-    ?int $pageSize = NULL,
-    ?string $name = NULL,
+    ?string $continuationToken = null,
+    ?int $pageSize = null,
+    ?string $name = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
 Lists all stores with pagination. Pass a name to find the stores with exactly that name instead of paging through every store. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L723)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L757)
 
 #### Parameters
 
@@ -812,16 +881,16 @@ Lists all stores with pagination. Pass a name to find the stores with exactly th
 ```php
 public function listTupleChanges(
     OpenFGA\Models\StoreInterface|string $store,
-    ?string $continuationToken = NULL,
-    ?int $pageSize = NULL,
-    ?string $type = NULL,
-    ?DateTimeImmutable $startTime = NULL,
+    ?string $continuationToken = null,
+    ?int $pageSize = null,
+    ?string $type = null,
+    ?DateTimeImmutable $startTime = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
 Lists changes to relationship tuples in a store. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L746)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L780)
 
 #### Parameters
 
@@ -850,9 +919,9 @@ public function listUsers(
     string $object,
     string $relation,
     OpenFGA\Models\Collections\UserTypeFiltersInterface $userFilters,
-    ?object $context = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = NULL,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    ?object $context = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -899,7 +968,7 @@ foreach ([new UserTypeFilter('user'), new UserTypeFilter('group', 'member')] as 
 /
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L778)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L812)
 
 #### Parameters
 
@@ -933,7 +1002,7 @@ public function readAssertions(
 
 Retrieves assertions for an authorization model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L819)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L853)
 
 #### Parameters
 
@@ -955,16 +1024,16 @@ Retrieves assertions for an authorization model.
 ```php
 public function readTuples(
     OpenFGA\Models\StoreInterface|string $store,
-    ?OpenFGA\Models\TupleKeyInterface $tuple = NULL,
-    ?string $continuationToken = NULL,
-    ?int $pageSize = NULL,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    ?OpenFGA\Models\TupleKeyInterface $tuple = null,
+    ?string $continuationToken = null,
+    ?int $pageSize = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
 Reads relationship tuples from a store with optional filtering and pagination. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L840)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L874)
 
 #### Parameters
 
@@ -993,15 +1062,15 @@ public function streamedListObjects(
     string $type,
     string $relation,
     string $user,
-    ?object $context = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = NULL,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    ?object $context = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $contextualTuples = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
 Streams objects that a user has a specific relationship with. Returns all objects of a given type that the specified user has a relationship with, using a streaming response for memory-efficient processing of large result sets. This is ideal for handling thousands of objects without loading them all into memory. An error status from the server, such as 401 or 500, returns a Failure before anything is iterated. While you iterate, the generator delivers each object as it arrives and then throws a NetworkException when the stream carries an error, fails while it is read, or stops sending without ending: at once when the stream reports a read timeout, otherwise after 100 empty reads in a row. Objects delivered before the exception stay valid. A line longer than 1 MiB throws a SerializationException. Dropping the generator after you started reading it, but before its end, closes the response's body.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L872)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L906)
 
 #### Parameters
 
@@ -1047,7 +1116,7 @@ if (! $isReader) {
 }
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L913)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L947)
 
 #### Parameters
 
@@ -1076,7 +1145,7 @@ public function writeAssertions(
 
 Replaces the assertions stored for an authorization model. To add one, read the stored assertions first and write them all. An empty collection, or an empty store ID, returns a Failure and sends nothing.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L935)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L969)
 
 #### Parameters
 
@@ -1099,17 +1168,17 @@ Replaces the assertions stored for an authorization model. To add one, read the 
 ```php
 public function writeTuples(
     OpenFGA\Models\StoreInterface|string $store,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $writes = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $deletes = NULL,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $writes = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $deletes = null,
     bool $transactional = true,
     int $maxParallelRequests = 1,
     int $maxTuplesPerChunk = 100,
     int $maxRetries = 0,
     float $retryDelaySeconds = 1.0,
     bool $stopOnFirstError = false,
-    ?OpenFGA\Models\Enums\OnDuplicateWrites $onDuplicateWrites = NULL,
-    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = NULL,
+    ?OpenFGA\Models\Enums\OnDuplicateWrites $onDuplicateWrites = null,
+    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -1198,7 +1267,7 @@ $client->writeTuples(
 /
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L958)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L992)
 
 #### Parameters
 

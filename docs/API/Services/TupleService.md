@@ -10,6 +10,7 @@ Service implementation for managing OpenFGA relationship tuples. Provides busine
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`delete()`](#delete)
   - [`deleteBatch()`](#deletebatch)
   - [`exists()`](#exists)
@@ -39,6 +40,23 @@ Service implementation for managing OpenFGA relationship tuples. Provides busine
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(TupleRepositoryInterface $tupleRepository, Language $language = OpenFGA\Language::English)
+```
+
+Create a new tuple service instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L51)
+
+#### Parameters
+
+| Name               | Type                                                                      | Description                      |
+| ------------------ | ------------------------------------------------------------------------- | -------------------------------- |
+| `$tupleRepository` | [`TupleRepositoryInterface`](../Repositories/TupleRepositoryInterface.md) | Repository for tuple data access |
+| `$language`        | [`Language`](../Language.md)                                              | Language for error messages      |
+
 ### delete
 
 ```php
@@ -48,8 +66,8 @@ public function delete(
     string $relation,
     string $object,
     bool $confirmExists = false,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
-    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = NULL,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
+    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -87,8 +105,8 @@ public function deleteBatch(
     OpenFGA\Models\Collections\TupleKeysInterface $tupleKeys,
     bool $transactional = true,
     bool $confirmExists = false,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
-    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = NULL,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
+    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -156,7 +174,7 @@ Check whether a specific tuple exists in the store. Find out whether a relations
 ```php
 public function getStatistics(
     OpenFGA\Models\StoreInterface|string $store,
-    ?int $maxItems = NULL,
+    ?int $maxItems = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -186,10 +204,10 @@ Count the tuples in a store by object type, relation and user type. See what a s
 ```php
 public function listChanges(
     OpenFGA\Models\StoreInterface|string $store,
-    ?string $type = NULL,
-    ?DateTimeImmutable $startTime = NULL,
-    ?string $continuationToken = NULL,
-    ?int $pageSize = NULL,
+    ?string $type = null,
+    ?DateTimeImmutable $startTime = null,
+    ?string $continuationToken = null,
+    ?int $pageSize = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -222,10 +240,10 @@ List changes to tuples over time for auditing purposes. Follow who gained and lo
 ```php
 public function read(
     OpenFGA\Models\StoreInterface|string $store,
-    ?OpenFGA\Models\TupleKeyInterface $tupleKey = NULL,
-    ?string $continuationToken = NULL,
-    ?int $pageSize = NULL,
-    ?OpenFGA\Models\Enums\Consistency $consistency = NULL,
+    ?OpenFGA\Models\TupleKeyInterface $tupleKey = null,
+    ?string $continuationToken = null,
+    ?int $pageSize = null,
+    ?OpenFGA\Models\Enums\Consistency $consistency = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -261,8 +279,8 @@ public function write(
     string $user,
     string $relation,
     string $object,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
-    ?OpenFGA\Models\Enums\OnDuplicateWrites $onDuplicateWrites = NULL,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
+    ?OpenFGA\Models\Enums\OnDuplicateWrites $onDuplicateWrites = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -296,17 +314,17 @@ Write a single relationship tuple. Grant one relationship, such as making anne a
 ```php
 public function writeBatch(
     OpenFGA\Models\StoreInterface|string $store,
-    OpenFGA\Models\AuthorizationModelInterface|string|null $model = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $writes = NULL,
-    ?OpenFGA\Models\Collections\TupleKeysInterface $deletes = NULL,
+    OpenFGA\Models\AuthorizationModelInterface|string|null $model = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $writes = null,
+    ?OpenFGA\Models\Collections\TupleKeysInterface $deletes = null,
     bool $transactional = true,
     int $maxParallelRequests = 1,
     int $maxTuplesPerChunk = 100,
     int $maxRetries = 0,
     float $retryDelaySeconds = 1.0,
     bool $stopOnFirstError = false,
-    ?OpenFGA\Models\Enums\OnDuplicateWrites $onDuplicateWrites = NULL,
-    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = NULL,
+    ?OpenFGA\Models\Enums\OnDuplicateWrites $onDuplicateWrites = null,
+    ?OpenFGA\Models\Enums\OnMissingDeletes $onMissingDeletes = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 

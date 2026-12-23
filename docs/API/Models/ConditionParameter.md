@@ -11,6 +11,7 @@ Represents a parameter type definition for ABAC conditions. ConditionParameter d
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getGenericTypes()`](#getgenerictypes)
   - [`getTypeName()`](#gettypename)
   - [`jsonSerialize()`](#jsonserialize)
@@ -44,6 +45,23 @@ Represents a parameter type definition for ABAC conditions. ConditionParameter d
 | `OPENAPI_MODEL` | `ConditionParamTypeRef` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(TypeName $typeName, ConditionGenericTypesInterface|null $genericTypes = null)
+```
+
+Create the type of a condition parameter, or of an element of a list or a map.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ConditionParameter.php#L39)
+
+#### Parameters
+
+| Name            | Type                                                                                                      | Description                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `$typeName`     | [`TypeName`](../Models/Enums/TypeName.md)                                                                 | The parameter's type (for example TypeName::LIST)                                        |
+| `$genericTypes` | [`ConditionGenericTypesInterface`](../Models/Collections/ConditionGenericTypesInterface.md) &#124; `null` | The generic types of a list or map, in order (for example `string` for a `list<string>`) |
 
 ### getGenericTypes
 

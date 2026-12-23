@@ -10,6 +10,7 @@ Represents a single property definition within a schema. This class defines the 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getClassName()`](#getclassname)
   - [`getDefault()`](#getdefault)
   - [`getEnum()`](#getenum)
@@ -39,6 +40,40 @@ Represents a single property definition within a schema. This class defines the 
 - [SchemaPropertyInterface](../Schemas/SchemaPropertyInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $name,
+    string $type,
+    bool $required = false,
+    mixed $default = null,
+    string|null $format = null,
+    array<string>|null $enum = null,
+    ?array $items = null,
+    ?string $className = null,
+    string|null $parameterName = null,
+)
+```
+
+Create a new schema property definition.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/SchemaProperty.php#L43)
+
+#### Parameters
+
+| Name             | Type                                                          | Description                                                                                                                                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$name`          | `string`                                                      | The property name as it appears in the data                                                                                                                                                                                                                                  |
+| `$type`          | `string`                                                      | The data type (string, integer, boolean, array, object, etc.)                                                                                                                                                                                                                |
+| `$required`      | `bool`                                                        | Whether this property is required for validation                                                                                                                                                                                                                             |
+| `$default`       | `mixed`                                                       | Default value to use when property is missing (for optional properties)                                                                                                                                                                                                      |
+| `$format`        | `string` &#124; `null`                                        | Additional format constraint: 'date' (such as `2024-01-31`) or 'datetime' for a string; 'map' for an object, which then also accepts an array whose keys are all integers, because a decoded JSON object with numeric keys, such as `{"1": "a"}`, cannot be told from a list |
+| `$enum`          | `array`&lt;`string`&gt; &#124; `null`                         | Array of allowed values for enumeration validation                                                                                                                                                                                                                           |
+| `$items`         | `array{type: string, className?: class-string}` &#124; `null` | Type specification for array items (when type is 'array')                                                                                                                                                                                                                    |
+| `$className`     | `class-string` &#124; `null`                                  | Fully qualified class name for object types                                                                                                                                                                                                                                  |
+| `$parameterName` | `string` &#124; `null`                                        | Alternative parameter name for constructor mapping                                                                                                                                                                                                                           |
 
 ### getClassName
 

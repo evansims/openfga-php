@@ -105,7 +105,7 @@ Get the current default locale.
 ### has
 
 ```php
-public static function has(OpenFGA\Messages $message, ?string $locale = NULL): bool
+public static function has(OpenFGA\Messages $message, ?string $locale = null): bool
 ```
 
 Check if a translation exists for the given message. Determines whether a specific message has been translated in the given locale. This is useful for conditional messaging or fallback handling when translations may not be available for all locales. The translator skips a translation file that cannot be loaded, so this returns false for that file's locale instead of throwing.
@@ -183,7 +183,7 @@ Set the default locale for translations. Configures the default locale that is u
 public static function trans(
     OpenFGA\Messages $message,
     array $parameters = [],
-    ?OpenFGA\Language $language = NULL,
+    ?OpenFGA\Language $language = null,
 ): string
 ```
 
@@ -206,7 +206,7 @@ Translate a message using a Messages enum case with Language enum. Provides type
 ### transKey
 
 ```php
-public static function transKey(string $key, array $parameters = [], ?string $locale = NULL): string
+public static function transKey(string $key, array $parameters = [], ?string $locale = null): string
 ```
 
 Translate a message using a translation key string. Provides direct translation access using string keys instead of the Messages enum. This method is useful for dynamic translations or when integrating with external translation keys that are not defined in the Messages enum.

@@ -11,6 +11,7 @@ The condition a relationship tuple is written with: a condition's name and the c
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getContext()`](#getcontext)
   - [`getName()`](#getname)
   - [`jsonSerialize()`](#jsonserialize)
@@ -43,6 +44,21 @@ The condition a relationship tuple is written with: a condition's name and the c
 | `OPENAPI_MODEL` | `RelationshipCondition` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $name, array<array-key, mixed>|null $context = null)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/RelationshipCondition.php#L32)
+
+#### Parameters
+
+| Name       | Type                                              | Description                                                                                                           |
+| ---------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `$name`    | `string`                                          | The name of a condition in the authorization model, for example `'in_region'`                                         |
+| `$context` | `array`&lt;`array-key`, `mixed`&gt; &#124; `null` | Optional values stored with the relationship, for example `['allowed' => ['us', 'ca']]`; always sent as a JSON object |
 
 ### getContext
 

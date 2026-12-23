@@ -10,6 +10,7 @@ Request for retrieving a specific authorization model by its ID. This request fe
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getModel()`](#getmodel)
   - [`getRequest()`](#getrequest)
   - [`getStore()`](#getstore)
@@ -35,6 +36,29 @@ Request for retrieving a specific authorization model by its ID. This request fe
 - [GetAuthorizationModelRequestInterface](../Requests/GetAuthorizationModelRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $store, string $model)
+```
+
+Create a new authorization model retrieval request.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/GetAuthorizationModelRequest.php#L38)
+
+#### Parameters
+
+| Name     | Type     | Description                                            |
+| -------- | -------- | ------------------------------------------------------ |
+| `$store` | `string` | The ID of the store containing the authorization model |
+| `$model` | `string` | The ID of the authorization model to retrieve          |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store ID or model ID is empty, "." or ".."
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getModel
 

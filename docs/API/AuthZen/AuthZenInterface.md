@@ -68,8 +68,8 @@ public function evaluate(
     SubjectInterface $subject,
     ActionInterface $action,
     ResourceInterface $resource,
-    object|null $context = NULL,
-    AuthorizationModelInterface|string|null $model = NULL,
+    object|null $context = null,
+    AuthorizationModelInterface|string|null $model = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -109,12 +109,12 @@ $allowed = $client->authZen()->evaluate(
 public function evaluations(
     StoreInterface|string $store,
     EvaluationItemsInterface $evaluations,
-    SubjectInterface|null $subject = NULL,
-    ActionInterface|null $action = NULL,
-    ResourceInterface|null $resource = NULL,
-    object|null $context = NULL,
-    EvaluationsSemantic|null $semantic = NULL,
-    AuthorizationModelInterface|string|null $model = NULL,
+    SubjectInterface|null $subject = null,
+    ActionInterface|null $action = null,
+    ResourceInterface|null $resource = null,
+    object|null $context = null,
+    EvaluationsSemantic|null $semantic = null,
+    AuthorizationModelInterface|string|null $model = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -160,10 +160,10 @@ public function searchActions(
     StoreInterface|string $store,
     SubjectInterface $subject,
     ResourceInterface $resource,
-    object|null $context = NULL,
-    string|null $pageToken = NULL,
-    int|null $pageLimit = NULL,
-    AuthorizationModelInterface|string|null $model = NULL,
+    object|null $context = null,
+    string|null $pageToken = null,
+    int|null $pageLimit = null,
+    AuthorizationModelInterface|string|null $model = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -205,10 +205,10 @@ public function searchResources(
     SubjectInterface $subject,
     ActionInterface $action,
     ResourceFilterInterface $resource,
-    object|null $context = NULL,
-    string|null $pageToken = NULL,
-    int|null $pageLimit = NULL,
-    AuthorizationModelInterface|string|null $model = NULL,
+    object|null $context = null,
+    string|null $pageToken = null,
+    int|null $pageLimit = null,
+    AuthorizationModelInterface|string|null $model = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -253,10 +253,10 @@ public function searchSubjects(
     ResourceInterface $resource,
     ActionInterface $action,
     SubjectFilterInterface $subject,
-    object|null $context = NULL,
-    string|null $pageToken = NULL,
-    int|null $pageLimit = NULL,
-    AuthorizationModelInterface|string|null $model = NULL,
+    object|null $context = null,
+    string|null $pageToken = null,
+    int|null $pageLimit = null,
+    AuthorizationModelInterface|string|null $model = null,
 ): FailureInterface|SuccessInterface
 ```
 

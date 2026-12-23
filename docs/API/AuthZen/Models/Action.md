@@ -11,6 +11,7 @@ The action an AuthZEN request asks about, named after a relation in your authori
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getName()`](#getname)
   - [`getProperties()`](#getproperties)
   - [`jsonSerialize()`](#jsonserialize)
@@ -44,6 +45,21 @@ The action an AuthZEN request asks about, named after a relation in your authori
 | `OPENAPI_MODEL` | `Action` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $name, array<string, mixed>|null $properties = null)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/Action.php#L35)
+
+#### Parameters
+
+| Name          | Type                                           | Description                                                                                        |
+| ------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `$name`       | `string`                                       | The relation to check, for example `'can_read'`                                                    |
+| `$properties` | `array`&lt;`string`, `mixed`&gt; &#124; `null` | Optional attributes of the action, for example `['method' => 'GET']`; always sent as a JSON object |
 
 ### getName
 

@@ -9,6 +9,7 @@ HTTP implementation of the model repository. This repository handles authorizati
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`create()`](#create)
   - [`get()`](#get)
   - [`getStoreId()`](#getstoreid)
@@ -30,13 +31,35 @@ HTTP implementation of the model repository. This repository handles authorizati
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(HttpServiceInterface $httpService, SchemaValidatorInterface $validator, string $storeId)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Repositories/HttpModelRepository.php#L54)
+
+#### Parameters
+
+| Name           | Type                                                                 | Description                       |
+| -------------- | -------------------------------------------------------------------- | --------------------------------- |
+| `$httpService` | [`HttpServiceInterface`](../Services/HttpServiceInterface.md)        | Service for making HTTP requests  |
+| `$validator`   | [`SchemaValidatorInterface`](../Schemas/SchemaValidatorInterface.md) | Validator for API responses       |
+| `$storeId`     | `string`                                                             | The store ID for model operations |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store ID is empty
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### create
 
 ```php
 public function create(
     OpenFGA\Models\Collections\TypeDefinitionsInterface $typeDefinitions,
     OpenFGA\Models\Enums\SchemaVersion $schemaVersion = OpenFGA\Models\Enums\SchemaVersion::V1_1,
-    ?OpenFGA\Models\Collections\ConditionsInterface $conditions = NULL,
+    ?OpenFGA\Models\Collections\ConditionsInterface $conditions = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
@@ -94,8 +117,8 @@ Get the ID of the store this repository works with. Every request the repository
 
 ```php
 public function list(
-    ?int $pageSize = NULL,
-    ?string $continuationToken = NULL,
+    ?int $pageSize = null,
+    ?string $continuationToken = null,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 

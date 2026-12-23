@@ -43,10 +43,10 @@ Authentication error types for the OpenFGA SDK. Defines specific authentication 
 
 ```php
 public function exception(
-    RequestInterface|null $request = NULL,
-    ResponseInterface|null $response = NULL,
+    RequestInterface|null $request = null,
+    ResponseInterface|null $response = null,
     array<string, mixed> $context = [],
-    Throwable|null $prev = NULL,
+    Throwable|null $prev = null,
 ): AuthenticationException
 ```
 
@@ -75,7 +75,7 @@ Create a new AuthenticationException for this error type. Factory method that cr
 ### getUserMessage
 
 ```php
-public function getUserMessage(string|null $locale = NULL): string
+public function getUserMessage(string|null $locale = null): string
 ```
 
 Get a user-friendly error message for this authentication error. Provides appropriate messaging for different authentication failures that can be displayed to end users or used in error logs. Messages are localized using the translation system.

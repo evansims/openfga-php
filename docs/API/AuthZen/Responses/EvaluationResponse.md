@@ -10,6 +10,7 @@ The answer to an AuthZEN access evaluation, decoded from the server's response.
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getContext()`](#getcontext)
   - [`getDecision()`](#getdecision)
@@ -36,6 +37,21 @@ The answer to an AuthZEN access evaluation, decoded from the server's response.
 - [EvaluationRequest](../../AuthZen/Requests/EvaluationRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(bool $decision, array<string, mixed>|null $context = null)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/EvaluationResponse.php#L34)
+
+#### Parameters
+
+| Name        | Type                                           | Description                                                     |
+| ----------- | ---------------------------------------------- | --------------------------------------------------------------- |
+| `$decision` | `bool`                                         | Whether the subject may perform the action on the resource      |
+| `$context`  | `array`&lt;`string`, `mixed`&gt; &#124; `null` | Details the server returned with the decision, or null for none |
 
 ### fromResponse
 

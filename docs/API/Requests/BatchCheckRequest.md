@@ -10,6 +10,7 @@ Request for performing multiple authorization checks in a single batch. This req
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getChecks()`](#getchecks)
   - [`getConsistency()`](#getconsistency)
   - [`getModel()`](#getmodel)
@@ -37,6 +38,34 @@ Request for performing multiple authorization checks in a single batch. This req
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(
+    string $store,
+    string|null $model,
+    BatchCheckItemsInterface $checks,
+    Consistency|null $consistency = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequest.php#L44)
+
+#### Parameters
+
+| Name           | Type                                                                            | Description                                                      |
+| -------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `$store`       | `string`                                                                        | The store ID                                                     |
+| `$model`       | `string` &#124; `null`                                                          | The authorization model ID, or null for the store's latest model |
+| `$checks`      | [`BatchCheckItemsInterface`](../Models/Collections/BatchCheckItemsInterface.md) | The batch check items                                            |
+| `$consistency` | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                   | The consistency level for every check, or null for the default   |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store ID is empty, "." or "..", the model ID is an empty string, or there is no check
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### getChecks
 
 ```php
@@ -45,7 +74,7 @@ public function getChecks(): OpenFGA\Models\Collections\BatchCheckItemsInterface
 
 Get the collection of checks to perform in this batch. Each item contains a tuple key to check and a correlation ID to map the result back to this specific check.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequest.php#L68)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequest.php#L69)
 
 #### Returns
 
@@ -59,7 +88,7 @@ public function getConsistency(): ?OpenFGA\Models\Enums\Consistency
 
 Get the consistency level for every check in this batch. Use Consistency::HIGHER_CONSISTENCY when the checks must see tuples you just wrote, or Consistency::MINIMIZE_LATENCY when speed matters more than freshness.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequest.php#L77)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequest.php#L78)
 
 #### Returns
 
@@ -73,7 +102,7 @@ public function getModel(): ?string
 
 Get the authorization model ID every check in this batch is evaluated against. Pin a model ID for results that stay the same while the model changes, or leave it null to have the server use the store's latest model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequest.php#L86)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequest.php#L87)
 
 #### Returns
 
@@ -87,7 +116,7 @@ public function getRequest(Psr\Http\Message\StreamFactoryInterface $streamFactor
 
 Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequest.php#L95)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequest.php#L96)
 
 #### Parameters
 

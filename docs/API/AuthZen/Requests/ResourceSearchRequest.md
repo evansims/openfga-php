@@ -10,6 +10,7 @@ Request for an AuthZEN resource search: which resources of a type may this subje
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getAction()`](#getaction)
   - [`getContext()`](#getcontext)
   - [`getModel()`](#getmodel)
@@ -41,6 +42,42 @@ Request for an AuthZEN resource search: which resources of a type may this subje
 - [ResourceSearchRequestInterface](../../AuthZen/Requests/ResourceSearchRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $store,
+    SubjectInterface $subject,
+    ActionInterface $action,
+    ResourceFilterInterface $resource,
+    object|null $context = null,
+    string|null $pageToken = null,
+    int|null $pageLimit = null,
+    string|null $model = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/ResourceSearchRequest.php#L56)
+
+#### Parameters
+
+| Name         | Type                                                                         | Description                                                                                                             |
+| ------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `$store`     | `string`                                                                     | The store ID                                                                                                            |
+| `$subject`   | [`SubjectInterface`](../../AuthZen/Models/SubjectInterface.md)               | The subject asking for access, for example `new Subject('user', 'anne')`                                                |
+| `$action`    | [`ActionInterface`](../../AuthZen/Models/ActionInterface.md)                 | The action the subject may perform, for example `new Action('viewer')`                                                  |
+| `$resource`  | [`ResourceFilterInterface`](../../AuthZen/Models/ResourceFilterInterface.md) | The type of resource to find, for example `new ResourceFilter('document')`                                              |
+| `$context`   | `object` &#124; `null`                                                       | Values for conditions, for example `(object) ['ip' => '10.0.0.1']`; sent as `json_encode()` writes it, as for `check()` |
+| `$pageToken` | `string` &#124; `null`                                                       | The next token of the previous page, or null for the first page                                                         |
+| `$pageLimit` | `int` &#124; `null`                                                          | The most results the page may hold, from 1 to 1000, or null for the server's default                                    |
+| `$model`     | `string` &#124; `null`                                                       | The authorization model ID, or null for the store's latest model                                                        |
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the store ID or the model ID (when given) is empty, the store ID is "." or "..", or the page limit is outside 1 to 1000
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getAction
 

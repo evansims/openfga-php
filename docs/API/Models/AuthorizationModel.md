@@ -11,6 +11,7 @@ Defines the authorization rules and relationships for your application. An Autho
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`dsl()`](#dsl)
   - [`getConditions()`](#getconditions)
   - [`getId()`](#getid)
@@ -47,6 +48,28 @@ Defines the authorization rules and relationships for your application. An Autho
 | `OPENAPI_MODEL` | `AuthorizationModel` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $id,
+    SchemaVersion $schemaVersion,
+    TypeDefinitionsInterface $typeDefinitions,
+    ConditionsInterface|null $conditions = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/AuthorizationModel.php#L41)
+
+#### Parameters
+
+| Name               | Type                                                                                | Description                                  |
+| ------------------ | ----------------------------------------------------------------------------------- | -------------------------------------------- |
+| `$id`              | `string`                                                                            | authorization model ID                       |
+| `$schemaVersion`   | [`SchemaVersion`](../Models/Enums/SchemaVersion.md)                                 | schema version of the authorization model    |
+| `$typeDefinitions` | [`TypeDefinitionsInterface`](../Models/Collections/TypeDefinitionsInterface.md)     | type definitions for the authorization model |
+| `$conditions`      | [`ConditionsInterface`](../Models/Collections/ConditionsInterface.md) &#124; `null` | conditions for the authorization model       |
 
 ### dsl
 

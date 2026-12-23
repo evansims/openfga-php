@@ -11,6 +11,7 @@ Represents the evaluation tree for determining user access. When OpenFGA evaluat
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getRoot()`](#getroot)
   - [`jsonSerialize()`](#jsonserialize)
   - [`schema()`](#schema)
@@ -42,6 +43,20 @@ Represents the evaluation tree for determining user access. When OpenFGA evaluat
 | `OPENAPI_MODEL` | `UsersetTree` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(NodeInterface $root)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersetTree.php#L30)
+
+#### Parameters
+
+| Name    | Type                                | Description                       |
+| ------- | ----------------------------------- | --------------------------------- |
+| `$root` | [`NodeInterface`](NodeInterface.md) | The root node of the userset tree |
 
 ### getRoot
 

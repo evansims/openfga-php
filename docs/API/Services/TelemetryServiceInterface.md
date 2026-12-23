@@ -63,7 +63,7 @@ Record an authentication event with duration and outcome. Tracks authentication-
 ### recordFailure
 
 ```php
-public function recordFailure(TelemetryContext $context, Throwable $exception, mixed $result = NULL): void
+public function recordFailure(TelemetryContext $context, Throwable $exception, mixed $result = null): void
 ```
 
 Record a failed operation with error details. Completes an operation context with failure information, including exception details and any additional error context. This provides structured error tracking for debugging and monitoring.
@@ -87,9 +87,9 @@ Record a failed operation with error details. Completes an operation context wit
 ```php
 public function recordHttpRequest(
     RequestInterface $request,
-    ResponseInterface|null $response = NULL,
-    Throwable|null $exception = NULL,
-    float|null $duration = NULL,
+    ResponseInterface|null $response = null,
+    Throwable|null $exception = null,
+    float|null $duration = null,
 ): void
 ```
 
@@ -117,7 +117,7 @@ public function recordOperationMetrics(
     string $operation,
     float $duration,
     StoreInterface|string $store,
-    AuthorizationModelInterface|string|null $model = NULL,
+    AuthorizationModelInterface|string|null $model = null,
     array<string, mixed> $attributes = [],
 ): void
 ```
@@ -143,7 +143,7 @@ Record operational metrics for performance monitoring. Tracks operation-level me
 ### recordSuccess
 
 ```php
-public function recordSuccess(TelemetryContext $context, mixed $result = NULL): void
+public function recordSuccess(TelemetryContext $context, mixed $result = null): void
 ```
 
 Record a successful operation with results. Completes an operation context with success information and any relevant result data. This tracks successful operation patterns and performance characteristics.
@@ -167,7 +167,7 @@ Record a successful operation with results. Completes an operation context with 
 public function startOperation(
     string $operation,
     StoreInterface|string $store,
-    AuthorizationModelInterface|string|null $model = NULL,
+    AuthorizationModelInterface|string|null $model = null,
     array<string, mixed> $attributes = [],
 ): TelemetryContext
 ```

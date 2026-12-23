@@ -10,6 +10,7 @@ A store's AuthZEN configuration, decoded from the server's response.
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getAccessEvaluationEndpoint()`](#getaccessevaluationendpoint)
   - [`getAccessEvaluationsEndpoint()`](#getaccessevaluationsendpoint)
@@ -42,6 +43,36 @@ A store's AuthZEN configuration, decoded from the server's response.
 - [ConfigurationRequest](../../AuthZen/Requests/ConfigurationRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $policyDecisionPoint,
+    string $accessEvaluationEndpoint,
+    string|null $accessEvaluationsEndpoint = null,
+    string|null $searchSubjectEndpoint = null,
+    string|null $searchResourceEndpoint = null,
+    string|null $searchActionEndpoint = null,
+    list<string> $capabilities = [],
+    string|null $signedMetadata = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/ConfigurationResponse.php#L40)
+
+#### Parameters
+
+| Name                         | Type                   | Description                                                 |
+| ---------------------------- | ---------------------- | ----------------------------------------------------------- |
+| `$policyDecisionPoint`       | `string`               | The PDP identifier, an HTTPS URL                            |
+| `$accessEvaluationEndpoint`  | `string`               | The URL of the access evaluation endpoint                   |
+| `$accessEvaluationsEndpoint` | `string` &#124; `null` | The URL of the batch evaluations endpoint, or null for none |
+| `$searchSubjectEndpoint`     | `string` &#124; `null` | The URL of the subject search endpoint, or null for none    |
+| `$searchResourceEndpoint`    | `string` &#124; `null` | The URL of the resource search endpoint, or null for none   |
+| `$searchActionEndpoint`      | `string` &#124; `null` | The URL of the action search endpoint, or null for none     |
+| `$capabilities`              | `list`&lt;`string`&gt; | The capabilities the server supports, as URNs               |
+| `$signedMetadata`            | `string` &#124; `null` | The signed metadata JWT, or null for none                   |
 
 ### fromResponse
 

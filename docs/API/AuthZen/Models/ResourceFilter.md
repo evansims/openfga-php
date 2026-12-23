@@ -11,6 +11,7 @@ The type of resource an AuthZEN resource search returns. Use one to ask, for exa
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getId()`](#getid)
   - [`getProperties()`](#getproperties)
   - [`getType()`](#gettype)
@@ -44,6 +45,22 @@ The type of resource an AuthZEN resource search returns. Use one to ask, for exa
 | `OPENAPI_MODEL` | `ResourceFilter` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $type, string|null $id = null, array<string, mixed>|null $properties = null)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/ResourceFilter.php#L36)
+
+#### Parameters
+
+| Name          | Type                                           | Description                                                                                        |
+| ------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `$type`       | `string`                                       | The type of resource to search for, for example `'document'`                                       |
+| `$id`         | `string` &#124; `null`                         | An optional resource identifier, which the search ignores                                          |
+| `$properties` | `array`&lt;`string`, `mixed`&gt; &#124; `null` | Optional attributes of the filter, for example `['owner' => 'anne']`; always sent as a JSON object |
 
 ### getId
 

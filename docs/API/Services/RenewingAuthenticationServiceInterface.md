@@ -34,7 +34,7 @@ Authentication service that can replace a token the API refused. A token can be 
 ```php
 public function getAuthorizationHeader(
     StreamFactoryInterface $streamFactory,
-    ?callable $requestSender = NULL,
+    ?callable $requestSender = null,
 ): string|null
 ```
 
@@ -83,7 +83,10 @@ Discard the token behind an Authorization header the API refused. The request ma
 ### sendAuthenticationRequest
 
 ```php
-public function sendAuthenticationRequest(RequestContext $context, callable $requestSender): HttpResponseInterface
+public function sendAuthenticationRequest(
+    RequestContext $context,
+    callable $requestSender,
+): Psr\Http\Message\ResponseInterface
 ```
 
 Send an authentication request using a pre-built RequestContext. Handles the complete lifecycle of authentication requests, including request building, sending, response handling, and telemetry tracking. This method provides a centralized point for all authentication-related HTTP operations.

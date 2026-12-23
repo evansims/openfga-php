@@ -106,7 +106,7 @@ Recovers from a failure by transforming it into a success or different failure. 
 ### rethrow
 
 ```php
-public function rethrow(Throwable|null $throwable = NULL): ResultInterface
+public function rethrow(Throwable|null $throwable = null): ResultInterface
 ```
 
 Throws the contained error or continues the chain. For Failure results, this throws either the provided throwable or the contained error. For Success results, this method has no effect and returns the result unchanged.
@@ -184,7 +184,7 @@ Transforms a successful result using a callback and continues the chain. The cal
 ### unwrap
 
 ```php
-public function unwrap(?callable $fn = NULL): mixed
+public function unwrap(?callable $fn = null): mixed
 ```
 
 Extracts the value from the result or applies a transformation. Without a callback, this returns the success value (specific response interface) or throws the failure error. With a callback, the function is called with either the response interface or failure error, and its return value is returned instead of throwing.

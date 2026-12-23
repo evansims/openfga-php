@@ -10,6 +10,7 @@ Request for reading test assertions associated with an authorization model. This
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getModel()`](#getmodel)
   - [`getRequest()`](#getrequest)
   - [`getStore()`](#getstore)
@@ -35,6 +36,29 @@ Request for reading test assertions associated with an authorization model. This
 - [ReadAssertionsRequestInterface](../Requests/ReadAssertionsRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $store, string $model)
+```
+
+Create a new assertions reading request.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ReadAssertionsRequest.php#L38)
+
+#### Parameters
+
+| Name     | Type     | Description                                                 |
+| -------- | -------- | ----------------------------------------------------------- |
+| `$store` | `string` | The ID of the store containing the assertions               |
+| `$model` | `string` | The ID of the authorization model containing the assertions |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the store ID or model ID is empty, "." or ".."
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getModel
 

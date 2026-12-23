@@ -30,7 +30,7 @@ Repository contract for authorization model operations. This interface defines t
 public function create(
     TypeDefinitionsInterface $typeDefinitions,
     SchemaVersion $schemaVersion = OpenFGA\Models\Enums\SchemaVersion::V1_1,
-    ConditionsInterface|null $conditions = NULL,
+    ConditionsInterface|null $conditions = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -74,8 +74,8 @@ Get a specific authorization model by ID. Retrieves the complete authorization m
 
 ```php
 public function list(
-    int|null $pageSize = NULL,
-    string|null $continuationToken = NULL,
+    int|null $pageSize = null,
+    string|null $continuationToken = null,
 ): FailureInterface|SuccessInterface
 ```
 

@@ -89,9 +89,9 @@ Get a store by ID. Retrieves the details of an existing store including its name
 
 ```php
 public function list(
-    string|null $continuationToken = NULL,
-    int|null $pageSize = NULL,
-    string|null $name = NULL,
+    string|null $continuationToken = null,
+    int|null $pageSize = null,
+    string|null $name = null,
 ): ResultInterface
 ```
 

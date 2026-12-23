@@ -10,6 +10,7 @@ JSON schema definition for validating and transforming data structures. This sch
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getClassName()`](#getclassname)
   - [`getProperties()`](#getproperties)
   - [`getProperty()`](#getproperty)
@@ -33,6 +34,23 @@ JSON schema definition for validating and transforming data structures. This sch
 - [SchemaInterface](../Schemas/SchemaInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $className, array<SchemaProperty> $properties = [])
+```
+
+Create a new schema definition for a specific class.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/Schema.php#L31)
+
+#### Parameters
+
+| Name          | Type                                                 | Description                                          |
+| ------------- | ---------------------------------------------------- | ---------------------------------------------------- |
+| `$className`  | `string`                                             | The fully qualified class name this schema defines   |
+| `$properties` | `array`&lt;[`SchemaProperty`](SchemaProperty.md)&gt; | Array of schema properties to include in this schema |
 
 ### getClassName
 

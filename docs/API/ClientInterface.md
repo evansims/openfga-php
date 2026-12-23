@@ -84,7 +84,7 @@ public function batchCheck(
     StoreInterface|string $store,
     AuthorizationModelInterface|string|null $model,
     BatchCheckItemsInterface $checks,
-    Consistency|null $consistency = NULL,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -145,10 +145,10 @@ public function check(
     StoreInterface|string $store,
     AuthorizationModelInterface|string|null $model,
     TupleKeyInterface $tuple,
-    bool|null $trace = NULL,
-    object|null $context = NULL,
-    TupleKeysInterface|null $contextualTuples = NULL,
-    Consistency|null $consistency = NULL,
+    bool|null $trace = null,
+    object|null $context = null,
+    TupleKeysInterface|null $contextualTuples = null,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -210,7 +210,7 @@ $result = $client->check(
 public function createAuthorizationModel(
     StoreInterface|string $store,
     TypeDefinitionsInterface $typeDefinitions,
-    ConditionsInterface|null $conditions = NULL,
+    ConditionsInterface|null $conditions = null,
     SchemaVersion $schemaVersion = OpenFGA\Models\Enums\SchemaVersion::V1_1,
 ): FailureInterface|SuccessInterface
 ```
@@ -355,7 +355,7 @@ if ($result->succeeded()) {
 public function executeAssertions(
     StoreInterface|string $store,
     AuthorizationModelInterface|string $model,
-    AssertionsInterface|null $assertions = NULL,
+    AssertionsInterface|null $assertions = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -399,9 +399,9 @@ if (0 !== $report['failed']) {
 public function expand(
     StoreInterface|string $store,
     TupleKeyInterface $tuple,
-    AuthorizationModelInterface|string|null $model = NULL,
-    TupleKeysInterface|null $contextualTuples = NULL,
-    Consistency|null $consistency = NULL,
+    AuthorizationModelInterface|string|null $model = null,
+    TupleKeysInterface|null $contextualTuples = null,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -533,7 +533,7 @@ Retrieves store details by ID.
 ```php
 public function getTupleStatistics(
     StoreInterface|string $store,
-    int|null $maxItems = NULL,
+    int|null $maxItems = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -571,8 +571,8 @@ if (! $statistics['complete']) {
 ```php
 public function listAuthorizationModels(
     StoreInterface|string $store,
-    string|null $continuationToken = NULL,
-    int|null $pageSize = NULL,
+    string|null $continuationToken = null,
+    int|null $pageSize = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -601,9 +601,9 @@ public function listObjects(
     string $type,
     string $relation,
     string $user,
-    object|null $context = NULL,
-    TupleKeysInterface|null $contextualTuples = NULL,
-    Consistency|null $consistency = NULL,
+    object|null $context = null,
+    TupleKeysInterface|null $contextualTuples = null,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -671,9 +671,9 @@ $result = $client->listObjects(
 
 ```php
 public function listStores(
-    string|null $continuationToken = NULL,
-    ?int $pageSize = NULL,
-    string|null $name = NULL,
+    string|null $continuationToken = null,
+    ?int $pageSize = null,
+    string|null $name = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -698,10 +698,10 @@ Lists all stores with pagination. Pass a name to find the stores with exactly th
 ```php
 public function listTupleChanges(
     StoreInterface|string $store,
-    string|null $continuationToken = NULL,
-    ?int $pageSize = NULL,
-    string|null $type = NULL,
-    DateTimeImmutable|null $startTime = NULL,
+    string|null $continuationToken = null,
+    ?int $pageSize = null,
+    string|null $type = null,
+    DateTimeImmutable|null $startTime = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -732,9 +732,9 @@ public function listUsers(
     string $object,
     string $relation,
     UserTypeFiltersInterface $userFilters,
-    object|null $context = NULL,
-    TupleKeysInterface|null $contextualTuples = NULL,
-    Consistency|null $consistency = NULL,
+    object|null $context = null,
+    TupleKeysInterface|null $contextualTuples = null,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -829,10 +829,10 @@ Retrieves assertions for an authorization model.
 ```php
 public function readTuples(
     StoreInterface|string $store,
-    ?OpenFGA\Models\TupleKeyInterface $tuple = NULL,
-    string|null $continuationToken = NULL,
-    ?int $pageSize = NULL,
-    Consistency|null $consistency = NULL,
+    ?OpenFGA\Models\TupleKeyInterface $tuple = null,
+    string|null $continuationToken = null,
+    ?int $pageSize = null,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -863,9 +863,9 @@ public function streamedListObjects(
     string $type,
     string $relation,
     string $user,
-    object|null $context = NULL,
-    TupleKeysInterface|null $contextualTuples = NULL,
-    Consistency|null $consistency = NULL,
+    object|null $context = null,
+    TupleKeysInterface|null $contextualTuples = null,
+    Consistency|null $consistency = null,
 ): FailureInterface|SuccessInterface
 ```
 
@@ -954,17 +954,17 @@ Replaces the assertions stored for an authorization model. To add one, read the 
 ```php
 public function writeTuples(
     StoreInterface|string $store,
-    AuthorizationModelInterface|string|null $model = NULL,
-    TupleKeysInterface|null $writes = NULL,
-    TupleKeysInterface|null $deletes = NULL,
+    AuthorizationModelInterface|string|null $model = null,
+    TupleKeysInterface|null $writes = null,
+    TupleKeysInterface|null $deletes = null,
     bool $transactional = true,
     int $maxParallelRequests = 1,
     int $maxTuplesPerChunk = 100,
     int $maxRetries = 0,
     float $retryDelaySeconds = 1.0,
     bool $stopOnFirstError = false,
-    OnDuplicateWrites|null $onDuplicateWrites = NULL,
-    OnMissingDeletes|null $onMissingDeletes = NULL,
+    OnDuplicateWrites|null $onDuplicateWrites = null,
+    OnMissingDeletes|null $onMissingDeletes = null,
 ): FailureInterface|SuccessInterface
 ```
 

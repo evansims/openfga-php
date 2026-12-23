@@ -9,6 +9,7 @@ OAuth 2.0 Client Credentials authentication strategy for OpenFGA client. This au
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`clearToken()`](#cleartoken)
   - [`getAuthenticationRequest()`](#getauthenticationrequest)
   - [`getAuthorizationHeader()`](#getauthorizationheader)
@@ -32,6 +33,32 @@ OAuth 2.0 Client Credentials authentication strategy for OpenFGA client. This au
 - [`AuthenticationInterface`](AuthenticationInterface.md)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $clientId,
+    string $clientSecret,
+    string|null $audience,
+    string $issuer,
+    string|null $scope = null,
+)
+```
+
+Create a new client credentials authentication strategy. Initializes an OAuth 2.0 Client Credentials flow authentication strategy with the required parameters for token acquisition. The strategy automatically handles token requests and refreshes as needed. Null for the audience or the scope leaves that field out of the token request. A blank string, such as an unset environment variable gives, is a mistake instead: the first call fails before anything is sent.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/ClientCredentialAuthentication.php#L120)
+
+#### Parameters
+
+| Name            | Type                   | Description                                                                                                                                        |
+| --------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$clientId`     | `string`               | The OAuth client ID obtained from your authorization server                                                                                        |
+| `$clientSecret` | `string`               | The OAuth client secret obtained from your authorization server                                                                                    |
+| `$audience`     | `string` &#124; `null` | The API the token is for, typically the OpenFGA API address (for example 'https://api.us1.fga.dev/'), or null for an issuer that takes no audience |
+| `$issuer`       | `string`               | The issuer host, base URL or token endpoint URL (for example 'auth.example.com')                                                                   |
+| `$scope`        | `string` &#124; `null` | The scopes to ask for, separated by spaces (for example 'openfga.read openfga.write'), or null for an issuer that needs none                       |
 
 ### clearToken
 

@@ -10,6 +10,7 @@ Response confirming successful creation of a new store. This response provides t
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`fromResponse()`](#fromresponse)
   - [`getCreatedAt()`](#getcreatedat)
   - [`getId()`](#getid)
@@ -38,6 +39,30 @@ Response confirming successful creation of a new store. This response provides t
 - [CreateStoreRequest](../Requests/CreateStoreRequest.md) (request)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $id,
+    string $name,
+    DateTimeImmutable $createdAt,
+    DateTimeImmutable $updatedAt,
+)
+```
+
+Create a new store creation response instance.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CreateStoreResponse.php#L38)
+
+#### Parameters
+
+| Name         | Type                | Description                                   |
+| ------------ | ------------------- | --------------------------------------------- |
+| `$id`        | `string`            | The unique identifier of the created store    |
+| `$name`      | `string`            | The human-readable name of the created store  |
+| `$createdAt` | `DateTimeImmutable` | The timestamp when the store was created      |
+| `$updatedAt` | `DateTimeImmutable` | The timestamp when the store was last updated |
 
 ### fromResponse
 

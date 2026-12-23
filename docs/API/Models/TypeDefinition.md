@@ -11,6 +11,7 @@ Represents a type definition in your authorization model. A TypeDefinition defin
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getMetadata()`](#getmetadata)
   - [`getRelations()`](#getrelations)
   - [`getType()`](#gettype)
@@ -45,6 +46,26 @@ Represents a type definition in your authorization model. A TypeDefinition defin
 | `OPENAPI_MODEL` | `TypeDefinition` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $type,
+    TypeDefinitionRelationsInterface|null $relations = null,
+    MetadataInterface|null $metadata = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/TypeDefinition.php#L34)
+
+#### Parameters
+
+| Name         | Type                                                                                                          | Description                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `$type`      | `string`                                                                                                      | The object type this definition is for, for example `'document'`                                          |
+| `$relations` | [`TypeDefinitionRelationsInterface`](../Models/Collections/TypeDefinitionRelationsInterface.md) &#124; `null` | The type's relations by name, each with the userset that has it, or null for none                         |
+| `$metadata`  | [`MetadataInterface`](MetadataInterface.md) &#124; `null`                                                     | The metadata of each relation, and the module and source file when the model is modular, or null for none |
 
 ### getMetadata
 

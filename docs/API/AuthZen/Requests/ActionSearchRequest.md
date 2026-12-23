@@ -10,6 +10,7 @@ Request for an AuthZEN action search: which actions may this subject perform on 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getContext()`](#getcontext)
   - [`getModel()`](#getmodel)
   - [`getPageLimit()`](#getpagelimit)
@@ -40,6 +41,40 @@ Request for an AuthZEN action search: which actions may this subject perform on 
 - [ActionSearchRequestInterface](../../AuthZen/Requests/ActionSearchRequestInterface.md) (interface)
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(
+    string $store,
+    SubjectInterface $subject,
+    ResourceInterface $resource,
+    object|null $context = null,
+    string|null $pageToken = null,
+    int|null $pageLimit = null,
+    string|null $model = null,
+)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/ActionSearchRequest.php#L53)
+
+#### Parameters
+
+| Name         | Type                                                             | Description                                                                                                             |
+| ------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `$store`     | `string`                                                         | The store ID                                                                                                            |
+| `$subject`   | [`SubjectInterface`](../../AuthZen/Models/SubjectInterface.md)   | The subject asking for access, for example `new Subject('user', 'bob')`                                                 |
+| `$resource`  | [`ResourceInterface`](../../AuthZen/Models/ResourceInterface.md) | The resource to act on, for example `new Resource('document', 'roadmap')`                                               |
+| `$context`   | `object` &#124; `null`                                           | Values for conditions, for example `(object) ['ip' => '10.0.0.1']`; sent as `json_encode()` writes it, as for `check()` |
+| `$pageToken` | `string` &#124; `null`                                           | The next token of the previous page, or null for the first page                                                         |
+| `$pageLimit` | `int` &#124; `null`                                              | The most results the page may hold, from 1 to 1000, or null for the server's default                                    |
+| `$model`     | `string` &#124; `null`                                           | The authorization model ID, or null for the store's latest model                                                        |
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the store ID or the model ID (when given) is empty, the store ID is "." or "..", or the page limit is outside 1 to 1000
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getContext
 

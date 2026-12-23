@@ -11,6 +11,7 @@ The user, service or other principal an AuthZEN request asks about. Create one w
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [Constructor](#constructor)
   - [`getId()`](#getid)
   - [`getProperties()`](#getproperties)
   - [`getType()`](#gettype)
@@ -45,6 +46,22 @@ The user, service or other principal an AuthZEN request asks about. Create one w
 | `OPENAPI_MODEL` | `Subject` |             |
 
 ## Methods
+
+### Constructor
+
+```php
+public function __construct(string $type, string $id, array<string, mixed>|null $properties = null)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/Subject.php#L38)
+
+#### Parameters
+
+| Name          | Type                                           | Description                                                                                               |
+| ------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `$type`       | `string`                                       | The subject's type in your authorization model, for example `'user'`                                      |
+| `$id`         | `string`                                       | The subject's identifier within its type, for example `'anne'`                                            |
+| `$properties` | `array`&lt;`string`, `mixed`&gt; &#124; `null` | Optional attributes of the subject, for example `['department' => 'sales']`; always sent as a JSON object |
 
 ### getId
 

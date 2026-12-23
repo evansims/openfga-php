@@ -47,10 +47,10 @@ Configuration error types for the OpenFGA SDK. Defines specific configuration-re
 
 ```php
 public function exception(
-    RequestInterface|null $request = NULL,
-    ResponseInterface|null $response = NULL,
+    RequestInterface|null $request = null,
+    ResponseInterface|null $response = null,
     array<string, mixed> $context = [],
-    Throwable|null $prev = NULL,
+    Throwable|null $prev = null,
 ): ConfigurationException
 ```
 
