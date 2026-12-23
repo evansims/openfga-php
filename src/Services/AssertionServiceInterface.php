@@ -20,9 +20,9 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  *
  * The service supports assertion management with enhanced functionality:
  * - Read existing assertions from authorization models
- * - Write new assertions to validate model behavior
- * - Validate assertion syntax and logic
- * - Batch operations for managing multiple assertions
+ * - Replace a model's assertions, or clear them
+ * - Check that assertions are complete before you write them
+ * - Run assertions and report which ones hold, and which relations they cover
  *
  * ## Assertion Validation
  *
@@ -43,7 +43,7 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  * // Read existing assertions
  * $assertions = $assertionService->readAssertions($modelId)->unwrap()->getAssertions();
  *
- * // Write new assertions
+ * // Replace them with new assertions
  * $newAssertions = new Assertions([
  *     new Assertion(
  *         new AssertionTupleKey('user:anne', 'reader', 'document:budget'),
@@ -175,15 +175,15 @@ interface AssertionServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Validate assertion syntax and logic.
+     * Check that assertions are complete, without a request.
      *
-     * Checks that assertions are properly formatted and reference valid
-     * types and relations from the authorization model. This helps catch
-     * errors before deploying assertions to production.
+     * Refuses an empty collection, and an assertion with an empty user, relation or object. It does not
+     * read the model, so an assertion that names a type or relation the model does not define passes
+     * here; the server refuses it when you write it.
      *
      * @param  AssertionsInterface               $assertions           The assertions to validate
-     * @param  string                            $authorizationModelId The authorization model to validate against
-     * @return FailureInterface|SuccessInterface Success if valid, or Failure with validation errors
+     * @param  string                            $authorizationModelId The authorization model they are for; not read
+     * @return FailureInterface|SuccessInterface Success with true, or Failure with the first mistake found
      */
     public function validateAssertions(
         AssertionsInterface $assertions,
@@ -193,7 +193,10 @@ interface AssertionServiceInterface
     /**
      * Write assertions to an authorization model.
      *
-     * Updates the test assertions for the specified authorization model.
+     * Replaces every assertion stored for the specified authorization model with
+     * these. To add one, read the stored assertions first and write them all. An
+     * empty collection returns a Failure; use clearAssertions() to remove them all.
+     *
      * Assertions help validate that your authorization model works as expected
      * by defining specific test cases and their expected outcomes.
      *

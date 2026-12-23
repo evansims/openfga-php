@@ -32,11 +32,12 @@ use Throwable;
  * ```php
  * $authService = new AuthenticationService($authentication, $telemetryService);
  *
- * // Get authorization header (with automatic refresh if needed)
- * $authHeader = $authService->getAuthorizationHeader($streamFactory);
+ * // $sendTokenRequest turns a RequestContext into an HTTP request, sends it and returns the response
+ * $sender = static fn (RequestContext $context): ResponseInterface => $authService
+ *     ->sendAuthenticationRequest($context, $sendTokenRequest);
  *
- * // Handle authentication requests
- * $response = $authService->sendAuthenticationRequest($context, $requestManager);
+ * // Get the authorization header, fetching a token through $sender when there is none to reuse
+ * $authHeader = $authService->getAuthorizationHeader($streamFactory, $sender);
  * ```
  *
  * @see AuthenticationInterface Authentication strategy interface
@@ -58,7 +59,8 @@ interface AuthenticationServiceInterface
      * a failed API call and send nothing.
      *
      * @param StreamFactoryInterface               $streamFactory Stream factory for building authentication requests
-     * @param callable(RequestContext): mixed|null $requestSender Optional callback to send authentication requests
+     * @param callable(RequestContext): mixed|null $requestSender Callback that sends a token request; without it, a strategy
+     *                                                            that has to fetch a token fails with TokenRequestFailed
      *
      * @throws AuthenticationException When a strategy requires authentication but no usable header can be produced
      * @throws ClientThrowable         If authentication configuration is invalid

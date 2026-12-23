@@ -23,8 +23,8 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  * ## Core Operations
  *
  * The service supports model management with enhanced functionality:
- * - Create models with comprehensive validation
- * - Retrieve models with improved error handling
+ * - Create models, refusing an empty or duplicated type before anything is sent
+ * - Retrieve models by ID, and list them a page at a time
  * - Copy a model as a new model in the store the repository serves
  * - Find the latest model version automatically
  *
@@ -35,7 +35,6 @@ use OpenFGA\Results\{FailureInterface, SuccessInterface};
  *
  * // Create a new model with validation
  * $result = $modelService->createModel(
- *     $store,
  *     $typeDefinitions,
  *     $conditions
  * );
@@ -75,13 +74,14 @@ interface ModelServiceInterface
      * Create a new authorization model with validation.
      *
      * Creates an immutable authorization model from the provided type definitions
-     * and optional conditions. The model is validated before creation to ensure
-     * it conforms to OpenFGA's schema requirements.
+     * and optional conditions. The type definitions first go through validateModel(), and
+     * the server checks everything else.
      *
      * @param  TypeDefinitionsInterface          $typeDefinitions The type definitions for the model
      * @param  ConditionsInterface|null          $conditions      Optional conditions for attribute-based access control
      * @param  SchemaVersion                     $schemaVersion   The OpenFGA schema version to use
-     * @return FailureInterface|SuccessInterface Success with the created model, or Failure with validation/creation errors
+     * @return FailureInterface|SuccessInterface Success with the CreateAuthorizationModelResponseInterface, which holds
+     *                                           the new model's ID, or Failure with validation/creation errors
      */
     public function createModel(
         TypeDefinitionsInterface $typeDefinitions,
@@ -92,12 +92,12 @@ interface ModelServiceInterface
     /**
      * Find a specific authorization model by ID.
      *
-     * Retrieves a model with enhanced error handling, providing clear messages
-     * when models are not found or other errors occur.
+     * Read a model back to inspect its types and relations. A failure is returned as the
+     * repository gives it.
      *
      * @param  string                            $modelId The unique identifier of the model
      * @return FailureInterface|SuccessInterface Success with the repository's GetAuthorizationModelResponseInterface,
-     *                                           or Failure with detailed error information
+     *                                           or Failure with error details
      */
     public function findModel(
         string $modelId,
@@ -122,14 +122,18 @@ interface ModelServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * List all authorization models for a store.
+     * List one page of a store's authorization models, newest first.
      *
-     * Retrieves all models with automatic pagination handling. This method
-     * aggregates results across multiple pages up to the specified limit.
+     * To get the next page, call it again with the continuation token of the response, until that
+     * token is null or empty. The models() helper follows the pages for you.
      *
-     * @param  string|null                       $continuationToken Pagination token from a previous response
-     * @param  int|null                          $pageSize          Maximum number of models to retrieve (null for server default)
-     * @return FailureInterface|SuccessInterface Success with the models collection, or Failure with error details
+     * A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server,
+     * which returns 50 by default.
+     *
+     * @param  string|null                       $continuationToken Token from the previous page, or null for the first
+     * @param  int|null                          $pageSize          Maximum number of models per page, from 1 to 100
+     * @return FailureInterface|SuccessInterface Success with the ListAuthorizationModelsResponseInterface, or Failure
+     *                                           with error details
      */
     public function listAllModels(
         ?string $continuationToken = null,
@@ -139,13 +143,13 @@ interface ModelServiceInterface
     /**
      * Validate type definitions before creating a model.
      *
-     * Performs validation on type definitions to catch errors before attempting
-     * to create a model. This is useful for providing immediate feedback in
-     * user interfaces or validation pipelines.
+     * Catch two mistakes without a request: no type definitions at all, and two with the same type
+     * name. Everything else, such as a relation that names an unknown type, is checked by the
+     * server when you create the model.
      *
      * @param  TypeDefinitionsInterface          $typeDefinitions The type definitions to validate
-     * @param  SchemaVersion                     $schemaVersion   The schema version to validate against
-     * @return FailureInterface|SuccessInterface Success if valid, or Failure with validation errors
+     * @param  SchemaVersion                     $schemaVersion   The schema version of the model; it does not change what is checked
+     * @return FailureInterface|SuccessInterface Success with true, or Failure with the first mistake found
      */
     public function validateModel(
         TypeDefinitionsInterface $typeDefinitions,

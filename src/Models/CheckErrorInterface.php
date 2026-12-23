@@ -24,7 +24,8 @@ use Override;
  *     if (null !== $error) {
  *         $code = $error->getInputError() ?? $error->getInternalError() ?? 'unknown';
  *         $reason = json_encode(substr("{$code}: {$error->getMessage()}", 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
- *         echo "Check {$correlationId} failed: {$reason}\n";
+ *         $id = json_encode(substr((string) $correlationId, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
+ *         echo "Check {$id} failed: {$reason}\n";
  *     }
  * }
  *
@@ -46,7 +47,8 @@ interface CheckErrorInterface extends ModelInterface
      *
      * if (null !== $code) {
      *     $code = json_encode(substr($code, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
-     *     echo "Check {$correlationId} was refused ({$code}); correct the check or the model\n";
+     *     $id = json_encode(substr((string) $correlationId, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
+     *     echo "Check {$id} was refused ({$code}); correct the check or the model\n";
      * }
      *
      * @see https://openfga.dev/docs/api#/Relationship%20Queries/BatchCheck
@@ -84,9 +86,10 @@ interface CheckErrorInterface extends ModelInterface
      *                     or null when the server sent none
      *
      * @example Log why a check of a batch failed
+     * $id = json_encode(substr((string) $correlationId, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
      * $message = $result->getError()?->getMessage() ?? 'no message from the server';
      *
-     * $logger->warning("Check {$correlationId} failed: " . json_encode(
+     * $logger->warning("Check {$id} failed: " . json_encode(
      *     substr($message, 0, 1_000),
      *     JSON_INVALID_UTF8_SUBSTITUTE,
      * ));

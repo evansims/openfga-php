@@ -87,14 +87,12 @@ final readonly class ModelService implements ModelServiceInterface
         ?ConditionsInterface $conditions = null,
         SchemaVersion $schemaVersion = SchemaVersion::V1_1,
     ): FailureInterface | SuccessInterface {
-        // Validate type definitions first
         $validationResult = $this->validateModel($typeDefinitions, $schemaVersion);
 
         if ($validationResult instanceof FailureInterface) {
             return $validationResult;
         }
 
-        // Delegate to repository for actual creation
         return $this->modelRepository->create($typeDefinitions, $schemaVersion, $conditions);
     }
 
@@ -105,7 +103,6 @@ final readonly class ModelService implements ModelServiceInterface
     public function findModel(
         string $modelId,
     ): FailureInterface | SuccessInterface {
-        // Delegate to repository for actual retrieval
         return $this->modelRepository->get($modelId);
     }
 
@@ -173,8 +170,6 @@ final readonly class ModelService implements ModelServiceInterface
         ?string $continuationToken = null,
         ?int $pageSize = null,
     ): FailureInterface | SuccessInterface {
-        // For now, delegate to repository with basic pagination
-        // TODO: Implement enhanced pagination handling
         return $this->modelRepository->list(pageSize: $pageSize, continuationToken: $continuationToken);
     }
 
@@ -187,12 +182,10 @@ final readonly class ModelService implements ModelServiceInterface
         SchemaVersion $schemaVersion = SchemaVersion::V1_1,
     ): FailureInterface | SuccessInterface {
         try {
-            // Basic validation
             if (0 === $typeDefinitions->count()) {
                 throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_TYPE_DEFINITIONS_EMPTY, [], $this->language), ]);
             }
 
-            // Check for duplicate type names
             $typeNames = [];
 
             foreach ($typeDefinitions as $typeDefinition) {
@@ -203,9 +196,6 @@ final readonly class ModelService implements ModelServiceInterface
                 }
                 $typeNames[$typeName] = true;
             }
-
-            // Additional validation could be added here
-            // For now, we'll rely on the server validation when creating
 
             return new Success(true);
         } catch (Throwable $throwable) {

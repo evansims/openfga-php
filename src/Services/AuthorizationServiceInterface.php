@@ -75,15 +75,18 @@ interface AuthorizationServiceInterface
     ): FailureInterface | SuccessInterface;
 
     /**
-     * Expands a relationship tuple to show all users that have the relationship.
+     * Expands a relationship on an object into the tree of usersets that grant it.
      *
-     * This method recursively expands a relationship to reveal all users who have
-     * access through direct assignment, group membership, or computed relationships.
-     * It's useful for understanding why a user has a particular permission.
+     * Use it to see why a relationship holds: the tree has the users and usersets written
+     * directly on the object, and the relations the model computes it from. It goes one level
+     * deep. A userset such as 'group:finance#member' and a computed relation are named, not
+     * resolved, so expand them in turn, or use listUsers() for the users themselves.
      *
      * @param  StoreInterface|string                   $store            The store containing the tuple
-     * @param  TupleKeyInterface                       $tupleKey         The tuple to expand
-     * @param  AuthorizationModelInterface|string|null $model            The authorization model to use
+     * @param  TupleKeyInterface                       $tupleKey         The tuple to expand; only its relation and
+     *                                                                   object are sent
+     * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
+     *                                                                   store's latest model
      * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
      * @param  Consistency|null                        $consistency      Override the default consistency level
      * @return FailureInterface|SuccessInterface       Success with ExpandResponse, or Failure with error details
@@ -101,9 +104,11 @@ interface AuthorizationServiceInterface
     /**
      * Lists objects that have a specific relationship with a user.
      *
-     * This method finds all objects of a given type that the specified user has
+     * This method finds the objects of a given type that the specified user has
      * a particular relationship with. It's useful for building filtered lists
-     * based on user permissions (for example "show all documents the user can read").
+     * based on user permissions (for example "show the documents the user can read").
+     * The server returns at most 1,000 objects by default, with nothing to say that it left
+     * some out; use streamedListObjects() when there can be more.
      *
      * @param  StoreInterface|string                   $store            The store to query
      * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
@@ -132,9 +137,10 @@ interface AuthorizationServiceInterface
     /**
      * Lists users that have a specific relationship with an object.
      *
-     * This method finds all users (and optionally groups) that have a particular
+     * This method finds the users, or the groups, that have a particular
      * relationship with a specific object. It's useful for auditing access or
-     * building user interfaces that show who has permissions.
+     * building user interfaces that show who has permissions. The server returns
+     * at most 1,000 users by default, with nothing to say that it left some out.
      *
      * OpenFGA v1.23.1 accepts exactly one user filter per request, so make one call for each type of user.
      *

@@ -28,6 +28,7 @@
 - `listAuthorizationModels()` treats a page size below 1 as `listStores()`, `listTupleChanges()`, and `readTuples()` do, and asks the server for 1. It threw a validation error.
 - A request is sent with its credentials whatever PSR-7 implementation you use. The SDK redacts a copy of each request for exceptions, events, and telemetry, and when the implementation changes requests in place, or its clones share their headers, it redacted the request it was about to send too. The server then got `Authorization: [redacted]`, and a client credentials token request went out with an empty body.
 - An event listener or telemetry provider that changes, reads, or closes the request it is given no longer affects the request the SDK sends. The two shared one body, and were the same object when the request held no credentials.
+- The API documentation describes what the code and OpenFGA do: `TupleServiceInterface::read()` and `listChanges()`, and `ModelServiceInterface::listAllModels()`, return one page. `listObjects()`, `listUsers()`, and the `users()` helper return at most 1,000 results by default. `expand()` returns a tree one level deep instead of every user, `writeAssertions()` replaces the stored assertions, and `createStore()` succeeds with the new store. Several examples that couldn't run, or printed the server's correlation IDs unescaped, are corrected.
 
 ## [1.8.0] - 2026-12-22
 

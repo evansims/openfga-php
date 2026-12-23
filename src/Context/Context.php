@@ -62,13 +62,10 @@ use WeakMap;
  * }, client: $client, store: $userStore, model: $model);
  * @example Error handling
  * try {
- *     $result = context(function() {
- *         // If no context is active and helpers are called without params,
- *         // they will throw descriptive exceptions
- *         return allowed(tuple: tuple('user:test', 'viewer', 'doc:1'));
- *     }, client: $client); // Missing store/model will cause error
+ *     // read() needs a store, and this context sets none
+ *     $tuples = context(fn() => read(), client: $client);
  * } catch (ClientException $e) {
- *     // Handle missing context parameters
+ *     echo $e->getMessage();
  * }
  */
 final class Context implements ContextInterface

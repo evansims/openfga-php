@@ -7,45 +7,39 @@ namespace OpenFGA\Models;
 use Override;
 
 /**
- * Represents a filter for limiting users by their relationships to specific object types.
+ * Represents the type of user a list users request returns.
  *
- * User type filters are used in queries to narrow down the set of users based on
- * their relationships to objects of particular types. This is particularly useful
- * when you want to find users who have specific permissions or roles related to
- * certain categories of resources.
- *
- * The filter can specify:
- * - A required object type that users must be related to
- * - An optional relation that further constrains the relationship type
+ * OpenFGA lists the users of one type at a time, so a listUsers() call needs a filter that says which.
+ * Without a relation, the filter returns the users of that type, including those who have access
+ * through a group. With a relation, it returns the usersets of that type and relation that have access,
+ * such as 'group:engineering#member', instead of the people in them.
  *
  * Examples:
- * - Find all users related to "document" objects
- * - Find all users who are "viewers" of "folder" objects
- * - Find all users who are "members" of "organization" objects
+ * - Type "user" returns users such as "user:anne"
+ * - Type "group" with relation "member" returns usersets such as "group:engineering#member"
  *
- * @see https://openfga.dev/api/service#/Relationship%20Queries/ListUsers List Users API
+ * OpenFGA v1.23.1 accepts exactly one filter per request, so make one call for each type of user.
+ *
+ * @see https://openfga.dev/docs/api#/Relationship%20Queries/ListUsers List Users API
  */
 interface UserTypeFilterInterface extends ModelInterface
 {
     /**
-     * Get the optional relation filter for limiting user types.
+     * Get the relation of the usersets to return.
      *
-     * When specified, this filter limits the results to users that have
-     * the specified relation to objects of the target type. This allows
-     * for more specific filtering beyond just the object type.
+     * When set, the request returns usersets such as 'group:engineering#member', for the type
+     * 'group' and the relation 'member', instead of single users.
      *
-     * @return ?string The relation filter, or null if no relation filter is applied
+     * @return ?string The relation (for example 'member'), or null to return users of the type
      */
     public function getRelation(): ?string;
 
     /**
-     * Get the object type to filter by.
+     * Get the type of user to return.
      *
-     * This specifies the type of objects that users should be related to
-     * when filtering results. Only users connected to objects of this type
-     * will be included in the filtered results.
+     * This is the type of the users in the answer, not of the object whose users are listed.
      *
-     * @return string The object type to filter by
+     * @return string The user type (for example 'user' or 'group')
      */
     public function getType(): string;
 

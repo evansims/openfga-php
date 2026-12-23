@@ -444,7 +444,7 @@ describe('Code Snippets', function (): void {
         expect($result['returnCode'])->toBe(0);
         expect($result['output'])->toContain('alice_budget_viewer: allowed = true');
         expect($result['output'])->toContain('alice_budget_editor: allowed = false');
-        expect($result['output'])->toContain('Check bob-strategy-viewer: denied');
+        expect($result['output'])->toContain('Check "bob-strategy-viewer": denied');
     });
 
     test('queries expand shows relationship tree', function (): void {

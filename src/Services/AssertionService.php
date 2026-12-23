@@ -89,7 +89,6 @@ final readonly class AssertionService implements AssertionServiceInterface
         string $authorizationModelId,
     ): FailureInterface | SuccessInterface {
         try {
-            // Clear all assertions by writing an empty collection
             return $this->assertionRepository->write($authorizationModelId, new Assertions([]));
         } catch (Throwable $throwable) {
             return new Failure($throwable);
@@ -287,7 +286,6 @@ final readonly class AssertionService implements AssertionServiceInterface
         string $authorizationModelId,
     ): FailureInterface | SuccessInterface {
         try {
-            // Delegate to repository for actual retrieval
             return $this->assertionRepository->read($authorizationModelId);
         } catch (Throwable $throwable) {
             return new Failure($throwable);
@@ -303,24 +301,16 @@ final readonly class AssertionService implements AssertionServiceInterface
         string $authorizationModelId,
     ): Failure | Success | SuccessInterface {
         try {
-            // Basic validation
             if (0 === $assertions->count()) {
                 throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::ASSERTIONS_EMPTY_COLLECTION, [], $this->language), ]);
             }
 
-            // Validate each assertion
             foreach ($assertions as $assertion) {
-                // Check that assertion has required components
                 $tupleKey = $assertion->getTupleKey();
 
                 if ('' === $tupleKey->getUser() || '' === $tupleKey->getRelation() || '' === $tupleKey->getObject()) {
                     throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::ASSERTIONS_INVALID_TUPLE_KEY, [], $this->language), ]);
                 }
-
-                // Additional validation could be added here:
-                // - Check that types/relations exist in the authorization model
-                // - Validate user/object format
-                // - Check expectation is boolean
             }
 
             return new Success(true);
@@ -338,14 +328,12 @@ final readonly class AssertionService implements AssertionServiceInterface
         AssertionsInterface $assertions,
     ): FailureInterface | SuccessInterface {
         try {
-            // Validate assertions first
             $validationResult = $this->validateAssertions($assertions, $authorizationModelId);
 
             if ($validationResult instanceof FailureInterface) {
                 return $validationResult;
             }
 
-            // Delegate to repository for actual write
             return $this->assertionRepository->write($authorizationModelId, $assertions);
         } catch (Throwable $throwable) {
             return new Failure($throwable);

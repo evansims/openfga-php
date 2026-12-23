@@ -216,7 +216,7 @@ function check(
  *                                                                     is not sent
  * @param int                                     $maxParallelRequests Chunks sent at once when the HTTP client can send
  *                                                                     asynchronously, 1 to 20 (default: 1)
- * @param int                                     $maxTuplesPerChunk   Maximum tuples per chunk (default: 100)
+ * @param int                                     $maxTuplesPerChunk   Maximum tuples per chunk, 1 to 100 (default: 100)
  * @param int                                     $maxRetries          Chunk retries, 0 to 10 (default: 0)
  * @param float                                   $retryDelaySeconds   Retry wait in seconds, up to 30 (default: 1.0)
  * @param bool                                    $stopOnFirstError    Stop processing remaining chunks on first error (default: false)
@@ -319,7 +319,7 @@ function store(string $name, ?ClientInterface $client = null): string
     // Fall back to context if parameters not provided
     $client = ClientResolver::resolve($client);
 
-    /** @var Responses\CreateStoreResponseInterface $response */
+    /** @var StoreInterface $response */
     $response = $client->createStore(name: $name)
         ->unwrap();
 
@@ -1111,8 +1111,8 @@ function model(AuthorizationModelInterface $model, ?ClientInterface $client = nu
  *
  * This helper provides a simplified way to use the streamedListObjects method,
  * which efficiently retrieves all objects of a given type that a user has access to
- * through a specific relationship. Unlike the regular listObjects method, this streams
- * results without pagination limitations. A failed request or a stream that breaks
+ * through a specific relationship. The regular listObjects method returns at most 1,000 objects
+ * by default; that limit does not apply to the stream. A failed request or a stream that breaks
  * part-way throws, so an empty array always means the user has access to nothing,
  * unless `$maxItems` is below 1.
  *
@@ -1407,13 +1407,15 @@ function checks(
 }
 
 /**
- * List all users who have a specific relationship with an object.
+ * List the users who have a specific relationship with an object.
  *
  * This helper provides a simplified way to use the listUsers method, which finds
- * all users (and optionally groups) that have a specific relationship with an object.
+ * the users, or the groups, that have a specific relationship with an object.
  * It's the inverse of permission checking - instead of asking "can this user access
- * this object?", it asks "which users can access this object?". Results are streamed
- * automatically with pagination handled internally.
+ * this object?", it asks "which users can access this object?".
+ *
+ * It makes one listUsers() call, which has no pages. The server returns at most 1,000 users
+ * by default, with nothing to say that it left some out.
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
@@ -1639,7 +1641,9 @@ function lang(?string $locale = null): Language
  * @example Translation with specific language
  * $message = trans(Messages::AUTH_USER_MESSAGE_TOKEN_EXPIRED, [], Language::German);
  * @example Using in service error handling
- * throw new ClientException(trans(Messages::MODEL_NO_MODELS_IN_STORE, ['store_id' => $storeId]));
+ * throw ClientError::Validation->exception(context: [
+ *     'message' => trans(Messages::MODEL_NO_MODELS_IN_STORE, ['store_id' => $storeId]),
+ * ]);
  */
 function trans(Messages $message, array $parameters = [], ?Language $language = null): string
 {
@@ -1663,7 +1667,7 @@ function trans(Messages $message, array $parameters = [], ?Language $language = 
  * Inside a context that sets a model, passing `null` as a helper's model does not select the
  * store's latest model; pass the model ID explicitly.
  *
- * @param callable                                $fn     The callable to execute within the context
+ * @param callable(): mixed                       $fn     The callable to execute within the context
  * @param ?ClientInterface                        $client Optional client for the context
  * @param StoreInterface|string|null              $store  Optional store for the context
  * @param AuthorizationModelInterface|string|null $model  Optional model for the context
@@ -1703,11 +1707,6 @@ function trans(Messages $message, array $parameters = [], ?Language $language = 
  *         $allowed = allowed(tuple: tuple('user:anne', 'admin', 'store:settings'));
  *     }, store: $adminStore, model: $adminModel);
  * }, client: $client, store: $userStore, model: $model);
- */
-/**
- * @param callable(): mixed $fn
- *
- * @throws Throwable
  */
 function context(
     callable $fn,

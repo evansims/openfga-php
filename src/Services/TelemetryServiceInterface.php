@@ -84,14 +84,14 @@ interface TelemetryServiceInterface
     /**
      * Record an HTTP request/response pair with automatic span management.
      *
-     * Handles the complete lifecycle of HTTP request telemetry, including
-     * span creation, timing, and completion with response or error details.
-     * Ideal for tracking individual API calls.
+     * Opens a span for a request that has already finished and closes it at once with its
+     * response or error. The span does not show how long the request took. To time a request,
+     * call startHttpRequest() on the telemetry provider before you send it.
      *
      * @param RequestInterface       $request   The HTTP request being tracked
      * @param ResponseInterface|null $response  The HTTP response received
      * @param Throwable|null         $exception Optional exception that occurred
-     * @param float|null             $duration  Optional manual duration override
+     * @param float|null             $duration  Not recorded
      */
     public function recordHttpRequest(
         RequestInterface $request,
