@@ -102,7 +102,7 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
             );
         }
 
-        return self::stream($response, $request);
+        return self::closeWhenAbandoned($response, $request);
     }
 
     /**
@@ -112,6 +112,43 @@ final readonly class StreamedListObjectsResponse implements StreamedListObjectsR
     public function getObject(): string
     {
         return $this->object;
+    }
+
+    /**
+     * Yield the streamed objects, and close the response body when the consumer stops early.
+     *
+     * The HTTP service keeps the last response, so dropping the generator alone would leave the body, and the
+     * connection behind it, open until the next request. A stream that was read to its end or that failed is
+     * left as it is, because the exception carries the response. An exception from close() is dropped: the
+     * objects already delivered are valid, and there is nothing left to read.
+     *
+     * @param HttpResponseInterface $response The streaming response, answered with 200
+     * @param HttpRequestInterface  $request  The request that produced the stream, attached to any exception
+     *
+     * @throws InvalidArgumentException If message translation parameters are invalid
+     * @throws NetworkException         If the stream carries an error frame, stalls, sends 100 lines in a row
+     *                                  without a result, or fails while it is read
+     * @throws ReflectionException      If exception location capture fails
+     * @throws SerializationException   If JSON parsing fails or a line is longer than 1 MiB
+     *
+     * @return Generator<int, StreamedListObjectsResponseInterface> The streamed objects, in the order received
+     */
+    private static function closeWhenAbandoned(
+        HttpResponseInterface $response,
+        HttpRequestInterface $request,
+    ): Generator {
+        $objects = self::stream($response, $request);
+
+        try {
+            yield from $objects;
+        } finally {
+            if ($objects->valid()) {
+                try {
+                    $response->getBody()->close();
+                } catch (Throwable) {
+                }
+            }
+        }
     }
 
     /**

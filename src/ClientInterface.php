@@ -717,7 +717,8 @@ interface ClientInterface
      * throws a NetworkException when the stream carries an error, fails while it is read, or
      * stops sending without ending: at once when the stream reports a read timeout, otherwise
      * after 100 empty reads in a row. Objects delivered before the exception stay valid.
-     * A line longer than 1 MiB throws a SerializationException.
+     * A line longer than 1 MiB throws a SerializationException. Dropping the generator after you started
+     * reading it, but before its end, closes the response's body.
      *
      * @param  StoreInterface|string                   $store            The store to query
      * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the

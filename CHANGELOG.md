@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Upgrading from 1.8.0
+
+- **Streams you stop reading early:** when you stop iterating `streamedListObjects()` before its end and drop the generator, the SDK now closes the response's body, so you can't read the rest of it from `getLastResponse()`. A stream read to its end, or one that failed, is left as it was.
+
+### Added
+
+- `read()`, `changes()`, `models()`, and `objects()` take an optional `maxItems`, so you can bound how much of a large store, or of what a broken or hostile server sends, they gather in memory. The helper stops as soon as it has that many items, never returns more, and asks the server only for what it still needs. A limit below 1 returns an empty array and sends nothing. Without it, the helpers gather everything, as before.
+
+### Changed
+
+- Dropping a `streamedListObjects()` generator before its end closes the response's body right away. The client keeps its last response, so the connection could stay open until the next call.
+
 ## [1.8.0] - 2026-12-22
 
 ### Upgrading from 1.7.3

@@ -311,7 +311,7 @@ type document
 
 ### List all models
 
-The `models` [helper](../Features/Helpers.md#listing-authorization-models) fetches every page for you and returns all the authorization models in a store, newest first. It throws when a request fails:
+The `models` [helper](../Features/Helpers.md#listing-authorization-models) fetches every page for you and returns all the authorization models in a store, newest first, or only as many as the `maxItems` you pass. It throws when a request fails:
 
 [Snippet](../../examples/snippets/models-list-all.php#helper)
 
