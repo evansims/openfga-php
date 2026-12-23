@@ -23,10 +23,10 @@ With those elements in place, you can then use [permission queries](../Essential
 The quickest method is Docker—one command gets you up and running:
 
 ```bash
-docker run -d -p 8080:8080 --name openfga openfga/openfga run
+docker run -d -p 127.0.0.1:8080:8080 --name openfga openfga/openfga run
 ```
 
-Your server is now accessible at `http://localhost:8080`.
+Your server is now accessible at `http://localhost:8080`. It takes no credentials, so the `127.0.0.1` in the command keeps it reachable from your machine only.
 
 ### 2. Install the SDK
 

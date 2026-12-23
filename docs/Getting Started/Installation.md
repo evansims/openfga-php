@@ -171,6 +171,8 @@ docker build -t openfga-php-app .
 docker run --rm openfga-php-app
 ```
 
+Inside the container, `localhost` is the container itself, so it can't reach an OpenFGA server you published on `127.0.0.1`. If OpenFGA runs in Docker too, put both containers on one Docker network and set the client's `url` to the server's container name, such as `http://openfga:8080`.
+
 ## Production considerations
 
 When installing for production, use Composer's `--no-dev` flag to leave out development dependencies, and optimize the autoloader:

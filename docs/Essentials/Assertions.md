@@ -104,7 +104,7 @@ jobs:
       - name: Start OpenFGA Server
         run: |
           docker run -d --name openfga \
-            -p 8080:8080 \
+            -p 127.0.0.1:8080:8080 \
             openfga/openfga:v1.23.1 \
             run --playground-enabled
 
