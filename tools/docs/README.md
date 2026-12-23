@@ -75,12 +75,17 @@ Each class page contains:
 - Link to the source file
 - Implemented interfaces and related classes
 - Constants, enum cases and message translations
-- Public methods with:
+- Public methods, static ones included, with:
   - Method signature
   - Description (from docblock)
   - Examples (from docblock)
   - Parameters with types and descriptions
   - Return type and description
+  - Exceptions, with when each is thrown (from `@throws`)
+
+A type is the documented one, such as `array{name: string}` or `callable(Store): bool`, where the docblock is more precise than the signature. On the page of a class that extends or implements a generic one, a template is replaced with the class it stands for. A class takes from its interface the types and exceptions its own docblock leaves out.
+
+Constructors, and the methods PHP itself gives an enum (`cases()`, `from()` and `tryFrom()`), aren't listed.
 
 ## License
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Support\DocumentationGenerator;
 
+use InvalidArgumentException;
+use LogicException;
 use Override;
 
 /**
@@ -25,6 +27,25 @@ final class Widget implements WidgetInterface
      * @internal
      */
     public const string LOG_LABEL = 'widget-log';
+
+    /**
+     * Create a widget from stored data.
+     *
+     * @param array{
+     *     name: string,
+     *     size?: 'large'|'small',
+     * } $data The stored data
+     *
+     * @throws InvalidArgumentException If the name is empty | or
+     *                                  the size is <unknown>
+     * @throws LogicException
+     *
+     * @return static The widget
+     */
+    public static function fromArray(array $data): static
+    {
+        return new self;
+    }
 
     /**
      * The cache that holds this widget's rendered output.

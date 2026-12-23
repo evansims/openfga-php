@@ -19,4 +19,12 @@ enum WidgetSize: string
     case Probe = 'probe';
 
     case Small = 'small';
+
+    /**
+     * The size a new widget has.
+     */
+    public static function initial(): self
+    {
+        return self::Small;
+    }
 }

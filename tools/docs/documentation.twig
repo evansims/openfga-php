@@ -135,5 +135,13 @@ The following tables show all available translations for each message key used t
 {{ method.return.typeDisplay|default(method.return.type)|raw }}{% if method.return.description is defined and method.return.description is not empty %} — {{ method.return.description|markdown }}{% endif %}
 {% endif %}
 
+{% if method.throws is not empty %}
+#### Throws
+{% for throw in method.throws %}
+- {{ throw.typeDisplay|raw }}{% if throw.description is not empty %} — {{ throw.description|markdown }}{% endif %}
+
+{% endfor %}
+{% endif %}
+
 {% endfor %}
 {% endif %}

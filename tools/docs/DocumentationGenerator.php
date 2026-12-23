@@ -19,6 +19,7 @@ use ReflectionEnumBackedCase;
 use ReflectionException;
 use ReflectionMethod;
 use ReflectionParameter;
+use ReflectionType;
 use RuntimeException;
 use Symfony\Component\Finder\Exception\DirectoryNotFoundException;
 use Symfony\Component\Finder\Finder;
@@ -27,6 +28,7 @@ use Twig\Error\{LoaderError, RuntimeError, SyntaxError};
 use Twig\Loader\FilesystemLoader;
 use UnitEnum;
 
+use function array_column;
 use function array_key_exists;
 use function array_slice;
 use function dirname;
@@ -41,8 +43,9 @@ use function sprintf;
 use function strlen;
 
 /**
- * @psalm-type ParameterDoc = array{name: string, type: string, typeDisplay: string, description: string}
- * @psalm-type ReturnDoc = array{type: string, typeDisplay: string, description: string}
+ * @psalm-type ParameterDoc = array{name: string, type: string, typeDisplay: string, nativeType: string, documented: bool, description: string}
+ * @psalm-type ReturnDoc = array{type: string, typeDisplay: string, nativeType: string, documented: bool, description: string}
+ * @psalm-type ThrowsDoc = array{typeDisplay: string, description: string}
  * @psalm-type ExampleDoc = array{title: string, code: string}
  * @psalm-type MethodDoc = array{
  *     name: string,
@@ -53,6 +56,8 @@ use function strlen;
  *     category: string,
  *     parameters: list<ParameterDoc>,
  *     return: ReturnDoc,
+ *     throws: list<ThrowsDoc>,
+ *     inheritsDoc: bool,
  *     fromInterface?: string,
  *     isFromInterface?: true
  * }
@@ -80,7 +85,10 @@ final class DocumentationGenerator
      */
     private const string GENERATED_PAGE = '/^(?:## Namespace\n+`OpenFGA[\w\\\\]*`|\*\*Total Components:\*\* \d+)$/m';
 
-    private const string PARAM_TAG_REGEX = '/@param\s+([\w\\\\\[\]]+(?:<[^>]+>)?(?:\s*\|\s*[\w\\\\\[\]]+(?:<[^>]+>)?)*)\s+\$(\w+)/';
+    /**
+     * Matches a documented type that a signature shows: names, unions and one level of generics.
+     */
+    private const string SIGNATURE_TYPE = '/^[\w\\\\\[\]]+(?:<[^>]+>)?(?:\s*\|\s*[\w\\\\\[\]]+(?:<[^>]+>)?)*$/';
 
     /**
      * Matches the type at the start of a tag, whatever spaces its brackets, unions and callable return types hold.
@@ -107,6 +115,20 @@ final class DocumentationGenerator
      * @var array<class-string, string>
      */
     private array $classMap = [];
+
+    /**
+     * The classes each source file imports, by the name the file gives them, keyed by the file's path.
+     *
+     * @var array<string, array<string, string>>
+     */
+    private array $imports = [];
+
+    /**
+     * The class each class-level template of the page being written stands for, by the template's name.
+     *
+     * @var array<string, string>
+     */
+    private array $templates = [];
 
     /**
      * The pages this run wrote, by inode, which stays the same when only the case of a page's name changes.
@@ -476,13 +498,22 @@ final class DocumentationGenerator
         return $this->formatTables($content);
     }
 
-    private function convertToMarkdownLink(string $type, string $currentNamespace = 'OpenFGA', string $currentFilePath = ''): string
+    /**
+     * Write a type as Markdown, with a link to the page of each class that has one.
+     *
+     * @param string                $type
+     * @param string                $currentNamespace
+     * @param string                $currentFilePath
+     * @param array<string, string> $imports          The classes the file that writes the type imports, by the name it
+     *                                                gives them
+     */
+    private function convertToMarkdownLink(string $type, string $currentNamespace = 'OpenFGA', string $currentFilePath = '', array $imports = []): string
     {
         // Handle union types
         $types = $this->splitType($type, '|');
 
         if (1 < \count($types)) {
-            $convertedTypes = array_map(fn ($t): string => $this->convertToMarkdownLink($t, $currentNamespace, $currentFilePath), $types);
+            $convertedTypes = array_map(fn ($t): string => $this->convertToMarkdownLink($t, $currentNamespace, $currentFilePath, $imports), $types);
 
             return implode(' | ', $convertedTypes); // Added spaces around |
         }
@@ -505,9 +536,11 @@ final class DocumentationGenerator
         if (1 === preg_match('/^([\w\\\\-]+)<(.+)>$/', $type, $matches)) {
             [, $type, $genericList] = $matches;
             $genericParams = $this->splitType($genericList, ',');
-            $convertedParams = array_map(fn ($p): string => $this->convertToMarkdownLink($p, $currentNamespace, $currentFilePath), $genericParams);
+            $convertedParams = array_map(fn ($p): string => $this->convertToMarkdownLink($p, $currentNamespace, $currentFilePath, $imports), $genericParams);
             $genericSuffix = '<' . implode(', ', $convertedParams) . '>';
         }
+
+        $type = ltrim($imports[$type] ?? $type, '\\');
 
         // Expanded list of built-in types
         $builtInTypes = [
@@ -637,13 +670,8 @@ final class DocumentationGenerator
             }
             $result = "[`{$displayName}`]({$targetPath})";
         } else {
-            // For external types, wrap in backticks and use the short name
-            $result = $type;
-
-            if (1 === preg_match('/^[\w\\\\]+$/', $type)) {
-                $result = $this->shortName($type);
-            }
-            $result = '`' . $result . '`';
+            // For other types, wrap in backticks and use the short names of the SDK's classes
+            $result = '`' . (preg_replace('/\\\\?OpenFGA\\\\(?:\w+\\\\)*(\w+)/', '$1', $type) ?? $type) . '`';
         }
 
         // Add back generic suffix, array brackets, and nullable
@@ -853,17 +881,9 @@ final class DocumentationGenerator
 
     private function extractParamTypeFromDocComment(string $docComment, string $paramName): ?string
     {
-        if ('' === $docComment || '' === $paramName) {
-            return null;
-        }
-
-        $lines = explode("\n", $docComment);
-
-        foreach ($lines as $line) {
-            $trimmedLine = trim($line, "/* \t\n\r");
-
-            if (1 === preg_match(self::PARAM_TAG_REGEX, $trimmedLine, $matches) && $matches[2] === $paramName) {
-                return trim($matches[1]);
+        foreach ($this->tagTexts($docComment, 'param') as $text) {
+            if (1 === preg_match('/^[&.]*\$(\w+)/', $this->withoutType($text), $matches) && $matches[1] === $paramName) {
+                return $this->withoutTemplates($this->typeOf($text), $docComment);
             }
         }
 
@@ -882,25 +902,35 @@ final class DocumentationGenerator
 
     private function extractReturnTypeFromDocComment(string $docComment): ?string
     {
-        if ('' === $docComment) {
-            return null;
-        }
+        $text = $this->tagTexts($docComment, 'return')[0] ?? '';
 
-        $lines = explode("\n", $docComment);
+        return '' === $text ? null : $this->withoutTemplates($this->typeOf($text), $docComment);
+    }
 
-        foreach ($lines as $line) {
-            $trimmedLine = trim($line, "/* \t\n\r");
+    /**
+     * Read the exceptions a docblock's @throws tags name, linking types relative to the page being written.
+     *
+     * @param  string                $docComment
+     * @param  string                $namespace
+     * @param  string                $currentFilePath
+     * @param  array<string, string> $imports
+     * @return list<ThrowsDoc>
+     */
+    private function extractThrowsFromDocComment(string $docComment, string $namespace, string $currentFilePath, array $imports): array
+    {
+        $throws = [];
 
-            // Match @return type - capture the full type including generics
-            // This regex matches: type or type<...> or type1|type2 etc
-            if (1 === preg_match('/@return\s+([\w\\\\\[\]]+(?:<[^>]+>)?(?:\s*\|\s*[\w\\\\\[\]]+(?:<[^>]+>)?)*)(?:\s+.*)?$/', $trimmedLine, $matches)) {
-                [, $returnType] = $matches;
-
-                return trim($returnType);
+        foreach ($this->tagTexts($docComment, 'throws') as $text) {
+            if ('' !== $text) {
+                $type = $this->convertToMarkdownLink($this->typeOf($text), $namespace, $currentFilePath, $imports);
+                $throws[] = [
+                    'typeDisplay' => $this->escapeMarkdown($type),
+                    'description' => $this->withoutType($text),
+                ];
             }
         }
 
-        return null;
+        return $throws;
     }
 
     /**
@@ -1175,6 +1205,8 @@ final class DocumentationGenerator
             return;
         }
 
+        $this->templates = $this->templatesOf($reflection);
+
         // Calculate the output file path for relative link generation
         $namespacePath = str_replace('OpenFGA\\', '', $className);
         $namespacePath = str_replace('\\', '/', $namespacePath);
@@ -1191,7 +1223,7 @@ final class DocumentationGenerator
 
         if (! $isInterface) {
             foreach ($reflection->getReflectionConstants() as $constant) {
-                if ($constant->isPublic() && ! $this->isInternal($constant->getDocComment())) {
+                if ($constant->isPublic() && ! $constant->isEnumCase() && ! $this->isInternal($constant->getDocComment())) {
                     $constants[] = [
                         'name' => $constant->getName(),
                         'value' => $this->formatConstantValue($constant->getValue()),
@@ -1233,15 +1265,11 @@ final class DocumentationGenerator
             $interfaceMethods = $this->getInterfaceMethodsDocumentation($reflection, $currentFilePath);
         }
 
-        // Process methods (skip for enums unless they have custom methods)
+        // Process methods, except magic ones and the cases(), from() and tryFrom() that PHP gives an enum
         $methods = [];
 
         foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-            if ($method->isDestructor() || $method->isStatic()) { // Allow constructors
-                continue;
-            }
-
-            if (str_starts_with($method->getName(), '__')) {
+            if (str_starts_with($method->getName(), '__') || ($method->isStatic() && $method->isInternal())) {
                 continue;
             }
 
@@ -1842,6 +1870,7 @@ final class DocumentationGenerator
     private function getMethodSignature(ReflectionMethod $method): string
     {
         $params = [];
+        $modifiers = $method->isStatic() ? 'public static function' : 'public function';
         $namespace = $method->getDeclaringClass()->getNamespaceName();
 
         foreach ($method->getParameters() as $param) {
@@ -1862,7 +1891,8 @@ final class DocumentationGenerator
 
         // For multi-line formatting, check if the signature would be long
         $singleLineSignature = sprintf(
-            'public function %s(%s)%s',
+            '%s %s(%s)%s',
+            $modifiers,
             $method->getName(),
             implode(', ', $params),
             $returnTypeStr,
@@ -1871,11 +1901,12 @@ final class DocumentationGenerator
         // If signature is longer than 120 characters or has more than 3 parameters, use multi-line format
         if (120 < strlen($singleLineSignature) || 3 < \count($params)) {
             if ([] === $params) {
-                return sprintf('public function %s()%s', $method->getName(), $returnTypeStr);
+                return sprintf('%s %s()%s', $modifiers, $method->getName(), $returnTypeStr);
             }
 
             return sprintf(
-                "public function %s(\n    %s,\n)%s",
+                "%s %s(\n    %s,\n)%s",
+                $modifiers,
                 $method->getName(),
                 implode(",\n    ", $params),
                 $returnTypeStr,
@@ -1926,8 +1957,10 @@ final class DocumentationGenerator
             if (false !== $docComment) {
                 $paramType = $this->extractParamTypeFromDocComment($docComment, $param->getName());
 
-                if (null !== $paramType) {
-                    return $withLinks ? $this->convertToMarkdownLink($paramType, $namespace, $currentFilePath) : $paramType;
+                if (null !== $paramType && ($withLinks || 1 === preg_match(self::SIGNATURE_TYPE, $paramType))) {
+                    return $withLinks
+                        ? $this->convertToMarkdownLink($paramType, $namespace, $currentFilePath, $this->importsOf($method))
+                        : $paramType;
                 }
             }
         }
@@ -1936,7 +1969,7 @@ final class DocumentationGenerator
         $type = $param->getType();
 
         if (null !== $type) {
-            $typeStr = (string) $type;
+            $typeStr = $method instanceof ReflectionMethod ? $this->nativeType($type, $method) : (string) $type;
 
             return $withLinks ? $this->convertToMarkdownLink($typeStr, $namespace, $currentFilePath) : $typeStr;
         }
@@ -1976,8 +2009,10 @@ final class DocumentationGenerator
         if (false !== $docComment) {
             $returnType = $this->extractReturnTypeFromDocComment($docComment);
 
-            if (null !== $returnType) {
-                return $withLinks ? $this->convertToMarkdownLink($returnType, $namespace, $currentFilePath) : $returnType;
+            if (null !== $returnType && ($withLinks || 1 === preg_match(self::SIGNATURE_TYPE, $returnType))) {
+                return $withLinks
+                    ? $this->convertToMarkdownLink($returnType, $namespace, $currentFilePath, $this->importsOf($method))
+                    : $returnType;
             }
         }
 
@@ -1985,7 +2020,7 @@ final class DocumentationGenerator
         $returnType = $method->getReturnType();
 
         if (null !== $returnType) {
-            $typeStr = (string) $returnType;
+            $typeStr = $this->nativeType($returnType, $method);
 
             return $withLinks ? $this->convertToMarkdownLink($typeStr, $namespace, $currentFilePath) : $typeStr;
         }
@@ -2004,6 +2039,56 @@ final class DocumentationGenerator
         $relativePath = $this->getRelativePathFromProjectRoot($filePath);
 
         return "https://github.com/evansims/openfga-php/blob/main/{$relativePath}";
+    }
+
+    /**
+     * List the classes imported by the file that declares a class or method, by the name the file gives them.
+     *
+     * @param  ReflectionClass<object>|ReflectionMethod $declaration
+     * @return array<string, string>
+     */
+    private function importsOf(ReflectionClass | ReflectionMethod $declaration): array
+    {
+        $file = $declaration->getFileName();
+
+        if (false === $file) {
+            return [];
+        }
+
+        if (isset($this->imports[$file])) {
+            return $this->imports[$file];
+        }
+
+        $imports = [];
+        preg_match_all('/^use (?!function |const )([\w\\\\]+)(?:\{([^}]+)\}|( as \w+))?;/m', (string) file_get_contents($file), $uses, PREG_SET_ORDER);
+
+        foreach ($uses as $use) {
+            [, $prefix, $group, $alias] = $use + ['', '', '', ''];
+            $names = '' === $group ? [$alias] : explode(',', $group);
+
+            foreach ($names as $name) {
+                $parts = explode(' as ', $name, 2);
+                $class = $prefix . trim($parts[0]);
+                $imports[trim($parts[1] ?? $this->shortName($class))] = $class;
+            }
+        }
+
+        return $this->imports[$file] = $imports;
+    }
+
+    /**
+     * Take the interface's documented type for a class that documents none, unless the class narrows the native type.
+     *
+     * @param  ParameterDoc|ReturnDoc                   $doc
+     * @param  ParameterDoc|ReturnDoc                   $interfaceDoc
+     * @return array{type: string, typeDisplay: string}
+     */
+    private function inheritedType(array $doc, array $interfaceDoc): array
+    {
+        $inherits = ! $doc['documented'] && $interfaceDoc['documented'] && $doc['nativeType'] === $interfaceDoc['nativeType'];
+        $source = $inherits ? $interfaceDoc : $doc;
+
+        return ['type' => $source['type'], 'typeDisplay' => $source['typeDisplay']];
     }
 
     /**
@@ -2127,6 +2212,8 @@ final class DocumentationGenerator
                 'name' => '$' . $paramName,
                 'type' => $type,
                 'typeDisplay' => $this->escapeTableCell($type),
+                'nativeType' => $this->nativeType($param->getType(), $method),
+                'documented' => null !== $this->extractParamTypeFromDocComment($docComment, $paramName),
                 'description' => $paramDescriptions[$paramName] ?? '',
             ];
         }
@@ -2144,9 +2231,29 @@ final class DocumentationGenerator
             'return' => [
                 'type' => $returnType,
                 'typeDisplay' => $this->escapeMarkdown($returnType),
+                'nativeType' => $this->nativeType($method->getReturnType(), $method),
+                'documented' => null !== $this->extractReturnTypeFromDocComment($docComment),
                 'description' => $this->extractReturnDescription($docComment),
             ],
+            'throws' => $this->extractThrowsFromDocComment($docComment, $namespace, $currentFilePath, $this->importsOf($method)),
+            'inheritsDoc' => str_contains($docComment, '@inheritDoc'),
         ];
+    }
+
+    /**
+     * Write a native type, naming the class that declares the method self.
+     *
+     * PHP 8.5 reads self in a type as the name of its class where earlier versions read self, so without this the
+     * reference would depend on the PHP version that generates it.
+     *
+     * @param ?ReflectionType  $type
+     * @param ReflectionMethod $method The method the type belongs to
+     */
+    private function nativeType(?ReflectionType $type, ReflectionMethod $method): string
+    {
+        $class = preg_quote($method->getDeclaringClass()->getName(), '/');
+
+        return preg_replace("/(?<![\\w\\\\]){$class}(?![\\w\\\\])/", 'self', (string) $type) ?? (string) $type;
     }
 
     /**
@@ -2333,6 +2440,55 @@ final class DocumentationGenerator
     }
 
     /**
+     * Find the class each class-level template stands for on a class's page.
+     *
+     * That is the class its @extends or @implements names, as in IndexedCollection<StoreInterface>, or else the bound of
+     * the template, as in T of ModelInterface.
+     *
+     * @param  ReflectionClass<object> $class
+     * @return array<string, string>   Fully qualified class names, by template name
+     */
+    private function templatesOf(ReflectionClass $class): array
+    {
+        $ancestors = [$class, ...array_values($class->getInterfaces())];
+
+        for ($parent = $class->getParentClass(); false !== $parent; $parent = $parent->getParentClass()) {
+            $ancestors[] = $parent;
+        }
+
+        $templates = [];
+        $names = [];
+
+        foreach ($ancestors as $ancestor) {
+            foreach ($this->tagTexts($this->docText($ancestor->getDocComment()), 'template') as $text) {
+                if (1 === preg_match('/^(\w+)(?: of (\S+))?/', $text, $matches)) {
+                    $names[$ancestor->getShortName()][] = $matches[1];
+
+                    if (isset($matches[2])) {
+                        $templates[$matches[1]] = $this->importsOf($ancestor)[$matches[2]] ?? $matches[2];
+                    }
+                }
+            }
+        }
+
+        $docComment = $this->docText($class->getDocComment());
+
+        foreach ([...$this->tagTexts($docComment, 'extends'), ...$this->tagTexts($docComment, 'implements')] as $text) {
+            if (1 === preg_match('/^([\w\\\\]+)<(.+)>$/', $text, $matches)) {
+                foreach ($this->splitType($matches[2], ',') as $position => $argument) {
+                    $name = $names[$this->shortName($matches[1])][$position] ?? null;
+
+                    if (null !== $name) {
+                        $templates[$name] = ltrim($argument, '\\');
+                    }
+                }
+            }
+        }
+
+        return $templates;
+    }
+
+    /**
      * Track subdirectories for each parent directory.
      *
      * @param array<string, list<string>> $subdirectories
@@ -2363,7 +2519,7 @@ final class DocumentationGenerator
     }
 
     /**
-     * Truncate description text to a reasonable length for table display.
+     * Truncate description text for table display, at the end of a word and outside a code span.
      *
      * @param ?string $description
      * @param int     $maxLength
@@ -2381,7 +2537,26 @@ final class DocumentationGenerator
             return $description;
         }
 
-        return mb_substr($description, 0, $maxLength - 3) . '...';
+        $start = mb_substr($description, 0, $maxLength - 2);
+        $start = substr($start, 0, (int) strrpos($start, ' '));
+
+        if (1 === substr_count($start, '`') % 2) {
+            $start = substr($start, 0, (int) strrpos($start, '`'));
+        }
+
+        return rtrim($start, ' ,;:') . '...';
+    }
+
+    /**
+     * Read the type a tag's text starts with, on one line and without the padding of a multi-line array shape.
+     *
+     * @param string $text The text after a tag such as @param or @return
+     */
+    private function typeOf(string $text): string
+    {
+        $type = trim(substr($text, 0, strlen($text) - strlen($this->withoutType($text))));
+
+        return preg_replace(['/\s+/', '/([{(<]) /', '/,? ([})>])/'], [' ', '$1', '$1'], $type) ?? $type;
     }
 
     /**
@@ -2446,14 +2621,21 @@ final class DocumentationGenerator
         $parameters = [];
 
         foreach ($methodData['parameters'] as $parameter) {
-            $parameters[] = $this->withInterfaceParameterDescription($parameter, $interfaceMethod['parameters']);
+            $parameters[] = $this->withInterfaceParameter($parameter, $interfaceMethod['parameters']);
         }
         $methodData['parameters'] = $parameters;
 
-        // Use interface return description if class method doesn't have one
-        if ('' === $methodData['return']['description'] && '' !== $interfaceMethod['return']['description']) {
+        // Use interface return type and description if class method doesn't have them
+        ['type' => $methodData['return']['type'], 'typeDisplay' => $methodData['return']['typeDisplay']] = $this->inheritedType(
+            $methodData['return'],
+            $interfaceMethod['return'],
+        );
+
+        if ('' === $methodData['return']['description']) {
             $methodData['return']['description'] = $interfaceMethod['return']['description'];
         }
+
+        $methodData['throws'] = $this->withInterfaceThrows($methodData, $interfaceMethod['throws']);
 
         // Inherit examples from interface if class method doesn't have any
         if ([] === $methodData['examples'] && [] !== $interfaceMethod['examples']) {
@@ -2469,18 +2651,23 @@ final class DocumentationGenerator
     }
 
     /**
+     * Fill the gaps in a parameter's documentation from the interface method's parameter of the same name.
+     *
      * @param  ParameterDoc       $parameter
      * @param  list<ParameterDoc> $interfaceParameters
      * @return ParameterDoc
      */
-    private function withInterfaceParameterDescription(array $parameter, array $interfaceParameters): array
+    private function withInterfaceParameter(array $parameter, array $interfaceParameters): array
     {
-        $paramName = ltrim($parameter['name'], '$');
+        foreach ($interfaceParameters as $interfaceParameter) {
+            if ($interfaceParameter['name'] === $parameter['name']) {
+                ['type' => $parameter['type'], 'typeDisplay' => $parameter['typeDisplay']] = $this->inheritedType(
+                    $parameter,
+                    $interfaceParameter,
+                );
 
-        foreach ($interfaceParameters as $interfaceParam) {
-            if (ltrim($interfaceParam['name'], '$') === $paramName && '' !== $interfaceParam['description']) {
                 if ('' === $parameter['description']) {
-                    $parameter['description'] = $interfaceParam['description'];
+                    $parameter['description'] = $interfaceParameter['description'];
                 }
 
                 break;
@@ -2488,6 +2675,61 @@ final class DocumentationGenerator
         }
 
         return $parameter;
+    }
+
+    /**
+     * Add what the interface documents about a class method's exceptions.
+     *
+     * The interface's own exceptions are added only when the class documents none or inherits the documentation, so a
+     * class that says it throws fewer is taken at its word.
+     *
+     * @param  MethodDoc       $methodData
+     * @param  list<ThrowsDoc> $interfaceThrows
+     * @return list<ThrowsDoc>
+     */
+    private function withInterfaceThrows(array $methodData, array $interfaceThrows): array
+    {
+        $throws = [];
+        $inherited = array_column($interfaceThrows, 'description', 'typeDisplay');
+
+        foreach ($methodData['throws'] as $throw) {
+            if ('' === $throw['description']) {
+                $throw['description'] = $inherited[$throw['typeDisplay']] ?? '';
+            }
+
+            $throws[] = $throw;
+        }
+
+        if ([] !== $throws && ! $methodData['inheritsDoc']) {
+            return $throws;
+        }
+
+        $documented = array_column($throws, 'typeDisplay');
+
+        foreach ($interfaceThrows as $throw) {
+            if (! in_array($throw['typeDisplay'], $documented, true)) {
+                $throws[] = $throw;
+            }
+        }
+
+        return $throws;
+    }
+
+    /**
+     * Put the classes the page's templates stand for in a documented type, except where the method declares its own.
+     *
+     * @param string $type
+     * @param string $docComment The docblock of the method the type is in
+     */
+    private function withoutTemplates(string $type, string $docComment): string
+    {
+        foreach ($this->templates as $name => $class) {
+            if (1 !== preg_match("/@template\\s+{$name}\\b/", $docComment)) {
+                $type = preg_replace_callback("/(?<![\\w\\\\$'-]){$name}(?![\\w\\\\'-])/", static fn (): string => $class, $type) ?? $type;
+            }
+        }
+
+        return $type;
     }
 
     /**

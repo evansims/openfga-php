@@ -23,6 +23,7 @@ use function file_get_contents;
 use function ob_end_clean;
 use function ob_start;
 use function sort;
+use function substr_count;
 
 require_once __DIR__ . '/../../tools/docs/generate.php';
 
@@ -318,6 +319,83 @@ describe('Documentation Generator pages', function (): void {
 
         expect($result['output'])->toContain('Documentation was not generated: ' . Client::class . ': Could not write ')
             ->and($result['exitCode'])->toBe(1);
+    });
+});
+
+describe('Documentation Generator methods', function (): void {
+    afterEach(function (): void {
+        TemporaryDirectories::removeAll();
+    });
+
+    test('include the public static ones, except those PHP gives an enum', function (): void {
+        $pageDir = widgetDocs() . '/Tests/Support/DocumentationGenerator';
+        $enumPage = (string) file_get_contents($pageDir . '/WidgetSize.md');
+
+        expect(file_get_contents($pageDir . '/Widget.md'))->toContain('public static function fromArray(array $data): static')
+            ->and($enumPage)->toContain('public static function initial(): self')
+            ->and($enumPage)->not->toMatch('/### (?:cases|from|tryFrom)$/m')
+            ->and($enumPage)->not->toContain('## Constants');
+    });
+
+    test('list the exceptions they document, with every line of each description', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/Widget.md');
+
+        expect($content)->toContain("#### Throws\n\n"
+            . "- `InvalidArgumentException` — If the name is empty &#124; or the size is &lt;unknown&gt;\n"
+            . "- `LogicException`\n\n### join\n")
+            ->and($content)->toContain("#### Throws\n\n- `InvalidArgumentException` — If an attribute is not one the widget knows\n")
+            ->and(substr_count($content, '#### Throws'))->toBe(2);
+    });
+
+    test('take the exceptions and descriptions their own docblock lacks from the interface', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetList.md');
+
+        expect($content)->toContain("#### Throws\n\n- `InvalidArgumentException` — If an option is unknown\n"
+            . "- `LogicException` — If the list is empty\n\n### map\n");
+    });
+
+    test('show the documented type, however complex, in tables and returns', function (): void {
+        $pageDir = widgetDocs() . '/Tests/Support/DocumentationGenerator';
+        $widget = (string) file_get_contents($pageDir . '/Widget.md');
+        $list = (string) file_get_contents($pageDir . '/WidgetListInterface.md');
+
+        expect($widget)->toContain("| `\$data` | `array{name: string, size?: 'large'\\|'small'}` | The stored data |")
+            ->and($widget)->toContain('`array{title: string, tags: list<string>}` &#124; `null` — The title and the tags')
+            ->and($widget)->toContain('| `callable(string): string` ')
+            ->and($list)->toContain(
+                '| `array`&lt;`string`, `list`&lt;`array{key: string, value: int\|null}`&gt;&gt; ',
+            )
+            ->and($list)->toContain('| `Consistency` &#124; `null` ')
+            ->and($list)->toContain('`list`&lt;`T`&gt; — The results, in order');
+    });
+
+    test('name a class outside the SDK in full', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetList.md');
+
+        expect($content)->toContain('| `$response` | `Psr\Http\Message\ResponseInterface` | The response that lists them |');
+    });
+
+    test('name the class a template of the page stands for', function (): void {
+        $pageDir = widgetDocs() . '/Tests/Support/DocumentationGenerator';
+        $list = (string) file_get_contents($pageDir . '/WidgetList.md');
+        $interface = (string) file_get_contents($pageDir . '/WidgetListInterface.md');
+
+        expect($list)->toContain('| `callable(Widget): bool` ')
+            ->and($list)->toContain('[`Widget`](Widget.md) &#124; `null` — The widget, or null when none matches')
+            ->and($interface)->toContain('| `callable(WidgetInterface): bool` ')
+            ->and($interface)->toContain('[`WidgetInterface`](WidgetInterface.md) &#124; `null` — The widget');
+    });
+});
+
+describe('Documentation Generator indexes', function (): void {
+    afterEach(function (): void {
+        TemporaryDirectories::removeAll();
+    });
+
+    test('cut a long description after a word and outside a code span', function (): void {
+        $cut = 'Keeps the widgets of a dashboard in order, so that `first()` finds the oldest one and a call to...';
+
+        expect(file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/README.md'))->toContain("| {$cut} |");
     });
 });
 
