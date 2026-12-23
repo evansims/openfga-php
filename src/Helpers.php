@@ -1421,7 +1421,8 @@ function checks(
  *
  * @param string                                           $object           The object to check relationships for (for example, 'document:budget')
  * @param string                                           $relation         The relationship to check (for example, 'viewer', 'editor', 'owner')
- * @param UserTypeFilterInterface|UserTypeFiltersInterface $filters          Filters for user types to include
+ * @param UserTypeFilterInterface|UserTypeFiltersInterface $filters          The type of user to include; OpenFGA v1.23.1 accepts
+ *                                                                           exactly one filter per request
  * @param ?ClientInterface                                 $client           The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null                       $store            The store to query (optional if in context)
  * @param AuthorizationModelInterface|string|null          $model            The authorization model to use (optional;
@@ -1439,12 +1440,13 @@ function checks(
  * @example Find all users who can view a document with explicit parameters
  * $viewers = users('document:budget', 'viewer', filter('user'), $client, $store, $model);
  * // Returns: ['user:anne', 'user:bob', 'user:charlie']
- * @example Find both users and groups with edit access
- * $editors = users('document:budget', 'editor',
- *     filters(filter('user'), filter('group', 'member')),
- *     $client, $store, $model
- * );
- * // Returns: ['user:*', 'user:anne', 'group:engineering#member']
+ * @example Find both users and groups with edit access, with one call per type
+ * $editors = [];
+ *
+ * foreach ([filter('user'), filter('group', 'member')] as $filter) {
+ *     $editors[$filter->getType()] = users('document:budget', 'editor', $filter, $client, $store, $model);
+ * }
+ * // $editors['user']: ['user:*', 'user:anne'], $editors['group']: ['group:engineering#member']
  * @example Using with context (no explicit client/store/model needed)
  * context(function() {
  *     return users('document:budget', 'viewer', filter('user'));
@@ -1526,7 +1528,7 @@ function users(
  *
  * @return UserTypeFilterInterface The created user type filter
  *
- * @example Filter for direct users only
+ * @example Filter for users, including those who have access through a group
  * $userFilter = filter('user');
  * @example Filter for group members
  * $groupMemberFilter = filter('group', 'member');
@@ -1543,13 +1545,13 @@ function filter(string $type, ?string $relation = null): UserTypeFilterInterface
 }
 
 /**
- * Helper for creating UserTypeFilters collection from multiple UserTypeFilter instances.
+ * Helper for creating a UserTypeFilters collection from UserTypeFilter instances.
  *
- * This helper provides a convenient way to create UserTypeFilters collections for
- * authorization queries. It accepts a variable number of UserTypeFilter instances
- * and creates a properly typed collection that can be used with listUsers operations.
+ * This helper provides a convenient way to create the collection that the client's
+ * listUsers() takes. OpenFGA v1.23.1 accepts exactly one filter per request, so pass
+ * one filter here and make one call for each type of user.
  *
- * @param UserTypeFilterInterface ...$filters Variable number of UserTypeFilter instances
+ * @param UserTypeFilterInterface ...$filters The filters to collect, one for a listUsers() request
  *
  * @throws InvalidArgumentException If filter validation fails
  * @throws ReflectionException      If exception location capture fails
@@ -1559,30 +1561,23 @@ function filter(string $type, ?string $relation = null): UserTypeFilterInterface
  *
  * @example Simple user filter
  * $userFilters = filters(filter('user'));
- * @example Multiple user types
- * $mixedFilters = filters(
- *     filter('user'),
- *     filter('group'),
- *     filter('organization', 'admin')
+ * @example Listing users with the client
+ * $result = $client->listUsers(
+ *     store: $store,
+ *     model: $model,
+ *     object: 'document:budget',
+ *     relation: 'editor',
+ *     userFilters: filters(filter('user'))
  * );
- * @example Using with users() helper
- * $editors = users('document:budget', 'editor',
- *     filters(
- *         filter('user'),
- *         filter('group', 'member')
- *     ),
- *     $client, $store, $model
- * );
- * @example Complex authorization queries
- * $contributors = users('project:website', 'contributor',
- *     filters(
- *         filter('user'),
- *         filter('service_account'),
- *         filter('team', 'member'),
- *         filter('organization', 'developer')
- *     ),
- *     $client, $store, $model
- * );
+ * @example Several types of user, with one call per type
+ * $contributors = [];
+ *
+ * foreach ([filter('user'), filter('service_account'), filter('team', 'member')] as $filter) {
+ *     $contributors = [
+ *         ...$contributors,
+ *         ...users('project:website', 'contributor', filters($filter), $client, $store, $model),
+ *     ];
+ * }
  *
  * @see https://openfga.dev/docs/getting-started/perform-list-users Listing users
  */

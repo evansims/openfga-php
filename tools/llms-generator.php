@@ -2,6 +2,15 @@
 
 declare(strict_types=1);
 
+namespace OpenFGA\Tools;
+
+use Exception;
+use OpenFGA\Tools\Wiki\Snippets;
+use RuntimeException;
+
+use function dirname;
+use function strlen;
+
 // Load Composer autoloader from project root
 $autoloader = __DIR__ . '/../vendor/autoload.php';
 
@@ -13,6 +22,8 @@ if (! file_exists($autoloader)) {
 
 require_once $autoloader;
 
+require_once __DIR__ . '/wiki/load.php';
+
 final readonly class LlmsGenerator
 {
     private string $docsDir;
@@ -21,15 +32,18 @@ final readonly class LlmsGenerator
 
     private string $projectRoot;
 
+    private Snippets $snippets;
+
     public function __construct(string $projectRoot)
     {
         $this->projectRoot = rtrim($projectRoot, '/');
         $this->docsDir = $this->projectRoot . '/docs';
         $this->outputFile = $this->projectRoot . '/llms.txt';
+        $this->snippets = new Snippets($this->projectRoot . '/examples/snippets');
     }
 
     /**
-     * @throws RuntimeException When llms.txt cannot be written
+     * @throws RuntimeException When docs/README.md or a snippet cannot be read, or llms.txt cannot be written
      */
     public function generate(): void
     {
@@ -99,6 +113,11 @@ final readonly class LlmsGenerator
         return implode("\n", $linkList);
     }
 
+    /**
+     * Join the document's sections.
+     *
+     * @throws RuntimeException When docs/README.md or a snippet cannot be read
+     */
     private function buildLlmsFriendlyContent(): string
     {
         $content = [];
@@ -231,7 +250,7 @@ final readonly class LlmsGenerator
             'Consistency.md' => 'Consistency levels for queries',
             'SchemaVersion.md' => 'Authorization model schema versions',
             'TupleOperation.md' => 'Tuple write operations (write/delete)',
-            'TypeName.md' => 'Built-in type names',
+            'TypeName.md' => 'Data types of condition parameters',
         ];
         $sections[] = $this->buildApiLinks($enumLinks, 'Models/Enums/');
 
@@ -267,8 +286,8 @@ final readonly class LlmsGenerator
         // Exceptions
         $sections[] = '### Exceptions';
         $exceptionLinks = [
-            'ClientException.md' => 'Base client exception',
-            'ClientThrowable.md' => 'Client throwable interface',
+            'ClientException.md' => 'General client errors',
+            'ClientThrowable.md' => 'Base interface of every SDK exception',
             'AuthenticationException.md' => 'Authentication errors',
             'ConfigurationException.md' => 'Configuration errors',
             'NetworkException.md' => 'Network and HTTP errors',
@@ -295,7 +314,6 @@ final readonly class LlmsGenerator
         $observabilityLinks = [
             'TelemetryInterface.md' => 'Telemetry provider interface',
             'OpenTelemetryProvider.md' => 'OpenTelemetry integration',
-            'NoOpTelemetryProvider.md' => 'No-op telemetry provider',
             'TelemetryFactory.md' => 'Telemetry provider factory',
         ];
         $sections[] = $this->buildApiLinks($observabilityLinks, 'Observability/');
@@ -324,48 +342,28 @@ final readonly class LlmsGenerator
         // Integration
         $sections[] = '### Framework Integration';
         $integrationLinks = [
-            'ServiceProvider.md' => 'Laravel service provider',
+            'ServiceProvider.md' => 'Service provider for containers that use tbachert/spi',
         ];
         $sections[] = $this->buildApiLinks($integrationLinks, 'Integration/');
 
         return implode("\n\n", $sections);
     }
 
+    /**
+     * Build the guides section from docs/README.md, which links every guide.
+     *
+     * @throws RuntimeException When docs/README.md cannot be read
+     */
     private function generateGuidesSection(): string
     {
-        $sections = [];
-        $sections[] = "## Complete Guides and Documentation\n";
+        $readme = file_get_contents($this->docsDir . '/README.md');
 
-        // Get all guide files from docs directory (exclude API subdirectory)
-        $guideFiles = [
-            'README.md' => 'SDK Overview and Quick Start',
-            'Introduction.md' => 'Getting Started Guide',
-            'Authentication.md' => 'Authentication and Configuration',
-            'Stores.md' => 'Store Management',
-            'Models.md' => 'Authorization Models and DSL',
-            'Tuples.md' => 'Relationship Tuples',
-            'Queries.md' => 'Authorization Queries and Checks',
-            'Assertions.md' => 'Testing with Assertions',
-            'Results.md' => 'Result Pattern and Error Handling',
-            'Observability.md' => 'Monitoring and Telemetry',
-            'ServiceProvider.md' => 'Framework Integration',
-        ];
-
-        foreach ($guideFiles as $filename => $description) {
-            $filePath = $this->docsDir . '/' . $filename;
-
-            if (file_exists($filePath)) {
-                $content = file_get_contents($filePath);
-
-                if (false !== $content) {
-                    // Adjust header levels for unified document hierarchy
-                    $adjustedContent = $this->adjustHeaderLevels($content, 3);
-                    $sections[] = "### {$description}\n\n{$adjustedContent}";
-                }
-            }
+        if (false === $readme) {
+            throw new RuntimeException('Failed to read docs/README.md, which links every guide');
         }
 
-        return implode("\n\n", $sections);
+        return "## Complete Guides and Documentation\n\n\n### SDK Overview and Quick Start\n\n"
+            . $this->adjustHeaderLevels($readme, 3);
     }
 
     private function generateHeader(): string
@@ -391,7 +389,7 @@ final readonly class LlmsGenerator
             - **Purpose:** Fine-grained authorization and relationship-based access control
             - **Architecture:** Result pattern for error handling, PSR-7/17/18 HTTP standards
             - **Testing:** `composer test` (unit, integration, contract tests)
-            - **Documentation Generation:** `composer docs:api`
+            - **Documentation Generation:** `composer docs:update` regenerates the API reference and `llms.txt`, and `composer docs` checks the documentation
             MD;
     }
 
@@ -402,169 +400,66 @@ final readonly class LlmsGenerator
         return '';
     }
 
+    /**
+     * Build the quick reference, with its examples taken from examples/snippets.
+     *
+     * The integration suite runs those snippets. The Laravel example has no
+     * application to run in, so it is the only one written here.
+     *
+     * @throws RuntimeException When a snippet file or region does not exist
+     */
     private function generateQuickReference(): string
     {
-        return <<<'MD'
+        return rtrim($this->snippets->expand(<<<'MD'
             ## Quick Reference for AI Assistants
 
             ### Common Usage Patterns
 
+            The examples share the `$client`, `$storeId`, and `$modelId` set up here. Functions such as `dsl()`, `tuple()`, and `write()` are the SDK's helpers: where an example doesn't import one, add it, as in `use function OpenFGA\{dsl, model, tuple};`.
+
+            #### Setting Up the Client
+            [Snippet](examples/snippets/queries-setup.php)
+
             #### Basic Authorization Check
-            ```php
-            use OpenFGA\Client;
-            use OpenFGA\Models\TupleKey;
+            `allowed()` returns `false` for a denial and for a check that failed. To tell them apart, use the client's `check()`, shown under Result Pattern Usage.
 
-            $client = new Client(url: 'https://api.fga.example');
-
-            $result = $client->check(
-                store: 'store_123',
-                model: 'model_456',
-                tuple: new TupleKey('user:alice', 'viewer', 'document:readme')
-            );
-
-            if ($result->succeeded()) {
-                $allowed = $result->unwrap()->getAllowed();
-            }
-            ```
+            [Snippet](examples/snippets/queries-check.php#helper)
 
             #### Batch Authorization Checks
-            ```php
-            use OpenFGA\Models\{BatchCheckItem, TupleKey};
-            use OpenFGA\Models\Collections\BatchCheckItems;
+            `checks()` sends the checks together and returns whether each is allowed, keyed by its correlation ID.
 
-            $checks = new BatchCheckItems([
-                new BatchCheckItem(
-                    tupleKey: new TupleKey('user:alice', 'viewer', 'document:budget'),
-                    correlationId: 'check-1'
-                ),
-                new BatchCheckItem(
-                    tupleKey: new TupleKey('user:bob', 'editor', 'document:budget'),
-                    correlationId: 'check-2'
-                ),
-            ]);
-
-            $result = $client->batchCheck(
-                store: 'store_123',
-                model: 'model_456',
-                checks: $checks
-            );
-            ```
+            [Snippet](examples/snippets/queries-batch-check.php#helper)
 
             #### DSL Authorization Model
-            ```php
-            $dsl = '
-                model
-                  schema 1.1
+            `dsl()` parses the model, and `model()` creates it in the store and returns its ID.
 
-                type user
-
-                type document
-                  relations
-                    define owner: [user]
-                    define editor: [user] or owner
-                    define viewer: [user] or editor
-            ';
-
-            $model = $client->dsl($dsl)->unwrap();
-            ```
+            [Snippet](examples/snippets/models-dsl.php#dsl)
 
             #### Writing Relationship Tuples
-            ```php
-            use OpenFGA\Models\Collections\TupleKeys;
-            use OpenFGA\Models\TupleKey;
+            `write()` takes one tuple or a collection, and throws when the write fails.
 
-            $writes = new TupleKeys([
-                new TupleKey('user:alice', 'owner', 'document:budget'),
-                new TupleKey('user:bob', 'viewer', 'document:budget'),
-            ]);
-
-            $result = $client->writeTuples(
-                store: 'store_123',
-                model: 'model_456',
-                writes: $writes
-            );
-            ```
+            [Snippet](examples/snippets/tuples-basic.php#write)
 
             #### List Objects a User Can Access
-            ```php
-            $result = $client->listObjects(
-                store: 'store_123',
-                model: 'model_456',
-                type: 'document',
-                relation: 'viewer',
-                user: 'user:alice'
-            );
-
-            if ($result->succeeded()) {
-                $documents = $result->unwrap()->getObjects();
-            }
-            ```
+            [Snippet](examples/snippets/queries-list-objects.php#helper)
 
             ### Result Pattern Usage
 
-            The SDK uses the Result pattern instead of exceptions for expected failures:
+            The client's methods return a `Success` or `Failure` instead of throwing for expected failures.
 
-            ```php
-            use OpenFGA\Models\TupleKey;
+            #### Handling a Result with Conditionals
+            [Snippet](examples/snippets/queries-check.php#client)
 
-            // Handle results with method chaining
-            $documents = $client->listObjects(
-                store: 'store_123',
-                model: 'model_456',
-                type: 'document',
-                relation: 'viewer',
-                user: 'user:alice'
-            )
-                ->success(fn ($response) => print "Found objects!\n")
-                ->failure(fn ($error) => print "Error: {$error->getMessage()}\n")
-                ->unwrap() // Gets the response or throws the exception
-                ->getObjects();
-
-            // Handle results with conditionals
-            $result = $client->check(
-                store: 'store_123',
-                model: 'model_456',
-                tuple: new TupleKey('user:alice', 'viewer', 'document:readme')
-            );
-
-            if ($result->succeeded()) {
-                $allowed = $result->unwrap()->getAllowed();
-            } else {
-                $error = $result->err();
-                // Handle error
-            }
-            ```
+            #### Handling a Result with Method Chaining
+            [Snippet](examples/snippets/tuples-error-handling.php#error-handling)
 
             ### Authentication Configuration
 
             #### Pre-shared Key
-            ```php
-            use OpenFGA\Authentication\TokenAuthentication;
-            use OpenFGA\Client;
-
-            $auth = new TokenAuthentication('your-api-key');
-            $client = new Client(
-                url: 'https://api.fga.example',
-                authentication: $auth
-            );
-            ```
+            [Snippet](examples/snippets/authentication-pre-shared-key.php#intro)
 
             #### OAuth 2.0 Client Credentials
-            ```php
-            use OpenFGA\Authentication\ClientCredentialAuthentication;
-            use OpenFGA\Client;
-
-            $auth = new ClientCredentialAuthentication(
-                clientId: 'your-client-id',
-                clientSecret: 'your-client-secret',
-                audience: 'https://api.fga.example/',
-                issuer: 'auth.fga.example'
-            );
-            $client = new Client(
-                url: 'https://api.fga.example',
-                authentication: $auth
-            );
-            ```
+            [Snippet](examples/snippets/authentication-client-credentials.php#intro)
 
             ### Common Commands
 
@@ -596,7 +491,7 @@ final readonly class LlmsGenerator
             5. **Immutable Models:** All data models are immutable value objects
             6. **Collection Types:** Type-safe collections for working with multiple objects
             7. **Schema Validation:** Built-in JSON schema validation for all API interactions
-            MD;
+            MD), "\n");
     }
 }
 

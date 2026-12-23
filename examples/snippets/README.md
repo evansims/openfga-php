@@ -29,6 +29,8 @@ Then add the name to the link:
 [Snippet](../../examples/snippets/tuples-basic.php#write)
 ```
 
+`tools/llms-generator.php` copies snippets into `llms.txt` with the same links, so run `composer --no-plugins docs:update` after you change one it uses.
+
 `#intro` embeds everything before the file's first region, such as its `use` statements. Mark a file that has one with an `// intro` comment, so the link check finds it.
 
 `composer --no-plugins docs:wiki` replaces each link with the code when it publishes the guides to the wiki, and `composer --no-plugins docs` checks that every link and region resolves.

@@ -136,12 +136,14 @@ interface AuthorizationServiceInterface
      * relationship with a specific object. It's useful for auditing access or
      * building user interfaces that show who has permissions.
      *
+     * OpenFGA v1.23.1 accepts exactly one user filter per request, so make one call for each type of user.
+     *
      * @param  StoreInterface|string                   $store            The store to query
      * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
      *                                                                   store's latest model
      * @param  string                                  $object           The object to check relationships for
      * @param  string                                  $relation         The relationship to check
-     * @param  UserTypeFiltersInterface                $userFilters      Filters for user types to include
+     * @param  UserTypeFiltersInterface                $userFilters      The type of user to include, as exactly one filter
      * @param  object|null                             $context          Additional context for evaluation
      * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
      * @param  Consistency|null                        $consistency      Override the default consistency level

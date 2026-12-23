@@ -662,17 +662,17 @@ public function listAuthorizationModels(
 
 ```
 
-Lists authorization models in a store with pagination.
+Lists authorization models in a store with pagination. A page size below 1 is refused, one above 100 asks for 100, and null leaves it to the server.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L660)
 
 #### Parameters
 
-| Name                 | Type                                                         | Description                                           |
-| -------------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
-| `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to list models from                         |
-| `$continuationToken` | `string` &#124; `null`                                       | Token for pagination                                  |
-| `$pageSize`          | `int` &#124; `null`                                          | Maximum number of models to return (must be positive) |
+| Name                 | Type                                                         | Description                                      |
+| -------------------- | ------------------------------------------------------------ | ------------------------------------------------ |
+| `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to list models from                    |
+| `$continuationToken` | `string` &#124; `null`                                       | Token for pagination                             |
+| `$pageSize`          | `int` &#124; `null`                                          | Maximum number of models per page, from 1 to 100 |
 
 #### Returns
 
@@ -767,7 +767,7 @@ public function listStores(
 
 ```
 
-Lists all stores with pagination. Pass a name to find the stores with exactly that name instead of paging through every store.
+Lists all stores with pagination. Pass a name to find the stores with exactly that name instead of paging through every store. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L730)
 
@@ -776,7 +776,7 @@ Lists all stores with pagination. Pass a name to find the stores with exactly th
 | Name                 | Type                   | Description                                                                 |
 | -------------------- | ---------------------- | --------------------------------------------------------------------------- |
 | `$continuationToken` | `string` &#124; `null` | Token for pagination                                                        |
-| `$pageSize`          | `int` &#124; `null`    | Maximum number of stores to return                                          |
+| `$pageSize`          | `int` &#124; `null`    | Maximum number of stores per page, from 1 to 100                            |
 | `$name`              | `string` &#124; `null` | Return only the stores with exactly this name, for example &#039;acme&#039; |
 
 #### Returns
@@ -796,7 +796,7 @@ public function listTupleChanges(
 
 ```
 
-Lists changes to relationship tuples in a store.
+Lists changes to relationship tuples in a store. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L753)
 
@@ -806,7 +806,7 @@ Lists changes to relationship tuples in a store.
 | -------------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
 | `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to list changes for                          |
 | `$continuationToken` | `string` &#124; `null`                                       | Token for pagination                                   |
-| `$pageSize`          | `int` &#124; `null`                                          | Maximum number of changes to return                    |
+| `$pageSize`          | `int` &#124; `null`                                          | Maximum number of changes per page, from 1 to 100      |
 | `$type`              | `string` &#124; `null`                                       | Filter changes by type                                 |
 | `$startTime`         | `DateTimeImmutable` &#124; `null`                            | Only include changes at or after this time (inclusive) |
 
@@ -836,7 +836,7 @@ Lists users that have a specific relationship with an object.
 
 ```php
 $userFilters = new UserTypeFilters([
-    new UserTypeFilter('user') // Only include direct users, not groups
+    new UserTypeFilter('user') // Includes users who have access through a group
 ]);
 
 $result = $client->listUsers(
@@ -932,7 +932,7 @@ public function readTuples(
 
 ```
 
-Reads relationship tuples from a store with optional filtering and pagination.
+Reads relationship tuples from a store with optional filtering and pagination. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L847)
 
@@ -943,7 +943,7 @@ Reads relationship tuples from a store with optional filtering and pagination.
 | `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`     | The store to read from                                      |
 | `$tuple`             | [`TupleKeyInterface`](Models/TupleKeyInterface.md) &#124; `null` | Filter tuples by this key (return all if null); a condition |
 | `$continuationToken` | `string` &#124; `null`                                           | Token for pagination                                        |
-| `$pageSize`          | `int` &#124; `null`                                              | Maximum number of tuples to return                          |
+| `$pageSize`          | `int` &#124; `null`                                              | Maximum number of tuples per page, from 1 to 100            |
 | `$consistency`       | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`       | Override the default consistency level                      |
 
 #### Returns

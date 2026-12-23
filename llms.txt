@@ -14,7 +14,7 @@ This document contains comprehensive information about the OpenFGA PHP SDK for A
 - **Purpose:** Fine-grained authorization and relationship-based access control
 - **Architecture:** Result pattern for error handling, PSR-7/17/18 HTTP standards
 - **Testing:** `composer test` (unit, integration, contract tests)
-- **Documentation Generation:** `composer docs:api`
+- **Documentation Generation:** `composer docs:update` regenerates the API reference and `llms.txt`, and `composer docs` checks the documentation
 
 ## Complete Guides and Documentation
 
@@ -135,7 +135,7 @@ Complete API documentation is available in the GitHub wiki. Here's the organized
 - [Consistency levels for queries](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-Consistency)
 - [Authorization model schema versions](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-SchemaVersion)
 - [Tuple write operations (write/delete)](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-TupleOperation)
-- [Built-in type names](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-TypeName)
+- [Data types of condition parameters](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-TypeName)
 
 ### Requests and Responses
 
@@ -162,8 +162,8 @@ Complete API documentation is available in the GitHub wiki. Here's the organized
 
 ### Exceptions
 
-- [Base client exception](https://github.com/evansims/openfga-php/wiki/API-Exceptions-ClientException)
-- [Client throwable interface](https://github.com/evansims/openfga-php/wiki/API-Exceptions-ClientThrowable)
+- [General client errors](https://github.com/evansims/openfga-php/wiki/API-Exceptions-ClientException)
+- [Base interface of every SDK exception](https://github.com/evansims/openfga-php/wiki/API-Exceptions-ClientThrowable)
 - [Authentication errors](https://github.com/evansims/openfga-php/wiki/API-Exceptions-AuthenticationException)
 - [Configuration errors](https://github.com/evansims/openfga-php/wiki/API-Exceptions-ConfigurationException)
 - [Network and HTTP errors](https://github.com/evansims/openfga-php/wiki/API-Exceptions-NetworkException)
@@ -184,7 +184,6 @@ Complete API documentation is available in the GitHub wiki. Here's the organized
 
 - [Telemetry provider interface](https://github.com/evansims/openfga-php/wiki/API-Observability-TelemetryInterface)
 - [OpenTelemetry integration](https://github.com/evansims/openfga-php/wiki/API-Observability-OpenTelemetryProvider)
-- [No-op telemetry provider](https://github.com/evansims/openfga-php/wiki/API-Observability-NoOpTelemetryProvider)
 - [Telemetry provider factory](https://github.com/evansims/openfga-php/wiki/API-Observability-TelemetryFactory)
 
 ### Schema Validation
@@ -204,56 +203,97 @@ Complete API documentation is available in the GitHub wiki. Here's the organized
 
 ### Framework Integration
 
-- [Laravel service provider](https://github.com/evansims/openfga-php/wiki/API-Integration-ServiceProvider)
+- [Service provider for containers that use tbachert/spi](https://github.com/evansims/openfga-php/wiki/API-Integration-ServiceProvider)
 
 ## Quick Reference for AI Assistants
 
 ### Common Usage Patterns
 
-#### Basic Authorization Check
+The examples share the `$client`, `$storeId`, and `$modelId` set up here. Functions such as `dsl()`, `tuple()`, and `write()` are the SDK's helpers: where an example doesn't import one, add it, as in `use function OpenFGA\{dsl, model, tuple};`.
+
+#### Setting Up the Client
 ```php
+<?php
+
+declare(strict_types=1);
+
 use OpenFGA\Client;
-use OpenFGA\Models\TupleKey;
 
-$client = new Client(url: 'https://api.fga.example');
-
-$result = $client->check(
-    store: 'store_123',
-    model: 'model_456',
-    tuple: new TupleKey('user:alice', 'viewer', 'document:readme')
+$client = new Client(
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
 );
 
-if ($result->succeeded()) {
-    $allowed = $result->unwrap()->getAllowed();
+$storeId = getenv('FGA_STORE_ID') ?: throw new RuntimeException('Set FGA_STORE_ID to your store ID.');
+$modelId = getenv('FGA_MODEL_ID') ?: throw new RuntimeException('Set FGA_MODEL_ID to your model ID.');
+```
+
+#### Basic Authorization Check
+`allowed()` returns `false` for a denial and for a check that failed. To tell them apart, use the client's `check()`, shown under Result Pattern Usage.
+
+```php
+use function OpenFGA\{allowed, tuple};
+
+// Using the allowed() helper for simple checks
+$canView = allowed(
+    client: $client,
+    store: $storeId,
+    model: $modelId,
+    user: 'user:anne',
+    relation: 'viewer',
+    object: 'document:budget',
+);
+
+if ($canView) {
+    echo "Anne can view the budget document\n";
+} else {
+    echo "Anne can't view the budget document, or the check failed\n";
 }
 ```
 
 #### Batch Authorization Checks
+`checks()` sends the checks together and returns whether each is allowed, keyed by its correlation ID.
+
 ```php
-use OpenFGA\Models\{BatchCheckItem, TupleKey};
 use OpenFGA\Models\Collections\BatchCheckItems;
 
-$checks = new BatchCheckItems([
-    new BatchCheckItem(
-        tupleKey: new TupleKey('user:alice', 'viewer', 'document:budget'),
-        correlationId: 'check-1'
-    ),
-    new BatchCheckItem(
-        tupleKey: new TupleKey('user:bob', 'editor', 'document:budget'),
-        correlationId: 'check-2'
-    ),
-]);
+use function OpenFGA\{check, checks};
 
-$result = $client->batchCheck(
-    store: 'store_123',
-    model: 'model_456',
-    checks: $checks
+// Check multiple permissions using the checks() helper
+$permissions = checks(
+    $client,
+    $storeId,
+    $modelId,
+    check(
+        correlation: 'alice_budget_viewer',
+        user: 'user:alice',
+        relation: 'viewer',
+        object: 'document:budget',
+    ),
+    check(
+        correlation: 'alice_budget_editor',
+        user: 'user:alice',
+        relation: 'editor',
+        object: 'document:budget',
+    ),
+    check(
+        correlation: 'bob_report_editor',
+        user: 'user:bob',
+        relation: 'editor',
+        object: 'document:report',
+    ),
 );
+
+// Process results
+foreach ($permissions as $key => $allowed) {
+    echo "{$key}: allowed = " . ($allowed ? 'true' : 'false') . "\n";
+}
 ```
 
 #### DSL Authorization Model
+`dsl()` parses the model, and `model()` creates it in the store and returns its ID.
+
 ```php
-$dsl = '
+$dslContent = <<<'DSL'
     model
       schema 1.1
 
@@ -264,75 +304,121 @@ $dsl = '
         define owner: [user]
         define editor: [user] or owner
         define viewer: [user] or editor
-';
+        define can_delete: owner
+        define can_edit: editor
+        define can_view: viewer
+    DSL;
 
-$model = $client->dsl($dsl)->unwrap();
+$authorizationModel = dsl(dsl: $dslContent, client: $client);
+
+$modelId = model(model: $authorizationModel, client: $client, store: $storeId);
+
+echo "Created authorization model: {$modelId}\n";
 ```
 
 #### Writing Relationship Tuples
+`write()` takes one tuple or a collection, and throws when the write fails.
+
 ```php
-use OpenFGA\Models\Collections\TupleKeys;
-use OpenFGA\Models\TupleKey;
+use function OpenFGA\{delete, tuple, tuples, write};
 
-$writes = new TupleKeys([
-    new TupleKey('user:alice', 'owner', 'document:budget'),
-    new TupleKey('user:bob', 'viewer', 'document:budget'),
-]);
+// Granting permissions using the write() helper
+write(
+    tuples: tuple('user:anne', 'viewer', 'document:planning-doc'),
+    client: $client,
+    store: $storeId,
+    model: $modelId,
+);
 
-$result = $client->writeTuples(
-    store: 'store_123',
-    model: 'model_456',
-    writes: $writes
+echo "✓ Anne can now view the planning document\n";
+
+// Grant multiple permissions at once
+write(
+    tuples: tuples(
+        tuple('user:bob', 'editor', 'document:planning-doc'),
+        tuple('user:charlie', 'viewer', 'document:planning-doc'),
+    ),
+    client: $client,
+    store: $storeId,
+    model: $modelId,
 );
 ```
 
 #### List Objects a User Can Access
 ```php
-$result = $client->listObjects(
-    store: 'store_123',
-    model: 'model_456',
+use function OpenFGA\objects;
+
+// List the documents Anne can view
+$documents = objects(
     type: 'document',
     relation: 'viewer',
-    user: 'user:alice'
+    user: 'user:anne',
+    client: $client,
+    store: $storeId,
+    model: $modelId,
 );
 
-if ($result->succeeded()) {
-    $documents = $result->unwrap()->getObjects();
+echo "Documents Anne can view:\n";
+
+foreach ($documents as $document) {
+    echo "- {$document}\n";
 }
 ```
 
 ### Result Pattern Usage
 
-The SDK uses the Result pattern instead of exceptions for expected failures:
+The client's methods return a `Success` or `Failure` instead of throwing for expected failures.
 
+#### Handling a Result with Conditionals
 ```php
-use OpenFGA\Models\TupleKey;
-
-// Handle results with method chaining
-$documents = $client->listObjects(
-    store: 'store_123',
-    model: 'model_456',
-    type: 'document',
-    relation: 'viewer',
-    user: 'user:alice'
-)
-    ->success(fn ($response) => print "Found objects!\n")
-    ->failure(fn ($error) => print "Error: {$error->getMessage()}\n")
-    ->unwrap() // Gets the response or throws the exception
-    ->getObjects();
-
-// Handle results with conditionals
+// The check() method tells a denial apart from a failed check
 $result = $client->check(
-    store: 'store_123',
-    model: 'model_456',
-    tuple: new TupleKey('user:alice', 'viewer', 'document:readme')
+    store: $storeId,
+    model: $modelId,
+    tuple: tuple('user:anne', 'viewer', 'document:roadmap'),
 );
 
-if ($result->succeeded()) {
-    $allowed = $result->unwrap()->getAllowed();
+if ($result->failed()) {
+    echo "Couldn't check Anne's access: {$result->err()->getMessage()}\n";
+} elseif ($result->unwrap()->getAllowed()) {
+    echo "Anne can view the roadmap\n";
 } else {
-    $error = $result->err();
-    // Handle error
+    echo "Anne can't view the roadmap\n";
+}
+```
+
+#### Handling a Result with Method Chaining
+```php
+use OpenFGA\Exceptions\{NetworkError, NetworkException};
+
+use function OpenFGA\{tuple, tuples};
+
+// Granting the same access twice: the second write is refused
+foreach (['first', 'second'] as $attempt) {
+    $client->writeTuples(
+        store: $storeId,
+        model: $modelId,
+        writes: tuples(tuple('user:anne', 'editor', 'document:budget-2024')),
+    )
+        ->success(function () use ($attempt): void {
+            echo "✓ Anne can edit budget-2024 ({$attempt} attempt)\n";
+        })
+        ->failure(function (Throwable $error) use ($attempt): void {
+            if (! $error instanceof NetworkException) {
+                echo "✗ The write wasn't sent ({$attempt} attempt): {$error->getMessage()}\n";
+
+                return;
+            }
+
+            $reason = match ($error->kind()) {
+                NetworkError::Invalid => 'the server refused the request',
+                NetworkError::Conflict => 'it conflicts with a tuple already stored',
+                default => $error->getMessage(),
+            };
+
+            echo "✗ Couldn't grant access ({$attempt} attempt): {$reason}\n";
+            echo '  ' . ($error->context()['error'] ?? 'No details from the server') . "\n";
+        });
 }
 ```
 
@@ -340,31 +426,46 @@ if ($result->succeeded()) {
 
 #### Pre-shared Key
 ```php
+<?php
+
+declare(strict_types=1);
+
+// intro
 use OpenFGA\Authentication\TokenAuthentication;
 use OpenFGA\Client;
 
-$auth = new TokenAuthentication('your-api-key');
+// Configure OpenFGA client with pre-shared API key
 $client = new Client(
-    url: 'https://api.fga.example',
-    authentication: $auth
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
+    authentication: new TokenAuthentication(
+        token: getenv('FGA_API_TOKEN') ?: 'test-api-token',
+    ),
 );
+
 ```
 
 #### OAuth 2.0 Client Credentials
 ```php
+<?php
+
+declare(strict_types=1);
+
+// intro
 use OpenFGA\Authentication\ClientCredentialAuthentication;
 use OpenFGA\Client;
 
-$auth = new ClientCredentialAuthentication(
-    clientId: 'your-client-id',
-    clientSecret: 'your-client-secret',
-    audience: 'https://api.fga.example/',
-    issuer: 'auth.fga.example'
-);
+// Configure OpenFGA client with OAuth2 client credentials
 $client = new Client(
-    url: 'https://api.fga.example',
-    authentication: $auth
+    url: getenv('FGA_API_URL') ?: 'http://localhost:8080',
+    authentication: new ClientCredentialAuthentication(
+        clientId: getenv('FGA_CLIENT_ID') ?: 'test-client-id',
+        clientSecret: getenv('FGA_CLIENT_SECRET') ?: 'test-client-secret',
+        issuer: getenv('FGA_ISSUER') ?: 'https://test-issuer.com',
+        audience: getenv('FGA_AUDIENCE') ?: 'https://test-audience.com',
+        scope: getenv('FGA_SCOPE') ?: null,
+    ),
 );
+
 ```
 
 ### Common Commands
