@@ -191,7 +191,7 @@ try {
 } catch (Throwable $e) {
     echo '❌ Error: ' . $e->getMessage() . "\n";
     echo "💡 Make sure OpenFGA is running on {$url}\n";
-    echo "   You can start it with: docker run -p 8080:8080 openfga/openfga run\n";
+    echo "   You can start it with: docker run -p 127.0.0.1:8080:8080 openfga/openfga run\n";
 
     $exitCode = 1;
 } finally {
