@@ -9,6 +9,8 @@ use OpenFGA\Schemas\{CollectionSchema, CollectionSchemaInterface};
 use Override;
 
 /**
+ * A list of nodes of a relationship's userset tree.
+ *
  * @extends IndexedCollection<\OpenFGA\Models\NodeInterface>
  */
 final class Nodes extends IndexedCollection implements NodesInterface

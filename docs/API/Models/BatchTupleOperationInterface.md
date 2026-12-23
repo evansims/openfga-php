@@ -1,6 +1,8 @@
 # BatchTupleOperationInterface
 
-Interface for batch tuple operations. Defines the contract for organizing tuple writes and deletes into batches that can be processed efficiently while respecting API limitations.
+Interface for batch tuple operations.
+
+Defines the contract for organizing tuple writes and deletes into batches that can be processed efficiently while respecting API limitations.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,14 +12,14 @@ Interface for batch tuple operations. Defines the contract for organizing tuple 
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`chunk()`](#chunk)
+  - [`chunk()`](#chunk)
   - [`getDeletes()`](#getdeletes)
   - [`getTotalOperations()`](#gettotaloperations)
   - [`getWrites()`](#getwrites)
   - [`isEmpty()`](#isempty)
   - [`jsonSerialize()`](#jsonserialize)
   - [`requiresChunking()`](#requireschunking)
+  - [`schema()`](#schema)
 
 </details>
 
@@ -44,10 +46,11 @@ Interface for batch tuple operations. Defines the contract for organizing tuple 
 
 ```php
 public function chunk(int $chunkSize = 100): array<BatchTupleOperationInterface>
-
 ```
 
-Split this operation into smaller chunks that respect API limits. If the operation doesn&#039;t require chunking, returns an array containing only this operation. Otherwise, splits the writes and deletes across multiple operations to stay within the specified chunk size.
+Split this operation into smaller chunks that respect API limits.
+
+If the operation doesn't require chunking, returns an array containing only this operation. Otherwise, splits the writes and deletes across multiple operations to stay within the specified chunk size.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperationInterface.php#L37)
 
@@ -65,7 +68,6 @@ Split this operation into smaller chunks that respect API limits. If the operati
 
 ```php
 public function getDeletes(): TupleKeysInterface|null
-
 ```
 
 Get the tuples to delete in this operation.
@@ -80,7 +82,6 @@ Get the tuples to delete in this operation.
 
 ```php
 public function getTotalOperations(): int
-
 ```
 
 Get the total number of operations (writes + deletes).
@@ -95,7 +96,6 @@ Get the total number of operations (writes + deletes).
 
 ```php
 public function getWrites(): TupleKeysInterface|null
-
 ```
 
 Get the tuples to write in this operation.
@@ -110,7 +110,6 @@ Get the tuples to write in this operation.
 
 ```php
 public function isEmpty(): bool
-
 ```
 
 Check if this operation is empty (no writes or deletes).
@@ -125,14 +124,12 @@ Check if this operation is empty (no writes or deletes).
 
 ```php
 public function jsonSerialize()
-
 ```
 
 ### requiresChunking
 
 ```php
 public function requiresChunking(int $chunkSize = 100): bool
-
 ```
 
 Check if this operation requires chunking due to size limits.
@@ -148,3 +145,17 @@ Check if this operation requires chunking due to size limits.
 #### Returns
 
 `bool` — True if the operation exceeds the specified chunk size
+
+### schema
+
+```php
+public static function schema(): SchemaInterface
+```
+
+Get the JSON schema for this model.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperationInterface.php#L25)
+
+#### Returns
+
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition

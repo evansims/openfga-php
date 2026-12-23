@@ -25,8 +25,12 @@ final class UsersetTreeTupleToUserset implements UsersetTreeTupleToUsersetInterf
     private static ?SchemaInterface $schema = null;
 
     /**
-     * @param string                        $tupleset
-     * @param array<int, ComputedInterface> $computed
+     * Create a tuple-to-userset node of an expanded tree.
+     *
+     * @param string                        $tupleset The object and relation whose tuples name the related objects, for
+     *                                                example `'document:roadmap#parent'`
+     * @param array<int, ComputedInterface> $computed The usersets of those objects, for example
+     *                                                `[new Computed('folder:product#viewer')]`
      */
     public function __construct(
         private readonly string $tupleset,

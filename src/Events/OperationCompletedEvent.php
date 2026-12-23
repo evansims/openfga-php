@@ -16,13 +16,15 @@ use function is_object;
 final class OperationCompletedEvent extends AbstractEvent
 {
     /**
-     * @param array<string, mixed> $context
-     * @param string               $operation
-     * @param bool                 $success
-     * @param ?Throwable           $exception
-     * @param ?string              $storeId
-     * @param ?string              $modelId
-     * @param mixed|null           $result
+     * Create a new operation completed event.
+     *
+     * @param string               $operation The OpenFGA operation name (for example, 'check', 'write')
+     * @param bool                 $success   Whether the operation succeeded
+     * @param ?Throwable           $exception The error the operation failed with, or null when it succeeded
+     * @param ?string              $storeId   The store ID for the operation, or null if not applicable
+     * @param ?string              $modelId   The model ID for the operation, or null if not applicable
+     * @param array<string, mixed> $context   Attributes recorded with the operation, by name
+     * @param mixed                $result    The result of the operation, typically a response object, or null for none
      */
     public function __construct(
         private readonly string $operation,

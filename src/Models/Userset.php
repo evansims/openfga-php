@@ -27,12 +27,15 @@ final class Userset implements UsersetInterface
     private static ?SchemaInterface $schema = null;
 
     /**
-     * @param object|null                    $direct
-     * @param ObjectRelationInterface|null   $computedUserset
-     * @param TupleToUsersetV1Interface|null $tupleToUserset
-     * @param UsersetsInterface|null         $union
-     * @param UsersetsInterface|null         $intersection
-     * @param DifferenceV1Interface|null     $difference
+     * Create a userset. Set the one parameter that says how its users are found.
+     *
+     * @param object|null                    $direct          Any object, such as `new stdClass`, for the users a tuple relates
+     *                                                        directly; it is always sent as an empty object
+     * @param ObjectRelationInterface|null   $computedUserset The users of another relation of the same object
+     * @param TupleToUsersetV1Interface|null $tupleToUserset  The users of a relation of a related object
+     * @param UsersetsInterface|null         $union           The usersets of which a user must be in at least one
+     * @param UsersetsInterface|null         $intersection    The usersets of which a user must be in every one
+     * @param DifferenceV1Interface|null     $difference      The userset a user must be in, and the one they must not
      */
     public function __construct(
         private readonly ?object $direct = null,

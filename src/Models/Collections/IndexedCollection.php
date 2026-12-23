@@ -66,10 +66,12 @@ abstract class IndexedCollection implements IndexedCollectionInterface
     private int $position = 0;
 
     /**
-     * @param iterable<T>|T ...$items
+     * Create a collection from models, in order.
      *
-     * @throws ClientThrowable          When validation fails
-     * @throws InvalidArgumentException If parameters are invalid or message translation fails
+     * @param iterable<T>|T ...$items The models, each on its own or in an iterable such as an array
+     *
+     * @throws ClientThrowable          If an item is not of the type the collection holds
+     * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */
     final public function __construct(...$items)

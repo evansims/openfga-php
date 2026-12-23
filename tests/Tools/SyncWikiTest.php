@@ -22,6 +22,7 @@ use function preg_match;
 use function scandir;
 use function strpos;
 use function substr;
+use function unlink;
 
 /**
  * Runs tools/sync-wiki.sh with its temporary files and working directory inside the given directory.
@@ -172,6 +173,16 @@ describe('sync-wiki.sh --dry-run', function (): void {
         expect($realRun)->toContain('composer release:tag');
     });
 
+    it('prints the usage with --help without building or pushing', function (): void {
+        $temporary = TemporaryDirectories::create();
+
+        $result = runSyncWiki($temporary, '--help');
+
+        expect($result['exitCode'])->toBe(0);
+        expect($result['output'])->toStartWith('Usage:');
+        expect(scandir($temporary))->toBe(['.', '..']);
+    });
+
     it('refuses an argument it does not know without building or pushing', function (): void {
         $temporary = TemporaryDirectories::create();
 
@@ -254,6 +265,16 @@ describe('sync-wiki.sh guards', function (): void {
         $repository = wikiSourceRepository();
         file_put_contents($repository . '/docs/README.md', "Staged.\n", FILE_APPEND);
         gitForWiki($repository, 'add', 'docs/README.md');
+
+        $result = runSyncWikiIn($repository);
+
+        expect($result['exitCode'])->toBe(1);
+        expect($result['output'])->toContain("\n   docs/README.md\n");
+    });
+
+    it('refuses a deleted page whose deletion is not committed', function (): void {
+        $repository = wikiSourceRepository();
+        unlink($repository . '/docs/README.md');
 
         $result = runSyncWikiIn($repository);
 

@@ -63,9 +63,11 @@ abstract class KeyedCollection implements KeyedCollectionInterface
     private int $position = 0;
 
     /**
-     * @param array<int|string, T> $items
+     * Create a collection from models by key.
      *
-     * @throws ClientThrowable          When item type is not defined or invalid
+     * @param array<int|string, T> $items The models by key; the keys of a list become '0', '1' and so on
+     *
+     * @throws ClientThrowable          If an item is not of the type the collection holds
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */

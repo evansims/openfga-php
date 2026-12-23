@@ -7,6 +7,10 @@ namespace OpenFGA\Models\Collections;
 use Override;
 
 /**
+ * A list of the changes to a store's relationship tuples.
+ *
+ * Get one from `getChanges()` on a tuple changes response.
+ *
  * @extends IndexedCollectionInterface<\OpenFGA\Models\TupleChangeInterface>
  */
 interface TupleChangesInterface extends IndexedCollectionInterface

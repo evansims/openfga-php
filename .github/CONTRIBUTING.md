@@ -47,7 +47,7 @@ Unit tests:
 composer test:unit
 ```
 
-Integration tests require Docker. The container starts automatically:
+Integration tests require Docker. The containers start automatically and are removed afterwards:
 
 ```bash
 composer test:integration
@@ -59,12 +59,24 @@ Contract tests download the OpenAPI spec and validate the SDK's models against i
 composer test:contract
 ```
 
-## Documentation
-
-Update the documentation:
+Tools tests cover the scripts in `tools/`:
 
 ```bash
-composer docs:api
+composer test:tools
+```
+
+## Documentation
+
+After you change a public class or its docblocks, regenerate the API reference and `llms.txt`. This uses the documentation tools' dependencies, and lints the docs with [Vale](https://vale.sh), so install Vale first:
+
+```bash
+composer docs:update
+```
+
+Check the documentation's coverage, links, and style:
+
+```bash
+composer docs
 ```
 
 ## Releasing

@@ -1,6 +1,12 @@
 # Conditions
 
-Collection implementation for OpenFGA condition objects. This class provides a concrete implementation for managing collections of condition objects that enable context-aware authorization decisions in OpenFGA authorization models. Conditions allow for dynamic access control based on runtime attributes and environmental factors. Each condition in the collection defines an expression, parameters, and metadata that determine how authorization decisions should be evaluated when specific contextual criteria are met. You build and read the collection as a list, and it is sent to the API as a map keyed by each condition&#039;s name. A model reads its conditions from that map in the order the server sends them. Since a name keys the map, the collection refuses a condition whose name it already holds.
+Collection implementation for OpenFGA condition objects.
+
+This class provides a concrete implementation for managing collections of condition objects that enable context-aware authorization decisions in OpenFGA authorization models. Conditions allow for dynamic access control based on runtime attributes and environmental factors.
+
+Each condition in the collection defines an expression, parameters, and metadata that determine how authorization decisions should be evaluated when specific contextual criteria are met.
+
+You build and read the collection as a list, and it is sent to the API as a map keyed by each condition's name. A model reads its conditions from that map in the order the server sends them. Since a name keys the map, the collection refuses a condition whose name it already holds.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +16,8 @@ Collection implementation for OpenFGA condition objects. This class provides a c
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`add()`](#add)
+  - [Constructor](#constructor)
+  - [`add()`](#add)
   - [`clear()`](#clear)
   - [`count()`](#count)
   - [`current()`](#current)
@@ -61,35 +67,67 @@ Collection implementation for OpenFGA condition objects. This class provides a c
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(iterable<OpenFGA\Models\ConditionInterface>|OpenFGA\Models\ConditionInterface ...$items)
+```
+
+Create a collection from models, in order.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L77)
+
+#### Parameters
+
+| Name     | Type                                                                                                                                           | Description                                                    |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `$items` | `iterable`&lt;[`ConditionInterface`](../../Models/ConditionInterface.md)&gt; &#124; [`ConditionInterface`](../../Models/ConditionInterface.md) | The models, each on its own or in an iterable such as an array |
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If an item is not of the type the collection holds
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### add
 
 ```php
 public function add(mixed $item): static
-
 ```
 
-Add an item to the end of the collection. This method appends a new model object to the collection, automatically assigning it the next available integer index. The item is validated to ensure it matches the expected type for this collection, maintaining type safety throughout the authorization data processing pipeline. This operation modifies the current collection instance directly, making it suitable for building collections incrementally. For immutable operations, use the `withItems()` method instead, which creates new collection instances without modifying the original.
+Add an item to the end of the collection.
+
+This method appends a new model object to the collection, automatically assigning it the next available integer index. The item is validated to ensure it matches the expected type for this collection, maintaining type safety throughout the authorization data processing pipeline.
+
+This operation modifies the current collection instance directly, making it suitable for building collections incrementally. For immutable operations, use the `withItems()` method instead, which creates new collection instances without modifying the original.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L82)
 
 #### Parameters
 
-| Name    | Type  | Description                                       |
-| ------- | ----- | ------------------------------------------------- |
-| `$item` | mixed | The OpenFGA model object to add to the collection |
+| Name    | Type                                                       | Description                                       |
+| ------- | ---------------------------------------------------------- | ------------------------------------------------- |
+| `$item` | [`ConditionInterface`](../../Models/ConditionInterface.md) | The OpenFGA model object to add to the collection |
 
 #### Returns
 
-`static`
+`$this` — The same collection instance for method chaining
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the item is not a condition, or the collection holds a condition of its name
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### clear
 
 ```php
 public function clear(): void
-
 ```
 
-Remove all items from the collection. This method empties the collection, resetting it to its initial state with no items and a count of zero.
+Remove all items from the collection.
+
+This method empties the collection, resetting it to its initial state with no items and a count of zero.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L96)
 
@@ -101,10 +139,9 @@ Remove all items from the collection. This method empties the collection, resett
 
 ```php
 public function count(): int<0, max>
-
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L178)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L180)
 
 #### Returns
 
@@ -114,31 +151,37 @@ public function count(): int<0, max>
 
 ```php
 public function current(): OpenFGA\Models\ModelInterface
-
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L191)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L193)
 
 #### Returns
 
-[`ModelInterface`](../../Models/ModelInterface.md)
+[`ConditionInterface`](../../Models/ConditionInterface.md)
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the current position key is not an integer
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### every
 
 ```php
 public function every(callable $callback): bool
-
 ```
 
-Check if all items in the collection match the given condition. This method tests whether all items in the collection satisfy the provided callback function. Returns true if all items pass the test, false if any item fails.
+Check if all items in the collection match the given condition.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L202)
+This method tests whether all items in the collection satisfy the provided callback function. Returns true if all items pass the test, false if any item fails.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L204)
 
 #### Parameters
 
-| Name        | Type       | Description |
-| ----------- | ---------- | ----------- |
-| `$callback` | `callable` |             |
+| Name        | Type                                 | Description                                           |
+| ----------- | ------------------------------------ | ----------------------------------------------------- |
+| `$callback` | `callable(ConditionInterface): bool` | A function that tests each item and returns a boolean |
 
 #### Returns
 
@@ -148,50 +191,63 @@ Check if all items in the collection match the given condition. This method test
 
 ```php
 public function filter(callable $callback): static
-
 ```
 
-Create a new collection containing only items that match the condition. This method creates a new collection containing only the items from the current collection that satisfy the provided callback function.
+Create a new collection containing only items that match the condition.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L223)
+This method creates a new collection containing only the items from the current collection that satisfy the provided callback function.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L225)
 
 #### Parameters
 
-| Name        | Type       | Description |
-| ----------- | ---------- | ----------- |
-| `$callback` | `callable` |             |
+| Name        | Type                                 | Description                                           |
+| ----------- | ------------------------------------ | ----------------------------------------------------- |
+| `$callback` | `callable(ConditionInterface): bool` | A function that tests each item and returns a boolean |
 
 #### Returns
 
 `static` — A new collection containing only the matching items
 
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the filtered items fail validation during construction
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### first
 
 ```php
-public function first(?callable $callback = NULL)
-
+public function first(?callable $callback = null)
 ```
 
-Get the first item in the collection, optionally matching a condition. When called without a callback, returns the first item in the collection. When called with a callback, returns the first item that satisfies the condition.
+Get the first item in the collection, optionally matching a condition.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L240)
+When called without a callback, returns the first item in the collection. When called with a callback, returns the first item that satisfies the condition.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L242)
 
 #### Parameters
 
-| Name        | Type                     | Description |
-| ----------- | ------------------------ | ----------- |
-| `$callback` | `callable` &#124; `null` |             |
+| Name        | Type                                               | Description                         |
+| ----------- | -------------------------------------------------- | ----------------------------------- |
+| `$callback` | `callable(ConditionInterface): bool` &#124; `null` | Optional function to test each item |
+
+#### Returns
+
+[`ConditionInterface`](../../Models/ConditionInterface.md) &#124; `null` — The first matching item, or null if none found
 
 ### get
 
 ```php
 public function get(int $offset)
-
 ```
 
-Get an item by its position in the collection. This method retrieves the item at the specified index position. Returns null if the index is out of bounds.
+Get an item by its position in the collection.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L259)
+This method retrieves the item at the specified index position. Returns null if the index is out of bounds.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L261)
 
 #### Parameters
 
@@ -199,16 +255,21 @@ Get an item by its position in the collection. This method retrieves the item at
 | --------- | ----- | ------------------------------------------ |
 | `$offset` | `int` | The index position of the item to retrieve |
 
+#### Returns
+
+[`ConditionInterface`](../../Models/ConditionInterface.md) &#124; `null` — The item at the specified position, or null if not found
+
 ### isEmpty
 
 ```php
 public function isEmpty(): bool
-
 ```
 
-Check if the collection contains no items. This method provides a convenient way to test whether the collection is empty without needing to check the count.
+Check if the collection contains no items.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L268)
+This method provides a convenient way to test whether the collection is empty without needing to check the count.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L270)
 
 #### Returns
 
@@ -218,40 +279,47 @@ Check if the collection contains no items. This method provides a convenient way
 
 ```php
 public function jsonSerialize(): array
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L108)
 
 #### Returns
 
-`array`
+`array`&lt;`string`, `array`&lt;`string`, `mixed`&gt;&gt;
 
 ### key
 
 ```php
 public function key(): int
-
 ```
 
-Get the current iterator key. This method returns the current position in the collection iteration, which is always an integer for indexed collections.
+Get the current iterator key.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L293)
+This method returns the current position in the collection iteration, which is always an integer for indexed collections.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L295)
 
 #### Returns
 
 `int` — The current iterator position
 
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the current position key is not an integer
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### next
 
 ```php
 public function next(): void
-
 ```
 
-Move the iterator to the next position. This method advances the internal iterator pointer to the next item in the collection sequence.
+Move the iterator to the next position.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L308)
+This method advances the internal iterator pointer to the next item in the collection sequence.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L310)
 
 #### Returns
 
@@ -261,12 +329,13 @@ Move the iterator to the next position. This method advances the internal iterat
 
 ```php
 public function offsetExists(mixed $offset): bool
-
 ```
 
-Check if an offset exists in the collection. This method determines whether the collection contains an item at the specified offset position.
+Check if an offset exists in the collection.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L321)
+This method determines whether the collection contains an item at the specified offset position.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L323)
 
 #### Parameters
 
@@ -282,10 +351,9 @@ Check if an offset exists in the collection. This method determines whether the 
 
 ```php
 public function offsetGet(mixed $offset): ?OpenFGA\Models\ModelInterface
-
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L334)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L336)
 
 #### Parameters
 
@@ -295,33 +363,37 @@ public function offsetGet(mixed $offset): ?OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../../Models/ModelInterface.md) &#124; `null`
+[`ConditionInterface`](../../Models/ConditionInterface.md) &#124; `null`
 
 ### offsetSet
 
 ```php
 public function offsetSet(mixed $offset, mixed $value): void
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L131)
 
 #### Parameters
 
-| Name      | Type    | Description |
-| --------- | ------- | ----------- |
-| `$offset` | `mixed` |             |
-| `$value`  | `mixed` |             |
+| Name      | Type                                                       | Description |
+| --------- | ---------------------------------------------------------- | ----------- |
+| `$offset` | `int` &#124; `string` &#124; `null`                        |             |
+| `$value`  | [`ConditionInterface`](../../Models/ConditionInterface.md) |             |
 
 #### Returns
 
 `void`
 
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the value is not a condition, or another index holds a condition of its name
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### offsetUnset
 
 ```php
 public function offsetUnset(mixed $offset): void
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L152)
@@ -340,34 +412,36 @@ public function offsetUnset(mixed $offset): void
 
 ```php
 public function reduce(mixed $initial, callable $callback): mixed
-
 ```
 
-Reduce the collection to a single value using a callback function. This method iteratively applies a callback function to accumulate the collection items into a single value, starting with an initial value.
+Reduce the collection to a single value using a callback function.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L388)
+This method iteratively applies a callback function to accumulate the collection items into a single value, starting with an initial value.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L390)
 
 #### Parameters
 
-| Name        | Type       | Description                              |
-| ----------- | ---------- | ---------------------------------------- |
-| `$initial`  | `mixed`    | The initial value to start the reduction |
-| `$callback` | `callable` |                                          |
+| Name        | Type                                 | Description                                              |
+| ----------- | ------------------------------------ | -------------------------------------------------------- |
+| `$initial`  | `U`                                  | The initial value to start the reduction                 |
+| `$callback` | `callable(U, ConditionInterface): U` | A function that accepts the accumulator and current item |
 
 #### Returns
 
-`mixed` — The final accumulated value
+`U` — The final accumulated value
 
 ### rewind
 
 ```php
 public function rewind(): void
-
 ```
 
-Reset the iterator to the beginning of the collection. This method moves the internal iterator pointer back to the first item in the collection.
+Reset the iterator to the beginning of the collection.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L403)
+This method moves the internal iterator pointer back to the first item in the collection.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L405)
 
 #### Returns
 
@@ -375,37 +449,50 @@ Reset the iterator to the beginning of the collection. This method moves the int
 
 ### schema
 
-*<small>Implements Models\Collections\IndexedCollectionInterface</small>*
-
 ```php
-public function schema(): CollectionSchemaInterface
-
+public static function schema(): OpenFGA\Schemas\CollectionSchemaInterface
 ```
 
-Get the schema definition for this collection type. Returns the schema that defines the structure, validation rules, and serialization behavior for this collection type. The schema specifies the expected item type, validation constraints, and transformation rules that ensure all items in the collection conform to OpenFGA data requirements. Collection schemas enable: - Type validation for all added items - Consistent serialization across different contexts - API compatibility verification - Runtime type checking and error reporting The schema system ensures that authorization data maintains integrity throughout processing, preventing type mismatches that could lead to authorization failures or security vulnerabilities.
+Get the schema definition for this collection type.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L74)
+Returns the schema that defines the structure, validation rules, and serialization behavior for this collection type. The schema specifies the expected item type, validation constraints, and transformation rules that ensure all items in the collection conform to OpenFGA data requirements.
+
+Collection schemas enable:
+
+- Type validation for all added items
+- Consistent serialization across different contexts
+- API compatibility verification
+- Runtime type checking and error reporting
+
+The schema system ensures that authorization data maintains integrity throughout processing, preventing type mismatches that could lead to authorization failures or security vulnerabilities.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L62)
 
 #### Returns
 
-`CollectionSchemaInterface` — The schema definition containing validation rules and type constraints for this collection
+[`CollectionSchemaInterface`](../../Schemas/CollectionSchemaInterface.md) — The schema definition containing validation rules and type constraints for this collection
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the item type is not properly defined or schema configuration is invalid
 
 ### some
 
 ```php
 public function some(callable $callback): bool
-
 ```
 
-Check if at least one item in the collection matches the given condition. This method tests whether at least one item in the collection satisfies the provided callback function. Returns true if any item passes the test, false if all items fail.
+Check if at least one item in the collection matches the given condition.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L413)
+This method tests whether at least one item in the collection satisfies the provided callback function. Returns true if any item passes the test, false if all items fail.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L415)
 
 #### Parameters
 
-| Name        | Type       | Description |
-| ----------- | ---------- | ----------- |
-| `$callback` | `callable` |             |
+| Name        | Type                                 | Description                                           |
+| ----------- | ------------------------------------ | ----------------------------------------------------- |
+| `$callback` | `callable(ConditionInterface): bool` | A function that tests each item and returns a boolean |
 
 #### Returns
 
@@ -415,27 +502,29 @@ Check if at least one item in the collection matches the given condition. This m
 
 ```php
 public function toArray(): array
-
 ```
 
-Convert the collection to a standard PHP array. This method creates a native PHP array containing all items in the collection, preserving their order and indexes.
+Convert the collection to a standard PHP array.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L428)
+This method creates a native PHP array containing all items in the collection, preserving their order and indexes.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L430)
 
 #### Returns
 
-`array` — A standard PHP array containing all collection items
+`array`&lt;`int` &#124; `string`, [`ConditionInterface`](../../Models/ConditionInterface.md)&gt; — A standard PHP array containing all collection items
 
 ### valid
 
 ```php
 public function valid(): bool
-
 ```
 
-Check if the current iterator position is valid. This method determines whether the current iterator position points to a valid item in the collection.
+Check if the current iterator position is valid.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L437)
+This method determines whether the current iterator position points to a valid item in the collection.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L439)
 
 #### Returns
 
@@ -444,20 +533,28 @@ Check if the current iterator position is valid. This method determines whether 
 ### withItems
 
 ```php
-public function withItems(mixed $items): static
-
+public function withItems(mixed ...$items): static
 ```
 
-Create a new collection with the specified items. This method creates a fresh collection instance containing only the provided items, leaving the original collection unchanged.
+Copy the collection and add items to the copy.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L450)
+The copy holds this collection's items followed by the provided ones. Unlike add(), this leaves the collection itself unchanged.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollection.php#L452)
 
 #### Parameters
 
-| Name     | Type  | Description |
-| -------- | ----- | ----------- |
-| `$items` | mixed |             |
+| Name     | Type                                                                                                                                           | Description              |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `$items` | `iterable`&lt;[`ConditionInterface`](../../Models/ConditionInterface.md)&gt; &#124; [`ConditionInterface`](../../Models/ConditionInterface.md) | Items to add to the copy |
 
 #### Returns
 
-`static` — A new collection instance containing the specified items
+`static` — A new collection holding the items of both
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If any items fail validation during addition
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- [`ClientException`](../../Exceptions/ClientException.md) — If any item is not of the expected type

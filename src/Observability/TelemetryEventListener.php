@@ -19,6 +19,11 @@ use Throwable;
  */
 final readonly class TelemetryEventListener implements TelemetryEventListenerInterface
 {
+    /**
+     * Create a listener that records a client's HTTP events.
+     *
+     * @param TelemetryInterface|null $telemetry The provider that receives a span for each event, or null to record nothing
+     */
     public function __construct(
         private ?TelemetryInterface $telemetry,
     ) {

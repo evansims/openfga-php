@@ -1,6 +1,8 @@
 # CheckRequestInterface
 
-Interface for authorization check request specifications. This interface defines the contract for creating authorization check requests that determine whether a user has a specific relationship with an object. It&#039;s the core interface for implementing permission verification in applications.
+Interface for authorization check request specifications.
+
+This interface defines the contract for creating authorization check requests that determine whether a user has a specific relationship with an object. It's the core interface for implementing permission verification in applications.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +12,7 @@ Interface for authorization check request specifications. This interface defines
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getAuthorizationModel()`](#getauthorizationmodel)
+  - [`getAuthorizationModel()`](#getauthorizationmodel)
   - [`getConsistency()`](#getconsistency)
   - [`getContext()`](#getcontext)
   - [`getContextualTuples()`](#getcontextualtuples)
@@ -45,25 +46,27 @@ Interface for authorization check request specifications. This interface defines
 
 ```php
 public function getAuthorizationModel(): string|null
-
 ```
 
-Get the authorization model ID to use for the check. This specifies which version of the authorization model should be used when evaluating the permission check. Using a specific model ID ensures consistent results; null lets the server use the store&#039;s latest model.
+Get the authorization model ID to use for the check.
+
+This specifies which version of the authorization model should be used when evaluating the permission check. Using a specific model ID ensures consistent results; null lets the server use the store's latest model.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CheckRequestInterface.php#L31)
 
 #### Returns
 
-`string` &#124; `null` — The authorization model ID for permission evaluation, or null for the store&#039;s latest model
+`string` &#124; `null` — The authorization model ID for permission evaluation, or null for the store's latest model
 
 ### getConsistency
 
 ```php
 public function getConsistency(): Consistency|null
-
 ```
 
-Get the consistency level for the check operation. This determines the read consistency requirement for the check operation, allowing you to balance between read performance and data consistency based on your application&#039;s needs.
+Get the consistency level for the check operation.
+
+This determines the read consistency requirement for the check operation, allowing you to balance between read performance and data consistency based on your application's needs.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CheckRequestInterface.php#L41)
 
@@ -75,10 +78,11 @@ Get the consistency level for the check operation. This determines the read cons
 
 ```php
 public function getContext(): object|null
-
 ```
 
-Get additional context data for conditional evaluation. This provides contextual information that can be used in conditional expressions within the authorization model, enabling dynamic permission evaluation based on runtime data.
+Get additional context data for conditional evaluation.
+
+This provides contextual information that can be used in conditional expressions within the authorization model, enabling dynamic permission evaluation based on runtime data.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CheckRequestInterface.php#L51)
 
@@ -90,10 +94,11 @@ Get additional context data for conditional evaluation. This provides contextual
 
 ```php
 public function getContextualTuples(): TupleKeysInterface|null
-
 ```
 
-Get additional tuples to consider during the check. These contextual tuples are temporarily added to the authorization data during evaluation, allowing you to test permission scenarios with hypothetical or pending relationship changes.
+Get additional tuples to consider during the check.
+
+These contextual tuples are temporarily added to the authorization data during evaluation, allowing you to test permission scenarios with hypothetical or pending relationship changes.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CheckRequestInterface.php#L61)
 
@@ -105,31 +110,41 @@ Get additional tuples to consider during the check. These contextual tuples are 
 
 ```php
 public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
-
 ```
 
-Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
+Build a request context for HTTP execution.
+
+Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation.
+
+The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/RequestInterface.php#L57)
 
 #### Parameters
 
-| Name             | Type                     | Description                                                                 |
-| ---------------- | ------------------------ | --------------------------------------------------------------------------- |
-| `$streamFactory` | `StreamFactoryInterface` | PSR-7 stream factory for creating request body streams from serialized data |
+| Name             | Type                                      | Description                                                                 |
+| ---------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
+| `$streamFactory` | `Psr\Http\Message\StreamFactoryInterface` | PSR-7 stream factory for creating request body streams from serialized data |
 
 #### Returns
 
-`RequestContext` — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+
+#### Throws
+
+- `InvalidArgumentException` — If request parameters are invalid
+- `JsonException` — If request serialization fails
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If request validation fails or required parameters are missing
 
 ### getStore
 
 ```php
 public function getStore(): string
-
 ```
 
-Get the store ID containing the authorization data. This identifies which OpenFGA store contains the relationship tuples and configuration to use for the permission check.
+Get the store ID containing the authorization data.
+
+This identifies which OpenFGA store contains the relationship tuples and configuration to use for the permission check.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CheckRequestInterface.php#L71)
 
@@ -141,10 +156,11 @@ Get the store ID containing the authorization data. This identifies which OpenFG
 
 ```php
 public function getTrace(): bool|null
-
 ```
 
-Get whether to include evaluation trace in the response. When enabled, the response will include detailed information about how the permission decision was reached, which is useful for debugging authorization logic.
+Get whether to include evaluation trace in the response.
+
+When enabled, the response will include detailed information about how the permission decision was reached, which is useful for debugging authorization logic.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CheckRequestInterface.php#L81)
 
@@ -156,10 +172,11 @@ Get whether to include evaluation trace in the response. When enabled, the respo
 
 ```php
 public function getTupleKey(): TupleKeyInterface
-
 ```
 
-Get the relationship tuple to check for permission. This defines the specific relationship (user, object, relation) to evaluate for authorization. For example, checking if &quot;user:alice&quot; has &quot;can_view&quot; permission on &quot;document:readme.&quot; The tuple is sent by its user, relation and object; a condition on it is not sent, because the API does not take one. Pass the values a condition needs as the check&#039;s context.
+Get the relationship tuple to check for permission.
+
+This defines the specific relationship (user, object, relation) to evaluate for authorization. For example, checking if "user:alice" has "can_view" permission on "document:readme." The tuple is sent by its user, relation and object; a condition on it is not sent, because the API does not take one. Pass the values a condition needs as the check's context.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/CheckRequestInterface.php#L93)
 

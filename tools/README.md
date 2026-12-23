@@ -1,6 +1,6 @@
 # OpenFGA PHP SDK Tools
 
-This directory contains comprehensive tooling for documentation quality, development, and code maintenance.
+This directory holds the tools that check and generate the documentation, audit the workflows, publish the wiki, and cut a release. Run one with `--help` for its options and exit codes; a documentation tool refuses an option it doesn't know.
 
 ## 📊 Documentation Quality Suite
 
@@ -13,7 +13,7 @@ composer docs
 php tools/docs-coverage.php   # API documentation coverage
 php tools/link-checker.php    # Link validation
 php tools/docs-lint.php       # Style and grammar linting
-php tools/docs-metrics.php    # Generate quality dashboard
+php tools/docs-metrics.php    # Share of documented code, valid links, clean pages and valid examples
 ```
 
 ### Documentation Coverage Analysis
@@ -21,11 +21,11 @@ php tools/docs-metrics.php    # Generate quality dashboard
 `docs-coverage.php` - Analyzes PHP source code for documentation completeness.
 
 **Features:**
-- Scans all public methods and classes
-- Identifies missing @param, @return, @throws tags
-- Checks for example code in complex methods
-- Validates @see references
-- Generates coverage reports
+- Scans every class, interface, trait and enum, and their public methods
+- Lists missing descriptions and missing @param, @return and @throws tags; asks for no @return where nothing is returned (constructors, destructors, `void` and `never`)
+- Reports the average of five figures (classes, methods, parameters, returns and throws), and fails below `--min-coverage` (90 by default)
+- Counts everything it lists and rounds down, so 100.0% means that nothing is missing
+- Fails when it finds no class, or can't load one
 
 **Usage:**
 ```bash
@@ -38,11 +38,11 @@ php tools/docs-coverage.php --format=json --min-coverage=90
 `link-checker.php` - Validates all links in documentation files.
 
 **Features:**
-- Validates HTTP/HTTPS external links
-- Checks internal file references and anchors, API reference pages included
+- Checks external HTTP and HTTPS links with `--external`, and skips them otherwise
+- Checks that the file of every other link exists, and that a page has the anchor GitHub gives the heading; a path that starts with `/` starts at the project root
+- Leaves out links in code, and counts each link once
 - Reports a link destination with an unencoded space, which Markdown doesn't read as a link; write it as `%20`
-- Validates @see references in PHPDoc
-- Parallel checking for performance
+- Includes the URLs of @see references in PHPDoc
 
 **Usage:**
 ```bash
@@ -52,19 +52,20 @@ php tools/link-checker.php --external --timeout=30
 
 ### Documentation Metrics Dashboard
 
-`docs-metrics.php` - Generates comprehensive documentation quality metrics.
+`docs-metrics.php` - Prints four measured figures and their average, and writes them to `docs-metrics.html` in the current directory.
 
-**Features:**
-- Documentation coverage metrics
-- Content freshness analysis
-- Link validation status  
-- Style compliance scores
-- Quality trends and insights
+| Figure | Measured by | Minimum |
+|--------|-------------|---------|
+| Coverage: the share of documented code | `docs-coverage.php` | 90% |
+| Valid links: the share of checked links that open; external links are not checked | `link-checker.php` | 100% |
+| Pages without a style finding | `docs-lint.php`, so Vale | 100% |
+| PHP examples that parse: the share of `php` blocks in `README.md` and `docs/`, outside `docs/API/`, that pass `php -l`; a block after `<!-- fragment -->` is left out | `PhpBlocks.php` | 100% |
+
+It fails when a figure is below its minimum. Three of the minimums are 100% because the check behind the figure accepts no problem either. It also fails, and reports no figure, when one can't be measured, for example because Vale is missing.
 
 **Usage:**
 ```bash
 php tools/docs-metrics.php
-php tools/docs-metrics.php --format=html --output=dashboard.html
 ```
 
 ### Vale Documentation Linter
@@ -74,20 +75,21 @@ php tools/docs-metrics.php --format=html --output=dashboard.html
 **Requirements:** Vale must be installed locally for `composer docs` to run. CI pins Vale 3.31.0, so use that version to get the same findings.
 
 **Features:**
-- Grammar and style checking
-- Technical writing best practices
-- Configurable rules for technical documentation
-- Integration with popular style guides
+- Lints `README.md`, `CHANGELOG.md`, `CLAUDE.md` and `docs/` when you name no path, and leaves out the generated `docs/API/`
+- Fails on a warning or an error; `.vale.ini` hides suggestions
+- Fails when Vale can't run or a path you name doesn't exist
+- Prints only the counts and the findings with `--format=json`
+- Leaves out known false positives, such as product names in headings
 
 **Usage:**
 ```bash
 php tools/docs-lint.php
-php tools/docs-lint.php docs/ src/
+php tools/docs-lint.php README.md docs/
 ```
 
 **Configuration:**
 - Vale configuration: `.vale.ini`
-- Style guides: `styles/` directory (Google, Microsoft)
+- Style guides: `styles/` directory (Google, Microsoft, OpenFGA)
 - Focuses on important style issues while allowing technical terminology
 - Minimum alert level: warning
 
@@ -95,7 +97,9 @@ php tools/docs-lint.php docs/ src/
 
 ### Documentation Generator
 
-`docs/generate.php` - Generates API documentation from PHP docblocks.
+`docs/generate.php` - Generates the API reference in `docs/API/` from PHP docblocks. Install its dependencies first with `composer install --working-dir=tools/docs`; without them, or when a page cannot be generated or written, it fails.
+
+After it has written every page, it removes the generated pages of classes and namespaces that `src/` no longer has, and names them. A file it didn't write stays, and it names a Markdown one. When a page fails, nothing is removed.
 
 `composer release <version>` runs this generator and `llms-generator.php` after it sets the version, and commits what they change under `docs/API/` and in `llms.txt` with the release, so the API reference shows the version being released. It stops before it changes anything when the generator's dependencies are missing (`composer install --working-dir=tools/docs`), and stops before the commit when a generator fails or changes any other file.
 
@@ -103,6 +107,20 @@ php tools/docs-lint.php docs/ src/
 ```bash
 composer docs:update
 php tools/docs/generate.php
+```
+
+### llms.txt Generator
+
+`llms-generator.php` - Writes `llms.txt`, the index of the documentation for AI assistants, in the [llms.txt](https://llmstxt.org) format.
+
+The guides come from `docs/README.md`, the examples from `examples/snippets/`, and the API reference from `docs/API/`: every page is linked with the first sentence of its description, so run `docs/generate.php` first, as `composer docs:update` does. The namespaces that applications use are listed in `APPLICATION_FOLDERS`; every other namespace goes under the final `## Optional` section, which a reader may skip for a shorter context.
+
+It fails, and leaves `llms.txt` as it was, when `docs/API/` is missing or a page has no description. The description is the class's docblock summary, or for a namespace the entry in `getDirectoryDescription()` in `docs/DocumentationGenerator.php`.
+
+**Usage:**
+```bash
+composer docs:update
+php tools/llms-generator.php
 ```
 
 ## 🔒 Security Tools
@@ -177,14 +195,15 @@ The tools integrate into the standard development workflow:
 
 - `.vale.ini` - Vale documentation linter configuration
 - `tools/docs/composer.json` - Documentation generator dependencies
-- `tools/docs/documentation.twig` - Documentation template
+- `tools/docs/documentation.twig` - Template of a class page
+- `tools/docs/api-toc.twig` - Template of the index, `API-Index.md`
 
 ## Adding New Tools
 
 When adding new tools:
 
 1. Create the tool in the `tools/` directory
-2. Make it executable with `chmod +x`
+2. Add tests in `tests/Tools/`
 3. Add appropriate Composer scripts
 4. Document usage in this README
 5. Include in relevant workflow scripts (lint, test, etc.)

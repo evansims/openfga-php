@@ -1,6 +1,8 @@
 # EvaluationResponseInterface
 
-The answer to an AuthZEN access evaluation. Read `getDecision()` to learn whether the subject may perform the action on the resource, and `getContext()` for any details the server returned with it.
+The answer to an AuthZEN access evaluation.
+
+Read `getDecision()` to learn whether the subject may perform the action on the resource, and `getContext()` for any details the server returned with it.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,9 +12,10 @@ The answer to an AuthZEN access evaluation. Read `getDecision()` to learn whethe
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getContext()`](#getcontext)
+  - [`fromResponse()`](#fromresponse)
+  - [`getContext()`](#getcontext)
   - [`getDecision()`](#getdecision)
+  - [`schema()`](#schema)
 
 </details>
 
@@ -35,11 +38,42 @@ The answer to an AuthZEN access evaluation. Read `getDecision()` to learn whethe
 
 ## Methods
 
+### fromResponse
+
+```php
+public static function fromResponse(
+    Psr\Http\Message\ResponseInterface $response,
+    Psr\Http\Message\RequestInterface $request,
+    SchemaValidatorInterface $validator,
+): static
+```
+
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ResponseInterface.php#L44)
+
+#### Parameters
+
+| Name         | Type                                                                    | Description                                               |
+| ------------ | ----------------------------------------------------------------------- | --------------------------------------------------------- |
+| `$response`  | `Psr\Http\Message\ResponseInterface`                                    | The raw HTTP response from the OpenFGA API                |
+| `$request`   | `Psr\Http\Message\RequestInterface`                                     | The original HTTP request that generated this response    |
+| `$validator` | [`SchemaValidatorInterface`](../../Schemas/SchemaValidatorInterface.md) | Schema validator for parsing and validating response data |
+
+#### Returns
+
+`static` — The parsed and validated response instance containing the API response data
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — When network-related errors, client-side errors, or response parsing failures occur
+
 ### getContext
 
 ```php
 public function getContext(): array<string, mixed>|null
-
 ```
 
 Get the details the server returned with the decision.
@@ -48,25 +82,34 @@ Get the details the server returned with the decision.
 
 #### Returns
 
-`array`&lt;`string`, `mixed`&gt; &#124; `null`
-
-```php
-The context, for example `[&#039;id&#039; =&gt; &#039;evaluation-1&#039;]`, or null when none was
-returned
-
-```
+`array`&lt;`string`, `mixed`&gt; &#124; `null` — The context, for example `['id' => 'evaluation-1']`, or null when none was returned
 
 ### getDecision
 
 ```php
 public function getDecision(): bool
-
 ```
 
-Get whether the subject may perform the action on the resource. A response without a decision reads as a denial.
+Get whether the subject may perform the action on the resource.
+
+A response without a decision reads as a denial.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/EvaluationResponseInterface.php#L51)
 
 #### Returns
 
 `bool` — True when access is permitted, false when it is denied
+
+### schema
+
+```php
+public static function schema(): SchemaInterface
+```
+
+Get the schema definition for this response.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/EvaluationResponseInterface.php#L30)
+
+#### Returns
+
+[`SchemaInterface`](../../Schemas/SchemaInterface.md) — The schema that validates the response body

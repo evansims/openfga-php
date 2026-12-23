@@ -1,6 +1,8 @@
 # HttpClientInterface
 
-HTTP client interface for sending HTTP requests. This interface abstracts the HTTP client implementation, allowing different HTTP clients to be used interchangeably. It follows the PSR-18 HTTP Client standard for compatibility.
+HTTP client interface for sending HTTP requests.
+
+This interface abstracts the HTTP client implementation, allowing different HTTP clients to be used interchangeably. It follows the PSR-18 HTTP Client standard for compatibility.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -8,8 +10,7 @@ HTTP client interface for sending HTTP requests. This interface abstracts the HT
 - [Namespace](#namespace)
 - [Source](#source)
 - [Methods](#methods)
-
-- [`send()`](#send)
+  - [`send()`](#send)
 
 </details>
 
@@ -27,7 +28,6 @@ HTTP client interface for sending HTTP requests. This interface abstracts the HT
 
 ```php
 public function send(RequestInterface $request): ResponseInterface
-
 ```
 
 Send an HTTP request and return the response.
@@ -36,10 +36,14 @@ Send an HTTP request and return the response.
 
 #### Parameters
 
-| Name       | Type                                                  | Description              |
-| ---------- | ----------------------------------------------------- | ------------------------ |
-| `$request` | [`RequestInterface`](../Requests/RequestInterface.md) | The HTTP request to send |
+| Name       | Type                                | Description              |
+| ---------- | ----------------------------------- | ------------------------ |
+| `$request` | `Psr\Http\Message\RequestInterface` | The HTTP request to send |
 
 #### Returns
 
-[`ResponseInterface`](../Responses/ResponseInterface.md) — The HTTP response
+`Psr\Http\Message\ResponseInterface` — The HTTP response
+
+#### Throws
+
+- `Psr\Http\Client\ClientExceptionInterface` — If an error happens during processing the request

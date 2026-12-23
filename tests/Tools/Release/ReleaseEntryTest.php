@@ -47,6 +47,13 @@ describe('release entry', function (): void {
         expect($result['output'])->not->toContain('Deprecated:');
     });
 
+    it('prints the usage with --help, and succeeds', function (): void {
+        $result = runReleaseEntry('--help');
+
+        expect($result['exitCode'])->toBe(0)
+            ->and($result['output'])->toStartWith('Usage:');
+    });
+
     it('refuses an invalid version before running any command', function (): void {
         $result = runReleaseEntry('v1.2.3');
 

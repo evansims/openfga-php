@@ -7,6 +7,10 @@ namespace OpenFGA\Models\Collections;
 use OpenFGA\Models\{ModelInterface, RelationReference, RelationReferenceInterface};
 
 /**
+ * A list of the types of user a relation accepts directly.
+ *
+ * Get one from `getDirectlyRelatedUserTypes()` on a relation's metadata.
+ *
  * @extends IndexedCollection<\OpenFGA\Models\RelationReferenceInterface>
  */
 final class RelationReferences extends IndexedCollection implements RelationReferencesInterface

@@ -4,96 +4,23 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Integration;
 
+use OpenFGA\Tools\PhpBlocks;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
-use function count;
 use function dirname;
 use function strlen;
+
+require_once __DIR__ . '/../../tools/PhpBlocks.php';
 
 /*
  * Tests to ensure all code snippets embedded in documentation are valid and tested.
  */
 describe('Documentation Snippets', function (): void {
     test('every PHP block in the docs parses', function (): void {
-        $root = dirname(__DIR__, 2);
-        $files = [$root . '/README.md'];
+        ['blocks' => $blocks, 'errors' => $errors] = PhpBlocks::check(dirname(__DIR__, 2));
 
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($root . '/docs', RecursiveDirectoryIterator::SKIP_DOTS),
-        );
-
-        foreach ($iterator as $file) {
-            $relative = substr($file->getPathname(), strlen($root) + 1);
-
-            if ($file->isFile() && 'md' === $file->getExtension() && ! str_starts_with($relative, 'docs/API/')) {
-                $files[] = $file->getPathname();
-            }
-        }
-
-        sort($files);
-
-        $errors = [];
-
-        foreach ($files as $path) {
-            $relative = substr($path, strlen($root) + 1);
-            $lines = explode("\n", file_get_contents($path));
-            $previous = '';
-            $count = count($lines);
-
-            for ($number = 0; $number < $count; ++$number) {
-                if (1 !== preg_match('/^(\s*)```php\b[^`]*$/i', $lines[$number], $fence)) {
-                    if ('' !== trim($lines[$number])) {
-                        $previous = trim($lines[$number]);
-                    }
-
-                    continue;
-                }
-
-                $fenceLine = $number + 1;
-                $isFragment = '<!-- fragment -->' === $previous;
-                $body = [];
-
-                for (++$number; $number < $count && 1 !== preg_match('/^\s*```\s*$/', $lines[$number]); ++$number) {
-                    $body[] = str_starts_with($lines[$number], $fence[1])
-                        ? substr($lines[$number], strlen($fence[1]))
-                        : $lines[$number];
-                }
-
-                $previous = '```';
-
-                if ($isFragment) {
-                    continue;
-                }
-
-                $code = implode("\n", $body);
-                $prepended = ! str_starts_with(ltrim($code), '<?php');
-
-                if ($prepended) {
-                    $code = "<?php\n" . $code;
-                }
-
-                $temporary = tempnam(sys_get_temp_dir(), 'docs-snippet-');
-                file_put_contents($temporary, $code);
-                $output = [];
-                exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($temporary) . ' 2>&1', $output, $exitCode);
-                unlink($temporary);
-
-                if (0 !== $exitCode) {
-                    $message = trim(implode(' ', $output));
-
-                    $pattern = '/((?:Parse|Fatal) error):\s+(.*?) in \S+ on line (\d+)/';
-
-                    if (1 === preg_match($pattern, $message, $parsed)) {
-                        $line = $fenceLine + (int) $parsed[3] - ($prepended ? 1 : 0);
-                        $message = "{$parsed[1]}: {$parsed[2]} on line {$line}";
-                    }
-
-                    $errors[] = "{$relative}, block starting at line {$fenceLine}: {$message}";
-                }
-            }
-        }
-
+        expect($blocks)->toBeGreaterThan(0);
         expect($errors)->toBe([]);
     });
 

@@ -62,6 +62,11 @@ WIKI_URL="https://github.com/evansims/openfga-php.wiki.git"
 DRY_RUN=false
 OUTPUT=""
 
+if [ "${1:-}" = "--help" ] && [ $# -eq 1 ]; then
+    usage
+    exit 0
+fi
+
 if [ "${1:-}" = "--dry-run" ]; then
     DRY_RUN=true
     OUTPUT="${2:-}"

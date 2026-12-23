@@ -1,6 +1,8 @@
 # ValidationServiceInterface
 
-Service for validating data against schemas. This service encapsulates the validation logic, separating it from object construction concerns. It validates data structures against registered schemas and provides detailed error reporting.
+Service for validating data against schemas.
+
+This service encapsulates the validation logic, separating it from object construction concerns. It validates data structures against registered schemas and provides detailed error reporting.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -9,8 +11,7 @@ Service for validating data against schemas. This service encapsulates the valid
 - [Source](#source)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`hasSchema()`](#hasschema)
+  - [`hasSchema()`](#hasschema)
   - [`registerSchema()`](#registerschema)
   - [`validate()`](#validate)
   - [`validateProperty()`](#validateproperty)
@@ -35,7 +36,6 @@ Service for validating data against schemas. This service encapsulates the valid
 
 ```php
 public function hasSchema(string $className): bool
-
 ```
 
 Check if a schema is registered for a class.
@@ -56,7 +56,6 @@ Check if a schema is registered for a class.
 
 ```php
 public function registerSchema(SchemaInterface $schema): self
-
 ```
 
 Register a schema for validation.
@@ -77,10 +76,11 @@ Register a schema for validation.
 
 ```php
 public function validate(mixed $data, string $className): array<string, mixed>
-
 ```
 
-Validate data against a schema. Validates the provided data against the schema for the specified class. This method only validates structure and types, it does not construct objects.
+Validate data against a schema.
+
+Validates the provided data against the schema for the specified class. This method only validates structure and types, it does not construct objects.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/ValidationServiceInterface.php#L47)
 
@@ -95,11 +95,14 @@ Validate data against a schema. Validates the provided data against the schema f
 
 `array`&lt;`string`, `mixed`&gt; — The validated data (may be normalized/cleaned)
 
+#### Throws
+
+- [`SerializationException`](../Exceptions/SerializationException.md) — If validation fails
+
 ### validateProperty
 
 ```php
 public function validateProperty(mixed $value, SchemaPropertyInterface $property, string $path): mixed
-
 ```
 
 Validate a property value against its schema definition.
@@ -117,3 +120,7 @@ Validate a property value against its schema definition.
 #### Returns
 
 `mixed` — The validated value
+
+#### Throws
+
+- [`SerializationException`](../Exceptions/SerializationException.md) — If validation fails

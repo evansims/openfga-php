@@ -1,6 +1,8 @@
 # EventInterface
 
-Base interface for all domain events. Events represent something significant that happened in the domain. They are immutable value objects that capture the facts about what occurred.
+Base interface for all domain events.
+
+Events represent something significant that happened in the domain. They are immutable value objects that capture the facts about what occurred.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -8,8 +10,7 @@ Base interface for all domain events. Events represent something significant tha
 - [Namespace](#namespace)
 - [Source](#source)
 - [Methods](#methods)
-
-- [`getEventId()`](#geteventid)
+  - [`getEventId()`](#geteventid)
   - [`getEventType()`](#geteventtype)
   - [`getOccurredAt()`](#getoccurredat)
   - [`getPayload()`](#getpayload)
@@ -32,7 +33,6 @@ Base interface for all domain events. Events represent something significant tha
 
 ```php
 public function getEventId(): string
-
 ```
 
 Get the unique identifier for this event.
@@ -47,7 +47,6 @@ Get the unique identifier for this event.
 
 ```php
 public function getEventType(): string
-
 ```
 
 Get the name/type of this event.
@@ -62,7 +61,6 @@ Get the name/type of this event.
 
 ```php
 public function getOccurredAt(): DateTimeImmutable
-
 ```
 
 Get when this event occurred.
@@ -77,7 +75,6 @@ Get when this event occurred.
 
 ```php
 public function getPayload(): array<string, mixed>
-
 ```
 
 Get the event payload data.
@@ -92,7 +89,6 @@ Get the event payload data.
 
 ```php
 public function isPropagationStopped(): bool
-
 ```
 
 Check if event propagation should be stopped.
@@ -107,7 +103,6 @@ Check if event propagation should be stopped.
 
 ```php
 public function stopPropagation(): void
-
 ```
 
 Stop event propagation to remaining listeners.

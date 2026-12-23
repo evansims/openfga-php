@@ -1,6 +1,8 @@
 # OperationCompletedEvent
 
-Event fired when a high-level operation completes. This event tracks the completion of business operations with success/failure information.
+Event fired when a high-level operation completes.
+
+This event tracks the completion of business operations with success/failure information.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -9,8 +11,8 @@ Event fired when a high-level operation completes. This event tracks the complet
 - [Source](#source)
 - [Implements](#implements)
 - [Methods](#methods)
-
-- [`getContext()`](#getcontext)
+  - [Constructor](#constructor)
+  - [`getContext()`](#getcontext)
   - [`getEventId()`](#geteventid)
   - [`getEventType()`](#geteventtype)
   - [`getException()`](#getexception)
@@ -40,14 +42,43 @@ Event fired when a high-level operation completes. This event tracks the complet
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(
+    string $operation,
+    bool $success,
+    ?Throwable $exception = null,
+    ?string $storeId = null,
+    ?string $modelId = null,
+    array<string, mixed> $context = [],
+    mixed $result = null,
+)
+```
+
+Create a new operation completed event.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L29)
+
+#### Parameters
+
+| Name         | Type                             | Description                                                                |
+| ------------ | -------------------------------- | -------------------------------------------------------------------------- |
+| `$operation` | `string`                         | The OpenFGA operation name (for example, 'check', 'write')                 |
+| `$success`   | `bool`                           | Whether the operation succeeded                                            |
+| `$exception` | `Throwable` &#124; `null`        | The error the operation failed with, or null when it succeeded             |
+| `$storeId`   | `string` &#124; `null`           | The store ID for the operation, or null if not applicable                  |
+| `$modelId`   | `string` &#124; `null`           | The model ID for the operation, or null if not applicable                  |
+| `$context`   | `array`&lt;`string`, `mixed`&gt; | Attributes recorded with the operation, by name                            |
+| `$result`    | `mixed`                          | The result of the operation, typically a response object, or null for none |
+
 ### getContext
 
 ```php
 public function getContext(): array<string, mixed>
-
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L50)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L52)
 
 #### Returns
 
@@ -57,7 +88,6 @@ public function getContext(): array<string, mixed>
 
 ```php
 public function getEventId(): string
-
 ```
 
 Get the unique identifier for this event.
@@ -72,7 +102,6 @@ Get the unique identifier for this event.
 
 ```php
 public function getEventType(): string
-
 ```
 
 Get the name/type of this event.
@@ -87,12 +116,11 @@ Get the name/type of this event.
 
 ```php
 public function getException(): Throwable|null
-
 ```
 
 Get the exception if the operation failed.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L60)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L62)
 
 #### Returns
 
@@ -102,12 +130,11 @@ Get the exception if the operation failed.
 
 ```php
 public function getModelId(): string|null
-
 ```
 
 Get the model ID for the operation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L70)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L72)
 
 #### Returns
 
@@ -117,7 +144,6 @@ Get the model ID for the operation.
 
 ```php
 public function getOccurredAt(): DateTimeImmutable
-
 ```
 
 Get when this event occurred.
@@ -132,22 +158,20 @@ Get when this event occurred.
 
 ```php
 public function getOperation(): string
-
 ```
 
 Get the OpenFGA operation name.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L80)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L82)
 
 #### Returns
 
-`string` — The operation name (for example, &#039;check&#039;, &#039;write&#039;, &#039;read&#039;)
+`string` — The operation name (for example, 'check', 'write', 'read')
 
 ### getPayload
 
 ```php
 public function getPayload(): array
-
 ```
 
 Get the event payload data.
@@ -156,18 +180,17 @@ Get the event payload data.
 
 #### Returns
 
-`array` — The event data
+`array`&lt;`string`, `mixed`&gt; — The event data
 
 ### getResult
 
 ```php
 public function getResult(): mixed
-
 ```
 
 Get the result of the operation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L90)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L92)
 
 #### Returns
 
@@ -177,12 +200,11 @@ Get the result of the operation.
 
 ```php
 public function getStoreId(): string|null
-
 ```
 
 Get the store ID for the operation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L100)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L102)
 
 #### Returns
 
@@ -192,7 +214,6 @@ Get the store ID for the operation.
 
 ```php
 public function isPropagationStopped(): bool
-
 ```
 
 Check if event propagation should be stopped.
@@ -207,12 +228,11 @@ Check if event propagation should be stopped.
 
 ```php
 public function isSuccessful(): bool
-
 ```
 
 Check if the operation completed successfully.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L110)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Events/OperationCompletedEvent.php#L112)
 
 #### Returns
 
@@ -222,7 +242,6 @@ Check if the operation completed successfully.
 
 ```php
 public function stopPropagation(): void
-
 ```
 
 Stop event propagation to remaining listeners.

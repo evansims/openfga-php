@@ -1,6 +1,10 @@
 # UsersetUser
 
-Represents a user reference through a userset relationship. UsersetUser defines a user specification in the format &quot;object#relation&quot; where users are identified through their relationship to an object rather than direct user identifiers. This enables dynamic user groups based on relationships. Use this when you need to reference users through relationship-based groups rather than explicit user lists.
+Represents a user reference through a userset relationship.
+
+UsersetUser defines a user specification in the format "object#relation" where users are identified through their relationship to an object rather than direct user identifiers. This enables dynamic user groups based on relationships.
+
+Use this when you need to reference users through relationship-based groups rather than explicit user lists.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -11,8 +15,8 @@ Represents a user reference through a userset relationship. UsersetUser defines 
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
-
-- [`getId()`](#getid)
+  - [Constructor](#constructor)
+  - [`getId()`](#getid)
   - [`getRelation()`](#getrelation)
   - [`getType()`](#gettype)
   - [`jsonSerialize()`](#jsonserialize)
@@ -46,14 +50,31 @@ Represents a user reference through a userset relationship. UsersetUser defines 
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(string $type, string $id, string $relation)
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersetUser.php#L32)
+
+#### Parameters
+
+| Name        | Type     | Description                               |
+| ----------- | -------- | ----------------------------------------- |
+| `$type`     | `string` | The type of the userset user              |
+| `$id`       | `string` | The unique identifier of the userset user |
+| `$relation` | `string` | The relation for the userset user         |
+
 ### getId
 
 ```php
 public function getId(): string
-
 ```
 
-Get the object identifier in the userset reference. This represents the specific object instance that the userset refers to. For example, in &quot;group:eng#member,&quot; this would return &quot;eng.&quot;
+Get the object identifier in the userset reference.
+
+This represents the specific object instance that the userset refers to. For example, in "group:eng#member," this would return "eng."
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersetUser.php#L59)
 
@@ -65,10 +86,11 @@ Get the object identifier in the userset reference. This represents the specific
 
 ```php
 public function getRelation(): string
-
 ```
 
-Get the relation name in the userset reference. This represents the specific relation on the referenced object that defines the userset. For example, in &quot;group:eng#member,&quot; this would return &quot;member.&quot;
+Get the relation name in the userset reference.
+
+This represents the specific relation on the referenced object that defines the userset. For example, in "group:eng#member," this would return "member."
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersetUser.php#L68)
 
@@ -80,10 +102,11 @@ Get the relation name in the userset reference. This represents the specific rel
 
 ```php
 public function getType(): string
-
 ```
 
-Get the object type in the userset reference. This represents the type of object that the userset refers to. For example, in &quot;group:eng#member,&quot; this would return &quot;group.&quot;
+Get the object type in the userset reference.
+
+This represents the type of object that the userset refers to. For example, in "group:eng#member," this would return "group."
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersetUser.php#L77)
 
@@ -95,28 +118,35 @@ Get the object type in the userset reference. This represents the type of object
 
 ```php
 public function jsonSerialize(): array
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersetUser.php#L86)
 
 #### Returns
 
-`array`
+`array{type: string, id: string, relation: string}`
 
 ### schema
 
-*<small>Implements Models\UsersetUserInterface</small>*
-
 ```php
-public function schema(): SchemaInterface
-
+public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model&#039;s schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UsersetUser.php#L43)
 
 #### Returns
 
-`SchemaInterface` — The schema definition containing validation rules and property specifications for this model
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition containing validation rules and property specifications for this model

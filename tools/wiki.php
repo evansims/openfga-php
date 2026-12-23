@@ -41,7 +41,7 @@ if (2 !== count($arguments) || ! in_array($arguments[0], ['build', 'check'], tru
 
         USAGE);
 
-    exit(2);
+    exit(['--help'] === $arguments ? 0 : 2);
 }
 
 [$command, $directory] = $arguments;

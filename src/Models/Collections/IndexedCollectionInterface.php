@@ -288,16 +288,16 @@ interface IndexedCollectionInterface extends ArrayAccess, Countable, Iterator, J
     public function valid(): bool;
 
     /**
-     * Create a new collection with the specified items.
+     * Copy the collection and add items to the copy.
      *
-     * This method creates a fresh collection instance containing only
-     * the provided items, leaving the original collection unchanged.
+     * The copy holds this collection's items followed by the provided ones.
+     * Unlike add(), this leaves the collection itself unchanged.
      *
-     * @param iterable<T>|T ...$items Items to include in the new collection
+     * @param iterable<T>|T ...$items Items to add to the copy
      *
      * @throws ClientException If any item is not of the expected type
      *
-     * @return static A new collection instance containing the specified items
+     * @return static A new collection holding the items of both
      */
     public function withItems(...$items): static;
 }

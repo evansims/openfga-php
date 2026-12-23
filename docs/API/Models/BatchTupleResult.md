@@ -1,6 +1,8 @@
 # BatchTupleResult
 
-Represents the result of a batch tuple operation. This model tracks the results of processing a batch of tuple operations, including successful chunks, failed chunks, and overall statistics. It provides methods to analyze the success rate and retrieve details about any failures that occurred during processing.
+Represents the result of a batch tuple operation.
+
+This model tracks the results of processing a batch of tuple operations, including successful chunks, failed chunks, and overall statistics. It provides methods to analyze the success rate and retrieve details about any failures that occurred during processing.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -11,8 +13,8 @@ Represents the result of a batch tuple operation. This model tracks the results 
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
-
-- [`getErrors()`](#geterrors)
+  - [Constructor](#constructor)
+  - [`getErrors()`](#geterrors)
   - [`getFailedChunks()`](#getfailedchunks)
   - [`getFirstError()`](#getfirsterror)
   - [`getResponses()`](#getresponses)
@@ -55,11 +57,38 @@ Represents the result of a batch tuple operation. This model tracks the results 
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(
+    int $totalOperations,
+    int $totalChunks,
+    int $successfulChunks,
+    int $failedChunks,
+    array<mixed> $responses = [],
+    array<Throwable> $errors = [],
+)
+```
+
+Create a new batch tuple result.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleResult.php#L41)
+
+#### Parameters
+
+| Name                | Type                       | Description                                  |
+| ------------------- | -------------------------- | -------------------------------------------- |
+| `$totalOperations`  | `int`                      | Total number of tuple operations requested   |
+| `$totalChunks`      | `int`                      | Total number of chunks processed             |
+| `$successfulChunks` | `int`                      | Number of chunks that completed successfully |
+| `$failedChunks`     | `int`                      | Number of chunks that failed                 |
+| `$responses`        | `array`&lt;`mixed`&gt;     | Successful responses from completed chunks   |
+| `$errors`           | `array`&lt;`Throwable`&gt; | Errors from failed chunks                    |
+
 ### getErrors
 
 ```php
 public function getErrors(): array
-
 ```
 
 Get all errors from failed chunks.
@@ -68,13 +97,12 @@ Get all errors from failed chunks.
 
 #### Returns
 
-`array` — Errors from failed API calls
+`array`&lt;`Throwable`&gt; — Errors from failed API calls
 
 ### getFailedChunks
 
 ```php
 public function getFailedChunks(): int
-
 ```
 
 Get the number of chunks that failed.
@@ -89,7 +117,6 @@ Get the number of chunks that failed.
 
 ```php
 public function getFirstError(): ?Throwable
-
 ```
 
 Get the first error that occurred.
@@ -104,7 +131,6 @@ Get the first error that occurred.
 
 ```php
 public function getResponses(): array
-
 ```
 
 Get all successful responses from completed chunks.
@@ -113,13 +139,12 @@ Get all successful responses from completed chunks.
 
 #### Returns
 
-`array` — Responses from successful API calls
+`array`&lt;`mixed`&gt; — Responses from successful API calls
 
 ### getSuccessRate
 
 ```php
 public function getSuccessRate(): float
-
 ```
 
 Calculate the success rate as a percentage.
@@ -134,7 +159,6 @@ Calculate the success rate as a percentage.
 
 ```php
 public function getSuccessfulChunks(): int
-
 ```
 
 Get the number of chunks that completed successfully.
@@ -149,7 +173,6 @@ Get the number of chunks that completed successfully.
 
 ```php
 public function getTotalChunks(): int
-
 ```
 
 Get the total number of chunks that were processed.
@@ -164,7 +187,6 @@ Get the total number of chunks that were processed.
 
 ```php
 public function getTotalOperations(): int
-
 ```
 
 Get the total number of tuple operations that were requested.
@@ -179,7 +201,6 @@ Get the total number of tuple operations that were requested.
 
 ```php
 public function isCompleteFailure(): bool
-
 ```
 
 Check if all chunks failed.
@@ -194,7 +215,6 @@ Check if all chunks failed.
 
 ```php
 public function isCompleteSuccess(): bool
-
 ```
 
 Check if all chunks completed successfully.
@@ -209,7 +229,6 @@ Check if all chunks completed successfully.
 
 ```php
 public function isPartialSuccess(): bool
-
 ```
 
 Check if some chunks succeeded and some failed.
@@ -224,7 +243,6 @@ Check if some chunks succeeded and some failed.
 
 ```php
 public function jsonSerialize(): array<string, mixed>
-
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleResult.php#L187)
@@ -235,32 +253,34 @@ public function jsonSerialize(): array<string, mixed>
 
 ### schema
 
-*<small>Implements Models\BatchTupleResultInterface</small>*
-
 ```php
-public function schema(): SchemaInterface
-
+public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
 Get the JSON schema for this model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleResultInterface.php#L25)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleResult.php#L61)
 
 #### Returns
 
-`SchemaInterface` — The schema definition
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition
 
 ### throwOnFailure
 
 ```php
 public function throwOnFailure(): void
-
 ```
 
-Throw an exception if any chunks failed. If there were failures, throws the first error that occurred. This is useful for treating partial failures as complete failures when strict error handling is required.
+Throw an exception if any chunks failed.
+
+If there were failures, throws the first error that occurred. This is useful for treating partial failures as complete failures when strict error handling is required.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleResult.php#L205)
 
 #### Returns
 
 `void`
+
+#### Throws
+
+- `Throwable` — The first error that occurred

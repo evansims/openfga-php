@@ -1,6 +1,10 @@
 # WriteTuplesResponseInterface
 
-Interface for tuple writing response objects. This interface defines the contract for responses returned when writing relationship tuples to an OpenFGA store. The response handles both transactional and non-transactional write modes, providing appropriate feedback for each operation type. In transactional mode, all changes succeed or fail together. In non-transactional mode, operations are processed independently with detailed success/failure tracking.
+Interface for tuple writing response objects.
+
+This interface defines the contract for responses returned when writing relationship tuples to an OpenFGA store. The response handles both transactional and non-transactional write modes, providing appropriate feedback for each operation type.
+
+In transactional mode, all changes succeed or fail together. In non-transactional mode, operations are processed independently with detailed success/failure tracking.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +14,8 @@ Interface for tuple writing response objects. This interface defines the contrac
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getErrors()`](#geterrors)
+  - [`fromResponse()`](#fromresponse)
+  - [`getErrors()`](#geterrors)
   - [`getFailedChunks()`](#getfailedchunks)
   - [`getFirstError()`](#getfirsterror)
   - [`getSuccessRate()`](#getsuccessrate)
@@ -45,11 +49,42 @@ Interface for tuple writing response objects. This interface defines the contrac
 
 ## Methods
 
+### fromResponse
+
+```php
+public static function fromResponse(
+    Psr\Http\Message\ResponseInterface $response,
+    Psr\Http\Message\RequestInterface $request,
+    SchemaValidatorInterface $validator,
+): static
+```
+
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ResponseInterface.php#L44)
+
+#### Parameters
+
+| Name         | Type                                                                 | Description                                               |
+| ------------ | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| `$response`  | `Psr\Http\Message\ResponseInterface`                                 | The raw HTTP response from the OpenFGA API                |
+| `$request`   | `Psr\Http\Message\RequestInterface`                                  | The original HTTP request that generated this response    |
+| `$validator` | [`SchemaValidatorInterface`](../Schemas/SchemaValidatorInterface.md) | Schema validator for parsing and validating response data |
+
+#### Returns
+
+`static` — The parsed and validated response instance containing the API response data
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — When network-related errors, client-side errors, or response parsing failures occur
+
 ### getErrors
 
 ```php
 public function getErrors(): array<Throwable>
-
 ```
 
 Get all errors that occurred during processing.
@@ -64,7 +99,6 @@ Get all errors that occurred during processing.
 
 ```php
 public function getFailedChunks(): int
-
 ```
 
 Get the number of failed chunks.
@@ -79,7 +113,6 @@ Get the number of failed chunks.
 
 ```php
 public function getFirstError(): Throwable|null
-
 ```
 
 Get the first error that occurred.
@@ -94,7 +127,6 @@ Get the first error that occurred.
 
 ```php
 public function getSuccessRate(): float
-
 ```
 
 Calculate the success rate of the operation.
@@ -109,7 +141,6 @@ Calculate the success rate of the operation.
 
 ```php
 public function getSuccessfulChunks(): int
-
 ```
 
 Get the number of successfully processed chunks.
@@ -124,7 +155,6 @@ Get the number of successfully processed chunks.
 
 ```php
 public function getTotalChunks(): int
-
 ```
 
 Get the total number of chunks processed (non-transactional mode).
@@ -139,7 +169,6 @@ Get the total number of chunks processed (non-transactional mode).
 
 ```php
 public function getTotalOperations(): int
-
 ```
 
 Get the total number of tuple operations processed.
@@ -154,7 +183,6 @@ Get the total number of tuple operations processed.
 
 ```php
 public function isCompleteFailure(): bool
-
 ```
 
 Check if all operations failed.
@@ -169,7 +197,6 @@ Check if all operations failed.
 
 ```php
 public function isCompleteSuccess(): bool
-
 ```
 
 Check if all operations completed successfully.
@@ -184,7 +211,6 @@ Check if all operations completed successfully.
 
 ```php
 public function isPartialSuccess(): bool
-
 ```
 
 Check if some operations succeeded and some failed.
@@ -199,7 +225,6 @@ Check if some operations succeeded and some failed.
 
 ```php
 public function isTransactional(): bool
-
 ```
 
 Check if the operation was executed in transactional mode.
@@ -214,7 +239,6 @@ Check if the operation was executed in transactional mode.
 
 ```php
 public function throwOnFailure(): void
-
 ```
 
 Throw an exception if any operations failed.
@@ -224,3 +248,7 @@ Throw an exception if any operations failed.
 #### Returns
 
 `void`
+
+#### Throws
+
+- `Throwable` — The first error that occurred

@@ -9,6 +9,10 @@ use OpenFGA\Schemas\{CollectionSchema, CollectionSchemaInterface};
 use Override;
 
 /**
+ * A list of the users at a leaf of a relationship's userset tree.
+ *
+ * Get one from `getUsers()` on a leaf of an expand response.
+ *
  * @extends IndexedCollection<\OpenFGA\Models\UsersListUserInterface>
  */
 final class UsersList extends IndexedCollection implements UsersListInterface

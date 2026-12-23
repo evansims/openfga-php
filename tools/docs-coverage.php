@@ -3,33 +3,9 @@
 declare(strict_types=1);
 
 /**
- * Documentation Coverage Analyzer for OpenFGA PHP SDK.
+ * Measures how much of the source is documented, and lists what is missing.
  *
- * This tool analyzes PHP source code to identify documentation gaps and ensure
- * comprehensive API documentation coverage. It's designed to align with our
- * code quality standards and linting tools (Rector, PHP-CS-Fixer).
- *
- * Features:
- * - Scans all public methods and classes
- * - Recognizes @inheritDoc as valid documentation (per CLAUDE.md guidelines)
- * - Skips @return documentation for void methods (removed by linters)
- * - Identifies missing @param, @throws tags where meaningful
- * - Generates realistic coverage reports
- * - Aligns with interface-first design patterns
- *
- * Usage:
- *   php tools/docs-coverage.php [options]
- *
- * Options:
- *   --format=json|table|markdown  Output format (default: table)
- *   --min-coverage=90            Minimum coverage threshold (default: 90)
- *   --output=file.txt            Save report to file
- *   --exclude=pattern            Exclude files matching pattern
- *
- * Exit codes:
- *   0 - Coverage meets minimum threshold
- *   1 - Coverage below threshold
- *   2 - Tool error or configuration issue
+ * Run it with --help for its usage and exit codes.
  */
 
 namespace OpenFGA\Tools;
@@ -48,6 +24,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
 use RegexIterator;
+use RuntimeException;
 use Throwable;
 
 use function array_slice;
@@ -55,16 +32,29 @@ use function count;
 use function in_array;
 use function is_int;
 use function sprintf;
-use function strlen;
+
+require_once __DIR__ . '/CommandLine.php';
 
 /**
  * Documentation coverage analyzer for PHP source code.
  *
- * @psalm-type Coverage = array{class_coverage: float|int, method_coverage: float|int, parameter_coverage: float|int, overall: float|int}
+ * @psalm-type Coverage = array{class_coverage: float|int, method_coverage: float|int, parameter_coverage: float|int, return_coverage: float|int, throws_coverage: float|int, overall: float|int}
  */
 final class DocumentationCoverageAnalyzer
 {
-    private const DEFAULT_MIN_COVERAGE = 90.0;
+    /**
+     * The options, each with an example of its value, or null for one that takes none.
+     */
+    public const array OPTIONS = [
+        'exclude' => '*Dsl*',
+        'format' => 'json',
+        'help' => null,
+        'min-coverage' => '90',
+        'output' => 'coverage.json',
+        'src' => 'src',
+    ];
+
+    private const DEFAULT_MIN_COVERAGE = '90';
 
     private const OUTPUT_FORMATS = ['json', 'table', 'markdown'];
 
@@ -87,7 +77,7 @@ final class DocumentationCoverageAnalyzer
     private array $issues = [];
 
     /**
-     * @var array{total_classes: int, documented_classes: int, total_methods: int, documented_methods: int, total_parameters: int, documented_parameters: int, missing_returns: int, missing_throws: int}
+     * @var array{total_classes: int, documented_classes: int, total_methods: int, documented_methods: int, total_parameters: int, documented_parameters: int, total_returns: int, documented_returns: int, total_throws: int, documented_throws: int}
      */
     private array $stats = [
         'total_classes' => 0,
@@ -96,30 +86,37 @@ final class DocumentationCoverageAnalyzer
         'documented_methods' => 0,
         'total_parameters' => 0,
         'documented_parameters' => 0,
-        'missing_returns' => 0,
-        'missing_throws' => 0,
+        'total_returns' => 0,
+        'documented_returns' => 0,
+        'total_throws' => 0,
+        'documented_throws' => 0,
     ];
 
     /**
-     * @param array<string, string|true> $options
+     * @param array<string, string> $options The options by name, as CommandLine::parse() returns them
      *
-     * @throws InvalidArgumentException When an option is out of range or needs a value it lacks
+     * @throws InvalidArgumentException When an option's value is not one it takes
      */
     public function __construct(array $options = [])
     {
-        $exclude = self::stringOption($options, 'exclude');
+        $minCoverage = $options['min-coverage'] ?? self::DEFAULT_MIN_COVERAGE;
 
-        $this->srcDir = self::stringOption($options, 'src') ?? 'src';
-        $this->minCoverage = (float) ($options['min-coverage'] ?? self::DEFAULT_MIN_COVERAGE);
-        $this->outputFormat = self::stringOption($options, 'format') ?? 'table';
-        $this->outputFile = self::stringOption($options, 'output');
-        $this->excludePatterns = null !== $exclude ? [$exclude] : [];
+        if (! is_numeric($minCoverage)) {
+            throw new InvalidArgumentException("--min-coverage needs a number from 0 to 100, but was given {$minCoverage}");
+        }
+
+        $this->srcDir = $options['src'] ?? 'src';
+        $this->minCoverage = (float) $minCoverage;
+        $this->outputFormat = $options['format'] ?? 'table';
+        $this->outputFile = $options['output'] ?? null;
+        $this->excludePatterns = isset($options['exclude']) ? [$options['exclude']] : [];
 
         $this->validateOptions();
     }
 
     /**
      * @throws JsonException
+     * @throws RuntimeException When there is no class to check, one cannot be loaded, or the report cannot be written
      */
     public function analyze(): int
     {
@@ -130,15 +127,22 @@ final class DocumentationCoverageAnalyzer
         }
 
         $this->scanSourceFiles();
+
+        if (0 === $this->stats['total_classes']) {
+            throw new RuntimeException("Found no class to check in {$this->srcDir}");
+        }
+
         $coverage = $this->calculateCoverage();
 
         // Only show results summary if not in JSON mode
         if ('json' !== $this->outputFormat) {
             echo "📊 Coverage Results:\n";
-            echo "  Classes: {$this->stats['documented_classes']}/{$this->stats['total_classes']} (" . number_format($coverage['class_coverage'], 1) . "%)\n";
-            echo "  Methods: {$this->stats['documented_methods']}/{$this->stats['total_methods']} (" . number_format($coverage['method_coverage'], 1) . "%)\n";
-            echo "  Parameters: {$this->stats['documented_parameters']}/{$this->stats['total_parameters']} (" . number_format($coverage['parameter_coverage'], 1) . "%)\n";
-            echo '  Overall: ' . number_format($coverage['overall'], 1) . "%\n\n";
+
+            foreach ($this->rows($coverage) as [$metric, $documented, $total, $percentage]) {
+                echo "  {$metric}: {$documented}/{$total} ({$percentage}%)\n";
+            }
+
+            echo '  Overall: ' . self::formatPercentage($coverage['overall']) . "%\n\n";
 
             if ([] !== $this->issues) {
                 echo "⚠️  Documentation Issues Found:\n";
@@ -154,7 +158,7 @@ final class DocumentationCoverageAnalyzer
 
         if ($coverage['overall'] < $this->minCoverage) {
             if ('json' !== $this->outputFormat) {
-                echo '❌ Coverage ' . number_format($coverage['overall'], 1) . "% is below minimum threshold {$this->minCoverage}%\n";
+                echo '❌ Coverage ' . self::formatPercentage($coverage['overall']) . "% is below minimum threshold {$this->minCoverage}%\n";
             }
 
             return 1;
@@ -165,6 +169,16 @@ final class DocumentationCoverageAnalyzer
         }
 
         return 0;
+    }
+
+    /**
+     * Write a percentage with one decimal, rounded down so that only full coverage reads 100.0.
+     *
+     * @param float|int $percentage
+     */
+    private static function formatPercentage(float | int $percentage): string
+    {
+        return number_format(floor((float) $percentage * 10.0) / 10.0, 1);
     }
 
     /**
@@ -185,37 +199,15 @@ final class DocumentationCoverageAnalyzer
     }
 
     /**
-     * Read an option that needs a value, such as --format=json.
+     * @param string $className
+     * @param string $filePath
      *
-     * @param array<string, string|true> $options
-     * @param string                     $name
-     *
-     * @throws InvalidArgumentException When the option is given without a value, as in --format json
+     * @throws RuntimeException When the class cannot be loaded
      */
-    private static function stringOption(array $options, string $name): ?string
-    {
-        $value = $options[$name] ?? null;
-
-        if (true === $value) {
-            $example = match ($name) {
-                'exclude' => 'Internal',
-                'format' => 'json',
-                'output' => 'coverage.json',
-                'src' => 'src',
-                default => 'value',
-            };
-
-            throw new InvalidArgumentException("--{$name} needs a value, as in --{$name}={$example}");
-        }
-
-        return $value;
-    }
-
     private function analyzeClass(string $className, string $filePath): void
     {
-        // Class might not be autoloadable, skip
         if (! class_exists($className) && ! interface_exists($className) && ! trait_exists($className)) {
-            return;
+            throw new RuntimeException("{$className} in {$filePath} cannot be loaded, so its documentation cannot be checked");
         }
 
         $reflection = new ReflectionClass($className);
@@ -224,7 +216,7 @@ final class DocumentationCoverageAnalyzer
 
         // Check class documentation
         $classDoc = $reflection->getDocComment();
-        $hasClassDoc = false !== $classDoc && '' !== trim(str_replace(['/**', '*/', '*'], '', $classDoc));
+        $hasClassDoc = false !== $classDoc && 1 === preg_match('~^[\s/*]*(?:[^\s/*@]|@inheritDoc)~', $classDoc);
 
         if ($hasClassDoc) {
             $this->stats['documented_classes']++;
@@ -248,8 +240,8 @@ final class DocumentationCoverageAnalyzer
 
         // Analyze public methods
         foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-            // Skip inherited methods
-            if ($method->getDeclaringClass()->getName() !== $className) {
+            // Skip inherited methods, and the ones PHP gives an enum
+            if ($method->isInternal() || $method->getDeclaringClass()->getName() !== $className) {
                 continue;
             }
 
@@ -257,6 +249,11 @@ final class DocumentationCoverageAnalyzer
         }
     }
 
+    /**
+     * @param string $filePath
+     *
+     * @throws RuntimeException When a class of the file cannot be loaded
+     */
     private function analyzeFile(string $filePath): void
     {
         $content = file_get_contents($filePath);
@@ -279,8 +276,8 @@ final class DocumentationCoverageAnalyzer
             return; // Skip files without namespace
         }
 
-        // Find all class/interface definitions
-        preg_match_all('/(?:class|interface|trait)\s+(\w+)/', $content, $classMatches);
+        // Find the declarations at the start of a line, not the words in prose
+        preg_match_all('/^(?:(?:abstract|final|readonly)\s+)*(?:class|interface|trait|enum)\s+(\w+)/m', $content, $classMatches);
         $classNames = $classMatches[1] ?? [];
 
         foreach ($classNames as $className) {
@@ -317,40 +314,6 @@ final class DocumentationCoverageAnalyzer
                 $this->stats['documented_methods']++;
 
                 return;
-            }
-
-            // For constructors with only dependency injection (no complex logic),
-            // documentation may be less critical if the class itself is well-documented
-            if ('__construct' === $methodName) {
-                $reflection = $method->getDeclaringClass();
-
-                // Check if the class has good documentation
-                $classDoc = $reflection->getDocComment();
-                $hasGoodClassDoc = false !== $classDoc && 50 < strlen(trim(str_replace(['/**', '*/', '*'], '', $classDoc)));
-
-                // Check if all constructor parameters are typed dependencies (likely DI)
-                $allParamsAreTypedDependencies = true;
-
-                foreach ($method->getParameters() as $param) {
-                    $type = $param->getType();
-
-                    if (! $type instanceof ReflectionNamedType || $type->isBuiltin()) {
-                        $allParamsAreTypedDependencies = false;
-
-                        break;
-                    }
-                }
-
-                // For internal/utility classes with simple DI constructors, be more lenient
-                $isInternalUtility = str_contains($filePath, '/Network/')
-                                    || str_contains($filePath, '/Services/')
-                                    || $reflection->isFinal();
-
-                if ($hasGoodClassDoc && $allParamsAreTypedDependencies && $isInternalUtility) {
-                    $this->stats['documented_methods']++;
-
-                    return;
-                }
             }
 
             // Methods with #[Override] attribute implementing interfaces should have at least @inheritDoc
@@ -425,40 +388,13 @@ final class DocumentationCoverageAnalyzer
             }
         }
 
-        // Check return documentation - but only if it would be meaningful
-        // Skip @return documentation checks for:
-        // 1. void methods (useless @return void tags are removed by linters)
-        // 2. __construct methods (constructors don't need @return documentation)
-        // 3. methods with @inheritDoc (inherit return documentation from interface)
-        if (! $hasInheritDoc && '__construct' !== $method->getName()) {
-            $returnType = $method->getReturnType();
-            $needsReturnDoc = true;
+        if ($this->returnsValue($method)) {
+            $this->stats['total_returns']++;
 
-            // Don't require @return documentation for:
-            // 1. void methods (Rector/PHP-CS-Fixer remove these)
-            // 2. Methods with explicit return type that matches the class (like static factory methods)
-            if (null !== $returnType) {
-                $returnTypeName = $returnType instanceof ReflectionNamedType
-                    ? $returnType->getName()
-                    : (string) $returnType;
-
-                if ('void' === $returnTypeName) {
-                    $needsReturnDoc = false;
-                }
-
-                // For static factory methods that return 'self', the return type is clear from signature
-                if ('self' === $returnTypeName && $method->isStatic()) {
-                    $needsReturnDoc = false;
-                }
-            }
-
-            if ($needsReturnDoc) {
-                $hasReturnDoc = 1 === preg_match('/@return\s+/', $methodDoc);
-
-                if (! $hasReturnDoc) {
-                    $this->stats['missing_returns']++;
-                    $this->issues[] = "Missing @return documentation for {$className}::{$method->getName()}() in {$filePath}";
-                }
+            if ($hasInheritDoc || 1 === preg_match('/@return\s+/', $methodDoc)) {
+                $this->stats['documented_returns']++;
+            } else {
+                $this->issues[] = "Missing @return documentation for {$className}::{$method->getName()}() in {$filePath}";
             }
         }
 
@@ -479,10 +415,11 @@ final class DocumentationCoverageAnalyzer
 
                 // Look for explicit throws in the method body (not just comments or docblocks)
                 if (1 === preg_match('/throw\s+new\s+/', $methodBody)) {
-                    $hasThrowsDoc = 1 === preg_match('/@throws\s+/', $methodDoc);
+                    $this->stats['total_throws']++;
 
-                    if (! $hasThrowsDoc && ! $hasInheritDoc) {
-                        $this->stats['missing_throws']++;
+                    if ($hasInheritDoc || 1 === preg_match('/@throws\s+/', $methodDoc)) {
+                        $this->stats['documented_throws']++;
+                    } else {
                         $this->issues[] = "Missing @throws documentation for {$className}::{$method->getName()}() in {$filePath}";
                     }
                 }
@@ -498,14 +435,18 @@ final class DocumentationCoverageAnalyzer
         $classCoverage = self::percentage($this->stats['documented_classes'], $this->stats['total_classes']);
         $methodCoverage = self::percentage($this->stats['documented_methods'], $this->stats['total_methods']);
         $parameterCoverage = self::percentage($this->stats['documented_parameters'], $this->stats['total_parameters']);
+        $returnCoverage = self::percentage($this->stats['documented_returns'], $this->stats['total_returns']);
+        $throwsCoverage = self::percentage($this->stats['documented_throws'], $this->stats['total_throws']);
 
-        $sum = array_sum([$classCoverage, $methodCoverage, $parameterCoverage]);
-        $overall = is_int($sum) ? $sum / 3 : $sum / 3.0;
+        $sum = array_sum([$classCoverage, $methodCoverage, $parameterCoverage, $returnCoverage, $throwsCoverage]);
+        $overall = is_int($sum) ? $sum / 5 : $sum / 5.0;
 
         return [
             'class_coverage' => $classCoverage,
             'method_coverage' => $methodCoverage,
             'parameter_coverage' => $parameterCoverage,
+            'return_coverage' => $returnCoverage,
+            'throws_coverage' => $throwsCoverage,
             'overall' => $overall,
         ];
     }
@@ -532,13 +473,16 @@ final class DocumentationCoverageAnalyzer
     {
         $output = "# Documentation Coverage Report\n\n";
         $output .= 'Generated: ' . date('Y-m-d H:i:s') . "\n\n";
-        $output .= '## Overall Coverage: ' . number_format($coverage['overall'], 1) . "%\n\n";
+        $output .= '## Overall Coverage: ' . self::formatPercentage($coverage['overall']) . "%\n\n";
 
         $output .= "| Metric | Covered | Total | Coverage |\n";
         $output .= "|--------|---------|-------|----------|\n";
-        $output .= "| Classes | {$this->stats['documented_classes']} | {$this->stats['total_classes']} | " . number_format($coverage['class_coverage'], 1) . "% |\n";
-        $output .= "| Methods | {$this->stats['documented_methods']} | {$this->stats['total_methods']} | " . number_format($coverage['method_coverage'], 1) . "% |\n";
-        $output .= "| Parameters | {$this->stats['documented_parameters']} | {$this->stats['total_parameters']} | " . number_format($coverage['parameter_coverage'], 1) . "% |\n\n";
+
+        foreach ($this->rows($coverage) as [$metric, $documented, $total, $percentage]) {
+            $output .= "| {$metric} | {$documented} | {$total} | {$percentage}% |\n";
+        }
+
+        $output .= "\n";
 
         if ([] !== $this->issues) {
             $output .= "## Issues to Address\n\n";
@@ -565,11 +509,13 @@ final class DocumentationCoverageAnalyzer
 
         $output .= sprintf("%-20s %10s %10s %10s\n", 'Metric', 'Covered', 'Total', 'Coverage');
         $output .= str_repeat('-', 50) . "\n";
-        $output .= sprintf("%-20s %10d %10d %9.1f%%\n", 'Classes', $this->stats['documented_classes'], $this->stats['total_classes'], $coverage['class_coverage']);
-        $output .= sprintf("%-20s %10d %10d %9.1f%%\n", 'Methods', $this->stats['documented_methods'], $this->stats['total_methods'], $coverage['method_coverage']);
-        $output .= sprintf("%-20s %10d %10d %9.1f%%\n", 'Parameters', $this->stats['documented_parameters'], $this->stats['total_parameters'], $coverage['parameter_coverage']);
+
+        foreach ($this->rows($coverage) as [$metric, $documented, $total, $percentage]) {
+            $output .= sprintf("%-20s %10d %10d %9s%%\n", $metric, $documented, $total, $percentage);
+        }
+
         $output .= str_repeat('-', 50) . "\n";
-        $output .= sprintf("%-20s %10s %10s %9.1f%%\n", 'Overall', '-', '-', $coverage['overall']);
+        $output .= sprintf("%-20s %10s %10s %9s%%\n", 'Overall', '-', '-', self::formatPercentage($coverage['overall']));
         $output .= "\n";
 
         if ([] !== $this->issues) {
@@ -652,6 +598,7 @@ final class DocumentationCoverageAnalyzer
      * @param Coverage $coverage
      *
      * @throws JsonException
+     * @throws RuntimeException When the report cannot be written
      */
     private function outputResults(array $coverage): void
     {
@@ -661,16 +608,70 @@ final class DocumentationCoverageAnalyzer
             default => $this->formatAsTable($coverage),
         };
 
-        $outputFile = $this->outputFile;
-
-        if (null !== $outputFile && '' !== $outputFile) {
-            file_put_contents($outputFile, $output);
-            fwrite(STDOUT, "📄 Report saved to: {$outputFile}\n");
-        } else {
+        if (null === $this->outputFile) {
             echo $output;
+
+            return;
+        }
+
+        if (false === @file_put_contents($this->outputFile, $output)) {
+            throw new RuntimeException("Could not write the report to {$this->outputFile}");
+        }
+
+        if ('json' !== $this->outputFormat) {
+            fwrite(STDOUT, "📄 Report saved to: {$this->outputFile}\n");
         }
     }
 
+    /**
+     * Tell whether a method returns something for its @return tag to describe.
+     *
+     * Constructors, destructors, void and never return nothing. A static factory that returns self
+     * says so in its signature.
+     *
+     * @param ReflectionMethod $method
+     */
+    private function returnsValue(ReflectionMethod $method): bool
+    {
+        if ($method->isConstructor() || $method->isDestructor()) {
+            return false;
+        }
+
+        $returnType = $method->getReturnType();
+
+        if (! $returnType instanceof ReflectionNamedType) {
+            return true;
+        }
+
+        return match ($returnType->getName()) {
+            'void', 'never' => false,
+            'self' => ! $method->isStatic(),
+            default => true,
+        };
+    }
+
+    /**
+     * List the reported metrics: name, documented items, all items and percentage.
+     *
+     * @param  Coverage                              $coverage
+     * @return list<array{string, int, int, string}>
+     */
+    private function rows(array $coverage): array
+    {
+        $stats = $this->stats;
+
+        return [
+            ['Classes', $stats['documented_classes'], $stats['total_classes'], self::formatPercentage($coverage['class_coverage'])],
+            ['Methods', $stats['documented_methods'], $stats['total_methods'], self::formatPercentage($coverage['method_coverage'])],
+            ['Parameters', $stats['documented_parameters'], $stats['total_parameters'], self::formatPercentage($coverage['parameter_coverage'])],
+            ['Returns', $stats['documented_returns'], $stats['total_returns'], self::formatPercentage($coverage['return_coverage'])],
+            ['Throws', $stats['documented_throws'], $stats['total_throws'], self::formatPercentage($coverage['throws_coverage'])],
+        ];
+    }
+
+    /**
+     * @throws RuntimeException When a class cannot be loaded
+     */
     private function scanSourceFiles(): void
     {
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->srcDir));
@@ -721,20 +722,34 @@ final class DocumentationCoverageAnalyzer
 
 // CLI execution
 if (isset($argv[0]) && 'docs-coverage.php' === basename($argv[0])) {
-    $options = [];
-
-    // Parse command line arguments
-    foreach ($argv as $arg) {
-        if (str_starts_with($arg, '--')) {
-            [$key, $value] = explode('=', substr($arg, 2), 2) + [null, true];
-            $options[$key] = $value;
-        }
-    }
-
     try {
-        $analyzer = new DocumentationCoverageAnalyzer($options);
+        $commandLine = CommandLine::parse(array_slice($argv, 1), DocumentationCoverageAnalyzer::OPTIONS);
+        CommandLine::refusePaths($commandLine['paths']);
 
-        exit($analyzer->analyze());
+        if (isset($commandLine['options']['help'])) {
+            fwrite(STDOUT, <<<'HELP'
+                Usage: php tools/docs-coverage.php [options]
+
+                Checks every class, interface, trait and enum, and their public methods, for a description and for
+                @param, @return and @throws tags; @inheritDoc counts as all of them. Prints what is missing, and the
+                average of the five figures. Run it from the project root.
+
+                Options:
+                  --min-coverage=90             The lowest average that passes, from 0 to 100 (default: 90)
+                  --src=directory               The directory to check (default: src)
+                  --exclude=pattern             Leave out files whose full path matches the pattern, such as '*Dsl*'
+                  --format=json|table|markdown  Output format (default: table)
+                  --output=file                 Write the report to a file
+
+                Exit codes: 0 when the average reaches the minimum, 1 when it doesn't, 2 for an unknown option, no
+                class to check, a class that can't be loaded or a report that can't be written.
+
+                HELP);
+
+            exit(0);
+        }
+
+        exit((new DocumentationCoverageAnalyzer($commandLine['options']))->analyze());
     } catch (Exception $e) {
         fwrite(STDOUT, '❌ Error: ' . $e->getMessage() . "\n");
 

@@ -34,11 +34,13 @@ Run `composer install --working-dir=tools/docs` once before `composer lint`, bec
 
 ### Documentation
 
-- `composer docs` - Run the documentation checks (coverage, links, lint, metrics)
-- `composer docs:update` - Regenerate the API docs and llms.txt, then lint the docs
+- `composer docs` - Run the documentation checks (coverage, links, lint, then the share of each that passes and of PHP examples that parse)
+- `composer docs:update` - Regenerate the API docs (removing the pages of deleted classes) and llms.txt, then lint the docs. Fails until you run `composer install --working-dir=tools/docs` once
 - `composer docs:wiki` - Publish docs/ to the GitHub wiki (force-pushes; run after a release). `./tools/sync-wiki.sh --dry-run` builds the pages and checks their links without pushing
 
-`composer docs` runs Vale, so install it locally first. CI pins Vale 3.31.0; use that version locally to get the same findings.
+`llms.txt` is generated: it links every page under `docs/API/` with the first sentence of its description, so every public class needs a docblock summary, and a new namespace needs an entry in `getDirectoryDescription()` in `tools/docs/DocumentationGenerator.php`.
+
+`composer docs` and `composer docs:update` run Vale, so install it locally first. CI pins Vale 3.31.0; use that version locally to get the same findings.
 
 ### Security
 
@@ -152,7 +154,7 @@ Our documentation follows these core principles:
 
 3. **Code Examples in Documentation:**
 
-   Every `php` code block in `README.md` and `docs/` (outside `docs/API/`) must pass `php -l`. Only a visibly partial block, such as a class body or a single expression, may carry `<!-- fragment -->` on the line before its fence. `tests/Integration/DocumentationSnippetsTest.php` enforces this.
+   Every `php` code block in `README.md` and `docs/` (outside `docs/API/`) must pass `php -l`. Only a visibly partial block, such as a class body or a single expression, may carry `<!-- fragment -->` on the line before its fence. `composer docs` and `tests/Integration/DocumentationSnippetsTest.php` enforce this.
 
    ```php
    // BAD: Abstract example

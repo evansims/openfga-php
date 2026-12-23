@@ -1,6 +1,10 @@
 # SchemaPropertyInterface
 
-Interface for schema property definitions. This interface defines the contract for schema property objects that specify validation rules, type information, and metadata for individual properties of OpenFGA model objects. Each property defines how a field should be validated, transformed, and mapped during object creation. Properties support various data types including primitives (string, int, bool), complex objects, arrays, and collections, with optional validation constraints such as required status, default values, format restrictions, and enumeration limits.
+Interface for schema property definitions.
+
+This interface defines the contract for schema property objects that specify validation rules, type information, and metadata for individual properties of OpenFGA model objects. Each property defines how a field should be validated, transformed, and mapped during object creation.
+
+Properties support various data types including primitives (string, int, bool), complex objects, arrays, and collections, with optional validation constraints such as required status, default values, format restrictions, and enumeration limits.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -9,8 +13,7 @@ Interface for schema property definitions. This interface defines the contract f
 - [Source](#source)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getClassName()`](#getclassname)
+  - [`getClassName()`](#getclassname)
   - [`getDefault()`](#getdefault)
   - [`getEnum()`](#getenum)
   - [`getFormat()`](#getformat)
@@ -40,7 +43,6 @@ Interface for schema property definitions. This interface defines the contract f
 
 ```php
 public function getClassName(): ?string
-
 ```
 
 Get the fully qualified class name for object types.
@@ -49,13 +51,12 @@ Get the fully qualified class name for object types.
 
 #### Returns
 
-`string` &#124; `null`
+`class-string` &#124; `null` — Class name for object types or null if not an object type
 
 ### getDefault
 
 ```php
 public function getDefault(): mixed
-
 ```
 
 Get the default value to use when property is missing.
@@ -70,7 +71,6 @@ Get the default value to use when property is missing.
 
 ```php
 public function getEnum(): array<string>|null
-
 ```
 
 Get the array of allowed values for enumeration validation.
@@ -85,22 +85,22 @@ Get the array of allowed values for enumeration validation.
 
 ```php
 public function getFormat(): string|null
-
 ```
 
-Get the additional format constraint for this property. `date` on a `string` property requires a date such as `2024-01-31`, and `datetime` a date and time such as `2024-01-31T10:00:00Z`. `map` on an `object` property also accepts an array whose keys are all integers, because a decoded JSON object with numeric keys, such as `{&quot;1&quot;: &quot;a&quot;}`, cannot be told from a list.
+Get the additional format constraint for this property.
+
+`date` on a `string` property requires a date such as `2024-01-31`, and `datetime` a date and time such as `2024-01-31T10:00:00Z`. `map` on an `object` property also accepts an array whose keys are all integers, because a decoded JSON object with numeric keys, such as `{"1": "a"}`, cannot be told from a list.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/SchemaPropertyInterface.php#L54)
 
 #### Returns
 
-`string` &#124; `null` — The format constraint (&#039;date&#039;, &#039;datetime&#039; or &#039;map&#039;), or null if none
+`string` &#124; `null` — The format constraint ('date', 'datetime' or 'map'), or null if none
 
 ### getItems
 
 ```php
 public function getItems(): ?array
-
 ```
 
 Get the type specification for array items.
@@ -109,13 +109,12 @@ Get the type specification for array items.
 
 #### Returns
 
-`array` &#124; `null`
+`array{type: string, className?: class-string}` &#124; `null` — Type specification for array items or null
 
 ### getName
 
 ```php
 public function getName(): string
-
 ```
 
 Get the property name as it appears in the data.
@@ -130,7 +129,6 @@ Get the property name as it appears in the data.
 
 ```php
 public function getParameterName(): string|null
-
 ```
 
 Get the alternative parameter name for constructor mapping.
@@ -145,7 +143,6 @@ Get the alternative parameter name for constructor mapping.
 
 ```php
 public function getType(): string
-
 ```
 
 Get the data type for this property.
@@ -160,7 +157,6 @@ Get the data type for this property.
 
 ```php
 public function isRequired(): bool
-
 ```
 
 Check if this property is required for validation.

@@ -38,7 +38,7 @@ final class BatchCheckItem implements BatchCheckItemInterface
      * Create a new batch check item.
      *
      * @param TupleKeyInterface   $tupleKey         The tuple key to check
-     * @param string              $correlationId    Unique identifier for this check (max 36 chars, alphanumeric + hyphens)
+     * @param string              $correlationId    Unique identifier for this check (1 to 36 letters, digits, underscores or hyphens)
      * @param ?TupleKeysInterface $contextualTuples Optional contextual tuples for this check
      * @param ?object             $context          Optional context object for this check
      *

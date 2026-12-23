@@ -108,13 +108,16 @@ final class Client implements ClientInterface
     /**
      * Create a new OpenFGA client instance.
      *
-     * This constructor supports comprehensive dependency injection for advanced use cases
-     * while maintaining simple configuration for typical usage. All service dependencies
-     * are optional and will be automatically created with sensible defaults if not provided.
+     * Only the URL is required. Most applications also set the authentication, and leave the
+     * services, repositories and validator null, so the client creates its own on first use.
      *
-     * @param string                               $url                   The OpenFGA API URL to connect to
-     * @param AuthenticationInterface|null         $authentication        The authentication strategy to use for API requests
-     * @param Language                             $language              The language for i18n translations; defaults to English
+     * @param string                               $url                   The base URL of the OpenFGA API, for example
+     *                                                                    'http://localhost:8080'
+     * @param AuthenticationInterface|null         $authentication        How to sign in to the API, for example with a
+     *                                                                    TokenAuthentication; null, the default, sends no
+     *                                                                    credentials
+     * @param Language                             $language              The language of the SDK's own messages, such as
+     *                                                                    those of exceptions; defaults to English
      * @param int<0, max>|null                     $httpMaxRetries        Number of times one request may be sent again
      *                                                                    before giving up, from 0 to 15; defaults to 3
      *                                                                    (even when null is passed), and 0 turns every
@@ -136,23 +139,54 @@ final class Client implements ClientInterface
      *                                                                    each chunk once here and retries it itself
      *                                                                    after a 409, 429 or 5xx, up to its own
      *                                                                    maxRetries.
-     * @param HttpClientInterface|null             $httpClient            Optional PSR-18 HTTP client to use for requests; will use autodiscovery and use the first available if not specified
-     * @param ResponseFactoryInterface|null        $httpResponseFactory   Optional PSR-17 HTTP response factory to use for requests; will use autodiscovery and use the first available if not specified
-     * @param StreamFactoryInterface|null          $httpStreamFactory     Optional PSR-17 HTTP stream factory to use for requests; will use autodiscovery and use the first available if not specified
-     * @param RequestFactoryInterface|null         $httpRequestFactory    Optional PSR-17 HTTP request factory to use for requests; will use autodiscovery and use the first available if not specified
-     * @param TelemetryInterface|null              $telemetry             Optional telemetry provider for observability; pass null to disable telemetry
-     * @param RetryStrategyInterface|null          $retryStrategy         Optional retry strategy for handling failed requests; defaults to exponential backoff
-     * @param EventDispatcherInterface|null        $eventDispatcher       Optional event dispatcher for handling client events; defaults to a new EventDispatcher instance
-     * @param AuthenticationServiceInterface|null  $authenticationService Optional authentication service instance; will be created automatically if not provided
-     * @param AuthorizationServiceInterface|null   $authorizationService  Optional authorization service instance; will be created automatically if not provided
-     * @param HttpServiceInterface|null            $httpService           Optional HTTP service instance; will be created automatically if not provided
-     * @param SchemaValidatorInterface|null        $schemaValidator       Optional schema validator instance; will be created automatically if not provided
-     * @param StoreRepositoryInterface|null        $storeRepository       Optional store repository instance; will be created automatically if not provided
-     * @param StoreServiceInterface|null           $storeService          Optional store service instance; will be created automatically if not provided
-     * @param TelemetryEventListenerInterface|null $telemetryListener     Optional telemetry event listener instance; will be created automatically if not provided
-     * @param TelemetryServiceInterface|null       $telemetryService      Optional telemetry service instance; will be created automatically if not provided
-     * @param TupleFilterServiceInterface|null     $tupleFilterService    Optional tuple filter service instance; will be created automatically if not provided
-     * @param TupleRepositoryInterface|null        $tupleRepository       Optional tuple repository instance; will be created automatically if not provided
+     * @param HttpClientInterface|null             $httpClient            The PSR-18 HTTP client that sends requests; null,
+     *                                                                    the default, uses the first one discovery finds
+     *                                                                    among your installed packages
+     * @param ResponseFactoryInterface|null        $httpResponseFactory   The PSR-17 factory for responses, which only code
+     *                                                                    that asks the request manager for it uses: the
+     *                                                                    client creates no response itself; null, the
+     *                                                                    default, uses the first one discovery finds
+     * @param StreamFactoryInterface|null          $httpStreamFactory     The PSR-17 factory for request and response bodies;
+     *                                                                    null, the default, uses the first one discovery
+     *                                                                    finds
+     * @param RequestFactoryInterface|null         $httpRequestFactory    The PSR-17 factory for requests; null, the default,
+     *                                                                    uses the first one discovery finds
+     * @param TelemetryInterface|null              $telemetry             The provider that records operations, requests and
+     *                                                                    retries, for example an OpenTelemetryProvider; null,
+     *                                                                    the default, records nothing
+     * @param RetryStrategyInterface|null          $retryStrategy         Runs a request again after a transport error, and
+     *                                                                    says how long to wait before a retry when the server
+     *                                                                    names no time; defaults to exponential backoff
+     * @param EventDispatcherInterface|null        $eventDispatcher       The dispatcher your listeners are registered on,
+     *                                                                    which receives the client's request and operation
+     *                                                                    events; defaults to a new one with no listeners
+     * @param AuthenticationServiceInterface|null  $authenticationService Replaces the service that authorizes requests, and
+     *                                                                    with it the authentication option
+     * @param AuthorizationServiceInterface|null   $authorizationService  Replaces the service behind checks, expansions and
+     *                                                                    the listing of objects and users
+     * @param HttpServiceInterface|null            $httpService           Replaces the service that sends requests, and with
+     *                                                                    it the authentication, retry strategy,
+     *                                                                    authentication service and every option whose name
+     *                                                                    starts with http; the URL is still validated, but
+     *                                                                    your service decides where requests go
+     * @param SchemaValidatorInterface|null        $schemaValidator       Replaces the validator that reads stores, models,
+     *                                                                    tuples, assertions and AuthZEN answers from
+     *                                                                    responses, and models from dsl(); checks, expansions
+     *                                                                    and the listing of objects and users use one of
+     *                                                                    their own
+     * @param StoreRepositoryInterface|null        $storeRepository       Replaces the repository the default store service
+     *                                                                    reads and writes stores with
+     * @param StoreServiceInterface|null           $storeService          Replaces the service behind the store calls, and
+     *                                                                    with it the store repository
+     * @param TelemetryEventListenerInterface|null $telemetryListener     Replaces the listener that turns the client's events
+     *                                                                    into telemetry; the default one records them with
+     *                                                                    the telemetry provider
+     * @param TelemetryServiceInterface|null       $telemetryService      Replaces the service that records each call as an
+     *                                                                    operation and dispatches its events
+     * @param TupleFilterServiceInterface|null     $tupleFilterService    Replaces the filter that drops duplicate writes and
+     *                                                                    deletes before they are sent
+     * @param TupleRepositoryInterface|null        $tupleRepository       Replaces the repository that reads and writes
+     *                                                                    tuples, and with it the tuple filter service
      * @param int                                  $httpMaxResponseBytes  Largest response body to read, in bytes (for
      *                                                                    example 4_194_304); a larger body fails the
      *                                                                    call (default 16 MiB). A value below 1 is

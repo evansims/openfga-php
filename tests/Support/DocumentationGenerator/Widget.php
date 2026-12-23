@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Support\DocumentationGenerator;
 
+use InvalidArgumentException;
+use LogicException;
 use Override;
 
 /**
@@ -12,7 +14,10 @@ use Override;
 final class Widget implements WidgetInterface
 {
     /**
-     * The label shown above the widget.
+     * The label shown above the widget, unless the dashboard
+     * gives it a title of its own, as in `$titles['sales'] | null`.
+     *
+     * @var string The label
      */
     public const string LABEL = 'widget';
 
@@ -22,6 +27,25 @@ final class Widget implements WidgetInterface
      * @internal
      */
     public const string LOG_LABEL = 'widget-log';
+
+    /**
+     * Create a widget from stored data.
+     *
+     * @param array{
+     *     name: string,
+     *     size?: 'large'|'small',
+     * } $data The stored data
+     *
+     * @throws InvalidArgumentException If the name is empty | or
+     *                                  the size is <unknown>
+     * @throws LogicException
+     *
+     * @return static The widget
+     */
+    public static function fromArray(array $data): static
+    {
+        return new self;
+    }
 
     /**
      * The cache that holds this widget's rendered output.
@@ -37,8 +61,30 @@ final class Widget implements WidgetInterface
      * @inheritDoc
      */
     #[Override]
+    public function describe(array $attributes, callable $escape, ?string $title): ?array
+    {
+        return null;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    #[Override]
     public function flush(): void
     {
+    }
+
+    /**
+     * **Important:** Joins this widget with another,
+     * keeping R&D's <b>bold</b> titles.
+     *
+     * @param  self|string|null                                  $other The other widget, or its `id|name`
+     * @return array<string, WidgetCache|WidgetInterface>|string The widgets by name | or a
+     *                                                           message
+     */
+    public function join(self | string | null $other): array | string
+    {
+        return [];
     }
 
     /**

@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Tools\Release;
 
 use OpenFGA\Tests\Tools\TemporaryDirectories;
+use OpenFGA\Tools\Release\ProcessCommandRunner;
 
 use function array_filter;
 use function array_slice;
 use function array_values;
+use function dirname;
 use function file_get_contents;
+use function file_put_contents;
+use function mkdir;
 use function str_contains;
 use function unlink;
 
@@ -122,6 +126,36 @@ describe('PrepareRelease', function (): void {
 
         expect($release->release('1.6.1'))->toBe(1);
         expect($release->runner->ran([PHP_BINARY, 'tools/llms-generator.php']))->toBeFalse();
+    });
+
+    it('stages the deletion of a page the generator removes', function (): void {
+        $release = new PrepareReleaseFixture;
+        $page = $release->root . '/docs/API/Models/Gone.md';
+        $git = static function (string ...$arguments) use ($release): string {
+            $command = ['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...array_values($arguments)];
+            $result = (new ProcessCommandRunner)->run($command, $release->root);
+            expect($result->exitCode)->toBe(0);
+
+            return $result->output;
+        };
+        mkdir(dirname($page), 0o777, true);
+        file_put_contents($page, "# Gone\n");
+        file_put_contents($release->root . '/llms.txt', "# SDK\n");
+        $git('init', '--quiet');
+        $git('add', '.');
+        $git('commit', '--quiet', '-m', 'Initial commit');
+        $release->runner->on(
+            [PHP_BINARY, 'tools/docs/generate.php'],
+            effect: static fn (): bool => unlink($page),
+        );
+        $release->runner->on(
+            ['git', 'add'],
+            effect: static fn (array $command): string => $git(...array_slice($command, 1)),
+        );
+
+        expect($release->release('1.6.1'))->toBe(0);
+        expect($git('status', '--porcelain'))->toContain("D  docs/API/Models/Gone.md\n");
+        expect($git('ls-files', '--modified', '--others', '--exclude-standard'))->toBe('');
     });
 
     it('stops when a generator changes any other path and leaves the branch', function (): void {

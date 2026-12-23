@@ -54,7 +54,7 @@ final readonly class WriteTuplesRequest implements WriteTuplesRequestInterface
      * @param TupleKeysInterface|null $deletes             Tuples to delete (optional)
      * @param bool                    $transactional       Whether to use transactional mode (default: true)
      * @param int                     $maxParallelRequests Maximum parallel requests for non-transactional mode, 1 to 20 (default: 1)
-     * @param int                     $maxTuplesPerChunk   Maximum tuples per chunk for non-transactional mode (default: 100)
+     * @param int                     $maxTuplesPerChunk   Maximum tuples per chunk for non-transactional mode, 1 to 100 (default: 100)
      * @param int                     $maxRetries          Maximum retries for failed chunks, 0 to 10 (default: 0)
      * @param float                   $retryDelaySeconds   Retry delay, 0 to 30 seconds; NAN is 0 (default: 1.0)
      * @param bool                    $stopOnFirstError    Stop processing on first error (default: false)

@@ -1,6 +1,8 @@
 # CollectionSchema
 
-Schema definition specifically for validating and transforming collection data structures. This specialized schema handles arrays of objects, providing validation rules for collections while ensuring each item conforms to the specified item type. It supports wrapper keys for nested collection data and optional item requirements.
+Schema definition specifically for validating and transforming collection data structures.
+
+This specialized schema handles arrays of objects, providing validation rules for collections while ensuring each item conforms to the specified item type. It supports wrapper keys for nested collection data and optional item requirements.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -10,8 +12,8 @@ Schema definition specifically for validating and transforming collection data s
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
-
-- [`getClassName()`](#getclassname)
+  - [Constructor](#constructor)
+  - [`getClassName()`](#getclassname)
   - [`getItemType()`](#getitemtype)
   - [`getProperties()`](#getproperties)
   - [`getProperty()`](#getproperty)
@@ -40,14 +42,45 @@ Schema definition specifically for validating and transforming collection data s
 
 ## Methods
 
+### Constructor
+
+```php
+public function __construct(
+    string $className,
+    string $itemType,
+    bool $requireItems = false,
+    string|null $wrapperKey = null,
+)
+```
+
+Create a new collection schema definition.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/CollectionSchema.php#L37)
+
+#### Parameters
+
+| Name            | Type                   | Description                                                                                                          |
+| --------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `$className`    | `class-string`         | The fully qualified collection class name this schema defines                                                        |
+| `$itemType`     | `class-string`         | The fully qualified class name for individual items in the collection                                                |
+| `$requireItems` | `bool`                 | Whether the collection must contain at least one item for validation to pass                                         |
+| `$wrapperKey`   | `string` &#124; `null` | Optional wrapper key for collections that expect data nested under a specific key (for example 'child' for Usersets) |
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If className or itemType are not valid, autoloadable classes
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### getClassName
 
 ```php
 public function getClassName(): string
-
 ```
 
-Get the fully qualified class name this schema defines. This method returns the class name that this schema describes, which is used during validation and object instantiation to ensure the correct model class is created.
+Get the fully qualified class name this schema defines.
+
+This method returns the class name that this schema describes, which is used during validation and object instantiation to ensure the correct model class is created.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/CollectionSchema.php#L56)
 
@@ -59,7 +92,6 @@ Get the fully qualified class name this schema defines. This method returns the 
 
 ```php
 public function getItemType(): string
-
 ```
 
 Get the type of each item in the collection.
@@ -68,31 +100,38 @@ Get the type of each item in the collection.
 
 #### Returns
 
-`string`
+`class-string`
+
+#### Throws
+
+- `InvalidArgumentException` — If the item type is invalid
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the item type cannot be determined
 
 ### getProperties
 
 ```php
 public function getProperties(): array
-
 ```
 
-Get all properties defined in this schema. This method returns a comprehensive collection of all properties that make up this schema, including their validation rules, types, and default values. Each property defines how a specific field should be validated and processed.
+Get all properties defined in this schema.
+
+This method returns a comprehensive collection of all properties that make up this schema, including their validation rules, types, and default values. Each property defines how a specific field should be validated and processed.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/CollectionSchema.php#L74)
 
 #### Returns
 
-`array` — An associative array of property names to their schema property definitions
+`array`&lt;`string`, [`SchemaProperty`](SchemaProperty.md)&gt; — An associative array of property names to their schema property definitions
 
 ### getProperty
 
 ```php
 public function getProperty(string $name): ?OpenFGA\Schemas\SchemaProperty
-
 ```
 
-Get a specific property definition by name. This method retrieves the schema definition for a particular property, allowing you to access its validation rules, type information, and other metadata for individual fields.
+Get a specific property definition by name.
+
+This method retrieves the schema definition for a particular property, allowing you to access its validation rules, type information, and other metadata for individual fields.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/CollectionSchema.php#L84)
 
@@ -110,10 +149,11 @@ Get a specific property definition by name. This method retrieves the schema def
 
 ```php
 public function getWrapperKey(): ?string
-
 ```
 
-Get the wrapper key for the collection data if any. Some collections expect data wrapped in a specific key (for example, Usersets uses &#039;child&#039;).
+Get the wrapper key for the collection data if any.
+
+Some collections expect data wrapped in a specific key (for example, Usersets uses 'child').
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/CollectionSchema.php#L94)
 
@@ -125,7 +165,6 @@ Get the wrapper key for the collection data if any. Some collections expect data
 
 ```php
 public function requiresItems(): bool
-
 ```
 
 Whether the collection requires at least one item.

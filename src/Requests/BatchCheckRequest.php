@@ -36,7 +36,8 @@ final readonly class BatchCheckRequest implements BatchCheckRequestInterface
      * @param BatchCheckItemsInterface $checks      The batch check items
      * @param Consistency|null         $consistency The consistency level for every check, or null for the default
      *
-     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is an empty string
+     * @throws ClientThrowable          If the store ID is empty, "." or "..", the model ID is an empty string, or there
+     *                                  is no check
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */

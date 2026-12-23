@@ -43,7 +43,7 @@ use Throwable;
  * ### Safe Unwrapping with Default Values
  * ```php
  * $store = $client->getStore($storeId)
- *     ->unwrap(fn($result) => $result instanceof StoreInterface ? $result : null);
+ *     ->unwrap(fn($result) => $result instanceof GetStoreResponseInterface ? $result->getStore() : null);
  * ```
  *
  * ### Transforming Results

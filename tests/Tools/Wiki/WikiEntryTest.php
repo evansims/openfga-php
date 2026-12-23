@@ -40,6 +40,13 @@ describe('wiki entry', function (): void {
             ->toContain('php tools/wiki.php check <directory>');
     });
 
+    it('prints the usage with --help, and succeeds', function (): void {
+        $result = runWikiEntry('--help');
+
+        expect($result['exitCode'])->toBe(0)
+            ->and($result['output'])->toStartWith('Usage:');
+    });
+
     it('passes built pages whose links all resolve', function (): void {
         $directory = TemporaryDirectories::withFiles([
             'Home.md' => "[Intro](Introduction)\n",
