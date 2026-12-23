@@ -374,7 +374,7 @@ public function executeAssertions(
 
 ```
 
-Runs assertions against an authorization model and reports which ones hold. Use it to test a model before you rely on it, for example in a deployment pipeline. Without `$assertions` it reads the assertions stored for the model, with one request, and runs those, so one call tests a model. Each assertion is checked with its contextual tuples and context, in batch checks of at most 50 assertions per request, so 120 assertions cost three requests. The Success holds an array with `total`, `passed`, `failed`, `success_rate` (the percentage that passed, rounded to two decimals) and `results`, keyed `assertion_0`, `assertion_1` and so on in the order of the assertions. Each result holds `assertion`, `expected`, `actual` (the server&#039;s answer, or null when it gave none), `passed` and `error`: the server&#039;s message when it could not check that assertion (its error as JSON when it gave no message), a note that the server returned no result for that assertion, or null. An assertion passes only when it has no error and `actual` equals `expected`. Test `failed === 0` to know that every assertion passed: `success_rate` is rounded, so a large suite can read 100.0 while one failed. An empty store ID returns a Failure and sends nothing. An empty `$assertions` collection, and a model with no stored assertions when `$assertions` is null, are each a ClientError::Validation Failure with its own message, and send no check. A failed read of the stored assertions, or a failed batch check, is returned as it is.
+Runs assertions against an authorization model and reports which ones hold. Use it to test a model before you rely on it, for example in a deployment pipeline. Without `$assertions` it reads the assertions stored for the model, with one request, and runs those, so one call tests a model. Each assertion is checked with its contextual tuples and context, in batch checks of at most 50 assertions per request, so 120 assertions cost three requests. The Success holds an array with `total`, `passed`, `failed`, `success_rate` (the percentage that passed, rounded to two decimals) and `results`, keyed `assertion_0`, `assertion_1` and so on in the order of the assertions. Each result holds `assertion`, `expected`, `actual` (the server&#039;s answer, or null when it gave none), `passed` and `error`: the server&#039;s message when it could not check that assertion (its error as JSON when it gave no message), a note that the server returned no result for that assertion, or null. The server&#039;s text is cut to 8 KiB and its control characters are escaped, so a line break reads `%0A`. An assertion passes only when it has no error and `actual` equals `expected`. Test `failed === 0` to know that every assertion passed: `success_rate` is rounded, so a large suite can read 100.0 while one failed. An empty store ID returns a Failure and sends nothing. An empty `$assertions` collection, and a model with no stored assertions when `$assertions` is null, are each a ClientError::Validation Failure with its own message, and send no check. A failed read of the stored assertions, or a failed batch check, is returned as it is.
 
 **Fail a deployment pipeline when a stored assertion fails:**
 
@@ -395,7 +395,7 @@ if (0 !== $report['failed']) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L344)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L345)
 
 #### Parameters
 
@@ -430,7 +430,7 @@ public function expand(
 
 Expands a relationship tuple to show all users that have the relationship.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L361)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L362)
 
 #### Parameters
 
@@ -468,7 +468,7 @@ echo "{$statistics['total_assertions']} assertions cover {$metrics['coverage_per
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L402)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L403)
 
 #### Parameters
 
@@ -499,7 +499,7 @@ public function getAuthorizationModel(
 
 Retrieves an authorization model by ID.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L414)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L415)
 
 #### Parameters
 
@@ -521,7 +521,7 @@ public function getLastRequest(): ?Psr\Http\Message\RequestInterface
 
 Retrieves the HTTP request the most recent call on the client sent. After a call that sent several requests, such as a non-transactional writeTuples() in chunks, this is the last of them. After a call that sent nothing, such as one with rejected arguments, one whose authentication failed, or dsl(), this is null; it never describes an earlier call. The returned request shows `[redacted]` in place of credential headers, so it is for inspection and not for sending again. A token request to an identity provider is never recorded here. With an HTTP service of your own, passed to the constructor as `httpService`, this and getLastResponse() rely on that service returning the same request instance from its getLastRequest() until it sends another request. Before the client&#039;s first call, both return what that service already holds.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L436)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L437)
 
 #### Returns
 
@@ -536,7 +536,7 @@ public function getLastResponse(): ?Psr\Http\Message\ResponseInterface
 
 Retrieves the HTTP response to the last request the most recent call on the client sent. This is the response to the request that getLastRequest() returns, so after a call that sent several requests it answers the last of them. A response with an error status, or with a body over the size limit, is still recorded. When that request got no response, for example because the connection failed, this is null. After a call that sent nothing, such as one with rejected arguments, one whose authentication failed, or dsl(), both getLastRequest() and getLastResponse() are null; they never describe an earlier call. A token request to an identity provider, and its response, are never recorded here. With an HTTP service of your own, see getLastRequest() for what this relies on.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L453)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L454)
 
 #### Returns
 
@@ -551,7 +551,7 @@ public function getStore(StoreInterface|string $store): FailureInterface|Success
 
 Retrieves store details by ID.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L461)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L462)
 
 #### Parameters
 
@@ -590,7 +590,7 @@ if (! $statistics['complete']) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L497)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L498)
 
 #### Parameters
 
@@ -616,7 +616,7 @@ public function listAuthorizationModels(
 
 Lists authorization models in a store with pagination.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L513)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L514)
 
 #### Parameters
 
@@ -689,7 +689,7 @@ $result = $client->listObjects(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L564)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L565)
 
 #### Parameters
 
@@ -721,7 +721,7 @@ public function listStores(
 
 Lists all stores with pagination. Pass a name to find the stores with exactly that name instead of paging through every store.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L588)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L589)
 
 #### Parameters
 
@@ -750,7 +750,7 @@ public function listTupleChanges(
 
 Lists changes to relationship tuples in a store.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L607)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L608)
 
 #### Parameters
 
@@ -828,7 +828,7 @@ $result = $client->listUsers(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L663)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L664)
 
 #### Parameters
 
@@ -859,7 +859,7 @@ public function readAssertions(
 
 Retrieves assertions for an authorization model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L681)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L682)
 
 #### Parameters
 
@@ -887,7 +887,7 @@ public function readTuples(
 
 Reads relationship tuples from a store with optional filtering and pagination.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L700)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L701)
 
 #### Parameters
 
@@ -919,9 +919,9 @@ public function streamedListObjects(
 
 ```
 
-Streams objects that a user has a specific relationship with. Returns all objects of a given type that the specified user has a relationship with, using a streaming response for memory-efficient processing of large result sets. This is ideal for handling thousands of objects without loading them all into memory. An error status from the server, such as 401 or 500, returns a Failure before anything is iterated. While you iterate, the generator delivers each object as it arrives and then throws a NetworkException when the stream carries an error, fails while it is read, or stops sending without ending: at once when the stream reports a read timeout, otherwise after 100 empty reads in a row. Objects delivered before the exception stay valid. A line longer than 1 MiB throws a SerializationException.
+Streams objects that a user has a specific relationship with. Returns all objects of a given type that the specified user has a relationship with, using a streaming response for memory-efficient processing of large result sets. This is ideal for handling thousands of objects without loading them all into memory. An error status from the server, such as 401 or 500, returns a Failure before anything is iterated. While you iterate, the generator delivers each object as it arrives and then throws a NetworkException when the stream carries an error, fails while it is read, or stops sending without ending: at once when the stream reports a read timeout, otherwise after 100 empty reads in a row. Objects delivered before the exception stay valid. A line longer than 1 MiB throws a SerializationException. Dropping the generator after you started reading it, but before its end, closes the response&#039;s body.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L733)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L735)
 
 #### Parameters
 
@@ -962,7 +962,7 @@ if (! $isReader) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L773)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L775)
 
 #### Parameters
 
@@ -994,7 +994,7 @@ public function writeAssertions(
 
 Creates or updates assertions for an authorization model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L786)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L788)
 
 #### Parameters
 
@@ -1117,7 +1117,7 @@ $client->writeTuples(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L911)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L913)
 
 #### Parameters
 

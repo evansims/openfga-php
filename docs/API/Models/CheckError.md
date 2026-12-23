@@ -109,14 +109,17 @@ public function getMessage(): ?string
 
 ```
 
-Get the server&#039;s description of what went wrong. Use this text in logs and diagnostics. It explains the failure in words, for example which relation was not found, while the codes say what kind of failure it was.
+Get the server&#039;s description of what went wrong. Use this text in logs and diagnostics. It explains the failure in words, for example which relation was not found, while the codes say what kind of failure it was. It is the server&#039;s text exactly as sent, so it can be long and can hold control characters, such as line breaks and terminal escape sequences: cut and escape it before it goes to a log or a terminal.
 
 **Log why a check of a batch failed:**
 
 ```php
 $message = $result->getError()?->getMessage() ?? 'no message from the server';
 
-$logger->warning("Check {$correlationId} failed: {$message}");
+$logger->warning("Check {$correlationId} failed: " . json_encode(
+    substr($message, 0, 1_000),
+    JSON_INVALID_UTF8_SUBSTITUTE,
+));
 
 ```
 
