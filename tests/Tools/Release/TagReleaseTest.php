@@ -8,6 +8,7 @@ use OpenFGA\Tests\Tools\TemporaryDirectories;
 
 use function array_filter;
 use function array_slice;
+use function explode;
 use function implode;
 use function is_file;
 use function str_contains;
@@ -532,7 +533,232 @@ describe('TagRelease', function (): void {
 
         expect($release->tag())->toBe(1);
         expect($release->said('gh run list --repo evansims/openfga-php --workflow security-sbom.yml'))->toBeTrue();
-        expect($release->said('starts another build'))->toBeTrue();
+        expect($release->said('to use that build'))->toBeTrue();
+    });
+
+    it('waits for a run GitHub does not show yet', function (string $output): void {
+        $release = new TagReleaseFixture;
+        $release->failsFirst('gh run watch', 2, $output);
+
+        expect($release->tag())->toBe(0);
+        expect($release->commandsStartingWith('gh', 'run', 'watch', '123'))->toHaveCount(3);
+        expect($release->commandsStartingWith('gh', 'workflow', 'run'))->toHaveCount(1);
+        expect($release->pause->waits)->toBe([2, 4]);
+        expect($release->said('GitHub does not show run 123'))->toBeTrue();
+        expect($release->runner->ran(['gh', 'release', 'upload']))->toBeTrue();
+    })->with([
+        'the run' => ["failed to get run: HTTP 404: Not Found (https://api.github.com/repos/evansims/openfga-php/actions/runs/123)\n"],
+        'its jobs' => ["failed to get jobs: HTTP 404: Not Found (https://api.github.com/repos/evansims/openfga-php/actions/runs/123/jobs)\n"],
+    ]);
+
+    it('stops when GitHub never shows what it just created', function (string $step, string $output, string $named): void {
+        $release = new TagReleaseFixture;
+        $release->answer($step, 1, $output);
+
+        expect($release->tag())->toBe(1);
+        expect($release->commandsStartingWith(...explode(' ', $step)))->toHaveCount(6);
+        expect($release->pause->waits)->toBe([2, 4, 8, 16, 30]);
+        expect($release->said("GitHub still does not show {$named}"))->toBeTrue();
+        expect($release->said('check that it is there, then run composer release:tag 1.6.1 again'))->toBeTrue();
+        expect($release->said('Draft release ready'))->toBeFalse();
+    })->with([
+        'the tag, for the draft' => [
+            'gh release create',
+            "tag v1.6.1 doesn't exist in the repo evansims/openfga-php, aborting due to --verify-tag flag",
+            'the tag v1.6.1 (https://github.com/evansims/openfga-php/tree/v1.6.1)',
+        ],
+        'the tag, for the build' => [
+            'gh workflow run',
+            'could not create workflow dispatch event: HTTP 422: No ref found for: v1.6.1',
+            'the tag v1.6.1 (https://github.com/evansims/openfga-php/tree/v1.6.1)',
+        ],
+        'the run' => [
+            'gh run watch',
+            'failed to get run: HTTP 404: Not Found',
+            'run 123 (https://github.com/evansims/openfga-php/actions/runs/123)',
+        ],
+        'the artifact' => [
+            'gh run download',
+            'no valid artifacts found to download',
+            'the SBOM artifact of run 123 (https://github.com/evansims/openfga-php/actions/runs/123)',
+        ],
+        'the draft' => [
+            'gh release upload',
+            'release not found',
+            'the draft v1.6.1 (https://github.com/evansims/openfga-php/releases)',
+        ],
+    ]);
+
+    it('carries on once GitHub shows what it just created', function (string $step, string $output): void {
+        $release = new TagReleaseFixture;
+        $release->failsFirst($step, 1, $output);
+
+        expect($release->tag())->toBe(0);
+        expect($release->commandsStartingWith(...explode(' ', $step)))->toHaveCount(2);
+        expect($release->pause->waits)->toBe([2]);
+        expect($release->console->lines)->toContain('Draft release ready: ' . $release->draftUrl);
+    })->with([
+        'the tag, for the draft' => [
+            'gh release create',
+            "tag v1.6.1 doesn't exist in the repo evansims/openfga-php, aborting due to --verify-tag flag",
+        ],
+        'the tag, for the build' => [
+            'gh workflow run',
+            'could not create workflow dispatch event: HTTP 422: No ref found for: v1.6.1',
+        ],
+        'no artifact yet' => ['gh run download', 'no valid artifacts found to download'],
+        'another artifact only' => [
+            'gh run download',
+            'no artifact matches any of the names or patterns provided',
+        ],
+        'an artifact listing not found' => [
+            'gh run download',
+            'error fetching artifacts: HTTP 404: Not Found',
+        ],
+        'the draft' => ['gh release upload', 'release not found'],
+    ]);
+
+    it('stops at once on any other failure', function (string $step, string $output): void {
+        $release = new TagReleaseFixture;
+        $release->answer($step, 1, $output);
+
+        expect($release->tag())->toBe(1);
+        expect($release->commandsStartingWith(...explode(' ', $step)))->toHaveCount(1);
+        expect($release->pause->waits)->toBe([]);
+        expect($release->said("{$step} failed: {$output}; fix the cause"))->toBeTrue();
+    })->with([
+        'creating the draft' => ['gh release create', 'HTTP 403: Resource not accessible'],
+        'starting the build' => ['gh workflow run', 'HTTP 422: Workflow does not have a workflow_dispatch trigger'],
+        'watching the run' => ['gh run watch', 'failed to get run: HTTP 502: Bad Gateway'],
+        'downloading the artifact' => ['gh run download', 'error downloading sbom: HTTP 500'],
+        'uploading the asset' => ['gh release upload', 'asset under the same name already exists'],
+    ]);
+
+    it('stops at once when waiting turns into another failure', function (): void {
+        $release = new TagReleaseFixture;
+        $release->answer('gh run watch', 1, 'failed to get run: HTTP 502: Bad Gateway');
+        $release->failsFirst('gh run watch', 1, 'failed to get run: HTTP 404: Not Found');
+
+        expect($release->tag())->toBe(1);
+        expect($release->commandsStartingWith('gh', 'run', 'watch'))->toHaveCount(2);
+        expect($release->pause->waits)->toBe([2]);
+        expect($release->said('HTTP 502: Bad Gateway; fix the cause'))->toBeTrue();
+    });
+
+    it('looks for no earlier build when it has just pushed the tag', function (): void {
+        $release = new TagReleaseFixture;
+
+        expect($release->tag())->toBe(0);
+        expect($release->runner->ran(['gh', 'run', 'list']))->toBeFalse();
+        expect($release->pause->waits)->toBe([]);
+    });
+
+    it('uses the SBOM an earlier build made for the tag', function (): void {
+        $release = new TagReleaseFixture;
+        $release->resumeWithRuns($release->sbomRun(100));
+
+        expect($release->tag())->toBe(0);
+        expect($release->commandsStartingWith('gh', 'run', 'list'))->toBe([[
+            'gh',
+            'run',
+            'list',
+            '--repo',
+            $release->repository,
+            '--workflow',
+            'security-sbom.yml',
+            '--branch',
+            'v1.6.1',
+            '--commit',
+            $release->taggedSha,
+            '--event',
+            'workflow_dispatch',
+            '--json',
+            'databaseId,status,conclusion,headBranch,headSha,event',
+            '--jq',
+            '.[]',
+        ]]);
+        expect($release->runner->ran(['gh', 'workflow']))->toBeFalse();
+        expect($release->runner->ran(['gh', 'run', 'watch']))->toBeFalse();
+        expect($release->runner->ran(['gh', 'run', 'download', '100']))->toBeTrue();
+        expect($release->runner->ran(['gh', 'release', 'upload']))->toBeTrue();
+        expect($release->console->lines)->toContain('Using the SBOM that run 100 already built for v1.6.1.');
+        expect($release->pause->waits)->toBe([]);
+    });
+
+    it('watches an earlier build that is still going', function (string $status): void {
+        $release = new TagReleaseFixture;
+        $release->resumeWithRuns($release->sbomRun(100, $status, ''));
+
+        expect($release->tag())->toBe(0);
+        expect($release->runner->ran(['gh', 'workflow']))->toBeFalse();
+        expect($release->runner->ran(['gh', 'run', 'watch', '100']))->toBeTrue();
+        expect($release->runner->ran(['gh', 'run', 'download', '100']))->toBeTrue();
+        expect($release->said('Run 100 is already building the SBOM for v1.6.1'))->toBeTrue();
+    })->with(['queued', 'in_progress']);
+
+    it('starts another build when the newest one did not succeed', function (string $conclusion): void {
+        $release = new TagReleaseFixture;
+        $release->resumeWithRuns($release->sbomRun(99) . $release->sbomRun(100, 'completed', $conclusion));
+
+        expect($release->tag())->toBe(0);
+        expect($release->runner->ran(['gh', 'workflow', 'run']))->toBeTrue();
+        expect($release->runner->ran(['gh', 'run', 'download', '123']))->toBeTrue();
+        expect($release->said("Run 100, the newest SBOM build for v1.6.1, ended with {$conclusion}"))->toBeTrue();
+    })->with(['failure', 'cancelled']);
+
+    it('never uses a build of anything but the tag at its commit', function (string $tag, ?string $commit, string $event): void {
+        $release = new TagReleaseFixture;
+        $release->resumeWithRuns($release->sbomRun(100, 'completed', 'success', $tag, $commit, $event));
+
+        expect($release->tag())->toBe(0);
+        expect($release->runner->ran(['gh', 'run', 'download', '100']))->toBeFalse();
+        expect($release->runner->ran(['gh', 'run', 'download', '123']))->toBeTrue();
+        expect($release->said('GitHub lists no SBOM build for v1.6.1'))->toBeTrue();
+    })->with([
+        'another commit' => ['v1.6.1', 'dddddddd', 'workflow_dispatch'],
+        'another tag' => ['v1.6.10', null, 'workflow_dispatch'],
+        'a pull request from a branch named like the tag' => ['v1.6.1', null, 'pull_request'],
+    ]);
+
+    it('starts another build when the artifact of the earlier one is gone', function (): void {
+        $release = new TagReleaseFixture;
+        $release->resumeWithRuns($release->sbomRun(100));
+        $release->answer($release->artifacts, 0);
+
+        expect($release->tag())->toBe(0);
+        expect($release->pause->waits)->toBe([5]);
+        expect($release->runner->ran(['gh', 'run', 'download', '100']))->toBeFalse();
+        expect($release->runner->ran(['gh', 'run', 'download', '123']))->toBeTrue();
+        expect($release->said('GitHub no longer keeps its artifact'))->toBeTrue();
+    });
+
+    it('stops when the earlier builds cannot be read', function (string $step, int $exitCode, string $output): void {
+        $release = new TagReleaseFixture;
+        $release->resumeWithRuns($release->sbomRun(100));
+        $release->answer('artifacts' === $step ? $release->artifacts : $step, $exitCode, $output);
+
+        expect($release->tag())->toBe(1);
+        expect($release->runner->ran(['gh', 'workflow']))->toBeFalse();
+        expect($release->runner->ran(['gh', 'run', 'download']))->toBeFalse();
+        expect($release->said('run composer release:tag 1.6.1 again'))->toBeTrue();
+    })->with([
+        'a failed run listing' => ['gh run list', 1, 'HTTP 502'],
+        'an unreadable run' => ['gh run list', 0, "not json\n"],
+        'a run with an unreadable conclusion' => ['gh run list', 0, '{"databaseId":100,"status":"completed","conclusion":1}'],
+        'a failed artifact listing' => ['artifacts', 1, 'HTTP 502'],
+    ]);
+
+    it('looks again for what an earlier run just created before it creates another', function (): void {
+        $release = new TagReleaseFixture;
+        $release->resumeWithRuns($release->sbomRun(100));
+        $release->emptyFirst($release->releases);
+        $release->emptyFirst('gh run list');
+
+        expect($release->tag())->toBe(0);
+        expect($release->pause->waits)->toBe([5, 5]);
+        expect($release->runner->ran(['gh', 'release', 'create']))->toBeFalse();
+        expect($release->runner->ran(['gh', 'workflow']))->toBeFalse();
+        expect($release->runner->ran(['gh', 'run', 'download', '100']))->toBeTrue();
     });
 
     it('names a failed command without printing the release notes', function (): void {

@@ -105,4 +105,6 @@ composer release:tag X.Y.Z -- --yes
 
 Composer passes the flag on only after `--`. It answers only when the changelog's Unreleased section on `main` is empty; otherwise the command still asks, because the tag would include what is in it.
 
+GitHub can take a few seconds to show a tag, a draft or a workflow run that was just created. The command waits up to about a minute for each before it stops. If it stops after the tag is pushed, run the same command again: it keeps the tag and the draft, and uses the SBOM build it already started for the tag unless that build failed, was cancelled or no longer has its artifact.
+
 Publishing the draft is manual: review it on GitHub and publish it there. Publishing is permanent.

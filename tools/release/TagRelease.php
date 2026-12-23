@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tools\Release;
 
+use Closure;
+
 use function count;
 use function explode;
 use function implode;
@@ -11,12 +13,14 @@ use function is_array;
 use function is_bool;
 use function is_dir;
 use function is_file;
+use function is_int;
 use function is_string;
 use function json_decode;
 use function mkdir;
 use function preg_match;
 use function rename;
 use function trim;
+use function usort;
 
 /**
  * Tags origin/main for a release and drafts the GitHub release with the SBOM attached.
@@ -25,8 +29,10 @@ use function trim;
  * origin/main only when that commit carries the version and its changelog
  * notes, every check on it has passed and a person confirms or --yes answers
  * for them. When the tag is already on origin the run resumes: it checks the
- * tagged commit, then finishes the draft and the SBOM without tagging again.
- * Publishing the draft is left to a person.
+ * tagged commit, then finishes the draft and the SBOM without tagging again,
+ * taking up an SBOM build an earlier run started. GitHub can take a few seconds
+ * to show what was just created, so the steps that depend on it wait for it, for
+ * about a minute at most. Publishing the draft is left to a person.
  */
 final readonly class TagRelease
 {
@@ -38,23 +44,52 @@ final readonly class TagRelease
 
     public const string SBOM_WORKFLOW = 'security-sbom.yml';
 
+    private const string ARTIFACT_NOT_SHOWN = '/^(?:no valid artifacts found to download'
+        . '|no artifact matches any of the names|error fetching artifacts: HTTP 404\b)/m';
+
     private const string CHANGELOG = 'CHANGELOG.md';
 
     private const string CHECK_RUN_FIELDS = '.check_runs[] | {name, status, conclusion}';
 
     private const string CLIENT = 'src/Client.php';
 
+    private const string COMPLETED = 'completed';
+
+    private const string DISPATCHED = 'workflow_dispatch';
+
+    private const string DRAFT_NOT_SHOWN = '/^release not found$/m';
+
+    private const string KEPT_ARTIFACTS = '.artifacts[] | select(.expired | not) | .name';
+
+    private const string REF_NOT_SHOWN = '/HTTP 422: No ref found for/';
+
     private const string RELEASE_FIELDS = '.[] | {tag_name, draft, html_url, assets: [.assets[] | {name, state}]}';
 
     private const string RELEASE_URL = '#https://github\.com/' . self::REPOSITORY . '/releases/\S+#';
 
+    private const int RELOOK_AFTER = 5;
+
     private const string REPOSITORY = PrepareRelease::REPOSITORY;
+
+    private const string RUN_FIELDS = 'databaseId,status,conclusion,headBranch,headSha,event';
+
+    private const string RUN_NOT_SHOWN = '/^failed to get (?:run|jobs): HTTP 404\b/m';
+
+    private const string SUCCESS = 'success';
+
+    private const string TAG_NOT_SHOWN = "/^tag \\S+ doesn't exist in the repo /m";
 
     private const string UPLOADED = 'uploaded';
 
     /**
+     * @var list<int<1, max>> The seconds between two attempts, about a minute in all
+     */
+    private const array WAITS = [2, 4, 8, 16, 30];
+
+    /**
      * @param CommandRunner $runner           Runs the git and gh commands
      * @param Console       $console          Receives progress, the confirmation and the reason for any stop
+     * @param Pause         $pause            Waits while GitHub does not show something just created
      * @param string        $projectRoot      The repository root, where every command runs
      * @param string        $today            Today's date in UTC, compared with the changelog date, such as 2026-12-15
      * @param string        $scratchDirectory A fresh directory for the SBOM download, created when it is needed
@@ -62,6 +97,7 @@ final readonly class TagRelease
     public function __construct(
         private CommandRunner $runner,
         private Console $console,
+        private Pause $pause,
         private string $projectRoot,
         private string $today,
         private string $scratchDirectory,
@@ -124,7 +160,7 @@ final readonly class TagRelease
             return 1;
         }
 
-        $draft = $this->draft($version, $release['notes']);
+        $draft = $this->draft($version, $release['notes'], $isNew);
 
         if (null === $draft) {
             return 1;
@@ -145,7 +181,7 @@ final readonly class TagRelease
             return 1;
         }
 
-        if (null === $sbom && ! $this->attachSbom($version)) {
+        if (null === $sbom && ! $this->attachSbom($version, $commit, $isNew)) {
             return 1;
         }
 
@@ -248,6 +284,60 @@ final readonly class TagRelease
     }
 
     /**
+     * Link the page of a workflow run.
+     *
+     * @param string $run The run ID
+     */
+    private static function runUrl(string $run): string
+    {
+        return 'https://github.com/' . self::REPOSITORY . "/actions/runs/{$run}";
+    }
+
+    /**
+     * Pick the SBOM builds dispatched for the tag at its commit, from a run listing.
+     *
+     * A run for another commit, another tag or another event never counts, so
+     * neither a tag that was moved nor a pull request from a branch named
+     * like the tag can supply the SBOM.
+     *
+     * @param  string                                                        $output The runs, one JSON object per line
+     * @param  string                                                        $tag    The tag, for example v1.6.1
+     * @param  string                                                        $commit The commit the tag points at
+     * @return list<array{id: int, status: string, conclusion: string}>|null Newest first, or null when unreadable
+     */
+    private static function sbomRuns(string $output, string $tag, string $commit): ?array
+    {
+        $runs = [];
+
+        foreach (explode("\n", trim($output)) as $line) {
+            if ('' === trim($line)) {
+                continue;
+            }
+
+            $run = json_decode($line, true);
+
+            if (! is_array($run) || ! is_int($run['databaseId'] ?? null) || ! is_string($run['status'] ?? null)) {
+                return null;
+            }
+
+            $conclusion = $run['conclusion'] ?? '';
+
+            if (! is_string($conclusion)) {
+                return null;
+            }
+
+            if ($tag === ($run['headBranch'] ?? null) && $commit === ($run['headSha'] ?? null)
+                && self::DISPATCHED === ($run['event'] ?? null)) {
+                $runs[] = ['id' => $run['databaseId'], 'status' => $run['status'], 'conclusion' => $conclusion];
+            }
+        }
+
+        usort($runs, static fn (array $first, array $second): int => $second['id'] <=> $first['id']);
+
+        return $runs;
+    }
+
+    /**
      * Find the commit a tag on origin points at, from git ls-remote output.
      *
      * Only the exact refs count, so a v1.6.10 tag never stands in for v1.6.1.
@@ -281,35 +371,29 @@ final readonly class TagRelease
     }
 
     /**
-     * Build the SBOM in CI for the tag and upload it to the draft release.
+     * Name a tag and where to see it, for the messages about waiting.
+     *
+     * @param string $tag The tag, for example v1.6.1
+     */
+    private static function tagSubject(string $tag): string
+    {
+        return "the tag {$tag} (https://github.com/" . self::REPOSITORY . "/tree/{$tag})";
+    }
+
+    /**
+     * Attach the SBOM built in CI for the tag to the draft release.
      *
      * @param  string $version The version being released
+     * @param  string $commit  The commit the tag points at
+     * @param  bool   $isNew   Whether this run pushed the tag, so no earlier build can exist
      * @return bool   True when the SBOM is attached
      */
-    private function attachSbom(string $version): bool
+    private function attachSbom(string $version, string $commit, bool $isNew): bool
     {
         $tag = 'v' . $version;
-        $dispatch = $this->attempt(
-            ['gh', 'workflow', 'run', self::SBOM_WORKFLOW, '--repo', self::REPOSITORY, '--ref', $tag],
-            $version,
-        );
+        $run = $this->builtRun($version, $commit, $isNew);
 
-        if (null === $dispatch) {
-            return false;
-        }
-
-        if (1 !== preg_match('#/actions/runs/(\d+)#', $dispatch->output, $matches)) {
-            return $this->refuse('gh workflow run printed no run URL, so the SBOM build cannot be followed. A build '
-                . 'may have been started: gh run list --repo ' . self::REPOSITORY . ' --workflow ' . self::SBOM_WORKFLOW
-                . ' shows it. Running composer release:tag ' . $version . ' again starts another build.');
-        }
-
-        $run = $matches[1];
-        $this->console->line("Building the SBOM in CI (run {$run}); this takes a few minutes.");
-
-        $watch = ['gh', 'run', 'watch', $run, '--repo', self::REPOSITORY, '--exit-status'];
-
-        if (null === $this->attempt($watch, $version)) {
+        if (null === $run) {
             return false;
         }
 
@@ -321,8 +405,9 @@ final readonly class TagRelease
 
         $download = ['gh', 'run', 'download', $run, '--repo', self::REPOSITORY];
         $download = [...$download, '--name', self::SBOM_ARTIFACT, '--dir', $directory];
+        $artifact = "the SBOM artifact of run {$run} (" . self::runUrl($run) . ')';
 
-        if (null === $this->attempt($download, $version)) {
+        if (null === $this->attemptOnceShown($download, $version, self::ARTIFACT_NOT_SHOWN, $artifact)) {
             return false;
         }
 
@@ -331,12 +416,14 @@ final readonly class TagRelease
 
         if (! is_file($downloaded) || ! rename($downloaded, $asset)) {
             return $this->refuse("The SBOM artifact of run {$run} holds no " . self::SBOM_ARTIFACT_FILE
-                . '; check the run, then ' . self::rerun($version) . '.');
+                . '; check ' . self::runUrl($run) . ' and delete that run on GitHub, because it would be used again, '
+                . 'then ' . self::rerun($version) . '.');
         }
 
         $upload = ['gh', 'release', 'upload', $tag, $asset, '--repo', self::REPOSITORY];
+        $draft = "the draft {$tag} (https://github.com/" . self::REPOSITORY . '/releases)';
 
-        return null !== $this->attempt($upload, $version);
+        return null !== $this->attemptOnceShown($upload, $version, self::DRAFT_NOT_SHOWN, $draft);
     }
 
     /**
@@ -354,9 +441,123 @@ final readonly class TagRelease
             return $result;
         }
 
-        $this->console->line($result->failure($command) . '; fix the cause, then ' . self::rerun($version) . '.');
+        $this->reportFailure($command, $result, $version);
 
         return null;
+    }
+
+    /**
+     * Run a command on something just created, waiting while GitHub does not show it yet.
+     *
+     * Only a failure that says the thing is not there is worth another
+     * attempt, and such a failure changed nothing. Any other one stops at once.
+     *
+     * @param  list<string>       $command  The command to run
+     * @param  string             $version  The version being released, named in the advice to rerun
+     * @param  non-empty-string   $notShown The pattern of the output that says GitHub does not have it
+     * @param  string             $subject  What the command needs and where to see it, for the messages
+     * @return CommandResult|null The result, or null when the command failed
+     */
+    private function attemptOnceShown(
+        array $command,
+        string $version,
+        string $notShown,
+        string $subject,
+    ): ?CommandResult {
+        $result = $this->runner->run($command, $this->projectRoot);
+
+        foreach (self::WAITS as $attempt => $seconds) {
+            if ($result->succeeded() || 1 !== preg_match($notShown, $result->output)) {
+                break;
+            }
+
+            if (0 === $attempt) {
+                $this->console->line("GitHub does not show {$subject} yet; waiting up to a minute for it.");
+            }
+
+            $this->pause->forSeconds($seconds);
+            $result = $this->runner->run($command, $this->projectRoot);
+        }
+
+        if ($result->succeeded()) {
+            return $result;
+        }
+
+        if (1 !== preg_match($notShown, $result->output)) {
+            $this->reportFailure($command, $result, $version);
+
+            return null;
+        }
+
+        $this->console->line($result->failure($command) . ". GitHub still does not show {$subject} after a minute; "
+            . 'check that it is there, then ' . self::rerun($version) . ' to carry on from this step.');
+
+        return null;
+    }
+
+    /**
+     * Find or make a successful SBOM build for the tag.
+     *
+     * When the release resumes, the newest build dispatched for the tagged
+     * commit decides: one that succeeded is used while its artifact is kept,
+     * one still going is watched, and only otherwise is another started.
+     *
+     * @param  string      $version The version being released
+     * @param  string      $commit  The commit the tag points at
+     * @param  bool        $isNew   Whether this run pushed the tag, so no earlier build can exist
+     * @return string|null The ID of the run holding the SBOM, or null on a stop
+     */
+    private function builtRun(string $version, string $commit, bool $isNew): ?string
+    {
+        if ($isNew) {
+            return $this->startBuild($version);
+        }
+
+        $tag = 'v' . $version;
+        $runs = $this->lookTwice(fn (): ?array => $this->earlierBuilds($version, $commit));
+
+        if (null === $runs) {
+            return null;
+        }
+
+        if ([] === $runs) {
+            $this->console->line("GitHub lists no SBOM build for {$tag} at {$commit}; starting one.");
+
+            return $this->startBuild($version);
+        }
+
+        $run = (string) $runs[0]['id'];
+
+        if (self::COMPLETED !== $runs[0]['status']) {
+            $this->console->line("Run {$run} is already building the SBOM for {$tag}; watching it instead of starting "
+                . 'another.');
+
+            return $this->watchBuild($run, $version);
+        }
+
+        if (self::SUCCESS !== $runs[0]['conclusion']) {
+            $this->console->line("Run {$run}, the newest SBOM build for {$tag}, ended with {$runs[0]['conclusion']}; "
+                . 'starting another.');
+
+            return $this->startBuild($version);
+        }
+
+        $artifacts = $this->lookTwice(fn (): ?array => $this->keptArtifacts($run, $version));
+
+        if (null === $artifacts) {
+            return null;
+        }
+
+        if ([] === $artifacts) {
+            $this->console->line("Run {$run} built the SBOM for {$tag}, but GitHub no longer keeps its artifact; "
+                . 'starting another.');
+
+            return $this->startBuild($version);
+        }
+
+        $this->console->line("Using the SBOM that run {$run} already built for {$tag}.");
+
+        return $run;
     }
 
     /**
@@ -404,6 +605,9 @@ final readonly class TagRelease
     /**
      * Find the GitHub release for the tag, creating it as a draft when there is none.
      *
+     * A resumed release looks twice before it creates one, because the draft
+     * an earlier run just made may not be listed yet.
+     *
      * A draft created here is taken from gh release create's own output, with
      * no assets yet, because a second listing may not show it so soon. Two or
      * more releases for the tag stop the run, because this tool never deletes
@@ -411,12 +615,15 @@ final readonly class TagRelease
      *
      * @param  string                                                              $version The version being released
      * @param  string                                                              $notes   The release body
+     * @param  bool                                                                $isNew   Whether this run pushed the tag
      * @return array{draft: bool, url: string, assets: array<string, string>}|null The release, or null on a stop
      */
-    private function draft(string $version, string $notes): ?array
+    private function draft(string $version, string $notes, bool $isNew): ?array
     {
         $tag = 'v' . $version;
-        $releases = $this->releases($version);
+        $releases = $isNew
+            ? $this->releases($version)
+            : $this->lookTwice(fn (): ?array => $this->releases($version));
 
         if ([] === $releases) {
             $create = ['gh', 'release', 'create', $tag, '--repo', self::REPOSITORY, '--draft', '--verify-tag'];
@@ -426,7 +633,7 @@ final readonly class TagRelease
                 $create[] = '--prerelease';
             }
 
-            $created = $this->attempt($create, $version);
+            $created = $this->attemptOnceShown($create, $version, self::TAG_NOT_SHOWN, self::tagSubject($tag));
 
             if (null === $created) {
                 return null;
@@ -453,6 +660,76 @@ final readonly class TagRelease
             . '; remove the extra drafts on GitHub by hand, then ' . self::rerun($version) . '.');
 
         return null;
+    }
+
+    /**
+     * List the SBOM builds dispatched for the tag at its commit.
+     *
+     * @param  string                                                        $version The version being released
+     * @param  string                                                        $commit  The commit the tag points at
+     * @return list<array{id: int, status: string, conclusion: string}>|null Newest first, or null on a stop
+     */
+    private function earlierBuilds(string $version, string $commit): ?array
+    {
+        $tag = 'v' . $version;
+        $list = ['gh', 'run', 'list', '--repo', self::REPOSITORY, '--workflow', self::SBOM_WORKFLOW];
+        $list = [...$list, '--branch', $tag, '--commit', $commit, '--event', self::DISPATCHED];
+        $result = $this->attempt([...$list, '--json', self::RUN_FIELDS, '--jq', '.[]'], $version);
+
+        if (null === $result) {
+            return null;
+        }
+
+        $runs = self::sbomRuns($result->output, $tag, $commit);
+
+        if (null === $runs) {
+            $this->console->line("Could not read the SBOM builds for {$tag}; " . self::rerun($version) . '.');
+        }
+
+        return $runs;
+    }
+
+    /**
+     * List the SBOM artifacts of a run that have not expired.
+     *
+     * @param  string            $run     The run ID
+     * @param  string            $version The version being released
+     * @return list<string>|null The artifact names, or null on a stop
+     */
+    private function keptArtifacts(string $run, string $version): ?array
+    {
+        $endpoint = 'repos/' . self::REPOSITORY . "/actions/runs/{$run}/artifacts?name=" . self::SBOM_ARTIFACT;
+        $result = $this->attempt(['gh', 'api', $endpoint, '--jq', self::KEPT_ARTIFACTS], $version);
+
+        if (null === $result) {
+            return null;
+        }
+
+        return '' === trim($result->output) ? [] : explode("\n", trim($result->output));
+    }
+
+    /**
+     * Read a listing, and once more after a short pause when it is empty.
+     *
+     * What an earlier run created seconds ago may not be listed yet, and
+     * taking that for nothing would create it twice.
+     *
+     * @template T
+     *
+     * @param  Closure(): (list<T>|null) $look Reads the listing, giving null on a stop
+     * @return list<T>|null              The listing, or null on a stop
+     */
+    private function lookTwice(Closure $look): ?array
+    {
+        $listed = $look();
+
+        if ([] !== $listed) {
+            return $listed;
+        }
+
+        $this->pause->forSeconds(self::RELOOK_AFTER);
+
+        return $look();
     }
 
     /**
@@ -564,6 +841,51 @@ final readonly class TagRelease
     }
 
     /**
+     * Print the failure of a command and how to carry on.
+     *
+     * @param list<string>  $command The command that ran
+     * @param CommandResult $result  Its result
+     * @param string        $version The version being released
+     */
+    private function reportFailure(array $command, CommandResult $result, string $version): void
+    {
+        $this->console->line($result->failure($command) . '; fix the cause, then ' . self::rerun($version) . '.');
+    }
+
+    /**
+     * Dispatch an SBOM build for the tag and wait for it to succeed.
+     *
+     * @param  string      $version The version being released
+     * @return string|null The run ID, or null on a stop
+     */
+    private function startBuild(string $version): ?string
+    {
+        $tag = 'v' . $version;
+        $dispatch = $this->attemptOnceShown(
+            ['gh', 'workflow', 'run', self::SBOM_WORKFLOW, '--repo', self::REPOSITORY, '--ref', $tag],
+            $version,
+            self::REF_NOT_SHOWN,
+            self::tagSubject($tag),
+        );
+
+        if (null === $dispatch) {
+            return null;
+        }
+
+        if (1 !== preg_match('#/actions/runs/(\d+)#', $dispatch->output, $matches)) {
+            $this->console->line('gh workflow run printed no run URL, so the SBOM build cannot be followed. A build '
+                . 'may have been started: gh run list --repo ' . self::REPOSITORY . ' --workflow ' . self::SBOM_WORKFLOW
+                . ' shows it. Once it is listed, ' . self::rerun($version) . ' to use that build.');
+
+            return null;
+        }
+
+        $this->console->line("Building the SBOM in CI (run {$matches[1]}); this takes a few minutes.");
+
+        return $this->watchBuild($matches[1], $version);
+    }
+
+    /**
      * Confirm and create the tag on the commit, then push it to origin.
      *
      * A local tag already on the commit is pushed as it is; one on another
@@ -643,5 +965,20 @@ final readonly class TagRelease
         $this->console->line("Pushed {$tag} to origin at " . explode(' ', trim($log->output), 2)[0] . '.');
 
         return true;
+    }
+
+    /**
+     * Follow an SBOM build until it succeeds, waiting for GitHub to show it first.
+     *
+     * @param  string      $run     The run ID
+     * @param  string      $version The version being released
+     * @return string|null The run ID, or null on a stop
+     */
+    private function watchBuild(string $run, string $version): ?string
+    {
+        $watch = ['gh', 'run', 'watch', $run, '--repo', self::REPOSITORY, '--exit-status'];
+        $subject = "run {$run} (" . self::runUrl($run) . ')';
+
+        return null === $this->attemptOnceShown($watch, $version, self::RUN_NOT_SHOWN, $subject) ? null : $run;
     }
 }

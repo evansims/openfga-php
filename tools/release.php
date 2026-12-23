@@ -25,7 +25,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tools;
 
-use OpenFGA\Tools\Release\{PrepareRelease, ProcessCommandRunner, StdConsole, TagRelease};
+use OpenFGA\Tools\Release\{PrepareRelease, ProcessCommandRunner, SleepingPause, StdConsole, TagRelease};
 
 use function array_slice;
 use function count;
@@ -62,7 +62,9 @@ $today = gmdate('Y-m-d');
 if ($isTag) {
     $scratchDirectory = sys_get_temp_dir() . '/openfga-php-release-' . bin2hex(random_bytes(8));
 
-    exit((new TagRelease($runner, $console, $projectRoot, $today, $scratchDirectory))->run($arguments[1], $assumeYes));
+    $release = new TagRelease($runner, $console, new SleepingPause, $projectRoot, $today, $scratchDirectory);
+
+    exit($release->run($arguments[1], $assumeYes));
 }
 
 exit((new PrepareRelease($runner, $console, $projectRoot, $today))->run($arguments[0]));
