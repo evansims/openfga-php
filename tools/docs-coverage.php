@@ -3,35 +3,9 @@
 declare(strict_types=1);
 
 /**
- * Documentation Coverage Analyzer for OpenFGA PHP SDK.
+ * Measures how much of the source is documented, and lists what is missing.
  *
- * This tool analyzes PHP source code to identify documentation gaps and ensure
- * comprehensive API documentation coverage. It's designed to align with our
- * code quality standards and linting tools (Rector, PHP-CS-Fixer).
- *
- * Features:
- * - Scans every class, interface, trait and enum, and their public methods
- * - Recognizes @inheritDoc as valid documentation (per CLAUDE.md guidelines)
- * - Identifies missing @param, @return and @throws tags
- * - Asks for no @return where nothing is returned: constructors, destructors,
- *   void and never
- * - Counts everything it lists: each issue lowers the coverage it reports, and
- *   a figure below 100% is never rounded up to 100%
- *
- * Usage:
- *   php tools/docs-coverage.php [options]
- *
- * Options:
- *   --format=json|table|markdown  Output format (default: table)
- *   --min-coverage=90            Minimum coverage threshold (default: 90)
- *   --output=file.txt            Save report to file
- *   --exclude=pattern            Exclude files whose full path matches the pattern, such as '*Dsl*'
- *   --src=directory              Directory to scan (default: src)
- *
- * Exit codes:
- *   0 - Coverage meets minimum threshold
- *   1 - Coverage below threshold
- *   2 - Tool error or configuration issue
+ * Run it with --help for its usage and exit codes.
  */
 
 namespace OpenFGA\Tools;
@@ -50,6 +24,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
 use RegexIterator;
+use RuntimeException;
 use Throwable;
 
 use function array_slice;
@@ -59,6 +34,8 @@ use function is_int;
 use function sprintf;
 use function strlen;
 
+require_once __DIR__ . '/CommandLine.php';
+
 /**
  * Documentation coverage analyzer for PHP source code.
  *
@@ -66,7 +43,19 @@ use function strlen;
  */
 final class DocumentationCoverageAnalyzer
 {
-    private const DEFAULT_MIN_COVERAGE = 90.0;
+    /**
+     * The options, each with an example of its value, or null for one that takes none.
+     */
+    public const array OPTIONS = [
+        'exclude' => '*Dsl*',
+        'format' => 'json',
+        'help' => null,
+        'min-coverage' => '90',
+        'output' => 'coverage.json',
+        'src' => 'src',
+    ];
+
+    private const DEFAULT_MIN_COVERAGE = '90';
 
     private const OUTPUT_FORMATS = ['json', 'table', 'markdown'];
 
@@ -105,25 +94,30 @@ final class DocumentationCoverageAnalyzer
     ];
 
     /**
-     * @param array<string, string|true> $options
+     * @param array<string, string> $options The options by name, as CommandLine::parse() returns them
      *
-     * @throws InvalidArgumentException When an option is out of range or needs a value it lacks
+     * @throws InvalidArgumentException When an option's value is not one it takes
      */
     public function __construct(array $options = [])
     {
-        $exclude = self::stringOption($options, 'exclude');
+        $minCoverage = $options['min-coverage'] ?? self::DEFAULT_MIN_COVERAGE;
 
-        $this->srcDir = self::stringOption($options, 'src') ?? 'src';
-        $this->minCoverage = (float) ($options['min-coverage'] ?? self::DEFAULT_MIN_COVERAGE);
-        $this->outputFormat = self::stringOption($options, 'format') ?? 'table';
-        $this->outputFile = self::stringOption($options, 'output');
-        $this->excludePatterns = null !== $exclude ? [$exclude] : [];
+        if (! is_numeric($minCoverage)) {
+            throw new InvalidArgumentException("--min-coverage needs a number from 0 to 100, but was given {$minCoverage}");
+        }
+
+        $this->srcDir = $options['src'] ?? 'src';
+        $this->minCoverage = (float) $minCoverage;
+        $this->outputFormat = $options['format'] ?? 'table';
+        $this->outputFile = $options['output'] ?? null;
+        $this->excludePatterns = isset($options['exclude']) ? [$options['exclude']] : [];
 
         $this->validateOptions();
     }
 
     /**
      * @throws JsonException
+     * @throws RuntimeException When there is no class to check, one cannot be loaded, or the report cannot be written
      */
     public function analyze(): int
     {
@@ -134,6 +128,11 @@ final class DocumentationCoverageAnalyzer
         }
 
         $this->scanSourceFiles();
+
+        if (0 === $this->stats['total_classes']) {
+            throw new RuntimeException("Found no class to check in {$this->srcDir}");
+        }
+
         $coverage = $this->calculateCoverage();
 
         // Only show results summary if not in JSON mode
@@ -201,37 +200,15 @@ final class DocumentationCoverageAnalyzer
     }
 
     /**
-     * Read an option that needs a value, such as --format=json.
+     * @param string $className
+     * @param string $filePath
      *
-     * @param array<string, string|true> $options
-     * @param string                     $name
-     *
-     * @throws InvalidArgumentException When the option is given without a value, as in --format json
+     * @throws RuntimeException When the class cannot be loaded
      */
-    private static function stringOption(array $options, string $name): ?string
-    {
-        $value = $options[$name] ?? null;
-
-        if (true === $value) {
-            $example = match ($name) {
-                'exclude' => '*Dsl*',
-                'format' => 'json',
-                'output' => 'coverage.json',
-                'src' => 'src',
-                default => 'value',
-            };
-
-            throw new InvalidArgumentException("--{$name} needs a value, as in --{$name}={$example}");
-        }
-
-        return $value;
-    }
-
     private function analyzeClass(string $className, string $filePath): void
     {
-        // Class might not be autoloadable, skip
         if (! class_exists($className) && ! interface_exists($className) && ! trait_exists($className)) {
-            return;
+            throw new RuntimeException("{$className} in {$filePath} cannot be loaded, so its documentation cannot be checked");
         }
 
         $reflection = new ReflectionClass($className);
@@ -273,6 +250,11 @@ final class DocumentationCoverageAnalyzer
         }
     }
 
+    /**
+     * @param string $filePath
+     *
+     * @throws RuntimeException When a class of the file cannot be loaded
+     */
     private function analyzeFile(string $filePath): void
     {
         $content = file_get_contents($filePath);
@@ -651,6 +633,7 @@ final class DocumentationCoverageAnalyzer
      * @param Coverage $coverage
      *
      * @throws JsonException
+     * @throws RuntimeException When the report cannot be written
      */
     private function outputResults(array $coverage): void
     {
@@ -660,13 +643,18 @@ final class DocumentationCoverageAnalyzer
             default => $this->formatAsTable($coverage),
         };
 
-        $outputFile = $this->outputFile;
-
-        if (null !== $outputFile && '' !== $outputFile) {
-            file_put_contents($outputFile, $output);
-            fwrite(STDOUT, "📄 Report saved to: {$outputFile}\n");
-        } else {
+        if (null === $this->outputFile) {
             echo $output;
+
+            return;
+        }
+
+        if (false === @file_put_contents($this->outputFile, $output)) {
+            throw new RuntimeException("Could not write the report to {$this->outputFile}");
+        }
+
+        if ('json' !== $this->outputFormat) {
+            fwrite(STDOUT, "📄 Report saved to: {$this->outputFile}\n");
         }
     }
 
@@ -716,6 +704,9 @@ final class DocumentationCoverageAnalyzer
         ];
     }
 
+    /**
+     * @throws RuntimeException When a class cannot be loaded
+     */
     private function scanSourceFiles(): void
     {
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->srcDir));
@@ -766,20 +757,34 @@ final class DocumentationCoverageAnalyzer
 
 // CLI execution
 if (isset($argv[0]) && 'docs-coverage.php' === basename($argv[0])) {
-    $options = [];
-
-    // Parse command line arguments
-    foreach ($argv as $arg) {
-        if (str_starts_with($arg, '--')) {
-            [$key, $value] = explode('=', substr($arg, 2), 2) + [null, true];
-            $options[$key] = $value;
-        }
-    }
-
     try {
-        $analyzer = new DocumentationCoverageAnalyzer($options);
+        $commandLine = CommandLine::parse(array_slice($argv, 1), DocumentationCoverageAnalyzer::OPTIONS);
+        CommandLine::refusePaths($commandLine['paths']);
 
-        exit($analyzer->analyze());
+        if (isset($commandLine['options']['help'])) {
+            fwrite(STDOUT, <<<'HELP'
+                Usage: php tools/docs-coverage.php [options]
+
+                Checks every class, interface, trait and enum, and their public methods, for a description and for
+                @param, @return and @throws tags; @inheritDoc counts as all of them. Prints what is missing, and the
+                average of the five figures. Run it from the project root.
+
+                Options:
+                  --min-coverage=90             The lowest average that passes, from 0 to 100 (default: 90)
+                  --src=directory               The directory to check (default: src)
+                  --exclude=pattern             Leave out files whose full path matches the pattern, such as '*Dsl*'
+                  --format=json|table|markdown  Output format (default: table)
+                  --output=file                 Write the report to a file
+
+                Exit codes: 0 when the average reaches the minimum, 1 when it doesn't, 2 for an unknown option, no
+                class to check, a class that can't be loaded or a report that can't be written.
+
+                HELP);
+
+            exit(0);
+        }
+
+        exit((new DocumentationCoverageAnalyzer($commandLine['options']))->analyze());
     } catch (Exception $e) {
         fwrite(STDOUT, '❌ Error: ' . $e->getMessage() . "\n");
 

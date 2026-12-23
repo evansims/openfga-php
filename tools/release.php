@@ -40,7 +40,9 @@ $arguments = array_values(array_filter($arguments, static fn (string $argument):
 $isTag = 2 === count($arguments) && 'tag' === $arguments[0];
 $isPrepare = ! $assumeYes && 1 === count($arguments) && 'tag' !== $arguments[0];
 
-if (! $isTag && ! $isPrepare) {
+$isHelp = ['--help'] === $arguments && ! $assumeYes;
+
+if ($isHelp || (! $isTag && ! $isPrepare)) {
     fwrite(STDOUT, <<<'USAGE'
         Usage:
           composer release <version>      Open a pull request that prepares the release, for example composer release 1.6.1
@@ -49,7 +51,7 @@ if (! $isTag && ! $isPrepare) {
 
         USAGE);
 
-    exit(1);
+    exit($isHelp ? 0 : 1);
 }
 
 $runner = new ProcessCommandRunner;

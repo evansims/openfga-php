@@ -11,6 +11,7 @@ use ReflectionClass;
 
 use function array_values;
 use function dirname;
+use function file_get_contents;
 
 require_once __DIR__ . '/../../tools/docs-coverage.php';
 
@@ -49,7 +50,51 @@ describe('docs-coverage.php', function (): void {
     })->with([
         'a value after a space' => ['--format needs a value, as in --format=json', '--format', 'json'],
         'no value at all' => ['--output needs a value, as in --output=coverage.json', '--output'],
+        'an unknown option' => ['--min-converage is not an option of this tool', '--min-converage=95'],
+        'a path' => ['This tool takes no path, but was given src/', 'src/'],
+        'a minimum that is no number' => ['--min-coverage needs a number from 0 to 100, but was given abc', '--min-coverage=abc'],
+        'a minimum above 100' => ['Minimum coverage must be between 0 and 100', '--min-coverage=101'],
     ]);
+
+    it('prints its usage with --help and checks nothing', function (): void {
+        $result = gaugeCoverage('--help');
+
+        expect($result['exitCode'])->toBe(0)
+            ->and($result['output'])->toStartWith('Usage: php tools/docs-coverage.php')
+            ->and($result['output'])->not->toContain('Overall');
+    });
+
+    it('fails when it finds no class, instead of reporting full coverage', function (): void {
+        $result = gaugeCoverage('--exclude=*');
+
+        expect($result['exitCode'])->toBe(2)
+            ->and($result['output'])->toContain('Found no class to check in tests/Support/DocsCoverage');
+    });
+
+    it('fails on a class it cannot load, instead of leaving it out', function (): void {
+        $source = "<?php\n\nnamespace OpenFGA\\Nowhere;\n\nfinal class Gone\n{\n}\n";
+        $result = DocsProject::run('docs-coverage.php', files: ['src/Gone.php' => $source])->result;
+
+        expect($result['exitCode'])->toBe(2)
+            ->and($result['output'])->toContain('OpenFGA\Nowhere\Gone in src/Gone.php cannot be loaded');
+    });
+
+    it('writes its report to a file as valid JSON, and fails when it cannot', function (): void {
+        $directory = TemporaryDirectories::create();
+
+        try {
+            $written = gaugeCoverage('--format=json', '--min-coverage=0', "--output={$directory}/coverage.json");
+            $failed = gaugeCoverage('--min-coverage=0', "--output={$directory}/missing/coverage.json");
+
+            expect($written['exitCode'])->toBe(0)
+                ->and($written['output'])->toBe('')
+                ->and(file_get_contents($directory . '/coverage.json'))->toBeJson()
+                ->and($failed['exitCode'])->toBe(2)
+                ->and($failed['output'])->toContain("Could not write the report to {$directory}/missing/coverage.json");
+        } finally {
+            TemporaryDirectories::remove($directory);
+        }
+    });
 
     it('lists a missing tag only where something is returned or thrown', function (): void {
         $output = gaugeCoverage()['output'];

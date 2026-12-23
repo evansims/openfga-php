@@ -387,6 +387,25 @@ describe('Documentation Generator methods', function (): void {
     });
 });
 
+describe('Documentation Generator translations', function (): void {
+    afterEach(function (): void {
+        TemporaryDirectories::removeAll();
+    });
+
+    test('fail on a file that cannot be parsed, instead of leaving its language out', function (): void {
+        $root = TemporaryDirectories::withFiles([
+            'composer.json' => '{}',
+            'src/README' => '',
+            'translations/messages.en.yaml' => "no colon here\n",
+        ]);
+        $generator = new DocumentationGenerator($root . '/src', $root . '/docs/API');
+        $reflection = new ReflectionClass($generator);
+
+        expect(static fn (): mixed => $reflection->getMethod('loadTranslationData')->invoke($generator))
+            ->toThrow(RuntimeException::class, 'Could not parse translation file');
+    });
+});
+
 describe('Documentation Generator indexes', function (): void {
     afterEach(function (): void {
         TemporaryDirectories::removeAll();

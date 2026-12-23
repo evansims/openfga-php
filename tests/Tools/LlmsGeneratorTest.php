@@ -57,7 +57,7 @@ function llmsProject(array $replacements = [], array $without = []): string
         'docs/API/Gadgets/Alarm.md' => "# Alarm\n\nSounds an alarm\n\n{$contents}",
         'docs/API/Models/Store.md' => "# Store\n\nHolds tuples.\n\n{$contents}",
     ];
-    $paths = ['tools/llms-generator.php', 'tools/release/ReleaseFiles.php', 'docs/README.md'];
+    $paths = ['tools/CommandLine.php', 'tools/llms-generator.php', 'tools/release/ReleaseFiles.php', 'docs/README.md'];
 
     foreach (['tools/wiki', 'examples/snippets'] as $directory) {
         foreach ((array) glob("{$repository}/{$directory}/*.php") as $path) {
@@ -133,6 +133,22 @@ describe('llms.txt generator', function (): void {
         expect($llms)->not->toContain('[Snippet](');
         expect($llms)->not->toMatch('/^```php\n\s*```$/m');
         expect(preg_match_all('/^```php$/m', $llms))->toBe((int) $references + 1);
+    });
+
+    it('refuses arguments, and prints its usage with --help, without writing llms.txt', function (): void {
+        $root = llmsProject();
+
+        $unknown = ToolProcess::run([PHP_BINARY, $root . '/tools/llms-generator.php', '--check'], $root);
+        $path = ToolProcess::run([PHP_BINARY, $root . '/tools/llms-generator.php', 'docs/'], $root);
+        $help = ToolProcess::run([PHP_BINARY, $root . '/tools/llms-generator.php', '--help'], $root);
+
+        expect($unknown['exitCode'])->toBe(1)
+            ->and($unknown['output'])->toContain('--check is not an option of this tool')
+            ->and($path['exitCode'])->toBe(1)
+            ->and($path['output'])->toContain('This tool takes no path')
+            ->and($help['exitCode'])->toBe(0)
+            ->and($help['output'])->toStartWith('Usage: php tools/llms-generator.php')
+            ->and($root . '/llms.txt')->not->toBeFile();
     });
 
     it('fails without writing llms.txt when a snippet file is missing', function (): void {

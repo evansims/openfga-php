@@ -12,6 +12,7 @@ use RecursiveIteratorIterator;
 use RuntimeException;
 
 use function array_key_exists;
+use function array_slice;
 use function dirname;
 use function strlen;
 
@@ -25,6 +26,8 @@ if (! file_exists($autoloader)) {
 }
 
 require_once $autoloader;
+
+require_once __DIR__ . '/CommandLine.php';
 
 require_once __DIR__ . '/wiki/load.php';
 
@@ -89,7 +92,7 @@ final readonly class LlmsGenerator
             throw new RuntimeException('Failed to write llms.txt file');
         }
 
-        echo 'Successfully generated llms.txt (' . number_format(strlen($content)) . " characters)\n";
+        echo 'Successfully generated llms.txt (' . number_format(strlen($content)) . " bytes)\n";
     }
 
     /**
@@ -409,11 +412,25 @@ final readonly class LlmsGenerator
 
 // CLI execution
 if (PHP_SAPI === 'cli' && isset($argv[0]) && __FILE__ === realpath($argv[0])) {
-    $projectRoot = dirname(__DIR__);
-
     try {
-        $generator = new LlmsGenerator($projectRoot);
-        $generator->generate();
+        $commandLine = CommandLine::parse(array_slice($argv, 1), ['help' => null]);
+        CommandLine::refusePaths($commandLine['paths']);
+
+        if (isset($commandLine['options']['help'])) {
+            echo <<<'HELP'
+                Usage: php tools/llms-generator.php
+
+                Writes llms.txt, the index of the documentation for AI assistants, from docs/README.md,
+                examples/snippets/ and docs/API/. Run tools/docs/generate.php first, as composer docs:update does.
+
+                Exit codes: 0 when llms.txt is written, 1 when it can't be.
+
+                HELP;
+
+            exit(0);
+        }
+
+        (new LlmsGenerator(dirname(__DIR__)))->generate();
         echo "LLMs.txt generation completed successfully!\n";
     } catch (Exception $e) {
         echo 'Error: ' . $e->getMessage() . "\n";

@@ -173,6 +173,16 @@ describe('sync-wiki.sh --dry-run', function (): void {
         expect($realRun)->toContain('composer release:tag');
     });
 
+    it('prints the usage with --help without building or pushing', function (): void {
+        $temporary = TemporaryDirectories::create();
+
+        $result = runSyncWiki($temporary, '--help');
+
+        expect($result['exitCode'])->toBe(0);
+        expect($result['output'])->toStartWith('Usage:');
+        expect(scandir($temporary))->toBe(['.', '..']);
+    });
+
     it('refuses an argument it does not know without building or pushing', function (): void {
         $temporary = TemporaryDirectories::create();
 

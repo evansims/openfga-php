@@ -1,6 +1,6 @@
 # OpenFGA PHP SDK Tools
 
-This directory contains comprehensive tooling for documentation quality, development, and code maintenance.
+This directory holds the tools that check and generate the documentation, audit the workflows, publish the wiki, and cut a release. Run one with `--help` for its options and exit codes; a documentation tool refuses an option it doesn't know.
 
 ## 📊 Documentation Quality Suite
 
@@ -25,6 +25,7 @@ php tools/docs-metrics.php    # Share of documented code, valid links, clean pag
 - Lists missing descriptions and missing @param, @return and @throws tags; asks for no @return where nothing is returned (constructors, destructors, `void` and `never`)
 - Reports the average of five figures (classes, methods, parameters, returns and throws), and fails below `--min-coverage` (90 by default)
 - Counts everything it lists and rounds down, so 100.0% means that nothing is missing
+- Fails when it finds no class, or can't load one
 
 **Usage:**
 ```bash
@@ -38,7 +39,8 @@ php tools/docs-coverage.php --format=json --min-coverage=90
 
 **Features:**
 - Checks external HTTP and HTTPS links with `--external`, and skips them otherwise
-- Checks internal file references and anchors, API reference pages included
+- Checks that the file of every other link exists, and that a page has the anchor GitHub gives the heading; a path that starts with `/` starts at the project root
+- Leaves out links in code, and counts each link once
 - Reports a link destination with an unencoded space, which Markdown doesn't read as a link; write it as `%20`
 - Includes the URLs of @see references in PHPDoc
 

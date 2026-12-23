@@ -53,7 +53,6 @@ use function strlen;
  *     description: string,
  *     sourceLink: string,
  *     examples: list<ExampleDoc>,
- *     category: string,
  *     parameters: list<ParameterDoc>,
  *     return: ReturnDoc,
  *     throws: list<ThrowsDoc>,
@@ -281,37 +280,33 @@ final class DocumentationGenerator
         $subdirectories = [];
 
         foreach (array_keys($this->classMap) as $className) {
-            try {
-                $reflection = new ReflectionClass($className);
+            $reflection = new ReflectionClass($className);
 
-                // Skip abstract classes that are not interfaces or enums
-                if (! $this->isDocumented($className)) {
-                    continue;
-                }
-
-                // Get the namespace path relative to OpenFGA
-                $namespace = $reflection->getNamespaceName();
-
-                if ('OpenFGA' === $namespace) {
-                    $directory = '';
-                } else {
-                    $directory = str_replace('OpenFGA\\', '', $namespace);
-                    $directory = str_replace('\\', '/', $directory);
-                }
-
-                // Track parent directories to identify subdirectories
-                $this->trackSubdirectories($directory, $subdirectories);
-
-                $classesByDirectory[$directory][] = [
-                    'name' => $reflection->getShortName(),
-                    'fullName' => $className,
-                    'type' => $this->getClassType($reflection),
-                    'description' => $this->extractDescriptionFromDocComment($this->docText($reflection->getDocComment())),
-                    'file' => $reflection->getShortName() . '.md',
-                ];
-            } catch (Exception $e) {
-                fwrite(STDOUT, "Error processing class {$className} for TOC: " . $e->getMessage() . "\n");
+            // Skip abstract classes that are not interfaces or enums
+            if (! $this->isDocumented($className)) {
+                continue;
             }
+
+            // Get the namespace path relative to OpenFGA
+            $namespace = $reflection->getNamespaceName();
+
+            if ('OpenFGA' === $namespace) {
+                $directory = '';
+            } else {
+                $directory = str_replace('OpenFGA\\', '', $namespace);
+                $directory = str_replace('\\', '/', $directory);
+            }
+
+            // Track parent directories to identify subdirectories
+            $this->trackSubdirectories($directory, $subdirectories);
+
+            $classesByDirectory[$directory][] = [
+                'name' => $reflection->getShortName(),
+                'fullName' => $className,
+                'type' => $this->getClassType($reflection),
+                'description' => $this->extractDescriptionFromDocComment($this->docText($reflection->getDocComment())),
+                'file' => $reflection->getShortName() . '.md',
+            ];
         }
 
         $structure = [];
@@ -373,69 +368,6 @@ final class DocumentationGenerator
         }
 
         return $width;
-    }
-
-    /**
-     * Calculate method statistics for overview.
-     *
-     * @param  list<MethodDoc>                                                                            $methods
-     * @return array{total: int, categories: array<string, int>, withExamples: int, withDescription: int}
-     */
-    private function calculateMethodStatistics(array $methods): array
-    {
-        $categories = [];
-        $withExamples = 0;
-        $withDescription = 0;
-
-        foreach ($methods as $method) {
-            $category = $method['category'];
-            $categories[$category] = ($categories[$category] ?? 0) + 1;
-
-            if ([] !== $method['examples']) {
-                $withExamples++;
-            }
-
-            if ('' !== $method['description']) {
-                $withDescription++;
-            }
-        }
-
-        return [
-            'total' => \count($methods),
-            'categories' => $categories,
-            'withExamples' => $withExamples,
-            'withDescription' => $withDescription,
-        ];
-    }
-
-    /**
-     * Categorize method by common patterns.
-     *
-     * @param ReflectionMethod $method
-     */
-    private function categorizeMethod(ReflectionMethod $method): string
-    {
-        $methodName = strtolower($method->getName());
-
-        $categories = [
-            'Authorization' => ['check', 'expand', 'allow', 'verify', 'validate'],
-            'CRUD Operations' => ['create', 'read', 'write', 'delete', 'update', 'remove'],
-            'List Operations' => ['list', 'get', 'find', 'search', 'fetch'],
-            'Store Management' => ['store', 'createstore', 'deletestore', 'getstore'],
-            'Model Management' => ['model', 'authorization', 'schema'],
-            'Tuple Operations' => ['tuple', 'relation', 'relationship'],
-            'Utility' => ['assert', 'get', 'set', 'has', 'is'],
-        ];
-
-        foreach ($categories as $category => $patterns) {
-            foreach ($patterns as $pattern) {
-                if (str_contains($methodName, $pattern)) {
-                    return $category;
-                }
-            }
-        }
-
-        return 'Other';
     }
 
     /**
@@ -1336,15 +1268,12 @@ final class DocumentationGenerator
             'methods' => $methods,
             'constants' => $constants,
             'cases' => $cases,
-            'methodStats' => $this->calculateMethodStatistics($methods),
             'relatedClasses' => $this->findRelatedClasses($reflection),
         ];
 
         // Add translation tables for Messages class
         if (Messages::class === $className) {
-            $translationData = $this->loadTranslationData();
-            $classData['translations'] = $this->organizeMessageTranslations($translationData);
-            $classData['availableLocales'] = array_keys($translationData);
+            $classData['translations'] = $this->organizeMessageTranslations($this->loadTranslationData());
         }
 
         // Render and save
@@ -1524,8 +1453,6 @@ final class DocumentationGenerator
      */
     private function generateMainApiIndex(): void
     {
-        // echo "Generating main API documentation index...\n";
-
         // Build a complete component index grouped by type
         $componentIndex = [
             'interfaces' => [],
@@ -1534,34 +1461,30 @@ final class DocumentationGenerator
         ];
 
         foreach (array_keys($this->classMap) as $className) {
-            try {
-                $reflection = new ReflectionClass($className);
+            $reflection = new ReflectionClass($className);
 
-                // Skip abstract classes that are not interfaces or enums
-                if (! $this->isDocumented($className)) {
-                    continue;
-                }
+            // Skip abstract classes that are not interfaces or enums
+            if (! $this->isDocumented($className)) {
+                continue;
+            }
 
-                $componentInfo = [
-                    'name' => $reflection->getShortName(),
-                    'fullName' => $className,
-                    'namespace' => $reflection->getNamespaceName(),
-                    'description' => $this->truncateDescription(
-                        $this->extractDescriptionFromDocComment($this->docText($reflection->getDocComment())),
-                        120,
-                    ),
-                    'link' => $this->getComponentLink($className),
-                ];
+            $componentInfo = [
+                'name' => $reflection->getShortName(),
+                'fullName' => $className,
+                'namespace' => $reflection->getNamespaceName(),
+                'description' => $this->truncateDescription(
+                    $this->extractDescriptionFromDocComment($this->docText($reflection->getDocComment())),
+                    120,
+                ),
+                'link' => $this->getComponentLink($className),
+            ];
 
-                if ($reflection->isInterface()) {
-                    $componentIndex['interfaces'][] = $componentInfo;
-                } elseif ($reflection->isEnum()) {
-                    $componentIndex['enums'][] = $componentInfo;
-                } else {
-                    $componentIndex['classes'][] = $componentInfo;
-                }
-            } catch (Exception) {
-                // echo "Error processing $className for API index: " . $e->getMessage() . "\n";
+            if ($reflection->isInterface()) {
+                $componentIndex['interfaces'][] = $componentInfo;
+            } elseif ($reflection->isEnum()) {
+                $componentIndex['enums'][] = $componentInfo;
+            } else {
+                $componentIndex['classes'][] = $componentInfo;
             }
         }
 
@@ -1576,7 +1499,6 @@ final class DocumentationGenerator
         // Render the main API index
         $content = $this->twig->render('api-toc.twig', [
             'allComponents' => $allComponents,
-            'generatedDate' => date('Y-m-d H:i:s'),
         ]);
 
         // Clean up markdown
@@ -1585,8 +1507,6 @@ final class DocumentationGenerator
         // Write the main index file
         $indexPath = $this->outputDir . '/API-Index.md';
         $this->writePage($indexPath, $content);
-
-        // echo "Main API documentation index generated at: $indexPath\n";
     }
 
     /**
@@ -1811,7 +1731,6 @@ final class DocumentationGenerator
             'Observability' => 'Telemetry providers and monitoring integrations for operational visibility.',
             'Events' => 'Event system for cross-cutting concerns like logging and metrics collection.',
             'Integration' => 'Framework integration helpers and service providers.',
-            'Language' => 'DSL parser and transformer for human-readable authorization models.',
             'Translation' => 'Internationalization support and message translation utilities.',
             'Schemas' => 'JSON schema validation for ensuring data integrity and type safety.',
         ];
@@ -2155,6 +2074,8 @@ final class DocumentationGenerator
     /**
      * Load translation data for all available locales.
      *
+     * @throws RuntimeException When a translation file cannot be parsed
+     *
      * @return array<string, array<string, mixed>>
      */
     private function loadTranslationData(): array
@@ -2181,7 +2102,7 @@ final class DocumentationGenerator
                 try {
                     $translations[$locale] = YamlParser::parseFile($file);
                 } catch (ClientThrowable | Exception $e) {
-                    fwrite(STDOUT, "Warning: Could not parse translation file {$file}: " . $e->getMessage() . "\n");
+                    throw new RuntimeException("Could not parse translation file {$file}: {$e->getMessage()}", previous: $e);
                 }
             }
         }
@@ -2226,7 +2147,6 @@ final class DocumentationGenerator
             'description' => $this->extractDescriptionFromDocComment($docComment),
             'sourceLink' => $this->getMethodSourceLink($method),
             'examples' => $this->extractExamplesFromDocComment($docComment),
-            'category' => $this->categorizeMethod($method),
             'parameters' => $parameters,
             'return' => [
                 'type' => $returnType,
