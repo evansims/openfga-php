@@ -181,22 +181,22 @@ public function listUsers(
 
 ```
 
-Lists users that have a specific relationship with an object. This method finds all users (and optionally groups) that have a particular relationship with a specific object. It&#039;s useful for auditing access or building user interfaces that show who has permissions.
+Lists users that have a specific relationship with an object. This method finds all users (and optionally groups) that have a particular relationship with a specific object. It&#039;s useful for auditing access or building user interfaces that show who has permissions. OpenFGA v1.23.1 accepts exactly one user filter per request, so make one call for each type of user.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationServiceInterface.php#L152)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationServiceInterface.php#L154)
 
 #### Parameters
 
-| Name                | Type                                                                                                    | Description                                     |
-| ------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `$store`            | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store to query                              |
-| `$model`            | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use, or null for the |
-| `$object`           | `string`                                                                                                | The object to check relationships for           |
-| `$relation`         | `string`                                                                                                | The relationship to check                       |
-| `$userFilters`      | [`UserTypeFiltersInterface`](../Models/Collections/UserTypeFiltersInterface.md)                         | Filters for user types to include               |
-| `$context`          | `object` &#124; `null`                                                                                  | Additional context for evaluation               |
-| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                       | Additional tuples for contextual evaluation     |
-| `$consistency`      | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level          |
+| Name                | Type                                                                                                    | Description                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `$store`            | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store to query                                 |
+| `$model`            | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model to use, or null for the    |
+| `$object`           | `string`                                                                                                | The object to check relationships for              |
+| `$relation`         | `string`                                                                                                | The relationship to check                          |
+| `$userFilters`      | [`UserTypeFiltersInterface`](../Models/Collections/UserTypeFiltersInterface.md)                         | The type of user to include, as exactly one filter |
+| `$context`          | `object` &#124; `null`                                                                                  | Additional context for evaluation                  |
+| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                       | Additional tuples for contextual evaluation        |
+| `$consistency`      | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                                           | Override the default consistency level             |
 
 #### Returns
 
@@ -220,7 +220,7 @@ public function streamedListObjects(
 
 Lists objects that a user has a specific relationship with using streaming. This method finds all objects of a given type where the specified user has the requested relationship, returning results as a stream for efficient processing of large datasets. The streaming approach is memory-efficient for large result sets.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationServiceInterface.php#L183)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationServiceInterface.php#L185)
 
 #### Parameters
 

@@ -614,17 +614,17 @@ public function listAuthorizationModels(
 
 ```
 
-Lists authorization models in a store with pagination.
+Lists authorization models in a store with pagination. A page size below 1 is refused, one above 100 asks for 100, and null leaves it to the server.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L514)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L516)
 
 #### Parameters
 
-| Name                 | Type                                                         | Description                                           |
-| -------------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
-| `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to list models from                         |
-| `$continuationToken` | `string` &#124; `null`                                       | Token for pagination                                  |
-| `$pageSize`          | `int` &#124; `null`                                          | Maximum number of models to return (must be positive) |
+| Name                 | Type                                                         | Description                                      |
+| -------------------- | ------------------------------------------------------------ | ------------------------------------------------ |
+| `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to list models from                    |
+| `$continuationToken` | `string` &#124; `null`                                       | Token for pagination                             |
+| `$pageSize`          | `int` &#124; `null`                                          | Maximum number of models per page, from 1 to 100 |
 
 #### Returns
 
@@ -689,7 +689,7 @@ $result = $client->listObjects(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L565)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L567)
 
 #### Parameters
 
@@ -719,16 +719,16 @@ public function listStores(
 
 ```
 
-Lists all stores with pagination. Pass a name to find the stores with exactly that name instead of paging through every store.
+Lists all stores with pagination. Pass a name to find the stores with exactly that name instead of paging through every store. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L589)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L590)
 
 #### Parameters
 
 | Name                 | Type                   | Description                                                                 |
 | -------------------- | ---------------------- | --------------------------------------------------------------------------- |
 | `$continuationToken` | `string` &#124; `null` | Token for pagination                                                        |
-| `$pageSize`          | `int` &#124; `null`    | Maximum number of stores to return                                          |
+| `$pageSize`          | `int` &#124; `null`    | Maximum number of stores per page, from 1 to 100                            |
 | `$name`              | `string` &#124; `null` | Return only the stores with exactly this name, for example &#039;acme&#039; |
 
 #### Returns
@@ -748,7 +748,7 @@ public function listTupleChanges(
 
 ```
 
-Lists changes to relationship tuples in a store.
+Lists changes to relationship tuples in a store. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L608)
 
@@ -758,7 +758,7 @@ Lists changes to relationship tuples in a store.
 | -------------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
 | `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to list changes for                          |
 | `$continuationToken` | `string` &#124; `null`                                       | Token for pagination                                   |
-| `$pageSize`          | `int` &#124; `null`                                          | Maximum number of changes to return                    |
+| `$pageSize`          | `int` &#124; `null`                                          | Maximum number of changes per page, from 1 to 100      |
 | `$type`              | `string` &#124; `null`                                       | Filter changes by type                                 |
 | `$startTime`         | `DateTimeImmutable` &#124; `null`                            | Only include changes at or after this time (inclusive) |
 
@@ -788,7 +788,7 @@ Lists users that have a specific relationship with an object.
 
 ```php
 $userFilters = new UserTypeFilters([
-    new UserTypeFilter('user') // Only include direct users, not groups
+    new UserTypeFilter('user') // Includes users who have access through a group
 ]);
 
 $result = $client->listUsers(
@@ -884,9 +884,9 @@ public function readTuples(
 
 ```
 
-Reads relationship tuples from a store with optional filtering and pagination.
+Reads relationship tuples from a store with optional filtering and pagination. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L701)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L700)
 
 #### Parameters
 
@@ -895,7 +895,7 @@ Reads relationship tuples from a store with optional filtering and pagination.
 | `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`     | The store to read from                                      |
 | `$tuple`             | [`TupleKeyInterface`](Models/TupleKeyInterface.md) &#124; `null` | Filter tuples by this key (return all if null); a condition |
 | `$continuationToken` | `string` &#124; `null`                                           | Token for pagination                                        |
-| `$pageSize`          | `int` &#124; `null`                                              | Maximum number of tuples to return                          |
+| `$pageSize`          | `int` &#124; `null`                                              | Maximum number of tuples per page, from 1 to 100            |
 | `$consistency`       | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`       | Override the default consistency level                      |
 
 #### Returns
@@ -920,7 +920,7 @@ public function streamedListObjects(
 
 Streams objects that a user has a specific relationship with. Returns all objects of a given type that the specified user has a relationship with, using a streaming response for memory-efficient processing of large result sets. This is ideal for handling thousands of objects without loading them all into memory. An error status from the server, such as 401 or 500, returns a Failure before anything is iterated. While you iterate, the generator delivers each object as it arrives and then throws a NetworkException when the stream carries an error, fails while it is read, or stops sending without ending: at once when the stream reports a read timeout, otherwise after 100 empty reads in a row. Objects delivered before the exception stay valid. A line longer than 1 MiB throws a SerializationException. Dropping the generator after you started reading it, but before its end, closes the response&#039;s body.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L735)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L734)
 
 #### Parameters
 
@@ -961,7 +961,7 @@ if (! $isReader) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L775)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L774)
 
 #### Parameters
 
@@ -993,7 +993,7 @@ public function writeAssertions(
 
 Creates or updates assertions for an authorization model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L788)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L787)
 
 #### Parameters
 
@@ -1116,7 +1116,7 @@ $client->writeTuples(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L913)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L912)
 
 #### Parameters
 
