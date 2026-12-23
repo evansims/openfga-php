@@ -10,10 +10,9 @@ declare(strict_types=1);
  * validates anchors, and reports broken or problematic links.
  *
  * Features:
- * - Validates HTTP/HTTPS external links
+ * - Checks external HTTP and HTTPS links with --external
  * - Checks internal file references and anchors
- * - Validates @see references in PHPDoc
- * - Checks GitHub wiki links
+ * - Includes the URLs of @see references in PHPDoc
  * - Supports link exclusion patterns
  *
  * Usage:

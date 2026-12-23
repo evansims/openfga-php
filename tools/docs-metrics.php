@@ -5,27 +5,15 @@ declare(strict_types=1);
 /**
  * Documentation Metrics Dashboard for OpenFGA PHP SDK.
  *
- * This tool generates comprehensive metrics and insights about documentation
- * quality, freshness, and completeness. It provides a dashboard view of
- * documentation health across the entire project.
+ * This tool prints the documentation's coverage and link figures, and writes
+ * them to docs-metrics.html in the current directory.
  *
- * Features:
- * - Documentation coverage metrics
- * - Content freshness analysis
- * - Link validation status
- * - Style compliance scores
- * - Missing examples detection
- * - API surface area coverage
- * - Documentation drift detection
+ * The coverage figures come from docs-coverage.php and the link figures from
+ * link-checker.php. The example coverage, freshness, style and quality figures
+ * are placeholders: nothing measures them yet.
  *
  * Usage:
- *   php tools/docs-metrics.php [options]
- *
- * Options:
- *   --format=html|json|markdown  Output format (default: html)
- *   --output=file               Save dashboard to file
- *   --include-external          Include external link checks
- *   --baseline=file             Compare against baseline metrics
+ *   php tools/docs-metrics.php
  *
  * Exit codes:
  *   0 - Success
