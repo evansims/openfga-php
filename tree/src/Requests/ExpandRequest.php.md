@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 25 of 25.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Requests/ExpandRequest.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Requests/ExpandRequest.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -57,7 +57,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      40              * @param ?TupleKeysInterface $contextualTuples Contextual tuples (optional)
      41              * @param ?Consistency        $consistency      Consistency requirement (optional)
      42              *
-     43              * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is empty (when provided)
+     43              * @throws ClientThrowable          If the store ID is empty, "." or ".."
      44              * @throws InvalidArgumentException If message translation parameters are invalid
      45              * @throws ReflectionException      If exception location capture fails
      46              */

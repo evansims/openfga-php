@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 331 of 331.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Network/RequestManager.php) at `8352251`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Network/RequestManager.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -201,7 +201,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     170              * @param ResponseFactoryInterface|null       $httpResponseFactory   Optional PSR-17 response factory, auto-discovered if not provided
     171              * @param StreamFactoryInterface|null         $httpStreamFactory     Optional PSR-17 stream factory, auto-discovered if not provided
     172              * @param RequestFactoryInterface|null        $httpRequestFactory    Optional PSR-17 request factory, auto-discovered if not provided
-    173              * @param ?TelemetryInterface                 $telemetry
+    173              * @param TelemetryInterface|null             $telemetry             Optional telemetry provider that records requests and retries; null records nothing
     174              * @param HttpClientInterface|null            $httpClientWrapper     Optional HTTP client wrapper
     175              * @param RetryStrategyInterface|null         $retryStrategy         Optional retry strategy
     176              * @param ConcurrentExecutorInterface|null    $concurrentExecutor    Optional concurrent executor

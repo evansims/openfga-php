@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 31 of 31.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Models/TupleKey.php) at `8352251`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Models/TupleKey.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -53,7 +53,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36              * @param RelationshipConditionInterface|null $condition Optional condition for the tuple key, such as
      37              *                                                       `new RelationshipCondition('in_region')`
      38              *
-     39              * @throws ClientException          If the user or object identifier format is invalid
+     39              * @throws ClientException          If the user or object has whitespace between other characters
      40              * @throws InvalidArgumentException If translation parameters are invalid
      41              * @throws ReflectionException      If exception location capture fails
      42              */

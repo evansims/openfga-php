@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 20 of 20.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Models/RelationMetadata.php) at `8352251`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Models/RelationMetadata.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -43,83 +43,86 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      26             private static ?SchemaInterface $schema = null;
      27
      28             /**
-     29              * @param string|null                      $module
-     30              * @param RelationReferencesInterface|null $directlyRelatedUserTypes
-     31              * @param SourceInfoInterface|null         $sourceInfo
-     32              */
-     33             public function __construct(
-     34                 private readonly ?string $module = null,
-     35                 private readonly ?RelationReferencesInterface $directlyRelatedUserTypes = null,
-     36                 private readonly ?SourceInfoInterface $sourceInfo = null,
-     37             ) {
-+    38   439x      }
-     39
-     40             /**
-     41              * @inheritDoc
-     42              */
-     43             #[Override]
-     44             public static function schema(): SchemaInterface
-     45             {
-+    46  1112x          return self::$schema ??= new Schema(
-+    47  1112x              className: self::class,
-+    48  1112x              properties: [
-+    49  1112x                  new SchemaProperty(name: 'module', type: 'string', required: false),
-+    50  1112x                  new SchemaProperty(name: 'directly_related_user_types', type: 'object', className: RelationReferences::class, required: false),
-+    51  1112x                  new SchemaProperty(name: 'source_info', type: 'object', className: SourceInfo::class, required: false),
-+    52  1112x              ],
-+    53  1112x          );
-     54             }
-     55
-     56             /**
-     57              * @inheritDoc
-     58              */
-     59             #[Override]
-     60             public function getDirectlyRelatedUserTypes(): ?RelationReferencesInterface
-     61             {
-+    62   367x          return $this->directlyRelatedUserTypes;
-     63             }
-     64
-     65             /**
-     66              * @inheritDoc
-     67              */
-     68             #[Override]
-     69             public function getModule(): ?string
-     70             {
-+    71     7x          return $this->module;
-     72             }
-     73
-     74             /**
-     75              * @inheritDoc
-     76              */
-     77             #[Override]
-     78             public function getSourceInfo(): ?SourceInfoInterface
-     79             {
-+    80     5x          return $this->sourceInfo;
-     81             }
-     82
-     83             /**
-     84              * @inheritDoc
-     85              */
-     86             #[Override]
-     87             public function jsonSerialize(): array
-     88             {
-+    89   185x          $result = [];
-     90
-+    91   185x          if (null !== $this->module && '' !== $this->module) {
-+    92     6x              $result['module'] = $this->module;
-     93                 }
-     94
-+    95   185x          if ($this->directlyRelatedUserTypes instanceof RelationReferencesInterface) {
-+    96   179x              $result['directly_related_user_types'] = $this->directlyRelatedUserTypes->jsonSerialize();
-     97                 }
-     98
-+    99   185x          if ($this->sourceInfo instanceof SourceInfoInterface) {
-+   100     5x              $result['source_info'] = $this->sourceInfo->jsonSerialize();
-    101                 }
-    102
-+   103   185x          return $result;
-    104             }
-    105         }
+     29              * Create new metadata for a relation.
+     30              *
+     31              * @param string|null                      $module                   The module that defines the relation, or null for none
+     32              * @param RelationReferencesInterface|null $directlyRelatedUserTypes The user types a tuple may give the relation to,
+     33              *                                                                   such as `user` or `group#member`, or null for none
+     34              * @param SourceInfoInterface|null         $sourceInfo               The file that defines the relation, or null if not known
+     35              */
+     36             public function __construct(
+     37                 private readonly ?string $module = null,
+     38                 private readonly ?RelationReferencesInterface $directlyRelatedUserTypes = null,
+     39                 private readonly ?SourceInfoInterface $sourceInfo = null,
+     40             ) {
++    41   439x      }
+     42
+     43             /**
+     44              * @inheritDoc
+     45              */
+     46             #[Override]
+     47             public static function schema(): SchemaInterface
+     48             {
++    49  1112x          return self::$schema ??= new Schema(
++    50  1112x              className: self::class,
++    51  1112x              properties: [
++    52  1112x                  new SchemaProperty(name: 'module', type: 'string', required: false),
++    53  1112x                  new SchemaProperty(name: 'directly_related_user_types', type: 'object', className: RelationReferences::class, required: false),
++    54  1112x                  new SchemaProperty(name: 'source_info', type: 'object', className: SourceInfo::class, required: false),
++    55  1112x              ],
++    56  1112x          );
+     57             }
+     58
+     59             /**
+     60              * @inheritDoc
+     61              */
+     62             #[Override]
+     63             public function getDirectlyRelatedUserTypes(): ?RelationReferencesInterface
+     64             {
++    65   367x          return $this->directlyRelatedUserTypes;
+     66             }
+     67
+     68             /**
+     69              * @inheritDoc
+     70              */
+     71             #[Override]
+     72             public function getModule(): ?string
+     73             {
++    74     7x          return $this->module;
+     75             }
+     76
+     77             /**
+     78              * @inheritDoc
+     79              */
+     80             #[Override]
+     81             public function getSourceInfo(): ?SourceInfoInterface
+     82             {
++    83     5x          return $this->sourceInfo;
+     84             }
+     85
+     86             /**
+     87              * @inheritDoc
+     88              */
+     89             #[Override]
+     90             public function jsonSerialize(): array
+     91             {
++    92   185x          $result = [];
+     93
++    94   185x          if (null !== $this->module && '' !== $this->module) {
++    95     6x              $result['module'] = $this->module;
+     96                 }
+     97
++    98   185x          if ($this->directlyRelatedUserTypes instanceof RelationReferencesInterface) {
++    99   179x              $result['directly_related_user_types'] = $this->directlyRelatedUserTypes->jsonSerialize();
+    100                 }
+    101
++   102   185x          if ($this->sourceInfo instanceof SourceInfoInterface) {
++   103     5x              $result['source_info'] = $this->sourceInfo->jsonSerialize();
+    104                 }
+    105
++   106   185x          return $result;
+    107             }
+    108         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

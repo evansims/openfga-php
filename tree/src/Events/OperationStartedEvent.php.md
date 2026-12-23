@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Events/OperationStartedEvent.php) at `8352251`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Events/OperationStartedEvent.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -29,63 +29,65 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      12         final class OperationStartedEvent extends AbstractEvent
      13         {
      14             /**
-     15              * @param array<string, mixed> $context
-     16              * @param string               $operation
-     17              * @param ?string              $storeId
-     18              * @param ?string              $modelId
-     19              */
-     20             public function __construct(
-     21                 private readonly string $operation,
-     22                 private readonly ?string $storeId = null,
-     23                 private readonly ?string $modelId = null,
-     24                 private readonly array $context = [],
-     25             ) {
-+    26   705x          parent::__construct([
-+    27   705x              'operation' => $this->operation,
-+    28   705x              'store_id' => $this->storeId,
-+    29   705x              'model_id' => $this->modelId,
-+    30   705x              'context' => $this->context,
-+    31   705x          ]);
-     32             }
-     33
-     34             /**
-     35              * @return array<string, mixed>
-     36              */
-     37             public function getContext(): array
-     38             {
-+    39     1x          return $this->context;
-     40             }
-     41
-     42             /**
-     43              * Get the model ID for the operation.
-     44              *
-     45              * @return string|null The model ID or null if not applicable
-     46              */
-     47             public function getModelId(): ?string
-     48             {
-+    49     7x          return $this->modelId;
-     50             }
-     51
-     52             /**
-     53              * Get the OpenFGA operation name.
-     54              *
-     55              * @return string The operation name (for example, 'check', 'write', 'read')
-     56              */
-     57             public function getOperation(): string
-     58             {
-+    59     3x          return $this->operation;
-     60             }
-     61
-     62             /**
-     63              * Get the store ID for the operation.
-     64              *
-     65              * @return string|null The store ID or null if not applicable
-     66              */
-     67             public function getStoreId(): ?string
-     68             {
-+    69     6x          return $this->storeId;
-     70             }
-     71         }
+     15              * Create a new operation started event.
+     16              *
+     17              * @param string               $operation The OpenFGA operation name (for example, 'check', 'write')
+     18              * @param ?string              $storeId   The store ID for the operation, or null if not applicable
+     19              * @param ?string              $modelId   The model ID for the operation, or null if not applicable
+     20              * @param array<string, mixed> $context   Attributes recorded with the operation, by name
+     21              */
+     22             public function __construct(
+     23                 private readonly string $operation,
+     24                 private readonly ?string $storeId = null,
+     25                 private readonly ?string $modelId = null,
+     26                 private readonly array $context = [],
+     27             ) {
++    28   705x          parent::__construct([
++    29   705x              'operation' => $this->operation,
++    30   705x              'store_id' => $this->storeId,
++    31   705x              'model_id' => $this->modelId,
++    32   705x              'context' => $this->context,
++    33   705x          ]);
+     34             }
+     35
+     36             /**
+     37              * @return array<string, mixed>
+     38              */
+     39             public function getContext(): array
+     40             {
++    41     1x          return $this->context;
+     42             }
+     43
+     44             /**
+     45              * Get the model ID for the operation.
+     46              *
+     47              * @return string|null The model ID or null if not applicable
+     48              */
+     49             public function getModelId(): ?string
+     50             {
++    51     7x          return $this->modelId;
+     52             }
+     53
+     54             /**
+     55              * Get the OpenFGA operation name.
+     56              *
+     57              * @return string The operation name (for example, 'check', 'write', 'read')
+     58              */
+     59             public function getOperation(): string
+     60             {
++    61     3x          return $this->operation;
+     62             }
+     63
+     64             /**
+     65              * Get the store ID for the operation.
+     66              *
+     67              * @return string|null The store ID or null if not applicable
+     68              */
+     69             public function getStoreId(): ?string
+     70             {
++    71     6x          return $this->storeId;
+     72             }
+     73         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

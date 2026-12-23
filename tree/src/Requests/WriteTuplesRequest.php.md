@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 74 of 74.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Requests/WriteTuplesRequest.php) at `8352251`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Requests/WriteTuplesRequest.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -79,7 +79,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      54              * @param TupleKeysInterface|null $deletes             Tuples to delete (optional)
      55              * @param bool                    $transactional       Whether to use transactional mode (default: true)
      56              * @param int                     $maxParallelRequests Maximum parallel requests for non-transactional mode, 1 to 20 (default: 1)
-     57              * @param int                     $maxTuplesPerChunk   Maximum tuples per chunk for non-transactional mode (default: 100)
+     57              * @param int                     $maxTuplesPerChunk   Maximum tuples per chunk for non-transactional mode, 1 to 100 (default: 100)
      58              * @param int                     $maxRetries          Maximum retries for failed chunks, 0 to 10 (default: 0)
      59              * @param float                   $retryDelaySeconds   Retry delay, 0 to 30 seconds; NAN is 0 (default: 1.0)
      60              * @param bool                    $stopOnFirstError    Stop processing on first error (default: false)

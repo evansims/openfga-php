@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 25 of 25.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Observability/TelemetryEventListener.php) at `8352251`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Observability/TelemetryEventListener.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -42,83 +42,88 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      19          */
      20         final readonly class TelemetryEventListener implements TelemetryEventListenerInterface
      21         {
-     22             public function __construct(
-     23                 private ?TelemetryInterface $telemetry,
-     24             ) {
-+    25   671x      }
-     26
-     27             /**
-     28              * @inheritDoc
-     29              *
-     30              * @throws InvalidArgumentException If the PSR-7 implementation rejects an emptied URI part
-     31              */
-     32             #[Override]
-     33             public function onHttpRequestSent(HttpRequestSentEvent $event): void
-     34             {
-+    35   528x          $request = $event->getRequest();
-+    36   528x          $this->telemetry?->recordSpan('http.request.sent', [
-+    37   528x              'http.method' => $request->getMethod(),
-+    38   528x              'http.url' => RequestRedactor::url($request->getUri()),
-+    39   528x              'http.request.body.size' => $request->getBody()->getSize(),
-+    40   528x              'openfga.operation' => $event->getOperation(),
-+    41   528x              'openfga.store_id' => $event->getStoreId(),
-+    42   528x              'openfga.model_id' => $event->getModelId(),
-+    43   528x          ]);
-     44             }
-     45
-     46             /**
-     47              * @inheritDoc
-     48              */
-     49             #[Override]
-     50             public function onHttpResponseReceived(HttpResponseReceivedEvent $event): void
-     51             {
-+    52   525x          $response = $event->getResponse();
-+    53   525x          $attributes = [
-+    54   525x              'openfga.operation' => $event->getOperation(),
-+    55   525x              'openfga.store_id' => $event->getStoreId(),
-+    56   525x              'openfga.model_id' => $event->getModelId(),
-+    57   525x          ];
-     58
-+    59   525x          if ($response instanceof ResponseInterface) {
-+    60   433x              $attributes['http.status_code'] = $response->getStatusCode();
-+    61   433x              $attributes['http.response.body.size'] = $response->getBody()->getSize();
-     62                 }
+     22             /**
+     23              * Create a listener that records a client's HTTP events.
+     24              *
+     25              * @param TelemetryInterface|null $telemetry The provider that receives a span for each event, or null to record nothing
+     26              */
+     27             public function __construct(
+     28                 private ?TelemetryInterface $telemetry,
+     29             ) {
++    30   671x      }
+     31
+     32             /**
+     33              * @inheritDoc
+     34              *
+     35              * @throws InvalidArgumentException If the PSR-7 implementation rejects an emptied URI part
+     36              */
+     37             #[Override]
+     38             public function onHttpRequestSent(HttpRequestSentEvent $event): void
+     39             {
++    40   528x          $request = $event->getRequest();
++    41   528x          $this->telemetry?->recordSpan('http.request.sent', [
++    42   528x              'http.method' => $request->getMethod(),
++    43   528x              'http.url' => RequestRedactor::url($request->getUri()),
++    44   528x              'http.request.body.size' => $request->getBody()->getSize(),
++    45   528x              'openfga.operation' => $event->getOperation(),
++    46   528x              'openfga.store_id' => $event->getStoreId(),
++    47   528x              'openfga.model_id' => $event->getModelId(),
++    48   528x          ]);
+     49             }
+     50
+     51             /**
+     52              * @inheritDoc
+     53              */
+     54             #[Override]
+     55             public function onHttpResponseReceived(HttpResponseReceivedEvent $event): void
+     56             {
++    57   525x          $response = $event->getResponse();
++    58   525x          $attributes = [
++    59   525x              'openfga.operation' => $event->getOperation(),
++    60   525x              'openfga.store_id' => $event->getStoreId(),
++    61   525x              'openfga.model_id' => $event->getModelId(),
++    62   525x          ];
      63
-+    64   525x          if ($event->getException() instanceof Throwable) {
-+    65   121x              $attributes['exception.type'] = $event->getException()::class;
-+    66   121x              $attributes['exception.message'] = $event->getException()->getMessage();
++    64   525x          if ($response instanceof ResponseInterface) {
++    65   433x              $attributes['http.status_code'] = $response->getStatusCode();
++    66   433x              $attributes['http.response.body.size'] = $response->getBody()->getSize();
      67                 }
      68
-+    69   525x          $this->telemetry?->recordSpan('http.response.received', $attributes);
-     70             }
-     71
-     72             /**
-     73              * Record nothing for the end of an operation.
-     74              *
-     75              * The `openfga.{operation}` span that TelemetryInterface::startOperation() starts, and
-     76              * TelemetryInterface::endOperation() ends, covers the operation, so the SDK's listener
-     77              * records no span of its own for this event.
-     78              *
-     79              * @param OperationCompletedEvent $event The operation completed event
-     80              */
-     81             #[Override]
-     82             public function onOperationCompleted(OperationCompletedEvent $event): void
-     83             {
-+    84   666x      }
-     85
-     86             /**
-     87              * Record nothing for the start of an operation.
-     88              *
-     89              * The `openfga.{operation}` span that TelemetryInterface::startOperation() starts covers
-     90              * the operation, so the SDK's listener records no span of its own for this event.
-     91              *
-     92              * @param OperationStartedEvent $event The operation started event
-     93              */
-     94             #[Override]
-     95             public function onOperationStarted(OperationStartedEvent $event): void
-     96             {
-+    97   666x      }
-     98         }
++    69   525x          if ($event->getException() instanceof Throwable) {
++    70   121x              $attributes['exception.type'] = $event->getException()::class;
++    71   121x              $attributes['exception.message'] = $event->getException()->getMessage();
+     72                 }
+     73
++    74   525x          $this->telemetry?->recordSpan('http.response.received', $attributes);
+     75             }
+     76
+     77             /**
+     78              * Record nothing for the end of an operation.
+     79              *
+     80              * The `openfga.{operation}` span that TelemetryInterface::startOperation() starts, and
+     81              * TelemetryInterface::endOperation() ends, covers the operation, so the SDK's listener
+     82              * records no span of its own for this event.
+     83              *
+     84              * @param OperationCompletedEvent $event The operation completed event
+     85              */
+     86             #[Override]
+     87             public function onOperationCompleted(OperationCompletedEvent $event): void
+     88             {
++    89   666x      }
+     90
+     91             /**
+     92              * Record nothing for the start of an operation.
+     93              *
+     94              * The `openfga.{operation}` span that TelemetryInterface::startOperation() starts covers
+     95              * the operation, so the SDK's listener records no span of its own for this event.
+     96              *
+     97              * @param OperationStartedEvent $event The operation started event
+     98              */
+     99             #[Override]
+    100             public function onOperationStarted(OperationStartedEvent $event): void
+    101             {
++   102   666x      }
+    103         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

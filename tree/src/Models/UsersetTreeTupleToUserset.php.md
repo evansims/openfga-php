@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 17 of 17.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/UsersetTreeTupleToUserset.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Models/UsersetTreeTupleToUserset.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -42,69 +42,73 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      25             private static ?SchemaInterface $schema = null;
      26
      27             /**
-     28              * @param string                        $tupleset
-     29              * @param array<int, ComputedInterface> $computed
-     30              */
-     31             public function __construct(
-     32                 private readonly string $tupleset,
-     33                 private readonly array $computed,
-     34             ) {
-+    35    10x      }
-     36
-     37             /**
-     38              * @inheritDoc
-     39              */
-     40             #[Override]
-     41             public static function schema(): SchemaInterface
-     42             {
-+    43     8x          return self::$schema ??= new Schema(
-+    44     8x              className: self::class,
-+    45     8x              properties: [
-+    46     8x                  new SchemaProperty(name: 'tupleset', type: 'string', required: true),
-+    47     8x                  new SchemaProperty(name: 'computed', type: 'array', required: true, items: ['type' => 'object', 'className' => Computed::class]),
-+    48     8x              ],
-+    49     8x          );
-     50             }
-     51
-     52             /**
-     53              * @inheritDoc
-     54              *
-     55              * @return array<int, ComputedInterface>
-     56              */
-     57             #[Override]
-     58             public function getComputed(): array
-     59             {
-+    60     1x          return $this->computed;
-     61             }
-     62
-     63             /**
-     64              * @inheritDoc
-     65              */
-     66             #[Override]
-     67             public function getTupleset(): string
-     68             {
-+    69     2x          return $this->tupleset;
-     70             }
-     71
-     72             /**
-     73              * @inheritDoc
-     74              */
-     75             #[Override]
-     76             public function jsonSerialize(): array
-     77             {
-+    78     7x          return [
-+    79     7x              'tupleset' => $this->tupleset,
-+    80     7x              'computed' => array_map(/**
-     81                      * @return string[]
-     82                      *
-     83                      * @psalm-return array{userset: string}
-     84                      */
-+    85     7x                  static fn (ComputedInterface $c): array => $c->jsonSerialize(),
-+    86     7x                  $this->computed,
-+    87     7x              ),
-+    88     7x          ];
-     89             }
-     90         }
+     28              * Create a tuple-to-userset node of an expanded tree.
+     29              *
+     30              * @param string                        $tupleset The object and relation whose tuples name the related objects, for
+     31              *                                                example `'document:roadmap#parent'`
+     32              * @param array<int, ComputedInterface> $computed The usersets of those objects, for example
+     33              *                                                `[new Computed('folder:product#viewer')]`
+     34              */
+     35             public function __construct(
+     36                 private readonly string $tupleset,
+     37                 private readonly array $computed,
+     38             ) {
++    39    10x      }
+     40
+     41             /**
+     42              * @inheritDoc
+     43              */
+     44             #[Override]
+     45             public static function schema(): SchemaInterface
+     46             {
++    47     8x          return self::$schema ??= new Schema(
++    48     8x              className: self::class,
++    49     8x              properties: [
++    50     8x                  new SchemaProperty(name: 'tupleset', type: 'string', required: true),
++    51     8x                  new SchemaProperty(name: 'computed', type: 'array', required: true, items: ['type' => 'object', 'className' => Computed::class]),
++    52     8x              ],
++    53     8x          );
+     54             }
+     55
+     56             /**
+     57              * @inheritDoc
+     58              *
+     59              * @return array<int, ComputedInterface>
+     60              */
+     61             #[Override]
+     62             public function getComputed(): array
+     63             {
++    64     1x          return $this->computed;
+     65             }
+     66
+     67             /**
+     68              * @inheritDoc
+     69              */
+     70             #[Override]
+     71             public function getTupleset(): string
+     72             {
++    73     2x          return $this->tupleset;
+     74             }
+     75
+     76             /**
+     77              * @inheritDoc
+     78              */
+     79             #[Override]
+     80             public function jsonSerialize(): array
+     81             {
++    82     7x          return [
++    83     7x              'tupleset' => $this->tupleset,
++    84     7x              'computed' => array_map(/**
+     85                      * @return string[]
+     86                      *
+     87                      * @psalm-return array{userset: string}
+     88                      */
++    89     7x                  static fn (ComputedInterface $c): array => $c->jsonSerialize(),
++    90     7x                  $this->computed,
++    91     7x              ),
++    92     7x          ];
+     93             }
+     94         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

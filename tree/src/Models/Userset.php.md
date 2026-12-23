@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 32 of 32.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Models/Userset.php) at `8352251`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Models/Userset.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -44,132 +44,135 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      27             private static ?SchemaInterface $schema = null;
      28
      29             /**
-     30              * @param object|null                    $direct
-     31              * @param ObjectRelationInterface|null   $computedUserset
-     32              * @param TupleToUsersetV1Interface|null $tupleToUserset
-     33              * @param UsersetsInterface|null         $union
-     34              * @param UsersetsInterface|null         $intersection
-     35              * @param DifferenceV1Interface|null     $difference
-     36              */
-     37             public function __construct(
-     38                 private readonly ?object $direct = null,
-     39                 private readonly ?ObjectRelationInterface $computedUserset = null,
-     40                 private readonly ?TupleToUsersetV1Interface $tupleToUserset = null,
-     41                 private readonly ?UsersetsInterface $union = null,
-     42                 private readonly ?UsersetsInterface $intersection = null,
-     43                 private readonly ?DifferenceV1Interface $difference = null,
-     44             ) {
-+    45   483x      }
-     46
-     47             /**
-     48              * @inheritDoc
-     49              */
-     50             #[Override]
-     51             public static function schema(): SchemaInterface
-     52             {
-+    53  1118x          return self::$schema ??= new Schema(
-+    54  1118x              className: self::class,
-+    55  1118x              properties: [
-+    56  1118x                  new SchemaProperty(name: 'this', type: 'object', required: false, parameterName: 'direct'),
-+    57  1118x                  new SchemaProperty(name: 'computedUserset', type: 'object', className: ObjectRelation::class, required: false),
-+    58  1118x                  new SchemaProperty(name: 'tupleToUserset', type: 'object', className: TupleToUsersetV1::class, required: false),
-+    59  1118x                  new SchemaProperty(name: 'union', type: 'object', className: Usersets::class, required: false),
-+    60  1118x                  new SchemaProperty(name: 'intersection', type: 'object', className: Usersets::class, required: false),
-+    61  1118x                  new SchemaProperty(name: 'difference', type: 'object', className: DifferenceV1::class, required: false),
-+    62  1118x              ],
-+    63  1118x          );
-     64             }
-     65
-     66             /**
-     67              * @inheritDoc
-     68              */
-     69             #[Override]
-     70             public function getComputedUserset(): ?ObjectRelationInterface
-     71             {
-+    72   366x          return $this->computedUserset;
-     73             }
-     74
-     75             /**
-     76              * @inheritDoc
-     77              */
-     78             #[Override]
-     79             public function getDifference(): ?DifferenceV1Interface
-     80             {
-+    81   365x          return $this->difference;
-     82             }
-     83
-     84             /**
-     85              * @inheritDoc
-     86              */
-     87             #[Override]
-     88             public function getDirect(): ?object
-     89             {
-+    90   347x          return $this->direct;
-     91             }
-     92
-     93             /**
-     94              * @inheritDoc
-     95              */
-     96             #[Override]
-     97             public function getIntersection(): ?UsersetsInterface
-     98             {
-+    99   352x          return $this->intersection;
-    100             }
-    101
-    102             /**
-    103              * @inheritDoc
-    104              */
-    105             #[Override]
-    106             public function getTupleToUserset(): ?TupleToUsersetV1Interface
-    107             {
-+   108   356x          return $this->tupleToUserset;
-    109             }
-    110
-    111             /**
-    112              * @inheritDoc
-    113              */
-    114             #[Override]
-    115             public function getUnion(): ?UsersetsInterface
-    116             {
-+   117   359x          return $this->union;
-    118             }
-    119
-    120             /**
-    121              * @inheritDoc
-    122              */
-    123             #[Override]
-    124             public function jsonSerialize(): array
-    125             {
-+   126   201x          $data = [];
-    127
-+   128   201x          if (null !== $this->direct) {
-    129                     // 'this' should be an empty object in JSON
-+   130   189x              $data['this'] = new stdClass;
-    131                 }
-    132
-+   133   201x          if ($this->computedUserset instanceof ObjectRelationInterface) {
-+   134   132x              $data['computedUserset'] = $this->computedUserset->jsonSerialize();
-    135                 }
-    136
-+   137   201x          if ($this->tupleToUserset instanceof TupleToUsersetV1Interface) {
-+   138    55x              $data['tupleToUserset'] = $this->tupleToUserset->jsonSerialize();
-    139                 }
-    140
-+   141   201x          if ($this->union instanceof UsersetsInterface) {
-+   142   109x              $data['union'] = $this->union->jsonSerialize();
-    143                 }
-    144
-+   145   201x          if ($this->intersection instanceof UsersetsInterface) {
-+   146    94x              $data['intersection'] = $this->intersection->jsonSerialize();
-    147                 }
-    148
-+   149   201x          if ($this->difference instanceof DifferenceV1Interface) {
-+   150   100x              $data['difference'] = $this->difference->jsonSerialize();
-    151                 }
-    152
-+   153   201x          return $data;
-    154             }
-    155         }
+     30              * Create a userset. Set the one parameter that says how its users are found.
+     31              *
+     32              * @param object|null                    $direct          Any object, such as `new stdClass`, for the users a tuple relates
+     33              *                                                        directly; it is always sent as an empty object
+     34              * @param ObjectRelationInterface|null   $computedUserset The users of another relation of the same object
+     35              * @param TupleToUsersetV1Interface|null $tupleToUserset  The users of a relation of a related object
+     36              * @param UsersetsInterface|null         $union           The usersets of which a user must be in at least one
+     37              * @param UsersetsInterface|null         $intersection    The usersets of which a user must be in every one
+     38              * @param DifferenceV1Interface|null     $difference      The userset a user must be in, and the one they must not
+     39              */
+     40             public function __construct(
+     41                 private readonly ?object $direct = null,
+     42                 private readonly ?ObjectRelationInterface $computedUserset = null,
+     43                 private readonly ?TupleToUsersetV1Interface $tupleToUserset = null,
+     44                 private readonly ?UsersetsInterface $union = null,
+     45                 private readonly ?UsersetsInterface $intersection = null,
+     46                 private readonly ?DifferenceV1Interface $difference = null,
+     47             ) {
++    48   483x      }
+     49
+     50             /**
+     51              * @inheritDoc
+     52              */
+     53             #[Override]
+     54             public static function schema(): SchemaInterface
+     55             {
++    56  1118x          return self::$schema ??= new Schema(
++    57  1118x              className: self::class,
++    58  1118x              properties: [
++    59  1118x                  new SchemaProperty(name: 'this', type: 'object', required: false, parameterName: 'direct'),
++    60  1118x                  new SchemaProperty(name: 'computedUserset', type: 'object', className: ObjectRelation::class, required: false),
++    61  1118x                  new SchemaProperty(name: 'tupleToUserset', type: 'object', className: TupleToUsersetV1::class, required: false),
++    62  1118x                  new SchemaProperty(name: 'union', type: 'object', className: Usersets::class, required: false),
++    63  1118x                  new SchemaProperty(name: 'intersection', type: 'object', className: Usersets::class, required: false),
++    64  1118x                  new SchemaProperty(name: 'difference', type: 'object', className: DifferenceV1::class, required: false),
++    65  1118x              ],
++    66  1118x          );
+     67             }
+     68
+     69             /**
+     70              * @inheritDoc
+     71              */
+     72             #[Override]
+     73             public function getComputedUserset(): ?ObjectRelationInterface
+     74             {
++    75   366x          return $this->computedUserset;
+     76             }
+     77
+     78             /**
+     79              * @inheritDoc
+     80              */
+     81             #[Override]
+     82             public function getDifference(): ?DifferenceV1Interface
+     83             {
++    84   365x          return $this->difference;
+     85             }
+     86
+     87             /**
+     88              * @inheritDoc
+     89              */
+     90             #[Override]
+     91             public function getDirect(): ?object
+     92             {
++    93   347x          return $this->direct;
+     94             }
+     95
+     96             /**
+     97              * @inheritDoc
+     98              */
+     99             #[Override]
+    100             public function getIntersection(): ?UsersetsInterface
+    101             {
++   102   352x          return $this->intersection;
+    103             }
+    104
+    105             /**
+    106              * @inheritDoc
+    107              */
+    108             #[Override]
+    109             public function getTupleToUserset(): ?TupleToUsersetV1Interface
+    110             {
++   111   356x          return $this->tupleToUserset;
+    112             }
+    113
+    114             /**
+    115              * @inheritDoc
+    116              */
+    117             #[Override]
+    118             public function getUnion(): ?UsersetsInterface
+    119             {
++   120   359x          return $this->union;
+    121             }
+    122
+    123             /**
+    124              * @inheritDoc
+    125              */
+    126             #[Override]
+    127             public function jsonSerialize(): array
+    128             {
++   129   201x          $data = [];
+    130
++   131   201x          if (null !== $this->direct) {
+    132                     // 'this' should be an empty object in JSON
++   133   189x              $data['this'] = new stdClass;
+    134                 }
+    135
++   136   201x          if ($this->computedUserset instanceof ObjectRelationInterface) {
++   137   132x              $data['computedUserset'] = $this->computedUserset->jsonSerialize();
+    138                 }
+    139
++   140   201x          if ($this->tupleToUserset instanceof TupleToUsersetV1Interface) {
++   141    55x              $data['tupleToUserset'] = $this->tupleToUserset->jsonSerialize();
+    142                 }
+    143
++   144   201x          if ($this->union instanceof UsersetsInterface) {
++   145   109x              $data['union'] = $this->union->jsonSerialize();
+    146                 }
+    147
++   148   201x          if ($this->intersection instanceof UsersetsInterface) {
++   149    94x              $data['intersection'] = $this->intersection->jsonSerialize();
+    150                 }
+    151
++   152   201x          if ($this->difference instanceof DifferenceV1Interface) {
++   153   100x              $data['difference'] = $this->difference->jsonSerialize();
+    154                 }
+    155
++   156   201x          return $data;
+    157             }
+    158         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

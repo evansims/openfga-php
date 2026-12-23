@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Requests/BatchCheckRequest.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Requests/BatchCheckRequest.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -59,80 +59,81 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36              * @param BatchCheckItemsInterface $checks      The batch check items
      37              * @param Consistency|null         $consistency The consistency level for every check, or null for the default
      38              *
-     39              * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is an empty string
-     40              * @throws InvalidArgumentException If message translation parameters are invalid
-     41              * @throws ReflectionException      If exception location capture fails
-     42              */
-     43             public function __construct(
-     44                 private string $store,
-     45                 private ?string $model,
-     46                 private BatchCheckItemsInterface $checks,
-     47                 private ?Consistency $consistency = null,
-     48             ) {
-+    49    29x          if ('' === $this->store) {
-+    50     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY), ]);
-     51                 }
-     52
-+    53    28x          PathSegment::assertStore($this->store);
-     54
-+    55    27x          if ('' === $this->model) {
-+    56     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY), ]);
-     57                 }
-     58
-+    59    25x          if (0 === $this->checks->count()) {
-+    60     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::INVALID_BATCH_CHECK_EMPTY), ]);
-     61                 }
-     62             }
-     63
-     64             /**
-     65              * @inheritDoc
-     66              */
-     67             #[Override]
-     68             public function getChecks(): BatchCheckItemsInterface
-     69             {
-+    70     1x          return $this->checks;
-     71             }
-     72
-     73             /**
-     74              * @inheritDoc
-     75              */
-     76             #[Override]
-     77             public function getConsistency(): ?Consistency
-     78             {
-+    79     1x          return $this->consistency;
-     80             }
-     81
-     82             /**
-     83              * @inheritDoc
-     84              */
-     85             #[Override]
-     86             public function getModel(): ?string
-     87             {
-+    88     2x          return $this->model;
-     89             }
-     90
-     91             /**
-     92              * @inheritDoc
-     93              */
-     94             #[Override]
-     95             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
-     96             {
-+    97    29x          $body = array_filter([
-+    98    29x              'authorization_model_id' => $this->model,
-+    99    29x              'checks' => $this->checks->jsonSerialize(),
-+   100    29x              'consistency' => $this->consistency?->value,
-+   101    29x          ], static fn ($value): bool => null !== $value);
-    102
-+   103    29x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
-    104
-+   105    29x          return new RequestContext(
-+   106    29x              method: RequestMethod::POST,
-+   107    29x              url: '/stores/' . PathSegment::encode($this->store) . '/batch-check',
-+   108    29x              body: $stream,
-+   109    29x              resendable: true,
-+   110    29x          );
-    111             }
-    112         }
+     39              * @throws ClientThrowable          If the store ID is empty, "." or "..", the model ID is an empty string, or there
+     40              *                                  is no check
+     41              * @throws InvalidArgumentException If message translation parameters are invalid
+     42              * @throws ReflectionException      If exception location capture fails
+     43              */
+     44             public function __construct(
+     45                 private string $store,
+     46                 private ?string $model,
+     47                 private BatchCheckItemsInterface $checks,
+     48                 private ?Consistency $consistency = null,
+     49             ) {
++    50    29x          if ('' === $this->store) {
++    51     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY), ]);
+     52                 }
+     53
++    54    28x          PathSegment::assertStore($this->store);
+     55
++    56    27x          if ('' === $this->model) {
++    57     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY), ]);
+     58                 }
+     59
++    60    25x          if (0 === $this->checks->count()) {
++    61     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::INVALID_BATCH_CHECK_EMPTY), ]);
+     62                 }
+     63             }
+     64
+     65             /**
+     66              * @inheritDoc
+     67              */
+     68             #[Override]
+     69             public function getChecks(): BatchCheckItemsInterface
+     70             {
++    71     1x          return $this->checks;
+     72             }
+     73
+     74             /**
+     75              * @inheritDoc
+     76              */
+     77             #[Override]
+     78             public function getConsistency(): ?Consistency
+     79             {
++    80     1x          return $this->consistency;
+     81             }
+     82
+     83             /**
+     84              * @inheritDoc
+     85              */
+     86             #[Override]
+     87             public function getModel(): ?string
+     88             {
++    89     2x          return $this->model;
+     90             }
+     91
+     92             /**
+     93              * @inheritDoc
+     94              */
+     95             #[Override]
+     96             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
+     97             {
++    98    29x          $body = array_filter([
++    99    29x              'authorization_model_id' => $this->model,
++   100    29x              'checks' => $this->checks->jsonSerialize(),
++   101    29x              'consistency' => $this->consistency?->value,
++   102    29x          ], static fn ($value): bool => null !== $value);
+    103
++   104    29x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
+    105
++   106    29x          return new RequestContext(
++   107    29x              method: RequestMethod::POST,
++   108    29x              url: '/stores/' . PathSegment::encode($this->store) . '/batch-check',
++   109    29x              body: $stream,
++   110    29x              resendable: true,
++   111    29x          );
+    112             }
+    113         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

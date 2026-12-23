@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-23 03:27 | [#202 chore: complete the API reference and llms.txt; make the docs checks able to fail](https://github.com/evansims/openfga-php/pull/202) | 98.0% | no change |  |
 | 2026-12-23 03:19 | [#201 fix: model calls return a Failure; never redact the live request; correct docblocks](https://github.com/evansims/openfga-php/pull/201) | 98.0% | no change | 1 removed: [src/Client.php](tree/src/Client.php.md) no change, `src/Integration/ServiceProvider.php` removed, [src/Network/RequestRedactor.php](tree/src/Network/RequestRedactor.php.md) no change and 1 more |
 | 2026-12-23 01:38 | [#200 docs: take llms.txt examples from tested snippets; correct filter and page-size docblocks](https://github.com/evansims/openfga-php/pull/200) | 98.0% | no change |  |
 | 2026-12-23 01:19 | [#199 feat: item limits on listings; escape server text; correct examples](https://github.com/evansims/openfga-php/pull/199) | 98.0% | no change | [src/Helpers.php](tree/src/Helpers.php.md) no change, [src/Responses/StreamedListObjectsResponse.php](tree/src/Responses/StreamedListObjectsResponse.php.md) no change, [src/Services/StoreService.php](tree/src/Services/StoreService.php.md) no change and 1 more |

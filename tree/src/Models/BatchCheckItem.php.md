@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 89 of 89.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Models/BatchCheckItem.php) at `8352251`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Models/BatchCheckItem.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -55,7 +55,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      38              * Create a new batch check item.
      39              *
      40              * @param TupleKeyInterface   $tupleKey         The tuple key to check
-     41              * @param string              $correlationId    Unique identifier for this check (max 36 chars, alphanumeric + hyphens)
+     41              * @param string              $correlationId    Unique identifier for this check (1 to 36 letters, digits, underscores or hyphens)
      42              * @param ?TupleKeysInterface $contextualTuples Optional contextual tuples for this check
      43              * @param ?object             $context          Optional context object for this check
      44              *

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 33 of 33.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Requests/CheckRequest.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Requests/CheckRequest.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -59,133 +59,135 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36         final readonly class CheckRequest implements CheckRequestInterface
      37         {
      38             /**
-     39              * @param string              $store
-     40              * @param ?string             $model            The authorization model ID, or null for the store's latest model
-     41              * @param TupleKeyInterface   $tupleKey
-     42              * @param ?bool               $trace
-     43              * @param ?object             $context
-     44              * @param ?TupleKeysInterface $contextualTuples
-     45              * @param ?Consistency        $consistency
-     46              *
-     47              * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is an empty string
-     48              * @throws InvalidArgumentException If message translation parameters are invalid
-     49              * @throws ReflectionException      If exception location capture fails
-     50              */
-     51             public function __construct(
-     52                 private string $store,
-     53                 private ?string $model,
-     54                 private TupleKeyInterface $tupleKey,
-     55                 private ?bool $trace = null,
-     56                 private ?object $context = null,
-     57                 private ?TupleKeysInterface $contextualTuples = null,
-     58                 private ?Consistency $consistency = null,
-     59             ) {
-+    60    48x          if ('' === $this->store) {
-+    61     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
-     62                 }
-     63
-+    64    47x          PathSegment::assertStore($this->store);
+     39              * Create a new check request.
+     40              *
+     41              * @param string              $store            The store ID
+     42              * @param ?string             $model            The authorization model ID, or null for the store's latest model
+     43              * @param TupleKeyInterface   $tupleKey         The user, relation and object to check; a condition on it is not sent
+     44              * @param ?bool               $trace            Whether to ask for the trace of the decision, or null for the server's default
+     45              * @param ?object             $context          Values for conditions, for example `(object) ['ip' => '10.0.0.1']`
+     46              * @param ?TupleKeysInterface $contextualTuples Tuples that count for this check only
+     47              * @param ?Consistency        $consistency      The consistency level, or null for the server's default
+     48              *
+     49              * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is an empty string
+     50              * @throws InvalidArgumentException If message translation parameters are invalid
+     51              * @throws ReflectionException      If exception location capture fails
+     52              */
+     53             public function __construct(
+     54                 private string $store,
+     55                 private ?string $model,
+     56                 private TupleKeyInterface $tupleKey,
+     57                 private ?bool $trace = null,
+     58                 private ?object $context = null,
+     59                 private ?TupleKeysInterface $contextualTuples = null,
+     60                 private ?Consistency $consistency = null,
+     61             ) {
++    62    48x          if ('' === $this->store) {
++    63     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
+     64                 }
      65
-+    66    46x          if ('' === $this->model) {
-+    67     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
-     68                 }
-     69             }
-     70
-     71             /**
-     72              * @inheritDoc
-     73              */
-     74             #[Override]
-     75             public function getAuthorizationModel(): ?string
-     76             {
-+    77     4x          return $this->model;
-     78             }
-     79
-     80             /**
-     81              * @inheritDoc
-     82              */
-     83             #[Override]
-     84             public function getConsistency(): ?Consistency
-     85             {
-+    86     3x          return $this->consistency;
-     87             }
-     88
-     89             /**
-     90              * @inheritDoc
-     91              */
-     92             #[Override]
-     93             public function getContext(): ?object
-     94             {
-+    95     2x          return $this->context;
-     96             }
-     97
-     98             /**
-     99              * @inheritDoc
-    100              */
-    101             #[Override]
-    102             public function getContextualTuples(): ?TupleKeysInterface
-    103             {
-+   104     2x          return $this->contextualTuples;
-    105             }
-    106
-    107             /**
-    108              * @inheritDoc
-    109              */
-    110             #[Override]
-    111             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
-    112             {
-+   113    46x          $contextualTuples = $this->contextualTuples?->jsonSerialize();
-    114
-+   115    46x          $body = array_filter([
-+   116    46x              'tuple_key' => [
-+   117    46x                  'user' => $this->tupleKey->getUser(),
-+   118    46x                  'relation' => $this->tupleKey->getRelation(),
-+   119    46x                  'object' => $this->tupleKey->getObject(),
-+   120    46x              ],
-+   121    46x              'authorization_model_id' => $this->model,
-+   122    46x              'trace' => $this->trace,
-+   123    46x              'context' => $this->context,
-+   124    46x              'consistency' => $this->consistency?->value,
-+   125    46x              'contextual_tuples' => $contextualTuples,
-+   126    46x          ], static fn ($value): bool => null !== $value && (! is_array($value) || [] !== $value));
-    127
-+   128    46x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
++    66    47x          PathSegment::assertStore($this->store);
+     67
++    68    46x          if ('' === $this->model) {
++    69     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY)]);
+     70                 }
+     71             }
+     72
+     73             /**
+     74              * @inheritDoc
+     75              */
+     76             #[Override]
+     77             public function getAuthorizationModel(): ?string
+     78             {
++    79     4x          return $this->model;
+     80             }
+     81
+     82             /**
+     83              * @inheritDoc
+     84              */
+     85             #[Override]
+     86             public function getConsistency(): ?Consistency
+     87             {
++    88     3x          return $this->consistency;
+     89             }
+     90
+     91             /**
+     92              * @inheritDoc
+     93              */
+     94             #[Override]
+     95             public function getContext(): ?object
+     96             {
++    97     2x          return $this->context;
+     98             }
+     99
+    100             /**
+    101              * @inheritDoc
+    102              */
+    103             #[Override]
+    104             public function getContextualTuples(): ?TupleKeysInterface
+    105             {
++   106     2x          return $this->contextualTuples;
+    107             }
+    108
+    109             /**
+    110              * @inheritDoc
+    111              */
+    112             #[Override]
+    113             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
+    114             {
++   115    46x          $contextualTuples = $this->contextualTuples?->jsonSerialize();
+    116
++   117    46x          $body = array_filter([
++   118    46x              'tuple_key' => [
++   119    46x                  'user' => $this->tupleKey->getUser(),
++   120    46x                  'relation' => $this->tupleKey->getRelation(),
++   121    46x                  'object' => $this->tupleKey->getObject(),
++   122    46x              ],
++   123    46x              'authorization_model_id' => $this->model,
++   124    46x              'trace' => $this->trace,
++   125    46x              'context' => $this->context,
++   126    46x              'consistency' => $this->consistency?->value,
++   127    46x              'contextual_tuples' => $contextualTuples,
++   128    46x          ], static fn ($value): bool => null !== $value && (! is_array($value) || [] !== $value));
     129
-+   130    42x          return new RequestContext(
-+   131    42x              method: RequestMethod::POST,
-+   132    42x              url: '/stores/' . PathSegment::encode($this->store) . '/check',
-+   133    42x              body: $stream,
-+   134    42x              resendable: true,
-+   135    42x              maxResponseBytes: RequestContext::SMALL_RESPONSE_BYTES,
-+   136    42x          );
-    137             }
-    138
-    139             /**
-    140              * @inheritDoc
-    141              */
-    142             #[Override]
-    143             public function getStore(): string
-    144             {
-+   145     2x          return $this->store;
-    146             }
-    147
-    148             /**
-    149              * @inheritDoc
-    150              */
-    151             #[Override]
-    152             public function getTrace(): ?bool
-    153             {
-+   154     3x          return $this->trace;
-    155             }
-    156
-    157             /**
-    158              * @inheritDoc
-    159              */
-    160             #[Override]
-    161             public function getTupleKey(): TupleKeyInterface
-    162             {
-+   163     2x          return $this->tupleKey;
-    164             }
-    165         }
++   130    46x          $stream = $streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR));
+    131
++   132    42x          return new RequestContext(
++   133    42x              method: RequestMethod::POST,
++   134    42x              url: '/stores/' . PathSegment::encode($this->store) . '/check',
++   135    42x              body: $stream,
++   136    42x              resendable: true,
++   137    42x              maxResponseBytes: RequestContext::SMALL_RESPONSE_BYTES,
++   138    42x          );
+    139             }
+    140
+    141             /**
+    142              * @inheritDoc
+    143              */
+    144             #[Override]
+    145             public function getStore(): string
+    146             {
++   147     2x          return $this->store;
+    148             }
+    149
+    150             /**
+    151              * @inheritDoc
+    152              */
+    153             #[Override]
+    154             public function getTrace(): ?bool
+    155             {
++   156     3x          return $this->trace;
+    157             }
+    158
+    159             /**
+    160              * @inheritDoc
+    161              */
+    162             #[Override]
+    163             public function getTupleKey(): TupleKeyInterface
+    164             {
++   165     2x          return $this->tupleKey;
+    166             }
+    167         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

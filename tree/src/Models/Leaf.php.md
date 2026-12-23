@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 18 of 18.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/Leaf.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Models/Leaf.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -47,80 +47,83 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      30             private static ?SchemaInterface $schema = null;
      31
      32             /**
-     33              * @param UsersListInterface|null                 $users
-     34              * @param ComputedInterface|null                  $computed
-     35              * @param UsersetTreeTupleToUsersetInterface|null $tupleToUserset
-     36              *
-     37              * @throws ClientThrowable          If none of the leaf content parameters are provided
-     38              * @throws InvalidArgumentException If message translation parameters are invalid
-     39              * @throws ReflectionException      If exception location capture fails
-     40              */
-     41             public function __construct(
-     42                 private readonly ?UsersListInterface $users = null,
-     43                 private readonly ?ComputedInterface $computed = null,
-     44                 private readonly ?UsersetTreeTupleToUsersetInterface $tupleToUserset = null,
-     45             ) {
-+    46    30x          if (! $users instanceof UsersListInterface && ! $computed instanceof ComputedInterface && ! $tupleToUserset instanceof UsersetTreeTupleToUsersetInterface) {
-+    47     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_LEAF_MISSING_CONTENT)]);
-     48                 }
-     49             }
-     50
-     51             /**
-     52              * @inheritDoc
-     53              */
-     54             #[Override]
-     55             public static function schema(): SchemaInterface
-     56             {
-+    57     8x          return self::$schema ??= new Schema(
-+    58     8x              className: self::class,
-+    59     8x              properties: [
-+    60     8x                  new SchemaProperty(name: 'users', type: 'object', className: UsersList::class, required: false),
-+    61     8x                  new SchemaProperty(name: 'computed', type: 'object', className: Computed::class, required: false),
-+    62     8x                  new SchemaProperty(name: 'tupleToUserset', type: 'object', className: UsersetTreeTupleToUserset::class, required: false),
-+    63     8x              ],
-+    64     8x          );
-     65             }
-     66
-     67             /**
-     68              * @inheritDoc
-     69              */
-     70             #[Override]
-     71             public function getComputed(): ?ComputedInterface
-     72             {
-+    73     3x          return $this->computed;
-     74             }
-     75
-     76             /**
-     77              * @inheritDoc
-     78              */
-     79             #[Override]
-     80             public function getTupleToUserset(): ?UsersetTreeTupleToUsersetInterface
-     81             {
-+    82     3x          return $this->tupleToUserset;
-     83             }
-     84
-     85             /**
-     86              * @inheritDoc
-     87              */
-     88             #[Override]
-     89             public function getUsers(): ?UsersListInterface
-     90             {
-+    91     3x          return $this->users;
-     92             }
-     93
-     94             /**
-     95              * @inheritDoc
-     96              */
-     97             #[Override]
-     98             public function jsonSerialize(): array
-     99             {
-+   100    14x          return array_filter([
-+   101    14x              'users' => $this->users?->jsonSerialize(),
-+   102    14x              'computed' => $this->computed?->jsonSerialize(),
-+   103    14x              'tupleToUserset' => $this->tupleToUserset?->jsonSerialize(),
-+   104    14x          ], static fn ($value): bool => null !== $value);
-    105             }
-    106         }
+     33              * Create a leaf from at least one kind of content.
+     34              *
+     35              * @param UsersListInterface|null                 $users          The users with direct access, or null if not used
+     36              * @param ComputedInterface|null                  $computed       The userset the users come from, or null if not used
+     37              * @param UsersetTreeTupleToUsersetInterface|null $tupleToUserset The usersets reached through related objects, or
+     38              *                                                                null if not used
+     39              *
+     40              * @throws ClientThrowable          If every parameter is null
+     41              * @throws InvalidArgumentException If message translation parameters are invalid
+     42              * @throws ReflectionException      If exception location capture fails
+     43              */
+     44             public function __construct(
+     45                 private readonly ?UsersListInterface $users = null,
+     46                 private readonly ?ComputedInterface $computed = null,
+     47                 private readonly ?UsersetTreeTupleToUsersetInterface $tupleToUserset = null,
+     48             ) {
++    49    30x          if (! $users instanceof UsersListInterface && ! $computed instanceof ComputedInterface && ! $tupleToUserset instanceof UsersetTreeTupleToUsersetInterface) {
++    50     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_LEAF_MISSING_CONTENT)]);
+     51                 }
+     52             }
+     53
+     54             /**
+     55              * @inheritDoc
+     56              */
+     57             #[Override]
+     58             public static function schema(): SchemaInterface
+     59             {
++    60     8x          return self::$schema ??= new Schema(
++    61     8x              className: self::class,
++    62     8x              properties: [
++    63     8x                  new SchemaProperty(name: 'users', type: 'object', className: UsersList::class, required: false),
++    64     8x                  new SchemaProperty(name: 'computed', type: 'object', className: Computed::class, required: false),
++    65     8x                  new SchemaProperty(name: 'tupleToUserset', type: 'object', className: UsersetTreeTupleToUserset::class, required: false),
++    66     8x              ],
++    67     8x          );
+     68             }
+     69
+     70             /**
+     71              * @inheritDoc
+     72              */
+     73             #[Override]
+     74             public function getComputed(): ?ComputedInterface
+     75             {
++    76     3x          return $this->computed;
+     77             }
+     78
+     79             /**
+     80              * @inheritDoc
+     81              */
+     82             #[Override]
+     83             public function getTupleToUserset(): ?UsersetTreeTupleToUsersetInterface
+     84             {
++    85     3x          return $this->tupleToUserset;
+     86             }
+     87
+     88             /**
+     89              * @inheritDoc
+     90              */
+     91             #[Override]
+     92             public function getUsers(): ?UsersListInterface
+     93             {
++    94     3x          return $this->users;
+     95             }
+     96
+     97             /**
+     98              * @inheritDoc
+     99              */
+    100             #[Override]
+    101             public function jsonSerialize(): array
+    102             {
++   103    14x          return array_filter([
++   104    14x              'users' => $this->users?->jsonSerialize(),
++   105    14x              'computed' => $this->computed?->jsonSerialize(),
++   106    14x              'tupleToUserset' => $this->tupleToUserset?->jsonSerialize(),
++   107    14x          ], static fn ($value): bool => null !== $value);
+    108             }
+    109         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

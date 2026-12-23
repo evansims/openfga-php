@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Models/TypeDefinition.php) at `8352251`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/30d9d7c7fbfc832435c220d05ad46545c90427a9/src/Models/TypeDefinition.php) at `30d9d7c`
 
 ## Uncovered lines
 
@@ -44,9 +44,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      27             private static ?SchemaInterface $schema = null;
      28
      29             /**
-     30              * @param string                                $type      the type of the object that this definition is for
-     31              * @param TypeDefinitionRelationsInterface|null $relations an array of relation names to Userset definitions
-     32              * @param MetadataInterface|null                $metadata  An array whose keys are the name of the relation and whose value is the Metadata for that relation. It also holds information around the module name and source file if this model was constructed from a modular model.
+     30              * @param string                                $type      The object type this definition is for, for example `'document'`
+     31              * @param TypeDefinitionRelationsInterface|null $relations The type's relations by name, each with the userset that has it, or null for none
+     32              * @param MetadataInterface|null                $metadata  The metadata of each relation, and the module and source file when the model is modular, or null for none
      33              */
      34             public function __construct(
      35                 private readonly string $type,
