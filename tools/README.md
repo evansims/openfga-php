@@ -13,7 +13,7 @@ composer docs
 php tools/docs-coverage.php   # API documentation coverage
 php tools/link-checker.php    # Link validation
 php tools/docs-lint.php       # Style and grammar linting
-php tools/docs-metrics.php    # Dashboard of coverage and links
+php tools/docs-metrics.php    # Share of documented code, valid links, clean pages and valid examples
 ```
 
 ### Documentation Coverage Analysis
@@ -50,9 +50,16 @@ php tools/link-checker.php --external --timeout=30
 
 ### Documentation Metrics Dashboard
 
-`docs-metrics.php` - Prints the documentation coverage and link figures, and writes them to `docs-metrics.html` in the current directory.
+`docs-metrics.php` - Prints four measured figures and their average, and writes them to `docs-metrics.html` in the current directory.
 
-**What it measures:** the coverage figures come from `docs-coverage.php` and the link figures from `link-checker.php`. The example coverage, freshness, style and quality figures are placeholders written in the tool, and nothing measures them yet. The freshness and style placeholders count toward the overall score, so read the coverage and link figures instead.
+| Figure | Measured by | Minimum |
+|--------|-------------|---------|
+| Coverage: the share of documented code | `docs-coverage.php` | 90% |
+| Valid links: the share of checked links that open; external links are not checked | `link-checker.php` | 100% |
+| Pages without a style finding | `docs-lint.php`, so Vale | 100% |
+| PHP examples that parse: the share of `php` blocks in `README.md` and `docs/`, outside `docs/API/`, that pass `php -l`; a block after `<!-- fragment -->` is left out | `PhpBlocks.php` | 100% |
+
+It fails when a figure is below its minimum. Three of the minimums are 100% because the check behind the figure accepts no problem either. It also fails, and reports no figure, when one can't be measured, for example because Vale is missing.
 
 **Usage:**
 ```bash
@@ -68,6 +75,8 @@ php tools/docs-metrics.php
 **Features:**
 - Lints `README.md`, `CHANGELOG.md`, `CLAUDE.md` and `docs/` when you name no path, and leaves out the generated `docs/API/`
 - Fails on a warning or an error; `.vale.ini` hides suggestions
+- Fails when Vale can't run or a path you name doesn't exist
+- Prints only the counts and the findings with `--format=json`
 - Leaves out known false positives, such as product names in headings
 
 **Usage:**

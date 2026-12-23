@@ -3,29 +3,26 @@
 declare(strict_types=1);
 
 /**
- * Vale Documentation Linter Tool.
+ * Lints the documentation with Vale and the style guides in styles/, and leaves out known false positives.
  *
- * This tool uses Vale to lint documentation files for style consistency.
- * It provides a standardized way to check documentation quality across
- * the OpenFGA PHP SDK project using Google and Microsoft writing style guides.
- *
- * The tool automatically excludes the docs/API directory since it contains
- * auto-generated documentation that is already covered by linting the source files.
- * It also filters out common false positives that aren't relevant for code documentation.
- *
- * Usage:
- *   php tools/docs-lint.php [path]
- *
- * Examples:
- *   php tools/docs-lint.php                    # Lint all documentation (excludes docs/API)
- *   php tools/docs-lint.php README.md          # Lint specific file
- *   php tools/docs-lint.php docs/              # Lint docs directory (excludes docs/API)
- *
- * Exit codes:
- *   0 - No issues found
- *   1 - Style issues found (warnings and errors both fail; .vale.ini hides suggestions)
- *   2 - Vale not found or configuration error
+ * docs/API is generated, so linting docs/ leaves it out. Run it with --help for its usage and exit codes.
  */
+
+namespace OpenFGA\Tools;
+
+use FilesystemIterator;
+use InvalidArgumentException;
+use JsonException;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+
+use function array_slice;
+use function count;
+use function in_array;
+use function is_array;
+use function is_string;
+
+require_once __DIR__ . '/CommandLine.php';
 
 /**
  * Vale documentation linter wrapper.
@@ -43,240 +40,144 @@ final class ValeLinter
     ];
 
     /**
+     * A finding as Vale's line output writes it: the path, line, column, rule and message.
+     */
+    private const string FINDING = '/^(.+?):\d+:\d+:[\w.]+:/';
+
+    /**
      * Vale configuration file path.
      */
     private const string VALE_CONFIG = '.vale.ini';
 
     /**
-     * Main execution method.
+     * Lint files and directories, or DEFAULT_PATHS when there is none.
      *
-     * @param list<string> $arguments
+     * @param list<string> $paths
+     * @param bool         $json  Whether to print only the result, as JSON
+     *
+     * @throws JsonException When the result cannot be written as JSON
+     *
+     * @return int 0 without a finding, 1 with one, 2 when the paths could not be linted
      */
-    public function run(array $arguments): int
+    public function run(array $paths, bool $json = false): int
     {
-        echo "🔍 Vale Documentation Linter\n";
-        echo "============================\n\n";
+        $paths = [] === $paths ? self::DEFAULT_PATHS : $paths;
+        $problem = $this->problemWith($paths);
 
-        if (! $this->checkValeInstallation()) {
+        if (null !== $problem) {
+            fwrite(STDOUT, "❌ Error: {$problem}\n");
+
             return 2;
         }
 
-        if (! $this->checkConfiguration()) {
+        $files = $this->filterPaths($paths);
+
+        if (! $json) {
+            fwrite(STDOUT, "🔍 Vale Documentation Linter\n============================\n\nLinting: " . implode(', ', $files) . "\n\n");
+        }
+
+        $command = 'vale --config=' . escapeshellarg(self::VALE_CONFIG) . ' --output=line '
+            . implode(' ', array_map(escapeshellarg(...), $files));
+        exec($command . ' 2>&1', $output, $exitCode);
+        $lines = array_filter($output, static fn (string $line): bool => 1 === preg_match(self::FINDING, $line));
+
+        if (1 < $exitCode || count($lines) !== count($output)) {
+            fwrite(STDOUT, "❌ Error: Vale failed (exit code {$exitCode}): " . implode("\n", $output) . "\n");
+
             return 2;
         }
 
-        $paths = $this->determinePaths($arguments);
-        $filteredPaths = $this->filterPaths($paths);
+        $findings = array_values(array_filter($lines, fn (string $line): bool => ! $this->isFalsePositive($line)));
 
-        fwrite(STDOUT, 'Linting paths: ' . implode(', ', $paths) . "\n");
-
-        // Show if we're excluding API docs
-        if (in_array('docs/', $paths, true) || in_array('docs', $paths, true)) {
-            echo "Note: Excluding docs/API directory (auto-generated content)\n";
+        if ($json) {
+            fwrite(STDOUT, $this->formatAsJson($files, $findings));
+        } else {
+            $this->displayResults($findings, count($lines) - count($findings));
         }
 
-        echo "\n";
-
-        return $this->executeVale($filteredPaths);
+        return [] === $findings ? 0 : 1;
     }
 
     /**
-     * Check if Vale configuration exists and is valid.
-     */
-    private function checkConfiguration(): bool
-    {
-        if (! file_exists(self::VALE_CONFIG)) {
-            echo '❌ Error: Vale configuration file not found: ' . self::VALE_CONFIG . "\n";
-            echo "   Please create a .vale.ini configuration file.\n";
-
-            return false;
-        }
-
-        echo '✅ Vale configuration found: ' . self::VALE_CONFIG . "\n";
-
-        // Check if styles directory exists
-        $config = parse_ini_file(self::VALE_CONFIG, true, INI_SCANNER_RAW);
-        $stylesPath = is_array($config) && is_string($config['StylesPath'] ?? null) ? $config['StylesPath'] : 'styles';
-
-        if (! is_dir($stylesPath)) {
-            echo "❌ Error: Styles directory not found: {$stylesPath}\n";
-            echo "   Please ensure the styles directory exists and contains Vale style packages.\n";
-
-            return false;
-        }
-
-        echo "✅ Styles directory found: {$stylesPath}\n";
-
-        return true;
-    }
-
-    /**
-     * Check if Vale is installed and accessible.
-     */
-    private function checkValeInstallation(): bool
-    {
-        $output = [];
-        $returnCode = 0;
-
-        exec('which vale 2>/dev/null', $output, $returnCode);
-
-        if (0 !== $returnCode) {
-            echo "❌ Error: Vale is not installed or not in PATH.\n";
-            echo "   Please install Vale: https://vale.sh/docs/vale-cli/installation/\n";
-
-            return false;
-        }
-
-        // Get Vale version
-        exec('vale --version 2>/dev/null', $versionOutput);
-        echo '✅ Vale found: ' . ($versionOutput[0] ?? 'unknown version') . "\n";
-
-        return true;
-    }
-
-    /**
-     * Determine which paths to lint based on arguments.
+     * Print the findings.
      *
-     * @param  list<string> $arguments
-     * @return list<string>
+     * @param list<string> $findings
+     * @param int          $falsePositives How many more findings were left out
      */
-    private function determinePaths(array $arguments): array
+    private function displayResults(array $findings, int $falsePositives): void
     {
-        // Remove script name from arguments
-        array_shift($arguments);
-
-        if ([] === $arguments) {
-            return self::DEFAULT_PATHS;
+        if (0 < $falsePositives) {
+            echo "ℹ️  Left out {$falsePositives} known false positive(s)\n\n";
         }
 
-        // Validate provided paths exist
-        $validPaths = [];
-
-        foreach ($arguments as $path) {
-            if (file_exists($path) || $this->isGlobPattern($path)) {
-                $validPaths[] = $path;
-            } else {
-                fwrite(STDOUT, "⚠️  Warning: Path not found, skipping: {$path}\n");
-            }
-        }
-
-        return [] === $validPaths ? self::DEFAULT_PATHS : $validPaths;
-    }
-
-    /**
-     * Display Vale results in a formatted way.
-     *
-     * @param list<string> $output
-     */
-    private function displayResults(array $output): void
-    {
-        foreach ($output as $line) {
-            echo $line . "\n";
-        }
-
-        echo "\n❌ Findings: " . count($output) . "\n";
-
-        echo "\n💡 Tip: Run 'vale --help' for more options and configuration details.\n";
-    }
-
-    /**
-     * Execute Vale on the specified paths.
-     *
-     * @param array<int, string> $paths
-     */
-    private function executeVale(array $paths): int
-    {
-        $pathsString = implode(' ', array_map(escapeshellarg(...), $paths));
-        $command = 'vale --config=' . escapeshellarg(self::VALE_CONFIG) . " --output=line {$pathsString}";
-
-        fwrite(STDOUT, "Executing: {$command}\n\n");
-
-        $output = [];
-        $returnCode = 0;
-
-        exec($command . ' 2>&1', $output, $returnCode);
-
-        if ([] === $output) {
+        if ([] === $findings) {
             echo "✅ No documentation style issues found!\n";
 
-            return 0;
+            return;
         }
 
-        // Filter out false positives before displaying
-        $filteredOutput = $this->filterFalsePositives($output);
-        $filteredCount = count($output) - count($filteredOutput);
-
-        if (0 < $filteredCount) {
-            echo "ℹ️  Filtered out {$filteredCount} false positive(s)\n\n";
+        foreach ($findings as $finding) {
+            fwrite(STDOUT, "{$finding}\n");
         }
 
-        if ([] === $filteredOutput) {
-            echo "✅ No documentation style issues found (after filtering false positives)!\n";
-
-            return 0;
-        }
-
-        $this->displayResults($filteredOutput);
-
-        return max($returnCode, 1);
+        echo "\n❌ Findings: " . count($findings) . "\n";
     }
 
     /**
-     * Filter out common false positives that are not relevant for code documentation.
+     * Replace docs/ with what it holds, except the generated docs/API.
      *
-     * @param  list<string> $output
+     * @param  list<string> $paths
      * @return list<string>
-     */
-    private function filterFalsePositives(array $output): array
-    {
-        $filteredOutput = [];
-
-        foreach ($output as $line) {
-            // Skip if it's a false positive pattern
-            if ($this->isFalsePositive($line)) {
-                continue;
-            }
-
-            $filteredOutput[] = $line;
-        }
-
-        return $filteredOutput;
-    }
-
-    /**
-     * Filter paths to exclude auto-generated documentation.
-     *
-     * @param  list<string>       $paths
-     * @return array<int, string>
      */
     private function filterPaths(array $paths): array
     {
         $filteredPaths = [];
 
         foreach ($paths as $path) {
-            // If the path is specifically the docs directory, replace it with individual subdirectories
-            if ('docs/' === $path || 'docs' === $path) {
-                // Add specific docs subdirectories, excluding API
-                if (is_dir('docs')) {
-                    $docsDirs = glob('docs/*', GLOB_ONLYDIR);
-
-                    foreach (false === $docsDirs ? [] : $docsDirs as $dir) {
-                        // Skip the API directory as it contains auto-generated content
-                        if ('API' !== basename($dir)) {
-                            $filteredPaths[] = $dir . '/';
-                        }
-                    }
-                    // Also include markdown files directly in docs/
-                    $docsFiles = glob('docs/*.md');
-                    $filteredPaths = array_merge($filteredPaths, false === $docsFiles ? [] : $docsFiles);
-                }
-            } else {
-                // Keep other paths as-is
+            if (! in_array($path, ['docs', 'docs/', './docs', './docs/'], true)) {
                 $filteredPaths[] = $path;
+
+                continue;
             }
+
+            $directories = glob('docs/*', GLOB_ONLYDIR);
+            $files = glob('docs/*.md');
+
+            foreach (false === $directories ? [] : $directories as $directory) {
+                if ('docs/API' !== $directory) {
+                    $filteredPaths[] = $directory . '/';
+                }
+            }
+
+            $filteredPaths = [...$filteredPaths, ...(false === $files ? [] : $files)];
         }
 
-        return array_unique($filteredPaths);
+        return array_values(array_unique($filteredPaths));
+    }
+
+    /**
+     * Write the counts and the findings as JSON.
+     *
+     * @param list<string> $paths    The paths that were linted
+     * @param list<string> $findings
+     *
+     * @throws JsonException When a finding cannot be written as JSON
+     */
+    private function formatAsJson(array $paths, array $findings): string
+    {
+        $withFindings = array_unique(array_map(
+            static fn (string $finding): string => 1 === preg_match(self::FINDING, $finding, $matches) ? $matches[1] : $finding,
+            $findings,
+        ));
+
+        return json_encode([
+            'stats' => [
+                'files' => count($this->markdownFiles($paths)),
+                'files_with_findings' => count($withFindings),
+                'findings' => count($findings),
+            ],
+            'findings' => $findings,
+        ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -319,19 +220,104 @@ final class ValeLinter
     }
 
     /**
-     * Check if a path is a glob pattern.
+     * List the files among some paths, and the Markdown files under the directories among them.
      *
-     * @param string $path
+     * @param  list<string> $paths
+     * @return list<string>
      */
-    private function isGlobPattern(string $path): bool
+    private function markdownFiles(array $paths): array
     {
-        return str_contains($path, '*') || str_contains($path, '?') || str_contains($path, '[');
+        $files = [];
+
+        foreach ($paths as $path) {
+            if (is_file($path)) {
+                $files[] = $path;
+
+                continue;
+            }
+
+            $entries = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
+            );
+
+            foreach ($entries as $_) {
+                if (str_ends_with($entries->getPathname(), '.md')) {
+                    $files[] = $entries->getPathname();
+                }
+            }
+        }
+
+        return array_values(array_unique($files));
+    }
+
+    /**
+     * Tell what stops the lint: Vale, its configuration or its styles missing, or a path that does not exist.
+     *
+     * @param  list<string> $paths
+     * @return string|null  The problem and how to fix it, or null when there is none
+     */
+    private function problemWith(array $paths): ?string
+    {
+        exec('command -v vale 2>/dev/null', $output, $exitCode);
+
+        if (0 !== $exitCode) {
+            return 'Vale is not installed or not in PATH. See https://vale.sh';
+        }
+
+        if (! is_file(self::VALE_CONFIG)) {
+            return self::VALE_CONFIG . ' not found. Run this from the project root';
+        }
+
+        $config = parse_ini_file(self::VALE_CONFIG, true, INI_SCANNER_RAW);
+        $styles = is_array($config) && is_string($config['StylesPath'] ?? null) ? $config['StylesPath'] : 'styles';
+
+        if (! is_dir($styles)) {
+            return "The styles directory {$styles}, which " . self::VALE_CONFIG . ' names, does not exist';
+        }
+
+        foreach ($paths as $path) {
+            if (! file_exists($path)) {
+                return "{$path} does not exist";
+            }
+        }
+
+        return null;
     }
 }
 
-// Execute the linter if run directly
 if (isset($argv[0]) && 'docs-lint.php' === basename($argv[0])) {
-    $linter = new ValeLinter;
+    try {
+        ['options' => $options, 'paths' => $paths] = CommandLine::parse(
+            array_slice($argv, 1),
+            ['format' => 'json', 'help' => null],
+        );
 
-    exit($linter->run($argv));
+        if (isset($options['help'])) {
+            echo <<<'USAGE'
+                Usage: php tools/docs-lint.php [--format=json] [paths...]
+
+                Lints README.md, CHANGELOG.md, CLAUDE.md and docs/ with Vale, or the files and directories you name.
+                Linting docs/ leaves out the generated docs/API. Run it from the project root.
+
+                Options:
+                  --format=json  Print only the counts and the findings, as JSON
+
+                Exit codes: 0 without a finding, 1 with a warning or an error, 2 when Vale is missing or fails, or a path
+                doesn't exist. .vale.ini hides suggestions.
+
+                USAGE;
+
+            exit(0);
+        }
+
+        if (($options['format'] ?? 'json') !== 'json') {
+            throw new InvalidArgumentException('--format accepts only json');
+        }
+
+        exit((new ValeLinter)->run($paths, isset($options['format'])));
+    } catch (InvalidArgumentException | JsonException $e) {
+        fwrite(STDOUT, '❌ Error: ' . $e->getMessage() . "\n");
+
+        exit(2);
+    }
 }
