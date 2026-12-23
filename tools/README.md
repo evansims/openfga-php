@@ -152,7 +152,7 @@ Using commit hashes instead of version tags prevents:
 
 ### SBOM
 
-`sbom/` holds the Composer manifest and lock of the CycloneDX plugin that builds the SDK's software bill of materials. CI builds the SBOM with the locked plugin in the `Security: SBOM` workflow, and the release tool attaches that build to the GitHub release. The SBOM lists only the packages `composer require evansims/openfga-php` installs.
+`sbom/` holds the Composer manifest and lock of the CycloneDX plugin that builds the SDK's software bill of materials. CI builds the SBOM with the locked plugin in the `Security: SBOM` workflow, and the release tool attaches that build to the GitHub release. When `composer release:tag <version>` resumes a release whose draft lacks the SBOM, it uses the newest build dispatched for the tag at its commit if that build succeeded and its artifact is still there, watches it if it is still running, and starts another build otherwise. The SBOM lists only the packages `composer require evansims/openfga-php` installs.
 
 **Usage:**
 ```bash

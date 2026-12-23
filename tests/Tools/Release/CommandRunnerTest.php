@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Tools\Release;
 
-use OpenFGA\Tools\Release\{ProcessCommandRunner, StdConsole};
+use OpenFGA\Tools\Release\{ProcessCommandRunner, SleepingPause, StdConsole};
 use PHPUnit\Framework\{Assert, Exception, ExpectationFailedException};
+use Throwable;
 
 use function fopen;
 use function ftell;
@@ -83,6 +84,12 @@ describe('ProcessCommandRunner', function (): void {
         $result = (new ProcessCommandRunner)->run([PHP_BINARY, '-r', 'echo getcwd();'], sys_get_temp_dir());
 
         expect($result->output)->toBe(realpath(sys_get_temp_dir()));
+    });
+});
+
+describe('SleepingPause', function (): void {
+    it('returns once the pause is over', function (): void {
+        expect(static fn () => (new SleepingPause)->forSeconds(0))->not->toThrow(Throwable::class);
     });
 });
 

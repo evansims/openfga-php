@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### Release process
 
 - `composer release <version>` (such as `composer release 1.2.0`) - Prepare a release: creates the `release/<version>` branch, sets the version and changelog, regenerates the API reference and `llms.txt`, and opens a pull request (run `composer install --working-dir=tools/docs` once first)
-- `composer release:tag <version>` - After that pull request merges, tag `origin/main`, draft the GitHub release, and attach the SBOM; publishing the draft is manual
+- `composer release:tag <version>` - After that pull request merges, tag `origin/main`, draft the GitHub release, and attach the SBOM; if it stops partway, run it again and it resumes, using an SBOM build already started for the tag; publishing the draft is manual
 
 ### Testing
 

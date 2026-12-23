@@ -11,6 +11,7 @@ use JsonException;
 use OpenFGA\Tests\Tools\TemporaryDirectories;
 use OpenFGA\Tools\Release\TagRelease;
 
+use function array_fill;
 use function array_filter;
 use function array_slice;
 use function array_values;
@@ -30,12 +31,16 @@ use function str_repeat;
  */
 final class TagReleaseFixture
 {
+    public readonly string $artifacts;
+
     public readonly string $draftUrl;
 
     /**
      * @var list<string>
      */
     public readonly array $listing;
+
+    public readonly FakePause $pause;
 
     public readonly string $releases;
 
@@ -56,7 +61,7 @@ final class TagReleaseFixture
     private readonly string $tagObject;
 
     /**
-     * @var array<string, array{exitCode: int, output: string, effect: (Closure(list<string>): mixed)|null}>
+     * @var array<string, list<array{exitCode: int, output: string, effect: (Closure(list<string>): mixed)|null}>>
      */
     private array $script = [];
 
@@ -71,6 +76,7 @@ final class TagReleaseFixture
         $this->taggedSha = 'bbbbbbb2' . str_repeat('0', 32);
         $this->tagObject = 'ccccccc3' . str_repeat('0', 32);
         $this->repository = 'evansims/openfga-php';
+        $this->artifacts = 'gh api repos/evansims/openfga-php/actions/runs/100/artifacts?name=sbom';
         $this->draftUrl = 'https://github.com/evansims/openfga-php/releases/tag/untagged-abc123';
         $this->releases = 'gh api --paginate repos/evansims/openfga-php/releases?per_page=100';
         $this->listing = [
@@ -81,6 +87,7 @@ final class TagReleaseFixture
             '--jq',
             '.[] | {tag_name, draft, html_url, assets: [.assets[] | {name, state}]}',
         ];
+        $this->pause = new FakePause;
         $this->runner = new FakeCommandRunner;
         $this->console = new FakeConsole;
 
@@ -188,7 +195,7 @@ final class TagReleaseFixture
      */
     public function answer(string $prefix, int $exitCode, string $output = '', ?Closure $effect = null): void
     {
-        $this->script[$prefix] = ['exitCode' => $exitCode, 'output' => $output, 'effect' => $effect];
+        $this->script[$prefix] = [['exitCode' => $exitCode, 'output' => $output, 'effect' => $effect]];
     }
 
     /**
@@ -221,12 +228,40 @@ final class TagReleaseFixture
     }
 
     /**
+     * Script an empty listing before the answer already scripted for the commands that start with the given prefix.
+     *
+     * @param string $prefix The leading arguments joined by spaces, such as 'gh run list'
+     */
+    public function emptyFirst(string $prefix): void
+    {
+        $this->script[$prefix] = [
+            ['exitCode' => 0, 'output' => '', 'effect' => null],
+            ...$this->script[$prefix] ?? [],
+        ];
+    }
+
+    /**
      * Check that no tag was created or pushed.
      */
     public function expectNothingTagged(): void
     {
         expect($this->runner->ran(['git', 'tag']))->toBeFalse();
         expect($this->runner->ran(['git', 'push']))->toBeFalse();
+    }
+
+    /**
+     * Script failures of the commands that start with the given prefix, before the answer already scripted for them.
+     *
+     * @param string $prefix The leading arguments joined by spaces, such as 'gh run watch'
+     * @param int    $times  How many times the command fails first
+     * @param string $output The output of each failure
+     */
+    public function failsFirst(string $prefix, int $times, string $output): void
+    {
+        $this->script[$prefix] = [
+            ...array_fill(0, $times, ['exitCode' => 1, 'output' => $output, 'effect' => null]),
+            ...$this->script[$prefix] ?? [['exitCode' => 0, 'output' => '', 'effect' => null]],
+        ];
     }
 
     /**
@@ -247,6 +282,21 @@ final class TagReleaseFixture
     }
 
     /**
+     * Script a draft without assets for v1.6.1, whose tag is on origin at the tagged commit, and the given SBOM runs.
+     *
+     * @param string $runs The run listing, made of sbomRun() lines
+     *
+     * @throws JsonException When the release cannot be encoded
+     */
+    public function resumeWithRuns(string $runs): void
+    {
+        $this->resumeAt($this->taggedSha);
+        $this->answer($this->releases, 0, self::listed('v1.6.1', true));
+        $this->answer('gh run list', 0, $runs);
+        $this->answer($this->artifacts, 0, "sbom\n");
+    }
+
+    /**
      * Tell whether any printed line contains the given text.
      *
      * @param string $text The text to look for
@@ -254,6 +304,41 @@ final class TagReleaseFixture
     public function said(string $text): bool
     {
         return [] !== array_filter($this->console->lines, static fn (string $line): bool => str_contains($line, $text));
+    }
+
+    /**
+     * One line of the SBOM run listing, for v1.6.1 at the tagged commit unless told otherwise.
+     *
+     * @param int     $id         The run ID
+     * @param string  $status     The status, such as 'completed'
+     * @param string  $conclusion The conclusion, empty while the run is going
+     * @param string  $tag        The ref the run was started on
+     * @param ?string $commit     The commit the run built, or null for the tagged one
+     * @param string  $event      What started the run
+     *
+     * @throws JsonException When the run cannot be encoded
+     *
+     * @return string The JSON line
+     */
+    public function sbomRun(
+        int $id,
+        string $status = 'completed',
+        string $conclusion = 'success',
+        string $tag = 'v1.6.1',
+        ?string $commit = null,
+        string $event = 'workflow_dispatch',
+    ): string {
+        return json_encode(
+            [
+                'conclusion' => $conclusion,
+                'databaseId' => $id,
+                'event' => $event,
+                'headBranch' => $tag,
+                'headSha' => $commit ?? $this->taggedSha,
+                'status' => $status,
+            ],
+            JSON_THROW_ON_ERROR,
+        ) . "\n";
     }
 
     /**
@@ -265,12 +350,20 @@ final class TagReleaseFixture
      */
     public function tag(string $version = '1.6.1', bool $assumeYes = false): int
     {
-        foreach ($this->script as $prefix => $answer) {
-            $this->runner->on(explode(' ', $prefix), $answer['exitCode'], $answer['output'], $answer['effect']);
+        foreach ($this->script as $prefix => $answers) {
+            foreach ($answers as $answer) {
+                $this->runner->on(explode(' ', $prefix), $answer['exitCode'], $answer['output'], $answer['effect']);
+            }
         }
 
-        $exitCode = (new TagRelease($this->runner, $this->console, $this->root, '2026-12-15', $this->scratch))
-            ->run($version, $assumeYes);
+        $exitCode = (new TagRelease(
+            $this->runner,
+            $this->console,
+            $this->pause,
+            $this->root,
+            '2026-12-15',
+            $this->scratch,
+        ))->run($version, $assumeYes);
 
         foreach ($this->runner->commands as $command) {
             foreach (['--force', '-f', '-d', 'delete', '--clobber'] as $forbidden) {
