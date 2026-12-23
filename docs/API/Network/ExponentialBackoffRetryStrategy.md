@@ -41,14 +41,18 @@ Execute an operation with retry logic. Executes the given operation and retries 
 
 #### Parameters
 
-| Name         | Type       | Description                                                                                                                                             |
-| ------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `$operation` | `callable` | The operation to execute                                                                                                                                |
-| `$config`    | `array`    | Optional configuration for the retry strategy; from the SDK, `request` (the redacted PSR-7 request) and `max_retries` (the retries left, for example 3) |
+| Name         | Type                             | Description                                                                                                                                             |
+| ------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$operation` | `callable(): T`                  | The operation to execute                                                                                                                                |
+| `$config`    | `array`&lt;`string`, `mixed`&gt; | Optional configuration for the retry strategy; from the SDK, `request` (the redacted PSR-7 request) and `max_retries` (the retries left, for example 3) |
 
 #### Returns
 
-`mixed` — The result of the successful operation
+`T` — The result of the successful operation
+
+#### Throws
+
+- `Throwable` — If the operation fails after all retry attempts
 
 ### getRetryDelay
 
@@ -62,10 +66,10 @@ Get the delay before the next retry attempt.
 
 #### Parameters
 
-| Name       | Type    | Description                          |
-| ---------- | ------- | ------------------------------------ |
-| `$attempt` | `int`   | The current attempt number (1-based) |
-| `$config`  | `array` | Optional configuration               |
+| Name       | Type                             | Description                          |
+| ---------- | -------------------------------- | ------------------------------------ |
+| `$attempt` | `int`                            | The current attempt number (1-based) |
+| `$config`  | `array`&lt;`string`, `mixed`&gt; | Optional configuration               |
 
 #### Returns
 

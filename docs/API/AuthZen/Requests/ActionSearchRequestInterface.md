@@ -108,13 +108,19 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Parameters
 
-| Name             | Type                     | Description                                                                 |
-| ---------------- | ------------------------ | --------------------------------------------------------------------------- |
-| `$streamFactory` | `StreamFactoryInterface` | PSR-7 stream factory for creating request body streams from serialized data |
+| Name             | Type                                      | Description                                                                 |
+| ---------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
+| `$streamFactory` | `Psr\Http\Message\StreamFactoryInterface` | PSR-7 stream factory for creating request body streams from serialized data |
 
 #### Returns
 
-`RequestContext` — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+
+#### Throws
+
+- `InvalidArgumentException` — If request parameters are invalid
+- `JsonException` — If request serialization fails
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If request validation fails or required parameters are missing
 
 ### getResource
 
@@ -128,7 +134,7 @@ Get the resource to act on.
 
 #### Returns
 
-`ResourceInterface` — The resource, for example `document` `roadmap`
+[`ResourceInterface`](../../AuthZen/Models/ResourceInterface.md) — The resource, for example `document` `roadmap`
 
 ### getStore
 
@@ -156,4 +162,4 @@ Get the subject asking for access.
 
 #### Returns
 
-`SubjectInterface` — The subject, for example `user` `bob`
+[`SubjectInterface`](../../AuthZen/Models/SubjectInterface.md) — The subject, for example `user` `bob`

@@ -13,6 +13,7 @@ Response containing the results of a batch authorization check. This response co
   - [`fromResponse()`](#fromresponse)
   - [`getResult()`](#getresult)
   - [`getResultForCorrelationId()`](#getresultforcorrelationid)
+  - [`schema()`](#schema)
 
 </details>
 
@@ -38,31 +39,37 @@ Response containing the results of a batch authorization check. This response co
 
 ### fromResponse
 
-*<small>Implements Responses\BatchCheckResponseInterface</small>*
-
 ```php
-public function fromResponse(
-    HttpResponseInterface $response,
-    HttpRequestInterface $request,
-    SchemaValidatorInterface $validator,
+public static function fromResponse(
+    Psr\Http\Message\ResponseInterface $response,
+    Psr\Http\Message\RequestInterface $request,
+    OpenFGA\Schemas\SchemaValidatorInterface $validator,
 ): static
 ```
 
 Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ResponseInterface.php#L44)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/BatchCheckResponse.php#L51)
 
 #### Parameters
 
-| Name         | Type                       | Description                                               |
-| ------------ | -------------------------- | --------------------------------------------------------- |
-| `$response`  | `HttpResponseInterface`    | The raw HTTP response from the OpenFGA API                |
-| `$request`   | `HttpRequestInterface`     | The original HTTP request that generated this response    |
-| `$validator` | `SchemaValidatorInterface` | Schema validator for parsing and validating response data |
+| Name         | Type                                                                 | Description                                               |
+| ------------ | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| `$response`  | `Psr\Http\Message\ResponseInterface`                                 | The raw HTTP response from the OpenFGA API                |
+| `$request`   | `Psr\Http\Message\RequestInterface`                                  | The original HTTP request that generated this response    |
+| `$validator` | [`SchemaValidatorInterface`](../Schemas/SchemaValidatorInterface.md) | Schema validator for parsing and validating response data |
 
 #### Returns
 
 `static` — The parsed and validated response instance containing the API response data
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- [`NetworkException`](../Exceptions/NetworkException.md) — If the API returns an error response
+- `ReflectionException` — If exception location capture fails
+- [`SerializationException`](../Exceptions/SerializationException.md) — If JSON parsing or schema validation fails
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — When network-related errors, client-side errors, or response parsing failures occur
 
 ### getResult
 
@@ -76,7 +83,7 @@ Get the results map from correlation IDs to check results. Each key in the map i
 
 #### Returns
 
-`array` — Map of correlation ID to check result
+`array`&lt;`array-key`, [`BatchCheckSingleResultInterface`](../Models/BatchCheckSingleResultInterface.md)&gt; — Map of correlation ID to check result
 
 ### getResultForCorrelationId
 
@@ -97,3 +104,19 @@ Get the result for a specific correlation ID. Returns the check result for the g
 #### Returns
 
 [`BatchCheckSingleResultInterface`](../Models/BatchCheckSingleResultInterface.md) &#124; `null` — The check result or null if not found
+
+### schema
+
+```php
+public static function schema(): OpenFGA\Schemas\SchemaInterface
+```
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/BatchCheckResponse.php#L87)
+
+#### Returns
+
+[`SchemaInterface`](../Schemas/SchemaInterface.md)
+
+#### Throws
+
+- `ReflectionException` — If schema reflection fails

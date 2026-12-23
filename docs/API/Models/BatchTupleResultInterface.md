@@ -22,6 +22,7 @@ Interface for batch tuple operation results. Defines the contract for tracking a
   - [`isCompleteSuccess()`](#iscompletesuccess)
   - [`isPartialSuccess()`](#ispartialsuccess)
   - [`jsonSerialize()`](#jsonserialize)
+  - [`schema()`](#schema)
   - [`throwOnFailure()`](#throwonfailure)
 
 </details>
@@ -205,6 +206,20 @@ Check if some chunks succeeded and some failed.
 public function jsonSerialize()
 ```
 
+### schema
+
+```php
+public static function schema(): SchemaInterface
+```
+
+Get the JSON schema for this model.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleResultInterface.php#L25)
+
+#### Returns
+
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition
+
 ### throwOnFailure
 
 ```php
@@ -218,3 +233,7 @@ Throw an exception if any chunks failed. If there were failures, throws the firs
 #### Returns
 
 `void`
+
+#### Throws
+
+- `Throwable` — The first error that occurred

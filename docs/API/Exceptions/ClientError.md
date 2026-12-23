@@ -8,7 +8,6 @@ General client error types for the OpenFGA SDK. Defines high-level error categor
 - [Namespace](#namespace)
 - [Source](#source)
 - [Implements](#implements)
-- [Constants](#constants)
 - [Cases](#cases)
 - [Methods](#methods)
   - [`exception()`](#exception)
@@ -27,16 +26,6 @@ General client error types for the OpenFGA SDK. Defines high-level error categor
 
 - `UnitEnum`
 - `BackedEnum`
-
-## Constants
-
-| Name             | Value            | Description                                                                                                                                                                              |
-| ---------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Authentication` | `authentication` | Authentication-related failures when communicating with OpenFGA. Includes token expiration, invalid credentials, OAuth flow failures, or other authentication mechanism issues.          |
-| `Configuration`  | `configuration`  | SDK configuration issues that prevent proper operation. Includes missing PSR HTTP components, invalid configuration parameters, or improper SDK setup that prevents API communication.   |
-| `Network`        | `network`        | Network and HTTP communication failures with the OpenFGA API. Includes connectivity issues, timeouts, HTTP errors, or other network-level problems that prevent successful API requests. |
-| `Serialization`  | `serialization`  | Data serialization and deserialization failures. Includes JSON parsing errors, schema validation failures, data type conversion issues, or other data format problems.                   |
-| `Validation`     | `validation`     | Parameter validation and API usage errors. Includes invalid parameter values, constraint violations, improper API usage, or other validation failures before sending requests.           |
 
 ## Cases
 
@@ -67,13 +56,18 @@ Create a new ClientException for this error type. Factory method that creates a 
 
 #### Parameters
 
-| Name        | Type                                                                   | Description                                                                                  |
-| ----------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `$request`  | [`RequestInterface`](../Requests/RequestInterface.md) &#124; `null`    | The PSR-7 HTTP request that triggered the exception, if applicable                           |
-| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The PSR-7 HTTP response received, if applicable                                              |
-| `$context`  | `array`&lt;`string`, `mixed`&gt;                                       | Additional context data including error details, parameter values, and debugging information |
-| `$prev`     | `Throwable` &#124; `null`                                              | The previous throwable used for exception chaining, if any                                   |
+| Name        | Type                                               | Description                                                                                  |
+| ----------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `$request`  | `Psr\Http\Message\RequestInterface` &#124; `null`  | The PSR-7 HTTP request that triggered the exception, if applicable                           |
+| `$response` | `Psr\Http\Message\ResponseInterface` &#124; `null` | The PSR-7 HTTP response received, if applicable                                              |
+| `$context`  | `array`&lt;`string`, `mixed`&gt;                   | Additional context data including error details, parameter values, and debugging information |
+| `$prev`     | `Throwable` &#124; `null`                          | The previous throwable used for exception chaining, if any                                   |
 
 #### Returns
 
 [`ClientException`](ClientException.md) — The newly created ClientException instance with comprehensive error context
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If location capture fails

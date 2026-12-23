@@ -13,6 +13,7 @@ Defines a tuple-to-userset operation in authorization models. TupleToUsersetV1 r
   - [`getComputedUserset()`](#getcomputeduserset)
   - [`getTupleset()`](#gettupleset)
   - [`jsonSerialize()`](#jsonserialize)
+  - [`schema()`](#schema)
 
 </details>
 
@@ -73,4 +74,18 @@ public function jsonSerialize(): array
 
 #### Returns
 
-`array`
+`array{tupleset: array{object?: string, relation?: string}, computedUserset: array{object?: string, relation?: string}}`
+
+### schema
+
+```php
+public static function schema(): SchemaInterface
+```
+
+Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
+
+#### Returns
+
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition containing validation rules and property specifications for this model

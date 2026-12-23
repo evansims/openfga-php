@@ -8,7 +8,6 @@ Serialization error types for the OpenFGA SDK. Defines specific serialization an
 - [Namespace](#namespace)
 - [Source](#source)
 - [Implements](#implements)
-- [Constants](#constants)
 - [Cases](#cases)
 - [Methods](#methods)
   - [`exception()`](#exception)
@@ -29,17 +28,6 @@ Serialization error types for the OpenFGA SDK. Defines specific serialization an
 
 - `UnitEnum`
 - `BackedEnum`
-
-## Constants
-
-| Name                                  | Value                                    | Description |
-| ------------------------------------- | ---------------------------------------- | ----------- |
-| `CouldNotAddItemsToCollection`        | `could_not_add_items_to_collection`      |             |
-| `EmptyCollection`                     | `empty_collection`                       |             |
-| `InvalidItemType`                     | `invalid_item_type`                      |             |
-| `MissingRequiredConstructorParameter` | `missing_required_constructor_parameter` |             |
-| `Response`                            | `response`                               |             |
-| `UndefinedItemType`                   | `undefined_item_type`                    |             |
 
 ## Cases
 
@@ -71,16 +59,21 @@ Create a new SerializationException for this error type. Factory method that cre
 
 #### Parameters
 
-| Name        | Type                                                                   | Description                                                                                          |
-| ----------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `$request`  | [`RequestInterface`](../Requests/RequestInterface.md) &#124; `null`    | The PSR-7 HTTP request being processed when serialization failed, if applicable                      |
-| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The PSR-7 HTTP response containing invalid data, if applicable                                       |
-| `$context`  | `array`&lt;`string`, `mixed`&gt;                                       | Additional context data including serialization details, data format information, and debugging data |
-| `$prev`     | `Throwable` &#124; `null`                                              | The previous throwable used for exception chaining, if any                                           |
+| Name        | Type                                               | Description                                                                                          |
+| ----------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `$request`  | `Psr\Http\Message\RequestInterface` &#124; `null`  | The PSR-7 HTTP request being processed when serialization failed, if applicable                      |
+| `$response` | `Psr\Http\Message\ResponseInterface` &#124; `null` | The PSR-7 HTTP response containing invalid data, if applicable                                       |
+| `$context`  | `array`&lt;`string`, `mixed`&gt;                   | Additional context data including serialization details, data format information, and debugging data |
+| `$prev`     | `Throwable` &#124; `null`                          | The previous throwable used for exception chaining, if any                                           |
 
 #### Returns
 
 [`SerializationException`](SerializationException.md) — The newly created SerializationException instance with comprehensive error context
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If location capture fails
 
 ### isCollectionError
 

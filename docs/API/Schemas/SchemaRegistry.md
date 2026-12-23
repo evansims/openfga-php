@@ -36,21 +36,19 @@ Centralized registry for managing schema definitions across the OpenFGA system. 
 
 ### create
 
-*<small>Implements Schemas\SchemaRegistryInterface</small>*
-
 ```php
-public function create(string $className): SchemaBuilder
+public static function create(string $className): OpenFGA\Schemas\SchemaBuilder
 ```
 
 Create a new schema builder for the specified class.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/SchemaRegistryInterface.php#L29)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/SchemaRegistry.php#L39)
 
 #### Parameters
 
-| Name         | Type     | Description                    |
-| ------------ | -------- | ------------------------------ |
-| `$className` | `string` | The fully qualified class name |
+| Name         | Type           | Description                    |
+| ------------ | -------------- | ------------------------------ |
+| `$className` | `class-string` | The fully qualified class name |
 
 #### Returns
 
@@ -58,21 +56,19 @@ Create a new schema builder for the specified class.
 
 ### get
 
-*<small>Implements Schemas\SchemaRegistryInterface</small>*
-
 ```php
-public function get(string $className): ?OpenFGA\Schemas\Schema
+public static function get(string $className): ?OpenFGA\Schemas\Schema
 ```
 
 Retrieve a registered schema by class name.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/SchemaRegistryInterface.php#L37)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/SchemaRegistry.php#L48)
 
 #### Parameters
 
-| Name         | Type     | Description                    |
-| ------------ | -------- | ------------------------------ |
-| `$className` | `string` | The fully qualified class name |
+| Name         | Type           | Description                    |
+| ------------ | -------------- | ------------------------------ |
+| `$className` | `class-string` | The fully qualified class name |
 
 #### Returns
 
@@ -80,15 +76,13 @@ Retrieve a registered schema by class name.
 
 ### register
 
-*<small>Implements Schemas\SchemaRegistryInterface</small>*
-
 ```php
-public function register(Schema $schema): void
+public static function register(OpenFGA\Schemas\Schema $schema): void
 ```
 
 Register a schema in the registry.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/SchemaRegistryInterface.php#L44)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/SchemaRegistry.php#L57)
 
 #### Parameters
 

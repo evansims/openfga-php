@@ -23,6 +23,7 @@ Represents a collection that is indexed by a string, like a JSON object.
   - [`offsetSet()`](#offsetset)
   - [`offsetUnset()`](#offsetunset)
   - [`rewind()`](#rewind)
+  - [`schema()`](#schema)
   - [`toArray()`](#toarray)
   - [`valid()`](#valid)
 
@@ -49,7 +50,7 @@ Represents a collection that is indexed by a string, like a JSON object.
 ### add
 
 ```php
-public function add(string $key, T $item): static
+public function add(string $key, OpenFGA\Models\ModelInterface $item): static
 ```
 
 Add an item to the collection with the specified key. This method associates an item with a string key, allowing for named access to collection elements similar to an associative array.
@@ -58,14 +59,18 @@ Add an item to the collection with the specified key. This method associates an 
 
 #### Parameters
 
-| Name    | Type     | Description                               |
-| ------- | -------- | ----------------------------------------- |
-| `$key`  | `string` | The string key to associate with the item |
-| `$item` | `T`      | The item to add to the collection         |
+| Name    | Type                                               | Description                               |
+| ------- | -------------------------------------------------- | ----------------------------------------- |
+| `$key`  | `string`                                           | The string key to associate with the item |
+| `$item` | [`ModelInterface`](../../Models/ModelInterface.md) | The item to add to the collection         |
 
 #### Returns
 
-`static` — The collection instance for method chaining
+`$this` — The collection instance for method chaining
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the item is not of the expected type
 
 ### count
 
@@ -82,19 +87,23 @@ public function count(): int<0, max>
 ### current
 
 ```php
-public function current(): T
+public function current(): OpenFGA\Models\ModelInterface
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollectionInterface.php#L67)
 
 #### Returns
 
-`T`
+[`ModelInterface`](../../Models/ModelInterface.md)
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the current key is invalid
 
 ### get
 
 ```php
-public function get(string $key): T|null
+public function get(string $key): OpenFGA\Models\ModelInterface|null
 ```
 
 Get an item by its string key. This method retrieves the item associated with the specified key. Returns null if no item is found with the given key.
@@ -109,7 +118,7 @@ Get an item by its string key. This method retrieves the item associated with th
 
 #### Returns
 
-`T` &#124; `null` — The item associated with the key, or null if not found
+[`ModelInterface`](../../Models/ModelInterface.md) &#124; `null` — The item associated with the key, or null if not found
 
 ### has
 
@@ -171,6 +180,10 @@ Get the current iterator key. This method returns the current string key in the 
 
 `string` — The current iterator key
 
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the key is not a string
+
 ### next
 
 ```php
@@ -208,7 +221,7 @@ Check if an offset exists in the collection. This method determines whether the 
 ### offsetGet
 
 ```php
-public function offsetGet(mixed $offset): T|null
+public function offsetGet(mixed $offset): OpenFGA\Models\ModelInterface|null
 ```
 
 Get an item by its offset key.
@@ -223,26 +236,30 @@ Get an item by its offset key.
 
 #### Returns
 
-`T` &#124; `null`
+[`ModelInterface`](../../Models/ModelInterface.md) &#124; `null`
 
 ### offsetSet
 
 ```php
-public function offsetSet(string|null $offset, T $value): void
+public function offsetSet(string|null $offset, OpenFGA\Models\ModelInterface $value): void
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollectionInterface.php#L158)
 
 #### Parameters
 
-| Name      | Type                   | Description |
-| --------- | ---------------------- | ----------- |
-| `$offset` | `string` &#124; `null` |             |
-| `$value`  | `T`                    |             |
+| Name      | Type                                               | Description |
+| --------- | -------------------------------------------------- | ----------- |
+| `$offset` | `string` &#124; `null`                             |             |
+| `$value`  | [`ModelInterface`](../../Models/ModelInterface.md) |             |
 
 #### Returns
 
 `void`
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the value is not of the expected type
 
 ### offsetUnset
 
@@ -276,10 +293,28 @@ Reset the iterator to the beginning of the collection. This method moves the int
 
 `void`
 
+### schema
+
+```php
+public static function schema(): CollectionSchemaInterface
+```
+
+Get the schema definition for this collection type. Returns the schema that defines the structure and validation rules for this collection, including the expected item type and constraints.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollectionInterface.php#L37)
+
+#### Returns
+
+[`CollectionSchemaInterface`](../../Schemas/CollectionSchemaInterface.md) — The collection schema
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the item type is not properly defined
+
 ### toArray
 
 ```php
-public function toArray(): array<string, T>
+public function toArray(): array<string, OpenFGA\Models\ModelInterface>
 ```
 
 Convert the collection to a standard PHP associative array. This method creates a native PHP associative array containing all items in the collection, preserving their string keys and values.
@@ -288,7 +323,7 @@ Convert the collection to a standard PHP associative array. This method creates 
 
 #### Returns
 
-`array`&lt;`string`, `T`&gt; — An associative array containing all collection items
+`array`&lt;`string`, [`ModelInterface`](../../Models/ModelInterface.md)&gt; — An associative array containing all collection items
 
 ### valid
 

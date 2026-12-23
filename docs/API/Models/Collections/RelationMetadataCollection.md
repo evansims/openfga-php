@@ -67,14 +67,20 @@ Add an item to the collection with the specified key. This method associates an 
 
 #### Parameters
 
-| Name    | Type                                               | Description                               |
-| ------- | -------------------------------------------------- | ----------------------------------------- |
-| `$key`  | `string`                                           | The string key to associate with the item |
-| `$item` | [`ModelInterface`](../../Models/ModelInterface.md) | The item to add to the collection         |
+| Name    | Type                                                                     | Description                               |
+| ------- | ------------------------------------------------------------------------ | ----------------------------------------- |
+| `$key`  | `string`                                                                 | The string key to associate with the item |
+| `$item` | [`RelationMetadataInterface`](../../Models/RelationMetadataInterface.md) | The item to add to the collection         |
 
 #### Returns
 
-`static` — The collection instance for method chaining
+`$this` — The collection instance for method chaining
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the item is not an instance of the expected type
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### count
 
@@ -98,7 +104,13 @@ public function current(): OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../../Models/ModelInterface.md)
+[`RelationMetadataInterface`](../../Models/RelationMetadataInterface.md)
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the current key is not a string
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### get
 
@@ -115,6 +127,10 @@ Get an item by its string key. This method retrieves the item associated with th
 | Name   | Type     | Description                     |
 | ------ | -------- | ------------------------------- |
 | `$key` | `string` | The key of the item to retrieve |
+
+#### Returns
+
+[`RelationMetadataInterface`](../../Models/RelationMetadataInterface.md) &#124; `null` — The item associated with the key, or null if not found
 
 ### has
 
@@ -176,6 +192,12 @@ Get the current iterator key. This method returns the current string key in the 
 
 `string` — The current iterator key
 
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the current key is not a string
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### next
 
 ```php
@@ -228,7 +250,7 @@ Get an item by its offset key.
 
 #### Returns
 
-[`ModelInterface`](../../Models/ModelInterface.md) &#124; `null`
+[`RelationMetadataInterface`](../../Models/RelationMetadataInterface.md) &#124; `null`
 
 ### offsetSet
 
@@ -240,14 +262,20 @@ public function offsetSet(mixed $offset, mixed $value): void
 
 #### Parameters
 
-| Name      | Type    | Description |
-| --------- | ------- | ----------- |
-| `$offset` | `mixed` |             |
-| `$value`  | `mixed` |             |
+| Name      | Type                                                                     | Description |
+| --------- | ------------------------------------------------------------------------ | ----------- |
+| `$offset` | `string` &#124; `null`                                                   |             |
+| `$value`  | [`RelationMetadataInterface`](../../Models/RelationMetadataInterface.md) |             |
 
 #### Returns
 
 `void`
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the value is not an instance of the expected type or offset is not a string
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### offsetUnset
 
@@ -283,19 +311,21 @@ Reset the iterator to the beginning of the collection. This method moves the int
 
 ### schema
 
-*<small>Implements Models\Collections\KeyedCollectionInterface</small>*
-
 ```php
-public function schema(): CollectionSchemaInterface
+public static function schema(): OpenFGA\Schemas\CollectionSchemaInterface
 ```
 
 Get the schema definition for this collection type. Returns the schema that defines the structure and validation rules for this collection, including the expected item type and constraints.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollectionInterface.php#L37)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/RelationMetadataCollection.php#L41)
 
 #### Returns
 
-`CollectionSchemaInterface` — The collection schema
+[`CollectionSchemaInterface`](../../Schemas/CollectionSchemaInterface.md) — The collection schema
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the item type is not properly defined
 
 ### toArray
 
@@ -309,7 +339,7 @@ Convert the collection to a standard PHP associative array. This method creates 
 
 #### Returns
 
-`array` — An associative array containing all collection items
+`array`&lt;`string`, [`RelationMetadataInterface`](../../Models/RelationMetadataInterface.md)&gt; — An associative array containing all collection items
 
 ### valid
 

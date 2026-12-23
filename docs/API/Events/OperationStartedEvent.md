@@ -130,7 +130,7 @@ Get the event payload data.
 
 #### Returns
 
-`array` — The event data
+`array`&lt;`string`, `mixed`&gt; — The event data
 
 ### getStoreId
 

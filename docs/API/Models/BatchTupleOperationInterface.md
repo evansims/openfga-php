@@ -17,6 +17,7 @@ Interface for batch tuple operations. Defines the contract for organizing tuple 
   - [`isEmpty()`](#isempty)
   - [`jsonSerialize()`](#jsonserialize)
   - [`requiresChunking()`](#requireschunking)
+  - [`schema()`](#schema)
 
 </details>
 
@@ -140,3 +141,17 @@ Check if this operation requires chunking due to size limits.
 #### Returns
 
 `bool` — True if the operation exceeds the specified chunk size
+
+### schema
+
+```php
+public static function schema(): SchemaInterface
+```
+
+Get the JSON schema for this model.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperationInterface.php#L25)
+
+#### Returns
+
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition

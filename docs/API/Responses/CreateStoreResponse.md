@@ -41,31 +41,37 @@ Response confirming successful creation of a new store. This response provides t
 
 ### fromResponse
 
-*<small>Implements Responses\CreateStoreResponseInterface</small>*
-
 ```php
-public function fromResponse(
-    HttpResponseInterface $response,
-    HttpRequestInterface $request,
-    SchemaValidatorInterface $validator,
-): static
+public static function fromResponse(
+    Psr\Http\Message\ResponseInterface $response,
+    Psr\Http\Message\RequestInterface $request,
+    OpenFGA\Schemas\SchemaValidatorInterface $validator,
+): OpenFGA\Responses\CreateStoreResponseInterface
 ```
 
 Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ResponseInterface.php#L44)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CreateStoreResponse.php#L55)
 
 #### Parameters
 
-| Name         | Type                       | Description                                               |
-| ------------ | -------------------------- | --------------------------------------------------------- |
-| `$response`  | `HttpResponseInterface`    | The raw HTTP response from the OpenFGA API                |
-| `$request`   | `HttpRequestInterface`     | The original HTTP request that generated this response    |
-| `$validator` | `SchemaValidatorInterface` | Schema validator for parsing and validating response data |
+| Name         | Type                                                                 | Description                                               |
+| ------------ | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| `$response`  | `Psr\Http\Message\ResponseInterface`                                 | The raw HTTP response from the OpenFGA API                |
+| `$request`   | `Psr\Http\Message\RequestInterface`                                  | The original HTTP request that generated this response    |
+| `$validator` | [`SchemaValidatorInterface`](../Schemas/SchemaValidatorInterface.md) | Schema validator for parsing and validating response data |
 
 #### Returns
 
-`static` — The parsed and validated response instance containing the API response data
+[`CreateStoreResponseInterface`](CreateStoreResponseInterface.md) — The parsed and validated response instance containing the API response data
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- [`NetworkException`](../Exceptions/NetworkException.md) — If the API returns an error response
+- `ReflectionException` — If exception location capture fails
+- [`SerializationException`](../Exceptions/SerializationException.md) — If JSON parsing or schema validation fails
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — When network-related errors, client-side errors, or response parsing failures occur
 
 ### getCreatedAt
 
@@ -125,16 +131,14 @@ Get the timestamp when the store was last updated. Returns the timestamp of the 
 
 ### schema
 
-*<small>Implements Responses\CreateStoreResponseInterface</small>*
-
 ```php
-public function schema(): SchemaInterface
+public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
 Get the schema definition for this response. Returns the schema that defines the structure and validation rules for store creation response data, ensuring consistent parsing and validation of API responses.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CreateStoreResponseInterface.php#L32)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CreateStoreResponse.php#L80)
 
 #### Returns
 
-`SchemaInterface` — The schema definition for response validation
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition for response validation

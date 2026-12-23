@@ -11,22 +11,22 @@ Response objects for the AuthZEN endpoints.
 | Name | Description |
 |------|-------------|
 | [`ActionSearchResponseInterface`](./ActionSearchResponseInterface.md) | The actions an AuthZEN action search found, a page at a time. Read `getResults()` for the actions... |
-| [`ConfigurationResponseInterface`](./ConfigurationResponseInterface.md) | A store's AuthZEN configuration: the Policy Decision Point and the endpoints it serves. OpenFGA r... |
+| [`ConfigurationResponseInterface`](./ConfigurationResponseInterface.md) | A store's AuthZEN configuration: the Policy Decision Point and the endpoints it serves. OpenFGA... |
 | [`EvaluationResponseInterface`](./EvaluationResponseInterface.md) | The answer to an AuthZEN access evaluation. Read `getDecision()` to learn whether the subject may... |
-| [`EvaluationsResponseInterface`](./EvaluationsResponseInterface.md) | The answers to a batch of AuthZEN access evaluations. The results are in the order of the evaluat... |
-| [`ResourceSearchResponseInterface`](./ResourceSearchResponseInterface.md) | The resources an AuthZEN resource search found, a page at a time. Read `getResults()` for the res... |
-| [`SubjectSearchResponseInterface`](./SubjectSearchResponseInterface.md) | The subjects an AuthZEN subject search found, a page at a time. Read `getResults()` for the subje... |
+| [`EvaluationsResponseInterface`](./EvaluationsResponseInterface.md) | The answers to a batch of AuthZEN access evaluations. The results are in the order of the... |
+| [`ResourceSearchResponseInterface`](./ResourceSearchResponseInterface.md) | The resources an AuthZEN resource search found, a page at a time. Read `getResults()` for the... |
+| [`SubjectSearchResponseInterface`](./SubjectSearchResponseInterface.md) | The subjects an AuthZEN subject search found, a page at a time. Read `getResults()` for the... |
 
 ## Classes
 
 | Name | Description |
 |------|-------------|
-| [`ActionSearchResponse`](./ActionSearchResponse.md) | The actions an AuthZEN action search found, decoded from the server's response. A response withou... |
+| [`ActionSearchResponse`](./ActionSearchResponse.md) | The actions an AuthZEN action search found, decoded from the server's response. A response... |
 | [`ConfigurationResponse`](./ConfigurationResponse.md) | A store's AuthZEN configuration, decoded from the server's response. |
 | [`EvaluationResponse`](./EvaluationResponse.md) | The answer to an AuthZEN access evaluation, decoded from the server's response. |
-| [`EvaluationsResponse`](./EvaluationsResponse.md) | The answers to a batch of AuthZEN access evaluations, decoded from the server's response. A respo... |
-| [`ResourceSearchResponse`](./ResourceSearchResponse.md) | The resources an AuthZEN resource search found, decoded from the server's response. A response wi... |
-| [`SubjectSearchResponse`](./SubjectSearchResponse.md) | The subjects an AuthZEN subject search found, decoded from the server's response. A response with... |
+| [`EvaluationsResponse`](./EvaluationsResponse.md) | The answers to a batch of AuthZEN access evaluations, decoded from the server's response. A... |
+| [`ResourceSearchResponse`](./ResourceSearchResponse.md) | The resources an AuthZEN resource search found, decoded from the server's response. A response... |
+| [`SubjectSearchResponse`](./SubjectSearchResponse.md) | The subjects an AuthZEN subject search found, decoded from the server's response. A response... |
 
 ---
 

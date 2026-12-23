@@ -58,7 +58,7 @@ Check if a schema is registered for a class.
 ### registerSchema
 
 ```php
-public function registerSchema(OpenFGA\Schemas\SchemaInterface $schema): OpenFGA\Schemas\ValidationService
+public function registerSchema(OpenFGA\Schemas\SchemaInterface $schema): self
 ```
 
 Register a schema for validation.
@@ -73,7 +73,7 @@ Register a schema for validation.
 
 #### Returns
 
-[`ValidationService`](ValidationService.md) — For method chaining
+`self` — For method chaining
 
 ### validate
 
@@ -96,6 +96,12 @@ Validate data against a schema. Validates the provided data against the schema f
 
 `array`&lt;`string`, `mixed`&gt; — The validated data (may be normalized/cleaned)
 
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- [`SerializationException`](../Exceptions/SerializationException.md) — If validation fails
+
 ### validateProperty
 
 ```php
@@ -117,3 +123,9 @@ Validate a property value against its schema definition.
 #### Returns
 
 `mixed` — The validated value
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- [`SerializationException`](../Exceptions/SerializationException.md) — If validation fails

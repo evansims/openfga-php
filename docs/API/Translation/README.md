@@ -16,8 +16,8 @@ Internationalization support and message translation utilities.
 
 | Name | Description |
 |------|-------------|
-| [`Translator`](./Translator.md) | Translation service for OpenFGA SDK messages. This implementation provides centralized message tr... |
-| [`YamlParser`](./YamlParser.md) | Simple YAML parser for translation files. This lightweight YAML parser handles the specific struc... |
+| [`Translator`](./Translator.md) | Translation service for OpenFGA SDK messages. This implementation provides centralized message... |
+| [`YamlParser`](./YamlParser.md) | Simple YAML parser for translation files. This lightweight YAML parser handles the specific... |
 
 ---
 

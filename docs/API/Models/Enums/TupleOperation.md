@@ -8,7 +8,6 @@ Operations that can be performed on relationship tuples in OpenFGA. This enum de
 - [Namespace](#namespace)
 - [Source](#source)
 - [Implements](#implements)
-- [Constants](#constants)
 - [Cases](#cases)
 - [Methods](#methods)
   - [`getDescription()`](#getdescription)
@@ -30,13 +29,6 @@ Operations that can be performed on relationship tuples in OpenFGA. This enum de
 
 - `UnitEnum`
 - `BackedEnum`
-
-## Constants
-
-| Name                     | Value                    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `TUPLE_OPERATION_DELETE` | `TUPLE_OPERATION_DELETE` | Delete operation for removing existing relationship tuples. This operation removes an existing relationship tuple from the authorization store, effectively revoking the relationship between the specified user, object, and relation. The deletion is immediate and will affect subsequent authorization checks that depend on this relationship. Use cases for delete operations: - Revoking user permissions when access should be removed - User offboarding and access cleanup - Removing temporary access grants that have expired - Correcting incorrectly assigned permissions - Organizational changes that require permission updates Deleting a tuple that does not exist is rejected by the server (HTTP 400) and surfaces as a failure, so read before deleting when you are unsure whether a relationship is present. |
-| `TUPLE_OPERATION_WRITE`  | `TUPLE_OPERATION_WRITE`  | Write operation for adding new relationship tuples. This operation adds a new relationship tuple to the authorization store, establishing a relationship between the specified user, object, and relation. The new relationship becomes immediately available for authorization checks and will be considered in all relevant permission evaluations. Use cases for write operations: - Granting users new permissions on resources - User onboarding and initial access setup - Dynamic role assignments and promotions - Sharing permissions and delegation scenarios - Creating group memberships and organizational relationships Writing a tuple that already exists is rejected by the server (HTTP 400) and surfaces as a failure, so a grant cannot be blindly repeated.                                                     |
 
 ## Cases
 

@@ -61,7 +61,7 @@ Get the context for the condition. This provides additional runtime data that ca
 
 #### Returns
 
-`array` &#124; `null` — the context data, or null if not provided
+`array`&lt;`string`, `mixed`&gt; &#124; `null` — the context data, or null if not provided
 
 ### getExpression
 
@@ -135,16 +135,14 @@ Serialize the condition for JSON encoding. This method prepares the condition da
 
 ### schema
 
-*<small>Implements Models\ConditionInterface</small>*
-
 ```php
-public function schema(): SchemaInterface
+public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
 Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Condition.php#L48)
 
 #### Returns
 
-`SchemaInterface` — The schema definition containing validation rules and property specifications for this model
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition containing validation rules and property specifications for this model

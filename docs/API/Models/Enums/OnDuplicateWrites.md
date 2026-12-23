@@ -8,7 +8,6 @@ How a write treats a tuple that is already stored. OpenFGA rejects a write of a 
 - [Namespace](#namespace)
 - [Source](#source)
 - [Implements](#implements)
-- [Constants](#constants)
 - [Cases](#cases)
 
 </details>
@@ -25,13 +24,6 @@ How a write treats a tuple that is already stored. OpenFGA rejects a write of a 
 
 - `UnitEnum`
 - `BackedEnum`
-
-## Constants
-
-| Name     | Value    | Description                                                                                                                                                                                |
-| -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ERROR`  | `error`  | Fail the write when a tuple is already stored. This is the server's default, so the SDK sends nothing for it. Use it when a duplicate means your application lost track of what it stored. |
-| `IGNORE` | `ignore` | Skip a tuple already stored with the same condition and write the rest. One stored with a different condition still fails the write. Use it to make a replayed write safe to repeat.       |
 
 ## Cases
 

@@ -43,12 +43,16 @@ Execute an HTTP request with automatic retry logic. Performs the HTTP request wi
 
 #### Parameters
 
-| Name               | Type                                                  | Description                                   |
-| ------------------ | ----------------------------------------------------- | --------------------------------------------- |
-| `$requestExecutor` | `callable`                                            | Function that executes the HTTP request       |
-| `$request`         | [`RequestInterface`](../Requests/RequestInterface.md) | The original HTTP request for context         |
-| `$endpoint`        | `string`                                              | The endpoint URL for circuit breaker tracking |
+| Name               | Type                                | Description                                   |
+| ------------------ | ----------------------------------- | --------------------------------------------- |
+| `$requestExecutor` | `callable(): ResponseInterface`     | Function that executes the HTTP request       |
+| `$request`         | `Psr\Http\Message\RequestInterface` | The original HTTP request for context         |
+| `$endpoint`        | `string`                            | The endpoint URL for circuit breaker tracking |
 
 #### Returns
 
-[`ResponseInterface`](../Responses/ResponseInterface.md) — The successful HTTP response
+`Psr\Http\Message\ResponseInterface` — The successful HTTP response
+
+#### Throws
+
+- `Throwable` — When all retry attempts are exhausted or non-retryable errors occur

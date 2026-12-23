@@ -46,3 +46,8 @@ Send an HTTP request and return the response.
 #### Returns
 
 `Psr\Http\Message\ResponseInterface` — The HTTP response
+
+#### Throws
+
+- `Psr\Http\Client\ClientExceptionInterface` — If an error happens during processing the request
+- `LogicException` — If the held client is not a PSR-18 client

@@ -8,7 +8,6 @@ Authentication error types for the OpenFGA SDK. Defines specific authentication 
 - [Namespace](#namespace)
 - [Source](#source)
 - [Implements](#implements)
-- [Constants](#constants)
 - [Cases](#cases)
 - [Methods](#methods)
   - [`exception()`](#exception)
@@ -29,14 +28,6 @@ Authentication error types for the OpenFGA SDK. Defines specific authentication 
 
 - `UnitEnum`
 - `BackedEnum`
-
-## Constants
-
-| Name                 | Value                  | Description                                                                                                                                                                                        |
-| -------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TokenExpired`       | `token_expired`        | Access token has expired and needs to be refreshed. Occurs when an access token's expiration time has passed, requiring a new token to be obtained through the OAuth flow.                         |
-| `TokenInvalid`       | `token_invalid`        | Access token is invalid or malformed. Occurs when the provided token is not recognized by the authorization server or has an invalid format.                                                       |
-| `TokenRequestFailed` | `token_request_failed` | An access token could not be obtained from the authorization server. Occurs when the token request cannot be sent, the transport fails, or the issuer answers with a status outside the 2xx range. |
 
 ## Cases
 
@@ -65,16 +56,21 @@ Create a new AuthenticationException for this error type. Factory method that cr
 
 #### Parameters
 
-| Name        | Type                                                                   | Description                                                                                   |
-| ----------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `$request`  | [`RequestInterface`](../Requests/RequestInterface.md) &#124; `null`    | The PSR-7 HTTP request that triggered the authentication failure, if applicable               |
-| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The PSR-7 HTTP response containing authentication error details, if applicable                |
-| `$context`  | `array`&lt;`string`, `mixed`&gt;                                       | Additional context data including token information, error details, and debugging information |
-| `$prev`     | `Throwable` &#124; `null`                                              | The previous throwable used for exception chaining, if any                                    |
+| Name        | Type                                               | Description                                                                                   |
+| ----------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `$request`  | `Psr\Http\Message\RequestInterface` &#124; `null`  | The PSR-7 HTTP request that triggered the authentication failure, if applicable               |
+| `$response` | `Psr\Http\Message\ResponseInterface` &#124; `null` | The PSR-7 HTTP response containing authentication error details, if applicable                |
+| `$context`  | `array`&lt;`string`, `mixed`&gt;                   | Additional context data including token information, error details, and debugging information |
+| `$prev`     | `Throwable` &#124; `null`                          | The previous throwable used for exception chaining, if any                                    |
 
 #### Returns
 
 [`AuthenticationException`](AuthenticationException.md) — The newly created AuthenticationException instance with comprehensive error context
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If location capture fails
 
 ### getUserMessage
 

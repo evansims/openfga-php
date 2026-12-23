@@ -53,7 +53,7 @@ Get the action the subject may perform.
 
 #### Returns
 
-`ActionInterface` — The action, whose name is a relation in your model, for example `viewer`
+[`ActionInterface`](../../AuthZen/Models/ActionInterface.md) — The action, whose name is a relation in your model, for example `viewer`
 
 ### getContext
 
@@ -123,13 +123,19 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Parameters
 
-| Name             | Type                     | Description                                                                 |
-| ---------------- | ------------------------ | --------------------------------------------------------------------------- |
-| `$streamFactory` | `StreamFactoryInterface` | PSR-7 stream factory for creating request body streams from serialized data |
+| Name             | Type                                      | Description                                                                 |
+| ---------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
+| `$streamFactory` | `Psr\Http\Message\StreamFactoryInterface` | PSR-7 stream factory for creating request body streams from serialized data |
 
 #### Returns
 
-`RequestContext` — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+
+#### Throws
+
+- `InvalidArgumentException` — If request parameters are invalid
+- `JsonException` — If request serialization fails
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If request validation fails or required parameters are missing
 
 ### getResource
 
@@ -143,7 +149,7 @@ Get the type of resource to find.
 
 #### Returns
 
-`ResourceFilterInterface` — The resource filter, for example the type `document`
+[`ResourceFilterInterface`](../../AuthZen/Models/ResourceFilterInterface.md) — The resource filter, for example the type `document`
 
 ### getStore
 
@@ -171,4 +177,4 @@ Get the subject asking for access.
 
 #### Returns
 
-`SubjectInterface` — The subject, for example `user` `anne`
+[`SubjectInterface`](../../AuthZen/Models/SubjectInterface.md) — The subject, for example `user` `anne`

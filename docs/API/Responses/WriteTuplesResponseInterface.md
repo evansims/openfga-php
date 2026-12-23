@@ -10,6 +10,7 @@ Interface for tuple writing response objects. This interface defines the contrac
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [`fromResponse()`](#fromresponse)
   - [`getErrors()`](#geterrors)
   - [`getFailedChunks()`](#getfailedchunks)
   - [`getFirstError()`](#getfirsterror)
@@ -43,6 +44,36 @@ Interface for tuple writing response objects. This interface defines the contrac
 - [WriteTuplesRequestInterface](../Requests/WriteTuplesRequestInterface.md) (request)
 
 ## Methods
+
+### fromResponse
+
+```php
+public static function fromResponse(
+    HttpResponseInterface $response,
+    HttpRequestInterface $request,
+    SchemaValidatorInterface $validator,
+): static
+```
+
+Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ResponseInterface.php#L44)
+
+#### Parameters
+
+| Name         | Type                                                                 | Description                                               |
+| ------------ | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| `$response`  | `Psr\Http\Message\ResponseInterface`                                 | The raw HTTP response from the OpenFGA API                |
+| `$request`   | `Psr\Http\Message\RequestInterface`                                  | The original HTTP request that generated this response    |
+| `$validator` | [`SchemaValidatorInterface`](../Schemas/SchemaValidatorInterface.md) | Schema validator for parsing and validating response data |
+
+#### Returns
+
+`static` — The parsed and validated response instance containing the API response data
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — When network-related errors, client-side errors, or response parsing failures occur
 
 ### getErrors
 
@@ -211,3 +242,7 @@ Throw an exception if any operations failed.
 #### Returns
 
 `void`
+
+#### Throws
+
+- `Throwable` — The first error that occurred

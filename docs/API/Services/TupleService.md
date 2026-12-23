@@ -73,6 +73,12 @@ Delete a single relationship tuple. Revoke one relationship, such as removing an
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure
 
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### deleteBatch
 
 ```php
@@ -105,6 +111,12 @@ Delete multiple relationship tuples in a batch operation. Revoke many relationsh
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure
 
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### exists
 
 ```php
@@ -133,6 +145,12 @@ Check whether a specific tuple exists in the store. Find out whether a relations
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with true when the tuple exists and false when it does not, or Failure with error details
 
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### getStatistics
 
 ```php
@@ -156,6 +174,12 @@ Count the tuples in a store by object type, relation and user type. See what a s
 #### Returns
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the statistics array shown above, or Failure
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### listChanges
 
@@ -187,6 +211,12 @@ List changes to tuples over time for auditing purposes. Follow who gained and lo
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the ListTupleChangesResponse, or Failure with error details
 
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### read
 
 ```php
@@ -216,6 +246,12 @@ Read relationship tuples with optional filtering. See which relationships are st
 #### Returns
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the ReadTuplesResponse, or Failure with error details
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### write
 
@@ -248,6 +284,12 @@ Write a single relationship tuple. Grant one relationship, such as making anne a
 #### Returns
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### writeBatch
 
@@ -292,3 +334,9 @@ Write multiple relationship tuples in a batch operation. Grant and revoke many r
 #### Returns
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails

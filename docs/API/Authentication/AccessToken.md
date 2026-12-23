@@ -39,31 +39,37 @@ Immutable access token implementation for OpenFGA API authentication. This class
 
 ### fromResponse
 
-*<small>Implements Authentication\AccessTokenInterface</small>*
-
 ```php
-public function fromResponse(
-    ResponseInterface $response,
-    string|null $expectedIssuer = NULL,
-    string|null $expectedAudience = NULL,
+public static function fromResponse(
+    Psr\Http\Message\ResponseInterface $response,
+    ?string $expectedIssuer = NULL,
+    ?string $expectedAudience = NULL,
 ): self
 ```
 
 Create an access token instance from an OAuth server response. This factory method parses an HTTP response from an OAuth authorization server and extracts the access token information. The response should contain a JSON payload with the standard OAuth 2.0 token response fields including access_token, expires_in, and optionally scope. The access token is treated as opaque: it is never decoded or inspected, even when it looks like a JWT. The OpenFGA API server verifies the token, so the SDK does not second-guess it.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AccessTokenInterface.php#L68)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Authentication/AccessToken.php#L186)
 
 #### Parameters
 
-| Name                | Type                                                     | Description                                                                  |
-| ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `$response`         | [`ResponseInterface`](../Responses/ResponseInterface.md) | The HTTP response from the OAuth token endpoint                              |
-| `$expectedIssuer`   | `string` &#124; `null`                                   | Unused; kept for compatibility. The API server verifies the token's issuer   |
-| `$expectedAudience` | `string` &#124; `null`                                   | Unused; kept for compatibility. The API server verifies the token's audience |
+| Name                | Type                                 | Description                                                                  |
+| ------------------- | ------------------------------------ | ---------------------------------------------------------------------------- |
+| `$response`         | `Psr\Http\Message\ResponseInterface` | The HTTP response from the OAuth token endpoint                              |
+| `$expectedIssuer`   | `string` &#124; `null`               | Unused; kept for compatibility. The API server verifies the token's issuer   |
+| `$expectedAudience` | `string` &#124; `null`               | Unused; kept for compatibility. The API server verifies the token's audience |
 
 #### Returns
 
 `self` — A new access token instance created from the response data
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If location capture fails during exception creation
+- `RuntimeException` — If reading the response body fails
+- `JsonException` — If the response contains invalid JSON
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the response format is invalid, contains unexpected data types, or is missing required fields
 
 ### getExpires
 
@@ -106,6 +112,10 @@ Get the raw access token value. This method returns the actual token string that
 #### Returns
 
 `string` — The raw access token value
+
+#### Throws
+
+- `LogicException` — If the held token is not a string
 
 ### isExpired
 

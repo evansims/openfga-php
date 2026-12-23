@@ -34,10 +34,14 @@ Send an HTTP request and return the response.
 
 #### Parameters
 
-| Name       | Type                                                  | Description              |
-| ---------- | ----------------------------------------------------- | ------------------------ |
-| `$request` | [`RequestInterface`](../Requests/RequestInterface.md) | The HTTP request to send |
+| Name       | Type                                | Description              |
+| ---------- | ----------------------------------- | ------------------------ |
+| `$request` | `Psr\Http\Message\RequestInterface` | The HTTP request to send |
 
 #### Returns
 
-[`ResponseInterface`](../Responses/ResponseInterface.md) — The HTTP response
+`Psr\Http\Message\ResponseInterface` — The HTTP response
+
+#### Throws
+
+- `Psr\Http\Client\ClientExceptionInterface` — If an error happens during processing the request

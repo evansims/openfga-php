@@ -67,6 +67,10 @@ echo $configuration->getAccessEvaluationEndpoint();
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with a ConfigurationResponseInterface, or Failure with the error
 
+#### Throws
+
+- `Throwable` — If the client's call wrapper throws
+
 ### evaluate
 
 ```php
@@ -109,6 +113,10 @@ $allowed = $client->authZen()->evaluate(
 #### Returns
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with an EvaluationResponseInterface, or Failure with the error
+
+#### Throws
+
+- `Throwable` — If the client's call wrapper throws
 
 ### evaluations
 
@@ -160,6 +168,10 @@ $decisions = $client->authZen()->evaluations(
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with an EvaluationsResponseInterface, or Failure with the error
 
+#### Throws
+
+- `Throwable` — If the client's call wrapper throws
+
 ### searchActions
 
 ```php
@@ -203,6 +215,10 @@ $actions = $client->authZen()->searchActions(
 #### Returns
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with an ActionSearchResponseInterface, or Failure with the error (a page limit outside 1 to 1000 fails without sending anything)
+
+#### Throws
+
+- `Throwable` — If the client's call wrapper throws
 
 ### searchResources
 
@@ -252,6 +268,10 @@ $page = $client->authZen()->searchResources(
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with a ResourceSearchResponseInterface, or Failure with the error (a page limit outside 1 to 1000 fails without sending anything)
 
+#### Throws
+
+- `Throwable` — If the client's call wrapper throws
+
 ### searchSubjects
 
 ```php
@@ -298,3 +318,7 @@ $viewers = $client->authZen()->searchSubjects(
 #### Returns
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with a SubjectSearchResponseInterface, or Failure with the error (a page limit outside 1 to 1000 fails without sending anything)
+
+#### Throws
+
+- `Throwable` — If the client's call wrapper throws

@@ -67,7 +67,13 @@ Split this operation into smaller chunks that respect API limits. If the operati
 
 #### Returns
 
-`array` — Array of operations, each within the chunk size
+`array`&lt;[`BatchTupleOperationInterface`](BatchTupleOperationInterface.md)&gt; — Array of operations, each within the chunk size
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If chunk size is invalid
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### getDeletes
 
@@ -159,16 +165,14 @@ Check if this operation requires chunking due to size limits.
 
 ### schema
 
-*<small>Implements Models\BatchTupleOperationInterface</small>*
-
 ```php
-public function schema(): SchemaInterface
+public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
 Get the JSON schema for this model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperationInterface.php#L25)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L52)
 
 #### Returns
 
-`SchemaInterface` — The schema definition
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition

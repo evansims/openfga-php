@@ -48,7 +48,7 @@ public function array(
     array $items,
     bool $required = false,
     mixed $default = NULL,
-): OpenFGA\Schemas\SchemaBuilder
+): self
 ```
 
 Add an array property to the schema.
@@ -57,21 +57,21 @@ Add an array property to the schema.
 
 #### Parameters
 
-| Name        | Type     | Description                           |
-| ----------- | -------- | ------------------------------------- |
-| `$name`     | `string` | The property name                     |
-| `$items`    | `array`  | Array item type specification         |
-| `$required` | `bool`   | Whether the property is required      |
-| `$default`  | `mixed`  | Default value for optional properties |
+| Name        | Type                                            | Description                           |
+| ----------- | ----------------------------------------------- | ------------------------------------- |
+| `$name`     | `string`                                        | The property name                     |
+| `$items`    | `array{type: string, className?: class-string}` | Array item type specification         |
+| `$required` | `bool`                                          | Whether the property is required      |
+| `$default`  | `mixed`                                         | Default value for optional properties |
 
 #### Returns
 
-[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
+`self` — Returns the builder instance for method chaining
 
 ### boolean
 
 ```php
-public function boolean(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
+public function boolean(string $name, bool $required = false, mixed $default = NULL): self
 ```
 
 Add a boolean property to the schema.
@@ -80,20 +80,20 @@ Add a boolean property to the schema.
 
 #### Parameters
 
-| Name        | Type     | Description                           |
-| ----------- | -------- | ------------------------------------- |
-| `$name`     | `string` | The property name                     |
-| `$required` | `bool`   | Whether the property is required      |
-| `$default`  | `mixed`  | Default value for optional properties |
+| Name        | Type                  | Description                           |
+| ----------- | --------------------- | ------------------------------------- |
+| `$name`     | `string`              | The property name                     |
+| `$required` | `bool`                | Whether the property is required      |
+| `$default`  | `mixed` &#124; `null` | Default value for optional properties |
 
 #### Returns
 
-[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
+`self` — Returns the builder instance for method chaining
 
 ### date
 
 ```php
-public function date(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
+public function date(string $name, bool $required = false, mixed $default = NULL): self
 ```
 
 Add a date property to the schema.
@@ -102,20 +102,20 @@ Add a date property to the schema.
 
 #### Parameters
 
-| Name        | Type     | Description                           |
-| ----------- | -------- | ------------------------------------- |
-| `$name`     | `string` | The property name                     |
-| `$required` | `bool`   | Whether the property is required      |
-| `$default`  | `mixed`  | Default value for optional properties |
+| Name        | Type                  | Description                           |
+| ----------- | --------------------- | ------------------------------------- |
+| `$name`     | `string`              | The property name                     |
+| `$required` | `bool`                | Whether the property is required      |
+| `$default`  | `mixed` &#124; `null` | Default value for optional properties |
 
 #### Returns
 
-[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
+`self` — Returns the builder instance for method chaining
 
 ### datetime
 
 ```php
-public function datetime(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
+public function datetime(string $name, bool $required = false, mixed $default = NULL): self
 ```
 
 Add a datetime property to the schema.
@@ -124,20 +124,20 @@ Add a datetime property to the schema.
 
 #### Parameters
 
-| Name        | Type     | Description                           |
-| ----------- | -------- | ------------------------------------- |
-| `$name`     | `string` | The property name                     |
-| `$required` | `bool`   | Whether the property is required      |
-| `$default`  | `mixed`  | Default value for optional properties |
+| Name        | Type                  | Description                           |
+| ----------- | --------------------- | ------------------------------------- |
+| `$name`     | `string`              | The property name                     |
+| `$required` | `bool`                | Whether the property is required      |
+| `$default`  | `mixed` &#124; `null` | Default value for optional properties |
 
 #### Returns
 
-[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
+`self` — Returns the builder instance for method chaining
 
 ### integer
 
 ```php
-public function integer(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
+public function integer(string $name, bool $required = false, mixed $default = NULL): self
 ```
 
 Add an integer property to the schema.
@@ -146,20 +146,20 @@ Add an integer property to the schema.
 
 #### Parameters
 
-| Name        | Type     | Description                           |
-| ----------- | -------- | ------------------------------------- |
-| `$name`     | `string` | The property name                     |
-| `$required` | `bool`   | Whether the property is required      |
-| `$default`  | `mixed`  | Default value for optional properties |
+| Name        | Type                  | Description                           |
+| ----------- | --------------------- | ------------------------------------- |
+| `$name`     | `string`              | The property name                     |
+| `$required` | `bool`                | Whether the property is required      |
+| `$default`  | `mixed` &#124; `null` | Default value for optional properties |
 
 #### Returns
 
-[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
+`self` — Returns the builder instance for method chaining
 
 ### number
 
 ```php
-public function number(string $name, bool $required = false, mixed $default = NULL): OpenFGA\Schemas\SchemaBuilder
+public function number(string $name, bool $required = false, mixed $default = NULL): self
 ```
 
 Add a number (float) property to the schema.
@@ -168,20 +168,20 @@ Add a number (float) property to the schema.
 
 #### Parameters
 
-| Name        | Type     | Description                           |
-| ----------- | -------- | ------------------------------------- |
-| `$name`     | `string` | The property name                     |
-| `$required` | `bool`   | Whether the property is required      |
-| `$default`  | `mixed`  | Default value for optional properties |
+| Name        | Type                  | Description                           |
+| ----------- | --------------------- | ------------------------------------- |
+| `$name`     | `string`              | The property name                     |
+| `$required` | `bool`                | Whether the property is required      |
+| `$default`  | `mixed` &#124; `null` | Default value for optional properties |
 
 #### Returns
 
-[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
+`self` — Returns the builder instance for method chaining
 
 ### object
 
 ```php
-public function object(string $name, string $className, bool $required = false): OpenFGA\Schemas\SchemaBuilder
+public function object(string $name, string $className, bool $required = false): self
 ```
 
 Add an object property to the schema.
@@ -190,15 +190,15 @@ Add an object property to the schema.
 
 #### Parameters
 
-| Name         | Type     | Description                            |
-| ------------ | -------- | -------------------------------------- |
-| `$name`      | `string` | The property name                      |
-| `$className` | `string` | The class name for the object property |
-| `$required`  | `bool`   | Whether the property is required       |
+| Name         | Type           | Description                            |
+| ------------ | -------------- | -------------------------------------- |
+| `$name`      | `string`       | The property name                      |
+| `$className` | `class-string` | The class name for the object property |
+| `$required`  | `bool`         | Whether the property is required       |
 
 #### Returns
 
-[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
+`self` — Returns the builder instance for method chaining
 
 ### register
 
@@ -223,7 +223,7 @@ public function string(
     ?string $format = NULL,
     ?array $enum = NULL,
     mixed $default = NULL,
-): OpenFGA\Schemas\SchemaBuilder
+): self
 ```
 
 Add a string property to the schema.
@@ -232,14 +232,14 @@ Add a string property to the schema.
 
 #### Parameters
 
-| Name        | Type                   | Description                                               |
-| ----------- | ---------------------- | --------------------------------------------------------- |
-| `$name`     | `string`               | The property name                                         |
-| `$required` | `bool`                 | Whether the property is required                          |
-| `$format`   | `string` &#124; `null` | String format constraint (for example 'date', 'datetime') |
-| `$enum`     | `array` &#124; `null`  | Array of allowed string values                            |
-| `$default`  | `mixed`                | Default value for optional properties                     |
+| Name        | Type                                  | Description                                               |
+| ----------- | ------------------------------------- | --------------------------------------------------------- |
+| `$name`     | `string`                              | The property name                                         |
+| `$required` | `bool`                                | Whether the property is required                          |
+| `$format`   | `string` &#124; `null`                | String format constraint (for example 'date', 'datetime') |
+| `$enum`     | `array`&lt;`string`&gt; &#124; `null` | Array of allowed string values                            |
+| `$default`  | `mixed`                               | Default value for optional properties                     |
 
 #### Returns
 
-[`SchemaBuilder`](SchemaBuilder.md) — Returns the builder instance for method chaining
+`self` — Returns the builder instance for method chaining

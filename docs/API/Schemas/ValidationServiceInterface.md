@@ -91,6 +91,10 @@ Validate data against a schema. Validates the provided data against the schema f
 
 `array`&lt;`string`, `mixed`&gt; — The validated data (may be normalized/cleaned)
 
+#### Throws
+
+- [`SerializationException`](../Exceptions/SerializationException.md) — If validation fails
+
 ### validateProperty
 
 ```php
@@ -112,3 +116,7 @@ Validate a property value against its schema definition.
 #### Returns
 
 `mixed` — The validated value
+
+#### Throws
+
+- [`SerializationException`](../Exceptions/SerializationException.md) — If validation fails

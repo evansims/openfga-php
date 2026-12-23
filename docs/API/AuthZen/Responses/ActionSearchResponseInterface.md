@@ -10,8 +10,10 @@ The actions an AuthZEN action search found, a page at a time. Read `getResults()
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [`fromResponse()`](#fromresponse)
   - [`getPage()`](#getpage)
   - [`getResults()`](#getresults)
+  - [`schema()`](#schema)
 
 </details>
 
@@ -34,6 +36,36 @@ The actions an AuthZEN action search found, a page at a time. Read `getResults()
 
 ## Methods
 
+### fromResponse
+
+```php
+public static function fromResponse(
+    HttpResponseInterface $response,
+    HttpRequestInterface $request,
+    SchemaValidatorInterface $validator,
+): static
+```
+
+Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ResponseInterface.php#L44)
+
+#### Parameters
+
+| Name         | Type                                                                    | Description                                               |
+| ------------ | ----------------------------------------------------------------------- | --------------------------------------------------------- |
+| `$response`  | `Psr\Http\Message\ResponseInterface`                                    | The raw HTTP response from the OpenFGA API                |
+| `$request`   | `Psr\Http\Message\RequestInterface`                                     | The original HTTP request that generated this response    |
+| `$validator` | [`SchemaValidatorInterface`](../../Schemas/SchemaValidatorInterface.md) | Schema validator for parsing and validating response data |
+
+#### Returns
+
+`static` — The parsed and validated response instance containing the API response data
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — When network-related errors, client-side errors, or response parsing failures occur
+
 ### getPage
 
 ```php
@@ -46,7 +78,7 @@ Get the paging details of this page.
 
 #### Returns
 
-`PageInterface` &#124; `null` — The page, whose next token is empty on the last page, or null when the server does not page its results
+[`PageInterface`](../../AuthZen/Models/PageInterface.md) &#124; `null` — The page, whose next token is empty on the last page, or null when the server does not page its results
 
 ### getResults
 
@@ -60,4 +92,18 @@ Get the actions in this page. The searched subject may perform each action on th
 
 #### Returns
 
-`ActionsInterface` — The actions, empty when nothing matched
+[`ActionsInterface`](../../AuthZen/Models/Collections/ActionsInterface.md) — The actions, empty when nothing matched
+
+### schema
+
+```php
+public static function schema(): SchemaInterface
+```
+
+Get the schema definition for this response.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/ActionSearchResponseInterface.php#L32)
+
+#### Returns
+
+[`SchemaInterface`](../../Schemas/SchemaInterface.md) — The schema that validates the response body

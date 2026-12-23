@@ -56,6 +56,10 @@ Retrieves the error from a failed result. This method should only be called on F
 
 `Throwable` — The error that caused the failure
 
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — When called on a Success result
+
 ### failed
 
 ```php
@@ -82,9 +86,9 @@ Executes a callback when the result is a failure and continues the chain. The ca
 
 #### Parameters
 
-| Name  | Type       | Description                                   |
-| ----- | ---------- | --------------------------------------------- |
-| `$fn` | `callable` | Callback to execute with the error on failure |
+| Name  | Type                        | Description                                   |
+| ----- | --------------------------- | --------------------------------------------- |
+| `$fn` | `callable(Throwable): void` | Callback to execute with the error on failure |
 
 #### Returns
 
@@ -102,13 +106,17 @@ Recovers from a failure by transforming it into a success or different failure. 
 
 #### Parameters
 
-| Name  | Type       | Description                                 |
-| ----- | ---------- | ------------------------------------------- |
-| `$fn` | `callable` | Recovery function that transforms the error |
+| Name  | Type                                            | Description                                 |
+| ----- | ----------------------------------------------- | ------------------------------------------- |
+| `$fn` | `callable(Throwable): (mixed\|ResultInterface)` | Recovery function that transforms the error |
 
 #### Returns
 
 [`ResultInterface`](ResultInterface.md) — The recovered result or original success
+
+#### Throws
+
+- `Throwable` — Any exception thrown by the recovery callback
 
 ### rethrow
 
@@ -129,6 +137,10 @@ Throws the contained error or continues the chain. For Failure results, this thr
 #### Returns
 
 [`ResultInterface`](ResultInterface.md) — The original result for method chaining
+
+#### Throws
+
+- `Throwable` — The contained error or provided throwable for Failure results
 
 ### succeeded
 
@@ -156,9 +168,9 @@ Executes a callback when the result is a success and continues the chain. The ca
 
 #### Parameters
 
-| Name  | Type       | Description                                                |
-| ----- | ---------- | ---------------------------------------------------------- |
-| `$fn` | `callable` | Callback to execute with the response interface on success |
+| Name  | Type                    | Description                                                |
+| ----- | ----------------------- | ---------------------------------------------------------- |
+| `$fn` | `callable(mixed): void` | Callback to execute with the response interface on success |
 
 #### Returns
 
@@ -176,9 +188,9 @@ Transforms a successful result using a callback and continues the chain. The cal
 
 #### Parameters
 
-| Name  | Type       | Description                                        |
-| ----- | ---------- | -------------------------------------------------- |
-| `$fn` | `callable` | Transformation function for the response interface |
+| Name  | Type                                        | Description                                        |
+| ----- | ------------------------------------------- | -------------------------------------------------- |
+| `$fn` | `callable(mixed): (mixed\|ResultInterface)` | Transformation function for the response interface |
 
 #### Returns
 
@@ -196,13 +208,17 @@ Extracts the value from the result or applies a transformation. Without a callba
 
 #### Parameters
 
-| Name  | Type                     | Description                                     |
-| ----- | ------------------------ | ----------------------------------------------- |
-| `$fn` | `callable` &#124; `null` | Optional transformation function for the result |
+| Name  | Type                                              | Description                                     |
+| ----- | ------------------------------------------------- | ----------------------------------------------- |
+| `$fn` | `callable(mixed\|Throwable): mixed` &#124; `null` | Optional transformation function for the result |
 
 #### Returns
 
 `mixed` — The response interface, callback result, or throws the error
+
+#### Throws
+
+- `Throwable` — When called on a Failure result without a callback
 
 ### val
 
@@ -217,3 +233,9 @@ Retrieves the value from a successful result. This method should only be called 
 #### Returns
 
 `never` — The response interface (for example CheckResponseInterface, StoreInterface)
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — Always throws since failures have no value
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails

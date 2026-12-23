@@ -62,6 +62,12 @@ Generate a DSL (Domain Specific Language) representation of this authorization m
 
 `string` — The authorization model expressed in OpenFGA DSL format for human readability
 
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the authorization model cannot be converted to DSL format
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### getConditions
 
 ```php
@@ -130,20 +136,18 @@ Serialize the authorization model for JSON encoding. This method prepares the co
 
 #### Returns
 
-`array` — Complete authorization model data formatted for JSON encoding with API-compatible structure
+`array{id: string, schema_version: string, type_definitions: array<int, array{type: string, relations: array<string, mixed>|stdClass, metadata?: array<string, mixed>}>, conditions?: array<string, array{name: string, expression: string, parameters?: array<string, mixed>|stdClass, metadata?: array<string, mixed>}>}` — Complete authorization model data formatted for JSON encoding with API-compatible structure
 
 ### schema
 
-*<small>Implements Models\AuthorizationModelInterface</small>*
-
 ```php
-public function schema(): SchemaInterface
+public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
 Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/AuthorizationModel.php#L53)
 
 #### Returns
 
-`SchemaInterface` — The schema definition containing validation rules and property specifications for this model
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition containing validation rules and property specifications for this model

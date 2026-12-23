@@ -41,7 +41,7 @@ Get the last HTTP request sent. Returns the most recent HTTP request this servic
 
 #### Returns
 
-`HttpRequestInterface` &#124; `null` — The last request sent, or null if none has been sent
+`Psr\Http\Message\RequestInterface` &#124; `null` — The last request sent, or null if none has been sent
 
 ### getLastResponse
 
@@ -55,7 +55,7 @@ Get the HTTP response to the last request sent. Returns the response to the requ
 
 #### Returns
 
-`HttpResponseInterface` &#124; `null` — The response to the last request sent, or null if it got none
+`Psr\Http\Message\ResponseInterface` &#124; `null` — The response to the last request sent, or null if it got none
 
 ### send
 
@@ -75,4 +75,9 @@ Send an HTTP request. Sends a request to the OpenFGA API and returns the respons
 
 #### Returns
 
-`HttpResponseInterface` — The HTTP response
+`Psr\Http\Message\ResponseInterface` — The HTTP response
+
+#### Throws
+
+- [`NetworkException`](../Exceptions/NetworkException.md) — For network-related errors
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — For other client errors

@@ -50,14 +50,21 @@ Get the authorization header for API requests. Retrieves the current authorizati
 
 #### Parameters
 
-| Name             | Type                     | Description                                                                                                         |
-| ---------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `$streamFactory` | `StreamFactoryInterface` | Stream factory for building authentication requests                                                                 |
-| `$requestSender` | `callable` &#124; `null` | Callback that sends a token request; without it, a strategy that has to fetch a token fails with TokenRequestFailed |
+| Name             | Type                                            | Description                                                                                                         |
+| ---------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `$streamFactory` | `Psr\Http\Message\StreamFactoryInterface`       | Stream factory for building authentication requests                                                                 |
+| `$requestSender` | `callable(RequestContext): mixed` &#124; `null` | Callback that sends a token request; without it, a strategy that has to fetch a token fails with TokenRequestFailed |
 
 #### Returns
 
 `string` &#124; `null` — The authorization header value, or null when no authentication is configured or required
+
+#### Throws
+
+- [`AuthenticationException`](../Exceptions/AuthenticationException.md) — When a strategy requires authentication but no usable header can be produced
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If authentication configuration is invalid
+- `ReflectionException` — If exception creation fails
+- `Throwable` — If the strategy fails unexpectedly while building the token request
 
 ### renew
 
@@ -94,11 +101,18 @@ Send an authentication request using a pre-built RequestContext. Handles the com
 
 #### Parameters
 
-| Name             | Type                                             | Description                                                          |
-| ---------------- | ------------------------------------------------ | -------------------------------------------------------------------- |
-| `$context`       | [`RequestContext`](../Network/RequestContext.md) | The authentication request context                                   |
-| `$requestSender` | `callable`                                       | Callback that takes RequestContext and returns HttpResponseInterface |
+| Name             | Type                                              | Description                                                          |
+| ---------------- | ------------------------------------------------- | -------------------------------------------------------------------- |
+| `$context`       | [`RequestContext`](../Network/RequestContext.md)  | The authentication request context                                   |
+| `$requestSender` | `callable(RequestContext): HttpResponseInterface` | Callback that takes RequestContext and returns HttpResponseInterface |
 
 #### Returns
 
 `Psr\Http\Message\ResponseInterface` — The authentication response
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If request building or sending fails
+- [`NetworkException`](../Exceptions/NetworkException.md) — If the authentication request fails
+- `ReflectionException` — If exception creation fails
+- `Throwable` — If an unexpected error occurs

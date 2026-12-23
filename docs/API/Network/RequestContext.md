@@ -65,7 +65,7 @@ Get the request headers. Returns an associative array of HTTP headers that shoul
 
 #### Returns
 
-`array` — Associative array mapping header names to their values
+`array`&lt;`string`, `string`&gt; — Associative array mapping header names to their values
 
 ### getMethod
 

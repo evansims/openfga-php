@@ -64,7 +64,12 @@ Get the type of each item in the collection.
 
 #### Returns
 
-`string`
+`class-string`
+
+#### Throws
+
+- `InvalidArgumentException` — If the item type is invalid
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the item type cannot be determined
 
 ### getProperties
 

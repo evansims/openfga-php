@@ -75,7 +75,7 @@ $allowed = $client->authZen()->evaluate(
 
 #### Returns
 
-`AuthZenInterface` — A new AuthZEN client on each call, holding no state of its own
+[`AuthZenInterface`](AuthZen/AuthZenInterface.md) — A new AuthZEN client on each call, holding no state of its own
 
 ### batchCheck
 
@@ -683,11 +683,11 @@ Lists all stores with pagination. Pass a name to find the stores with exactly th
 
 #### Parameters
 
-| Name                 | Type                   | Description                                                       |
-| -------------------- | ---------------------- | ----------------------------------------------------------------- |
-| `$continuationToken` | `string` &#124; `null` | Token for pagination                                              |
-| `$pageSize`          | `int` &#124; `null`    | Maximum number of stores per page, from 1 to 100                  |
-| `$name`              | `string` &#124; `null` | Return only the stores with exactly this name, for example 'acme' |
+| Name                 | Type                         | Description                                                       |
+| -------------------- | ---------------------------- | ----------------------------------------------------------------- |
+| `$continuationToken` | `string` &#124; `null`       | Token for pagination                                              |
+| `$pageSize`          | `positive-int` &#124; `null` | Maximum number of stores per page, from 1 to 100                  |
+| `$name`              | `string` &#124; `null`       | Return only the stores with exactly this name, for example 'acme' |
 
 #### Returns
 
@@ -715,7 +715,7 @@ Lists changes to relationship tuples in a store. A page size below 1 asks for 1,
 | -------------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
 | `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to list changes for                          |
 | `$continuationToken` | `string` &#124; `null`                                       | Token for pagination                                   |
-| `$pageSize`          | `int` &#124; `null`                                          | Maximum number of changes per page, from 1 to 100      |
+| `$pageSize`          | `positive-int` &#124; `null`                                 | Maximum number of changes per page, from 1 to 100      |
 | `$type`              | `string` &#124; `null`                                       | Filter changes by type                                 |
 | `$startTime`         | `DateTimeImmutable` &#124; `null`                            | Only include changes at or after this time (inclusive) |
 
@@ -847,7 +847,7 @@ Reads relationship tuples from a store with optional filtering and pagination. A
 | `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`     | The store to read from                                                        |
 | `$tuple`             | [`TupleKeyInterface`](Models/TupleKeyInterface.md) &#124; `null` | Filter tuples by this key (return all if null); a condition on it is not sent |
 | `$continuationToken` | `string` &#124; `null`                                           | Token for pagination                                                          |
-| `$pageSize`          | `int` &#124; `null`                                              | Maximum number of tuples per page, from 1 to 100                              |
+| `$pageSize`          | `positive-int` &#124; `null`                                     | Maximum number of tuples per page, from 1 to 100                              |
 | `$consistency`       | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`       | Override the default consistency level                                        |
 
 #### Returns

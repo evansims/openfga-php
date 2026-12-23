@@ -76,6 +76,12 @@ Split this request into smaller chunks for non-transactional processing.
 
 `array`&lt;[`WriteTuplesRequest`](WriteTuplesRequest.md)&gt; — Array of chunked requests
 
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If a chunk's tuple collection fails validation
+- `InvalidArgumentException` — If chunk size is invalid
+- `ReflectionException` — If exception location capture fails
+
 ### getDeletes
 
 ```php
@@ -186,13 +192,19 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Parameters
 
-| Name             | Type                     | Description                                                                 |
-| ---------------- | ------------------------ | --------------------------------------------------------------------------- |
-| `$streamFactory` | `StreamFactoryInterface` | PSR-7 stream factory for creating request body streams from serialized data |
+| Name             | Type                                      | Description                                                                 |
+| ---------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
+| `$streamFactory` | `Psr\Http\Message\StreamFactoryInterface` | PSR-7 stream factory for creating request body streams from serialized data |
 
 #### Returns
 
 [`RequestContext`](../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+
+#### Throws
+
+- `JsonException` — If request serialization fails
+- `InvalidArgumentException` — If request parameters are invalid
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If request validation fails or required parameters are missing
 
 ### getRetryDelaySeconds
 

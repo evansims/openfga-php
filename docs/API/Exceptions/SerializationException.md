@@ -132,7 +132,7 @@ Get the specific error category for this exception. Returns the error classifica
 
 #### Returns
 
-[`ClientError`](ClientError.md) &#124; [`AuthenticationError`](AuthenticationError.md) &#124; [`ConfigurationError`](ConfigurationError.md) &#124; [`NetworkError`](NetworkError.md) &#124; [`SerializationError`](SerializationError.md) — The error category enum indicating the type of failure
+[`AuthenticationError`](AuthenticationError.md) &#124; [`ClientError`](ClientError.md) &#124; [`ConfigurationError`](ConfigurationError.md) &#124; [`NetworkError`](NetworkError.md) &#124; [`SerializationError`](SerializationError.md) — The error category enum indicating the type of failure
 
 ### previous
 

@@ -71,7 +71,7 @@ Get the attributes sent with the action. Properties carry extra facts about the 
 
 #### Returns
 
-`array` &#124; `null` — The properties, or null when none were given
+`array`&lt;`string`, `mixed`&gt; &#124; `null` — The properties, or null when none were given
 
 ### jsonSerialize
 
@@ -85,20 +85,18 @@ Serialize the action for JSON encoding. The action is written as its name and, w
 
 #### Returns
 
-`array` — The serialized action, for example `['name' => 'can_read']`
+`array`&lt;`string`, `mixed`&gt; — The serialized action, for example `['name' => 'can_read']`
 
 ### schema
 
-*<small>Implements AuthZen\Models\ActionInterface</small>*
-
 ```php
-public function schema(): SchemaInterface
+public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
 Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/Action.php#L47)
 
 #### Returns
 
-`SchemaInterface` — The schema definition containing validation rules and property specifications for this model
+[`SchemaInterface`](../../Schemas/SchemaInterface.md) — The schema definition containing validation rules and property specifications for this model

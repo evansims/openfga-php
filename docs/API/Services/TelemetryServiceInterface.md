@@ -99,12 +99,12 @@ Record an HTTP request/response pair with automatic span management. Opens a spa
 
 #### Parameters
 
-| Name         | Type                                                                   | Description                      |
-| ------------ | ---------------------------------------------------------------------- | -------------------------------- |
-| `$request`   | [`RequestInterface`](../Requests/RequestInterface.md)                  | The HTTP request being tracked   |
-| `$response`  | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The HTTP response received       |
-| `$exception` | `Throwable` &#124; `null`                                              | Optional exception that occurred |
-| `$duration`  | `float` &#124; `null`                                                  | Not recorded                     |
+| Name         | Type                                               | Description                      |
+| ------------ | -------------------------------------------------- | -------------------------------- |
+| `$request`   | `Psr\Http\Message\RequestInterface`                | The HTTP request being tracked   |
+| `$response`  | `Psr\Http\Message\ResponseInterface` &#124; `null` | The HTTP response received       |
+| `$exception` | `Throwable` &#124; `null`                          | Optional exception that occurred |
+| `$duration`  | `float` &#124; `null`                              | Not recorded                     |
 
 #### Returns
 

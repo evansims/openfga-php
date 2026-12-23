@@ -65,6 +65,10 @@ Execute multiple tasks concurrently using Fibers. This method creates and manage
 
 `array`&lt;[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md)&gt; — Results from all tasks in the same order as input
 
+#### Throws
+
+- `Throwable` — If task execution fails
+
 ### getHttpClient
 
 ```php
@@ -77,7 +81,14 @@ Get the configured PSR-18 HTTP client. Returns the HTTP client instance used for
 
 #### Returns
 
-`ClientInterface` — The PSR-18 HTTP client instance for executing requests
+`Psr\Http\Client\ClientInterface` — The PSR-18 HTTP client instance for executing requests
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `LogicException` — If the held HTTP client is not a PSR-18 client
+- `ReflectionException` — If exception location capture fails
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If no HTTP client is configured and auto-discovery fails
 
 ### getHttpRequestFactory
 
@@ -91,7 +102,13 @@ Get the configured PSR-17 HTTP request factory. Returns the factory used for cre
 
 #### Returns
 
-`RequestFactoryInterface` — The PSR-17 factory for creating HTTP request objects
+`Psr\Http\Message\RequestFactoryInterface` — The PSR-17 factory for creating HTTP request objects
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If no request factory is configured and auto-discovery fails
 
 ### getHttpResponseFactory
 
@@ -105,7 +122,13 @@ Get the configured PSR-17 HTTP response factory. Returns the factory used for cr
 
 #### Returns
 
-`ResponseFactoryInterface` — The PSR-17 factory for creating HTTP response objects
+`Psr\Http\Message\ResponseFactoryInterface` — The PSR-17 factory for creating HTTP response objects
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If no response factory is configured and auto-discovery fails
 
 ### getHttpStreamFactory
 
@@ -119,30 +142,43 @@ Get the configured PSR-17 HTTP stream factory. Returns the factory used for crea
 
 #### Returns
 
-`StreamFactoryInterface` — The PSR-17 factory for creating HTTP message body streams
+`Psr\Http\Message\StreamFactoryInterface` — The PSR-17 factory for creating HTTP message body streams
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If no stream factory is configured and auto-discovery fails
 
 ### handleResponseException
 
-*<small>Implements Network\RequestManagerInterface</small>*
-
 ```php
-public function handleResponseException(ResponseInterface $response, HttpRequestInterface|null $request = NULL): never
+public static function handleResponseException(
+    Psr\Http\Message\ResponseInterface $response,
+    ?Psr\Http\Message\RequestInterface $request = NULL,
+): never
 ```
 
 Handle error responses by throwing appropriate exceptions. Analyzes HTTP error responses to determine the specific type of error and throws the most appropriate exception with comprehensive context information. This method processes: - HTTP status codes (400, 401, 403, 404, 409, 422, 500, etc.) - Error response bodies containing detailed error information - OpenFGA-specific error codes and messages - Request context for debugging purposes The method provides structured error information that applications can use for error handling, user messaging, and debugging. Different exception types are thrown based on the error category to enable appropriate handling strategies. The exception's `context()` holds the server's message under `error` (or the raw body when it has no string `message`) and its error code under `code` when the body has a string `code`. Common error scenarios include: - 400 Bad Request: Invalid request parameters or malformed data - 401 Unauthorized: Missing or invalid authentication credentials - 403 Forbidden: Valid credentials but insufficient permissions - 404 Not Found: Requested resource (store, model) does not exist - 409 Conflict: Request conflicts with current resource state - 422 Unprocessable Entity: Request timeout or processing limits exceeded - 500 Internal Server Error: Server-side processing failures
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManagerInterface.php#L80)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Network/RequestManager.php#L247)
 
 #### Parameters
 
-| Name        | Type                                                     | Description                                                    |
-| ----------- | -------------------------------------------------------- | -------------------------------------------------------------- |
-| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) | The HTTP error response to analyze and convert to an exception |
-| `$request`  | `HttpRequestInterface` &#124; `null`                     | Optional request context for enhanced error reporting          |
+| Name        | Type                                              | Description                                                    |
+| ----------- | ------------------------------------------------- | -------------------------------------------------------------- |
+| `$response` | `Psr\Http\Message\ResponseInterface`              | The HTTP error response to analyze and convert to an exception |
+| `$request`  | `Psr\Http\Message\RequestInterface` &#124; `null` | Optional request context for enhanced error reporting          |
 
 #### Returns
 
 `never` — This method always throws an exception and never returns normally
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — For all HTTP error status codes with detailed error context, request information, and suggested remediation
 
 ### request
 
@@ -164,6 +200,15 @@ Convert an OpenFGA request into a PSR-7 HTTP request. Transforms high-level Open
 
 `Psr\Http\Message\RequestInterface` — The PSR-7 HTTP request ready for execution
 
+#### Throws
+
+- [`AuthenticationException`](../Exceptions/AuthenticationException.md) — If the PSR-7 library rejects the Authorization header value: the SDK's, or the request context's own when the SDK has none
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- `Throwable` — If authentication header retrieval fails
+- `JsonException` — If request data serialization fails
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If request conversion fails due to invalid parameters, serialization errors, or configuration issues
+
 ### send
 
 ```php
@@ -183,3 +228,11 @@ Send an HTTP request and return the response. Executes the provided PSR-7 HTTP r
 #### Returns
 
 `Psr\Http\Message\ResponseInterface` — The HTTP response from the OpenFGA API
+
+#### Throws
+
+- [`ConfigurationException`](../Exceptions/ConfigurationException.md) — If no PSR-18 HTTP client was given and none can be discovered
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- `Throwable` — If the request fails and cannot be recovered
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the request fails due to client configuration, authentication, validation issues, network connectivity, server errors, or API-level failures

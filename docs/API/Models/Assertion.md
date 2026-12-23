@@ -11,6 +11,7 @@ Tests whether your authorization model behaves correctly for specific scenarios.
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [`fromArray()`](#fromarray)
   - [`getContext()`](#getcontext)
   - [`getContextualTuples()`](#getcontextualtuples)
   - [`getExpectation()`](#getexpectation)
@@ -46,6 +47,32 @@ Tests whether your authorization model behaves correctly for specific scenarios.
 
 ## Methods
 
+### fromArray
+
+```php
+public static function fromArray(array $data): self
+```
+
+Create an Assertion from array data. The context may be an array, the `stdClass` that `jsonSerialize()` writes for an empty or list context, or a JSON string that decodes to an array. A string that does not is kept under a `raw` key, and any other value under a `value` key. A contextual tuple is a tuple key object or an array with string `user`, `relation` and `object` keys and an optional `condition`: a condition object, or the array `jsonSerialize()` writes for one, such as `['name' => 'in_region', 'context' => ['allowed' => ['us']]]`. A contextual tuple whose user, relation, object or condition cannot be read, such as a condition without a name, is skipped.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Assertion.php#L84)
+
+#### Parameters
+
+| Name    | Type                                                                                                                                                                                                                   | Description |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `$data` | `array{tuple_key: array{user?: string, relation?: string, object?: string}\|AssertionTupleKeyInterface, expectation: bool, contextual_tuples?: array<array<string, mixed>\|TupleKeyInterface>\|null, context?: mixed}` |             |
+
+#### Returns
+
+`self` — The assertion the data describes
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the tuple_key is not a valid AssertionTupleKeyInterface
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+
 ### getContext
 
 ```php
@@ -58,7 +85,7 @@ Get the context data for evaluating ABAC conditions. Context provides additional
 
 #### Returns
 
-`array` &#124; `null` — The context data for condition evaluation, or null if not needed
+`array`&lt;`array-key`, `mixed`&gt; &#124; `null` — The context data for condition evaluation, or null if not needed
 
 ### getContextualTuples
 
@@ -112,20 +139,18 @@ public function jsonSerialize(): array
 
 #### Returns
 
-`array`
+`array{tuple_key: array{user: string, relation: string, object: string}, expectation: bool, contextual_tuples?: array<array-key, mixed>, context?: array<array-key, mixed>|stdClass}`
 
 ### schema
 
-*<small>Implements Models\AssertionInterface</small>*
-
 ```php
-public function schema(): SchemaInterface
+public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
 Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Assertion.php#L177)
 
 #### Returns
 
-`SchemaInterface` — The schema definition containing validation rules and property specifications for this model
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition containing validation rules and property specifications for this model

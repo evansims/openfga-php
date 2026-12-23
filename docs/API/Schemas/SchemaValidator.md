@@ -46,12 +46,12 @@ Get all currently registered schemas. Returns a comprehensive map of all schemas
 
 #### Returns
 
-`array` — Map of class names to their schema definitions
+`array`&lt;`string`, [`SchemaInterface`](SchemaInterface.md)&gt; — Map of class names to their schema definitions
 
 ### registerSchema
 
 ```php
-public function registerSchema(OpenFGA\Schemas\SchemaInterface $schema): OpenFGA\Schemas\SchemaValidator
+public function registerSchema(OpenFGA\Schemas\SchemaInterface $schema): self
 ```
 
 Register a schema for validation use. Adds a schema to the validator's registry, making it available for use in validation and transformation operations. Schemas must be registered before they can be used to validate data for their associated class.
@@ -66,7 +66,7 @@ Register a schema for validation use. Adds a schema to the validator's registry,
 
 #### Returns
 
-[`SchemaValidator`](SchemaValidator.md) — Returns the validator instance for method chaining
+`self` — Returns the validator instance for method chaining
 
 ### validateAndTransform
 
@@ -80,11 +80,17 @@ Validate data against a registered schema and transform it into the target class
 
 #### Parameters
 
-| Name         | Type     | Description                                             |
-| ------------ | -------- | ------------------------------------------------------- |
-| `$data`      | `mixed`  | The raw data to validate (typically an array from JSON) |
-| `$className` | `string` | The fully qualified class name to validate against      |
+| Name         | Type                      | Description                                             |
+| ------------ | ------------------------- | ------------------------------------------------------- |
+| `$data`      | `mixed`                   | The raw data to validate (typically an array from JSON) |
+| `$className` | `class-string`&lt;`T`&gt; | The fully qualified class name to validate against      |
 
 #### Returns
 
-`object` — The validated and transformed object instance
+`T` — The validated and transformed object instance
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation fails due to invalid data structure, missing required fields, type mismatches, or object creation failures

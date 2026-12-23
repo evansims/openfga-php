@@ -47,7 +47,7 @@ Get the fully qualified class name for object types.
 
 #### Returns
 
-`string` &#124; `null` — Class name for object types or null if not an object type
+`class-string` &#124; `null` — Class name for object types or null if not an object type
 
 ### getDefault
 
@@ -103,7 +103,7 @@ Get the type specification for array items.
 
 #### Returns
 
-`array` &#124; `null` — Type specification for array items or null
+`array{type: string, className?: class-string}` &#124; `null` — Type specification for array items or null
 
 ### getName
 

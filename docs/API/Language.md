@@ -8,11 +8,12 @@ Supported languages for OpenFGA SDK internationalization. This enum represents a
 - [Namespace](#namespace)
 - [Source](#source)
 - [Implements](#implements)
-- [Constants](#constants)
 - [Cases](#cases)
 - [Methods](#methods)
   - [`apply()`](#apply)
+  - [`default()`](#default)
   - [`displayName()`](#displayname)
+  - [`fromLocale()`](#fromlocale)
   - [`isActive()`](#isactive)
   - [`isRightToLeft()`](#isrighttoleft)
   - [`isoCode()`](#isocode)
@@ -35,25 +36,6 @@ Supported languages for OpenFGA SDK internationalization. This enum represents a
 
 - `UnitEnum`
 - `BackedEnum`
-
-## Constants
-
-| Name                  | Value   | Description                            |
-| --------------------- | ------- | -------------------------------------- |
-| `ChineseSimplified`   | `zh_CN` | Chinese Simplified language support.   |
-| `Dutch`               | `nl`    | Dutch language support.                |
-| `English`             | `en`    | English language support (default).    |
-| `French`              | `fr`    | French language support.               |
-| `German`              | `de`    | German language support.               |
-| `Italian`             | `it`    | Italian language support.              |
-| `Japanese`            | `ja`    | Japanese language support.             |
-| `Korean`              | `ko`    | Korean language support.               |
-| `PortugueseBrazilian` | `pt_BR` | Brazilian Portuguese language support. |
-| `Russian`             | `ru`    | Russian language support.              |
-| `Spanish`             | `es`    | Spanish language support.              |
-| `Swedish`             | `sv`    | Swedish language support.              |
-| `Turkish`             | `tr`    | Turkish language support.              |
-| `Ukrainian`           | `uk`    | Ukrainian language support.            |
 
 ## Cases
 
@@ -90,6 +72,24 @@ Apply this language as the active translation locale. Sets this language as the 
 
 `void`
 
+#### Throws
+
+- `InvalidArgumentException` — If the locale format is invalid
+
+### default
+
+```php
+public static function default(): self
+```
+
+Get the default language for the SDK. Returns English as the default language when no specific language preference has been configured.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Language.php#L101)
+
+#### Returns
+
+`self` — The default language (English)
+
 ### displayName
 
 ```php
@@ -103,6 +103,26 @@ Get the display name of the language in English. Returns the English name of the
 #### Returns
 
 `string` — The English name of the language
+
+### fromLocale
+
+```php
+public static function fromLocale(string $locale): self|null
+```
+
+Create a Language enum from a locale code string. Supports both underscore and hyphen separators for locale codes (for example, "pt_BR" or "pt-BR" both map to PortugueseBrazilian).
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Language.php#L115)
+
+#### Parameters
+
+| Name      | Type     | Description              |
+| --------- | -------- | ------------------------ |
+| `$locale` | `string` | The locale code to parse |
+
+#### Returns
+
+`self` &#124; `null` — The matching Language enum or null if not found
 
 ### isActive
 
@@ -200,10 +220,14 @@ Execute a callback with this language as the active locale. Temporarily sets thi
 
 #### Parameters
 
-| Name        | Type       | Description             |
-| ----------- | ---------- | ----------------------- |
-| `$callback` | `callable` | The callback to execute |
+| Name        | Type            | Description             |
+| ----------- | --------------- | ----------------------- |
+| `$callback` | `callable(): T` | The callback to execute |
 
 #### Returns
 
 `T` — The result of the callback
+
+#### Throws
+
+- `InvalidArgumentException` — If the locale format is invalid

@@ -54,4 +54,10 @@ Filter duplicate tuples from writes and deletes collections. Two writes with the
 
 #### Returns
 
-`array` — Filtered writes and deletes, null if empty
+`array{0: TupleKeysInterface|null, 1: TupleKeysInterface|null}` — Filtered writes and deletes, null if empty
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If a write and a delete, or two writes, of one tuple have different conditions
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails

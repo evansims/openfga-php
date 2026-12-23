@@ -57,6 +57,12 @@ Clone an authorization model as a new model. Reads the model through the service
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with what the repository's create() returns, or Failure
 
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- `Throwable` — If result unwrapping fails
+
 ### createModel
 
 ```php
@@ -122,6 +128,13 @@ Get the most recent authorization model for a store. Retrieves the latest model 
 #### Returns
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`Success`](../Results/Success.md) — Success with the newest AuthorizationModelInterface, or Failure when the store has no models, is not the repository's, or the request fails
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- `Throwable` — If result unwrapping fails
 
 ### listModels
 

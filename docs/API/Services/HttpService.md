@@ -81,3 +81,11 @@ Send an HTTP request. Sends a request to the OpenFGA API and returns the respons
 #### Returns
 
 `Psr\Http\Message\ResponseInterface` — The HTTP response
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If request processing fails
+- `InvalidArgumentException` — If request parameters are invalid
+- `JsonException` — If request serialization fails
+- `Throwable` — If an unexpected error occurs
+- [`NetworkException`](../Exceptions/NetworkException.md) — For network-related errors

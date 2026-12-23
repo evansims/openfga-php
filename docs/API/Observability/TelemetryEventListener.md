@@ -55,6 +55,10 @@ Handle HTTP request sent events. Records telemetry data when an HTTP request is 
 
 `void`
 
+#### Throws
+
+- `InvalidArgumentException` — If the PSR-7 implementation rejects an emptied URI part
+
 ### onHttpResponseReceived
 
 ```php
@@ -87,9 +91,9 @@ Record nothing for the end of an operation. The `openfga.{operation}` span that 
 
 #### Parameters
 
-| Name     | Type                      | Description                   |
-| -------- | ------------------------- | ----------------------------- |
-| `$event` | `OperationCompletedEvent` | The operation completed event |
+| Name     | Type                                                              | Description                   |
+| -------- | ----------------------------------------------------------------- | ----------------------------- |
+| `$event` | [`OperationCompletedEvent`](../Events/OperationCompletedEvent.md) | The operation completed event |
 
 #### Returns
 
@@ -107,9 +111,9 @@ Record nothing for the start of an operation. The `openfga.{operation}` span tha
 
 #### Parameters
 
-| Name     | Type                    | Description                 |
-| -------- | ----------------------- | --------------------------- |
-| `$event` | `OperationStartedEvent` | The operation started event |
+| Name     | Type                                                          | Description                 |
+| -------- | ------------------------------------------------------------- | --------------------------- |
+| `$event` | [`OperationStartedEvent`](../Events/OperationStartedEvent.md) | The operation started event |
 
 #### Returns
 

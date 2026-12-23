@@ -118,7 +118,7 @@ Get the event payload data.
 
 #### Returns
 
-`array` — The event data
+`array`&lt;`string`, `mixed`&gt; — The event data
 
 ### getRequest
 
@@ -132,7 +132,7 @@ Get the HTTP request being sent.
 
 #### Returns
 
-[`RequestInterface`](../Requests/RequestInterface.md) — The PSR-7 request, with '[redacted]' in place of credential header values
+`Psr\Http\Message\RequestInterface` — The PSR-7 request, with '[redacted]' in place of credential header values
 
 ### getStoreId
 

@@ -65,7 +65,12 @@ Get the type of each item in the collection.
 
 #### Returns
 
-`string`
+`class-string`
+
+#### Throws
+
+- `InvalidArgumentException` — If the item type is invalid
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the item type cannot be determined
 
 ### getProperties
 
@@ -79,7 +84,7 @@ Get all properties defined in this schema. This method returns a comprehensive c
 
 #### Returns
 
-`array` — An associative array of property names to their schema property definitions
+`array`&lt;`string`, [`SchemaProperty`](SchemaProperty.md)&gt; — An associative array of property names to their schema property definitions
 
 ### getProperty
 

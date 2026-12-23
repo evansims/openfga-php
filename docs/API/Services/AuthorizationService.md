@@ -65,6 +65,10 @@ Performs multiple authorization checks in a single batch request. This method al
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with BatchCheckResponse, or Failure with error details
 
+#### Throws
+
+- `Throwable` — If the request fails
+
 ### check
 
 ```php
@@ -99,6 +103,10 @@ Checks if a user has a specific relationship with an object. This method verifie
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with CheckResponse, or Failure with error details
 
+#### Throws
+
+- `Throwable` — If the request fails
+
 ### expand
 
 ```php
@@ -128,6 +136,10 @@ Expands a relationship on an object into the tree of usersets that grant it. Use
 #### Returns
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with ExpandResponse, or Failure with error details
+
+#### Throws
+
+- `Throwable` — If the request fails
 
 ### listObjects
 
@@ -165,6 +177,10 @@ Lists objects that have a specific relationship with a user. This method finds t
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with ListObjectsResponse, or Failure with error details
 
+#### Throws
+
+- `Throwable` — If the request fails
+
 ### listUsers
 
 ```php
@@ -201,6 +217,10 @@ Lists users that have a specific relationship with an object. This method finds 
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with ListUsersResponse, or Failure with error details
 
+#### Throws
+
+- `Throwable` — If the request fails
+
 ### streamedListObjects
 
 ```php
@@ -236,3 +256,7 @@ Lists objects that a user has a specific relationship with using streaming. This
 #### Returns
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with Generator&lt;StreamedListObjectsResponse&gt;, or Failure with error details
+
+#### Throws
+
+- `Throwable` — If the request fails

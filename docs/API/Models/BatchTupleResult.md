@@ -66,7 +66,7 @@ Get all errors from failed chunks.
 
 #### Returns
 
-`array` — Errors from failed API calls
+`array`&lt;`Throwable`&gt; — Errors from failed API calls
 
 ### getFailedChunks
 
@@ -108,7 +108,7 @@ Get all successful responses from completed chunks.
 
 #### Returns
 
-`array` — Responses from successful API calls
+`array`&lt;`mixed`&gt; — Responses from successful API calls
 
 ### getSuccessRate
 
@@ -222,19 +222,17 @@ public function jsonSerialize(): array<string, mixed>
 
 ### schema
 
-*<small>Implements Models\BatchTupleResultInterface</small>*
-
 ```php
-public function schema(): SchemaInterface
+public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
 Get the JSON schema for this model.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleResultInterface.php#L25)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleResult.php#L61)
 
 #### Returns
 
-`SchemaInterface` — The schema definition
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition
 
 ### throwOnFailure
 
@@ -249,3 +247,7 @@ Throw an exception if any chunks failed. If there were failures, throws the firs
 #### Returns
 
 `void`
+
+#### Throws
+
+- `Throwable` — The first error that occurred

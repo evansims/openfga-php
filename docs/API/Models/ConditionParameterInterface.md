@@ -13,6 +13,7 @@ Defines a parameter type for use in authorization conditions. ConditionParameter
   - [`getGenericTypes()`](#getgenerictypes)
   - [`getTypeName()`](#gettypename)
   - [`jsonSerialize()`](#jsonserialize)
+  - [`schema()`](#schema)
 
 </details>
 
@@ -73,4 +74,18 @@ public function jsonSerialize(): array
 
 #### Returns
 
-`array`
+`array`&lt;`'generic_types'` &#124; `'type_name'`, `'TYPE_NAME_ANY'` &#124; `'TYPE_NAME_BOOL'` &#124; `'TYPE_NAME_DOUBLE'` &#124; `'TYPE_NAME_DURATION'` &#124; `'TYPE_NAME_INT'` &#124; `'TYPE_NAME_IPADDRESS'` &#124; `'TYPE_NAME_LIST'` &#124; `'TYPE_NAME_MAP'` &#124; `'TYPE_NAME_STRING'` &#124; `'TYPE_NAME_TIMESTAMP'` &#124; `'TYPE_NAME_UINT'` &#124; `'TYPE_NAME_UNSPECIFIED'` &#124; `list`&lt;`array{generic_types?: array<int, mixed>, type_name: string}`&gt;&gt;
+
+### schema
+
+```php
+public static function schema(): SchemaInterface
+```
+
+Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
+
+#### Returns
+
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition containing validation rules and property specifications for this model

@@ -52,12 +52,12 @@ Add an array property to the schema.
 
 #### Parameters
 
-| Name        | Type     | Description                           |
-| ----------- | -------- | ------------------------------------- |
-| `$name`     | `string` | The property name                     |
-| `$items`    | `array`  | Array item type specification         |
-| `$required` | `bool`   | Whether the property is required      |
-| `$default`  | `mixed`  | Default value for optional properties |
+| Name        | Type                                            | Description                           |
+| ----------- | ----------------------------------------------- | ------------------------------------- |
+| `$name`     | `string`                                        | The property name                     |
+| `$items`    | `array{type: string, className?: class-string}` | Array item type specification         |
+| `$required` | `bool`                                          | Whether the property is required      |
+| `$default`  | `mixed`                                         | Default value for optional properties |
 
 #### Returns
 
@@ -185,11 +185,11 @@ Add an object property to the schema.
 
 #### Parameters
 
-| Name         | Type     | Description                            |
-| ------------ | -------- | -------------------------------------- |
-| `$name`      | `string` | The property name                      |
-| `$className` | `string` | The class name for the object property |
-| `$required`  | `bool`   | Whether the property is required       |
+| Name         | Type           | Description                            |
+| ------------ | -------------- | -------------------------------------- |
+| `$name`      | `string`       | The property name                      |
+| `$className` | `class-string` | The class name for the object property |
+| `$required`  | `bool`         | Whether the property is required       |
 
 #### Returns
 

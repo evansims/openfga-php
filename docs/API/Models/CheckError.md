@@ -11,6 +11,7 @@ The error OpenFGA reports for one check of a batch check. A check inside `batchC
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [`fromArray()`](#fromarray)
   - [`getInputError()`](#getinputerror)
   - [`getInternalError()`](#getinternalerror)
   - [`getMessage()`](#getmessage)
@@ -44,6 +45,26 @@ The error OpenFGA reports for one check of a batch check. A check inside `batchC
 | `OPENAPI_MODEL` | `CheckError` |             |
 
 ## Methods
+
+### fromArray
+
+```php
+public static function fromArray(array<array-key, mixed> $data): static
+```
+
+Create the error from the fields the server sent. Each of `message`, `input_error` and `internal_error` is kept when it is a string and read as null otherwise. Any other field is ignored.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckError.php#L52)
+
+#### Parameters
+
+| Name    | Type                                | Description                                                                                    |
+| ------- | ----------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `$data` | `array`&lt;`array-key`, `mixed`&gt; | The decoded error, for example ['input_error' =&gt; 'validation_error', 'message' =&gt; '...'] |
+
+#### Returns
+
+`static` — The created CheckError
 
 ### getInputError
 
@@ -129,20 +150,18 @@ public function jsonSerialize(): array
 
 #### Returns
 
-`array`
+`array{input_error?: string, internal_error?: string, message?: string}`
 
 ### schema
 
-*<small>Implements Models\CheckErrorInterface</small>*
-
 ```php
-public function schema(): SchemaInterface
+public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
 Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckError.php#L65)
 
 #### Returns
 
-`SchemaInterface` — The schema definition containing validation rules and property specifications for this model
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition containing validation rules and property specifications for this model

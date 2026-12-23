@@ -57,13 +57,13 @@ Get an authentication request context if this strategy requires token acquisitio
 
 #### Parameters
 
-| Name             | Type                     | Description                               |
-| ---------------- | ------------------------ | ----------------------------------------- |
-| `$streamFactory` | `StreamFactoryInterface` | Factory for creating request body streams |
+| Name             | Type                                      | Description                               |
+| ---------------- | ----------------------------------------- | ----------------------------------------- |
+| `$streamFactory` | `Psr\Http\Message\StreamFactoryInterface` | Factory for creating request body streams |
 
 #### Returns
 
-`RequestContext` &#124; `null` — The authentication request context, or null if not needed
+[`RequestContext`](../Network/RequestContext.md) &#124; `null` — The authentication request context, or null if not needed
 
 ### getAuthorizationHeader
 
@@ -91,9 +91,9 @@ Handle the authentication response and update internal state. This method is cal
 
 #### Parameters
 
-| Name        | Type                                                     | Description                 |
-| ----------- | -------------------------------------------------------- | --------------------------- |
-| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) | The authentication response |
+| Name        | Type                                 | Description                 |
+| ----------- | ------------------------------------ | --------------------------- |
+| `$response` | `Psr\Http\Message\ResponseInterface` | The authentication response |
 
 #### Returns
 

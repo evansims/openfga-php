@@ -10,8 +10,10 @@ Interface for permission check response objects. This interface defines the cont
 - [Implements](#implements)
 - [Related Classes](#related-classes)
 - [Methods](#methods)
+  - [`fromResponse()`](#fromresponse)
   - [`getAllowed()`](#getallowed)
   - [`getResolution()`](#getresolution)
+  - [`schema()`](#schema)
 
 </details>
 
@@ -33,6 +35,36 @@ Interface for permission check response objects. This interface defines the cont
 - [CheckRequestInterface](../Requests/CheckRequestInterface.md) (request)
 
 ## Methods
+
+### fromResponse
+
+```php
+public static function fromResponse(
+    HttpResponseInterface $response,
+    HttpRequestInterface $request,
+    SchemaValidatorInterface $validator,
+): static
+```
+
+Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ResponseInterface.php#L44)
+
+#### Parameters
+
+| Name         | Type                                                                 | Description                                               |
+| ------------ | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| `$response`  | `Psr\Http\Message\ResponseInterface`                                 | The raw HTTP response from the OpenFGA API                |
+| `$request`   | `Psr\Http\Message\RequestInterface`                                  | The original HTTP request that generated this response    |
+| `$validator` | [`SchemaValidatorInterface`](../Schemas/SchemaValidatorInterface.md) | Schema validator for parsing and validating response data |
+
+#### Returns
+
+`static` — The parsed and validated response instance containing the API response data
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — When network-related errors, client-side errors, or response parsing failures occur
 
 ### getAllowed
 
@@ -61,3 +93,17 @@ Get the resolution details for the permission decision. This provides additional
 #### Returns
 
 `string` &#124; `null` — The resolution details explaining the permission decision, or null if not provided
+
+### schema
+
+```php
+public static function schema(): SchemaInterface
+```
+
+Get the schema definition for this response. This method returns the schema that defines the structure and validation rules for check response data, ensuring consistent parsing and validation.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CheckResponseInterface.php#L32)
+
+#### Returns
+
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition for check response validation

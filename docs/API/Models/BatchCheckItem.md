@@ -11,6 +11,7 @@ Represents a single item in a batch check request. Each batch check item contain
 - [Related Classes](#related-classes)
 - [Constants](#constants)
 - [Methods](#methods)
+  - [`fromArray()`](#fromarray)
   - [`getContext()`](#getcontext)
   - [`getContextualTuples()`](#getcontextualtuples)
   - [`getCorrelationId()`](#getcorrelationid)
@@ -47,6 +48,32 @@ Represents a single item in a batch check request. Each batch check item contain
 | `OPENAPI_MODEL` | `BatchCheckItem` |             |
 
 ## Methods
+
+### fromArray
+
+```php
+public static function fromArray(array<string, mixed> $data): static
+```
+
+Read an item from an array, such as one `toArray()` or `jsonSerialize()` writes. It reads both shapes an item is written in. `toArray()` is the in-process round trip: it keeps the checked tuple's condition, and `fromArray($item->toArray())` gives back the same item. `jsonSerialize()` is the wire shape the API takes: the checked tuple's condition is not in it, so it is read back without one. A context is read as an object, or as an array such as `json_decode($json, true)` gives, which becomes an object holding the same keys. Only that top level becomes an object: nested values are kept as given, so a nested `{}` that `json_decode($json, true)` read as `[]` stays an empty array and is sent as `[]`. The checked tuple's condition is never sent, so a condition on it that cannot be read, such as one without a name, is ignored and the tuple is read without it; a readable one is kept. A contextual tuple whose user, relation, object or condition cannot be read is skipped.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L83)
+
+#### Parameters
+
+| Name    | Type                             | Description                                                        |
+| ------- | -------------------------------- | ------------------------------------------------------------------ |
+| `$data` | `array`&lt;`string`, `mixed`&gt; | The item, such as `$item->toArray()` or a decoded batch check item |
+
+#### Returns
+
+`static` — The batch check item the data describes
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the batch check item creation fails
+- `InvalidArgumentException` — If the provided data structure is invalid
+- `ReflectionException` — If schema reflection fails
 
 ### getContext
 
@@ -118,19 +145,21 @@ public function jsonSerialize(): array<string, mixed>
 
 ### schema
 
-*<small>Implements Models\BatchCheckItemInterface</small>*
-
 ```php
-public function schema(): SchemaInterface
+public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
 Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L177)
 
 #### Returns
 
-`SchemaInterface` — The schema definition containing validation rules and property specifications for this model
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition containing validation rules and property specifications for this model
+
+#### Throws
+
+- `ReflectionException` — If schema reflection fails
 
 ### toArray
 

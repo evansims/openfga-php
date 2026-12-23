@@ -53,7 +53,7 @@ Get the action every evaluation uses unless it sets its own.
 
 #### Returns
 
-`ActionInterface` &#124; `null` — The default action, or null when there is none
+[`ActionInterface`](../../AuthZen/Models/ActionInterface.md) &#124; `null` — The default action, or null when there is none
 
 ### getContext
 
@@ -81,7 +81,7 @@ Get the evaluations to run. Each evaluation sets only what differs from the requ
 
 #### Returns
 
-`EvaluationItemsInterface` — The evaluations
+[`EvaluationItemsInterface`](../../AuthZen/Models/Collections/EvaluationItemsInterface.md) — The evaluations
 
 ### getModel
 
@@ -109,13 +109,19 @@ Build a request context for HTTP execution. Transforms the request object into a
 
 #### Parameters
 
-| Name             | Type                     | Description                                                                 |
-| ---------------- | ------------------------ | --------------------------------------------------------------------------- |
-| `$streamFactory` | `StreamFactoryInterface` | PSR-7 stream factory for creating request body streams from serialized data |
+| Name             | Type                                      | Description                                                                 |
+| ---------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
+| `$streamFactory` | `Psr\Http\Message\StreamFactoryInterface` | PSR-7 stream factory for creating request body streams from serialized data |
 
 #### Returns
 
-`RequestContext` — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+[`RequestContext`](../../Network/RequestContext.md) — The prepared request context containing HTTP method, URL, headers, and body ready for execution
+
+#### Throws
+
+- `InvalidArgumentException` — If request parameters are invalid
+- `JsonException` — If request serialization fails
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If request validation fails or required parameters are missing
 
 ### getResource
 
@@ -129,7 +135,7 @@ Get the resource every evaluation uses unless it sets its own.
 
 #### Returns
 
-`ResourceInterface` &#124; `null` — The default resource, or null when there is none
+[`ResourceInterface`](../../AuthZen/Models/ResourceInterface.md) &#124; `null` — The default resource, or null when there is none
 
 ### getSemantic
 
@@ -143,7 +149,7 @@ Get how the server proceeds after each decision.
 
 #### Returns
 
-`EvaluationsSemantic` &#124; `null` — The semantic, or null for the server's default of running every evaluation
+[`EvaluationsSemantic`](../../AuthZen/Models/Enums/EvaluationsSemantic.md) &#124; `null` — The semantic, or null for the server's default of running every evaluation
 
 ### getStore
 
@@ -171,4 +177,4 @@ Get the subject every evaluation uses unless it sets its own.
 
 #### Returns
 
-`SubjectInterface` &#124; `null` — The default subject, or null when there is none
+[`SubjectInterface`](../../AuthZen/Models/SubjectInterface.md) &#124; `null` — The default subject, or null when there is none

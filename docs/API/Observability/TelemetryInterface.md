@@ -46,11 +46,11 @@ End tracing for an HTTP request. Completes the HTTP request span, recording the 
 
 #### Parameters
 
-| Name         | Type                                                                   | Description                                         |
-| ------------ | ---------------------------------------------------------------------- | --------------------------------------------------- |
-| `$span`      | `object` &#124; `null`                                                 | The span identifier returned by startHttpRequest()  |
-| `$response`  | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The HTTP response received, if any                  |
-| `$exception` | `Throwable` &#124; `null`                                              | Optional exception that occurred during the request |
+| Name         | Type                                               | Description                                         |
+| ------------ | -------------------------------------------------- | --------------------------------------------------- |
+| `$span`      | `object` &#124; `null`                             | The span identifier returned by startHttpRequest()  |
+| `$response`  | `Psr\Http\Message\ResponseInterface` &#124; `null` | The HTTP response received, if any                  |
+| `$exception` | `Throwable` &#124; `null`                          | Optional exception that occurred during the request |
 
 #### Returns
 
@@ -233,9 +233,9 @@ Start tracing an HTTP request. Creates a new trace span for an outgoing HTTP req
 
 #### Parameters
 
-| Name       | Type                                                  | Description                 |
-| ---------- | ----------------------------------------------------- | --------------------------- |
-| `$request` | [`RequestInterface`](../Requests/RequestInterface.md) | The HTTP request being sent |
+| Name       | Type                                | Description                 |
+| ---------- | ----------------------------------- | --------------------------- |
+| `$request` | `Psr\Http\Message\RequestInterface` | The HTTP request being sent |
 
 #### Returns
 

@@ -152,6 +152,10 @@ if ($result->succeeded()) {
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains BatchCheckResponseInterface, Failure contains Throwable
 
+#### Throws
+
+- `Throwable`
+
 ### check
 
 ```php
@@ -218,6 +222,10 @@ $result = $client->check(
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains CheckResponseInterface, Failure contains Throwable
 
+#### Throws
+
+- `Throwable`
+
 ### createAuthorizationModel
 
 ```php
@@ -275,6 +283,10 @@ if ($result->succeeded()) {
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains CreateAuthorizationModelResponseInterface, Failure contains Throwable
 
+#### Throws
+
+- `Throwable`
+
 ### createStore
 
 ```php
@@ -294,6 +306,10 @@ Creates a new store with the given name. Stores provide data isolation for diffe
 #### Returns
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains the new StoreInterface, Failure contains Throwable
+
+#### Throws
+
+- `Throwable`
 
 ### deleteStore
 
@@ -316,6 +332,10 @@ Deletes a store. It reads the store first, so a store that does not exist return
 #### Returns
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains null, Failure contains Throwable
+
+#### Throws
+
+- `Throwable`
 
 ### dsl
 
@@ -365,6 +385,10 @@ if ($result->succeeded()) {
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains AuthorizationModelInterface, Failure contains Throwable, a SerializationException when the DSL syntax is invalid
 
+#### Throws
+
+- `Throwable`
+
 ### executeAssertions
 
 ```php
@@ -409,6 +433,10 @@ if (0 !== $report['failed']) {
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the counts and each assertion's result, or Failure with error details
 
+#### Throws
+
+- `Throwable`
+
 ### expand
 
 ```php
@@ -438,6 +466,10 @@ Expands a relationship on an object into the tree of usersets that grant it. Use
 #### Returns
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains ExpandResponseInterface, Failure contains Throwable
+
+#### Throws
+
+- `Throwable`
 
 ### getAssertionStatistics
 
@@ -472,6 +504,10 @@ echo "{$statistics['total_assertions']} assertions cover {$metrics['coverage_per
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the coverage statistics, or Failure with error details
 
+#### Throws
+
+- `Throwable`
+
 ### getAuthorizationModel
 
 ```php
@@ -495,6 +531,10 @@ Retrieves an authorization model by ID.
 #### Returns
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains GetAuthorizationModelResponseInterface, Failure contains Throwable
+
+#### Throws
+
+- `Throwable`
 
 ### getLanguage
 
@@ -538,6 +578,10 @@ Retrieves the HTTP request the most recent call on the client sent. After a call
 
 `Psr\Http\Message\RequestInterface` &#124; `null` — The last request the most recent call sent, or null if it sent none
 
+#### Throws
+
+- `LogicException` — If HTTP service is not available
+
 ### getLastResponse
 
 ```php
@@ -551,6 +595,10 @@ Retrieves the HTTP response to the last request the most recent call on the clie
 #### Returns
 
 `Psr\Http\Message\ResponseInterface` &#124; `null` — The response to the last request the most recent call sent, or null if there is none
+
+#### Throws
+
+- `LogicException` — If HTTP service is not available
 
 ### getStore
 
@@ -573,6 +621,10 @@ Retrieves store details by ID.
 #### Returns
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains GetStoreResponseInterface, Failure contains Throwable
+
+#### Throws
+
+- `Throwable`
 
 ### getTupleStatistics
 
@@ -612,6 +664,10 @@ if (! $statistics['complete']) {
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with the statistics array, or Failure with error details
 
+#### Throws
+
+- `Throwable`
+
 ### listAuthorizationModels
 
 ```php
@@ -637,6 +693,10 @@ Lists authorization models in a store with pagination. Each call returns one pag
 #### Returns
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains ListAuthorizationModelsResponseInterface, Failure contains Throwable
+
+#### Throws
+
+- `Throwable`
 
 ### listObjects
 
@@ -713,6 +773,10 @@ $result = $client->listObjects(
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains ListObjectsResponseInterface, Failure contains Throwable
 
+#### Throws
+
+- `Throwable`
+
 ### listStores
 
 ```php
@@ -729,15 +793,19 @@ Lists all stores with pagination. Pass a name to find the stores with exactly th
 
 #### Parameters
 
-| Name                 | Type                   | Description                                                       |
-| -------------------- | ---------------------- | ----------------------------------------------------------------- |
-| `$continuationToken` | `string` &#124; `null` | Token for pagination                                              |
-| `$pageSize`          | `int` &#124; `null`    | Maximum number of stores per page, from 1 to 100                  |
-| `$name`              | `string` &#124; `null` | Return only the stores with exactly this name, for example 'acme' |
+| Name                 | Type                         | Description                                                       |
+| -------------------- | ---------------------------- | ----------------------------------------------------------------- |
+| `$continuationToken` | `string` &#124; `null`       | Token for pagination                                              |
+| `$pageSize`          | `positive-int` &#124; `null` | Maximum number of stores per page, from 1 to 100                  |
+| `$name`              | `string` &#124; `null`       | Return only the stores with exactly this name, for example 'acme' |
 
 #### Returns
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains ListStoresResponseInterface, Failure contains Throwable
+
+#### Throws
+
+- `Throwable`
 
 ### listTupleChanges
 
@@ -761,13 +829,17 @@ Lists changes to relationship tuples in a store. A page size below 1 asks for 1,
 | -------------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
 | `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string` | The store to list changes for                          |
 | `$continuationToken` | `string` &#124; `null`                                       | Token for pagination                                   |
-| `$pageSize`          | `int` &#124; `null`                                          | Maximum number of changes per page, from 1 to 100      |
+| `$pageSize`          | `positive-int` &#124; `null`                                 | Maximum number of changes per page, from 1 to 100      |
 | `$type`              | `string` &#124; `null`                                       | Filter changes by type                                 |
 | `$startTime`         | `DateTimeImmutable` &#124; `null`                            | Only include changes at or after this time (inclusive) |
 
 #### Returns
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains ListTupleChangesResponseInterface, Failure contains Throwable
+
+#### Throws
+
+- `Throwable`
 
 ### listUsers
 
@@ -846,6 +918,10 @@ foreach ([new UserTypeFilter('user'), new UserTypeFilter('group', 'member')] as 
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains ListUsersResponseInterface, Failure contains Throwable
 
+#### Throws
+
+- `Throwable`
+
 ### readAssertions
 
 ```php
@@ -870,6 +946,10 @@ Retrieves assertions for an authorization model.
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains ReadAssertionsResponseInterface, Failure contains Throwable
 
+#### Throws
+
+- `Throwable`
+
 ### readTuples
 
 ```php
@@ -893,12 +973,16 @@ Reads relationship tuples from a store with optional filtering and pagination. A
 | `$store`             | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`     | The store to read from                                                        |
 | `$tuple`             | [`TupleKeyInterface`](Models/TupleKeyInterface.md) &#124; `null` | Filter tuples by this key (return all if null); a condition on it is not sent |
 | `$continuationToken` | `string` &#124; `null`                                           | Token for pagination                                                          |
-| `$pageSize`          | `int` &#124; `null`                                              | Maximum number of tuples per page, from 1 to 100                              |
+| `$pageSize`          | `positive-int` &#124; `null`                                     | Maximum number of tuples per page, from 1 to 100                              |
 | `$consistency`       | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`       | Override the default consistency level                                        |
 
 #### Returns
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains ReadTuplesResponseInterface, Failure contains Throwable
+
+#### Throws
+
+- `Throwable`
 
 ### streamedListObjects
 
@@ -936,6 +1020,10 @@ Streams objects that a user has a specific relationship with. Returns all object
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains Generator&lt;StreamedListObjectsResponseInterface&gt;, Failure contains Throwable
 
+#### Throws
+
+- `Throwable` — If request processing fails
+
 ### tupleExists
 
 ```php
@@ -972,6 +1060,10 @@ if (! $isReader) {
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success with true when the tuple is stored and false when it is not, or Failure with error details
 
+#### Throws
+
+- `Throwable`
+
 ### writeAssertions
 
 ```php
@@ -997,6 +1089,10 @@ Replaces the assertions stored for an authorization model. To add one, read the 
 #### Returns
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains true, Failure contains Throwable
+
+#### Throws
+
+- `Throwable`
 
 ### writeTuples
 
@@ -1124,3 +1220,7 @@ $client->writeTuples(
 #### Returns
 
 [`FailureInterface`](Results/FailureInterface.md) &#124; [`SuccessInterface`](Results/SuccessInterface.md) — Success contains WriteTuplesResponseInterface, Failure contains Throwable
+
+#### Throws
+
+- `Throwable`

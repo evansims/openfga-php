@@ -50,10 +50,14 @@ Execute an HTTP request with automatic retry logic. Performs the HTTP request wi
 
 | Name               | Type                                | Description                                   |
 | ------------------ | ----------------------------------- | --------------------------------------------- |
-| `$requestExecutor` | `callable`                          | Function that executes the HTTP request       |
+| `$requestExecutor` | `callable(): ResponseInterface`     | Function that executes the HTTP request       |
 | `$request`         | `Psr\Http\Message\RequestInterface` | The original HTTP request for context         |
 | `$endpoint`        | `string`                            | The endpoint URL for circuit breaker tracking |
 
 #### Returns
 
 `Psr\Http\Message\ResponseInterface` — The successful HTTP response
+
+#### Throws
+
+- `Throwable` — When all retry attempts are exhausted or non-retryable errors occur

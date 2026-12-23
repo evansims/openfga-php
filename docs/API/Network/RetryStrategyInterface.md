@@ -38,12 +38,16 @@ Execute an operation with retry logic. Executes the given operation and retries 
 
 | Name         | Type                             | Description                                                                                                                                             |
 | ------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `$operation` | `callable`                       | The operation to execute                                                                                                                                |
+| `$operation` | `callable(): T`                  | The operation to execute                                                                                                                                |
 | `$config`    | `array`&lt;`string`, `mixed`&gt; | Optional configuration for the retry strategy; from the SDK, `request` (the redacted PSR-7 request) and `max_retries` (the retries left, for example 3) |
 
 #### Returns
 
 `T` — The result of the successful operation
+
+#### Throws
+
+- `Throwable` — If the operation fails after all retry attempts
 
 ### getRetryDelay
 

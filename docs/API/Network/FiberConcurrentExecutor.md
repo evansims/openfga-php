@@ -41,15 +41,19 @@ Execute multiple tasks in parallel. Executes the provided tasks concurrently up 
 
 #### Parameters
 
-| Name                | Type    | Description                                    |
-| ------------------- | ------- | ---------------------------------------------- |
-| `$tasks`            | `array` | Array of callables to execute                  |
-| `$maxConcurrent`    | `int`   | Maximum number of concurrent executions        |
-| `$stopOnFirstError` | `bool`  | Stop all tasks when first error is encountered |
+| Name                | Type                                  | Description                                    |
+| ------------------- | ------------------------------------- | ---------------------------------------------- |
+| `$tasks`            | `array`&lt;`int`, `callable(): T`&gt; | Array of callables to execute                  |
+| `$maxConcurrent`    | `int`                                 | Maximum number of concurrent executions        |
+| `$stopOnFirstError` | `bool`                                | Stop all tasks when first error is encountered |
 
 #### Returns
 
-`array` — Array of results or exceptions in the same order as tasks
+`array`&lt;`int`, `T` &#124; `Throwable`&gt; — Array of results or exceptions in the same order as tasks
+
+#### Throws
+
+- `Throwable` — If any task fails and error handling is not configured
 
 ### getMaxRecommendedConcurrency
 

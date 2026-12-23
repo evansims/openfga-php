@@ -16,6 +16,7 @@ Represents an OpenFGA authorization model that defines permission structures. Au
   - [`getSchemaVersion()`](#getschemaversion)
   - [`getTypeDefinitions()`](#gettypedefinitions)
   - [`jsonSerialize()`](#jsonserialize)
+  - [`schema()`](#schema)
 
 </details>
 
@@ -120,4 +121,18 @@ Serialize the authorization model for JSON encoding. This method prepares the co
 
 #### Returns
 
-`array` — Complete authorization model data formatted for JSON encoding with API-compatible structure
+`array{id: string, schema_version: string, type_definitions: array<int, array{type: string, relations: array<string, mixed>|stdClass, metadata?: array<string, mixed>}>, conditions?: array<string, array{name: string, expression: string, parameters?: array<string, mixed>|stdClass, metadata?: array<string, mixed>}>}` — Complete authorization model data formatted for JSON encoding with API-compatible structure
+
+### schema
+
+```php
+public static function schema(): SchemaInterface
+```
+
+Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
+
+#### Returns
+
+[`SchemaInterface`](../Schemas/SchemaInterface.md) — The schema definition containing validation rules and property specifications for this model

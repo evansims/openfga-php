@@ -8,7 +8,6 @@ Data types supported in OpenFGA condition parameters. This enum defines the avai
 - [Namespace](#namespace)
 - [Source](#source)
 - [Implements](#implements)
-- [Constants](#constants)
 - [Cases](#cases)
 - [Methods](#methods)
   - [`getPhpType()`](#getphptype)
@@ -31,23 +30,6 @@ Data types supported in OpenFGA condition parameters. This enum defines the avai
 
 - `UnitEnum`
 - `BackedEnum`
-
-## Constants
-
-| Name          | Value                   | Description                                                                                                                                                                                         |
-| ------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ANY`         | `TYPE_NAME_ANY`         | Any type - accepts values of any supported data type. This type provides maximum flexibility by accepting any value, useful for generic parameters or when the exact type is determined at runtime. |
-| `BOOL`        | `TYPE_NAME_BOOL`        | Boolean type for true/false values. Used for parameters that represent binary states or flags in authorization conditions.                                                                          |
-| `DOUBLE`      | `TYPE_NAME_DOUBLE`      | Double-precision floating-point number type. Used for parameters that require decimal precision, such as monetary amounts or scientific calculations.                                               |
-| `DURATION`    | `TYPE_NAME_DURATION`    | Duration type for time spans. Used for parameters representing periods of time, such as session timeouts or validity periods.                                                                       |
-| `INT`         | `TYPE_NAME_INT`         | Signed integer type for whole numbers. Used for parameters that represent counts, IDs, or other whole number values that can be negative.                                                           |
-| `IPADDRESS`   | `TYPE_NAME_IPADDRESS`   | IP address type for network addresses. Used for parameters representing IPv4 or IPv6 addresses in network-based authorization conditions.                                                           |
-| `LIST`        | `TYPE_NAME_LIST`        | List type for ordered collections of values. Used for parameters that contain multiple values of the same or different types in a specific order.                                                   |
-| `MAP`         | `TYPE_NAME_MAP`         | Map type for key-value collections. Used for parameters that represent associative arrays or dictionary-like structures with named properties.                                                      |
-| `STRING`      | `TYPE_NAME_STRING`      | String type for textual data. Used for parameters containing text values such as names, descriptions, or other string-based identifiers.                                                            |
-| `TIMESTAMP`   | `TYPE_NAME_TIMESTAMP`   | Timestamp type for specific points in time. Used for parameters representing exact moments, such as creation dates or expiration times.                                                             |
-| `UINT`        | `TYPE_NAME_UINT`        | Unsigned integer type for non-negative whole numbers. Used for parameters that represent counts, sizes, or other whole number values that cannot be negative.                                       |
-| `UNSPECIFIED` | `TYPE_NAME_UNSPECIFIED` | Unspecified type - type is not explicitly defined. Used when the parameter type is determined by context or when type checking is deferred to runtime.                                              |
 
 ## Cases
 

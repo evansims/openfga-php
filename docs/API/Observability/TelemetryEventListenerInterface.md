@@ -42,9 +42,9 @@ Handle HTTP request sent events. Records telemetry data when an HTTP request is 
 
 #### Parameters
 
-| Name     | Type                   | Description                 |
-| -------- | ---------------------- | --------------------------- |
-| `$event` | `HttpRequestSentEvent` | The HTTP request sent event |
+| Name     | Type                                                        | Description                 |
+| -------- | ----------------------------------------------------------- | --------------------------- |
+| `$event` | [`HttpRequestSentEvent`](../Events/HttpRequestSentEvent.md) | The HTTP request sent event |
 
 #### Returns
 
@@ -62,9 +62,9 @@ Handle HTTP response received events. Records telemetry data when an HTTP respon
 
 #### Parameters
 
-| Name     | Type                        | Description                      |
-| -------- | --------------------------- | -------------------------------- |
-| `$event` | `HttpResponseReceivedEvent` | The HTTP response received event |
+| Name     | Type                                                                  | Description                      |
+| -------- | --------------------------------------------------------------------- | -------------------------------- |
+| `$event` | [`HttpResponseReceivedEvent`](../Events/HttpResponseReceivedEvent.md) | The HTTP response received event |
 
 #### Returns
 
@@ -82,9 +82,9 @@ Handle operation completed events. The `openfga.{operation}` span that Telemetry
 
 #### Parameters
 
-| Name     | Type                      | Description                   |
-| -------- | ------------------------- | ----------------------------- |
-| `$event` | `OperationCompletedEvent` | The operation completed event |
+| Name     | Type                                                              | Description                   |
+| -------- | ----------------------------------------------------------------- | ----------------------------- |
+| `$event` | [`OperationCompletedEvent`](../Events/OperationCompletedEvent.md) | The operation completed event |
 
 #### Returns
 
@@ -102,9 +102,9 @@ Handle operation started events. The `openfga.{operation}` span that TelemetryIn
 
 #### Parameters
 
-| Name     | Type                    | Description                 |
-| -------- | ----------------------- | --------------------------- |
-| `$event` | `OperationStartedEvent` | The operation started event |
+| Name     | Type                                                          | Description                 |
+| -------- | ------------------------------------------------------------- | --------------------------- |
+| `$event` | [`OperationStartedEvent`](../Events/OperationStartedEvent.md) | The operation started event |
 
 #### Returns
 

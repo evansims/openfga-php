@@ -28,6 +28,7 @@ Collection interface for OpenFGA type definition objects. This interface defines
   - [`offsetUnset()`](#offsetunset)
   - [`reduce()`](#reduce)
   - [`rewind()`](#rewind)
+  - [`schema()`](#schema)
   - [`some()`](#some)
   - [`toArray()`](#toarray)
   - [`valid()`](#valid)
@@ -61,7 +62,7 @@ Collection interface for OpenFGA type definition objects. This interface defines
 ### add
 
 ```php
-public function add(T $item): static
+public function add(OpenFGA\Models\TypeDefinitionInterface $item): static
 ```
 
 Add an item to the end of the collection. This method appends a new model object to the collection, automatically assigning it the next available integer index. The item is validated to ensure it matches the expected type for this collection, maintaining type safety throughout the authorization data processing pipeline. This operation modifies the current collection instance directly, making it suitable for building collections incrementally. For immutable operations, use the `withItems()` method instead, which creates new collection instances without modifying the original.
@@ -70,13 +71,17 @@ Add an item to the end of the collection. This method appends a new model object
 
 #### Parameters
 
-| Name    | Type | Description                                       |
-| ------- | ---- | ------------------------------------------------- |
-| `$item` | `T`  | The OpenFGA model object to add to the collection |
+| Name    | Type                                                                 | Description                                       |
+| ------- | -------------------------------------------------------------------- | ------------------------------------------------- |
+| `$item` | [`TypeDefinitionInterface`](../../Models/TypeDefinitionInterface.md) | The OpenFGA model object to add to the collection |
 
 #### Returns
 
-`static` — The same collection instance for method chaining
+`$this` — The same collection instance for method chaining
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the item is not of the expected type or fails validation
 
 ### clear
 
@@ -107,14 +112,14 @@ public function count(): int<0, max>
 ### current
 
 ```php
-public function current(): T
+public function current(): OpenFGA\Models\TypeDefinitionInterface
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L116)
 
 #### Returns
 
-`T`
+[`TypeDefinitionInterface`](../../Models/TypeDefinitionInterface.md)
 
 ### every
 
@@ -128,9 +133,9 @@ Check if all items in the collection match the given condition. This method test
 
 #### Parameters
 
-| Name        | Type       | Description                                           |
-| ----------- | ---------- | ----------------------------------------------------- |
-| `$callback` | `callable` | A function that tests each item and returns a boolean |
+| Name        | Type                                      | Description                                           |
+| ----------- | ----------------------------------------- | ----------------------------------------------------- |
+| `$callback` | `callable(TypeDefinitionInterface): bool` | A function that tests each item and returns a boolean |
 
 #### Returns
 
@@ -148,9 +153,9 @@ Create a new collection containing only items that match the condition. This met
 
 #### Parameters
 
-| Name        | Type       | Description                                           |
-| ----------- | ---------- | ----------------------------------------------------- |
-| `$callback` | `callable` | A function that tests each item and returns a boolean |
+| Name        | Type                                      | Description                                           |
+| ----------- | ----------------------------------------- | ----------------------------------------------------- |
+| `$callback` | `callable(TypeDefinitionInterface): bool` | A function that tests each item and returns a boolean |
 
 #### Returns
 
@@ -159,7 +164,7 @@ Create a new collection containing only items that match the condition. This met
 ### first
 
 ```php
-public function first(?callable $callback = NULL): T|null
+public function first(?callable $callback = NULL): OpenFGA\Models\TypeDefinitionInterface|null
 ```
 
 Get the first item in the collection, optionally matching a condition. When called without a callback, returns the first item in the collection. When called with a callback, returns the first item that satisfies the condition.
@@ -168,18 +173,18 @@ Get the first item in the collection, optionally matching a condition. When call
 
 #### Parameters
 
-| Name        | Type                     | Description                         |
-| ----------- | ------------------------ | ----------------------------------- |
-| `$callback` | `callable` &#124; `null` | Optional function to test each item |
+| Name        | Type                                                    | Description                         |
+| ----------- | ------------------------------------------------------- | ----------------------------------- |
+| `$callback` | `callable(TypeDefinitionInterface): bool` &#124; `null` | Optional function to test each item |
 
 #### Returns
 
-`T` &#124; `null` — The first matching item, or null if none found
+[`TypeDefinitionInterface`](../../Models/TypeDefinitionInterface.md) &#124; `null` — The first matching item, or null if none found
 
 ### get
 
 ```php
-public function get(int $offset): T|null
+public function get(int $offset): OpenFGA\Models\TypeDefinitionInterface|null
 ```
 
 Get an item by its position in the collection. This method retrieves the item at the specified index position. Returns null if the index is out of bounds.
@@ -194,7 +199,7 @@ Get an item by its position in the collection. This method retrieves the item at
 
 #### Returns
 
-`T` &#124; `null` — The item at the specified position, or null if not found
+[`TypeDefinitionInterface`](../../Models/TypeDefinitionInterface.md) &#124; `null` — The item at the specified position, or null if not found
 
 ### isEmpty
 
@@ -220,7 +225,7 @@ public function jsonSerialize(): array
 
 #### Returns
 
-`array`
+`array`&lt;`int`, `array{type: string, relations: array<string, mixed>|stdClass, metadata?: array<string, mixed>}`&gt;
 
 ### key
 
@@ -273,7 +278,7 @@ Check if an offset exists in the collection. This method determines whether the 
 ### offsetGet
 
 ```php
-public function offsetGet(mixed $offset): T|null
+public function offsetGet(mixed $offset): OpenFGA\Models\TypeDefinitionInterface|null
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L217)
@@ -286,26 +291,30 @@ public function offsetGet(mixed $offset): T|null
 
 #### Returns
 
-`T` &#124; `null`
+[`TypeDefinitionInterface`](../../Models/TypeDefinitionInterface.md) &#124; `null`
 
 ### offsetSet
 
 ```php
-public function offsetSet(int|string|null $offset, T $value): void
+public function offsetSet(int|string|null $offset, OpenFGA\Models\TypeDefinitionInterface $value): void
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L226)
 
 #### Parameters
 
-| Name      | Type                                | Description |
-| --------- | ----------------------------------- | ----------- |
-| `$offset` | `int` &#124; `string` &#124; `null` |             |
-| `$value`  | `T`                                 |             |
+| Name      | Type                                                                 | Description |
+| --------- | -------------------------------------------------------------------- | ----------- |
+| `$offset` | `int` &#124; `string` &#124; `null`                                  |             |
+| `$value`  | [`TypeDefinitionInterface`](../../Models/TypeDefinitionInterface.md) |             |
 
 #### Returns
 
 `void`
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the value is not of the expected type
 
 ### offsetUnset
 
@@ -337,10 +346,10 @@ Reduce the collection to a single value using a callback function. This method i
 
 #### Parameters
 
-| Name        | Type       | Description                                              |
-| ----------- | ---------- | -------------------------------------------------------- |
-| `$initial`  | `U`        | The initial value to start the reduction                 |
-| `$callback` | `callable` | A function that accepts the accumulator and current item |
+| Name        | Type                                      | Description                                              |
+| ----------- | ----------------------------------------- | -------------------------------------------------------- |
+| `$initial`  | `U`                                       | The initial value to start the reduction                 |
+| `$callback` | `callable(U, TypeDefinitionInterface): U` | A function that accepts the accumulator and current item |
 
 #### Returns
 
@@ -360,6 +369,24 @@ Reset the iterator to the beginning of the collection. This method moves the int
 
 `void`
 
+### schema
+
+```php
+public static function schema(): CollectionSchemaInterface
+```
+
+Get the schema definition for this collection type. Returns the schema that defines the structure, validation rules, and serialization behavior for this collection type. The schema specifies the expected item type, validation constraints, and transformation rules that ensure all items in the collection conform to OpenFGA data requirements. Collection schemas enable: - Type validation for all added items - Consistent serialization across different contexts - API compatibility verification - Runtime type checking and error reporting The schema system ensures that authorization data maintains integrity throughout processing, preventing type mismatches that could lead to authorization failures or security vulnerabilities.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L74)
+
+#### Returns
+
+[`CollectionSchemaInterface`](../../Schemas/CollectionSchemaInterface.md) — The schema definition containing validation rules and type constraints for this collection
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the item type is not properly defined or schema configuration is invalid
+
 ### some
 
 ```php
@@ -372,9 +399,9 @@ Check if at least one item in the collection matches the given condition. This m
 
 #### Parameters
 
-| Name        | Type       | Description                                           |
-| ----------- | ---------- | ----------------------------------------------------- |
-| `$callback` | `callable` | A function that tests each item and returns a boolean |
+| Name        | Type                                      | Description                                           |
+| ----------- | ----------------------------------------- | ----------------------------------------------------- |
+| `$callback` | `callable(TypeDefinitionInterface): bool` | A function that tests each item and returns a boolean |
 
 #### Returns
 
@@ -383,7 +410,7 @@ Check if at least one item in the collection matches the given condition. This m
 ### toArray
 
 ```php
-public function toArray(): array<int|string, T>
+public function toArray(): array<int|string, OpenFGA\Models\TypeDefinitionInterface>
 ```
 
 Convert the collection to a standard PHP array. This method creates a native PHP array containing all items in the collection, preserving their order and indexes.
@@ -392,7 +419,7 @@ Convert the collection to a standard PHP array. This method creates a native PHP
 
 #### Returns
 
-`array`&lt;`int` &#124; `string`, `T`&gt; — A standard PHP array containing all collection items
+`array`&lt;`int` &#124; `string`, [`TypeDefinitionInterface`](../../Models/TypeDefinitionInterface.md)&gt; — A standard PHP array containing all collection items
 
 ### valid
 
@@ -411,7 +438,9 @@ Check if the current iterator position is valid. This method determines whether 
 ### withItems
 
 ```php
-public function withItems(mixed $items): static
+public function withItems(
+    iterable<OpenFGA\Models\TypeDefinitionInterface>|OpenFGA\Models\TypeDefinitionInterface $items,
+): static
 ```
 
 Copy the collection and add items to the copy. The copy holds this collection's items followed by the provided ones. Unlike add(), this leaves the collection itself unchanged.
@@ -420,10 +449,14 @@ Copy the collection and add items to the copy. The copy holds this collection's 
 
 #### Parameters
 
-| Name     | Type  | Description              |
-| -------- | ----- | ------------------------ |
-| `$items` | mixed | Items to add to the copy |
+| Name     | Type                                                                                                                                                               | Description              |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| `$items` | `iterable`&lt;[`TypeDefinitionInterface`](../../Models/TypeDefinitionInterface.md)&gt; &#124; [`TypeDefinitionInterface`](../../Models/TypeDefinitionInterface.md) | Items to add to the copy |
 
 #### Returns
 
 `static` — A new collection holding the items of both
+
+#### Throws
+
+- [`ClientException`](../../Exceptions/ClientException.md) — If any item is not of the expected type

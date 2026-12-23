@@ -93,9 +93,9 @@ $allowed = $client->authZen()->evaluate(
 | Name        | Type                                                                                                    | Description                                                                   |
 | ----------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `$store`    | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example '01JABCDEF')                                |
-| `$subject`  | `SubjectInterface`                                                                                      | Who is asking, for example `new Subject('user', 'anne')`                      |
-| `$action`   | `ActionInterface`                                                                                       | What they want to do, for example `new Action('viewer')`                      |
-| `$resource` | `ResourceInterface`                                                                                     | What they want to do it to, for example `new Resource('document', 'roadmap')` |
+| `$subject`  | [`SubjectInterface`](../AuthZen/Models/SubjectInterface.md)                                             | Who is asking, for example `new Subject('user', 'anne')`                      |
+| `$action`   | [`ActionInterface`](../AuthZen/Models/ActionInterface.md)                                               | What they want to do, for example `new Action('viewer')`                      |
+| `$resource` | [`ResourceInterface`](../AuthZen/Models/ResourceInterface.md)                                           | What they want to do it to, for example `new Resource('document', 'roadmap')` |
 | `$context`  | `object` &#124; `null`                                                                                  | Values for conditions, for example `(object) ['ip' => '10.0.0.1']`            |
 | `$model`    | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model, or its ID, or null for the store's latest model      |
 
@@ -141,12 +141,12 @@ $decisions = $client->authZen()->evaluations(
 | Name           | Type                                                                                                    | Description                                                                                      |
 | -------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `$store`       | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example '01JABCDEF')                                                   |
-| `$evaluations` | `EvaluationItemsInterface`                                                                              | The evaluations, each setting only what differs from the defaults                                |
-| `$subject`     | `SubjectInterface` &#124; `null`                                                                        | The subject every evaluation uses unless it sets its own                                         |
-| `$action`      | `ActionInterface` &#124; `null`                                                                         | The action every evaluation uses unless it sets its own                                          |
-| `$resource`    | `ResourceInterface` &#124; `null`                                                                       | The resource every evaluation uses unless it sets its own                                        |
+| `$evaluations` | [`EvaluationItemsInterface`](../AuthZen/Models/Collections/EvaluationItemsInterface.md)                 | The evaluations, each setting only what differs from the defaults                                |
+| `$subject`     | [`SubjectInterface`](../AuthZen/Models/SubjectInterface.md) &#124; `null`                               | The subject every evaluation uses unless it sets its own                                         |
+| `$action`      | [`ActionInterface`](../AuthZen/Models/ActionInterface.md) &#124; `null`                                 | The action every evaluation uses unless it sets its own                                          |
+| `$resource`    | [`ResourceInterface`](../AuthZen/Models/ResourceInterface.md) &#124; `null`                             | The resource every evaluation uses unless it sets its own                                        |
 | `$context`     | `object` &#124; `null`                                                                                  | Values for conditions every evaluation uses unless it sets its own                               |
-| `$semantic`    | `EvaluationsSemantic` &#124; `null`                                                                     | How the server proceeds after each decision, or null for its default of running every evaluation |
+| `$semantic`    | [`EvaluationsSemantic`](../AuthZen/Models/Enums/EvaluationsSemantic.md) &#124; `null`                   | How the server proceeds after each decision, or null for its default of running every evaluation |
 | `$model`       | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model, or its ID, or null for the store's latest model                         |
 
 #### Returns
@@ -186,8 +186,8 @@ $actions = $client->authZen()->searchActions(
 | Name         | Type                                                                                                    | Description                                                                          |
 | ------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `$store`     | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example '01JABCDEF')                                       |
-| `$subject`   | `SubjectInterface`                                                                                      | Who is asking, for example `new Subject('user', 'anne')`                             |
-| `$resource`  | `ResourceInterface`                                                                                     | The resource, for example `new Resource('document', 'roadmap')`                      |
+| `$subject`   | [`SubjectInterface`](../AuthZen/Models/SubjectInterface.md)                                             | Who is asking, for example `new Subject('user', 'anne')`                             |
+| `$resource`  | [`ResourceInterface`](../AuthZen/Models/ResourceInterface.md)                                           | The resource, for example `new Resource('document', 'roadmap')`                      |
 | `$context`   | `object` &#124; `null`                                                                                  | Values for conditions, for example `(object) ['ip' => '10.0.0.1']`                   |
 | `$pageToken` | `string` &#124; `null`                                                                                  | The next token of the previous page, or null for the first page                      |
 | `$pageLimit` | `int` &#124; `null`                                                                                     | The most results the page may hold, from 1 to 1000, or null for the server's default |
@@ -233,9 +233,9 @@ $page = $client->authZen()->searchResources(
 | Name         | Type                                                                                                    | Description                                                                          |
 | ------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `$store`     | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example '01JABCDEF')                                       |
-| `$subject`   | `SubjectInterface`                                                                                      | Who is asking, for example `new Subject('user', 'anne')`                             |
-| `$action`    | `ActionInterface`                                                                                       | The action, for example `new Action('viewer')`                                       |
-| `$resource`  | `ResourceFilterInterface`                                                                               | The type of resource to find, for example `new ResourceFilter('document')`           |
+| `$subject`   | [`SubjectInterface`](../AuthZen/Models/SubjectInterface.md)                                             | Who is asking, for example `new Subject('user', 'anne')`                             |
+| `$action`    | [`ActionInterface`](../AuthZen/Models/ActionInterface.md)                                               | The action, for example `new Action('viewer')`                                       |
+| `$resource`  | [`ResourceFilterInterface`](../AuthZen/Models/ResourceFilterInterface.md)                               | The type of resource to find, for example `new ResourceFilter('document')`           |
 | `$context`   | `object` &#124; `null`                                                                                  | Values for conditions, for example `(object) ['ip' => '10.0.0.1']`                   |
 | `$pageToken` | `string` &#124; `null`                                                                                  | The next token of the previous page, or null for the first page                      |
 | `$pageLimit` | `int` &#124; `null`                                                                                     | The most results the page may hold, from 1 to 1000, or null for the server's default |
@@ -280,9 +280,9 @@ $viewers = $client->authZen()->searchSubjects(
 | Name         | Type                                                                                                    | Description                                                                          |
 | ------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `$store`     | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store, or its ID (for example '01JABCDEF')                                       |
-| `$resource`  | `ResourceInterface`                                                                                     | The resource, for example `new Resource('document', 'roadmap')`                      |
-| `$action`    | `ActionInterface`                                                                                       | The action, for example `new Action('viewer')`                                       |
-| `$subject`   | `SubjectFilterInterface`                                                                                | The type of subject to find, for example `new SubjectFilter('user')`                 |
+| `$resource`  | [`ResourceInterface`](../AuthZen/Models/ResourceInterface.md)                                           | The resource, for example `new Resource('document', 'roadmap')`                      |
+| `$action`    | [`ActionInterface`](../AuthZen/Models/ActionInterface.md)                                               | The action, for example `new Action('viewer')`                                       |
+| `$subject`   | [`SubjectFilterInterface`](../AuthZen/Models/SubjectFilterInterface.md)                                 | The type of subject to find, for example `new SubjectFilter('user')`                 |
 | `$context`   | `object` &#124; `null`                                                                                  | Values for conditions, for example `(object) ['ip' => '10.0.0.1']`                   |
 | `$pageToken` | `string` &#124; `null`                                                                                  | The next token of the previous page, or null for the first page                      |
 | `$pageLimit` | `int` &#124; `null`                                                                                     | The most results the page may hold, from 1 to 1000, or null for the server's default |

@@ -58,6 +58,13 @@ Creates a new store with validation. This method creates a new OpenFGA store aft
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success containing the created Store, or Failure with error details
 
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- `Throwable` — If result unwrapping fails
+
 ### deleteStore
 
 ```php
@@ -82,6 +89,13 @@ Deletes a store with optional confirmation. This method deletes a store after op
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with null value, or Failure with error details
 
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- `Throwable` — If result unwrapping fails
+
 ### findStore
 
 ```php
@@ -101,6 +115,13 @@ Finds a store by ID with enhanced error handling. This method retrieves a store 
 #### Returns
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the GetStoreResponse, or Failure with error details
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- `Throwable` — If result unwrapping fails
 
 ### findStoresByName
 
@@ -126,6 +147,13 @@ Finds stores by name pattern. This method searches for stores whose whole name m
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success containing Stores collection of matches, or Failure with error details
 
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- `Throwable` — If result unwrapping fails
+
 ### getOrCreateStore
 
 ```php
@@ -146,6 +174,13 @@ Gets an existing store or creates a new one with the given name. This convenienc
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success containing the Store (existing or new), or Failure with error details
 
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- `Throwable` — If result unwrapping fails
+
 ### listAllStores
 
 ```php
@@ -165,6 +200,13 @@ Lists all stores with simplified pagination. This method retrieves all accessibl
 #### Returns
 
 [`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success containing Stores collection, or Failure with error details
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation or serialization errors occur
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- `Throwable` — If result unwrapping fails
 
 ### listStores
 

@@ -78,12 +78,12 @@ End tracing for an OpenFGA API operation. Completes the trace span started with 
 
 #### Parameters
 
-| Name          | Type                      | Description                                           |
-| ------------- | ------------------------- | ----------------------------------------------------- |
-| `$span`       | `object` &#124; `null`    | The span identifier returned by startOperation()      |
-| `$success`    | `bool`                    | Whether the operation completed successfully          |
-| `$exception`  | `Throwable` &#124; `null` | Optional exception that occurred during the operation |
-| `$attributes` | `array`                   | Additional attributes to record                       |
+| Name          | Type                             | Description                                           |
+| ------------- | -------------------------------- | ----------------------------------------------------- |
+| `$span`       | `object` &#124; `null`           | The span identifier returned by startOperation()      |
+| `$success`    | `bool`                           | Whether the operation completed successfully          |
+| `$exception`  | `Throwable` &#124; `null`        | Optional exception that occurred during the operation |
+| `$attributes` | `array`&lt;`string`, `mixed`&gt; | Additional attributes to record                       |
 
 #### Returns
 
@@ -106,12 +106,12 @@ Record authentication events. Records metrics and traces related to authenticati
 
 #### Parameters
 
-| Name          | Type     | Description                                                                      |
-| ------------- | -------- | -------------------------------------------------------------------------------- |
-| `$event`      | `string` | The authentication event type ('token_request', 'token_refresh', 'auth_failure') |
-| `$success`    | `bool`   | Whether the authentication event was successful                                  |
-| `$duration`   | `float`  | The duration of the authentication operation in seconds                          |
-| `$attributes` | `array`  | Additional event attributes                                                      |
+| Name          | Type                             | Description                                                                      |
+| ------------- | -------------------------------- | -------------------------------------------------------------------------------- |
+| `$event`      | `string`                         | The authentication event type ('token_request', 'token_refresh', 'auth_failure') |
+| `$success`    | `bool`                           | Whether the authentication event was successful                                  |
+| `$duration`   | `float`                          | The duration of the authentication operation in seconds                          |
+| `$attributes` | `array`&lt;`string`, `mixed`&gt; | Additional event attributes                                                      |
 
 #### Returns
 
@@ -169,7 +169,7 @@ Record performance metrics for OpenFGA operations. Records timing and throughput
 | `$duration`   | `float`                                                                                                 | The operation duration in seconds |
 | `$store`      | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store being operated on       |
 | `$model`      | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model used      |
-| `$attributes` | `array`                                                                                                 | Additional metric attributes      |
+| `$attributes` | `array`&lt;`string`, `mixed`&gt;                                                                        | Additional metric attributes      |
 
 #### Returns
 
@@ -217,10 +217,10 @@ Record a telemetry span with attributes. Records a complete telemetry span for e
 
 #### Parameters
 
-| Name          | Type     | Description     |
-| ------------- | -------- | --------------- |
-| `$name`       | `string` | The span name   |
-| `$attributes` | `array`  | Span attributes |
+| Name          | Type                             | Description     |
+| ------------- | -------------------------------- | --------------- |
+| `$name`       | `string`                         | The span name   |
+| `$attributes` | `array`&lt;`string`, `mixed`&gt; | Span attributes |
 
 #### Returns
 
@@ -246,6 +246,10 @@ Start tracing an HTTP request. Creates a new trace span for an outgoing HTTP req
 
 `object` — A span identifier or context that can be passed to endHttpRequest()
 
+#### Throws
+
+- `InvalidArgumentException` — If the PSR-7 implementation rejects an emptied URI part
+
 ### startOperation
 
 ```php
@@ -268,7 +272,7 @@ Start tracing an OpenFGA API operation. Creates a new trace span for a high-leve
 | `$operation`  | `string`                                                                                                | The OpenFGA operation name (for example 'check', 'expand', 'write_tuples') |
 | `$store`      | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                         | The store being operated on                                                |
 | `$model`      | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `string` &#124; `null` | The authorization model being used                                         |
-| `$attributes` | `array`                                                                                                 | Additional span attributes                                                 |
+| `$attributes` | `array`&lt;`string`, `mixed`&gt;                                                                        | Additional span attributes                                                 |
 
 #### Returns
 

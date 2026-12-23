@@ -75,11 +75,15 @@ Validate data against a registered schema and transform it into the target class
 
 #### Parameters
 
-| Name         | Type     | Description                                             |
-| ------------ | -------- | ------------------------------------------------------- |
-| `$data`      | `mixed`  | The raw data to validate (typically an array from JSON) |
-| `$className` | `string` | The fully qualified class name to validate against      |
+| Name         | Type                      | Description                                             |
+| ------------ | ------------------------- | ------------------------------------------------------- |
+| `$data`      | `mixed`                   | The raw data to validate (typically an array from JSON) |
+| `$className` | `class-string`&lt;`T`&gt; | The fully qualified class name to validate against      |
 
 #### Returns
 
 `T` — The validated and transformed object instance
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If validation fails due to invalid data structure, missing required fields, type mismatches, or object creation failures

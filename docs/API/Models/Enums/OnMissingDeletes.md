@@ -8,7 +8,6 @@ How a delete treats a tuple that does not exist in the store. OpenFGA rejects a 
 - [Namespace](#namespace)
 - [Source](#source)
 - [Implements](#implements)
-- [Constants](#constants)
 - [Cases](#cases)
 
 </details>
@@ -25,13 +24,6 @@ How a delete treats a tuple that does not exist in the store. OpenFGA rejects a 
 
 - `UnitEnum`
 - `BackedEnum`
-
-## Constants
-
-| Name     | Value    | Description                                                                                                                                                                                  |
-| -------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ERROR`  | `error`  | Fail the delete when a tuple does not exist. This is the server's default, so the SDK sends nothing for it. Use it when a missing tuple means your application lost track of what it stored. |
-| `IGNORE` | `ignore` | Skip a tuple that does not exist and delete the rest. Use it to make a delete safe to repeat.                                                                                                |
 
 ## Cases
 

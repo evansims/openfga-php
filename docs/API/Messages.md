@@ -8,10 +8,10 @@ Centralized message keys for all exception messages in the OpenFGA PHP SDK. This
 - [Namespace](#namespace)
 - [Source](#source)
 - [Implements](#implements)
-- [Constants](#constants)
 - [Cases](#cases)
 - [Translation Tables](#translation-tables)
 - [Methods](#methods)
+  - [`getGroupedKeys()`](#getgroupedkeys)
   - [`key()`](#key)
 
 </details>
@@ -28,159 +28,6 @@ Centralized message keys for all exception messages in the OpenFGA PHP SDK. This
 
 - `UnitEnum`
 - `BackedEnum`
-
-## Constants
-
-| Name                                         | Value                                                            | Description |
-| -------------------------------------------- | ---------------------------------------------------------------- | ----------- |
-| `ASSERTIONS_EMPTY_COLLECTION`                | `assertions.empty_collection`                                    |             |
-| `ASSERTIONS_INVALID_TUPLE_KEY`               | `assertions.invalid_tuple_key`                                   |             |
-| `ASSERTIONS_NONE_STORED`                     | `assertions.none_stored`                                         |             |
-| `ASSERTIONS_RESULT_MISSING`                  | `assertions.result_missing`                                      |             |
-| `AUTH_ACCESS_TOKEN_MUST_BE_STRING`           | `auth.access_token_must_be_string`                               |             |
-| `AUTH_ERROR_TOKEN_EXPIRED`                   | `exception.auth.token_expired`                                   |             |
-| `AUTH_ERROR_TOKEN_INVALID`                   | `exception.auth.token_invalid`                                   |             |
-| `AUTH_ERROR_TOKEN_REQUEST_FAILED`            | `exception.auth.token_request_failed`                            |             |
-| `AUTH_EXPIRES_IN_MUST_BE_INTEGER`            | `auth.expires_in_must_be_integer`                                |             |
-| `AUTH_INVALID_RESPONSE_FORMAT`               | `auth.invalid_response_format`                                   |             |
-| `AUTH_MISSING_REQUIRED_FIELDS`               | `auth.missing_required_fields`                                   |             |
-| `AUTH_UNSUPPORTED_TOKEN_TYPE`                | `auth.unsupported_token_type`                                    |             |
-| `AUTH_USER_MESSAGE_TOKEN_EXPIRED`            | `auth.user_message.token_expired`                                |             |
-| `AUTH_USER_MESSAGE_TOKEN_INVALID`            | `auth.user_message.token_invalid`                                |             |
-| `AUTH_USER_MESSAGE_TOKEN_REQUEST_FAILED`     | `auth.user_message.token_request_failed`                         |             |
-| `BATCH_TUPLE_CHUNK_SIZE_EXCEEDED`            | `validation.batch_tuple_chunk_size_exceeded`                     |             |
-| `BATCH_TUPLE_CHUNK_SIZE_POSITIVE`            | `validation.batch_tuple_chunk_size_positive`                     |             |
-| `CLIENT_ERROR_AUTHENTICATION`                | `exception.client.authentication`                                |             |
-| `CLIENT_ERROR_CONFIGURATION`                 | `exception.client.configuration`                                 |             |
-| `CLIENT_ERROR_NETWORK`                       | `exception.client.network`                                       |             |
-| `CLIENT_ERROR_SERIALIZATION`                 | `exception.client.serialization`                                 |             |
-| `CLIENT_ERROR_VALIDATION`                    | `exception.client.validation`                                    |             |
-| `CLIENT_URL_REQUIRED`                        | `client.url_required`                                            |             |
-| `COLLECTION_INVALID_ITEM_INSTANCE`           | `collection.invalid_item_instance`                               |             |
-| `COLLECTION_INVALID_ITEM_TYPE_INTERFACE`     | `collection.invalid_item_type_interface`                         |             |
-| `COLLECTION_INVALID_KEY_TYPE`                | `collection.invalid_key_type`                                    |             |
-| `COLLECTION_INVALID_POSITION`                | `collection.invalid_position`                                    |             |
-| `COLLECTION_INVALID_VALUE_TYPE`              | `collection.invalid_value_type`                                  |             |
-| `COLLECTION_KEY_MUST_BE_STRING`              | `collection.key_must_be_string`                                  |             |
-| `COLLECTION_UNDEFINED_ITEM_TYPE`             | `collection.undefined_item_type`                                 |             |
-| `CONFIG_ERROR_HTTP_CLIENT_MISSING`           | `exception.config.http_client_missing`                           |             |
-| `CONFIG_ERROR_HTTP_REQUEST_FACTORY_MISSING`  | `exception.config.http_request_factory_missing`                  |             |
-| `CONFIG_ERROR_HTTP_RESPONSE_FACTORY_MISSING` | `exception.config.http_response_factory_missing`                 |             |
-| `CONFIG_ERROR_HTTP_STREAM_FACTORY_MISSING`   | `exception.config.http_stream_factory_missing`                   |             |
-| `CONFIG_ERROR_INVALID_LANGUAGE`              | `exception.config.invalid_language`                              |             |
-| `CONFIG_ERROR_INVALID_RETRY_COUNT`           | `exception.config.invalid_retry_count`                           |             |
-| `CONFIG_ERROR_INVALID_URL`                   | `exception.config.invalid_url`                                   |             |
-| `CONSISTENCY_HIGHER_CONSISTENCY_DESCRIPTION` | `consistency.higher_consistency.description`                     |             |
-| `CONSISTENCY_MINIMIZE_LATENCY_DESCRIPTION`   | `consistency.minimize_latency.description`                       |             |
-| `CONSISTENCY_UNSPECIFIED_DESCRIPTION`        | `consistency.unspecified.description`                            |             |
-| `DSL_DUPLICATE_CONDITION`                    | `dsl.duplicate_condition`                                        |             |
-| `DSL_DUPLICATE_CONDITION_PARAMETER`          | `dsl.duplicate_condition_parameter`                              |             |
-| `DSL_DUPLICATE_RELATION`                     | `dsl.duplicate_relation`                                         |             |
-| `DSL_DUPLICATE_TYPE`                         | `dsl.duplicate_type`                                             |             |
-| `DSL_INPUT_EMPTY`                            | `dsl.input_empty`                                                |             |
-| `DSL_INPUT_TOO_LARGE`                        | `dsl.input_too_large`                                            |             |
-| `DSL_INVALID_COMPUTED_USERSET`               | `dsl.invalid_computed_userset`                                   |             |
-| `DSL_INVALID_COMPUTED_USERSET_RELATION`      | `dsl.invalid_computed_userset_relation`                          |             |
-| `DSL_INVALID_CONDITION`                      | `dsl.invalid_condition`                                          |             |
-| `DSL_INVALID_CONDITION_PARAMETER`            | `dsl.invalid_condition_parameter`                                |             |
-| `DSL_NESTING_TOO_DEEP`                       | `dsl.nesting_too_deep`                                           |             |
-| `DSL_PARSE_FAILED`                           | `dsl.parse_failed`                                               |             |
-| `DSL_PATTERN_EMPTY`                          | `dsl.pattern_empty`                                              |             |
-| `DSL_UNBALANCED_PARENTHESES_CLOSING`         | `dsl.unbalanced_parentheses_closing`                             |             |
-| `DSL_UNBALANCED_PARENTHESES_OPENING`         | `dsl.unbalanced_parentheses_opening`                             |             |
-| `DSL_UNRECOGNIZED_LINE`                      | `dsl.unrecognized_line`                                          |             |
-| `DSL_UNRECOGNIZED_TERM`                      | `dsl.unrecognized_term`                                          |             |
-| `HELPER_CLIENT_MISSING`                      | `client.helper_client_missing`                                   |             |
-| `INVALID_BATCH_CHECK_EMPTY`                  | `validation.batch_check_empty`                                   |             |
-| `INVALID_CORRELATION_ID`                     | `validation.invalid_correlation_id`                              |             |
-| `INVALID_CORRELATION_ID_DUPLICATE`           | `validation.duplicate_correlation_id`                            |             |
-| `JWT_INVALID_AUDIENCE`                       | `auth.jwt.invalid_audience`                                      |             |
-| `JWT_INVALID_FORMAT`                         | `auth.jwt.invalid_format`                                        |             |
-| `JWT_INVALID_HEADER`                         | `auth.jwt.invalid_header`                                        |             |
-| `JWT_INVALID_ISSUER`                         | `auth.jwt.invalid_issuer`                                        |             |
-| `JWT_INVALID_PAYLOAD`                        | `auth.jwt.invalid_payload`                                       |             |
-| `JWT_MISSING_REQUIRED_CLAIMS`                | `auth.jwt.missing_required_claims`                               |             |
-| `JWT_TOKEN_EXPIRED`                          | `auth.jwt.token_expired`                                         |             |
-| `JWT_TOKEN_NOT_YET_VALID`                    | `auth.jwt.token_not_yet_valid`                                   |             |
-| `MODEL_CONDITION_PARAMETER_NAME_REQUIRED`    | `model.condition_parameter_name_required`                        |             |
-| `MODEL_DUPLICATE_CONDITION`                  | `model.duplicate_condition`                                      |             |
-| `MODEL_DUPLICATE_TYPE`                       | `model.duplicate_type`                                           |             |
-| `MODEL_INVALID_IDENTIFIER_FORMAT`            | `model.invalid_identifier_format`                                |             |
-| `MODEL_INVALID_TUPLE_KEY`                    | `model.invalid_tuple_key`                                        |             |
-| `MODEL_LEAF_MISSING_CONTENT`                 | `model.leaf_missing_content`                                     |             |
-| `MODEL_NO_MODELS_IN_STORE`                   | `model.no_models_in_store`                                       |             |
-| `MODEL_SOURCE_INFO_FILE_EMPTY`               | `model.source_info_file_empty`                                   |             |
-| `MODEL_STORE_MISMATCH`                       | `model.store_mismatch`                                           |             |
-| `MODEL_TYPE_DEFINITIONS_EMPTY`               | `model.type_definitions_empty`                                   |             |
-| `MODEL_TYPED_WILDCARD_TYPE_EMPTY`            | `model.typed_wildcard_type_empty`                                |             |
-| `NETWORK_CONTINUATION_TOKEN_REPEATED`        | `network.continuation_token_repeated`                            |             |
-| `NETWORK_ERROR`                              | `network.error`                                                  |             |
-| `NETWORK_ERROR_CONFLICT`                     | `exception.network.conflict`                                     |             |
-| `NETWORK_ERROR_FORBIDDEN`                    | `exception.network.forbidden`                                    |             |
-| `NETWORK_ERROR_INVALID`                      | `exception.network.invalid`                                      |             |
-| `NETWORK_ERROR_REQUEST`                      | `exception.network.request`                                      |             |
-| `NETWORK_ERROR_SERVER`                       | `exception.network.server`                                       |             |
-| `NETWORK_ERROR_TIMEOUT`                      | `exception.network.timeout`                                      |             |
-| `NETWORK_ERROR_UNAUTHENTICATED`              | `exception.network.unauthenticated`                              |             |
-| `NETWORK_ERROR_UNDEFINED_ENDPOINT`           | `exception.network.undefined_endpoint`                           |             |
-| `NETWORK_ERROR_UNEXPECTED`                   | `exception.network.unexpected`                                   |             |
-| `NETWORK_LISTING_NO_RESULTS`                 | `network.listing_no_results`                                     |             |
-| `NETWORK_OPERATION_RESPONSE_TOO_LARGE`       | `network.operation_response_too_large`                           |             |
-| `NETWORK_RESPONSE_TOO_LARGE`                 | `network.response_too_large`                                     |             |
-| `NETWORK_STREAM_LINE_TOO_LARGE`              | `network.stream_line_too_large`                                  |             |
-| `NETWORK_STREAM_NO_RESULTS`                  | `network.stream_no_results`                                      |             |
-| `NETWORK_STREAM_STALLED`                     | `network.stream_stalled`                                         |             |
-| `NETWORK_UNEXPECTED_STATUS`                  | `network.unexpected_status`                                      |             |
-| `NO_LAST_REQUEST_FOUND`                      | `client.no_last_request_found`                                   |             |
-| `REQUEST_AUTHZEN_PAGE_LIMIT_INVALID`         | `request.authzen_page_limit_invalid`                             |             |
-| `REQUEST_CONTINUATION_TOKEN_EMPTY`           | `request.continuation_token_empty`                               |             |
-| `REQUEST_INVALID_ENCODING`                   | `request.invalid_encoding`                                       |             |
-| `REQUEST_MODEL_ID_EMPTY`                     | `request.model_id_empty`                                         |             |
-| `REQUEST_MODEL_ID_INVALID`                   | `request.model_id_invalid`                                       |             |
-| `REQUEST_OBJECT_EMPTY`                       | `request.object_empty`                                           |             |
-| `REQUEST_OBJECT_TYPE_EMPTY`                  | `request.object_type_empty`                                      |             |
-| `REQUEST_PAGE_SIZE_INVALID`                  | `request.page_size_invalid`                                      |             |
-| `REQUEST_RELATION_EMPTY`                     | `request.relation_empty`                                         |             |
-| `REQUEST_STORE_ID_EMPTY`                     | `request.store_id_empty`                                         |             |
-| `REQUEST_STORE_ID_INVALID`                   | `request.store_id_invalid`                                       |             |
-| `REQUEST_STORE_NAME_EMPTY`                   | `request.store_name_empty`                                       |             |
-| `REQUEST_TRANSACTIONAL_LIMIT_EXCEEDED`       | `request.transactional_limit_exceeded`                           |             |
-| `REQUEST_TYPE_EMPTY`                         | `request.type_empty`                                             |             |
-| `REQUEST_USER_EMPTY`                         | `request.user_empty`                                             |             |
-| `RESPONSE_UNEXPECTED_TYPE`                   | `response.unexpected_type`                                       |             |
-| `RESULT_FAILURE_NO_VALUE`                    | `result.failure_no_value`                                        |             |
-| `RESULT_SUCCESS_NO_ERROR`                    | `result.success_no_error`                                        |             |
-| `SCHEMA_CLASS_NOT_FOUND`                     | `schema.class_not_found`                                         |             |
-| `SCHEMA_ITEM_TYPE_NOT_FOUND`                 | `schema.item_type_not_found`                                     |             |
-| `SCHEMA_VALUE_NOT_ACCEPTED`                  | `schema.value_not_accepted`                                      |             |
-| `SERIALIZATION_ERROR_COULD_NOT_ADD_ITEMS`    | `exception.serialization.could_not_add_items_to_collection`      |             |
-| `SERIALIZATION_ERROR_EMPTY_COLLECTION`       | `exception.serialization.empty_collection`                       |             |
-| `SERIALIZATION_ERROR_INVALID_ITEM_TYPE`      | `exception.serialization.invalid_item_type`                      |             |
-| `SERIALIZATION_ERROR_MISSING_REQUIRED_PARAM` | `exception.serialization.missing_required_constructor_parameter` |             |
-| `SERIALIZATION_ERROR_RESPONSE`               | `exception.serialization.response`                               |             |
-| `SERIALIZATION_ERROR_UNDEFINED_ITEM_TYPE`    | `exception.serialization.undefined_item_type`                    |             |
-| `SERVICE_AUTHORIZATION_NOT_AVAILABLE`        | `service.authorization_not_available`                            |             |
-| `SERVICE_HTTP_NOT_AVAILABLE`                 | `service.http_not_available`                                     |             |
-| `SERVICE_SCHEMA_VALIDATOR_NOT_AVAILABLE`     | `service.schema_validator_not_available`                         |             |
-| `SERVICE_STORE_REPOSITORY_NOT_AVAILABLE`     | `service.store_repository_not_available`                         |             |
-| `SERVICE_TUPLE_FILTER_NOT_AVAILABLE`         | `service.tuple_filter_not_available`                             |             |
-| `SERVICE_TUPLE_REPOSITORY_NOT_AVAILABLE`     | `service.tuple_repository_not_available`                         |             |
-| `STORE_NAME_REQUIRED`                        | `store.name_required`                                            |             |
-| `STORE_NAME_TOO_LONG`                        | `store.name_too_long`                                            |             |
-| `STORE_NOT_FOUND`                            | `store.not_found`                                                |             |
-| `TRANSLATION_FILE_NOT_FOUND`                 | `translation.file_not_found`                                     |             |
-| `TRANSLATION_UNSUPPORTED_FORMAT`             | `translation.unsupported_format`                                 |             |
-| `TUPLE_NOT_FOUND`                            | `tuple.not_found`                                                |             |
-| `TUPLE_OPERATION_DELETE_DESCRIPTION`         | `tuple_operation.delete.description`                             |             |
-| `TUPLE_OPERATION_WRITE_DESCRIPTION`          | `tuple_operation.write.description`                              |             |
-| `TUPLE_WRITE_DELETE_CONFLICT`                | `tuple.write_delete_conflict`                                    |             |
-| `TUPLE_WRITTEN_TWICE`                        | `tuple.written_twice`                                            |             |
-| `YAML_CANNOT_READ_FILE`                      | `yaml.cannot_read_file`                                          |             |
-| `YAML_FILE_DOES_NOT_EXIST`                   | `yaml.file_does_not_exist`                                       |             |
-| `YAML_INVALID_STRUCTURE`                     | `yaml.invalid_structure`                                         |             |
-| `YAML_INVALID_SYNTAX_EMPTY_KEY`              | `yaml.invalid_syntax_empty_key`                                  |             |
-| `YAML_INVALID_SYNTAX_MISSING_COLON`          | `yaml.invalid_syntax_missing_colon`                              |             |
-| `YAML_INVALID_SYNTAX_MISSING_VALUE`          | `yaml.invalid_syntax_missing_value`                              |             |
 
 ## Cases
 
@@ -3152,6 +2999,20 @@ The following tables show all available translations for each message key used t
 | Chinese (Simplified)   | 第%line_number%行YAML语法无效：缺少值                                     |
 
 ## Methods
+
+### getGroupedKeys
+
+```php
+public static function getGroupedKeys(): string[][]
+```
+
+Get all message keys grouped by category.
+
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Messages.php#L468)
+
+#### Returns
+
+`string[]`[]
 
 ### key
 

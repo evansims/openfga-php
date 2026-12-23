@@ -46,4 +46,8 @@ Filter duplicate tuples from writes and deletes collections. Two writes with the
 
 #### Returns
 
-`array` — Filtered writes and deletes, null if empty
+`array{0: TupleKeysInterface|null, 1: TupleKeysInterface|null}` — Filtered writes and deletes, null if empty
+
+#### Throws
+
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If a write and a delete, or two writes, share user, relation and object but differ in condition, such as user:anne viewer document:1 written with in_region and deleted without it

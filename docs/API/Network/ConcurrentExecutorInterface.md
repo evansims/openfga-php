@@ -50,6 +50,10 @@ Execute multiple tasks in parallel. Executes the provided tasks concurrently up 
 
 `array`&lt;`int`, `T` &#124; `Throwable`&gt; — Array of results or exceptions in the same order as tasks
 
+#### Throws
+
+- `Throwable` — If any task fails and error handling is not configured
+
 ### getMaxRecommendedConcurrency
 
 ```php

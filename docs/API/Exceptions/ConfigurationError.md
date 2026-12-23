@@ -8,7 +8,6 @@ Configuration error types for the OpenFGA SDK. Defines specific configuration-re
 - [Namespace](#namespace)
 - [Source](#source)
 - [Implements](#implements)
-- [Constants](#constants)
 - [Cases](#cases)
 - [Methods](#methods)
   - [`exception()`](#exception)
@@ -29,18 +28,6 @@ Configuration error types for the OpenFGA SDK. Defines specific configuration-re
 
 - `UnitEnum`
 - `BackedEnum`
-
-## Constants
-
-| Name                         | Value                           | Description |
-| ---------------------------- | ------------------------------- | ----------- |
-| `HttpClientMissing`          | `http_client_missing`           |             |
-| `HttpRequestFactoryMissing`  | `http_request_factory_missing`  |             |
-| `HttpResponseFactoryMissing` | `http_response_factory_missing` |             |
-| `HttpStreamFactoryMissing`   | `http_stream_factory_missing`   |             |
-| `InvalidLanguage`            | `invalid_language`              |             |
-| `InvalidRetryCount`          | `invalid_retry_count`           |             |
-| `InvalidUrl`                 | `invalid_url`                   |             |
 
 ## Cases
 
@@ -73,16 +60,21 @@ Create a new ConfigurationException for this error type. Factory method that cre
 
 #### Parameters
 
-| Name        | Type                                                                   | Description                                                                                            |
-| ----------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `$request`  | [`RequestInterface`](../Requests/RequestInterface.md) &#124; `null`    | The PSR-7 HTTP request being processed when configuration error occurred, if applicable                |
-| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) &#124; `null` | The PSR-7 HTTP response received, if applicable                                                        |
-| `$context`  | `array`&lt;`string`, `mixed`&gt;                                       | Additional context data including configuration details, missing components, and debugging information |
-| `$prev`     | `Throwable` &#124; `null`                                              | The previous throwable used for exception chaining, if any                                             |
+| Name        | Type                                               | Description                                                                                            |
+| ----------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `$request`  | `Psr\Http\Message\RequestInterface` &#124; `null`  | The PSR-7 HTTP request being processed when configuration error occurred, if applicable                |
+| `$response` | `Psr\Http\Message\ResponseInterface` &#124; `null` | The PSR-7 HTTP response received, if applicable                                                        |
+| `$context`  | `array`&lt;`string`, `mixed`&gt;                   | Additional context data including configuration details, missing components, and debugging information |
+| `$prev`     | `Throwable` &#124; `null`                          | The previous throwable used for exception chaining, if any                                             |
 
 #### Returns
 
 [`ConfigurationException`](ConfigurationException.md) — The newly created ConfigurationException instance with comprehensive error context
+
+#### Throws
+
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If location capture fails
 
 ### getRequiredPsrInterface
 

@@ -61,13 +61,20 @@ Get an authentication request context if this strategy requires token acquisitio
 
 #### Parameters
 
-| Name             | Type                     | Description                               |
-| ---------------- | ------------------------ | ----------------------------------------- |
-| `$streamFactory` | `StreamFactoryInterface` | Factory for creating request body streams |
+| Name             | Type                                      | Description                               |
+| ---------------- | ----------------------------------------- | ----------------------------------------- |
+| `$streamFactory` | `Psr\Http\Message\StreamFactoryInterface` | Factory for creating request body streams |
 
 #### Returns
 
 [`RequestContext`](../Network/RequestContext.md) &#124; `null` — The authentication request context, or null if not needed
+
+#### Throws
+
+- [`AuthenticationException`](../Exceptions/AuthenticationException.md) — If a credential is blank or the issuer is not a valid http or https URL
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `LogicException` — If the held client secret or issuer is not a string
+- `ReflectionException` — If exception location capture fails
 
 ### getAuthorizationHeader
 
@@ -82,6 +89,10 @@ Get the authorization header value for API requests. Returns the authorization h
 #### Returns
 
 `string` &#124; `null` — The authorization header value, or null if no authentication is needed
+
+#### Throws
+
+- `LogicException` — If the held token's value is not a string
 
 ### getToken
 
@@ -109,13 +120,22 @@ Handle the authentication response and update the stored token. Processes the OA
 
 #### Parameters
 
-| Name        | Type                                                     | Description                                       |
-| ----------- | -------------------------------------------------------- | ------------------------------------------------- |
-| `$response` | [`ResponseInterface`](../Responses/ResponseInterface.md) | The authentication response from the OAuth server |
+| Name        | Type                                 | Description                                       |
+| ----------- | ------------------------------------ | ------------------------------------------------- |
+| `$response` | `Psr\Http\Message\ResponseInterface` | The authentication response from the OAuth server |
 
 #### Returns
 
 `void`
+
+#### Throws
+
+- [`AuthenticationException`](../Exceptions/AuthenticationException.md) — If the token has already expired when it arrives
+- [`ClientThrowable`](../Exceptions/ClientThrowable.md) — If the response format is invalid, contains unexpected data types, or is missing required fields
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `JsonException` — If JSON parsing of the response fails
+- `ReflectionException` — If location capture fails during exception creation
+- `RuntimeException` — If reading the response body fails
 
 ### requiresAuthentication
 

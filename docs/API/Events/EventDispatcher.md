@@ -48,10 +48,10 @@ Register an event listener for a specific event type.
 
 #### Parameters
 
-| Name         | Type       | Description                                             |
-| ------------ | ---------- | ------------------------------------------------------- |
-| `$eventType` | `string`   | The class name or identifier of the event to listen for |
-| `$listener`  | `callable` | The callable to invoke when the event is dispatched     |
+| Name         | Type                     | Description                                             |
+| ------------ | ------------------------ | ------------------------------------------------------- |
+| `$eventType` | `string`                 | The class name or identifier of the event to listen for |
+| `$listener`  | `callable(object): void` | The callable to invoke when the event is dispatched     |
 
 #### Returns
 

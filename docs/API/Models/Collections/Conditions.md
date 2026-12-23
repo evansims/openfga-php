@@ -72,13 +72,19 @@ Add an item to the end of the collection. This method appends a new model object
 
 #### Parameters
 
-| Name    | Type  | Description                                       |
-| ------- | ----- | ------------------------------------------------- |
-| `$item` | mixed | The OpenFGA model object to add to the collection |
+| Name    | Type                                                       | Description                                       |
+| ------- | ---------------------------------------------------------- | ------------------------------------------------- |
+| `$item` | [`ConditionInterface`](../../Models/ConditionInterface.md) | The OpenFGA model object to add to the collection |
 
 #### Returns
 
-`static` — The same collection instance for method chaining
+`$this` — The same collection instance for method chaining
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the item is not a condition, or the collection holds a condition of its name
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### clear
 
@@ -116,7 +122,13 @@ public function current(): OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../../Models/ModelInterface.md)
+[`ConditionInterface`](../../Models/ConditionInterface.md)
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the current position key is not an integer
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### every
 
@@ -130,9 +142,9 @@ Check if all items in the collection match the given condition. This method test
 
 #### Parameters
 
-| Name        | Type       | Description                                           |
-| ----------- | ---------- | ----------------------------------------------------- |
-| `$callback` | `callable` | A function that tests each item and returns a boolean |
+| Name        | Type                                 | Description                                           |
+| ----------- | ------------------------------------ | ----------------------------------------------------- |
+| `$callback` | `callable(ConditionInterface): bool` | A function that tests each item and returns a boolean |
 
 #### Returns
 
@@ -150,13 +162,19 @@ Create a new collection containing only items that match the condition. This met
 
 #### Parameters
 
-| Name        | Type       | Description                                           |
-| ----------- | ---------- | ----------------------------------------------------- |
-| `$callback` | `callable` | A function that tests each item and returns a boolean |
+| Name        | Type                                 | Description                                           |
+| ----------- | ------------------------------------ | ----------------------------------------------------- |
+| `$callback` | `callable(ConditionInterface): bool` | A function that tests each item and returns a boolean |
 
 #### Returns
 
 `static` — A new collection containing only the matching items
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the filtered items fail validation during construction
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### first
 
@@ -170,9 +188,13 @@ Get the first item in the collection, optionally matching a condition. When call
 
 #### Parameters
 
-| Name        | Type                     | Description                         |
-| ----------- | ------------------------ | ----------------------------------- |
-| `$callback` | `callable` &#124; `null` | Optional function to test each item |
+| Name        | Type                                               | Description                         |
+| ----------- | -------------------------------------------------- | ----------------------------------- |
+| `$callback` | `callable(ConditionInterface): bool` &#124; `null` | Optional function to test each item |
+
+#### Returns
+
+[`ConditionInterface`](../../Models/ConditionInterface.md) &#124; `null` — The first matching item, or null if none found
 
 ### get
 
@@ -189,6 +211,10 @@ Get an item by its position in the collection. This method retrieves the item at
 | Name      | Type  | Description                                |
 | --------- | ----- | ------------------------------------------ |
 | `$offset` | `int` | The index position of the item to retrieve |
+
+#### Returns
+
+[`ConditionInterface`](../../Models/ConditionInterface.md) &#124; `null` — The item at the specified position, or null if not found
 
 ### isEmpty
 
@@ -214,7 +240,7 @@ public function jsonSerialize(): array
 
 #### Returns
 
-`array`
+`array`&lt;`string`, `array`&lt;`string`, `mixed`&gt;&gt;
 
 ### key
 
@@ -229,6 +255,12 @@ Get the current iterator key. This method returns the current position in the co
 #### Returns
 
 `int` — The current iterator position
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the current position key is not an integer
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### next
 
@@ -280,7 +312,7 @@ public function offsetGet(mixed $offset): ?OpenFGA\Models\ModelInterface
 
 #### Returns
 
-[`ModelInterface`](../../Models/ModelInterface.md) &#124; `null`
+[`ConditionInterface`](../../Models/ConditionInterface.md) &#124; `null`
 
 ### offsetSet
 
@@ -292,14 +324,20 @@ public function offsetSet(mixed $offset, mixed $value): void
 
 #### Parameters
 
-| Name      | Type    | Description |
-| --------- | ------- | ----------- |
-| `$offset` | `mixed` |             |
-| `$value`  | `mixed` |             |
+| Name      | Type                                                       | Description |
+| --------- | ---------------------------------------------------------- | ----------- |
+| `$offset` | `int` &#124; `string` &#124; `null`                        |             |
+| `$value`  | [`ConditionInterface`](../../Models/ConditionInterface.md) |             |
 
 #### Returns
 
 `void`
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the value is not a condition, or another index holds a condition of its name
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
 
 ### offsetUnset
 
@@ -331,14 +369,14 @@ Reduce the collection to a single value using a callback function. This method i
 
 #### Parameters
 
-| Name        | Type       | Description                                              |
-| ----------- | ---------- | -------------------------------------------------------- |
-| `$initial`  | `mixed`    | The initial value to start the reduction                 |
-| `$callback` | `callable` | A function that accepts the accumulator and current item |
+| Name        | Type                                 | Description                                              |
+| ----------- | ------------------------------------ | -------------------------------------------------------- |
+| `$initial`  | `U`                                  | The initial value to start the reduction                 |
+| `$callback` | `callable(U, ConditionInterface): U` | A function that accepts the accumulator and current item |
 
 #### Returns
 
-`mixed` — The final accumulated value
+`U` — The final accumulated value
 
 ### rewind
 
@@ -356,19 +394,21 @@ Reset the iterator to the beginning of the collection. This method moves the int
 
 ### schema
 
-*<small>Implements Models\Collections\IndexedCollectionInterface</small>*
-
 ```php
-public function schema(): CollectionSchemaInterface
+public static function schema(): OpenFGA\Schemas\CollectionSchemaInterface
 ```
 
 Get the schema definition for this collection type. Returns the schema that defines the structure, validation rules, and serialization behavior for this collection type. The schema specifies the expected item type, validation constraints, and transformation rules that ensure all items in the collection conform to OpenFGA data requirements. Collection schemas enable: - Type validation for all added items - Consistent serialization across different contexts - API compatibility verification - Runtime type checking and error reporting The schema system ensures that authorization data maintains integrity throughout processing, preventing type mismatches that could lead to authorization failures or security vulnerabilities.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L74)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/Conditions.php#L62)
 
 #### Returns
 
-`CollectionSchemaInterface` — The schema definition containing validation rules and type constraints for this collection
+[`CollectionSchemaInterface`](../../Schemas/CollectionSchemaInterface.md) — The schema definition containing validation rules and type constraints for this collection
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If the item type is not properly defined or schema configuration is invalid
 
 ### some
 
@@ -382,9 +422,9 @@ Check if at least one item in the collection matches the given condition. This m
 
 #### Parameters
 
-| Name        | Type       | Description                                           |
-| ----------- | ---------- | ----------------------------------------------------- |
-| `$callback` | `callable` | A function that tests each item and returns a boolean |
+| Name        | Type                                 | Description                                           |
+| ----------- | ------------------------------------ | ----------------------------------------------------- |
+| `$callback` | `callable(ConditionInterface): bool` | A function that tests each item and returns a boolean |
 
 #### Returns
 
@@ -402,7 +442,7 @@ Convert the collection to a standard PHP array. This method creates a native PHP
 
 #### Returns
 
-`array` — A standard PHP array containing all collection items
+`array`&lt;`int` &#124; `string`, [`ConditionInterface`](../../Models/ConditionInterface.md)&gt; — A standard PHP array containing all collection items
 
 ### valid
 
@@ -430,10 +470,17 @@ Copy the collection and add items to the copy. The copy holds this collection's 
 
 #### Parameters
 
-| Name     | Type  | Description              |
-| -------- | ----- | ------------------------ |
-| `$items` | mixed | Items to add to the copy |
+| Name     | Type                                                                                                                                           | Description              |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `$items` | `iterable`&lt;[`ConditionInterface`](../../Models/ConditionInterface.md)&gt; &#124; [`ConditionInterface`](../../Models/ConditionInterface.md) | Items to add to the copy |
 
 #### Returns
 
 `static` — A new collection holding the items of both
+
+#### Throws
+
+- [`ClientThrowable`](../../Exceptions/ClientThrowable.md) — If any items fail validation during addition
+- `InvalidArgumentException` — If message translation parameters are invalid
+- `ReflectionException` — If exception location capture fails
+- [`ClientException`](../../Exceptions/ClientException.md) — If any item is not of the expected type
