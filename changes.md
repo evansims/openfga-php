@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-23 01:16 | [#198 chore: bind example servers to localhost; steady the token leak test](https://github.com/evansims/openfga-php/pull/198) | 98.0% | no change |  |
 | 2026-12-22 23:45 | [#197 chore: release 1.8.0](https://github.com/evansims/openfga-php/pull/197) | 98.0% | no change |  |
 | 2026-12-22 23:40 | [#195 chore: regenerate the API reference in composer release](https://github.com/evansims/openfga-php/pull/195) | 98.0% | no change |  |
 | 2026-12-22 23:35 | [#196 feat: opt-in token renewal interfaces and a client credentials scope](https://github.com/evansims/openfga-php/pull/196) | 98.0% | no change | 1 removed: [src/Authentication/ClientCredentialAuthentication.php](tree/src/Authentication/ClientCredentialAuthentication.php.md) no change, [src/Client.php](tree/src/Client.php.md) no change, [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) no change and 2 more |
