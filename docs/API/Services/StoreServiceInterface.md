@@ -148,15 +148,15 @@ public function listAllStores(int|null $maxItems = NULL): FailureInterface|Succe
 
 ```
 
-Lists all stores with simplified pagination. This method retrieves all accessible stores, automatically handling pagination to return a complete collection. It abstracts away the complexity of dealing with continuation tokens for most use cases. When the server returns a continuation token it already returned in the same listing, or 100 pages in a row that carry a token but no stores, the listing cannot finish, so this returns a Failure holding a NetworkException (NetworkError::Unexpected) instead of requesting the same pages again.
+Lists all stores with simplified pagination. This method retrieves all accessible stores, automatically handling pagination to return a complete collection. It abstracts away the complexity of dealing with continuation tokens for most use cases. Pass `$maxItems` to stop after that many stores. Each page then asks only for what is still needed, at most 100 stores, and the collection never holds more than `$maxItems`, even when the server sends more. When the server returns a continuation token it already returned in the same listing, or 100 pages in a row that carry a token but no stores, the listing cannot finish, so this returns a Failure holding a NetworkException (NetworkError::Unexpected) instead of requesting the same pages again.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreServiceInterface.php#L108)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreServiceInterface.php#L112)
 
 #### Parameters
 
-| Name        | Type                | Description                                         |
-| ----------- | ------------------- | --------------------------------------------------- |
-| `$maxItems` | `int` &#124; `null` | Maximum number of stores to retrieve (null for all) |
+| Name        | Type                | Description                                                     |
+| ----------- | ------------------- | --------------------------------------------------------------- |
+| `$maxItems` | `int` &#124; `null` | The most stores to return (for example 100), or null for all; a |
 
 #### Returns
 
@@ -175,7 +175,7 @@ public function listStores(
 
 Lists stores with pagination support. This method retrieves stores with explicit pagination control, allowing you to specify continuation tokens for iterating through large result sets.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreServiceInterface.php#L123)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreServiceInterface.php#L127)
 
 #### Parameters
 

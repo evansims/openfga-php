@@ -61,6 +61,7 @@ Get the code the server gives when the check itself was wrong. The server sets t
 $code = $result->getError()?->getInputError();
 
 if (null !== $code) {
+    $code = json_encode(substr($code, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
     echo "Check {$correlationId} was refused ({$code}); correct the check or the model\n";
 }
 

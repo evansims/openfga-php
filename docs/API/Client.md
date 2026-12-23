@@ -857,21 +857,20 @@ if ($result->succeeded()) {
 
 ```
 
-**Find both users and groups with access:**
+**Find both users and groups with access, with one call per type:**
 
 ```php
-$userFilters = new UserTypeFilters([
-    new UserTypeFilter('user'),
-    new UserTypeFilter('group')
-]);
+$editors = [];
 
-$result = $client->listUsers(
-    store: 'store-id',
-    model: 'model-id',
-    object: 'document:sensitive',
-    relation: 'editor',
-    userFilters: $userFilters
-);
+foreach ([new UserTypeFilter('user'), new UserTypeFilter('group', 'member')] as $filter) {
+    $editors[$filter->getType()] = $client->listUsers(
+        store: 'store-id',
+        model: 'model-id',
+        object: 'document:sensitive',
+        relation: 'editor',
+        userFilters: new UserTypeFilters([$filter])
+    )->unwrap()->getUsers();
+}
 /
 
 ```
@@ -880,16 +879,16 @@ $result = $client->listUsers(
 
 #### Parameters
 
-| Name                | Type                                                                                                               | Description                                     |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `$store`            | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store to query                              |
-| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model to use, or null for the |
-| `$object`           | `string`                                                                                                           | The object to check relationships for           |
-| `$relation`         | `string`                                                                                                           | The relationship to check                       |
-| `$userFilters`      | [`UserTypeFiltersInterface`](Models/Collections/UserTypeFiltersInterface.md)                                       | Filters for user types to include               |
-| `$context`          | `object` &#124; `null`                                                                                             | Additional context for evaluation               |
-| `$contextualTuples` | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | Additional tuples for contextual evaluation     |
-| `$consistency`      | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`                                                         | Override the default consistency level          |
+| Name                | Type                                                                                                               | Description                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `$store`            | [`StoreInterface`](Models/StoreInterface.md) &#124; `string`                                                       | The store to query                                   |
+| `$model`            | [`AuthorizationModelInterface`](Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model to use, or null for the      |
+| `$object`           | `string`                                                                                                           | The object to check relationships for                |
+| `$relation`         | `string`                                                                                                           | The relationship to check                            |
+| `$userFilters`      | [`UserTypeFiltersInterface`](Models/Collections/UserTypeFiltersInterface.md)                                       | The type of user to include; OpenFGA v1.23.1 accepts |
+| `$context`          | `object` &#124; `null`                                                                                             | Additional context for evaluation                    |
+| `$contextualTuples` | [`TupleKeysInterface`](Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | Additional tuples for contextual evaluation          |
+| `$consistency`      | [`Consistency`](Models/Enums/Consistency.md) &#124; `null`                                                         | Override the default consistency level               |
 
 #### Returns
 

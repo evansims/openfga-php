@@ -48,7 +48,7 @@ public function createStore(string $name): OpenFGA\Results\FailureInterface|Open
 
 Creates a new store with validation. This method creates a new OpenFGA store after validating the provided name. It ensures the name meets requirements before attempting creation, providing clearer error messages than the raw API when validation fails.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L74)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L80)
 
 #### Parameters
 
@@ -72,7 +72,7 @@ public function deleteStore(
 
 Deletes a store with optional confirmation. This method deletes a store after optionally verifying it exists first. When confirmation is enabled, it provides clearer error messages if the store doesn&#039;t exist, preventing confusion about failed delete operations.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L115)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L121)
 
 #### Parameters
 
@@ -94,7 +94,7 @@ public function findStore(string $storeId): OpenFGA\Results\FailureInterface|Ope
 
 Finds a store by ID with enhanced error handling. This method retrieves a store by its ID, providing more descriptive error messages when the store is not found or when other errors occur. It helps distinguish between &quot;not found&quot; and other types of failures.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L139)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L145)
 
 #### Parameters
 
@@ -118,7 +118,7 @@ public function findStoresByName(
 
 Finds stores by name pattern. This method searches for stores whose names match a given pattern, supporting basic wildcard matching. It&#039;s useful for finding stores in multi-tenant scenarios or when working with naming conventions.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L179)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L185)
 
 #### Parameters
 
@@ -140,7 +140,7 @@ public function getOrCreateStore(string $name): OpenFGA\Results\FailureInterface
 
 Gets an existing store or creates a new one with the given name. This convenience method first attempts to find a store by name among existing stores. If no store with the given name exists, it creates a new one. This is useful for idempotent store setup in development or testing scenarios. Note: This method lists all stores to find matches by name, which may be inefficient with large numbers of stores.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L224)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L230)
 
 #### Parameters
 
@@ -159,15 +159,15 @@ public function listAllStores(?int $maxItems = NULL): OpenFGA\Results\FailureInt
 
 ```
 
-Lists all stores with simplified pagination. This method retrieves all accessible stores, automatically handling pagination to return a complete collection. It abstracts away the complexity of dealing with continuation tokens for most use cases. When the server returns a continuation token it already returned in the same listing, or 100 pages in a row that carry a token but no stores, the listing cannot finish, so this returns a Failure holding a NetworkException (NetworkError::Unexpected) instead of requesting the same pages again.
+Lists all stores with simplified pagination. This method retrieves all accessible stores, automatically handling pagination to return a complete collection. It abstracts away the complexity of dealing with continuation tokens for most use cases. Pass `$maxItems` to stop after that many stores. Each page then asks only for what is still needed, at most 100 stores, and the collection never holds more than `$maxItems`, even when the server sends more. When the server returns a continuation token it already returned in the same listing, or 100 pages in a row that carry a token but no stores, the listing cannot finish, so this returns a Failure holding a NetworkException (NetworkError::Unexpected) instead of requesting the same pages again.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L265)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L271)
 
 #### Parameters
 
-| Name        | Type                | Description                                         |
-| ----------- | ------------------- | --------------------------------------------------- |
-| `$maxItems` | `int` &#124; `null` | Maximum number of stores to retrieve (null for all) |
+| Name        | Type                | Description                                                     |
+| ----------- | ------------------- | --------------------------------------------------------------- |
+| `$maxItems` | `int` &#124; `null` | The most stores to return (for example 100), or null for all; a |
 
 #### Returns
 
@@ -186,7 +186,7 @@ public function listStores(
 
 Lists stores with pagination support. This method retrieves stores with explicit pagination control, allowing you to specify continuation tokens for iterating through large result sets.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L324)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Services/StoreService.php#L338)
 
 #### Parameters
 

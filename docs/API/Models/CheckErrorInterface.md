@@ -52,12 +52,13 @@ Get the code the server gives when the check itself was wrong. The server sets t
 $code = $result->getError()?->getInputError();
 
 if (null !== $code) {
+    $code = json_encode(substr($code, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
     echo "Check {$correlationId} was refused ({$code}); correct the check or the model\n";
 }
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L53)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L54)
 
 #### Returns
 
@@ -81,7 +82,7 @@ if (null !== $result->getError()?->getInternalError()) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L72)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L73)
 
 #### Returns
 
@@ -114,7 +115,7 @@ $logger->warning("Check {$correlationId} failed: " . json_encode(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L95)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L96)
 
 #### Returns
 
@@ -133,7 +134,7 @@ public function jsonSerialize(): array
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L101)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L102)
 
 #### Returns
 
