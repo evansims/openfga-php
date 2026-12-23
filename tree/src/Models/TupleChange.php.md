@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 24 of 24.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/TupleChange.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Models/TupleChange.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -57,7 +57,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      40                 private readonly TupleOperation $operation,
      41                 private readonly DateTimeImmutable $timestamp,
      42             ) {
-+    43    33x      }
++    43    39x      }
      44
      45             /**
      46              * Create TupleChange from array data.
@@ -67,11 +67,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      50              */
      51             public static function fromArray(array $data): self
      52             {
-+    53    14x          return new self(
-+    54    14x              tupleKey: $data['tuple_key'],
-+    55    14x              operation: TupleOperation::from($data['operation']),
-+    56    14x              timestamp: $data['timestamp'],
-+    57    14x          );
++    53    20x          return new self(
++    54    20x              tupleKey: $data['tuple_key'],
++    55    20x              operation: TupleOperation::from($data['operation']),
++    56    20x              timestamp: $data['timestamp'],
++    57    20x          );
      58             }
      59
      60             /**
@@ -80,14 +80,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      63             #[Override]
      64             public static function schema(): SchemaInterface
      65             {
-+    66    17x          return self::$schema ??= new Schema(
-+    67    17x              className: self::class,
-+    68    17x              properties: [
-+    69    17x                  new SchemaProperty(name: 'tuple_key', type: 'object', className: TupleKey::class, required: true),
-+    70    17x                  new SchemaProperty(name: 'operation', type: 'string', required: true),
-+    71    17x                  new SchemaProperty(name: 'timestamp', type: 'string', format: 'datetime', required: true),
-+    72    17x              ],
-+    73    17x          );
++    66    23x          return self::$schema ??= new Schema(
++    67    23x              className: self::class,
++    68    23x              properties: [
++    69    23x                  new SchemaProperty(name: 'tuple_key', type: 'object', className: TupleKey::class, required: true),
++    70    23x                  new SchemaProperty(name: 'operation', type: 'string', required: true),
++    71    23x                  new SchemaProperty(name: 'timestamp', type: 'string', format: 'datetime', required: true),
++    72    23x              ],
++    73    23x          );
      74             }
      75
      76             /**
@@ -114,7 +114,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      97             #[Override]
      98             public function getTupleKey(): TupleKeyInterface
      99             {
-+   100    13x          return $this->tupleKey;
++   100    16x          return $this->tupleKey;
     101             }
     102
     103             /**

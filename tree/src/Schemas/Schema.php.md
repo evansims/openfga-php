@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 5 of 5.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Schemas/Schema.php) at `58d607d`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Schemas/Schema.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -60,7 +60,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      43             #[Override]
      44             public function getClassName(): string
      45             {
-+    46  1313x          return $this->className;
++    46  1332x          return $this->className;
      47             }
      48
      49             /**
@@ -69,7 +69,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52             #[Override]
      53             public function getProperties(): array
      54             {
-+    55   749x          return $this->properties;
++    55   768x          return $this->properties;
      56             }
      57
      58             /**

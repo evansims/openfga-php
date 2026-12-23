@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 35 of 35.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Observability/OperationRecorder.php) at `58d607d`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Observability/OperationRecorder.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -58,7 +58,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      35                 private readonly TelemetryServiceInterface $telemetry,
      36                 private readonly TelemetryContext $context,
      37             ) {
-+    38   637x      }
++    38   663x      }
      39
      40             /**
      41              * End the operation as a success when it has not ended yet.
@@ -68,7 +68,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      45              */
      46             public function __destruct()
      47             {
-+    48   637x          $this->end(null);
++    48   663x          $this->end(null);
      49             }
      50
      51             /**
@@ -97,40 +97,40 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      74                 callable $call,
      75             ): FailureInterface | SuccessInterface {
      76                 try {
-+    77   638x              $service = $telemetry();
-+    78   637x              $context = $service->startOperation($operation, $store, $model);
++    77   664x              $service = $telemetry();
++    78   663x              $context = $service->startOperation($operation, $store, $model);
 +    79     1x          } catch (Throwable) {
 +    80     1x              return $call();
      81                 }
      82
-+    83   637x          $recorder = new self($service, $context);
++    83   663x          $recorder = new self($service, $context);
      84
      85                 try {
-+    86   637x              $result = $call();
++    86   663x              $result = $call();
 +    87     3x          } catch (Throwable $throwable) {
 +    88     3x              $recorder->end($throwable);
      89
 +    90     3x              throw $throwable;
      91                 } finally {
-+    92   637x              self::deactivate($provider, $context);
++    92   663x              self::deactivate($provider, $context);
      93                 }
      94
-+    95   635x          if ($result instanceof FailureInterface) {
++    95   661x          if ($result instanceof FailureInterface) {
 +    96   407x              $recorder->end($result->err());
      97
 +    98   407x              return $result;
      99                 }
     100
     101                 /** @var mixed $value */
-+   102   244x          $value = $result->val();
++   102   270x          $value = $result->val();
     103
-+   104   244x          if ($value instanceof Generator) {
-+   105    14x              return new Success($recorder->stream($value));
++   104   270x          if ($value instanceof Generator) {
++   105    21x              return new Success($recorder->stream($value));
     106                 }
     107
-+   108   231x          $recorder->end(null, $value);
++   108   250x          $recorder->end(null, $value);
     109
-+   110   231x          return $result;
++   110   250x          return $result;
     111             }
     112
     113             /**
@@ -144,8 +144,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     121              */
     122             private static function deactivate(?TelemetryInterface $provider, TelemetryContext $context): void
     123             {
-+   124   637x          if (! $provider instanceof OpenTelemetryProvider) {
-+   125   636x              return;
++   124   663x          if (! $provider instanceof OpenTelemetryProvider) {
++   125   662x              return;
     126                 }
     127
     128                 try {
@@ -162,17 +162,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     139              */
     140             private function end(?Throwable $error, mixed $value = null): void
     141             {
-+   142   637x          if ($this->ended) {
-+   143   635x              return;
++   142   663x          if ($this->ended) {
++   143   657x              return;
     144                 }
     145
-+   146   637x          $this->ended = true;
++   146   663x          $this->ended = true;
     147
     148                 try {
-+   149   637x              if ($error instanceof Throwable) {
-+   150   413x                  $this->telemetry->recordFailure($this->context, $error);
++   149   663x              if ($error instanceof Throwable) {
++   150   414x                  $this->telemetry->recordFailure($this->context, $error);
     151                     } else {
-+   152   637x                  $this->telemetry->recordSuccess($this->context, $value);
++   152   663x                  $this->telemetry->recordSuccess($this->context, $value);
     153                     }
     154                 } catch (Throwable) {
     155                 }
@@ -191,16 +191,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     168             {
     169                 try {
     170                     /** @var mixed $returned */
-+   171    13x              $returned = yield from $inner;
-+   172     4x          } catch (Throwable $throwable) {
-+   173     4x              $this->end($throwable);
++   171    20x              $returned = yield from $inner;
++   172     5x          } catch (Throwable $throwable) {
++   173     5x              $this->end($throwable);
     174
-+   175     4x              throw $throwable;
++   175     5x              throw $throwable;
     176                 }
     177
-+   178     8x          $this->end(null);
++   178    10x          $this->end(null);
     179
-+   180     8x          return $returned;
++   180    10x          return $returned;
     181             }
     182         }
 ```

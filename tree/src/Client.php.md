@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 447 of 447.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/448ce74b9b77d1791d635137c327eef49e20e9de/src/Client.php) at `448ce74`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Client.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -238,15 +238,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     211                 private readonly int $httpMaxResponseBytes = 16_777_216,
     212                 private readonly ?float $httpMaxRetryAfterWait = 90.0,
     213             ) {
-+   214   703x          if ('' === $url) {
++   214   741x          if ('' === $url) {
 +   215     1x              throw ConfigurationError::InvalidUrl->exception(context: ['message' => Translator::trans(Messages::CLIENT_URL_REQUIRED)]);
     216                 }
     217
-+   218   702x          if (! self::isValidUrl($url)) {
++   218   740x          if (! self::isValidUrl($url)) {
 +   219    32x              throw ConfigurationError::InvalidUrl->exception(context: ['url' => HttpUrl::shown($url)]);
     220                 }
     221
-+   222   670x          $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
++   222   708x          $this->httpClient = null === $httpClient ? null : new SensitiveParameterValue($httpClient);
     223             }
     224
     225             /**
@@ -619,9 +619,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     592             #[Override]
     593             public function getLastRequest(): ?HttpRequestInterface
     594             {
-+   595    28x          $request = $this->getHttpService()->getLastRequest();
++   595    29x          $request = $this->getHttpService()->getLastRequest();
     596
-+   597    28x          return $request === $this->requestBeforeCall() ? null : $request;
++   597    29x          return $request === $this->requestBeforeCall() ? null : $request;
     598             }
     599
     600             /**
@@ -632,11 +632,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     605             #[Override]
     606             public function getLastResponse(): ?HttpResponseInterface
     607             {
-+   608    17x          if (null === $this->getLastRequest()) {
++   608    18x          if (null === $this->getLastRequest()) {
 +   609     6x              return null;
     610                 }
     611
-+   612    13x          return $this->getHttpService()->getLastResponse();
++   612    14x          return $this->getHttpService()->getLastResponse();
     613             }
     614
     615             /**
@@ -689,22 +689,22 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     662                 ?string $continuationToken = null,
     663                 ?int $pageSize = null,
     664             ): FailureInterface | SuccessInterface {
-+   665    19x          return $this->runCall('listAuthorizationModels', $store, null, function () use (
-+   666    19x              $store,
-+   667    19x              $continuationToken,
-+   668    19x              $pageSize,
-+   669    19x          ) {
-+   670    19x              if (null !== $pageSize && 0 >= $pageSize) {
++   665    25x          return $this->runCall('listAuthorizationModels', $store, null, function () use (
++   666    25x              $store,
++   667    25x              $continuationToken,
++   668    25x              $pageSize,
++   669    25x          ) {
++   670    25x              if (null !== $pageSize && 0 >= $pageSize) {
 +   671     2x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_PAGE_SIZE_INVALID, ['className' => 'Client::listAuthorizationModels'])]);
     672                     }
     673
-+   674    18x              $modelService = $this->getModelServiceForStore($store);
++   674    24x              $modelService = $this->getModelServiceForStore($store);
     675
-+   676    18x              return $modelService->listAllModels(
-+   677    18x                  continuationToken: $continuationToken,
-+   678    18x                  pageSize: $pageSize,
-+   679    18x              );
-+   680    19x          });
++   676    24x              return $modelService->listAllModels(
++   677    24x                  continuationToken: $continuationToken,
++   678    24x                  pageSize: $pageSize,
++   679    24x              );
++   680    25x          });
     681             }
     682
     683             /**
@@ -784,23 +784,23 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     757                 ?string $type = null,
     758                 ?DateTimeImmutable $startTime = null,
     759             ): FailureInterface | SuccessInterface {
-+   760    16x          return $this->runCall('listTupleChanges', $store, null, function () use (
-+   761    16x              $store,
-+   762    16x              $continuationToken,
-+   763    16x              $pageSize,
-+   764    16x              $type,
-+   765    16x              $startTime,
-+   766    16x          ) {
-+   767    16x              $tupleService = $this->getTupleService();
++   760    22x          return $this->runCall('listTupleChanges', $store, null, function () use (
++   761    22x              $store,
++   762    22x              $continuationToken,
++   763    22x              $pageSize,
++   764    22x              $type,
++   765    22x              $startTime,
++   766    22x          ) {
++   767    22x              $tupleService = $this->getTupleService();
     768
-+   769    16x              return $tupleService->listChanges(
-+   770    16x                  store: $store,
-+   771    16x                  type: $type,
-+   772    16x                  startTime: $startTime,
-+   773    16x                  continuationToken: $continuationToken,
-+   774    16x                  pageSize: $pageSize,
-+   775    16x              );
-+   776    16x          });
++   769    22x              return $tupleService->listChanges(
++   770    22x                  store: $store,
++   771    22x                  type: $type,
++   772    22x                  startTime: $startTime,
++   773    22x                  continuationToken: $continuationToken,
++   774    22x                  pageSize: $pageSize,
++   775    22x              );
++   776    22x          });
     777             }
     778
     779             /**
@@ -878,23 +878,23 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     851                 ?int $pageSize = null,
     852                 ?Consistency $consistency = null,
     853             ): FailureInterface | SuccessInterface {
-+   854    20x          return $this->runCall('readTuples', $store, null, function () use (
-+   855    20x              $store,
-+   856    20x              $tuple,
-+   857    20x              $continuationToken,
-+   858    20x              $pageSize,
-+   859    20x              $consistency,
-+   860    20x          ) {
-+   861    20x              $tupleService = $this->getTupleService();
++   854    27x          return $this->runCall('readTuples', $store, null, function () use (
++   855    27x              $store,
++   856    27x              $tuple,
++   857    27x              $continuationToken,
++   858    27x              $pageSize,
++   859    27x              $consistency,
++   860    27x          ) {
++   861    27x              $tupleService = $this->getTupleService();
     862
-+   863    20x              return $tupleService->read(
-+   864    20x                  store: $store,
-+   865    20x                  tupleKey: $tuple,
-+   866    20x                  continuationToken: $continuationToken,
-+   867    20x                  pageSize: $pageSize,
-+   868    20x                  consistency: $consistency,
-+   869    20x              );
-+   870    20x          });
++   863    27x              return $tupleService->read(
++   864    27x                  store: $store,
++   865    27x                  tupleKey: $tuple,
++   866    27x                  continuationToken: $continuationToken,
++   867    27x                  pageSize: $pageSize,
++   868    27x                  consistency: $consistency,
++   869    27x              );
++   870    27x          });
     871             }
     872
     873             /**
@@ -913,29 +913,29 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     886                 ?TupleKeysInterface $contextualTuples = null,
     887                 ?Consistency $consistency = null,
     888             ): FailureInterface | SuccessInterface {
-+   889    17x          return $this->runCall('streamedListObjects', $store, $model, function () use (
-+   890    17x              $store,
-+   891    17x              $model,
-+   892    17x              $type,
-+   893    17x              $relation,
-+   894    17x              $user,
-+   895    17x              $context,
-+   896    17x              $contextualTuples,
-+   897    17x              $consistency,
-+   898    17x          ) {
-+   899    17x              $authorizationService = $this->getAuthorizationService();
++   889    24x          return $this->runCall('streamedListObjects', $store, $model, function () use (
++   890    24x              $store,
++   891    24x              $model,
++   892    24x              $type,
++   893    24x              $relation,
++   894    24x              $user,
++   895    24x              $context,
++   896    24x              $contextualTuples,
++   897    24x              $consistency,
++   898    24x          ) {
++   899    24x              $authorizationService = $this->getAuthorizationService();
     900
-+   901    17x              return $authorizationService->streamedListObjects(
-+   902    17x                  store: $store,
-+   903    17x                  model: $model,
-+   904    17x                  type: $type,
-+   905    17x                  relation: $relation,
-+   906    17x                  user: $user,
-+   907    17x                  context: $context,
-+   908    17x                  contextualTuples: $contextualTuples,
-+   909    17x                  consistency: $consistency,
-+   910    17x              );
-+   911    17x          });
++   901    24x              return $authorizationService->streamedListObjects(
++   902    24x                  store: $store,
++   903    24x                  model: $model,
++   904    24x                  type: $type,
++   905    24x                  relation: $relation,
++   906    24x                  user: $user,
++   907    24x                  context: $context,
++   908    24x                  contextualTuples: $contextualTuples,
++   909    24x                  consistency: $consistency,
++   910    24x              );
++   911    24x          });
     912             }
     913
     914             /**
@@ -1067,11 +1067,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1040              */
    1041             private static function getStoreId(StoreInterface | string $store): string
    1042             {
-+  1043    79x          if ($store instanceof StoreInterface) {
++  1043    85x          if ($store instanceof StoreInterface) {
 +  1044     3x              return $store->getId();
    1045                 }
    1046
-+  1047    76x          return $store;
++  1047    82x          return $store;
    1048             }
    1049
    1050             /**
@@ -1085,13 +1085,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1058              */
    1059             private static function isValidUrl(#[SensitiveParameter] string $url): bool
    1060             {
-+  1061   702x          $parts = HttpUrl::parse($url);
++  1061   740x          $parts = HttpUrl::parse($url);
    1062
-+  1063   702x          return null !== $parts
-+  1064   702x              && ! isset($parts['user'])
-+  1065   702x              && ! isset($parts['pass'])
-+  1066   702x              && ! isset($parts['query'])
-+  1067   702x              && ! isset($parts['fragment']);
++  1063   740x          return null !== $parts
++  1064   740x              && ! isset($parts['user'])
++  1065   740x              && ! isset($parts['pass'])
++  1066   740x              && ! isset($parts['query'])
++  1067   740x              && ! isset($parts['fragment']);
    1068             }
    1069
    1070             /**
@@ -1101,12 +1101,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1074              */
    1075             private function createAuthenticationService(): AuthenticationServiceInterface
    1076             {
-+  1077   586x          $telemetryService = $this->getTelemetryService();
++  1077   612x          $telemetryService = $this->getTelemetryService();
    1078
-+  1079   586x          return new AuthenticationService(
-+  1080   586x              $this->authentication,
-+  1081   586x              $telemetryService,
-+  1082   586x          );
++  1079   612x          return new AuthenticationService(
++  1080   612x              $this->authentication,
++  1081   612x              $telemetryService,
++  1082   612x          );
    1083             }
    1084
    1085             /**
@@ -1116,9 +1116,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1089              */
    1090             private function createAuthorizationService(): AuthorizationService
    1091             {
-+  1092    88x          $httpService = $this->getHttpService();
++  1092    95x          $httpService = $this->getHttpService();
    1093
-+  1094    88x          return new AuthorizationService($httpService);
++  1094    95x          return new AuthorizationService($httpService);
    1095             }
    1096
    1097             /**
@@ -1128,28 +1128,28 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1101              */
    1102             private function createHttpService(): HttpService
    1103             {
-+  1104   591x          $eventDispatcher = $this->getEventDispatcher();
-+  1105   591x          $authenticationService = $this->getAuthenticationService();
++  1104   617x          $eventDispatcher = $this->getEventDispatcher();
++  1105   617x          $authenticationService = $this->getAuthenticationService();
    1106
-+  1107   591x          $requestManager = new RequestManager(
-+  1108   591x              url: $this->url,
-+  1109   591x              maxRetries: max(0, min($this->httpMaxRetries ?? 3, 15)),
-+  1110   591x              authorizationHeader: null, // Authorization header will be resolved dynamically via authenticationService
-+  1111   591x              httpClient: $this->httpClient(),
-+  1112   591x              httpResponseFactory: $this->httpResponseFactory,
-+  1113   591x              httpStreamFactory: $this->httpStreamFactory,
-+  1114   591x              httpRequestFactory: $this->httpRequestFactory,
-+  1115   591x              telemetry: $this->telemetry,
-+  1116   591x              retryStrategy: $this->retryStrategy,
-+  1117   591x              authenticationService: $authenticationService,
-+  1118   591x              maxRetryAfterWait: $this->httpMaxRetryAfterWait,
-+  1119   591x          );
++  1107   617x          $requestManager = new RequestManager(
++  1108   617x              url: $this->url,
++  1109   617x              maxRetries: max(0, min($this->httpMaxRetries ?? 3, 15)),
++  1110   617x              authorizationHeader: null, // Authorization header will be resolved dynamically via authenticationService
++  1111   617x              httpClient: $this->httpClient(),
++  1112   617x              httpResponseFactory: $this->httpResponseFactory,
++  1113   617x              httpStreamFactory: $this->httpStreamFactory,
++  1114   617x              httpRequestFactory: $this->httpRequestFactory,
++  1115   617x              telemetry: $this->telemetry,
++  1116   617x              retryStrategy: $this->retryStrategy,
++  1117   617x              authenticationService: $authenticationService,
++  1118   617x              maxRetryAfterWait: $this->httpMaxRetryAfterWait,
++  1119   617x          );
    1120
-+  1121   591x          return new HttpService(
-+  1122   591x              requestManager: $requestManager,
-+  1123   591x              eventDispatcher: $eventDispatcher,
-+  1124   591x              maxResponseBytes: max(1, $this->httpMaxResponseBytes),
-+  1125   591x          );
++  1121   617x          return new HttpService(
++  1122   617x              requestManager: $requestManager,
++  1123   617x              eventDispatcher: $eventDispatcher,
++  1124   617x              maxResponseBytes: max(1, $this->httpMaxResponseBytes),
++  1125   617x          );
    1126             }
    1127
    1128             /**
@@ -1189,10 +1189,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1162              */
    1163             private function createTelemetryService(): TelemetryServiceInterface
    1164             {
-+  1165   616x          return new EventAwareTelemetryService(
-+  1166   616x              $this->telemetry,
-+  1167   616x              $this->getEventDispatcher(),
-+  1168   616x          );
++  1165   642x          return new EventAwareTelemetryService(
++  1166   642x              $this->telemetry,
++  1167   642x              $this->getEventDispatcher(),
++  1168   642x          );
    1169             }
    1170
    1171             /**
@@ -1204,11 +1204,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1177              */
    1178             private function createTupleRepository(): HttpTupleRepository
    1179             {
-+  1180   137x          $httpService = $this->getHttpService();
-+  1181   137x          $tupleFilterService = $this->getTupleFilterService();
-+  1182   137x          $validator = $this->getSchemaValidator();
++  1180   150x          $httpService = $this->getHttpService();
++  1181   150x          $tupleFilterService = $this->getTupleFilterService();
++  1182   150x          $validator = $this->getSchemaValidator();
    1183
-+  1184   137x          return new HttpTupleRepository($httpService, $tupleFilterService, $validator);
++  1184   150x          return new HttpTupleRepository($httpService, $tupleFilterService, $validator);
    1185             }
    1186
    1187             /**
@@ -1242,7 +1242,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1215              */
    1216             private function getAuthenticationService(): AuthenticationServiceInterface
    1217             {
-+  1218   591x          return $this->authenticationService ??= $this->createAuthenticationService();
++  1218   617x          return $this->authenticationService ??= $this->createAuthenticationService();
    1219             }
    1220
    1221             /**
@@ -1252,7 +1252,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1225              */
    1226             private function getAuthorizationService(): AuthorizationServiceInterface
    1227             {
-+  1228    88x          return $this->authorizationService ??= $this->createAuthorizationService();
++  1228    95x          return $this->authorizationService ??= $this->createAuthorizationService();
    1229             }
    1230
    1231             /**
@@ -1265,10 +1265,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1238              */
    1239             private function getEventDispatcher(): EventDispatcherInterface
    1240             {
-+  1241   617x          return $this->telemetryEventDispatcher ??= new TelemetryEventDispatcher(
-+  1242   617x              $this->eventDispatcher ?? new EventDispatcher,
-+  1243   617x              $this->getTelemetryListener(),
-+  1244   617x          );
++  1241   643x          return $this->telemetryEventDispatcher ??= new TelemetryEventDispatcher(
++  1242   643x              $this->eventDispatcher ?? new EventDispatcher,
++  1243   643x              $this->getTelemetryListener(),
++  1244   643x          );
    1245             }
    1246
    1247             /**
@@ -1278,7 +1278,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1251              */
    1252             private function getHttpService(): HttpServiceInterface
    1253             {
-+  1254   596x          return $this->httpService ??= $this->createHttpService();
++  1254   622x          return $this->httpService ??= $this->createHttpService();
    1255             }
    1256
    1257             /**
@@ -1292,11 +1292,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1265              */
    1266             private function getModelRepositoryForStore(StoreInterface | string $store): HttpModelRepository
    1267             {
-+  1268    56x          return new HttpModelRepository(
-+  1269    56x              httpService: $this->getHttpService(),
-+  1270    56x              validator: $this->getSchemaValidator(),
-+  1271    56x              storeId: self::getStoreId($store),
-+  1272    56x          );
++  1268    62x          return new HttpModelRepository(
++  1269    62x              httpService: $this->getHttpService(),
++  1270    62x              validator: $this->getSchemaValidator(),
++  1271    62x              storeId: self::getStoreId($store),
++  1272    62x          );
    1273             }
    1274
    1275             /**
@@ -1310,10 +1310,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1283              */
    1284             private function getModelServiceForStore(StoreInterface | string $store): ModelService
    1285             {
-+  1286    32x          return new ModelService(
-+  1287    32x              modelRepository: $this->getModelRepositoryForStore($store),
-+  1288    32x              language: $this->language,
-+  1289    32x          );
++  1286    38x          return new ModelService(
++  1287    38x              modelRepository: $this->getModelRepositoryForStore($store),
++  1288    38x              language: $this->language,
++  1289    38x          );
    1290             }
    1291
    1292             /**
@@ -1325,11 +1325,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1298              */
    1299             private function getSchemaValidator(): SchemaValidatorInterface
    1300             {
-+  1301   549x          if (! $this->schemaValidator instanceof SchemaValidatorInterface) {
-+  1302   548x              $this->schemaValidator = AuthorizationModelSchemas::register(new SchemaValidator);
++  1301   568x          if (! $this->schemaValidator instanceof SchemaValidatorInterface) {
++  1302   567x              $this->schemaValidator = AuthorizationModelSchemas::register(new SchemaValidator);
    1303                 }
    1304
-+  1305   549x          return $this->schemaValidator;
++  1305   568x          return $this->schemaValidator;
    1306             }
    1307
    1308             /**
@@ -1357,7 +1357,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1330              */
    1331             private function getTelemetryListener(): TelemetryEventListenerInterface
    1332             {
-+  1333   617x          return $this->telemetryListener ??= new TelemetryEventListener($this->telemetry);
++  1333   643x          return $this->telemetryListener ??= new TelemetryEventListener($this->telemetry);
    1334             }
    1335
    1336             /**
@@ -1367,7 +1367,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1340              */
    1341             private function getTelemetryService(): TelemetryServiceInterface
    1342             {
-+  1343   617x          return $this->telemetryService ??= $this->createTelemetryService();
++  1343   643x          return $this->telemetryService ??= $this->createTelemetryService();
    1344             }
    1345
    1346             /**
@@ -1375,7 +1375,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1348              */
    1349             private function getTupleFilterService(): TupleFilterServiceInterface
    1350             {
-+  1351   137x          return $this->tupleFilterService ??= new TupleFilterService;
++  1351   150x          return $this->tupleFilterService ??= new TupleFilterService;
    1352             }
    1353
    1354             /**
@@ -1385,7 +1385,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1358              */
    1359             private function getTupleRepository(): TupleRepositoryInterface
    1360             {
-+  1361   137x          return $this->tupleRepository ??= $this->createTupleRepository();
++  1361   150x          return $this->tupleRepository ??= $this->createTupleRepository();
    1362             }
    1363
    1364             /**
@@ -1395,10 +1395,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1368              */
    1369             private function getTupleService(): TupleService
    1370             {
-+  1371   137x          return $this->tupleService ??= new TupleService(
-+  1372   137x              tupleRepository: $this->getTupleRepository(),
-+  1373   137x              language: $this->language,
-+  1374   137x          );
++  1371   150x          return $this->tupleService ??= new TupleService(
++  1372   150x              tupleRepository: $this->getTupleRepository(),
++  1373   150x              language: $this->language,
++  1374   150x          );
    1375             }
    1376
    1377             /**
@@ -1410,7 +1410,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1383              */
    1384             private function httpClient(): ?HttpClientInterface
    1385             {
-+  1386   598x          return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
++  1386   624x          return null === $this->httpClient ? null : HeldValue::psrClient($this->httpClient);
    1387             }
    1388
    1389             /**
@@ -1432,16 +1432,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1405              */
    1406             private function inClientLanguage(callable $callback): mixed
    1407             {
-+  1408   632x          $requestBeforeCall = $this->httpService?->getLastRequest();
-+  1409   632x          $this->requestBeforeCall = null === $requestBeforeCall ? null : new SensitiveParameterValue($requestBeforeCall);
-+  1410   632x          $originalLocale = Translator::getDefaultLocale();
++  1408   658x          $requestBeforeCall = $this->httpService?->getLastRequest();
++  1409   658x          $this->requestBeforeCall = null === $requestBeforeCall ? null : new SensitiveParameterValue($requestBeforeCall);
++  1410   658x          $originalLocale = Translator::getDefaultLocale();
    1411
    1412                 try {
-+  1413   632x              $this->language->apply();
++  1413   658x              $this->language->apply();
    1414
-+  1415   632x              return $callback();
++  1415   658x              return $callback();
    1416                 } finally {
-+  1417   632x              Translator::setDefaultLocale(locale: $originalLocale);
++  1417   658x              Translator::setDefaultLocale(locale: $originalLocale);
    1418                 }
    1419             }
    1420
@@ -1454,7 +1454,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1427              */
    1428             private function requestBeforeCall(): ?HttpRequestInterface
    1429             {
-+  1430    28x          return null === $this->requestBeforeCall ? null : HeldValue::request($this->requestBeforeCall);
++  1430    29x          return null === $this->requestBeforeCall ? null : HeldValue::request($this->requestBeforeCall);
    1431             }
    1432
    1433             /**
@@ -1481,14 +1481,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
    1454                 AuthorizationModelInterface | string | null $model,
    1455                 callable $callback,
    1456             ): FailureInterface | SuccessInterface {
-+  1457   616x          return $this->inClientLanguage(fn (): FailureInterface | SuccessInterface => OperationRecorder::record(
-+  1458   616x              $this->getTelemetryService(...),
-+  1459   616x              $this->telemetry,
-+  1460   616x              $operation,
-+  1461   616x              $store,
-+  1462   616x              $model,
-+  1463   616x              $callback,
-+  1464   616x          ));
++  1457   642x          return $this->inClientLanguage(fn (): FailureInterface | SuccessInterface => OperationRecorder::record(
++  1458   642x              $this->getTelemetryService(...),
++  1459   642x              $this->telemetry,
++  1460   642x              $operation,
++  1461   642x              $store,
++  1462   642x              $model,
++  1463   642x              $callback,
++  1464   642x          ));
    1465             }
    1466
    1467             /**

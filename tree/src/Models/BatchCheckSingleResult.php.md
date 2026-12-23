@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 37 of 37.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Models/BatchCheckSingleResult.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Models/BatchCheckSingleResult.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -59,7 +59,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      42                 private readonly ?bool $allowed = null,
      43                 private readonly ?CheckErrorInterface $error = null,
      44             ) {
-+    45    68x      }
++    45    70x      }
      46
      47             /**
      48              * @inheritDoc
@@ -116,7 +116,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      99             #[Override]
     100             public function getAllowed(): ?bool
     101             {
-+   102    48x          return $this->allowed;
++   102    50x          return $this->allowed;
     103             }
     104
     105             /**
@@ -125,7 +125,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     108             #[Override]
     109             public function getError(): ?CheckErrorInterface
     110             {
-+   111    44x          return $this->error;
++   111    46x          return $this->error;
     112             }
     113
     114             /**

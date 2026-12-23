@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 6 of 6.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Models/Collections/AuthorizationModels.php) at `58d607d`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Models/Collections/AuthorizationModels.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -54,12 +54,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      37             #[Override]
      38             public static function schema(): CollectionSchemaInterface
      39             {
-+    40  1068x          return self::$schema ??= new CollectionSchema(
-+    41  1068x              className: self::class,
-+    42  1068x              itemType: /** @var class-string */ self::$itemType,
-+    43  1068x              requireItems: false,
-+    44  1068x              wrapperKey: 'authorization_models',
-+    45  1068x          );
++    40  1087x          return self::$schema ??= new CollectionSchema(
++    41  1087x              className: self::class,
++    42  1087x              itemType: /** @var class-string */ self::$itemType,
++    43  1087x              requireItems: false,
++    44  1087x              wrapperKey: 'authorization_models',
++    45  1087x          );
      46             }
      47         }
 ```

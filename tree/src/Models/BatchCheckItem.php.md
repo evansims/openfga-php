@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 89 of 89.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Models/BatchCheckItem.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Models/BatchCheckItem.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -70,7 +70,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      53                 private readonly ?object $context = null,
      54             ) {
      55                 // Validate correlation ID format
-+    56   105x          if (1 !== preg_match('/^[\w\d-]{1,36}$/', $this->correlationId)) {
++    56   107x          if (1 !== preg_match('/^[\w\d-]{1,36}$/', $this->correlationId)) {
 +    57     2x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::INVALID_CORRELATION_ID, ['correlationId' => $this->correlationId, 'pattern' => '^[\w\d-]{1,36}$', ], ), ]);
      58                 }
      59             }

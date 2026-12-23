@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 258 of 258.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Repositories/HttpTupleRepository.php) at `58d607d`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Repositories/HttpTupleRepository.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -87,7 +87,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      62                 private TupleFilterServiceInterface $tupleFilterService,
      63                 private SchemaValidatorInterface $validator,
      64             ) {
-+    65   191x      }
++    65   204x      }
      66
      67             /**
      68              * @inheritDoc
@@ -157,29 +157,29 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     132             ): FailureInterface | SuccessInterface {
     133                 try {
     134                     // Normalize page size
-+   135    21x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
++   135    27x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
     136
-+   137    21x              $request = new ListTupleChangesRequest(
-+   138    21x                  store: $store->getId(),
-+   139    21x                  continuationToken: $continuationToken,
-+   140    21x                  pageSize: $pageSize,
-+   141    21x                  type: $type,
-+   142    21x                  startTime: $startTime,
-+   143    21x              );
++   137    27x              $request = new ListTupleChangesRequest(
++   138    27x                  store: $store->getId(),
++   139    27x                  continuationToken: $continuationToken,
++   140    27x                  pageSize: $pageSize,
++   141    27x                  type: $type,
++   142    27x                  startTime: $startTime,
++   143    27x              );
     144
-+   145    21x              $response = $this->httpService->send($request);
++   145    27x              $response = $this->httpService->send($request);
     146
-+   147    16x              $lastRequest = $this->httpService->getLastRequest();
++   147    22x              $lastRequest = $this->httpService->getLastRequest();
     148
-+   149    16x              if (! $lastRequest instanceof RequestInterface) {
++   149    22x              if (! $lastRequest instanceof RequestInterface) {
 +   150     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request'], );
     151                     }
     152
-+   153    15x              return new Success(ListTupleChangesResponse::fromResponse(
-+   154    15x                  $response,
-+   155    15x                  $lastRequest,
-+   156    15x                  $this->validator,
-+   157    15x              ));
++   153    21x              return new Success(ListTupleChangesResponse::fromResponse(
++   154    21x                  $response,
++   155    21x                  $lastRequest,
++   156    21x                  $this->validator,
++   157    21x              ));
 +   158    11x          } catch (Throwable $throwable) {
 +   159    11x              return new Failure($throwable);
     160                 }
@@ -198,29 +198,29 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     173             ): FailureInterface | SuccessInterface {
     174                 try {
     175                     // Normalize page size
-+   176    38x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
++   176    45x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
     177
-+   178    38x              $request = new ReadTuplesRequest(
-+   179    38x                  tupleKey: $filter,
-+   180    38x                  store: $store->getId(),
-+   181    38x                  continuationToken: $continuationToken,
-+   182    38x                  pageSize: $pageSize,
-+   183    38x                  consistency: $consistency,
-+   184    38x              );
++   178    45x              $request = new ReadTuplesRequest(
++   179    45x                  tupleKey: $filter,
++   180    45x                  store: $store->getId(),
++   181    45x                  continuationToken: $continuationToken,
++   182    45x                  pageSize: $pageSize,
++   183    45x                  consistency: $consistency,
++   184    45x              );
     185
-+   186    37x              $response = $this->httpService->send($request);
++   186    44x              $response = $this->httpService->send($request);
     187
-+   188    32x              $lastRequest = $this->httpService->getLastRequest();
++   188    39x              $lastRequest = $this->httpService->getLastRequest();
     189
-+   190    32x              if (! $lastRequest instanceof RequestInterface) {
++   190    39x              if (! $lastRequest instanceof RequestInterface) {
 +   191     1x                  throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request'], );
     192                     }
     193
-+   194    31x              return new Success(ReadTuplesResponse::fromResponse(
-+   195    31x                  $response,
-+   196    31x                  $lastRequest,
-+   197    31x                  $this->validator,
-+   198    31x              ));
++   194    38x              return new Success(ReadTuplesResponse::fromResponse(
++   195    38x                  $response,
++   196    38x                  $lastRequest,
++   197    38x                  $this->validator,
++   198    38x              ));
 +   199    12x          } catch (Throwable $throwable) {
 +   200    12x              return new Failure($throwable);
     201                 }

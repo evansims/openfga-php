@@ -61,7 +61,7 @@ Most uncovered first.
 | [src/Exceptions/NetworkException.php](tree/src/Exceptions/NetworkException.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [src/Exceptions/SerializationError.php](tree/src/Exceptions/SerializationError.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
 | [src/Exceptions/SerializationException.php](tree/src/Exceptions/SerializationException.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
-| [src/Helpers.php](tree/src/Helpers.php.md) | 100.0% | ██████████ | 285 | 285 | 0 |
+| [src/Helpers.php](tree/src/Helpers.php.md) | 100.0% | ██████████ | 302 | 302 | 0 |
 | [src/Integration/ServiceProvider.php](tree/src/Integration/ServiceProvider.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [src/Language.php](tree/src/Language.php.md) | 100.0% | ██████████ | 56 | 56 | 0 |
 | [src/Messages.php](tree/src/Messages.php.md) | 100.0% | ██████████ | 119 | 119 | 0 |
@@ -191,7 +191,7 @@ Most uncovered first.
 | [src/Responses/ReadAssertionsResponse.php](tree/src/Responses/ReadAssertionsResponse.php.md) | 100.0% | ██████████ | 24 | 24 | 0 |
 | [src/Responses/ReadTuplesResponse.php](tree/src/Responses/ReadTuplesResponse.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
 | [src/Responses/Response.php](tree/src/Responses/Response.php.md) | 100.0% | ██████████ | 7 | 7 | 0 |
-| [src/Responses/StreamedListObjectsResponse.php](tree/src/Responses/StreamedListObjectsResponse.php.md) | 100.0% | ██████████ | 90 | 90 | 0 |
+| [src/Responses/StreamedListObjectsResponse.php](tree/src/Responses/StreamedListObjectsResponse.php.md) | 100.0% | ██████████ | 95 | 95 | 0 |
 | [src/Responses/WriteAssertionsResponse.php](tree/src/Responses/WriteAssertionsResponse.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [src/Responses/WriteTuplesResponse.php](tree/src/Responses/WriteTuplesResponse.php.md) | 100.0% | ██████████ | 27 | 27 | 0 |
 | [src/Results/Failure.php](tree/src/Results/Failure.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
@@ -211,11 +211,11 @@ Most uncovered first.
 | [src/Services/EventAwareTelemetryService.php](tree/src/Services/EventAwareTelemetryService.php.md) | 100.0% | ██████████ | 83 | 83 | 0 |
 | [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) | 100.0% | ██████████ | 151 | 151 | 0 |
 | [src/Services/ModelService.php](tree/src/Services/ModelService.php.md) | 100.0% | ██████████ | 60 | 60 | 0 |
-| [src/Services/StoreService.php](tree/src/Services/StoreService.php.md) | 100.0% | ██████████ | 98 | 98 | 0 |
+| [src/Services/StoreService.php](tree/src/Services/StoreService.php.md) | 100.0% | ██████████ | 103 | 103 | 0 |
 | [src/Services/TelemetryService.php](tree/src/Services/TelemetryService.php.md) | 100.0% | ██████████ | 55 | 55 | 0 |
 | [src/Services/TelemetryServiceInterface.php](tree/src/Services/TelemetryServiceInterface.php.md) | 100.0% | ██████████ | 10 | 10 | 0 |
 | [src/Services/TupleFilterService.php](tree/src/Services/TupleFilterService.php.md) | 100.0% | ██████████ | 67 | 67 | 0 |
-| [src/Services/TupleService.php](tree/src/Services/TupleService.php.md) | 100.0% | ██████████ | 197 | 197 | 0 |
+| [src/Services/TupleService.php](tree/src/Services/TupleService.php.md) | 100.0% | ██████████ | 199 | 199 | 0 |
 | [src/Transformer.php](tree/src/Transformer.php.md) | 100.0% | ██████████ | 335 | 335 | 0 |
 | [src/Translation/Translator.php](tree/src/Translation/Translator.php.md) | 100.0% | ██████████ | 82 | 82 | 0 |
 | [src/Translation/YamlParser.php](tree/src/Translation/YamlParser.php.md) | 100.0% | ██████████ | 50 | 50 | 0 |

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 167 of 167.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Services/AssertionService.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Services/AssertionService.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -27,7 +27,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      10
      11         use InvalidArgumentException;
      12         use JsonException;
-     13         use OpenFGA\Exceptions\{ClientError, ClientThrowable};
+     13         use OpenFGA\Exceptions\{ClientError, ClientThrowable, ErrorText};
      14         use OpenFGA\{Language, Messages};
      15         use OpenFGA\Models\{
      16             AssertionInterface,
@@ -96,7 +96,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      79                 private ?string $storeId = null,
      80                 private ?ModelRepositoryInterface $modelRepository = null,
      81             ) {
-+    82    68x      }
++    82    71x      }
      83
      84             /**
      85              * @inheritDoc
@@ -122,29 +122,29 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     105                 ?AssertionsInterface $assertions = null,
     106             ): FailureInterface | SuccessInterface {
     107                 try {
-+   108    32x              $authorizationService = $this->authorizationService;
++   108    34x              $authorizationService = $this->authorizationService;
     109
-+   110    32x              if (! $authorizationService instanceof AuthorizationServiceInterface) {
++   110    34x              if (! $authorizationService instanceof AuthorizationServiceInterface) {
 +   111     3x                  $message = Translator::trans(Messages::SERVICE_AUTHORIZATION_NOT_AVAILABLE, [], $this->language);
     112
 +   113     3x                  throw ClientError::Configuration->exception(context: ['message' => $message]);
     114                     }
     115
-+   116    29x              $storeId = $this->storeId;
++   116    31x              $storeId = $this->storeId;
     117
-+   118    29x              if (null === $storeId || '' === $storeId) {
++   118    31x              if (null === $storeId || '' === $storeId) {
 +   119     4x                  $message = Translator::trans(Messages::REQUEST_STORE_ID_EMPTY, [], $this->language);
     120
 +   121     4x                  throw ClientError::Validation->exception(context: ['message' => $message]);
     122                     }
     123
-+   124    25x              $toRun = $assertions ?? $this->storedAssertions($authorizationModelId);
++   124    27x              $toRun = $assertions ?? $this->storedAssertions($authorizationModelId);
     125
-+   126    24x              if ($toRun instanceof FailureInterface) {
++   126    26x              if ($toRun instanceof FailureInterface) {
 +   127     3x                  return $toRun;
     128                     }
     129
-+   130    21x              if (0 === $toRun->count()) {
++   130    23x              if (0 === $toRun->count()) {
 +   131     4x                  $message = null !== $assertions
 +   132     1x                      ? Translator::trans(Messages::ASSERTIONS_EMPTY_COLLECTION, [], $this->language)
 +   133     3x                      : Translator::trans(
@@ -156,59 +156,59 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
 +   139     4x                  throw ClientError::Validation->exception(context: ['message' => $message]);
     140                     }
     141
-+   142    17x              $pending = [];
-+   143    17x              $index = 0;
++   142    19x              $pending = [];
++   143    19x              $index = 0;
     144
-+   145    17x              foreach ($toRun as $assertion) {
-+   146    17x                  $pending['assertion_' . $index] = $assertion;
-+   147    17x                  ++$index;
++   145    19x              foreach ($toRun as $assertion) {
++   146    19x                  $pending['assertion_' . $index] = $assertion;
++   147    19x                  ++$index;
     148                     }
     149
-+   150    17x              $results = [];
-+   151    17x              $passed = 0;
++   150    19x              $results = [];
++   151    19x              $passed = 0;
     152
-+   153    17x              foreach (array_chunk($pending, self::BATCH_SIZE, true) as $batch) {
-+   154    17x                  $checks = [];
++   153    19x              foreach (array_chunk($pending, self::BATCH_SIZE, true) as $batch) {
++   154    19x                  $checks = [];
     155
-+   156    17x                  foreach ($batch as $correlationId => $assertion) {
-+   157    17x                      $checks[] = $this->checkFor($correlationId, $assertion);
++   156    19x                  foreach ($batch as $correlationId => $assertion) {
++   157    19x                      $checks[] = $this->checkFor($correlationId, $assertion);
     158                         }
     159
-+   160    17x                  $result = $authorizationService->batchCheck(
-+   161    17x                      $storeId,
-+   162    17x                      $authorizationModelId,
-+   163    17x                      new BatchCheckItems($checks),
-+   164    17x                  );
++   160    19x                  $result = $authorizationService->batchCheck(
++   161    19x                      $storeId,
++   162    19x                      $authorizationModelId,
++   163    19x                      new BatchCheckItems($checks),
++   164    19x                  );
     165
-+   166    17x                  if ($result instanceof FailureInterface) {
++   166    19x                  if ($result instanceof FailureInterface) {
 +   167     1x                      return $result;
     168                         }
     169
-+   170    17x                  $response = $result->val();
++   170    19x                  $response = $result->val();
     171
-+   172    17x                  if (! $response instanceof BatchCheckResponseInterface) {
++   172    19x                  if (! $response instanceof BatchCheckResponseInterface) {
 +   173     1x                      throw $this->unexpectedResponse();
     174                         }
     175
-+   176    16x                  foreach ($batch as $correlationId => $assertion) {
-+   177    16x                      $outcome = $this->outcomeOf($assertion, $response->getResultForCorrelationId($correlationId));
-+   178    16x                      $results[$correlationId] = $outcome;
++   176    18x                  foreach ($batch as $correlationId => $assertion) {
++   177    18x                      $outcome = $this->outcomeOf($assertion, $response->getResultForCorrelationId($correlationId));
++   178    18x                      $results[$correlationId] = $outcome;
     179
-+   180    16x                      if ($outcome['passed']) {
++   180    18x                      if ($outcome['passed']) {
 +   181    12x                          ++$passed;
     182                             }
     183                         }
     184                     }
     185
-+   186    15x              $total = count($results);
++   186    17x              $total = count($results);
     187
-+   188    15x              return new Success([
-+   189    15x                  'total' => $total,
-+   190    15x                  'passed' => $passed,
-+   191    15x                  'failed' => $total - $passed,
-+   192    15x                  'success_rate' => round(100 * $passed / $total, 2),
-+   193    15x                  'results' => $results,
-+   194    15x              ]);
++   188    17x              return new Success([
++   189    17x                  'total' => $total,
++   190    17x                  'passed' => $passed,
++   191    17x                  'failed' => $total - $passed,
++   192    17x                  'success_rate' => round(100 * $passed / $total, 2),
++   193    17x                  'results' => $results,
++   194    17x              ]);
 +   195    13x          } catch (Throwable $throwable) {
 +   196    13x              return new Failure($throwable);
     197                 }
@@ -387,169 +387,172 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     370              */
     371             private function checkFor(string $correlationId, AssertionInterface $assertion): BatchCheckItem
     372             {
-+   373    17x          $tupleKey = $assertion->getTupleKey();
-+   374    17x          $context = $assertion->getContext();
++   373    19x          $tupleKey = $assertion->getTupleKey();
++   374    19x          $context = $assertion->getContext();
     375
-+   376    17x          return new BatchCheckItem(
-+   377    17x              tupleKey: new TupleKey($tupleKey->getUser(), $tupleKey->getRelation(), $tupleKey->getObject()),
-+   378    17x              correlationId: $correlationId,
-+   379    17x              contextualTuples: $assertion->getContextualTuples(),
-+   380    17x              context: null === $context ? null : (object) $context,
-+   381    17x          );
++   376    19x          return new BatchCheckItem(
++   377    19x              tupleKey: new TupleKey($tupleKey->getUser(), $tupleKey->getRelation(), $tupleKey->getObject()),
++   378    19x              correlationId: $correlationId,
++   379    19x              contextualTuples: $assertion->getContextualTuples(),
++   380    19x              context: null === $context ? null : (object) $context,
++   381    19x          );
     382             }
     383
     384             /**
     385              * Describe an error the server reported for one assertion.
     386              *
-    387              * @param CheckErrorInterface $error The error the server returned, for example
-    388              *                                   new CheckError(inputError: 'validation_error')
-    389              *
-    390              * @throws JsonException If the error cannot be encoded as JSON
+    387              * Assertion runners print the description, so its control characters are escaped and it is cut to 8 KiB.
+    388              *
+    389              * @param CheckErrorInterface $error The error the server returned, for example
+    390              *                                   new CheckError(inputError: 'validation_error')
     391              *
-    392              * @return string The error's message when it is a non-empty string, otherwise the error as a JSON object
-    393              */
-    394             private function describeError(CheckErrorInterface $error): string
-    395             {
-+   396     4x          $message = $error->getMessage();
-    397
-+   398     4x          if (null !== $message && '' !== $message) {
-+   399     2x              return $message;
-    400                 }
-    401
-+   402     2x          return json_encode($error, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT);
-    403             }
+    392              * @throws JsonException If the error cannot be encoded as JSON
+    393              *
+    394              * @return string The error's message when it is a non-empty string, otherwise the error as a JSON
+    395              *                object, either at most 8 KiB
+    396              */
+    397             private function describeError(CheckErrorInterface $error): string
+    398             {
++   399     6x          $message = $error->getMessage();
+    400
++   401     6x          if (null !== $message && '' !== $message) {
++   402     3x              return ErrorText::cut($message);
+    403                 }
     404
-    405             /**
-    406              * Compare what the server answered for an assertion with what the assertion expects.
-    407              *
-    408              * An assertion with an error never passes. The error is the server's own, or a note that the
-    409              * server returned nothing for the assertion when there is no result or the result holds neither
-    410              * an answer nor an error.
-    411              *
-    412              * @param AssertionInterface                   $assertion The assertion that was checked
-    413              * @param BatchCheckSingleResultInterface|null $result    The server's answer for it, if any
++   405     3x          return ErrorText::cut(json_encode($error, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT));
+    406             }
+    407
+    408             /**
+    409              * Compare what the server answered for an assertion with what the assertion expects.
+    410              *
+    411              * An assertion with an error never passes. The error is the server's own, or a note that the
+    412              * server returned nothing for the assertion when there is no result or the result holds neither
+    413              * an answer nor an error.
     414              *
-    415              * @throws InvalidArgumentException If message translation parameters are invalid
-    416              * @throws JsonException            If the server's error cannot be encoded as JSON
+    415              * @param AssertionInterface                   $assertion The assertion that was checked
+    416              * @param BatchCheckSingleResultInterface|null $result    The server's answer for it, if any
     417              *
-    418              * @return array{
-    419              *     assertion: AssertionInterface,
-    420              *     expected: bool,
-    421              *     actual: bool|null,
-    422              *     passed: bool,
-    423              *     error: string|null,
-    424              * }
-    425              */
-    426             private function outcomeOf(AssertionInterface $assertion, ?BatchCheckSingleResultInterface $result): array
-    427             {
-+   428    16x          $expected = $assertion->getExpectation();
-+   429    16x          $actual = $result?->getAllowed();
-+   430    16x          $serverError = $result?->getError();
-+   431    16x          $error = null;
-    432
-+   433    16x          if (null !== $serverError) {
-+   434     4x              $error = $this->describeError($serverError);
-+   435    13x          } elseif (null === $actual) {
-+   436     1x              $error = Translator::trans(Messages::ASSERTIONS_RESULT_MISSING, [], $this->language);
-    437                 }
-    438
-+   439    16x          return [
-+   440    16x              'assertion' => $assertion,
-+   441    16x              'expected' => $expected,
-+   442    16x              'actual' => $actual,
-+   443    16x              'passed' => null === $error && $actual === $expected,
-+   444    16x              'error' => $error,
-+   445    16x          ];
-    446             }
-    447
-    448             /**
-    449              * List every relation an authorization model defines, as `<type>#<relation>`.
-    450              *
-    451              * A type without relations, such as `user` in most models, contributes nothing.
-    452              *
-    453              * @param  AuthorizationModelInterface $model The model to read, for example one with `document` defining
-    454              *                                            `owner` and `viewer`
-    455              * @return list<string>                The model's relations, for example ['document#owner', 'document#viewer']
-    456              */
-    457             private function relationsDefinedBy(AuthorizationModelInterface $model): array
-    458             {
-+   459     8x          $defined = [];
-    460
-+   461     8x          foreach ($model->getTypeDefinitions() as $typeDefinition) {
-+   462     8x              $relations = $typeDefinition->getRelations();
+    418              * @throws InvalidArgumentException If message translation parameters are invalid
+    419              * @throws JsonException            If the server's error cannot be encoded as JSON
+    420              *
+    421              * @return array{
+    422              *     assertion: AssertionInterface,
+    423              *     expected: bool,
+    424              *     actual: bool|null,
+    425              *     passed: bool,
+    426              *     error: string|null,
+    427              * }
+    428              */
+    429             private function outcomeOf(AssertionInterface $assertion, ?BatchCheckSingleResultInterface $result): array
+    430             {
++   431    18x          $expected = $assertion->getExpectation();
++   432    18x          $actual = $result?->getAllowed();
++   433    18x          $serverError = $result?->getError();
++   434    18x          $error = null;
+    435
++   436    18x          if (null !== $serverError) {
++   437     6x              $error = $this->describeError($serverError);
++   438    13x          } elseif (null === $actual) {
++   439     1x              $error = Translator::trans(Messages::ASSERTIONS_RESULT_MISSING, [], $this->language);
+    440                 }
+    441
++   442    18x          return [
++   443    18x              'assertion' => $assertion,
++   444    18x              'expected' => $expected,
++   445    18x              'actual' => $actual,
++   446    18x              'passed' => null === $error && $actual === $expected,
++   447    18x              'error' => $error,
++   448    18x          ];
+    449             }
+    450
+    451             /**
+    452              * List every relation an authorization model defines, as `<type>#<relation>`.
+    453              *
+    454              * A type without relations, such as `user` in most models, contributes nothing.
+    455              *
+    456              * @param  AuthorizationModelInterface $model The model to read, for example one with `document` defining
+    457              *                                            `owner` and `viewer`
+    458              * @return list<string>                The model's relations, for example ['document#owner', 'document#viewer']
+    459              */
+    460             private function relationsDefinedBy(AuthorizationModelInterface $model): array
+    461             {
++   462     8x          $defined = [];
     463
-+   464     8x              if (null === $relations) {
-+   465     4x                  continue;
-    466                     }
-    467
-+   468     7x              foreach (array_keys($relations->toArray()) as $relation) {
-+   469     7x                  $defined[] = $typeDefinition->getType() . '#' . $relation;
-    470                     }
-    471                 }
-    472
-+   473     8x          return $defined;
-    474             }
++   464     8x          foreach ($model->getTypeDefinitions() as $typeDefinition) {
++   465     8x              $relations = $typeDefinition->getRelations();
+    466
++   467     8x              if (null === $relations) {
++   468     4x                  continue;
+    469                     }
+    470
++   471     7x              foreach (array_keys($relations->toArray()) as $relation) {
++   472     7x                  $defined[] = $typeDefinition->getType() . '#' . $relation;
+    473                     }
+    474                 }
     475
-    476             /**
-    477              * Remove repeated values and sort what is left as strings.
-    478              *
-    479              * @param  list<string> $values The values to sort, for example ['folder', 'document', 'folder']
-    480              * @return list<string> Each value once, sorted, for example ['document', 'folder']
-    481              */
-    482             private function sortedDistinct(array $values): array
-    483             {
-+   484    14x          $distinct = array_unique($values);
-+   485    14x          sort($distinct, SORT_STRING);
-    486
-+   487    14x          return $distinct;
-    488             }
++   476     8x          return $defined;
+    477             }
+    478
+    479             /**
+    480              * Remove repeated values and sort what is left as strings.
+    481              *
+    482              * @param  list<string> $values The values to sort, for example ['folder', 'document', 'folder']
+    483              * @return list<string> Each value once, sorted, for example ['document', 'folder']
+    484              */
+    485             private function sortedDistinct(array $values): array
+    486             {
++   487    14x          $distinct = array_unique($values);
++   488    14x          sort($distinct, SORT_STRING);
     489
-    490             /**
-    491              * Read the assertions stored for an authorization model.
-    492              *
-    493              * A read whose response holds no collection counts as a model with no assertions.
-    494              *
-    495              * @param string $authorizationModelId The authorization model whose assertions to read, for example
-    496              *                                     '01HVMMBCMGZNT3SED4Z17ECXCA'
++   490    14x          return $distinct;
+    491             }
+    492
+    493             /**
+    494              * Read the assertions stored for an authorization model.
+    495              *
+    496              * A read whose response holds no collection counts as a model with no assertions.
     497              *
-    498              * @throws ClientThrowable          If the repository answers with anything but a ReadAssertionsResponseInterface
-    499              * @throws InvalidArgumentException If message translation parameters are invalid
-    500              * @throws ReflectionException      If exception location capture fails
-    501              *
-    502              * @return AssertionsInterface|FailureInterface The stored assertions, or the failed read as it is
-    503              */
-    504             private function storedAssertions(string $authorizationModelId): AssertionsInterface | FailureInterface
-    505             {
-+   506    28x          $result = $this->assertionRepository->read($authorizationModelId);
-    507
-+   508    28x          if ($result instanceof FailureInterface) {
-+   509     5x              return $result;
-    510                 }
-    511
-+   512    23x          $response = $result->val();
-    513
-+   514    23x          if (! $response instanceof ReadAssertionsResponseInterface) {
-+   515     2x              throw $this->unexpectedResponse();
-    516                 }
-    517
-+   518    21x          return $response->getAssertions() ?? new Assertions([]);
-    519             }
+    498              * @param string $authorizationModelId The authorization model whose assertions to read, for example
+    499              *                                     '01HVMMBCMGZNT3SED4Z17ECXCA'
+    500              *
+    501              * @throws ClientThrowable          If the repository answers with anything but a ReadAssertionsResponseInterface
+    502              * @throws InvalidArgumentException If message translation parameters are invalid
+    503              * @throws ReflectionException      If exception location capture fails
+    504              *
+    505              * @return AssertionsInterface|FailureInterface The stored assertions, or the failed read as it is
+    506              */
+    507             private function storedAssertions(string $authorizationModelId): AssertionsInterface | FailureInterface
+    508             {
++   509    28x          $result = $this->assertionRepository->read($authorizationModelId);
+    510
++   511    28x          if ($result instanceof FailureInterface) {
++   512     5x              return $result;
+    513                 }
+    514
++   515    23x          $response = $result->val();
+    516
++   517    23x          if (! $response instanceof ReadAssertionsResponseInterface) {
++   518     2x              throw $this->unexpectedResponse();
+    519                 }
     520
-    521             /**
-    522              * Build the error for a value that is not the response the service expected.
-    523              *
-    524              * @throws InvalidArgumentException If message translation parameters are invalid
-    525              * @throws ReflectionException      If exception location capture fails
++   521    21x          return $response->getAssertions() ?? new Assertions([]);
+    522             }
+    523
+    524             /**
+    525              * Build the error for a value that is not the response the service expected.
     526              *
-    527              * @return ClientThrowable A ClientError::Serialization exception with the RESPONSE_UNEXPECTED_TYPE message
-    528              */
-    529             private function unexpectedResponse(): ClientThrowable
-    530             {
-+   531     5x          $message = Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language);
-    532
-+   533     5x          return ClientError::Serialization->exception(context: ['message' => $message]);
-    534             }
-    535         }
+    527              * @throws InvalidArgumentException If message translation parameters are invalid
+    528              * @throws ReflectionException      If exception location capture fails
+    529              *
+    530              * @return ClientThrowable A ClientError::Serialization exception with the RESPONSE_UNEXPECTED_TYPE message
+    531              */
+    532             private function unexpectedResponse(): ClientThrowable
+    533             {
++   534     5x          $message = Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language);
+    535
++   536     5x          return ClientError::Serialization->exception(context: ['message' => $message]);
+    537             }
+    538         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

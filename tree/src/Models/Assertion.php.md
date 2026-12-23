@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 74 of 74.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Models/Assertion.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Models/Assertion.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -71,7 +71,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      54                 private readonly ?TupleKeysInterface $contextualTuples = null,
      55                 private readonly ?array $context = null,
      56             ) {
-+    57   118x      }
++    57   121x      }
      58
      59             /**
      60              * Create an Assertion from array data.
@@ -210,7 +210,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     193             #[Override]
     194             public function getContext(): ?array
     195             {
-+   196    31x          return $this->context;
++   196    33x          return $this->context;
     197             }
     198
     199             /**
@@ -219,7 +219,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     202             #[Override]
     203             public function getContextualTuples(): ?TupleKeysInterface
     204             {
-+   205    34x          return $this->contextualTuples;
++   205    36x          return $this->contextualTuples;
     206             }
     207
     208             /**
@@ -228,7 +228,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     211             #[Override]
     212             public function getExpectation(): bool
     213             {
-+   214    27x          return $this->expectation;
++   214    29x          return $this->expectation;
     215             }
     216
     217             /**
@@ -237,7 +237,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     220             #[Override]
     221             public function getTupleKey(): AssertionTupleKeyInterface
     222             {
-+   223    41x          return $this->tupleKey;
++   223    43x          return $this->tupleKey;
     224             }
     225
     226             /**

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Services/TelemetryServiceInterface.php) at `58d607d`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Services/TelemetryServiceInterface.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -198,7 +198,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     181                 public object | null $span,
     182                 public array $attributes = [],
     183             ) {
-+   184   682x      }
++   184   708x      }
     185
     186             /**
     187              * Calculate the duration since operation start.
@@ -207,7 +207,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     190              */
     191             public function getDuration(): float
     192             {
-+   193   655x          return microtime(true) - $this->startTime;
++   193   681x          return microtime(true) - $this->startTime;
     194             }
     195
     196             /**

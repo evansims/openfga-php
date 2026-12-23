@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 20 of 20.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Responses/ListStoresResponse.php) at `58d607d`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Responses/ListStoresResponse.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -55,7 +55,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      38                 private readonly StoresInterface $stores,
      39                 private readonly ?string $continuationToken = null,
      40             ) {
-+    41   137x      }
++    41   145x      }
      42
      43             /**
      44              * @inheritDoc
@@ -108,7 +108,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      91             #[Override]
      92             public function getContinuationToken(): ?string
      93             {
-+    94    24x          return '' === $this->continuationToken ? null : $this->continuationToken;
++    94    30x          return '' === $this->continuationToken ? null : $this->continuationToken;
      95             }
      96
      97             /**
@@ -117,7 +117,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     100             #[Override]
     101             public function getStores(): StoresInterface
     102             {
-+   103    31x          return $this->stores;
++   103    39x          return $this->stores;
     104             }
     105         }
 ```

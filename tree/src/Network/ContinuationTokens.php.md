@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 17 of 17.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Network/ContinuationTokens.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Network/ContinuationTokens.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -115,15 +115,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      92              */
      93             public function repeated(string $token): bool
      94             {
-+    95    51x          $digest = hash('sha256', $token, true);
++    95    70x          $digest = hash('sha256', $token, true);
      96
-+    97    51x          if (array_key_exists($digest, $this->received)) {
++    97    70x          if (array_key_exists($digest, $this->received)) {
 +    98    21x              return true;
      99                 }
     100
-+   101    51x          $this->received[$digest] = true;
++   101    70x          $this->received[$digest] = true;
     102
-+   103    51x          return false;
++   103    70x          return false;
     104             }
     105
     106             /**
@@ -136,9 +136,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     113              */
     114             public function tooManyWithoutResults(int $results): bool
     115             {
-+   116    38x          $this->pagesWithoutResult = 0 === $results ? $this->pagesWithoutResult + 1 : 0;
++   116    52x          $this->pagesWithoutResult = 0 === $results ? $this->pagesWithoutResult + 1 : 0;
     117
-+   118    38x          return self::MAX_PAGES_WITHOUT_RESULT <= $this->pagesWithoutResult;
++   118    52x          return self::MAX_PAGES_WITHOUT_RESULT <= $this->pagesWithoutResult;
     119             }
     120         }
 ```

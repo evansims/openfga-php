@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 31 of 31.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/47f619851a81dd98518e4abc1a22f4f1133487a9/src/Models/CheckError.php) at `47f6198`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Models/CheckError.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -54,7 +54,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      37                 private readonly ?string $inputError = null,
      38                 private readonly ?string $internalError = null,
      39             ) {
-+    40    38x      }
++    40    39x      }
      41
      42             /**
      43              * Create the error from the fields the server sent.
@@ -120,7 +120,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     103             #[Override]
     104             public function getMessage(): ?string
     105             {
-+   106    24x          return $this->message;
++   106    27x          return $this->message;
     107             }
     108
     109             /**
@@ -131,21 +131,21 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     114             #[Override]
     115             public function jsonSerialize(): array
     116             {
-+   117    16x          $data = [];
++   117    18x          $data = [];
     118
-+   119    16x          if (null !== $this->inputError) {
-+   120     6x              $data['input_error'] = $this->inputError;
++   119    18x          if (null !== $this->inputError) {
++   120     7x              $data['input_error'] = $this->inputError;
     121                 }
     122
-+   123    16x          if (null !== $this->internalError) {
++   123    18x          if (null !== $this->internalError) {
 +   124     8x              $data['internal_error'] = $this->internalError;
     125                 }
     126
-+   127    16x          if (null !== $this->message) {
-+   128     9x              $data['message'] = $this->message;
++   127    18x          if (null !== $this->message) {
++   128    10x              $data['message'] = $this->message;
     129                 }
     130
-+   131    16x          return $data;
++   131    18x          return $data;
     132             }
     133
     134             /**

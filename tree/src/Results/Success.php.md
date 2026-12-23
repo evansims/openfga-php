@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 14 of 14.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Results/Success.php) at `58d607d`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Results/Success.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -45,7 +45,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      28              */
      29             public function __construct(private readonly mixed $value)
      30             {
-+    31  1050x      }
++    31  1092x      }
      32
      33             /**
      34              * @inheritDoc
@@ -66,7 +66,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      49             #[Override]
      50             public function failed(): bool
      51             {
-+    52   885x          return false;
++    52   927x          return false;
      53             }
      54
      55             /**
@@ -140,7 +140,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     123             #[Override]
     124             public function val(): mixed
     125             {
-+   126   934x          return $this->value;
++   126   976x          return $this->value;
     127             }
     128         }
 ```

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 17 of 17.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Models/AssertionTupleKey.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Models/AssertionTupleKey.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -51,7 +51,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      34                 private readonly string $relation,
      35                 private readonly string $object,
      36             ) {
-+    37   127x      }
++    37   130x      }
      38
      39             /**
      40              * @inheritDoc
@@ -75,7 +75,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      58             #[Override]
      59             public function getObject(): string
      60             {
-+    61    41x          return $this->object;
++    61    43x          return $this->object;
      62             }
      63
      64             /**
@@ -84,7 +84,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      67             #[Override]
      68             public function getRelation(): string
      69             {
-+    70    41x          return $this->relation;
++    70    43x          return $this->relation;
      71             }
      72
      73             /**
@@ -93,7 +93,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      76             #[Override]
      77             public function getUser(): string
      78             {
-+    79    31x          return $this->user;
++    79    33x          return $this->user;
      80             }
      81
      82             /**

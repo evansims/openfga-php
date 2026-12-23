@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 30 of 30.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Network/RequestRedactor.php) at `58d607d`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Network/RequestRedactor.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -86,19 +86,19 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      63                 #[SensitiveParameter]
      64                 string $url,
      65             ): string {
-+    66   165x          $text = str_replace($url, self::urlString($url), substr($message, 0, self::MAX_SEARCHED_BYTES));
-+    67   165x          $parts = HttpUrl::parse($url);
++    66   167x          $text = str_replace($url, self::urlString($url), substr($message, 0, self::MAX_SEARCHED_BYTES));
++    67   167x          $parts = HttpUrl::parse($url);
      68
-+    69   165x          if (null === $parts) {
++    69   167x          if (null === $parts) {
 +    70     3x              return ErrorText::cut($text);
      71                 }
      72
-+    73   162x          $query = '' === ($parts['query'] ?? '') ? '' : '?' . $parts['query'];
-+    74   162x          $fragment = '' === ($parts['fragment'] ?? '') ? '' : '#' . $parts['fragment'];
-+    75   162x          $sameHost = '~(' . preg_quote($parts['scheme'] . '://', '~') . ')(?:[^\s/?#"]*@)?('
-+    76   162x              . preg_quote($parts['host'], '~') . '[^\s?#"]*)(?:[?#][^\s"]*)?~i';
++    73   164x          $query = '' === ($parts['query'] ?? '') ? '' : '?' . $parts['query'];
++    74   164x          $fragment = '' === ($parts['fragment'] ?? '') ? '' : '#' . $parts['fragment'];
++    75   164x          $sameHost = '~(' . preg_quote($parts['scheme'] . '://', '~') . ')(?:[^\s/?#"]*@)?('
++    76   164x              . preg_quote($parts['host'], '~') . '[^\s?#"]*)(?:[?#][^\s"]*)?~i';
      77
-+    78   162x          return ErrorText::cut(preg_replace($sameHost, '$1$2', str_replace([$query, $fragment], '', $text)) ?? '');
++    78   164x          return ErrorText::cut(preg_replace($sameHost, '$1$2', str_replace([$query, $fragment], '', $text)) ?? '');
      79             }
      80
      81             /**
@@ -113,14 +113,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      90              */
      91             public static function headers(#[SensitiveParameter] array $headers): array
      92             {
-+    93   869x          $redacted = [];
++    93   895x          $redacted = [];
      94
-+    95   869x          foreach ($headers as $name => $values) {
-+    96   843x              $sensitive = in_array(strtolower((string) $name), self::CREDENTIAL_HEADERS, true);
-+    97   843x              $redacted[$name] = $sensitive ? [self::PLACEHOLDER] : $values;
++    95   895x          foreach ($headers as $name => $values) {
++    96   869x              $sensitive = in_array(strtolower((string) $name), self::CREDENTIAL_HEADERS, true);
++    97   869x              $redacted[$name] = $sensitive ? [self::PLACEHOLDER] : $values;
      98                 }
      99
-+   100   869x          return $redacted;
++   100   895x          return $redacted;
     101             }
     102
     103             /**
@@ -139,11 +139,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     116              */
     117             public static function request(#[SensitiveParameter] RequestInterface $request): RequestInterface
     118             {
-+   119   869x          $headers = $request->getHeaders();
-+   120   869x          $redacted = self::headers($headers);
++   119   895x          $headers = $request->getHeaders();
++   120   895x          $redacted = self::headers($headers);
     121
-+   122   869x          if ($redacted === $headers) {
-+   123   831x              return $request;
++   122   895x          if ($redacted === $headers) {
++   123   857x              return $request;
     124                 }
     125
 +   126   162x          foreach (array_keys($headers) as $name) {
@@ -171,7 +171,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     148              */
     149             public static function url(#[SensitiveParameter] UriInterface $uri): string
     150             {
-+   151   742x          return (string) $uri->withUserInfo('')->withQuery('')->withFragment('');
++   151   768x          return (string) $uri->withUserInfo('')->withQuery('')->withFragment('');
     152             }
     153
     154             /**
@@ -185,15 +185,15 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     162              */
     163             public static function urlString(#[SensitiveParameter] string $url): string
     164             {
-+   165   174x          $parts = HttpUrl::parse($url);
++   165   176x          $parts = HttpUrl::parse($url);
     166
-+   167   174x          if (null === $parts) {
++   167   176x          if (null === $parts) {
 +   168     7x              return HttpUrl::shown($url);
     169                 }
     170
-+   171   167x          $port = isset($parts['port']) ? ':' . $parts['port'] : '';
++   171   169x          $port = isset($parts['port']) ? ':' . $parts['port'] : '';
     172
-+   173   167x          return $parts['scheme'] . '://' . $parts['host'] . $port . ($parts['path'] ?? '');
++   173   169x          return $parts['scheme'] . '://' . $parts['host'] . $port . ($parts['path'] ?? '');
     174             }
     175
     176             /**

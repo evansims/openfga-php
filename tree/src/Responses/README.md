@@ -2,7 +2,7 @@
 
 # `src/Responses/`
 
-**100.0%** covered: 445 of 445.
+**100.0%** covered: 450 of 450.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
@@ -22,7 +22,7 @@
 | [ReadAssertionsResponse.php](ReadAssertionsResponse.php.md) | 100.0% | ██████████ | 24 | 24 | 0 |
 | [ReadTuplesResponse.php](ReadTuplesResponse.php.md) | 100.0% | ██████████ | 22 | 22 | 0 |
 | [Response.php](Response.php.md) | 100.0% | ██████████ | 7 | 7 | 0 |
-| [StreamedListObjectsResponse.php](StreamedListObjectsResponse.php.md) | 100.0% | ██████████ | 90 | 90 | 0 |
+| [StreamedListObjectsResponse.php](StreamedListObjectsResponse.php.md) | 100.0% | ██████████ | 95 | 95 | 0 |
 | [WriteAssertionsResponse.php](WriteAssertionsResponse.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [WriteTuplesResponse.php](WriteTuplesResponse.php.md) | 100.0% | ██████████ | 27 | 27 | 0 |
 

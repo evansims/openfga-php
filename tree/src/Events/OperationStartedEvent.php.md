@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Events/OperationStartedEvent.php) at `58d607d`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Events/OperationStartedEvent.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -40,12 +40,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      23                 private readonly ?string $modelId = null,
      24                 private readonly array $context = [],
      25             ) {
-+    26   655x          parent::__construct([
-+    27   655x              'operation' => $this->operation,
-+    28   655x              'store_id' => $this->storeId,
-+    29   655x              'model_id' => $this->modelId,
-+    30   655x              'context' => $this->context,
-+    31   655x          ]);
++    26   681x          parent::__construct([
++    27   681x              'operation' => $this->operation,
++    28   681x              'store_id' => $this->storeId,
++    29   681x              'model_id' => $this->modelId,
++    30   681x              'context' => $this->context,
++    31   681x          ]);
      32             }
      33
      34             /**

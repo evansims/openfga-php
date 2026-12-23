@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Responses/BatchCheckResponse.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Responses/BatchCheckResponse.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -60,7 +60,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      37             public function __construct(
      38                 private readonly array $result = [],
      39             ) {
-+    40    35x      }
++    40    37x      }
      41
      42             /**
      43              * @inheritDoc
@@ -132,7 +132,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     109             #[Override]
     110             public function getResultForCorrelationId(string $correlationId): ?BatchCheckSingleResultInterface
     111             {
-+   112    26x          return $this->result[$correlationId] ?? null;
++   112    28x          return $this->result[$correlationId] ?? null;
     113             }
     114         }
 ```

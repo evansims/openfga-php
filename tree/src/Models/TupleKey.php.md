@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 31 of 31.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Models/TupleKey.php) at `58d607d`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Models/TupleKey.php) at `fab9cf9`
 
 ## Uncovered lines
 
@@ -22,7 +22,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
       5         namespace OpenFGA\Models;
       6
       7         use InvalidArgumentException;
-      8         use OpenFGA\Exceptions\{ClientError, ClientException};
+      8         use OpenFGA\Exceptions\{ClientError, ClientException, ErrorText};
       9         use OpenFGA\Messages;
      10         use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
      11         use OpenFGA\Translation\Translator;
@@ -65,12 +65,12 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48             ) {
      49                 // Validate that identifiers don't contain internal whitespace
      50                 // We check for whitespace between non-whitespace characters, not leading/trailing
-+    51   771x          if (1 === preg_match('/\S\s+\S/', $this->user)) {
-+    52     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => $this->user, ])]);
++    51   794x          if (1 === preg_match('/\S\s+\S/', $this->user)) {
++    52     3x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => ErrorText::cut($this->user), ])]);
      53                 }
      54
-+    55   770x          if (1 === preg_match('/\S\s+\S/', $this->object)) {
-+    56     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => $this->object, ])]);
++    55   791x          if (1 === preg_match('/\S\s+\S/', $this->object)) {
++    56     3x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => ErrorText::cut($this->object), ])]);
      57                 }
      58             }
      59
@@ -80,20 +80,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      63             #[Override]
      64             public static function schema(): SchemaInterface
      65             {
-+    66    58x          return self::$schema ??= new Schema(
-+    67    58x              className: self::class,
-+    68    58x              properties: [
-+    69    58x                  new SchemaProperty(name: 'user', type: 'string', required: true),
-+    70    58x                  new SchemaProperty(name: 'relation', type: 'string', required: true),
-+    71    58x                  new SchemaProperty(name: 'object', type: 'string', required: true),
-+    72    58x                  new SchemaProperty(
-+    73    58x                      name: 'condition',
-+    74    58x                      type: 'object',
-+    75    58x                      className: RelationshipCondition::class,
-+    76    58x                      required: false,
-+    77    58x                  ),
-+    78    58x              ],
-+    79    58x          );
++    66    71x          return self::$schema ??= new Schema(
++    67    71x              className: self::class,
++    68    71x              properties: [
++    69    71x                  new SchemaProperty(name: 'user', type: 'string', required: true),
++    70    71x                  new SchemaProperty(name: 'relation', type: 'string', required: true),
++    71    71x                  new SchemaProperty(name: 'object', type: 'string', required: true),
++    72    71x                  new SchemaProperty(
++    73    71x                      name: 'condition',
++    74    71x                      type: 'object',
++    75    71x                      className: RelationshipCondition::class,
++    76    71x                      required: false,
++    77    71x                  ),
++    78    71x              ],
++    79    71x          );
      80             }
      81
      82             /**
@@ -111,7 +111,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      94             #[Override]
      95             public function getObject(): string
      96             {
-+    97   319x          return $this->object;
++    97   330x          return $this->object;
      98             }
      99
     100             /**
@@ -120,7 +120,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     103             #[Override]
     104             public function getRelation(): string
     105             {
-+   106   329x          return $this->relation;
++   106   333x          return $this->relation;
     107             }
     108
     109             /**
@@ -129,7 +129,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     112             #[Override]
     113             public function getUser(): string
     114             {
-+   115   370x          return $this->user;
++   115   374x          return $this->user;
     116             }
     117
     118             /**
@@ -138,16 +138,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     121             #[Override]
     122             public function jsonSerialize(): array
     123             {
-+   124   217x          $condition = null === $this->condition
-+   125   194x              ? null
++   124   224x          $condition = null === $this->condition
++   125   201x              ? null
 +   126    25x              : new RelationshipCondition($this->condition->getName(), $this->condition->getContext());
     127
-+   128   217x          return array_filter([
-+   129   217x              'user' => $this->user,
-+   130   217x              'relation' => $this->relation,
-+   131   217x              'object' => $this->object,
-+   132   217x              'condition' => $condition?->jsonSerialize(),
-+   133   217x          ], static fn ($value): bool => null !== $value);
++   128   224x          return array_filter([
++   129   224x              'user' => $this->user,
++   130   224x              'relation' => $this->relation,
++   131   224x              'object' => $this->object,
++   132   224x              'condition' => $condition?->jsonSerialize(),
++   133   224x          ], static fn ($value): bool => null !== $value);
     134             }
     135         }
 ```
