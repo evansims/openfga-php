@@ -26,24 +26,20 @@ composer docs:update
 Or run the generator alone:
 
 ```bash
-php tools/docs/generate.php [--src=path/to/src] [--out=path/to/output] [--clean]
+php tools/docs/generate.php [--src=path/to/src] [--out=path/to/output]
 ```
 
 **Options:**
 - `--src`: Override the default source directory (defaults to `src/` in the project root)  
-- `--out`: Override the default output directory (defaults to `docs/API/` in the project root)  
-- `--clean`: Remove existing output directory before generating new files, so pages of deleted classes go too
+- `--out`: Override the default output directory (defaults to `docs/API/` in the project root)
 
-**Example with clean regeneration:**
-```bash
-php tools/docs/generate.php --clean
-```
+After it has written every page, the run removes the generated pages that the source no longer has, so the output directory holds exactly the pages of `--src`. It keeps any file it didn't write, and names a Markdown one.
 
-The run fails when a page cannot be generated or written.
+The run fails, and removes nothing, when a page cannot be generated or written.
 
 ## Customizing the Output
 
-You can customize the output by editing the Twig templates: `documentation.twig` for a class page, and `api-toc.twig` for a namespace page and the index.
+You can customize the output by editing the Twig templates: `documentation.twig` for a class page, and `api-toc.twig` for the index, `API-Index.md`. `generateReadmeContent()` in `DocumentationGenerator.php` writes the `README.md` of a namespace.
 
 ## How It Works
 

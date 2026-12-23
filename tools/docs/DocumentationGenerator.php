@@ -6,10 +6,13 @@ namespace OpenFGA\Tools;
 
 use BackedEnum;
 use Exception;
+use FilesystemIterator;
 use LogicException;
 use OpenFGA\Exceptions\ClientThrowable;
 use OpenFGA\{Language, Messages};
 use OpenFGA\Translation\YamlParser;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use ReflectionClass;
 use ReflectionEnum;
 use ReflectionEnumBackedCase;
@@ -72,6 +75,11 @@ final class DocumentationGenerator
 {
     private const string CODE_SPAN_OR_SPECIAL = '/(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)|[&<>|]/';
 
+    /**
+     * Matches the namespace section of a class page, or the component count of a namespace page.
+     */
+    private const string GENERATED_PAGE = '/^(?:## Namespace\n+`OpenFGA[\w\\\\]*`|\*\*Total Components:\*\* \d+)$/m';
+
     private const string PARAM_TAG_REGEX = '/@param\s+([\w\\\\\[\]]+(?:<[^>]+>)?(?:\s*\|\s*[\w\\\\\[\]]+(?:<[^>]+>)?)*)\s+\$(\w+)/';
 
     /**
@@ -100,6 +108,13 @@ final class DocumentationGenerator
      */
     private array $classMap = [];
 
+    /**
+     * The pages this run wrote, by inode, which stays the same when only the case of a page's name changes.
+     *
+     * @var array<int, true>
+     */
+    private array $writtenFiles = [];
+
     public function __construct(string $srcDir, string $outputDir)
     {
         $this->srcDir = rtrim($srcDir, '/');
@@ -112,27 +127,6 @@ final class DocumentationGenerator
         $this->twig->addFilter(new TwigFilter('cell', $this->escapeTableCell(...), ['is_safe' => ['html']]));
     }
 
-    public static function deleteDir(string $dir): void
-    {
-        if (! is_dir($dir)) {
-            return;
-        }
-
-        $items = scandir($dir);
-
-        foreach (array_diff(false === $items ? [] : $items, ['.', '..']) as $item) {
-            $path = $dir . DIRECTORY_SEPARATOR . $item;
-
-            if (is_dir($path)) {
-                self::deleteDir($path);
-            } else {
-                unlink($path);
-            }
-        }
-
-        rmdir($dir);
-    }
-
     /**
      * @throws DirectoryNotFoundException
      * @throws LoaderError
@@ -143,10 +137,21 @@ final class DocumentationGenerator
      */
     public function generate(): void
     {
+        $this->writtenFiles = [];
         $this->buildClassMap();
+
+        if ([] === $this->classMap) {
+            throw new RuntimeException("Found no class in {$this->srcDir}.");
+        }
+
+        if (! is_dir($this->outputDir)) {
+            mkdir($this->outputDir, 0o755, true);
+        }
+
         $this->generateDocumentation();
         $this->generateTableOfContents();
         $this->generateMainApiIndex();
+        $this->removeStalePages();
     }
 
     /**
@@ -2208,6 +2213,57 @@ final class DocumentationGenerator
         return array_map('trim', false === $cells ? [$line] : $cells);
     }
 
+    /**
+     * Remove the pages of classes and namespaces that are gone, and the directories that leaves empty.
+     *
+     * A Markdown file this run did not write is removed only when it is laid out like a generated page; any other is
+     * named and kept.
+     *
+     * @throws RuntimeException When a page cannot be read or removed
+     */
+    private function removeStalePages(): void
+    {
+        $entries = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($this->outputDir, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
+        );
+
+        foreach ($entries as $_) {
+            $path = $entries->getPathname();
+            $page = $entries->getSubPathname();
+
+            if ($entries->isDir()) {
+                if (! (new FilesystemIterator($path))->valid()) {
+                    rmdir($path);
+                }
+
+                continue;
+            }
+
+            if (! str_ends_with($path, '.md') || isset($this->writtenFiles[(int) fileinode($path)])) {
+                continue;
+            }
+
+            $content = file_get_contents($path);
+
+            if (false === $content) {
+                throw new RuntimeException("Could not read {$path}.");
+            }
+
+            if (1 !== preg_match(self::GENERATED_PAGE, $content)) {
+                fwrite(STDOUT, "Kept {$page}, which this generator did not write.\n");
+
+                continue;
+            }
+
+            if (! unlink($path)) {
+                throw new RuntimeException("Could not remove {$path}.");
+            }
+
+            fwrite(STDOUT, "Removed {$page}: nothing in the source has this page any more.\n");
+        }
+    }
+
     private function shortName(string $className): string
     {
         $separator = strrpos($className, '\\');
@@ -2457,5 +2513,7 @@ final class DocumentationGenerator
         if (false === file_put_contents($path, $content)) {
             throw new RuntimeException("Could not write {$path}.");
         }
+
+        $this->writtenFiles[(int) fileinode($path)] = true;
     }
 }

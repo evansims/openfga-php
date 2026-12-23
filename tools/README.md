@@ -97,7 +97,7 @@ php tools/docs-lint.php README.md docs/
 
 `docs/generate.php` - Generates the API reference in `docs/API/` from PHP docblocks. Install its dependencies first with `composer install --working-dir=tools/docs`; without them, or when a page cannot be generated or written, it fails.
 
-It writes pages and removes none, so after you delete or rename a class, delete its page or run `php tools/docs/generate.php --clean`, which empties `docs/API/` first.
+After it has written every page, it removes the generated pages of classes and namespaces that `src/` no longer has, and names them. A file it didn't write stays, and it names a Markdown one. When a page fails, nothing is removed.
 
 `composer release <version>` runs this generator and `llms-generator.php` after it sets the version, and commits what they change under `docs/API/` and in `llms.txt` with the release, so the API reference shows the version being released. It stops before it changes anything when the generator's dependencies are missing (`composer install --working-dir=tools/docs`), and stops before the commit when a generator fails or changes any other file.
 
@@ -194,7 +194,7 @@ The tools integrate into the standard development workflow:
 - `.vale.ini` - Vale documentation linter configuration
 - `tools/docs/composer.json` - Documentation generator dependencies
 - `tools/docs/documentation.twig` - Template of a class page
-- `tools/docs/api-toc.twig` - Template of a namespace page and the index
+- `tools/docs/api-toc.twig` - Template of the index, `API-Index.md`
 
 ## Adding New Tools
 

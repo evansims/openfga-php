@@ -35,7 +35,7 @@ Run `composer install --working-dir=tools/docs` once before `composer lint`, bec
 ### Documentation
 
 - `composer docs` - Run the documentation checks (coverage, links, lint, then the share of each that passes and of PHP examples that parse)
-- `composer docs:update` - Regenerate the API docs and llms.txt, then lint the docs. Fails until you run `composer install --working-dir=tools/docs` once
+- `composer docs:update` - Regenerate the API docs (removing the pages of deleted classes) and llms.txt, then lint the docs. Fails until you run `composer install --working-dir=tools/docs` once
 - `composer docs:wiki` - Publish docs/ to the GitHub wiki (force-pushes; run after a release). `./tools/sync-wiki.sh --dry-run` builds the pages and checks their links without pushing
 
 `llms.txt` is generated: it links every page under `docs/API/` with the first sentence of its description, so every public class needs a docblock summary, and a new namespace needs an entry in `getDirectoryDescription()` in `tools/docs/DocumentationGenerator.php`.

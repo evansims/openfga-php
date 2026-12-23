@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Tools;
 
+use FilesystemIterator;
 use LogicException;
 use OpenFGA\Client;
 use OpenFGA\Tests\Support\DocumentationGenerator\Widget;
 use OpenFGA\Tools\DocumentationGenerator;
 use PHPUnit\Framework\{Assert, Exception, ExpectationFailedException};
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use ReflectionClass;
 use RuntimeException;
 use Symfony\Component\Finder\Exception\DirectoryNotFoundException;
@@ -19,6 +22,7 @@ use function file_exists;
 use function file_get_contents;
 use function ob_end_clean;
 use function ob_start;
+use function sort;
 
 require_once __DIR__ . '/../../tools/docs/generate.php';
 
@@ -78,6 +82,26 @@ function widgetDocs(): string
     ob_end_clean();
 
     return $outputDir;
+}
+
+/**
+ * Lists the files under a directory.
+ *
+ * @param  string       $directory The directory, such as docs/API
+ * @return list<string> Their paths relative to the directory, sorted
+ */
+function pageNames(string $directory): array
+{
+    $names = [];
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
+
+    foreach ($files as $_) {
+        $names[] = $files->getSubPathname();
+    }
+
+    sort($names);
+
+    return $names;
 }
 
 describe('Documentation Generator', function (): void {
@@ -242,6 +266,19 @@ describe('Documentation Generator entry point', function (): void {
             ->and($result['output'])->toContain("Run 'composer install --working-dir=tools/docs' in the project root first.")
             ->and($root . '/docs/API')->not->toBeDirectory();
     });
+
+    test('refuses an argument it does not know, and prints its usage with --help', function (): void {
+        $tool = __DIR__ . '/../../tools/docs/generate.php';
+        $outputDir = TemporaryDirectories::create() . '/API';
+        $refused = ToolProcess::run([PHP_BINARY, $tool, '--out=' . $outputDir, '--clean']);
+        $help = ToolProcess::run([PHP_BINARY, $tool, '--out=' . $outputDir, '--help']);
+
+        expect($refused['exitCode'])->toBe(1)
+            ->and($refused['output'])->toContain('--clean is not an option of this tool')
+            ->and($help['exitCode'])->toBe(0)
+            ->and($help['output'])->toStartWith('Usage: php tools/docs/generate.php')
+            ->and($outputDir)->not->toBeDirectory();
+    });
 });
 
 describe('Documentation Generator pages', function (): void {
@@ -281,6 +318,74 @@ describe('Documentation Generator pages', function (): void {
 
         expect($result['output'])->toContain('Documentation was not generated: ' . Client::class . ': Could not write ')
             ->and($result['exitCode'])->toBe(1);
+    });
+});
+
+describe('Documentation Generator stale pages', function (): void {
+    afterEach(function (): void {
+        TemporaryDirectories::removeAll();
+    });
+
+    test('are removed with the directories they leave empty, and hand-written files stay', function (): void {
+        $root = TemporaryDirectories::withFiles([
+            'src/Language.php' => "<?php\n\nnamespace OpenFGA;\n\nenum Language\n{\n}\n",
+            'out/Gadget.md' => "# Gadget\n\n## Namespace\n\n`OpenFGA`\n",
+            'out/Gadgets/Alarm.md' => "# Alarm\n\n## Namespace\n\n`OpenFGA\\Gadgets`\n",
+            'out/Gadgets/README.md' => "# Gadgets\n\n**Total Components:** 1\n",
+            'out/Notes/Upgrading.md' => "# Upgrading\n\nWritten by hand.\n",
+            'out/diagram.svg' => '<svg/>',
+        ]);
+
+        $result = ToolProcess::run([
+            PHP_BINARY,
+            __DIR__ . '/../../tools/docs/generate.php',
+            "--src={$root}/src",
+            "--out={$root}/out",
+        ]);
+
+        expect($result['exitCode'])->toBe(0)
+            ->and($result['output'])->toContain('Removed Gadget.md: ')
+            ->and($result['output'])->toContain('Removed Gadgets/Alarm.md: ')
+            ->and($result['output'])->toContain('Removed Gadgets/README.md: ')
+            ->and($result['output'])->toContain('Kept Notes/Upgrading.md, which this generator did not write.')
+            ->and($root . '/out/Gadget.md')->not->toBeFile()
+            ->and($root . '/out/Gadgets')->not->toBeDirectory()
+            ->and($root . '/out/Notes/Upgrading.md')->toBeFile()
+            ->and($root . '/out/diagram.svg')->toBeFile()
+            ->and($root . '/out/Language.md')->toBeFile()
+            ->and($root . '/out/README.md')->toBeFile()
+            ->and($root . '/out/API-Index.md')->toBeFile();
+    });
+
+    test('stay when the run fails', function (string $source, string $message): void {
+        $root = TemporaryDirectories::withFiles([
+            'src/Gadget.php' => $source,
+            'out/Gadget.md' => "# Gadget\n\n## Namespace\n\n`OpenFGA`\n",
+        ]);
+
+        $result = ToolProcess::run([
+            PHP_BINARY,
+            __DIR__ . '/../../tools/docs/generate.php',
+            "--src={$root}/src",
+            "--out={$root}/out",
+        ]);
+
+        expect($result['output'])->toContain($message)
+            ->and($result['exitCode'])->toBe(1)
+            ->and($root . '/out/Gadget.md')->toBeFile();
+    })->with([
+        'a class that cannot be loaded' => [
+            "<?php\n\nnamespace OpenFGA;\n\nfinal class Gadget\n{\n}\n",
+            'Could not load OpenFGA\Gadget from ',
+        ],
+        'no class at all' => ["<?php\n", 'Found no class in '],
+    ]);
+
+    test('match every page under docs/API today', function (): void {
+        $outputDir = TemporaryDirectories::create();
+        ToolProcess::run([PHP_BINARY, __DIR__ . '/../../tools/docs/generate.php', '--out=' . $outputDir]);
+
+        expect(pageNames(__DIR__ . '/../../docs/API'))->toBe(pageNames($outputDir));
     });
 });
 
