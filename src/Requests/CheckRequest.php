@@ -36,13 +36,15 @@ use function is_array;
 final readonly class CheckRequest implements CheckRequestInterface
 {
     /**
-     * @param string              $store
+     * Create a new check request.
+     *
+     * @param string              $store            The store ID
      * @param ?string             $model            The authorization model ID, or null for the store's latest model
-     * @param TupleKeyInterface   $tupleKey
-     * @param ?bool               $trace
-     * @param ?object             $context
-     * @param ?TupleKeysInterface $contextualTuples
-     * @param ?Consistency        $consistency
+     * @param TupleKeyInterface   $tupleKey         The user, relation and object to check; a condition on it is not sent
+     * @param ?bool               $trace            Whether to ask for the trace of the decision, or null for the server's default
+     * @param ?object             $context          Values for conditions, for example `(object) ['ip' => '10.0.0.1']`
+     * @param ?TupleKeysInterface $contextualTuples Tuples that count for this check only
+     * @param ?Consistency        $consistency      The consistency level, or null for the server's default
      *
      * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is an empty string
      * @throws InvalidArgumentException If message translation parameters are invalid

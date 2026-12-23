@@ -30,11 +30,14 @@ final class Leaf implements LeafInterface
     private static ?SchemaInterface $schema = null;
 
     /**
-     * @param UsersListInterface|null                 $users
-     * @param ComputedInterface|null                  $computed
-     * @param UsersetTreeTupleToUsersetInterface|null $tupleToUserset
+     * Create a leaf from at least one kind of content.
      *
-     * @throws ClientThrowable          If none of the leaf content parameters are provided
+     * @param UsersListInterface|null                 $users          The users with direct access, or null if not used
+     * @param ComputedInterface|null                  $computed       The userset the users come from, or null if not used
+     * @param UsersetTreeTupleToUsersetInterface|null $tupleToUserset The usersets reached through related objects, or
+     *                                                                null if not used
+     *
+     * @throws ClientThrowable          If every parameter is null
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */

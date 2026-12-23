@@ -26,9 +26,12 @@ final class RelationMetadata implements RelationMetadataInterface
     private static ?SchemaInterface $schema = null;
 
     /**
-     * @param string|null                      $module
-     * @param RelationReferencesInterface|null $directlyRelatedUserTypes
-     * @param SourceInfoInterface|null         $sourceInfo
+     * Create new metadata for a relation.
+     *
+     * @param string|null                      $module                   The module that defines the relation, or null for none
+     * @param RelationReferencesInterface|null $directlyRelatedUserTypes The user types a tuple may give the relation to,
+     *                                                                   such as `user` or `group#member`, or null for none
+     * @param SourceInfoInterface|null         $sourceInfo               The file that defines the relation, or null if not known
      */
     public function __construct(
         private readonly ?string $module = null,

@@ -170,7 +170,7 @@ final class RequestManager implements RequestManagerInterface
      * @param ResponseFactoryInterface|null       $httpResponseFactory   Optional PSR-17 response factory, auto-discovered if not provided
      * @param StreamFactoryInterface|null         $httpStreamFactory     Optional PSR-17 stream factory, auto-discovered if not provided
      * @param RequestFactoryInterface|null        $httpRequestFactory    Optional PSR-17 request factory, auto-discovered if not provided
-     * @param ?TelemetryInterface                 $telemetry
+     * @param TelemetryInterface|null             $telemetry             Optional telemetry provider that records requests and retries; null records nothing
      * @param HttpClientInterface|null            $httpClientWrapper     Optional HTTP client wrapper
      * @param RetryStrategyInterface|null         $retryStrategy         Optional retry strategy
      * @param ConcurrentExecutorInterface|null    $concurrentExecutor    Optional concurrent executor

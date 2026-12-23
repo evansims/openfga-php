@@ -36,7 +36,7 @@ final class TupleKey implements TupleKeyInterface
      * @param RelationshipConditionInterface|null $condition Optional condition for the tuple key, such as
      *                                                       `new RelationshipCondition('in_region')`
      *
-     * @throws ClientException          If the user or object identifier format is invalid
+     * @throws ClientException          If the user or object has whitespace between other characters
      * @throws InvalidArgumentException If translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */

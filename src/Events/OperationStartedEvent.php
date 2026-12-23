@@ -12,10 +12,12 @@ namespace OpenFGA\Events;
 final class OperationStartedEvent extends AbstractEvent
 {
     /**
-     * @param array<string, mixed> $context
-     * @param string               $operation
-     * @param ?string              $storeId
-     * @param ?string              $modelId
+     * Create a new operation started event.
+     *
+     * @param string               $operation The OpenFGA operation name (for example, 'check', 'write')
+     * @param ?string              $storeId   The store ID for the operation, or null if not applicable
+     * @param ?string              $modelId   The model ID for the operation, or null if not applicable
+     * @param array<string, mixed> $context   Attributes recorded with the operation, by name
      */
     public function __construct(
         private readonly string $operation,

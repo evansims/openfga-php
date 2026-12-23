@@ -40,7 +40,7 @@ final readonly class ExpandRequest implements ExpandRequestInterface
      * @param ?TupleKeysInterface $contextualTuples Contextual tuples (optional)
      * @param ?Consistency        $consistency      Consistency requirement (optional)
      *
-     * @throws ClientThrowable          If the store ID is empty, "." or "..", or the model ID is empty (when provided)
+     * @throws ClientThrowable          If the store ID is empty, "." or ".."
      * @throws InvalidArgumentException If message translation parameters are invalid
      * @throws ReflectionException      If exception location capture fails
      */

@@ -27,9 +27,9 @@ final class TypeDefinition implements TypeDefinitionInterface
     private static ?SchemaInterface $schema = null;
 
     /**
-     * @param string                                $type      the type of the object that this definition is for
-     * @param TypeDefinitionRelationsInterface|null $relations an array of relation names to Userset definitions
-     * @param MetadataInterface|null                $metadata  An array whose keys are the name of the relation and whose value is the Metadata for that relation. It also holds information around the module name and source file if this model was constructed from a modular model.
+     * @param string                                $type      The object type this definition is for, for example `'document'`
+     * @param TypeDefinitionRelationsInterface|null $relations The type's relations by name, each with the userset that has it, or null for none
+     * @param MetadataInterface|null                $metadata  The metadata of each relation, and the module and source file when the model is modular, or null for none
      */
     public function __construct(
         private readonly string $type,

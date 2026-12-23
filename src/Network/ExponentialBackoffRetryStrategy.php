@@ -45,11 +45,11 @@ final readonly class ExponentialBackoffRetryStrategy implements RetryStrategyInt
     /**
      * Create a new exponential backoff retry strategy.
      *
-     * @param int   $maxRetries     Maximum number of retry attempts
+     * @param int   $maxRetries     Maximum number of retry attempts; the client passes its own limit instead
      * @param int   $initialDelayMs Initial delay in milliseconds
-     * @param int   $maxDelayMs     Maximum delay in milliseconds
+     * @param int   $maxDelayMs     Maximum delay in milliseconds, before jitter
      * @param float $backoffFactor  Multiplication factor for each retry
-     * @param float $jitterFactor   Random jitter factor (0.0 to 1.0)
+     * @param float $jitterFactor   How far a delay moves at random, as a share of it from 0.0 to 1.0: 0.1 is up to 10% shorter or longer
      */
     public function __construct(
         private int $maxRetries = self::DEFAULT_MAX_RETRIES,
