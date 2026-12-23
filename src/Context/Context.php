@@ -126,7 +126,7 @@ final class Context implements ContextInterface
     }
 
     /**
-     * Get the previous context in the stack.
+     * @inheritDoc
      */
     #[Override]
     public static function getPrevious(): ?self

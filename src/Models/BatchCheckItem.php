@@ -77,6 +77,8 @@ final class BatchCheckItem implements BatchCheckItemInterface
      * @throws ClientThrowable          If the batch check item creation fails
      * @throws InvalidArgumentException If the provided data structure is invalid
      * @throws ReflectionException      If schema reflection fails
+     *
+     * @return static The batch check item the data describes
      */
     public static function fromArray(array $data): static
     {
