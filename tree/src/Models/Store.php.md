@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 27 of 27.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Models/Store.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Models/Store.php) at `8352251`
 
 ## Uncovered lines
 
@@ -58,7 +58,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      41                 private readonly DateTimeInterface $updatedAt,
      42                 private readonly ?DateTimeInterface $deletedAt = null,
      43             ) {
-+    44   443x      }
++    44   455x      }
      45
      46             /**
      47              * @inheritDoc
@@ -66,16 +66,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      49             #[Override]
      50             public static function schema(): SchemaInterface
      51             {
-+    52   112x          return self::$schema ??= new Schema(
-+    53   112x              className: self::class,
-+    54   112x              properties: [
-+    55   112x                  new SchemaProperty(name: 'id', type: 'string', required: true),
-+    56   112x                  new SchemaProperty(name: 'name', type: 'string', required: true),
-+    57   112x                  new SchemaProperty(name: 'created_at', type: 'string', format: 'datetime', required: true),
-+    58   112x                  new SchemaProperty(name: 'updated_at', type: 'string', format: 'datetime', required: true),
-+    59   112x                  new SchemaProperty(name: 'deleted_at', type: 'string', format: 'datetime', required: false),
-+    60   112x              ],
-+    61   112x          );
++    52   117x          return self::$schema ??= new Schema(
++    53   117x              className: self::class,
++    54   117x              properties: [
++    55   117x                  new SchemaProperty(name: 'id', type: 'string', required: true),
++    56   117x                  new SchemaProperty(name: 'name', type: 'string', required: true),
++    57   117x                  new SchemaProperty(name: 'created_at', type: 'string', format: 'datetime', required: true),
++    58   117x                  new SchemaProperty(name: 'updated_at', type: 'string', format: 'datetime', required: true),
++    59   117x                  new SchemaProperty(name: 'deleted_at', type: 'string', format: 'datetime', required: false),
++    60   117x              ],
++    61   117x          );
      62             }
      63
      64             /**
@@ -102,7 +102,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      85             #[Override]
      86             public function getId(): string
      87             {
-+    88   240x          return $this->id;
++    88   252x          return $this->id;
      89             }
      90
      91             /**

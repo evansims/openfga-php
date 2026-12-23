@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 199 of 199.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Services/TupleService.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Services/TupleService.php) at `8352251`
 
 ## Uncovered lines
 
@@ -77,7 +77,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52                 private TupleRepositoryInterface $tupleRepository,
      53                 private Language $language = Language::English,
      54             ) {
-+    55   232x      }
++    55   244x      }
      56
      57             /**
      58              * @inheritDoc
@@ -365,18 +365,18 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     340             ): FailureInterface | SuccessInterface {
     341                 try {
     342                     // Create a default tuple key filter if none provided
-+   343    28x              if (! $tupleKey instanceof TupleKeyInterface) {
-+   344    23x                  $tupleKey = new TupleKey(user: '', relation: '', object: '');
++   343    37x              if (! $tupleKey instanceof TupleKeyInterface) {
++   344    32x                  $tupleKey = new TupleKey(user: '', relation: '', object: '');
     345                     }
     346
     347                     // Delegate to repository
-+   348    28x              return $this->tupleRepository->read(
-+   349    28x                  store: $this->resolveStore($store),
-+   350    28x                  filter: $tupleKey,
-+   351    28x                  continuationToken: $continuationToken,
-+   352    28x                  pageSize: $pageSize,
-+   353    28x                  consistency: $consistency,
-+   354    28x              );
++   348    37x              return $this->tupleRepository->read(
++   349    37x                  store: $this->resolveStore($store),
++   350    37x                  filter: $tupleKey,
++   351    37x                  continuationToken: $continuationToken,
++   352    37x                  pageSize: $pageSize,
++   353    37x                  consistency: $consistency,
++   354    37x              );
     355                 } catch (Throwable $throwable) {
     356                     return new Failure($throwable);
     357                 }
@@ -437,10 +437,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     412             ): FailureInterface | SuccessInterface {
     413                 try {
     414                     // Handle empty operations - check if there are any operations to perform
-+   415    91x              $hasWrites = $writes instanceof TupleKeysInterface && 0 < $writes->count();
-+   416    91x              $hasDeletes = $deletes instanceof TupleKeysInterface && 0 < $deletes->count();
++   415    94x              $hasWrites = $writes instanceof TupleKeysInterface && 0 < $writes->count();
++   416    94x              $hasDeletes = $deletes instanceof TupleKeysInterface && 0 < $deletes->count();
     417
-+   418    91x              if (! $hasWrites && ! $hasDeletes) {
++   418    94x              if (! $hasWrites && ! $hasDeletes) {
 +   419     4x                  return new Success(new WriteTuplesResponse(
 +   420     4x                      transactional: $transactional,
 +   421     4x                      totalOperations: 0,
@@ -451,22 +451,22 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     426                     }
     427
     428                     // Use the repository to write the tuples
-+   429    87x              return $this->tupleRepository->writeAndDelete(
-+   430    87x                  store: $this->resolveStore($store),
-+   431    87x                  model: $this->resolveModel($model),
-+   432    87x                  writes: $writes,
-+   433    87x                  deletes: $deletes,
-+   434    87x                  transactional: $transactional,
-+   435    87x                  options: [
-+   436    87x                      'maxParallelRequests' => $maxParallelRequests,
-+   437    87x                      'maxTuplesPerChunk' => $maxTuplesPerChunk,
-+   438    87x                      'maxRetries' => $maxRetries,
-+   439    87x                      'retryDelaySeconds' => $retryDelaySeconds,
-+   440    87x                      'stopOnFirstError' => $stopOnFirstError,
-+   441    87x                  ],
-+   442    87x                  onDuplicateWrites: $onDuplicateWrites,
-+   443    87x                  onMissingDeletes: $onMissingDeletes,
-+   444    87x              );
++   429    90x              return $this->tupleRepository->writeAndDelete(
++   430    90x                  store: $this->resolveStore($store),
++   431    90x                  model: $this->resolveModel($model),
++   432    90x                  writes: $writes,
++   433    90x                  deletes: $deletes,
++   434    90x                  transactional: $transactional,
++   435    90x                  options: [
++   436    90x                      'maxParallelRequests' => $maxParallelRequests,
++   437    90x                      'maxTuplesPerChunk' => $maxTuplesPerChunk,
++   438    90x                      'maxRetries' => $maxRetries,
++   439    90x                      'retryDelaySeconds' => $retryDelaySeconds,
++   440    90x                      'stopOnFirstError' => $stopOnFirstError,
++   441    90x                  ],
++   442    90x                  onDuplicateWrites: $onDuplicateWrites,
++   443    90x                  onMissingDeletes: $onMissingDeletes,
++   444    90x              );
 +   445     2x          } catch (Throwable $throwable) {
 +   446     2x              return new Failure($throwable);
     447                 }
@@ -517,21 +517,21 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     492              */
     493             private function resolveModel(AuthorizationModelInterface | string | null $model): ?AuthorizationModelInterface
     494             {
-+   495   115x          if (null === $model) {
++   495   118x          if (null === $model) {
 +   496     6x              return null;
     497                 }
     498
-+   499   109x          $id = $model instanceof AuthorizationModelInterface ? $model->getId() : $model;
++   499   112x          $id = $model instanceof AuthorizationModelInterface ? $model->getId() : $model;
     500
-+   501   109x          if ('' === $id) {
++   501   112x          if ('' === $id) {
 +   502     8x              $message = Translator::trans(Messages::REQUEST_MODEL_ID_EMPTY, [], $this->language);
     503
 +   504     8x              throw ClientError::Validation->exception(context: ['message' => $message]);
     505                 }
     506
-+   507   101x          return $model instanceof AuthorizationModelInterface
++   507   104x          return $model instanceof AuthorizationModelInterface
 +   508    12x              ? $model
-+   509   101x              : new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]));
++   509   104x              : new AuthorizationModel($model, SchemaVersion::V1_1, new TypeDefinitions([]), new Conditions([]));
     510             }
     511
     512             /**
@@ -545,9 +545,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     520              */
     521             private function resolveStore(StoreInterface | string $store): StoreInterface
     522             {
-+   523   214x          return is_string($store)
-+   524   164x              ? new Store($store, $store, new DateTimeImmutable, new DateTimeImmutable)
-+   525   214x              : $store;
++   523   226x          return is_string($store)
++   524   176x              ? new Store($store, $store, new DateTimeImmutable, new DateTimeImmutable)
++   525   226x              : $store;
     526             }
     527
     528             /**

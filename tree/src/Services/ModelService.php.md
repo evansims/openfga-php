@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 60 of 60.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Services/ModelService.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Services/ModelService.php) at `8352251`
 
 ## Uncovered lines
 
@@ -60,7 +60,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      43                 private ModelRepositoryInterface $modelRepository,
      44                 private Language $language = Language::English,
      45             ) {
-+    46    69x      }
++    46    73x      }
      47
      48             /**
      49              * @inheritDoc
@@ -104,132 +104,122 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      87                 ?ConditionsInterface $conditions = null,
      88                 SchemaVersion $schemaVersion = SchemaVersion::V1_1,
      89             ): FailureInterface | SuccessInterface {
-     90                 // Validate type definitions first
-+    91    11x          $validationResult = $this->validateModel($typeDefinitions, $schemaVersion);
-     92
-+    93    11x          if ($validationResult instanceof FailureInterface) {
-+    94     6x              return $validationResult;
-     95                 }
-     96
-     97                 // Delegate to repository for actual creation
-+    98     5x          return $this->modelRepository->create($typeDefinitions, $schemaVersion, $conditions);
-     99             }
-    100
-    101             /**
-    102              * @inheritDoc
-    103              */
-    104             #[Override]
-    105             public function findModel(
-    106                 string $modelId,
-    107             ): FailureInterface | SuccessInterface {
-    108                 // Delegate to repository for actual retrieval
-+   109    11x          return $this->modelRepository->get($modelId);
-    110             }
-    111
-    112             /**
-    113              * @inheritDoc
-    114              *
-    115              * @throws ClientThrowable          If validation or serialization errors occur
-    116              * @throws InvalidArgumentException If message translation parameters are invalid
-    117              * @throws ReflectionException      If exception location capture fails
-    118              * @throws Throwable                If result unwrapping fails
-    119              *
-    120              * @return FailureInterface|Success
-    121              */
-    122             #[Override]
-    123             public function getLatestModel(
-    124                 StoreInterface | string $store,
-    125             ): FailureInterface | SuccessInterface {
-+   126    11x          $storeId = is_string($store) ? $store : $store->getId();
-+   127    11x          $repository = $this->modelRepository;
-    128
-+   129    11x          if ($repository instanceof HttpModelRepository && $repository->getStoreId() !== $storeId) {
-+   130     2x              return new Failure(ClientError::Validation->exception(context: [
-+   131     2x                  'message' => Translator::trans(
-+   132     2x                      Messages::MODEL_STORE_MISMATCH,
-+   133     2x                      ['expected' => $repository->getStoreId(), 'actual' => $storeId],
-+   134     2x                      $this->language,
-+   135     2x                  ),
-+   136     2x              ]));
-    137                 }
-    138
-+   139     9x          $result = $repository->list(1);
-    140
-+   141     9x          if ($result instanceof FailureInterface) {
-+   142     2x              return $result;
-    143                 }
-    144
-+   145     7x          $response = $result->unwrap();
-    146
-+   147     7x          if (! $response instanceof ListAuthorizationModelsResponseInterface) {
-+   148     1x              return new Failure(ClientError::Serialization->exception(context: [
-+   149     1x                  'message' => Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language),
-+   150     1x              ]));
-    151                 }
-    152
-+   153     6x          $model = $response->getModels()->first();
-    154
-+   155     6x          if (! $model instanceof AuthorizationModelInterface) {
-+   156     3x              return new Failure(ClientError::Validation->exception(context: [
-+   157     3x                  'message' => Translator::trans(
-+   158     3x                      Messages::MODEL_NO_MODELS_IN_STORE,
-+   159     3x                      ['store_id' => $storeId],
-+   160     3x                      $this->language,
-+   161     3x                  ),
-+   162     3x              ]));
-    163                 }
++    90    11x          $validationResult = $this->validateModel($typeDefinitions, $schemaVersion);
+     91
++    92    11x          if ($validationResult instanceof FailureInterface) {
++    93     6x              return $validationResult;
+     94                 }
+     95
++    96     5x          return $this->modelRepository->create($typeDefinitions, $schemaVersion, $conditions);
+     97             }
+     98
+     99             /**
+    100              * @inheritDoc
+    101              */
+    102             #[Override]
+    103             public function findModel(
+    104                 string $modelId,
+    105             ): FailureInterface | SuccessInterface {
++   106    11x          return $this->modelRepository->get($modelId);
+    107             }
+    108
+    109             /**
+    110              * @inheritDoc
+    111              *
+    112              * @throws ClientThrowable          If validation or serialization errors occur
+    113              * @throws InvalidArgumentException If message translation parameters are invalid
+    114              * @throws ReflectionException      If exception location capture fails
+    115              * @throws Throwable                If result unwrapping fails
+    116              *
+    117              * @return FailureInterface|Success
+    118              */
+    119             #[Override]
+    120             public function getLatestModel(
+    121                 StoreInterface | string $store,
+    122             ): FailureInterface | SuccessInterface {
++   123    11x          $storeId = is_string($store) ? $store : $store->getId();
++   124    11x          $repository = $this->modelRepository;
+    125
++   126    11x          if ($repository instanceof HttpModelRepository && $repository->getStoreId() !== $storeId) {
++   127     2x              return new Failure(ClientError::Validation->exception(context: [
++   128     2x                  'message' => Translator::trans(
++   129     2x                      Messages::MODEL_STORE_MISMATCH,
++   130     2x                      ['expected' => $repository->getStoreId(), 'actual' => $storeId],
++   131     2x                      $this->language,
++   132     2x                  ),
++   133     2x              ]));
+    134                 }
+    135
++   136     9x          $result = $repository->list(1);
+    137
++   138     9x          if ($result instanceof FailureInterface) {
++   139     2x              return $result;
+    140                 }
+    141
++   142     7x          $response = $result->unwrap();
+    143
++   144     7x          if (! $response instanceof ListAuthorizationModelsResponseInterface) {
++   145     1x              return new Failure(ClientError::Serialization->exception(context: [
++   146     1x                  'message' => Translator::trans(Messages::RESPONSE_UNEXPECTED_TYPE, [], $this->language),
++   147     1x              ]));
+    148                 }
+    149
++   150     6x          $model = $response->getModels()->first();
+    151
++   152     6x          if (! $model instanceof AuthorizationModelInterface) {
++   153     3x              return new Failure(ClientError::Validation->exception(context: [
++   154     3x                  'message' => Translator::trans(
++   155     3x                      Messages::MODEL_NO_MODELS_IN_STORE,
++   156     3x                      ['store_id' => $storeId],
++   157     3x                      $this->language,
++   158     3x                  ),
++   159     3x              ]));
+    160                 }
+    161
++   162     3x          return new Success($model);
+    163             }
     164
-+   165     3x          return new Success($model);
-    166             }
-    167
-    168             /**
-    169              * @inheritDoc
-    170              */
-    171             #[Override]
-    172             public function listAllModels(
-    173                 ?string $continuationToken = null,
-    174                 ?int $pageSize = null,
-    175             ): FailureInterface | SuccessInterface {
-    176                 // For now, delegate to repository with basic pagination
-    177                 // TODO: Implement enhanced pagination handling
-+   178    26x          return $this->modelRepository->list(pageSize: $pageSize, continuationToken: $continuationToken);
-    179             }
-    180
-    181             /**
-    182              * @inheritDoc
-    183              */
-    184             #[Override]
-    185             public function validateModel(
-    186                 TypeDefinitionsInterface $typeDefinitions,
-    187                 SchemaVersion $schemaVersion = SchemaVersion::V1_1,
-    188             ): FailureInterface | SuccessInterface {
-    189                 try {
-    190                     // Basic validation
-+   191    15x              if (0 === $typeDefinitions->count()) {
-+   192     6x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_TYPE_DEFINITIONS_EMPTY, [], $this->language), ]);
-    193                     }
-    194
-    195                     // Check for duplicate type names
-+   196     9x              $typeNames = [];
-    197
-+   198     9x              foreach ($typeDefinitions as $typeDefinition) {
-+   199     9x                  $typeName = $typeDefinition->getType();
-    200
-+   201     9x                  if (isset($typeNames[$typeName])) {
-+   202     2x                      throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_DUPLICATE_TYPE, ['type' => $typeName], $this->language), ]);
-    203                         }
-+   204     9x                  $typeNames[$typeName] = true;
-    205                     }
-    206
-    207                     // Additional validation could be added here
-    208                     // For now, we'll rely on the server validation when creating
-    209
-+   210     7x              return new Success(true);
-+   211     8x          } catch (Throwable $throwable) {
-+   212     8x              return new Failure($throwable);
-    213                 }
-    214             }
-    215         }
+    165             /**
+    166              * @inheritDoc
+    167              */
+    168             #[Override]
+    169             public function listModels(
+    170                 ?string $continuationToken = null,
+    171                 ?int $pageSize = null,
+    172             ): FailureInterface | SuccessInterface {
++   173    30x          return $this->modelRepository->list(pageSize: $pageSize, continuationToken: $continuationToken);
+    174             }
+    175
+    176             /**
+    177              * @inheritDoc
+    178              */
+    179             #[Override]
+    180             public function validateModel(
+    181                 TypeDefinitionsInterface $typeDefinitions,
+    182                 SchemaVersion $schemaVersion = SchemaVersion::V1_1,
+    183             ): FailureInterface | SuccessInterface {
+    184                 try {
++   185    15x              if (0 === $typeDefinitions->count()) {
++   186     6x                  throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_TYPE_DEFINITIONS_EMPTY, [], $this->language), ]);
+    187                     }
+    188
++   189     9x              $typeNames = [];
+    190
++   191     9x              foreach ($typeDefinitions as $typeDefinition) {
++   192     9x                  $typeName = $typeDefinition->getType();
+    193
++   194     9x                  if (isset($typeNames[$typeName])) {
++   195     2x                      throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_DUPLICATE_TYPE, ['type' => $typeName], $this->language), ]);
+    196                         }
++   197     9x                  $typeNames[$typeName] = true;
+    198                     }
+    199
++   200     7x              return new Success(true);
++   201     8x          } catch (Throwable $throwable) {
++   202     8x              return new Failure($throwable);
+    203                 }
+    204             }
+    205         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

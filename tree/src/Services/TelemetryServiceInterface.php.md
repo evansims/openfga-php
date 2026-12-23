@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 10 of 10.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Services/TelemetryServiceInterface.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Services/TelemetryServiceInterface.php) at `8352251`
 
 ## Uncovered lines
 
@@ -101,14 +101,14 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      84             /**
      85              * Record an HTTP request/response pair with automatic span management.
      86              *
-     87              * Handles the complete lifecycle of HTTP request telemetry, including
-     88              * span creation, timing, and completion with response or error details.
-     89              * Ideal for tracking individual API calls.
+     87              * Opens a span for a request that has already finished and closes it at once with its
+     88              * response or error. The span does not show how long the request took. To time a request,
+     89              * call startHttpRequest() on the telemetry provider before you send it.
      90              *
      91              * @param RequestInterface       $request   The HTTP request being tracked
      92              * @param ResponseInterface|null $response  The HTTP response received
      93              * @param Throwable|null         $exception Optional exception that occurred
-     94              * @param float|null             $duration  Optional manual duration override
+     94              * @param float|null             $duration  Not recorded
      95              */
      96             public function recordHttpRequest(
      97                 RequestInterface $request,
@@ -198,7 +198,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     181                 public object | null $span,
     182                 public array $attributes = [],
     183             ) {
-+   184   708x      }
++   184   732x      }
     185
     186             /**
     187              * Calculate the duration since operation start.
@@ -207,7 +207,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     190              */
     191             public function getDuration(): float
     192             {
-+   193   681x          return microtime(true) - $this->startTime;
++   193   705x          return microtime(true) - $this->startTime;
     194             }
     195
     196             /**

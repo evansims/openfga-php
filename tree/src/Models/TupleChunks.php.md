@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 18 of 18.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Models/TupleChunks.php) at `58d607d`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Models/TupleChunks.php) at `8352251`
 
 ## Uncovered lines
 
@@ -74,32 +74,32 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      51              */
      52             public static function split(?TupleKeysInterface $writes, ?TupleKeysInterface $deletes, int $size): array
      53             {
-+    54    61x          $writeList = $writes instanceof TupleKeysInterface ? iterator_to_array($writes, false) : [];
-+    55    61x          $deleteList = $deletes instanceof TupleKeysInterface ? iterator_to_array($deletes, false) : [];
-+    56    61x          $writeCount = count($writeList);
-+    57    61x          $total = $writeCount + count($deleteList);
-+    58    61x          $chunks = [];
++    54    64x          $writeList = $writes instanceof TupleKeysInterface ? iterator_to_array($writes, false) : [];
++    55    64x          $deleteList = $deletes instanceof TupleKeysInterface ? iterator_to_array($deletes, false) : [];
++    56    64x          $writeCount = count($writeList);
++    57    64x          $total = $writeCount + count($deleteList);
++    58    64x          $chunks = [];
      59
-+    60    61x          for ($start = 0; $start < $total; $start += $size) {
-+    61    61x              $end = min($start + $size, $total);
-+    62    61x              $chunkWrites = [];
-+    63    61x              $chunkDeletes = [];
++    60    64x          for ($start = 0; $start < $total; $start += $size) {
++    61    64x              $end = min($start + $size, $total);
++    62    64x              $chunkWrites = [];
++    63    64x              $chunkDeletes = [];
      64
-+    65    61x              for ($index = $start; $index < $end; ++$index) {
-+    66    61x                  if ($index < $writeCount) {
-+    67    58x                      $chunkWrites[] = $writeList[$index];
++    65    64x              for ($index = $start; $index < $end; ++$index) {
++    66    64x                  if ($index < $writeCount) {
++    67    61x                      $chunkWrites[] = $writeList[$index];
      68                         } else {
 +    69    12x                      $chunkDeletes[] = $deleteList[$index - $writeCount];
      70                         }
      71                     }
      72
-+    73    61x              $chunks[] = [
-+    74    61x                  [] !== $chunkWrites ? new TupleKeys($chunkWrites) : null,
-+    75    61x                  [] !== $chunkDeletes ? new TupleKeys($chunkDeletes) : null,
-+    76    61x              ];
++    73    64x              $chunks[] = [
++    74    64x                  [] !== $chunkWrites ? new TupleKeys($chunkWrites) : null,
++    75    64x                  [] !== $chunkDeletes ? new TupleKeys($chunkDeletes) : null,
++    76    64x              ];
      77                 }
      78
-+    79    61x          return $chunks;
++    79    64x          return $chunks;
      80             }
      81         }
 ```

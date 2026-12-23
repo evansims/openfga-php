@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 83 of 83.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Services/EventAwareTelemetryService.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Services/EventAwareTelemetryService.php) at `8352251`
 
 ## Uncovered lines
 
@@ -55,7 +55,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      32                 private ?TelemetryInterface $telemetry,
      33                 private ?EventDispatcherInterface $eventDispatcher = null,
      34             ) {
-+    35   701x      }
++    35   725x      }
      36
      37             /**
      38              * @inheritDoc
@@ -67,7 +67,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      44                 float $duration,
      45                 array $attributes = [],
      46             ): void {
-+    47   140x          $this->telemetry?->recordAuthenticationEvent($event, $success, $duration, $attributes);
++    47   143x          $this->telemetry?->recordAuthenticationEvent($event, $success, $duration, $attributes);
      48             }
      49
      50             /**
@@ -79,39 +79,39 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      56                 Throwable $exception,
      57                 mixed $result = null,
      58             ): void {
-+    59   421x          $duration = $context->getDuration();
++    59   423x          $duration = $context->getDuration();
      60
-+    61   421x          $this->isolate(fn () => $this->telemetry?->endOperation(
-+    62   421x              $context->span,
-+    63   421x              false,
-+    64   421x              $exception,
-+    65   421x              array_merge($context->attributes, [
-+    66   421x                  'result_type' => null !== $result ? get_debug_type($result) : null,
-+    67   421x                  'error_class' => $exception::class,
-+    68   421x                  'error_message' => $exception->getMessage(),
-+    69   421x              ]),
-+    70   421x          ));
++    61   423x          $this->isolate(fn () => $this->telemetry?->endOperation(
++    62   423x              $context->span,
++    63   423x              false,
++    64   423x              $exception,
++    65   423x              array_merge($context->attributes, [
++    66   423x                  'result_type' => null !== $result ? get_debug_type($result) : null,
++    67   423x                  'error_class' => $exception::class,
++    68   423x                  'error_message' => $exception->getMessage(),
++    69   423x              ]),
++    70   423x          ));
      71
-+    72   421x          $this->isolate(fn () => $this->recordOperationMetrics(
-+    73   421x              $context->operation,
-+    74   421x              $duration,
-+    75   421x              $context->store,
-+    76   421x              $context->model,
-+    77   421x              array_merge($context->attributes, [
-+    78   421x                  'error' => true,
-+    79   421x                  'error_type' => $exception::class,
-+    80   421x              ]),
-+    81   421x          ));
++    72   423x          $this->isolate(fn () => $this->recordOperationMetrics(
++    73   423x              $context->operation,
++    74   423x              $duration,
++    75   423x              $context->store,
++    76   423x              $context->model,
++    77   423x              array_merge($context->attributes, [
++    78   423x                  'error' => true,
++    79   423x                  'error_type' => $exception::class,
++    80   423x              ]),
++    81   423x          ));
      82
-+    83   421x          $this->isolate(fn () => $this->eventDispatcher?->dispatch(new OperationCompletedEvent(
-+    84   421x              operation: $context->operation,
-+    85   421x              success: false,
-+    86   421x              exception: $exception,
-+    87   421x              storeId: $this->extractStoreId($context->store),
-+    88   421x              modelId: $this->extractModelId($context->model),
-+    89   421x              context: $context->attributes,
-+    90   421x              result: $result,
-+    91   421x          )));
++    83   423x          $this->isolate(fn () => $this->eventDispatcher?->dispatch(new OperationCompletedEvent(
++    84   423x              operation: $context->operation,
++    85   423x              success: false,
++    86   423x              exception: $exception,
++    87   423x              storeId: $this->extractStoreId($context->store),
++    88   423x              modelId: $this->extractModelId($context->model),
++    89   423x              context: $context->attributes,
++    90   423x              result: $result,
++    91   423x          )));
      92             }
      93
      94             /**
@@ -142,7 +142,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     119                 AuthorizationModelInterface | string | null $model = null,
     120                 array $attributes = [],
     121             ): void {
-+   122   680x          $this->telemetry?->recordOperationMetrics($operation, $duration, $store, $model, $attributes);
++   122   704x          $this->telemetry?->recordOperationMetrics($operation, $duration, $store, $model, $attributes);
     123             }
     124
     125             /**
@@ -153,33 +153,33 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     130                 TelemetryContext $context,
     131                 mixed $result = null,
     132             ): void {
-+   133   272x          $duration = $context->getDuration();
++   133   294x          $duration = $context->getDuration();
     134
-+   135   272x          $this->isolate(fn () => $this->telemetry?->endOperation(
-+   136   272x              $context->span,
-+   137   272x              true,
-+   138   272x              null,
-+   139   272x              array_merge($context->attributes, [
-+   140   272x                  'result_type' => null !== $result ? get_debug_type($result) : null,
-+   141   272x              ]),
-+   142   272x          ));
++   135   294x          $this->isolate(fn () => $this->telemetry?->endOperation(
++   136   294x              $context->span,
++   137   294x              true,
++   138   294x              null,
++   139   294x              array_merge($context->attributes, [
++   140   294x                  'result_type' => null !== $result ? get_debug_type($result) : null,
++   141   294x              ]),
++   142   294x          ));
     143
-+   144   272x          $this->isolate(fn () => $this->recordOperationMetrics(
-+   145   272x              $context->operation,
-+   146   272x              $duration,
-+   147   272x              $context->store,
-+   148   272x              $context->model,
-+   149   272x              $context->attributes,
-+   150   272x          ));
++   144   294x          $this->isolate(fn () => $this->recordOperationMetrics(
++   145   294x              $context->operation,
++   146   294x              $duration,
++   147   294x              $context->store,
++   148   294x              $context->model,
++   149   294x              $context->attributes,
++   150   294x          ));
     151
-+   152   272x          $this->isolate(fn () => $this->eventDispatcher?->dispatch(new OperationCompletedEvent(
-+   153   272x              operation: $context->operation,
-+   154   272x              success: true,
-+   155   272x              storeId: $this->extractStoreId($context->store),
-+   156   272x              modelId: $this->extractModelId($context->model),
-+   157   272x              context: $context->attributes,
-+   158   272x              result: $result,
-+   159   272x          )));
++   152   294x          $this->isolate(fn () => $this->eventDispatcher?->dispatch(new OperationCompletedEvent(
++   153   294x              operation: $context->operation,
++   154   294x              success: true,
++   155   294x              storeId: $this->extractStoreId($context->store),
++   156   294x              modelId: $this->extractModelId($context->model),
++   157   294x              context: $context->attributes,
++   158   294x              result: $result,
++   159   294x          )));
     160             }
     161
     162             /**
@@ -192,29 +192,29 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     169                 AuthorizationModelInterface | string | null $model = null,
     170                 array $attributes = [],
     171             ): TelemetryContext {
-+   172   679x          $startTime = microtime(true);
++   172   703x          $startTime = microtime(true);
     173
-+   174   679x          $this->isolate(fn () => $this->eventDispatcher?->dispatch(new OperationStartedEvent(
-+   175   679x              operation: $operation,
-+   176   679x              storeId: $this->extractStoreId($store),
-+   177   679x              modelId: $this->extractModelId($model),
-+   178   679x              context: $attributes,
-+   179   679x          )));
++   174   703x          $this->isolate(fn () => $this->eventDispatcher?->dispatch(new OperationStartedEvent(
++   175   703x              operation: $operation,
++   176   703x              storeId: $this->extractStoreId($store),
++   177   703x              modelId: $this->extractModelId($model),
++   178   703x              context: $attributes,
++   179   703x          )));
     180
     181                 try {
-+   182   679x              $span = $this->telemetry?->startOperation($operation, $store, $model, $attributes);
++   182   703x              $span = $this->telemetry?->startOperation($operation, $store, $model, $attributes);
 +   183     4x          } catch (Throwable) {
 +   184     4x              $span = null;
     185                 }
     186
-+   187   679x          return new TelemetryContext(
-+   188   679x              operation: $operation,
-+   189   679x              store: $store,
-+   190   679x              model: $model,
-+   191   679x              startTime: $startTime,
-+   192   679x              span: $span,
-+   193   679x              attributes: $attributes,
-+   194   679x          );
++   187   703x          return new TelemetryContext(
++   188   703x              operation: $operation,
++   189   703x              store: $store,
++   190   703x              model: $model,
++   191   703x              startTime: $startTime,
++   192   703x              span: $span,
++   193   703x              attributes: $attributes,
++   194   703x          );
     195             }
     196
     197             /**
@@ -225,9 +225,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     202              */
     203             private function extractModelId(AuthorizationModelInterface | string | null $model): ?string
     204             {
-+   205   684x          $modelId = $model instanceof AuthorizationModelInterface ? $model->getId() : $model;
++   205   708x          $modelId = $model instanceof AuthorizationModelInterface ? $model->getId() : $model;
     206
-+   207   684x          return '' === $modelId ? null : $modelId;
++   207   708x          return '' === $modelId ? null : $modelId;
     208             }
     209
     210             /**
@@ -238,9 +238,9 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     215              */
     216             private function extractStoreId(StoreInterface | string $store): ?string
     217             {
-+   218   684x          $storeId = $store instanceof StoreInterface ? $store->getId() : $store;
++   218   708x          $storeId = $store instanceof StoreInterface ? $store->getId() : $store;
     219
-+   220   684x          return '' === $storeId ? null : $storeId;
++   220   708x          return '' === $storeId ? null : $storeId;
     221             }
     222
     223             /**
@@ -255,7 +255,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     232             private function isolate(callable $step): void
     233             {
     234                 try {
-+   235   687x              $step();
++   235   711x              $step();
 +   236    17x          } catch (Throwable) {
     237                 }
     238             }

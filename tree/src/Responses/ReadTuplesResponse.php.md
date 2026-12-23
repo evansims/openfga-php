@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 22 of 22.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Responses/ReadTuplesResponse.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Responses/ReadTuplesResponse.php) at `8352251`
 
 ## Uncovered lines
 
@@ -54,7 +54,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      37                 private readonly TuplesInterface $tuples,
      38                 private readonly ?string $continuationToken = null,
      39             ) {
-+    40    68x      }
++    40    77x      }
      41
      42             /**
      43              * @inheritDoc
@@ -70,16 +70,16 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      53                 HttpRequestInterface $request,
      54                 SchemaValidatorInterface $validator,
      55             ): ReadTuplesResponseInterface {
-+    56    42x          if (200 === $response->getStatusCode()) {
-+    57    34x              $data = self::parseResponse($response, $request);
++    56    51x          if (200 === $response->getStatusCode()) {
++    57    43x              $data = self::parseResponse($response, $request);
      58
-+    59    34x              $validator->registerSchema(RelationshipCondition::schema());
-+    60    34x              $validator->registerSchema(TupleKey::schema());
-+    61    34x              $validator->registerSchema(Tuple::schema());
-+    62    34x              $validator->registerSchema(Tuples::schema());
-+    63    34x              $validator->registerSchema(self::schema());
++    59    43x              $validator->registerSchema(RelationshipCondition::schema());
++    60    43x              $validator->registerSchema(TupleKey::schema());
++    61    43x              $validator->registerSchema(Tuple::schema());
++    62    43x              $validator->registerSchema(Tuples::schema());
++    63    43x              $validator->registerSchema(self::schema());
      64
-+    65    34x              return $validator->validateAndTransform($data, self::class);
++    65    43x              return $validator->validateAndTransform($data, self::class);
      66                 }
      67
 +    68     8x          RequestManager::handleResponseException(
@@ -94,13 +94,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      77             #[Override]
      78             public static function schema(): SchemaInterface
      79             {
-+    80    36x          return self::$schema ??= new Schema(
-+    81    36x              className: self::class,
-+    82    36x              properties: [
-+    83    36x                  new SchemaProperty(name: 'tuples', type: 'object', className: Tuples::class, required: true),
-+    84    36x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
-+    85    36x              ],
-+    86    36x          );
++    80    45x          return self::$schema ??= new Schema(
++    81    45x              className: self::class,
++    82    45x              properties: [
++    83    45x                  new SchemaProperty(name: 'tuples', type: 'object', className: Tuples::class, required: true),
++    84    45x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
++    85    45x              ],
++    86    45x          );
      87             }
      88
      89             /**

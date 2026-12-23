@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 335 of 335.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/3e3e6b4db0466c6a253835d5cd7c16b6f6e3e693/src/Transformer.php) at `3e3e6b4`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Transformer.php) at `8352251`
 
 ## Uncovered lines
 
@@ -584,7 +584,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     567                 }
     568
     569                 // Handle direct type assignments: [user] or [user, organization#member]
-+   570   458x          if (1 === preg_match('/^\[(.+)\]$/', $term, $m)) {
++   570   458x          if (1 === preg_match('/^\[(.+)\]$/D', $term, $m)) {
 +   571   446x              $types = self::trimEach(explode(',', $m[1]));
     572
 +   573   446x              if (in_array('', $types, true)) {

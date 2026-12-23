@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 64 of 64.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Authentication/AccessToken.php) at `58d607d`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Authentication/AccessToken.php) at `8352251`
 
 ## Uncovered lines
 
@@ -105,7 +105,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      82                 private int $expires,
      83                 private ?string $scope = null,
      84             ) {
-+    85   161x          $this->token = new SensitiveParameterValue($token);
++    85   164x          $this->token = new SensitiveParameterValue($token);
      86             }
      87
      88             /**
@@ -208,56 +208,56 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     185             #[Override]
     186             public static function fromResponse(ResponseInterface $response, ?string $expectedIssuer = null, ?string $expectedAudience = null): self
     187             {
-+   188   156x          $stream = $response->getBody();
-+   189   156x          $body = '';
++   188   159x          $stream = $response->getBody();
++   189   159x          $body = '';
     190
-+   191   156x          while (! $stream->eof() && self::MAX_RESPONSE_BYTES >= strlen($body)) {
-+   192   156x              $chunk = $stream->read(self::MAX_RESPONSE_BYTES + 1 - strlen($body));
++   191   159x          while (! $stream->eof() && self::MAX_RESPONSE_BYTES >= strlen($body)) {
++   192   159x              $chunk = $stream->read(self::MAX_RESPONSE_BYTES + 1 - strlen($body));
     193
-+   194   155x              if ('' === $chunk) {
++   194   158x              if ('' === $chunk) {
 +   195     1x                  break;
     196                     }
     197
-+   198   154x              $body .= $chunk;
++   198   157x              $body .= $chunk;
     199                 }
     200
-+   201   155x          if (self::MAX_RESPONSE_BYTES < strlen($body)) {
++   201   158x          if (self::MAX_RESPONSE_BYTES < strlen($body)) {
 +   202     1x              $message = Translator::trans(Messages::NETWORK_RESPONSE_TOO_LARGE, ['limit' => self::MAX_RESPONSE_BYTES]);
     203
 +   204     1x              throw SerializationError::Response->exception(response: $response, context: ['message' => $message]);
     205                 }
     206
-+   207   154x          $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
++   207   157x          $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
     208
-+   209   150x          if (! is_array($data)) {
++   209   153x          if (! is_array($data)) {
 +   210     1x              throw SerializationError::Response->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_INVALID_RESPONSE_FORMAT)]);
     211                 }
     212
-+   213   149x          if (! isset($data['access_token'], $data['expires_in'])) {
++   213   152x          if (! isset($data['access_token'], $data['expires_in'])) {
 +   214     5x              throw SerializationError::Response->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_MISSING_REQUIRED_FIELDS)]);
     215                 }
     216
-+   217   144x          if (! is_string($data['access_token'])) {
++   217   147x          if (! is_string($data['access_token'])) {
 +   218     2x              throw SerializationError::InvalidItemType->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_ACCESS_TOKEN_MUST_BE_STRING)]);
     219                 }
     220
-+   221   142x          if ('' === trim($data['access_token'], " \t\n\r\0\x0B\x0C")) {
++   221   145x          if ('' === trim($data['access_token'], " \t\n\r\0\x0B\x0C")) {
 +   222     5x              throw SerializationError::Response->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_MISSING_REQUIRED_FIELDS)]);
     223                 }
     224
-+   225   137x          if (! is_int($data['expires_in'])) {
++   225   140x          if (! is_int($data['expires_in'])) {
 +   226     2x              throw SerializationError::InvalidItemType->exception(response: $response, context: ['message' => Translator::trans(Messages::AUTH_EXPIRES_IN_MUST_BE_INTEGER)]);
     227                 }
     228
-+   229   135x          if (array_key_exists('token_type', $data)) {
++   229   138x          if (array_key_exists('token_type', $data)) {
 +   230    37x              self::assertBearer($data['token_type'], $response);
     231                 }
     232
-+   233   124x          return new self(
-+   234   124x              token: $data['access_token'],
-+   235   124x              expires: time() + min($data['expires_in'], self::MAX_LIFETIME_SECONDS),
-+   236   124x              scope: isset($data['scope']) && is_string($data['scope']) ? $data['scope'] : null,
-+   237   124x          );
++   233   127x          return new self(
++   234   127x              token: $data['access_token'],
++   235   127x              expires: time() + min($data['expires_in'], self::MAX_LIFETIME_SECONDS),
++   236   127x              scope: isset($data['scope']) && is_string($data['scope']) ? $data['scope'] : null,
++   237   127x          );
     238             }
     239
     240             /**
@@ -266,7 +266,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     243             #[Override]
     244             public function getExpires(): int
     245             {
-+   246    94x          return $this->expires;
++   246    97x          return $this->expires;
     247             }
     248
     249             /**
@@ -286,7 +286,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     263             #[Override]
     264             public function getToken(): string
     265             {
-+   266   124x          return HeldValue::string($this->token);
++   266   127x          return HeldValue::string($this->token);
     267             }
     268
     269             /**
@@ -295,7 +295,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     272             #[Override]
     273             public function isExpired(): bool
     274             {
-+   275   113x          return $this->expires <= time();
++   275   116x          return $this->expires <= time();
     276             }
     277
     278             /**

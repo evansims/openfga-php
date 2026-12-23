@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 29 of 29.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/15127cddcf7bde5100df88922aa482040319b7bf/src/Authentication/TokenAuthentication.php) at `15127cd`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Authentication/TokenAuthentication.php) at `8352251`
 
 ## Uncovered lines
 
@@ -89,7 +89,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      72                 #[SensitiveParameter]
      73                 AccessTokenInterface | string $token,
      74             ) {
-+    75   118x          $this->token = new SensitiveParameterValue($token);
++    75   124x          $this->token = new SensitiveParameterValue($token);
      76             }
      77
      78             /**
@@ -177,10 +177,10 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     160             #[Override]
     161             public function getAuthorizationHeader(): ?string
     162             {
-+   163   101x          $token = $this->token();
++   163   110x          $token = $this->token();
     164
-+   165   101x          if (is_string($token)) {
-+   166    80x              return self::bearerHeader($token);
++   165   110x          if (is_string($token)) {
++   166    89x              return self::bearerHeader($token);
     167                 }
     168
 +   169    22x          if ($token->isExpired()) {
@@ -237,20 +237,20 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     220              */
     221             private static function bearerHeader(#[SensitiveParameter] string $value): ?string
     222             {
-+   223    96x          $credential = trim($value, self::WHITESPACE);
++   223   105x          $credential = trim($value, self::WHITESPACE);
     224
     225                 if (
-+   226    96x              0 === strncasecmp($credential, 'bearer', 6)
-+   227    96x              && (6 === strlen($credential) || 0 < strspn($credential, self::WHITESPACE, 6))
++   226   105x              0 === strncasecmp($credential, 'bearer', 6)
++   227   105x              && (6 === strlen($credential) || 0 < strspn($credential, self::WHITESPACE, 6))
     228                 ) {
 +   229    21x              $credential = trim(substr($credential, 6), self::WHITESPACE);
     230                 }
     231
-+   232    96x          if ('' === $credential || 1 === preg_match('/[\x00-\x1F\x7F]/', $credential)) {
++   232   105x          if ('' === $credential || 1 === preg_match('/[\x00-\x1F\x7F]/', $credential)) {
 +   233    20x              return null;
     234                 }
     235
-+   236    76x          return 'Bearer ' . $credential;
++   236    85x          return 'Bearer ' . $credential;
     237             }
     238
     239             /**
@@ -262,8 +262,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     245              */
     246             private function token(): AccessTokenInterface | string
     247             {
-+   248   111x          if (is_string($this->token->getValue()) || $this->token->getValue() instanceof AccessTokenInterface) {
-+   249   111x              return $this->token->getValue();
++   248   120x          if (is_string($this->token->getValue()) || $this->token->getValue() instanceof AccessTokenInterface) {
++   249   120x              return $this->token->getValue();
     250                 }
     251
     252                 throw new LogicException('The token must be a string or an access token.');

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 19 of 19.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Responses/ListAuthorizationModelsResponse.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Responses/ListAuthorizationModelsResponse.php) at `8352251`
 
 ## Uncovered lines
 
@@ -53,7 +53,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      36                 private readonly AuthorizationModelsInterface $models,
      37                 private readonly ?string $continuationToken = null,
      38             ) {
-+    39    37x      }
++    39    42x      }
      40
      41             /**
      42              * @inheritDoc
@@ -69,13 +69,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52                 HttpRequestInterface $request,
      53                 SchemaValidatorInterface $validator,
      54             ): ListAuthorizationModelsResponseInterface {
-+    55    32x          if (200 === $response->getStatusCode()) {
-+    56    26x              $data = self::parseResponse($response, $request);
++    55    37x          if (200 === $response->getStatusCode()) {
++    56    31x              $data = self::parseResponse($response, $request);
      57
-+    58    26x              AuthorizationModelSchemas::register($validator);
-+    59    26x              $validator->registerSchema(self::schema());
++    58    31x              AuthorizationModelSchemas::register($validator);
++    59    31x              $validator->registerSchema(self::schema());
      60
-+    61    26x              return $validator->validateAndTransform($data, self::class);
++    61    31x              return $validator->validateAndTransform($data, self::class);
      62                 }
      63
 +    64     6x          RequestManager::handleResponseException(
@@ -90,13 +90,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      73             #[Override]
      74             public static function schema(): SchemaInterface
      75             {
-+    76    28x          return self::$schema ??= new Schema(
-+    77    28x              className: self::class,
-+    78    28x              properties: [
-+    79    28x                  new SchemaProperty(name: 'authorization_models', type: 'object', className: AuthorizationModels::class, required: true, parameterName: 'models'),
-+    80    28x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
-+    81    28x              ],
-+    82    28x          );
++    76    33x          return self::$schema ??= new Schema(
++    77    33x              className: self::class,
++    78    33x              properties: [
++    79    33x                  new SchemaProperty(name: 'authorization_models', type: 'object', className: AuthorizationModels::class, required: true, parameterName: 'models'),
++    80    33x                  new SchemaProperty(name: 'continuation_token', type: 'string', required: false),
++    81    33x              ],
++    82    33x          );
      83             }
      84
      85             /**

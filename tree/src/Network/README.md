@@ -2,7 +2,7 @@
 
 # `src/Network/`
 
-**100.0%** covered: 682 of 682.
+**100.0%** covered: 697 of 697.
 
 | Name | Coverage | Bar | Covered | Total | Uncovered |
 | :--- | ---: | :--- | ---: | ---: | ---: |
@@ -19,7 +19,7 @@
 | [RequestContext.php](RequestContext.php.md) | 100.0% | ██████████ | 9 | 9 | 0 |
 | [RequestManager.php](RequestManager.php.md) | 100.0% | ██████████ | 331 | 331 | 0 |
 | [RequestMethod.php](RequestMethod.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
-| [RequestRedactor.php](RequestRedactor.php.md) | 100.0% | ██████████ | 30 | 30 | 0 |
+| [RequestRedactor.php](RequestRedactor.php.md) | 100.0% | ██████████ | 45 | 45 | 0 |
 | [RetryAfter.php](RetryAfter.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [RetryHandler.php](RetryHandler.php.md) | 100.0% | ██████████ | 2 | 2 | 0 |
 | [RetryWait.php](RetryWait.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |

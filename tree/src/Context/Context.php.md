@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 38 of 38.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Context/Context.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Context/Context.php) at `8352251`
 
 ## Uncovered lines
 
@@ -85,184 +85,181 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      62          * }, client: $client, store: $userStore, model: $model);
      63          * @example Error handling
      64          * try {
-     65          *     $result = context(function() {
-     66          *         // If no context is active and helpers are called without params,
-     67          *         // they will throw descriptive exceptions
-     68          *         return allowed(tuple: tuple('user:test', 'viewer', 'doc:1'));
-     69          *     }, client: $client); // Missing store/model will cause error
-     70          * } catch (ClientException $e) {
-     71          *     // Handle missing context parameters
-     72          * }
-     73          */
-     74         final class Context implements ContextInterface
-     75         {
-     76             private const string NO_CONTEXT = 'No context is currently active. '
-     77                 . 'Wrap your code in Context::with() or use the context helper method.';
-     78
-     79             private static ?self $current = null;
-     80
-     81             /**
-     82              * @var WeakMap<object, self>|null
-     83              */
-     84             private static ?WeakMap $fibers = null;
-     85
-     86             private function __construct(
-     87                 private readonly ?ClientInterface $client = null,
-     88                 private readonly StoreInterface | string | null $store = null,
-     89                 private readonly AuthorizationModelInterface | string | null $model = null,
-     90                 private readonly ?self $previous = null,
-     91                 private readonly int $level = 0,
-     92             ) {
-+    93    29x      }
-     94
-     95             /**
-     96              * @inheritDoc
-     97              */
-     98             #[Override]
-     99             public static function current(): self
-    100             {
-    101                 return self::active() ?? throw new RuntimeException(self::NO_CONTEXT);
-    102             }
-    103
-    104             /**
-    105              * @inheritDoc
-    106              */
-    107             #[Override]
-    108             public static function depth(): int
-    109             {
-+   110     7x          return self::active()->level ?? 0;
-    111             }
-    112
-    113             /**
-    114              * @inheritDoc
-    115              */
-    116             #[Override]
-    117             public static function getClient(): ?ClientInterface
-    118             {
-+   119    30x          return self::active()?->client;
-    120             }
-    121
-    122             /**
-    123              * @inheritDoc
-    124              */
-    125             #[Override]
-    126             public static function getModel(): AuthorizationModelInterface | string | null
-    127             {
-+   128    35x          return self::active()?->model;
-    129             }
-    130
-    131             /**
-    132              * Get the previous context in the stack.
-    133              */
-    134             #[Override]
-    135             public static function getPrevious(): ?self
-    136             {
-    137                 return self::active()?->previous;
-    138             }
-    139
-    140             /**
-    141              * @inheritDoc
-    142              */
-    143             #[Override]
-    144             public static function getStore(): StoreInterface | string | null
-    145             {
-+   146    28x          return self::active()?->store;
-    147             }
-    148
-    149             /**
-    150              * @inheritDoc
-    151              */
-    152             #[Override]
-    153             public static function hasContext(): bool
-    154             {
-+   155     6x          return self::active() instanceof self;
-    156             }
-    157
-    158             /**
-    159              * @inheritDoc
-    160              */
-    161             #[Override]
-    162             public static function with(
-    163                 callable $fn,
-    164                 ?ClientInterface $client = null,
-    165                 StoreInterface | string | null $store = null,
-    166                 AuthorizationModelInterface | string | null $model = null,
-    167             ): mixed {
-+   168    29x          $previous = self::active();
-+   169    29x          $inherited = $previous?->store;
-+   170    29x          $switchesStore = null !== $store
-+   171    29x              && null !== $inherited
-+   172    29x              && self::storeId($store) !== self::storeId($inherited);
-+   173    29x          $context = new self(
-+   174    29x              client: $client ?? $previous?->client,
-+   175    29x              store: $store ?? $inherited,
-+   176    29x              model: $model ?? ($switchesStore ? null : $previous?->model),
-+   177    29x              previous: $previous,
-+   178    29x              level: ($previous->level ?? 0) + 1,
-+   179    29x          );
-+   180    29x          $fiber = Fiber::getCurrent();
+     65          *     // read() needs a store, and this context sets none
+     66          *     $tuples = context(fn() => read(), client: $client);
+     67          * } catch (ClientException $e) {
+     68          *     echo $e->getMessage();
+     69          * }
+     70          */
+     71         final class Context implements ContextInterface
+     72         {
+     73             private const string NO_CONTEXT = 'No context is currently active. '
+     74                 . 'Wrap your code in Context::with() or use the context helper method.';
+     75
+     76             private static ?self $current = null;
+     77
+     78             /**
+     79              * @var WeakMap<object, self>|null
+     80              */
+     81             private static ?WeakMap $fibers = null;
+     82
+     83             private function __construct(
+     84                 private readonly ?ClientInterface $client = null,
+     85                 private readonly StoreInterface | string | null $store = null,
+     86                 private readonly AuthorizationModelInterface | string | null $model = null,
+     87                 private readonly ?self $previous = null,
+     88                 private readonly int $level = 0,
+     89             ) {
++    90    29x      }
+     91
+     92             /**
+     93              * @inheritDoc
+     94              */
+     95             #[Override]
+     96             public static function current(): self
+     97             {
+     98                 return self::active() ?? throw new RuntimeException(self::NO_CONTEXT);
+     99             }
+    100
+    101             /**
+    102              * @inheritDoc
+    103              */
+    104             #[Override]
+    105             public static function depth(): int
+    106             {
++   107     7x          return self::active()->level ?? 0;
+    108             }
+    109
+    110             /**
+    111              * @inheritDoc
+    112              */
+    113             #[Override]
+    114             public static function getClient(): ?ClientInterface
+    115             {
++   116    30x          return self::active()?->client;
+    117             }
+    118
+    119             /**
+    120              * @inheritDoc
+    121              */
+    122             #[Override]
+    123             public static function getModel(): AuthorizationModelInterface | string | null
+    124             {
++   125    35x          return self::active()?->model;
+    126             }
+    127
+    128             /**
+    129              * @inheritDoc
+    130              */
+    131             #[Override]
+    132             public static function getPrevious(): ?self
+    133             {
+    134                 return self::active()?->previous;
+    135             }
+    136
+    137             /**
+    138              * @inheritDoc
+    139              */
+    140             #[Override]
+    141             public static function getStore(): StoreInterface | string | null
+    142             {
++   143    28x          return self::active()?->store;
+    144             }
+    145
+    146             /**
+    147              * @inheritDoc
+    148              */
+    149             #[Override]
+    150             public static function hasContext(): bool
+    151             {
++   152     6x          return self::active() instanceof self;
+    153             }
+    154
+    155             /**
+    156              * @inheritDoc
+    157              */
+    158             #[Override]
+    159             public static function with(
+    160                 callable $fn,
+    161                 ?ClientInterface $client = null,
+    162                 StoreInterface | string | null $store = null,
+    163                 AuthorizationModelInterface | string | null $model = null,
+    164             ): mixed {
++   165    29x          $previous = self::active();
++   166    29x          $inherited = $previous?->store;
++   167    29x          $switchesStore = null !== $store
++   168    29x              && null !== $inherited
++   169    29x              && self::storeId($store) !== self::storeId($inherited);
++   170    29x          $context = new self(
++   171    29x              client: $client ?? $previous?->client,
++   172    29x              store: $store ?? $inherited,
++   173    29x              model: $model ?? ($switchesStore ? null : $previous?->model),
++   174    29x              previous: $previous,
++   175    29x              level: ($previous->level ?? 0) + 1,
++   176    29x          );
++   177    29x          $fiber = Fiber::getCurrent();
+    178
++   179    29x          if (! $fiber instanceof Fiber) {
++   180    23x              self::$current = $context;
     181
-+   182    29x          if (! $fiber instanceof Fiber) {
-+   183    23x              self::$current = $context;
-    184
-    185                     try {
-+   186    23x                  return $fn();
-    187                     } finally {
-+   188    23x                  self::$current = $previous;
-    189                     }
-    190                 }
-    191
-+   192    10x          $fibers = self::$fibers ??= new WeakMap;
-+   193    10x          $entered = isset($fibers[$fiber]);
-+   194    10x          $fibers[$fiber] = $context;
-+   195    10x          unset($fiber);
-    196
-    197                 try {
-+   198    10x              return $fn();
-    199                 } finally {
-+   200    10x              $fiber = Fiber::getCurrent();
-    201
-+   202    10x              if ($fiber instanceof Fiber) {
-+   203    10x                  if ($entered && $previous instanceof self) {
-+   204     1x                      $fibers[$fiber] = $previous;
-    205                         } else {
-+   206    10x                      unset($fibers[$fiber]);
-    207                         }
-    208                     }
-    209                 }
-    210             }
-    211
-    212             /**
-    213              * Get the context that the running code reads.
-    214              *
-    215              * Inside a Fiber that has entered a context of its own, this is that Fiber's
-    216              * innermost context; everywhere else it is the context of the code outside
-    217              * any Fiber.
-    218              *
-    219              * @return self|null The active context, or null when none is active
-    220              */
-    221             private static function active(): ?self
-    222             {
-+   223    69x          $fiber = Fiber::getCurrent();
-    224
-+   225    69x          if (! $fiber instanceof Fiber || ! self::$fibers instanceof WeakMap) {
-+   226    66x              return self::$current;
-    227                 }
+    182                     try {
++   183    23x                  return $fn();
+    184                     } finally {
++   185    23x                  self::$current = $previous;
+    186                     }
+    187                 }
+    188
++   189    10x          $fibers = self::$fibers ??= new WeakMap;
++   190    10x          $entered = isset($fibers[$fiber]);
++   191    10x          $fibers[$fiber] = $context;
++   192    10x          unset($fiber);
+    193
+    194                 try {
++   195    10x              return $fn();
+    196                 } finally {
++   197    10x              $fiber = Fiber::getCurrent();
+    198
++   199    10x              if ($fiber instanceof Fiber) {
++   200    10x                  if ($entered && $previous instanceof self) {
++   201     1x                      $fibers[$fiber] = $previous;
+    202                         } else {
++   203    10x                      unset($fibers[$fiber]);
+    204                         }
+    205                     }
+    206                 }
+    207             }
+    208
+    209             /**
+    210              * Get the context that the running code reads.
+    211              *
+    212              * Inside a Fiber that has entered a context of its own, this is that Fiber's
+    213              * innermost context; everywhere else it is the context of the code outside
+    214              * any Fiber.
+    215              *
+    216              * @return self|null The active context, or null when none is active
+    217              */
+    218             private static function active(): ?self
+    219             {
++   220    69x          $fiber = Fiber::getCurrent();
+    221
++   222    69x          if (! $fiber instanceof Fiber || ! self::$fibers instanceof WeakMap) {
++   223    66x              return self::$current;
+    224                 }
+    225
++   226    11x          return self::$fibers[$fiber] ?? self::$current;
+    227             }
     228
-+   229    11x          return self::$fibers[$fiber] ?? self::$current;
-    230             }
-    231
-    232             /**
-    233              * Get the ID of a store given as a store object or as an ID.
-    234              *
-    235              * @param  StoreInterface|string|null $store The store object, store ID, or null
-    236              * @return string|null                The store ID, or null when no store is given
-    237              */
-    238             private static function storeId(StoreInterface | string | null $store): ?string
-    239             {
-+   240     8x          return $store instanceof StoreInterface ? $store->getId() : $store;
-    241             }
-    242         }
+    229             /**
+    230              * Get the ID of a store given as a store object or as an ID.
+    231              *
+    232              * @param  StoreInterface|string|null $store The store object, store ID, or null
+    233              * @return string|null                The store ID, or null when no store is given
+    234              */
+    235             private static function storeId(StoreInterface | string | null $store): ?string
+    236             {
++   237     8x          return $store instanceof StoreInterface ? $store->getId() : $store;
+    238             }
+    239         }
 ```
 
 <sub>Generated by [Coverlint](https://github.com/evansims/coverlint).</sub>

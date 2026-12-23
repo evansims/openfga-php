@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 8 of 8.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Events/AbstractEvent.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Events/AbstractEvent.php) at `8352251`
 
 ## Uncovered lines
 
@@ -46,8 +46,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      29             public function __construct(
      30                 private readonly array $payload = [],
      31             ) {
-+    32   954x          $this->eventId = uniqid('event_', true);
-+    33   954x          $this->occurredAt = new DateTimeImmutable;
++    32   980x          $this->eventId = uniqid('event_', true);
++    33   980x          $this->occurredAt = new DateTimeImmutable;
      34             }
      35
      36             /**
@@ -65,7 +65,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      48             #[Override]
      49             public function getEventType(): string
      50             {
-+    51   922x          return static::class;
++    51   946x          return static::class;
      52             }
      53
      54             /**
@@ -83,7 +83,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      66             #[Override]
      67             public function getPayload(): array
      68             {
-+    69    11x          return $this->payload;
++    69    13x          return $this->payload;
      70             }
      71
      72             /**
@@ -92,7 +92,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      75             #[Override]
      76             public function isPropagationStopped(): bool
      77             {
-+    78   291x          return $this->propagationStopped;
++    78   297x          return $this->propagationStopped;
      79             }
      80
      81             /**

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 56 of 56.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Language.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Language.php) at `8352251`
 
 ## Uncovered lines
 
@@ -117,7 +117,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     100              */
     101             public static function default(): self
     102             {
-+   103  5947x          return self::English;
++   103  5971x          return self::English;
     104             }
     105
     106             /**
@@ -153,7 +153,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     136              */
     137             public function apply(): void
     138             {
-+   139   662x          Translator::setDefaultLocale($this->value);
++   139   686x          Translator::setDefaultLocale($this->value);
     140             }
     141
     142             /**
@@ -240,7 +240,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     223              */
     224             public function locale(): string
     225             {
-+   226  5947x          return $this->value;
++   226  5971x          return $this->value;
     227             }
     228
     229             /**

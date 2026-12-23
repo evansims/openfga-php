@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 15 of 15.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Exceptions/ErrorText.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Exceptions/ErrorText.php) at `8352251`
 
 ## Uncovered lines
 
@@ -80,13 +80,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      57              */
      58             public static function cut(string $text): string
      59             {
-+    60   541x          $shown = self::escape(self::fit($text));
++    60   544x          $shown = self::escape(self::fit($text));
      61
-+    62   541x          if (self::MAX_BYTES >= strlen($shown)) {
-+    63   525x              return $shown;
++    62   544x          if (self::MAX_BYTES >= strlen($shown)) {
++    63   527x              return $shown;
      64                 }
      65
-+    66    16x          return preg_replace(self::PARTIAL_ESCAPE, '', self::fit($shown)) ?? '';
++    66    17x          return preg_replace(self::PARTIAL_ESCAPE, '', self::fit($shown)) ?? '';
      67             }
      68
      69             /**
@@ -101,11 +101,11 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      78              */
      79             public static function escape(string $text): string
      80             {
-+    81   595x          return preg_replace_callback(
-+    82   595x              self::CONTROL_CHARACTER,
-+    83   595x              static fn (array $match): string => rawurlencode(implode('', $match)),
-+    84   595x              $text,
-+    85   595x          ) ?? '';
++    81   598x          return preg_replace_callback(
++    82   598x              self::CONTROL_CHARACTER,
++    83   598x              static fn (array $match): string => rawurlencode(implode('', $match)),
++    84   598x              $text,
++    85   598x          ) ?? '';
      86             }
      87
      88             /**
@@ -119,17 +119,17 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      96              */
      97             private static function fit(string $text): string
      98             {
-+    99   541x          if (self::MAX_BYTES >= strlen($text)) {
-+   100   518x              return $text;
++    99   544x          if (self::MAX_BYTES >= strlen($text)) {
++   100   520x              return $text;
     101                 }
     102
-+   103    34x          $end = self::MAX_BYTES;
++   103    35x          $end = self::MAX_BYTES;
     104
-+   105    34x          while (self::MAX_BYTES - 3 < $end && 0x80 === (ord($text[$end]) & 0xC0)) {
++   105    35x          while (self::MAX_BYTES - 3 < $end && 0x80 === (ord($text[$end]) & 0xC0)) {
 +   106     6x              --$end;
     107                 }
     108
-+   109    34x          return substr($text, 0, $end);
++   109    35x          return substr($text, 0, $end);
     110             }
     111         }
 ```

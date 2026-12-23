@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 9 of 9.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Network/RequestContext.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Network/RequestContext.php) at `8352251`
 
 ## Uncovered lines
 
@@ -94,7 +94,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      70                 private bool $retryResponses = true,
      71                 private ?int $maxResponseBytes = null,
      72             ) {
-+    73  1145x      }
++    73  1166x      }
      74
      75             /**
      76              * @inheritDoc
@@ -102,7 +102,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      78             #[Override]
      79             public function getBody(): ?StreamInterface
      80             {
-+    81   974x          return $this->body;
++    81   995x          return $this->body;
      82             }
      83
      84             /**
@@ -111,7 +111,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      87             #[Override]
      88             public function getHeaders(): array
      89             {
-+    90   892x          return $this->headers;
++    90   913x          return $this->headers;
      91             }
      92
      93             /**
@@ -120,7 +120,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      96             #[Override]
      97             public function getMethod(): RequestMethod
      98             {
-+    99   967x          return $this->method;
++    99   988x          return $this->method;
     100             }
     101
     102             /**
@@ -129,7 +129,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     105             #[Override]
     106             public function getUrl(): string
     107             {
-+   108  1013x          return $this->url;
++   108  1034x          return $this->url;
     109             }
     110
     111             /**
@@ -145,7 +145,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     121              */
     122             public function isResendable(): bool
     123             {
-+   124   841x          return $this->resendable;
++   124   862x          return $this->resendable;
     125             }
     126
     127             /**
@@ -159,7 +159,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     135              */
     136             public function maxResponseBytes(): ?int
     137             {
-+   138   820x          return $this->maxResponseBytes;
++   138   841x          return $this->maxResponseBytes;
     139             }
     140
     141             /**
@@ -175,7 +175,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     151              */
     152             public function retriesResponses(): bool
     153             {
-+   154   838x          return $this->retryResponses;
++   154   859x          return $this->retryResponses;
     155             }
     156
     157             /**
@@ -184,7 +184,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     160             #[Override]
     161             public function useApiUrl(): bool
     162             {
-+   163   889x          return $this->useApiUrl;
++   163   910x          return $this->useApiUrl;
     164             }
     165         }
 ```

@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 4 of 4.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769/src/Network/DiscoveredHttpClient.php) at `693d5ea`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Network/DiscoveredHttpClient.php) at `8352251`
 
 ## Uncovered lines
 
@@ -58,13 +58,13 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      35              */
      36             public static function find(): ?ClientInterface
      37             {
-+    38    59x          $client = Discover::httpClient();
++    38    58x          $client = Discover::httpClient();
      39
-+    40    59x          if ($client instanceof Psr18Client && in_array('withOptions', get_class_methods($client), true)) {
++    40    58x          if ($client instanceof Psr18Client && in_array('withOptions', get_class_methods($client), true)) {
 +    41     7x              return $client->withOptions(['max_redirects' => 0]);
      42                 }
      43
-+    44    52x          return $client;
++    44    51x          return $client;
      45             }
      46         }
 ```

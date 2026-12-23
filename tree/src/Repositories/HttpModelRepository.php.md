@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 52 of 52.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Repositories/HttpModelRepository.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Repositories/HttpModelRepository.php) at `8352251`
 
 ## Uncovered lines
 
@@ -73,8 +73,8 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      56                 private SchemaValidatorInterface $validator,
      57                 private string $storeId,
      58             ) {
-+    59    76x          if ('' === $this->storeId) {
-+    60     6x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
++    59    83x          if ('' === $this->storeId) {
++    60     9x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_STORE_ID_EMPTY)]);
      61                 }
      62             }
      63
@@ -170,32 +170,32 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
     153             {
     154                 try {
     155                     // Normalize page size to be within allowed bounds
-+   156    29x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
++   156    33x              $pageSize = null !== $pageSize ? max(1, min($pageSize, self::MAX_PAGE_SIZE)) : null;
     157
-+   158    29x              $request = new ListAuthorizationModelsRequest(
-+   159    29x                  store: $this->storeId,
-+   160    29x                  continuationToken: $continuationToken,
-+   161    29x                  pageSize: $pageSize,
-+   162    29x              );
++   158    33x              $request = new ListAuthorizationModelsRequest(
++   159    33x                  store: $this->storeId,
++   160    33x                  continuationToken: $continuationToken,
++   161    33x                  pageSize: $pageSize,
++   162    33x              );
     163
-+   164    28x              $response = $this->httpService->send($request);
++   164    32x              $response = $this->httpService->send($request);
     165
-+   166    23x              $lastRequest = $this->httpService->getLastRequest();
++   166    28x              $lastRequest = $this->httpService->getLastRequest();
     167
-+   168    23x              if (! $lastRequest instanceof RequestInterface) {
++   168    28x              if (! $lastRequest instanceof RequestInterface) {
     169                         throw ClientError::Network->exception(context: ['message' => 'Failed to capture HTTP request']);
     170                     }
     171
-+   172    23x              $listResponse = ListAuthorizationModelsResponse::fromResponse(
-+   173    23x                  $response,
-+   174    23x                  $lastRequest,
-+   175    23x                  $this->validator,
-+   176    23x              );
++   172    28x              $listResponse = ListAuthorizationModelsResponse::fromResponse(
++   173    28x                  $response,
++   174    28x                  $lastRequest,
++   175    28x                  $this->validator,
++   176    28x              );
     177
     178                     // Return the full response object which includes both models and continuation token
-+   179    20x              return new Success($listResponse);
-+   180     9x          } catch (Throwable $throwable) {
-+   181     9x              return new Failure($throwable);
++   179    25x              return new Success($listResponse);
++   180     8x          } catch (Throwable $throwable) {
++   181     8x              return new Failure($throwable);
     182                 }
     183             }
     184         }

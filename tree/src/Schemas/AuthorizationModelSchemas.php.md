@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 23 of 23.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/fab9cf94edd8760e45355f90fc00991942305e7b/src/Schemas/AuthorizationModelSchemas.php) at `fab9cf9`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Schemas/AuthorizationModelSchemas.php) at `8352251`
 
 ## Uncovered lines
 
@@ -82,29 +82,29 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      65              */
      66             public static function register(SchemaValidatorInterface $validator): SchemaValidatorInterface
      67             {
-+    68  1085x          return $validator
-+    69  1085x              ->registerSchema(AuthorizationModel::schema())
-+    70  1085x              ->registerSchema(AuthorizationModels::schema())
-+    71  1085x              ->registerSchema(TypeDefinitions::schema())
-+    72  1085x              ->registerSchema(TypeDefinition::schema())
-+    73  1085x              ->registerSchema(TypeDefinitionRelations::schema())
-+    74  1085x              ->registerSchema(Userset::schema())
-+    75  1085x              ->registerSchema(Usersets::schema())
-+    76  1085x              ->registerSchema(ObjectRelation::schema())
-+    77  1085x              ->registerSchema(TupleToUsersetV1::schema())
-+    78  1085x              ->registerSchema(DifferenceV1::schema())
-+    79  1085x              ->registerSchema(Metadata::schema())
-+    80  1085x              ->registerSchema(RelationMetadata::schema())
-+    81  1085x              ->registerSchema(RelationMetadataCollection::schema())
-+    82  1085x              ->registerSchema(RelationReferences::schema())
-+    83  1085x              ->registerSchema(RelationReference::schema())
-+    84  1085x              ->registerSchema(SourceInfo::schema())
-+    85  1085x              ->registerSchema(ConditionMetadata::schema())
-+    86  1085x              ->registerSchema(ConditionParameter::schema())
-+    87  1085x              ->registerSchema(ConditionGenericTypes::schema())
-+    88  1085x              ->registerSchema(ConditionParameters::schema())
-+    89  1085x              ->registerSchema(Condition::schema())
-+    90  1085x              ->registerSchema(Conditions::schema());
++    68  1109x          return $validator
++    69  1109x              ->registerSchema(AuthorizationModel::schema())
++    70  1109x              ->registerSchema(AuthorizationModels::schema())
++    71  1109x              ->registerSchema(TypeDefinitions::schema())
++    72  1109x              ->registerSchema(TypeDefinition::schema())
++    73  1109x              ->registerSchema(TypeDefinitionRelations::schema())
++    74  1109x              ->registerSchema(Userset::schema())
++    75  1109x              ->registerSchema(Usersets::schema())
++    76  1109x              ->registerSchema(ObjectRelation::schema())
++    77  1109x              ->registerSchema(TupleToUsersetV1::schema())
++    78  1109x              ->registerSchema(DifferenceV1::schema())
++    79  1109x              ->registerSchema(Metadata::schema())
++    80  1109x              ->registerSchema(RelationMetadata::schema())
++    81  1109x              ->registerSchema(RelationMetadataCollection::schema())
++    82  1109x              ->registerSchema(RelationReferences::schema())
++    83  1109x              ->registerSchema(RelationReference::schema())
++    84  1109x              ->registerSchema(SourceInfo::schema())
++    85  1109x              ->registerSchema(ConditionMetadata::schema())
++    86  1109x              ->registerSchema(ConditionParameter::schema())
++    87  1109x              ->registerSchema(ConditionGenericTypes::schema())
++    88  1109x              ->registerSchema(ConditionParameters::schema())
++    89  1109x              ->registerSchema(Condition::schema())
++    90  1109x              ->registerSchema(Conditions::schema());
      91             }
      92         }
 ```

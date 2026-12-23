@@ -1,6 +1,6 @@
 [evansims/openfga-php](README.md) / All files
 
-# All 220 files
+# All 219 files
 
 Most uncovered first.
 
@@ -37,7 +37,7 @@ Most uncovered first.
 | [src/Authentication/ClientCredentialAuthentication.php](tree/src/Authentication/ClientCredentialAuthentication.php.md) | 100.0% | ██████████ | 102 | 102 | 0 |
 | [src/Authentication/PropertyNameUnmangler.php](tree/src/Authentication/PropertyNameUnmangler.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [src/Authentication/TokenAuthentication.php](tree/src/Authentication/TokenAuthentication.php.md) | 100.0% | ██████████ | 29 | 29 | 0 |
-| [src/Client.php](tree/src/Client.php.md) | 100.0% | ██████████ | 447 | 447 | 0 |
+| [src/Client.php](tree/src/Client.php.md) | 100.0% | ██████████ | 455 | 455 | 0 |
 | [src/Context/ClientResolver.php](tree/src/Context/ClientResolver.php.md) | 100.0% | ██████████ | 3 | 3 | 0 |
 | [src/Context/Context.php](tree/src/Context/Context.php.md) | 100.0% | ██████████ | 38 | 38 | 0 |
 | [src/Dsl/ConditionSyntax.php](tree/src/Dsl/ConditionSyntax.php.md) | 100.0% | ██████████ | 174 | 174 | 0 |
@@ -62,7 +62,6 @@ Most uncovered first.
 | [src/Exceptions/SerializationError.php](tree/src/Exceptions/SerializationError.php.md) | 100.0% | ██████████ | 19 | 19 | 0 |
 | [src/Exceptions/SerializationException.php](tree/src/Exceptions/SerializationException.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
 | [src/Helpers.php](tree/src/Helpers.php.md) | 100.0% | ██████████ | 302 | 302 | 0 |
-| [src/Integration/ServiceProvider.php](tree/src/Integration/ServiceProvider.php.md) | 100.0% | ██████████ | 18 | 18 | 0 |
 | [src/Language.php](tree/src/Language.php.md) | 100.0% | ██████████ | 56 | 56 | 0 |
 | [src/Messages.php](tree/src/Messages.php.md) | 100.0% | ██████████ | 119 | 119 | 0 |
 | [src/Models/Assertion.php](tree/src/Models/Assertion.php.md) | 100.0% | ██████████ | 74 | 74 | 0 |
@@ -142,7 +141,7 @@ Most uncovered first.
 | [src/Network/RequestContext.php](tree/src/Network/RequestContext.php.md) | 100.0% | ██████████ | 9 | 9 | 0 |
 | [src/Network/RequestManager.php](tree/src/Network/RequestManager.php.md) | 100.0% | ██████████ | 331 | 331 | 0 |
 | [src/Network/RequestMethod.php](tree/src/Network/RequestMethod.php.md) | 100.0% | ██████████ | 12 | 12 | 0 |
-| [src/Network/RequestRedactor.php](tree/src/Network/RequestRedactor.php.md) | 100.0% | ██████████ | 30 | 30 | 0 |
+| [src/Network/RequestRedactor.php](tree/src/Network/RequestRedactor.php.md) | 100.0% | ██████████ | 45 | 45 | 0 |
 | [src/Network/RetryAfter.php](tree/src/Network/RetryAfter.php.md) | 100.0% | ██████████ | 14 | 14 | 0 |
 | [src/Network/RetryHandler.php](tree/src/Network/RetryHandler.php.md) | 100.0% | ██████████ | 2 | 2 | 0 |
 | [src/Network/RetryWait.php](tree/src/Network/RetryWait.php.md) | 100.0% | ██████████ | 6 | 6 | 0 |
@@ -209,7 +208,7 @@ Most uncovered first.
 | [src/Services/AuthenticationService.php](tree/src/Services/AuthenticationService.php.md) | 100.0% | ██████████ | 88 | 88 | 0 |
 | [src/Services/AuthorizationService.php](tree/src/Services/AuthorizationService.php.md) | 100.0% | ██████████ | 97 | 97 | 0 |
 | [src/Services/EventAwareTelemetryService.php](tree/src/Services/EventAwareTelemetryService.php.md) | 100.0% | ██████████ | 83 | 83 | 0 |
-| [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) | 100.0% | ██████████ | 151 | 151 | 0 |
+| [src/Services/HttpService.php](tree/src/Services/HttpService.php.md) | 100.0% | ██████████ | 155 | 155 | 0 |
 | [src/Services/ModelService.php](tree/src/Services/ModelService.php.md) | 100.0% | ██████████ | 60 | 60 | 0 |
 | [src/Services/StoreService.php](tree/src/Services/StoreService.php.md) | 100.0% | ██████████ | 103 | 103 | 0 |
 | [src/Services/TelemetryService.php](tree/src/Services/TelemetryService.php.md) | 100.0% | ██████████ | 55 | 55 | 0 |

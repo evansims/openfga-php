@@ -4,7 +4,7 @@
 
 **100.0%** of lines covered: 16 of 16.
 
-[View on GitHub](https://github.com/evansims/openfga-php/blob/58d607d424188299c9373ade314102d3b89c2ff0/src/Requests/ListStoresRequest.php) at `58d607d`
+[View on GitHub](https://github.com/evansims/openfga-php/blob/8352251b8c127e6a5a3ce16f39105a971ec8e7e1/src/Requests/ListStoresRequest.php) at `8352251`
 
 ## Uncovered lines
 
@@ -64,7 +64,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      41                 private ?int $pageSize = null,
      42                 private ?string $name = null,
      43             ) {
-+    44   303x          if (null !== $this->continuationToken && '' === $this->continuationToken) {
++    44   308x          if (null !== $this->continuationToken && '' === $this->continuationToken) {
 +    45     1x              throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_CONTINUATION_TOKEN_EMPTY)]);
      46                 }
      47             }
@@ -75,7 +75,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      52             #[Override]
      53             public function getContinuationToken(): ?string
      54             {
-+    55   306x          return $this->continuationToken;
++    55   311x          return $this->continuationToken;
      56             }
      57
      58             /**
@@ -84,7 +84,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      61             #[Override]
      62             public function getName(): ?string
      63             {
-+    64   302x          return $this->name;
++    64   307x          return $this->name;
      65             }
      66
      67             /**
@@ -93,7 +93,7 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      70             #[Override]
      71             public function getPageSize(): ?int
      72             {
-+    73   306x          return $this->pageSize;
++    73   311x          return $this->pageSize;
      74             }
      75
      76             /**
@@ -102,19 +102,19 @@ Lines starting with + (green) ran during the tests, lines starting with - (red) 
      79             #[Override]
      80             public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
      81             {
-+    82   300x          $params = array_filter([
-+    83   300x              'continuation_token' => $this->getContinuationToken(),
-+    84   300x              'page_size' => $this->getPageSize(),
-+    85   300x              'name' => $this->getName(),
-+    86   300x          ], static fn ($v): bool => null !== $v);
++    82   305x          $params = array_filter([
++    83   305x              'continuation_token' => $this->getContinuationToken(),
++    84   305x              'page_size' => $this->getPageSize(),
++    85   305x              'name' => $this->getName(),
++    86   305x          ], static fn ($v): bool => null !== $v);
      87
-+    88   300x          $query = [] !== $params ? '?' . http_build_query($params) : '';
++    88   305x          $query = [] !== $params ? '?' . http_build_query($params) : '';
      89
-+    90   300x          return new RequestContext(
-+    91   300x              method: RequestMethod::GET,
-+    92   300x              url: '/stores' . $query,
-+    93   300x              resendable: true,
-+    94   300x          );
++    90   305x          return new RequestContext(
++    91   305x              method: RequestMethod::GET,
++    92   305x              url: '/stores' . $query,
++    93   305x              resendable: true,
++    94   305x          );
      95             }
      96         }
 ```
