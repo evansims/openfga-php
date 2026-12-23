@@ -1765,7 +1765,6 @@ final class DocumentationGenerator
             'Network' => 'HTTP client abstractions, retry strategies, and low-level networking components.',
             'Observability' => 'Telemetry providers and monitoring integrations for operational visibility.',
             'Events' => 'Event system for cross-cutting concerns like logging and metrics collection.',
-            'Integration' => 'Framework integration helpers and service providers.',
             'Translation' => 'Internationalization support and message translation utilities.',
             'Schemas' => 'JSON schema validation for ensuring data integrity and type safety.',
         ];

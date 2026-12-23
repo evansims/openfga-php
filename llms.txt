@@ -638,11 +638,6 @@ The helper functions have no page here; the Helper Functions guide covers them.
 - [Context](https://github.com/evansims/openfga-php/wiki/API-Context-Context): Ambient Context Manager.
 - [ContextInterface](https://github.com/evansims/openfga-php/wiki/API-Context-ContextInterface): Manages ambient context for OpenFGA operations.
 
-### OpenFGA\Integration
-
-- [Overview](https://github.com/evansims/openfga-php/wiki/API-Integration-README): Framework integration helpers and service providers.
-- [ServiceProvider](https://github.com/evansims/openfga-php/wiki/API-Integration-ServiceProvider): Service provider for automatic dependency injection container registration.
-
 ### OpenFGA\Network
 
 - [Overview](https://github.com/evansims/openfga-php/wiki/API-Network-README): HTTP client abstractions, retry strategies, and low-level networking components.
