@@ -1,6 +1,6 @@
-# OpenFGA PHP SDK - LLM Knowledge Base
+# OpenFGA PHP SDK
 
-This document contains comprehensive information about the OpenFGA PHP SDK for AI assistants and language models. It includes complete guides, API documentation references, and examples to help implement fine-grained authorization in PHP applications.
+> An index of the OpenFGA PHP SDK's documentation for AI assistants and language models. It links every guide and every page of the API reference in the GitHub wiki, and holds a quick reference with examples to help implement fine-grained authorization in PHP applications.
 
 **Repository:** https://github.com/evansims/openfga-php  
 **Documentation Wiki:** https://github.com/evansims/openfga-php/wiki  
@@ -10,196 +10,44 @@ This document contains comprehensive information about the OpenFGA PHP SDK for A
 
 - **Language:** PHP 8.3+
 - **Package Name:** `evansims/openfga-php`
-- **Installation:** `composer require evansims/openfga-php`
+- **Installation:** `composer require evansims/openfga-php guzzlehttp/guzzle`, or any other PSR-18 client with PSR-7 and PSR-17 implementations in place of Guzzle
 - **Purpose:** Fine-grained authorization and relationship-based access control
 - **Architecture:** Result pattern for error handling, PSR-7/17/18 HTTP standards
-- **Testing:** `composer test` (unit, integration, contract tests)
+- **Testing:** `composer test` (unit, integration, contract, and tools tests; the integration tests need Docker)
 - **Documentation Generation:** `composer docs:update` regenerates the API reference and `llms.txt`, and `composer docs` checks the documentation
 
-## Complete Guides and Documentation
+## Guides
 
-
-### SDK Overview and Quick Start
-
-<div align="center">
-  <p><a href="https://openfga.dev"><img src="https://raw.githubusercontent.com/evansims/openfga-php/main/.github/openfga.png" width="100" /></a></p>
-
-  <h1>OpenFGA PHP SDK</h1>
-
-  <p>Stop writing authorization logic. Start asking questions.</p>
-
-  <p><code>composer require evansims/openfga-php guzzlehttp/guzzle</code></p>
-</div>
-
-<p><br /></p>
-
-##### Getting started
+### Getting started
 
 Build your authorization integration
 
-- [Introduction](https://github.com/evansims/openfga-php/wiki/Introduction)<br />
-  Start here to get your first authorization check working.
-- [Installation](https://github.com/evansims/openfga-php/wiki/Installation)<br />
-  Install the SDK with an HTTP client, and configure the client for your environment.
-- [Authentication](https://github.com/evansims/openfga-php/wiki/Authentication)<br />
-  Connect with a pre-shared key or client credentials, and keep your credentials out of logs.
+- [Introduction](https://github.com/evansims/openfga-php/wiki/Introduction): Start here to get your first authorization check working.
+- [Installation](https://github.com/evansims/openfga-php/wiki/Installation): Install the SDK with an HTTP client, and configure the client for your environment.
+- [Authentication](https://github.com/evansims/openfga-php/wiki/Authentication): Connect with a pre-shared key or client credentials, and keep your credentials out of logs.
 
-##### Essentials
+### Essentials
 
 Learn the core concepts and patterns
 
-- [Stores](https://github.com/evansims/openfga-php/wiki/Stores)<br />
-  Manage authorization stores for multi-tenant applications and environment separation.
-- [Authorization Models](https://github.com/evansims/openfga-php/wiki/Models)<br />
-  Learn how to define your permission rules using OpenFGA's intuitive DSL.
-- [Relationship Tuples](https://github.com/evansims/openfga-php/wiki/Tuples)<br />
-  Understand how to grant and revoke specific permissions between users and resources.
-- [Permission Queries](https://github.com/evansims/openfga-php/wiki/Queries)<br />
-  Check one permission or many at once, list the objects a user can access, find the users with access, and expand relationships.
-- [Assertions](https://github.com/evansims/openfga-php/wiki/Assertions)<br />
-  Define test cases to verify your authorization model.
+- [Stores](https://github.com/evansims/openfga-php/wiki/Stores): Manage authorization stores for multi-tenant applications and environment separation.
+- [Authorization Models](https://github.com/evansims/openfga-php/wiki/Models): Learn how to define your permission rules using OpenFGA's intuitive DSL.
+- [Relationship Tuples](https://github.com/evansims/openfga-php/wiki/Tuples): Understand how to grant and revoke specific permissions between users and resources.
+- [Permission Queries](https://github.com/evansims/openfga-php/wiki/Queries): Check one permission or many at once, list the objects a user can access, find the users with access, and expand relationships.
+- [Assertions](https://github.com/evansims/openfga-php/wiki/Assertions): Define test cases to verify your authorization model.
 
-##### Features
+### Features
 
 Explore advanced features and patterns
 
-- [Helper Functions](https://github.com/evansims/openfga-php/wiki/Helpers)<br />
-  Simplify your code with convenient helper functions for common authorization operations.
-- [AuthZEN](https://github.com/evansims/openfga-php/wiki/AuthZEN)<br />
-  Answer AuthZEN evaluation and search requests from gateways and services with OpenFGA's experimental AuthZEN endpoints.
-- [Concurrency](https://github.com/evansims/openfga-php/wiki/Concurrency)<br />
-  Write thousands of tuples quickly by splitting them into chunks, sending chunks concurrently, and handling chunks that fail.
-- [Exceptions](https://github.com/evansims/openfga-php/wiki/Exceptions)<br />
-  Handling errors and exceptions in your authorization system.
-- [Integration](https://github.com/evansims/openfga-php/wiki/Integration)<br />
-  Integrating OpenFGA with your existing systems and frameworks.
-- [Observability](https://github.com/evansims/openfga-php/wiki/Observability)<br />
-  Trace and measure every call you make and every request the SDK sends with OpenTelemetry, or listen to its events in plain PHP.
-- [Results](https://github.com/evansims/openfga-php/wiki/Results)<br />
-  Building robust applications with proper response handling using the SDK's Result pattern.
-- [Retries and limits](https://github.com/evansims/openfga-php/wiki/Retries)<br />
-  Know which failures the client retries, bound how long it waits, and limit how much it reads.
-
-
-## API Reference Documentation
-
-Complete API documentation is available in the GitHub wiki. Here's the organized structure with direct links:
-
-### Core Classes
-
-- [Main OpenFGA client with all operations](https://github.com/evansims/openfga-php/wiki/API-Client)
-- [Client interface definition](https://github.com/evansims/openfga-php/wiki/API-ClientInterface)
-- [DSL to authorization model transformer](https://github.com/evansims/openfga-php/wiki/API-Transformer)
-- [Transformer interface](https://github.com/evansims/openfga-php/wiki/API-TransformerInterface)
-- [Internationalization messages](https://github.com/evansims/openfga-php/wiki/API-Messages)
-
-### Authentication
-
-- [Base authentication interface](https://github.com/evansims/openfga-php/wiki/API-Authentication-AuthenticationInterface)
-- [Strategies that replace a refused token](https://github.com/evansims/openfga-php/wiki/API-Authentication-RenewableAuthenticationInterface)
-- [Pre-shared key authentication](https://github.com/evansims/openfga-php/wiki/API-Authentication-TokenAuthentication)
-- [OAuth 2.0 client credentials](https://github.com/evansims/openfga-php/wiki/API-Authentication-ClientCredentialAuthentication)
-- [OAuth access token management](https://github.com/evansims/openfga-php/wiki/API-Authentication-AccessToken)
-- [Access token interface](https://github.com/evansims/openfga-php/wiki/API-Authentication-AccessTokenInterface)
-
-### Models and Data Structures
-
-- [Store model for data isolation](https://github.com/evansims/openfga-php/wiki/API-Models-Store)
-- [Store interface](https://github.com/evansims/openfga-php/wiki/API-Models-StoreInterface)
-- [Authorization model with type definitions](https://github.com/evansims/openfga-php/wiki/API-Models-AuthorizationModel)
-- [Authorization model interface](https://github.com/evansims/openfga-php/wiki/API-Models-AuthorizationModelInterface)
-- [Relationship tuple key (user, relation, object)](https://github.com/evansims/openfga-php/wiki/API-Models-TupleKey)
-- [Tuple key interface](https://github.com/evansims/openfga-php/wiki/API-Models-TupleKeyInterface)
-- [Complete relationship tuple with metadata](https://github.com/evansims/openfga-php/wiki/API-Models-Tuple)
-- [Tuple interface](https://github.com/evansims/openfga-php/wiki/API-Models-TupleInterface)
-- [Type definition with relations](https://github.com/evansims/openfga-php/wiki/API-Models-TypeDefinition)
-- [Type definition interface](https://github.com/evansims/openfga-php/wiki/API-Models-TypeDefinitionInterface)
-- [Conditional authorization logic](https://github.com/evansims/openfga-php/wiki/API-Models-Condition)
-- [Condition interface](https://github.com/evansims/openfga-php/wiki/API-Models-ConditionInterface)
-
-### Collections
-
-- [Collection of tuple keys](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TupleKeys)
-- [Tuple keys collection interface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TupleKeysInterface)
-- [Collection of tuples](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-Tuples)
-- [Tuples collection interface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TuplesInterface)
-- [Collection of type definitions](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TypeDefinitions)
-- [Type definitions collection interface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TypeDefinitionsInterface)
-- [Batch check items collection](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-BatchCheckItems)
-- [Batch check items interface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-BatchCheckItemsInterface)
-- [Collection of stores](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-Stores)
-- [Stores collection interface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-StoresInterface)
-
-### Enumerations
-
-- [Consistency levels for queries](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-Consistency)
-- [Authorization model schema versions](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-SchemaVersion)
-- [Tuple write operations (write/delete)](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-TupleOperation)
-- [Data types of condition parameters](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-TypeName)
-
-### Requests and Responses
-
-- [Authorization check request](https://github.com/evansims/openfga-php/wiki/API-Requests-CheckRequest)
-- [Check request interface](https://github.com/evansims/openfga-php/wiki/API-Requests-CheckRequestInterface)
-- [Batch authorization check request](https://github.com/evansims/openfga-php/wiki/API-Requests-BatchCheckRequest)
-- [Batch check request interface](https://github.com/evansims/openfga-php/wiki/API-Requests-BatchCheckRequestInterface)
-- [Write/delete tuples request](https://github.com/evansims/openfga-php/wiki/API-Requests-WriteTuplesRequest)
-- [Write tuples request interface](https://github.com/evansims/openfga-php/wiki/API-Requests-WriteTuplesRequestInterface)
-- [Read tuples request](https://github.com/evansims/openfga-php/wiki/API-Requests-ReadTuplesRequest)
-- [Read tuples request interface](https://github.com/evansims/openfga-php/wiki/API-Requests-ReadTuplesRequestInterface)
-- [Authorization check response](https://github.com/evansims/openfga-php/wiki/API-Responses-CheckResponse)
-- [Check response interface](https://github.com/evansims/openfga-php/wiki/API-Responses-CheckResponseInterface)
-- [Batch check response](https://github.com/evansims/openfga-php/wiki/API-Responses-BatchCheckResponse)
-- [Batch check response interface](https://github.com/evansims/openfga-php/wiki/API-Responses-BatchCheckResponseInterface)
-
-### Results and Error Handling
-
-- [Success result wrapper](https://github.com/evansims/openfga-php/wiki/API-Results-Success)
-- [Success interface](https://github.com/evansims/openfga-php/wiki/API-Results-SuccessInterface)
-- [Failure result wrapper](https://github.com/evansims/openfga-php/wiki/API-Results-Failure)
-- [Failure interface](https://github.com/evansims/openfga-php/wiki/API-Results-FailureInterface)
-- [Base result interface](https://github.com/evansims/openfga-php/wiki/API-Results-ResultInterface)
-
-### Exceptions
-
-- [General client errors](https://github.com/evansims/openfga-php/wiki/API-Exceptions-ClientException)
-- [Base interface of every SDK exception](https://github.com/evansims/openfga-php/wiki/API-Exceptions-ClientThrowable)
-- [Authentication errors](https://github.com/evansims/openfga-php/wiki/API-Exceptions-AuthenticationException)
-- [Configuration errors](https://github.com/evansims/openfga-php/wiki/API-Exceptions-ConfigurationException)
-- [Network and HTTP errors](https://github.com/evansims/openfga-php/wiki/API-Exceptions-NetworkException)
-- [Serialization errors](https://github.com/evansims/openfga-php/wiki/API-Exceptions-SerializationException)
-
-### Network and Infrastructure
-
-- [HTTP request management](https://github.com/evansims/openfga-php/wiki/API-Network-RequestManager)
-- [Request manager interface](https://github.com/evansims/openfga-php/wiki/API-Network-RequestManagerInterface)
-- [Retry logic with exponential backoff](https://github.com/evansims/openfga-php/wiki/API-Network-RetryHandler)
-- [Retry handler interface](https://github.com/evansims/openfga-php/wiki/API-Network-RetryHandlerInterface)
-- [Circuit breaker for fault tolerance](https://github.com/evansims/openfga-php/wiki/API-Network-CircuitBreaker)
-- [Circuit breaker interface](https://github.com/evansims/openfga-php/wiki/API-Network-CircuitBreakerInterface)
-- [Request context and metadata](https://github.com/evansims/openfga-php/wiki/API-Network-RequestContext)
-- [Request context interface](https://github.com/evansims/openfga-php/wiki/API-Network-RequestContextInterface)
-
-### Observability and Monitoring
-
-- [Telemetry provider interface](https://github.com/evansims/openfga-php/wiki/API-Observability-TelemetryInterface)
-- [OpenTelemetry integration](https://github.com/evansims/openfga-php/wiki/API-Observability-OpenTelemetryProvider)
-- [Telemetry provider factory](https://github.com/evansims/openfga-php/wiki/API-Observability-TelemetryFactory)
-
-### Schema Validation
-
-- [JSON schema definitions](https://github.com/evansims/openfga-php/wiki/API-Schemas-Schema)
-- [Schema interface](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaInterface)
-- [Schema validation logic](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaValidator)
-- [Schema validator interface](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaValidatorInterface)
-- [Schema builder for dynamic schemas](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaBuilder)
-- [Schema builder interface](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaBuilderInterface)
-
-### Translation and Internationalization
-
-- [Message translation service](https://github.com/evansims/openfga-php/wiki/API-Translation-Translator)
-- [Translator interface](https://github.com/evansims/openfga-php/wiki/API-Translation-TranslatorInterface)
-- [YAML parser for translation files](https://github.com/evansims/openfga-php/wiki/API-Translation-YamlParser)
+- [Helper Functions](https://github.com/evansims/openfga-php/wiki/Helpers): Simplify your code with convenient helper functions for common authorization operations.
+- [AuthZEN](https://github.com/evansims/openfga-php/wiki/AuthZEN): Answer AuthZEN evaluation and search requests from gateways and services with OpenFGA's experimental AuthZEN endpoints.
+- [Concurrency](https://github.com/evansims/openfga-php/wiki/Concurrency): Write thousands of tuples quickly by splitting them into chunks, sending chunks concurrently, and handling chunks that fail.
+- [Exceptions](https://github.com/evansims/openfga-php/wiki/Exceptions): Handling errors and exceptions in your authorization system.
+- [Integration](https://github.com/evansims/openfga-php/wiki/Integration): Integrating OpenFGA with your existing systems and frameworks.
+- [Observability](https://github.com/evansims/openfga-php/wiki/Observability): Trace and measure every call you make and every request the SDK sends with OpenTelemetry, or listen to its events in plain PHP.
+- [Results](https://github.com/evansims/openfga-php/wiki/Results): Building robust applications with proper response handling using the SDK's Result pattern.
+- [Retries and limits](https://github.com/evansims/openfga-php/wiki/Retries): Know which failures the client retries, bound how long it waits, and limit how much it reads.
 
 ## Quick Reference for AI Assistants
 
@@ -466,9 +314,9 @@ $client = new Client(
 
 ### Common Commands
 
-- **Install:** `composer require evansims/openfga-php`
+- **Install:** `composer require evansims/openfga-php guzzlehttp/guzzle`
 - **Run Tests:** `composer test`
-- **Regenerate API Docs and LLMs.txt:** `composer docs:update`
+- **Regenerate the API reference and `llms.txt`:** `composer docs:update`
 - **Lint Code:** `composer lint`
 
 ### Framework Integration
@@ -487,10 +335,473 @@ The SDK has no Laravel service provider, so bind the client in one of yours.
 
 ### Key Architecture Concepts
 
-1. **Result Pattern:** All operations return Success/Failure objects instead of throwing exceptions
-2. **Interface-First Design:** Every class implements an interface for testing and flexibility
+1. **Result Pattern:** Every client method that calls the API returns a `Success` or `Failure` instead of throwing for expected failures. The helpers that call the API return plain values and throw when a call fails, except `allowed()`, which returns `false`
+2. **Interface-First Design:** The client and every model, collection, request, response, and result implements an interface you can type-hint and mock
 3. **Type Safety:** Full PHP 8.3+ type hints throughout
-4. **PSR Compliance:** Uses PSR-7/17/18 for HTTP handling
-5. **Immutable Models:** All data models are immutable value objects
+4. **PSR Compliance:** Uses PSR-7/17/18 for HTTP handling, with the implementations your application installs
+5. **Immutable Models:** Models are value objects that don't change once created. Collections do: `add()` changes the collection it is called on
 6. **Collection Types:** Type-safe collections for working with multiple objects
-7. **Schema Validation:** Built-in JSON schema validation for all API interactions
+7. **Schema Validation:** API responses are validated against JSON schemas before they become objects
+
+## API Reference
+
+The helper functions have no page here; the Helper Functions guide covers them.
+
+### OpenFGA
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-README): The client, the DSL transformer, and the language and message enums, with links to every namespace.
+- [API-Index](https://github.com/evansims/openfga-php/wiki/API-API-Index): This documentation provides a complete reference for all classes, interfaces, and enumerations in the OpenFGA PHP SDK.
+- [Client](https://github.com/evansims/openfga-php/wiki/API-Client): OpenFGA Client implementation for relationship-based access control operations.
+- [ClientInterface](https://github.com/evansims/openfga-php/wiki/API-ClientInterface): OpenFGA Client Interface for relationship-based access control operations.
+- [Language](https://github.com/evansims/openfga-php/wiki/API-Language): Supported languages for OpenFGA SDK internationalization.
+- [Messages](https://github.com/evansims/openfga-php/wiki/API-Messages): Centralized message keys for all exception messages in the OpenFGA PHP SDK.
+- [Transformer](https://github.com/evansims/openfga-php/wiki/API-Transformer): OpenFGA DSL Transformer implementation for authorization model conversions.
+- [TransformerInterface](https://github.com/evansims/openfga-php/wiki/API-TransformerInterface): OpenFGA DSL Transformer Interface for authorization model conversions.
+
+### OpenFGA\Authentication
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Authentication-README): Authentication providers and token management for OpenFGA API access.
+- [AccessToken](https://github.com/evansims/openfga-php/wiki/API-Authentication-AccessToken): Immutable access token implementation for OpenFGA API authentication.
+- [AccessTokenInterface](https://github.com/evansims/openfga-php/wiki/API-Authentication-AccessTokenInterface): Represents an access token for OpenFGA API authentication.
+- [AuthenticationInterface](https://github.com/evansims/openfga-php/wiki/API-Authentication-AuthenticationInterface): Interface for OpenFGA authentication strategies.
+- [ClientCredentialAuthentication](https://github.com/evansims/openfga-php/wiki/API-Authentication-ClientCredentialAuthentication): OAuth 2.0 Client Credentials authentication strategy for OpenFGA client.
+- [RenewableAuthenticationInterface](https://github.com/evansims/openfga-php/wiki/API-Authentication-RenewableAuthenticationInterface): Authentication strategy whose token can be replaced when the API refuses it.
+- [TokenAuthentication](https://github.com/evansims/openfga-php/wiki/API-Authentication-TokenAuthentication): Token-based authentication strategy for OpenFGA client.
+
+### OpenFGA\AuthZen
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-AuthZen-README): The client's AuthZEN calls, which ask authorization questions in the OpenID AuthZEN shape.
+- [AuthZen](https://github.com/evansims/openfga-php/wiki/API-AuthZen-AuthZen): The client's AuthZEN calls, sent through the client's own HTTP service and schema validator.
+- [AuthZenInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-AuthZenInterface): Ask OpenFGA authorization questions in the OpenID AuthZEN shape.
+
+### OpenFGA\AuthZen\Models
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-README): The subjects, actions, resources, and results of AuthZEN requests.
+- [Action](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Action): The action an AuthZEN request asks about, named after a relation in your authorization model.
+- [ActionInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-ActionInterface): Represents the action of an AuthZEN request: what a subject wants to do with a resource.
+- [EvaluationItem](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-EvaluationItem): One evaluation in an AuthZEN batch request, setting only what differs from the request's defaults.
+- [EvaluationItemInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-EvaluationItemInterface): Represents one evaluation in an AuthZEN batch request.
+- [EvaluationResult](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-EvaluationResult): The answer to one AuthZEN evaluation, as the server returns it.
+- [EvaluationResultInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-EvaluationResultInterface): Represents the answer to one AuthZEN evaluation: whether the subject may perform the action on the resource.
+- [Page](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Page): The paging details an AuthZEN search returns with its results.
+- [PageInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-PageInterface): Represents where an AuthZEN search page sits in the full result set.
+- [Resource](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Resource): The object an AuthZEN request asks about, such as a document, folder or repository.
+- [ResourceFilter](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-ResourceFilter): The type of resource an AuthZEN resource search returns.
+- [ResourceFilterInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-ResourceFilterInterface): Represents the resource side of an AuthZEN resource search: the type of resource you want back.
+- [ResourceInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-ResourceInterface): Represents the resource of an AuthZEN request: the object a subject wants to act on.
+- [Subject](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Subject): The user, service or other principal an AuthZEN request asks about.
+- [SubjectFilter](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-SubjectFilter): The type of subject an AuthZEN subject search returns.
+- [SubjectFilterInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-SubjectFilterInterface): Represents the subject side of an AuthZEN subject search: the type of subject you want back.
+- [SubjectInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-SubjectInterface): Represents the subject of an AuthZEN request: the user, service or other principal asking for access.
+
+### OpenFGA\AuthZen\Models\Collections
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Collections-README): Type-safe collections of AuthZEN evaluations, results, subjects, actions, and resources.
+- [Actions](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Collections-Actions): A list of the actions an AuthZEN action search returns.
+- [ActionsInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Collections-ActionsInterface): A list of the actions an AuthZEN action search returns.
+- [EvaluationItems](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Collections-EvaluationItems): A list of the evaluations in an AuthZEN batch request.
+- [EvaluationItemsInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Collections-EvaluationItemsInterface): A list of the evaluations in an AuthZEN batch request.
+- [EvaluationResults](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Collections-EvaluationResults): A list of the results of an AuthZEN batch evaluation.
+- [EvaluationResultsInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Collections-EvaluationResultsInterface): A list of the results of an AuthZEN batch evaluation.
+- [Resources](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Collections-Resources): A list of the resources an AuthZEN resource search returns.
+- [ResourcesInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Collections-ResourcesInterface): A list of the resources an AuthZEN resource search returns.
+- [Subjects](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Collections-Subjects): A list of the subjects an AuthZEN subject search returns.
+- [SubjectsInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Collections-SubjectsInterface): A list of the subjects an AuthZEN subject search returns.
+
+### OpenFGA\AuthZen\Models\Enums
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Enums-README): Enumeration types for AuthZEN requests.
+- [EvaluationsSemantic](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Models-Enums-EvaluationsSemantic): How an AuthZEN batch evaluation proceeds after each decision.
+
+### OpenFGA\Models
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Models-README): Domain models representing OpenFGA entities like stores, tuples, and authorization models.
+- [Assertion](https://github.com/evansims/openfga-php/wiki/API-Models-Assertion): Tests whether your authorization model behaves correctly for specific scenarios.
+- [AssertionInterface](https://github.com/evansims/openfga-php/wiki/API-Models-AssertionInterface): Represents an assertion used to test authorization model correctness.
+- [AssertionTupleKey](https://github.com/evansims/openfga-php/wiki/API-Models-AssertionTupleKey): Represents a tuple key used for testing authorization model assertions.
+- [AssertionTupleKeyInterface](https://github.com/evansims/openfga-php/wiki/API-Models-AssertionTupleKeyInterface): Defines the contract for assertion tuple keys used in authorization model testing.
+- [AuthorizationModel](https://github.com/evansims/openfga-php/wiki/API-Models-AuthorizationModel): Defines the authorization rules and relationships for your application.
+- [AuthorizationModelInterface](https://github.com/evansims/openfga-php/wiki/API-Models-AuthorizationModelInterface): Represents an OpenFGA authorization model that defines permission structures.
+- [BatchCheckItem](https://github.com/evansims/openfga-php/wiki/API-Models-BatchCheckItem): Represents a single item in a batch check request.
+- [BatchCheckItemInterface](https://github.com/evansims/openfga-php/wiki/API-Models-BatchCheckItemInterface): Represents a single item in a batch check request.
+- [BatchCheckSingleResult](https://github.com/evansims/openfga-php/wiki/API-Models-BatchCheckSingleResult): Represents the result of a single check within a batch check response.
+- [BatchCheckSingleResultInterface](https://github.com/evansims/openfga-php/wiki/API-Models-BatchCheckSingleResultInterface): Represents the result of a single check within a batch check response.
+- [BatchTupleOperation](https://github.com/evansims/openfga-php/wiki/API-Models-BatchTupleOperation): Represents a batch tuple operation containing both writes and deletes.
+- [BatchTupleOperationInterface](https://github.com/evansims/openfga-php/wiki/API-Models-BatchTupleOperationInterface): Interface for batch tuple operations.
+- [BatchTupleResult](https://github.com/evansims/openfga-php/wiki/API-Models-BatchTupleResult): Represents the result of a batch tuple operation.
+- [BatchTupleResultInterface](https://github.com/evansims/openfga-php/wiki/API-Models-BatchTupleResultInterface): Interface for batch tuple operation results.
+- [CheckError](https://github.com/evansims/openfga-php/wiki/API-Models-CheckError): The error OpenFGA reports for one check of a batch check.
+- [CheckErrorInterface](https://github.com/evansims/openfga-php/wiki/API-Models-CheckErrorInterface): Represents the error OpenFGA reports for one check of a batch check.
+- [Computed](https://github.com/evansims/openfga-php/wiki/API-Models-Computed): Represents a computed userset reference in authorization evaluation trees.
+- [ComputedInterface](https://github.com/evansims/openfga-php/wiki/API-Models-ComputedInterface): Represents a computed userset in OpenFGA authorization models.
+- [Condition](https://github.com/evansims/openfga-php/wiki/API-Models-Condition): Represents an ABAC (Attribute-Based Access Control) condition in your authorization model.
+- [ConditionInterface](https://github.com/evansims/openfga-php/wiki/API-Models-ConditionInterface): Represents a condition that enables dynamic authorization in OpenFGA.
+- [ConditionMetadata](https://github.com/evansims/openfga-php/wiki/API-Models-ConditionMetadata): Contains metadata information about conditions in your authorization model.
+- [ConditionMetadataInterface](https://github.com/evansims/openfga-php/wiki/API-Models-ConditionMetadataInterface): Defines metadata information for conditions in OpenFGA authorization models.
+- [ConditionParameter](https://github.com/evansims/openfga-php/wiki/API-Models-ConditionParameter): Represents a parameter type definition for ABAC conditions.
+- [ConditionParameterInterface](https://github.com/evansims/openfga-php/wiki/API-Models-ConditionParameterInterface): Defines a parameter type for use in authorization conditions.
+- [DifferenceV1](https://github.com/evansims/openfga-php/wiki/API-Models-DifferenceV1): Represents a set difference operation between two usersets.
+- [DifferenceV1Interface](https://github.com/evansims/openfga-php/wiki/API-Models-DifferenceV1Interface): Defines a difference operation between two usersets in authorization models.
+- [Leaf](https://github.com/evansims/openfga-php/wiki/API-Models-Leaf): Represents a leaf node in authorization evaluation trees containing specific users.
+- [LeafInterface](https://github.com/evansims/openfga-php/wiki/API-Models-LeafInterface): Represents a leaf node in OpenFGA's userset tree structure.
+- [Metadata](https://github.com/evansims/openfga-php/wiki/API-Models-Metadata): Contains metadata information about type definitions in your authorization model.
+- [MetadataInterface](https://github.com/evansims/openfga-php/wiki/API-Models-MetadataInterface): Represents metadata associated with OpenFGA authorization model components.
+- [ModelInterface](https://github.com/evansims/openfga-php/wiki/API-Models-ModelInterface): Base interface for all OpenFGA model objects.
+- [Node](https://github.com/evansims/openfga-php/wiki/API-Models-Node): Represents a node in the authorization evaluation tree structure.
+- [NodeInterface](https://github.com/evansims/openfga-php/wiki/API-Models-NodeInterface): Represents a node in a userset tree structure.
+- [NodeUnion](https://github.com/evansims/openfga-php/wiki/API-Models-NodeUnion): Represents a union of multiple nodes in an authorization model tree.
+- [NodeUnionInterface](https://github.com/evansims/openfga-php/wiki/API-Models-NodeUnionInterface): Represents a union operation between multiple nodes in a userset tree.
+- [ObjectRelation](https://github.com/evansims/openfga-php/wiki/API-Models-ObjectRelation): Represents a reference to a specific relation on an object.
+- [ObjectRelationInterface](https://github.com/evansims/openfga-php/wiki/API-Models-ObjectRelationInterface): Represents an object-relation pair in OpenFGA authorization models.
+- [RelationMetadata](https://github.com/evansims/openfga-php/wiki/API-Models-RelationMetadata): Contains metadata information about a relation in your authorization model.
+- [RelationMetadataInterface](https://github.com/evansims/openfga-php/wiki/API-Models-RelationMetadataInterface): Represents metadata associated with a relation in OpenFGA authorization models.
+- [RelationReference](https://github.com/evansims/openfga-php/wiki/API-Models-RelationReference): Represents a reference to a specific relation with optional conditions.
+- [RelationReferenceInterface](https://github.com/evansims/openfga-php/wiki/API-Models-RelationReferenceInterface): Defines the contract for relation references with optional conditions.
+- [RelationshipCondition](https://github.com/evansims/openfga-php/wiki/API-Models-RelationshipCondition): The condition a relationship tuple is written with: a condition's name and the context stored with it.
+- [RelationshipConditionInterface](https://github.com/evansims/openfga-php/wiki/API-Models-RelationshipConditionInterface): Represents the condition a relationship tuple is written with.
+- [SourceInfo](https://github.com/evansims/openfga-php/wiki/API-Models-SourceInfo): Represents source file information for debugging and development tools.
+- [SourceInfoInterface](https://github.com/evansims/openfga-php/wiki/API-Models-SourceInfoInterface): Represents source file information for OpenFGA model elements.
+- [Store](https://github.com/evansims/openfga-php/wiki/API-Models-Store): Represents an OpenFGA authorization store that contains your permission data.
+- [StoreInterface](https://github.com/evansims/openfga-php/wiki/API-Models-StoreInterface): Represents an OpenFGA store that contains authorization models and relationship tuples.
+- [Tuple](https://github.com/evansims/openfga-php/wiki/API-Models-Tuple): Represents a stored relationship tuple in your authorization system.
+- [TupleChange](https://github.com/evansims/openfga-php/wiki/API-Models-TupleChange): Represents a change to a relationship tuple in your authorization store.
+- [TupleChangeInterface](https://github.com/evansims/openfga-php/wiki/API-Models-TupleChangeInterface): Represents a change event for a relationship tuple in OpenFGA.
+- [TupleInterface](https://github.com/evansims/openfga-php/wiki/API-Models-TupleInterface): Represents a relationship tuple in the OpenFGA authorization system.
+- [TupleKey](https://github.com/evansims/openfga-php/wiki/API-Models-TupleKey): Represents a relationship tuple key defining a connection between user, relation, and object.
+- [TupleKeyInterface](https://github.com/evansims/openfga-php/wiki/API-Models-TupleKeyInterface): Represents a tuple key that defines the components of a relationship in OpenFGA.
+- [TupleToUsersetV1](https://github.com/evansims/openfga-php/wiki/API-Models-TupleToUsersetV1): Represents a tuple-to-userset relationship that derives permissions from related objects.
+- [TupleToUsersetV1Interface](https://github.com/evansims/openfga-php/wiki/API-Models-TupleToUsersetV1Interface): Defines a tuple-to-userset operation in authorization models.
+- [TypeDefinition](https://github.com/evansims/openfga-php/wiki/API-Models-TypeDefinition): Represents a type definition in your authorization model.
+- [TypeDefinitionInterface](https://github.com/evansims/openfga-php/wiki/API-Models-TypeDefinitionInterface): Represents a type definition in an OpenFGA authorization model.
+- [TypedWildcard](https://github.com/evansims/openfga-php/wiki/API-Models-TypedWildcard): Represents a wildcard that matches all users of a specific type.
+- [TypedWildcardInterface](https://github.com/evansims/openfga-php/wiki/API-Models-TypedWildcardInterface): Defines the contract for typed wildcard specifications.
+- [User](https://github.com/evansims/openfga-php/wiki/API-Models-User): Represents a user or user specification in authorization contexts.
+- [UserInterface](https://github.com/evansims/openfga-php/wiki/API-Models-UserInterface): Represents a user in an OpenFGA authorization model.
+- [UserObject](https://github.com/evansims/openfga-php/wiki/API-Models-UserObject): Represents a specific user object with type and identifier.
+- [UserObjectInterface](https://github.com/evansims/openfga-php/wiki/API-Models-UserObjectInterface): Represents a user object in OpenFGA authorization model.
+- [UserTypeFilter](https://github.com/evansims/openfga-php/wiki/API-Models-UserTypeFilter): Represents a filter for limiting users by type and optional relation.
+- [UserTypeFilterInterface](https://github.com/evansims/openfga-php/wiki/API-Models-UserTypeFilterInterface): Represents the type of user a list users request returns.
+- [UsersListUser](https://github.com/evansims/openfga-php/wiki/API-Models-UsersListUser): Represents a user entry in a users list response.
+- [UsersListUserInterface](https://github.com/evansims/openfga-php/wiki/API-Models-UsersListUserInterface): Represents a user in a list context for authorization operations.
+- [Userset](https://github.com/evansims/openfga-php/wiki/API-Models-Userset): Represents a userset specification for computing groups of users.
+- [UsersetInterface](https://github.com/evansims/openfga-php/wiki/API-Models-UsersetInterface): Defines the contract for userset specifications in authorization models.
+- [UsersetTree](https://github.com/evansims/openfga-php/wiki/API-Models-UsersetTree): Represents the evaluation tree for determining user access.
+- [UsersetTreeDifference](https://github.com/evansims/openfga-php/wiki/API-Models-UsersetTreeDifference): Represents a difference operation node in authorization evaluation trees.
+- [UsersetTreeDifferenceInterface](https://github.com/evansims/openfga-php/wiki/API-Models-UsersetTreeDifferenceInterface): Defines a difference operation node in authorization evaluation trees.
+- [UsersetTreeInterface](https://github.com/evansims/openfga-php/wiki/API-Models-UsersetTreeInterface): Defines a tree structure for representing complex userset operations.
+- [UsersetTreeTupleToUserset](https://github.com/evansims/openfga-php/wiki/API-Models-UsersetTreeTupleToUserset): Represents a tuple-to-userset operation node in authorization evaluation trees.
+- [UsersetTreeTupleToUsersetInterface](https://github.com/evansims/openfga-php/wiki/API-Models-UsersetTreeTupleToUsersetInterface): Defines a tuple-to-userset operation node in authorization evaluation trees.
+- [UsersetUser](https://github.com/evansims/openfga-php/wiki/API-Models-UsersetUser): Represents a user reference through a userset relationship.
+- [UsersetUserInterface](https://github.com/evansims/openfga-php/wiki/API-Models-UsersetUserInterface): Defines the contract for userset user specifications.
+
+### OpenFGA\Models\Collections
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-README): Type-safe collections for managing groups of domain objects.
+- [Assertions](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-Assertions): Collection implementation for OpenFGA assertion models.
+- [AssertionsInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-AssertionsInterface): Collection interface for OpenFGA assertion models.
+- [AuthorizationModels](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-AuthorizationModels): Collection implementation for OpenFGA authorization model objects.
+- [AuthorizationModelsInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-AuthorizationModelsInterface): Collection interface for OpenFGA authorization model objects.
+- [BatchCheckItems](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-BatchCheckItems): Collection of batch check items for batch authorization requests.
+- [BatchCheckItemsInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-BatchCheckItemsInterface): Collection of batch check items for batch authorization requests.
+- [Computeds](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-Computeds): A list of computed usersets, each naming the relation that grants the access.
+- [ComputedsInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-ComputedsInterface): A list of computed usersets, each naming the relation that grants the access.
+- [ConditionGenericTypes](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-ConditionGenericTypes): The generic types of a condition parameter's list or map type, in order.
+- [ConditionGenericTypesInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-ConditionGenericTypesInterface): The generic types of a condition parameter's list or map type, in order.
+- [ConditionParameters](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-ConditionParameters): The typed parameters of a condition, keyed by parameter name.
+- [ConditionParametersInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-ConditionParametersInterface): The typed parameters of a condition, keyed by parameter name.
+- [Conditions](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-Conditions): Collection implementation for OpenFGA condition objects.
+- [ConditionsInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-ConditionsInterface): Collection interface for OpenFGA condition objects.
+- [IndexedCollectionInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-IndexedCollectionInterface): Represents a type-safe collection indexed by integers, similar to a JSON array.
+- [KeyedCollectionInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-KeyedCollectionInterface): Represents a collection that is indexed by a string, like a JSON object.
+- [Nodes](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-Nodes): A list of nodes of a relationship's userset tree.
+- [NodesInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-NodesInterface): A list of nodes of a relationship's userset tree.
+- [RelationMetadataCollection](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-RelationMetadataCollection): Collection implementation for OpenFGA relation metadata objects.
+- [RelationMetadataCollectionInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-RelationMetadataCollectionInterface): Collection interface for OpenFGA relation metadata objects.
+- [RelationReferences](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-RelationReferences): A list of the types of user a relation accepts directly.
+- [RelationReferencesInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-RelationReferencesInterface): A list of the types of user a relation accepts directly.
+- [Stores](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-Stores): Collection implementation for OpenFGA store objects.
+- [StoresInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-StoresInterface): Collection interface for OpenFGA store objects.
+- [TupleChanges](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TupleChanges): A list of the changes to a store's relationship tuples.
+- [TupleChangesInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TupleChangesInterface): A list of the changes to a store's relationship tuples.
+- [TupleKeys](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TupleKeys): Collection implementation for OpenFGA tuple key objects.
+- [TupleKeysInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TupleKeysInterface): A collection of relationship tuple keys.
+- [Tuples](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-Tuples): Collection implementation for OpenFGA tuple objects.
+- [TuplesInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TuplesInterface): Collection interface for OpenFGA tuple objects.
+- [TypeDefinitionRelations](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TypeDefinitionRelations): A type definition's relations, keyed by relation name.
+- [TypeDefinitionRelationsInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TypeDefinitionRelationsInterface): A type definition's relations, keyed by relation name.
+- [TypeDefinitions](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TypeDefinitions): Collection implementation for OpenFGA type definition objects.
+- [TypeDefinitionsInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-TypeDefinitionsInterface): Collection interface for OpenFGA type definition objects.
+- [UserTypeFilters](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-UserTypeFilters): A list of the types of user a list users request returns.
+- [UserTypeFiltersInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-UserTypeFiltersInterface): A list of the types of user a list users request returns.
+- [Users](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-Users): A list of the users a list users request found.
+- [UsersInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-UsersInterface): Represents a collection of users in authorization contexts.
+- [UsersList](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-UsersList): A list of the users at a leaf of a relationship's userset tree.
+- [UsersListInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-UsersListInterface): A list of the users at a leaf of a relationship's userset tree.
+- [UsersetUnion](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-UsersetUnion): A list of usersets, where being in any one of them grants access.
+- [UsersetUnionInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-UsersetUnionInterface): Represents a specialized collection for userset union operations.
+- [Usersets](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-Usersets): A list of the usersets a union or an intersection combines.
+- [UsersetsInterface](https://github.com/evansims/openfga-php/wiki/API-Models-Collections-UsersetsInterface): Represents a collection of usersets used in authorization model operations.
+
+### OpenFGA\Models\Enums
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-README): Enumeration types for consistent value constraints across the SDK.
+- [Consistency](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-Consistency): Consistency levels for OpenFGA authorization queries.
+- [OnDuplicateWrites](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-OnDuplicateWrites): How a write treats a tuple that is already stored.
+- [OnMissingDeletes](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-OnMissingDeletes): How a delete treats a tuple that does not exist in the store.
+- [SchemaVersion](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-SchemaVersion): OpenFGA authorization model schema versions.
+- [TupleOperation](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-TupleOperation): Operations that can be performed on relationship tuples in OpenFGA.
+- [TypeName](https://github.com/evansims/openfga-php/wiki/API-Models-Enums-TypeName): Data types supported in OpenFGA condition parameters.
+
+### OpenFGA\Results
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Results-README): Result pattern implementation for functional error handling without exceptions.
+- [Failure](https://github.com/evansims/openfga-php/wiki/API-Results-Failure): Concrete implementation of a failed result containing an error.
+- [FailureInterface](https://github.com/evansims/openfga-php/wiki/API-Results-FailureInterface): Represents a failed result containing an error.
+- [ResultInterface](https://github.com/evansims/openfga-php/wiki/API-Results-ResultInterface): Represents the result of an operation that can either succeed or fail.
+- [Success](https://github.com/evansims/openfga-php/wiki/API-Results-Success): Concrete implementation of a successful result containing a value.
+- [SuccessInterface](https://github.com/evansims/openfga-php/wiki/API-Results-SuccessInterface): Represents a successful result containing a value.
+
+### OpenFGA\Exceptions
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Exceptions-README): Exception hierarchy for type-safe error handling throughout the SDK.
+- [AuthenticationError](https://github.com/evansims/openfga-php/wiki/API-Exceptions-AuthenticationError): Authentication error types for the OpenFGA SDK.
+- [AuthenticationException](https://github.com/evansims/openfga-php/wiki/API-Exceptions-AuthenticationException): Authentication-related exception for the OpenFGA SDK.
+- [ClientError](https://github.com/evansims/openfga-php/wiki/API-Exceptions-ClientError): General client error types for the OpenFGA SDK.
+- [ClientException](https://github.com/evansims/openfga-php/wiki/API-Exceptions-ClientException): General client exception for the OpenFGA SDK.
+- [ClientThrowable](https://github.com/evansims/openfga-php/wiki/API-Exceptions-ClientThrowable): Base interface for all OpenFGA SDK exceptions.
+- [ConfigurationError](https://github.com/evansims/openfga-php/wiki/API-Exceptions-ConfigurationError): Configuration error types for the OpenFGA SDK.
+- [ConfigurationException](https://github.com/evansims/openfga-php/wiki/API-Exceptions-ConfigurationException): Configuration-related exception for the OpenFGA SDK.
+- [DefaultMessages](https://github.com/evansims/openfga-php/wiki/API-Exceptions-DefaultMessages): Maps exception error enums to their default message keys.
+- [DefaultMessagesInterface](https://github.com/evansims/openfga-php/wiki/API-Exceptions-DefaultMessagesInterface): Interface for mapping exception error enums to their default message keys.
+- [NetworkError](https://github.com/evansims/openfga-php/wiki/API-Exceptions-NetworkError): Network error types for the OpenFGA SDK.
+- [NetworkException](https://github.com/evansims/openfga-php/wiki/API-Exceptions-NetworkException): Network-related exception for the OpenFGA SDK.
+- [SerializationError](https://github.com/evansims/openfga-php/wiki/API-Exceptions-SerializationError): Serialization error types for the OpenFGA SDK.
+- [SerializationException](https://github.com/evansims/openfga-php/wiki/API-Exceptions-SerializationException): Serialization-related exception for the OpenFGA SDK.
+
+### OpenFGA\Observability
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Observability-README): Telemetry providers and monitoring integrations for operational visibility.
+- [OpenTelemetryProvider](https://github.com/evansims/openfga-php/wiki/API-Observability-OpenTelemetryProvider): OpenTelemetry implementation for OpenFGA SDK observability.
+- [TelemetryEventListener](https://github.com/evansims/openfga-php/wiki/API-Observability-TelemetryEventListener): Event listener that forwards domain events to the telemetry provider.
+- [TelemetryEventListenerInterface](https://github.com/evansims/openfga-php/wiki/API-Observability-TelemetryEventListenerInterface): Interface for event listeners that forward domain events to telemetry providers.
+- [TelemetryFactory](https://github.com/evansims/openfga-php/wiki/API-Observability-TelemetryFactory): Factory for creating telemetry providers with OpenTelemetry integration.
+- [TelemetryInterface](https://github.com/evansims/openfga-php/wiki/API-Observability-TelemetryInterface): Interface for OpenTelemetry integration in the OpenFGA SDK.
+
+### OpenFGA\Events
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Events-README): Event system for cross-cutting concerns like logging and metrics collection.
+- [EventDispatcher](https://github.com/evansims/openfga-php/wiki/API-Events-EventDispatcher): Simple event dispatcher implementation.
+- [EventDispatcherInterface](https://github.com/evansims/openfga-php/wiki/API-Events-EventDispatcherInterface): Event dispatcher interface for handling domain events.
+- [EventInterface](https://github.com/evansims/openfga-php/wiki/API-Events-EventInterface): Base interface for all domain events.
+- [HttpRequestSentEvent](https://github.com/evansims/openfga-php/wiki/API-Events-HttpRequestSentEvent): Event fired when an HTTP request is sent to the OpenFGA API.
+- [HttpResponseReceivedEvent](https://github.com/evansims/openfga-php/wiki/API-Events-HttpResponseReceivedEvent): Event fired when an HTTP response is received from the OpenFGA API.
+- [OperationCompletedEvent](https://github.com/evansims/openfga-php/wiki/API-Events-OperationCompletedEvent): Event fired when a high-level operation completes.
+- [OperationStartedEvent](https://github.com/evansims/openfga-php/wiki/API-Events-OperationStartedEvent): Event fired when a high-level operation starts.
+
+## Optional
+
+### OpenFGA\AuthZen\Requests
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Requests-README): Request objects for the AuthZEN endpoints.
+- [ActionSearchRequest](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Requests-ActionSearchRequest): Request for an AuthZEN action search: which actions may this subject perform on this resource?
+- [ActionSearchRequestInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Requests-ActionSearchRequestInterface): Finds the actions a subject may perform on a resource, the AuthZEN way.
+- [ConfigurationRequest](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Requests-ConfigurationRequest): Request for a store's AuthZEN configuration.
+- [ConfigurationRequestInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Requests-ConfigurationRequestInterface): Reads a store's AuthZEN configuration: the Policy Decision Point and the endpoints it serves.
+- [EvaluationRequest](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Requests-EvaluationRequest): Request for an AuthZEN access evaluation: may this subject perform this action on this resource?
+- [EvaluationRequestInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Requests-EvaluationRequestInterface): Asks whether one subject may perform one action on one resource, the AuthZEN way.
+- [EvaluationsRequest](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Requests-EvaluationsRequest): Request for a batch of AuthZEN access evaluations that share defaults.
+- [EvaluationsRequestInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Requests-EvaluationsRequestInterface): Asks several AuthZEN access questions in one request.
+- [ResourceSearchRequest](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Requests-ResourceSearchRequest): Request for an AuthZEN resource search: which resources of a type may this subject perform this action on?
+- [ResourceSearchRequestInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Requests-ResourceSearchRequestInterface): Finds the resources a subject may perform an action on, the AuthZEN way.
+- [SubjectSearchRequest](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Requests-SubjectSearchRequest): Request for an AuthZEN subject search: which subjects of a type may perform this action on this resource?
+- [SubjectSearchRequestInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Requests-SubjectSearchRequestInterface): Finds the subjects that may perform an action on a resource, the AuthZEN way.
+
+### OpenFGA\AuthZen\Responses
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Responses-README): Response objects for the AuthZEN endpoints.
+- [ActionSearchResponse](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Responses-ActionSearchResponse): The actions an AuthZEN action search found, decoded from the server's response.
+- [ActionSearchResponseInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Responses-ActionSearchResponseInterface): The actions an AuthZEN action search found, a page at a time.
+- [ConfigurationResponse](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Responses-ConfigurationResponse): A store's AuthZEN configuration, decoded from the server's response.
+- [ConfigurationResponseInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Responses-ConfigurationResponseInterface): A store's AuthZEN configuration: the Policy Decision Point and the endpoints it serves.
+- [EvaluationResponse](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Responses-EvaluationResponse): The answer to an AuthZEN access evaluation, decoded from the server's response.
+- [EvaluationResponseInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Responses-EvaluationResponseInterface): The answer to an AuthZEN access evaluation.
+- [EvaluationsResponse](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Responses-EvaluationsResponse): The answers to a batch of AuthZEN access evaluations, decoded from the server's response.
+- [EvaluationsResponseInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Responses-EvaluationsResponseInterface): The answers to a batch of AuthZEN access evaluations.
+- [ResourceSearchResponse](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Responses-ResourceSearchResponse): The resources an AuthZEN resource search found, decoded from the server's response.
+- [ResourceSearchResponseInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Responses-ResourceSearchResponseInterface): The resources an AuthZEN resource search found, a page at a time.
+- [SubjectSearchResponse](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Responses-SubjectSearchResponse): The subjects an AuthZEN subject search found, decoded from the server's response.
+- [SubjectSearchResponseInterface](https://github.com/evansims/openfga-php/wiki/API-AuthZen-Responses-SubjectSearchResponseInterface): The subjects an AuthZEN subject search found, a page at a time.
+
+### OpenFGA\Context
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Context-README): Ambient context that lets helper functions leave out the client, store, and model.
+- [Context](https://github.com/evansims/openfga-php/wiki/API-Context-Context): Ambient Context Manager.
+- [ContextInterface](https://github.com/evansims/openfga-php/wiki/API-Context-ContextInterface): Manages ambient context for OpenFGA operations.
+
+### OpenFGA\Integration
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Integration-README): Framework integration helpers and service providers.
+- [ServiceProvider](https://github.com/evansims/openfga-php/wiki/API-Integration-ServiceProvider): Service provider for automatic dependency injection container registration.
+
+### OpenFGA\Network
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Network-README): HTTP client abstractions, retry strategies, and low-level networking components.
+- [CircuitBreaker](https://github.com/evansims/openfga-php/wiki/API-Network-CircuitBreaker): Circuit breaker implementation for preventing cascade failures in distributed systems.
+- [CircuitBreakerInterface](https://github.com/evansims/openfga-php/wiki/API-Network-CircuitBreakerInterface): Circuit breaker interface for preventing cascade failures in distributed systems.
+- [ConcurrentExecutorInterface](https://github.com/evansims/openfga-php/wiki/API-Network-ConcurrentExecutorInterface): Interface for concurrent task execution.
+- [ExponentialBackoffRetryStrategy](https://github.com/evansims/openfga-php/wiki/API-Network-ExponentialBackoffRetryStrategy): Exponential backoff retry strategy implementation.
+- [FiberConcurrentExecutor](https://github.com/evansims/openfga-php/wiki/API-Network-FiberConcurrentExecutor): Fiber-based concurrent executor implementation.
+- [HttpClientInterface](https://github.com/evansims/openfga-php/wiki/API-Network-HttpClientInterface): HTTP client interface for sending HTTP requests.
+- [PsrHttpClient](https://github.com/evansims/openfga-php/wiki/API-Network-PsrHttpClient): PSR-18 compliant HTTP client implementation.
+- [RequestContext](https://github.com/evansims/openfga-php/wiki/API-Network-RequestContext): Implementation of request context for OpenFGA API operations.
+- [RequestContextInterface](https://github.com/evansims/openfga-php/wiki/API-Network-RequestContextInterface): Represents the context for an HTTP request to the OpenFGA API.
+- [RequestManager](https://github.com/evansims/openfga-php/wiki/API-Network-RequestManager): Concrete implementation of HTTP request management for OpenFGA API communication.
+- [RequestManagerInterface](https://github.com/evansims/openfga-php/wiki/API-Network-RequestManagerInterface): Manages HTTP requests and responses for OpenFGA API communication.
+- [RequestMethod](https://github.com/evansims/openfga-php/wiki/API-Network-RequestMethod): HTTP request methods supported by the OpenFGA API.
+- [RetryHandler](https://github.com/evansims/openfga-php/wiki/API-Network-RetryHandler): Concrete implementation of the retry handler using standard sleep delays.
+- [RetryHandlerInterface](https://github.com/evansims/openfga-php/wiki/API-Network-RetryHandlerInterface): Retry handler interface for advanced HTTP request retry strategies.
+- [RetryStrategyInterface](https://github.com/evansims/openfga-php/wiki/API-Network-RetryStrategyInterface): Interface for implementing retry strategies.
+- [SimpleConcurrentExecutor](https://github.com/evansims/openfga-php/wiki/API-Network-SimpleConcurrentExecutor): Simple concurrent executor implementation.
+
+### OpenFGA\Repositories
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Repositories-README): Data access interfaces and implementations for managing OpenFGA resources.
+- [AssertionRepositoryInterface](https://github.com/evansims/openfga-php/wiki/API-Repositories-AssertionRepositoryInterface): Repository interface for managing OpenFGA authorization model assertions.
+- [HttpAssertionRepository](https://github.com/evansims/openfga-php/wiki/API-Repositories-HttpAssertionRepository): HTTP implementation of assertion repository for OpenFGA API communication.
+- [HttpModelRepository](https://github.com/evansims/openfga-php/wiki/API-Repositories-HttpModelRepository): HTTP implementation of the model repository.
+- [HttpStoreRepository](https://github.com/evansims/openfga-php/wiki/API-Repositories-HttpStoreRepository): HTTP implementation of the store repository.
+- [HttpTupleRepository](https://github.com/evansims/openfga-php/wiki/API-Repositories-HttpTupleRepository): HTTP implementation of the tuple repository.
+- [ModelRepositoryInterface](https://github.com/evansims/openfga-php/wiki/API-Repositories-ModelRepositoryInterface): Repository contract for authorization model operations.
+- [StoreRepositoryInterface](https://github.com/evansims/openfga-php/wiki/API-Repositories-StoreRepositoryInterface): Repository interface for store operations.
+- [TupleRepositoryInterface](https://github.com/evansims/openfga-php/wiki/API-Repositories-TupleRepositoryInterface): Repository contract for relationship tuple operations.
+
+### OpenFGA\Requests
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Requests-README): Request objects for all OpenFGA API operations.
+- [BatchCheckRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-BatchCheckRequest): Request for performing multiple authorization checks in a single batch.
+- [BatchCheckRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-BatchCheckRequestInterface): Request for performing multiple authorization checks in a single batch.
+- [CheckRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-CheckRequest): Request for performing authorization checks in OpenFGA.
+- [CheckRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-CheckRequestInterface): Interface for authorization check request specifications.
+- [CreateAuthorizationModelRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-CreateAuthorizationModelRequest): Request for creating a new authorization model in OpenFGA.
+- [CreateAuthorizationModelRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-CreateAuthorizationModelRequestInterface): Interface for creating new authorization models in OpenFGA.
+- [CreateStoreRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-CreateStoreRequest): Request for creating a new OpenFGA store.
+- [CreateStoreRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-CreateStoreRequestInterface): Interface for creating a new OpenFGA store.
+- [DeleteStoreRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-DeleteStoreRequest): Request for permanently deleting a store and all its data.
+- [DeleteStoreRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-DeleteStoreRequestInterface): Interface for deleting an OpenFGA store.
+- [ExpandRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-ExpandRequest): Request for expanding a relationship to show all users who have that relationship.
+- [ExpandRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-ExpandRequestInterface): Interface for expanding relationship graphs in OpenFGA.
+- [GetAuthorizationModelRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-GetAuthorizationModelRequest): Request for retrieving a specific authorization model by its ID.
+- [GetAuthorizationModelRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-GetAuthorizationModelRequestInterface): Interface for retrieving a specific authorization model.
+- [GetStoreRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-GetStoreRequest): Request for retrieving store information by its ID.
+- [GetStoreRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-GetStoreRequestInterface): Interface for retrieving information about an OpenFGA store.
+- [ListAuthorizationModelsRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-ListAuthorizationModelsRequest): Request for listing all authorization models in a store.
+- [ListAuthorizationModelsRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-ListAuthorizationModelsRequestInterface): Interface for listing authorization models in a store.
+- [ListObjectsRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-ListObjectsRequest): Request for listing objects that a user has a specific relationship with.
+- [ListObjectsRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-ListObjectsRequestInterface): Interface for listing objects that a user has access to.
+- [ListStoresRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-ListStoresRequest): Request for listing all available stores with pagination support.
+- [ListStoresRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-ListStoresRequestInterface): Interface for listing available OpenFGA stores.
+- [ListTupleChangesRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-ListTupleChangesRequest): Request for listing changes to relationship tuples over time.
+- [ListTupleChangesRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-ListTupleChangesRequestInterface): Interface for listing historical changes to relationship tuples.
+- [ListUsersRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-ListUsersRequest): Request for listing users who have a specific relationship with an object.
+- [ListUsersRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-ListUsersRequestInterface): Interface for listing users who have a specific relation to an object.
+- [ReadAssertionsRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-ReadAssertionsRequest): Request for reading test assertions associated with an authorization model.
+- [ReadAssertionsRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-ReadAssertionsRequestInterface): Interface for reading test assertions from an authorization model.
+- [ReadTuplesRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-ReadTuplesRequest): Request for reading relationship tuples that match specified criteria.
+- [ReadTuplesRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-ReadTuplesRequestInterface): Interface for reading relationship tuples from an OpenFGA store.
+- [RequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-RequestInterface): Base interface for all OpenFGA API request objects.
+- [StreamedListObjectsRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-StreamedListObjectsRequest): Request for streaming objects that a user has a specific relationship with.
+- [StreamedListObjectsRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-StreamedListObjectsRequestInterface): Request interface for streaming objects that a user has a specific relationship with.
+- [WriteAssertionsRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-WriteAssertionsRequest): Request for writing test assertions to validate authorization model behavior.
+- [WriteAssertionsRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-WriteAssertionsRequestInterface): Interface for writing test assertions to an authorization model.
+- [WriteTuplesRequest](https://github.com/evansims/openfga-php/wiki/API-Requests-WriteTuplesRequest): Request for writing and deleting relationship tuples in OpenFGA.
+- [WriteTuplesRequestInterface](https://github.com/evansims/openfga-php/wiki/API-Requests-WriteTuplesRequestInterface): Interface for writing relationship tuples to an OpenFGA store.
+
+### OpenFGA\Responses
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Responses-README): Response objects containing API results and metadata.
+- [BatchCheckResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-BatchCheckResponse): Response containing the results of a batch authorization check.
+- [BatchCheckResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-BatchCheckResponseInterface): Response containing the results of a batch authorization check.
+- [CheckResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-CheckResponse): Response containing the result of an authorization check.
+- [CheckResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-CheckResponseInterface): Interface for permission check response objects.
+- [CreateAuthorizationModelResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-CreateAuthorizationModelResponse): Response confirming successful creation of a new authorization model.
+- [CreateAuthorizationModelResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-CreateAuthorizationModelResponseInterface): Interface for authorization model creation response objects.
+- [CreateStoreResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-CreateStoreResponse): Response confirming successful creation of a new store.
+- [CreateStoreResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-CreateStoreResponseInterface): Interface for store creation response objects.
+- [DeleteStoreResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-DeleteStoreResponse): Response confirming successful deletion of a store.
+- [DeleteStoreResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-DeleteStoreResponseInterface): Interface for store deletion response objects.
+- [ExpandResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-ExpandResponse): Response containing the expanded userset tree for a relationship query.
+- [ExpandResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-ExpandResponseInterface): Interface for relationship expansion response objects.
+- [GetAuthorizationModelResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-GetAuthorizationModelResponse): Response containing a specific authorization model from the store.
+- [GetAuthorizationModelResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-GetAuthorizationModelResponseInterface): Interface for authorization model retrieval response objects.
+- [GetStoreResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-GetStoreResponse): Response containing detailed information about a specific store.
+- [GetStoreResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-GetStoreResponseInterface): Interface for store retrieval response objects.
+- [ListAuthorizationModelsResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-ListAuthorizationModelsResponse): Response containing a paginated list of authorization models.
+- [ListAuthorizationModelsResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-ListAuthorizationModelsResponseInterface): Interface for authorization models listing response objects.
+- [ListObjectsResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-ListObjectsResponse): Response containing a list of objects that a user has a specific relationship with.
+- [ListObjectsResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-ListObjectsResponseInterface): Interface for object listing response objects.
+- [ListStoresResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-ListStoresResponse): Response containing a paginated list of available stores.
+- [ListStoresResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-ListStoresResponseInterface): Interface for stores listing response objects.
+- [ListTupleChangesResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-ListTupleChangesResponse): Response containing a paginated list of tuple changes from the store.
+- [ListTupleChangesResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-ListTupleChangesResponseInterface): Interface for tuple changes listing response objects.
+- [ListUsersResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-ListUsersResponse): Response containing a list of users that have a specific relationship with an object.
+- [ListUsersResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-ListUsersResponseInterface): Interface for user listing response objects.
+- [ReadAssertionsResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-ReadAssertionsResponse): Response containing test assertions associated with an authorization model.
+- [ReadAssertionsResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-ReadAssertionsResponseInterface): Interface for assertions reading response objects.
+- [ReadTuplesResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-ReadTuplesResponse): Response containing a paginated list of relationship tuples.
+- [ReadTuplesResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-ReadTuplesResponseInterface): Interface for tuple reading response objects.
+- [ResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-ResponseInterface): Base interface for all OpenFGA API response objects.
+- [StreamedListObjectsResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-StreamedListObjectsResponse): Response containing streaming objects that a user has a specific relationship with.
+- [StreamedListObjectsResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-StreamedListObjectsResponseInterface): Response interface for streaming objects that a user has a specific relationship with.
+- [WriteAssertionsResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-WriteAssertionsResponse): Response confirming successful writing of test assertions.
+- [WriteAssertionsResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-WriteAssertionsResponseInterface): Interface for assertions writing response objects.
+- [WriteTuplesResponse](https://github.com/evansims/openfga-php/wiki/API-Responses-WriteTuplesResponse): Response for tuple writing operations supporting both transactional and non-transactional modes.
+- [WriteTuplesResponseInterface](https://github.com/evansims/openfga-php/wiki/API-Responses-WriteTuplesResponseInterface): Interface for tuple writing response objects.
+
+### OpenFGA\Schemas
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Schemas-README): JSON schema validation for ensuring data integrity and type safety.
+- [CollectionSchema](https://github.com/evansims/openfga-php/wiki/API-Schemas-CollectionSchema): Schema definition specifically for validating and transforming collection data structures.
+- [CollectionSchemaInterface](https://github.com/evansims/openfga-php/wiki/API-Schemas-CollectionSchemaInterface): Interface for collection schema definitions in the OpenFGA system.
+- [Schema](https://github.com/evansims/openfga-php/wiki/API-Schemas-Schema): JSON schema definition for validating and transforming data structures.
+- [SchemaBuilder](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaBuilder): Fluent builder for creating JSON schemas for data validation and transformation.
+- [SchemaBuilderInterface](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaBuilderInterface): Interface for building schema definitions using the builder pattern.
+- [SchemaInterface](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaInterface): Base interface for schema definitions in the OpenFGA system.
+- [SchemaProperty](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaProperty): Represents a single property definition within a schema.
+- [SchemaPropertyInterface](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaPropertyInterface): Interface for schema property definitions.
+- [SchemaRegistry](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaRegistry): Centralized registry for managing schema definitions across the OpenFGA system.
+- [SchemaRegistryInterface](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaRegistryInterface): Registry for managing schema definitions in the OpenFGA system.
+- [SchemaValidator](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaValidator): Validates and transforms data according to registered JSON schemas.
+- [SchemaValidatorInterface](https://github.com/evansims/openfga-php/wiki/API-Schemas-SchemaValidatorInterface): Interface for schema validation and object transformation in the OpenFGA system.
+- [ValidationService](https://github.com/evansims/openfga-php/wiki/API-Schemas-ValidationService): Service for validating data against schemas.
+- [ValidationServiceInterface](https://github.com/evansims/openfga-php/wiki/API-Schemas-ValidationServiceInterface): Service for validating data against schemas.
+
+### OpenFGA\Services
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Services-README): Business logic services that orchestrate between repositories and external systems.
+- [AssertionService](https://github.com/evansims/openfga-php/wiki/API-Services-AssertionService): Service implementation for managing OpenFGA authorization model assertions.
+- [AssertionServiceInterface](https://github.com/evansims/openfga-php/wiki/API-Services-AssertionServiceInterface): Service interface for managing OpenFGA authorization model assertions.
+- [AuthenticationService](https://github.com/evansims/openfga-php/wiki/API-Services-AuthenticationService): Service implementation for managing authentication in OpenFGA operations.
+- [AuthenticationServiceInterface](https://github.com/evansims/openfga-php/wiki/API-Services-AuthenticationServiceInterface): Service interface for managing authentication in OpenFGA operations.
+- [AuthorizationService](https://github.com/evansims/openfga-php/wiki/API-Services-AuthorizationService): Service implementation for authorization operations.
+- [AuthorizationServiceInterface](https://github.com/evansims/openfga-php/wiki/API-Services-AuthorizationServiceInterface): Service interface for authorization operations.
+- [EventAwareTelemetryService](https://github.com/evansims/openfga-php/wiki/API-Services-EventAwareTelemetryService): Event-aware telemetry service that emits domain events.
+- [HttpService](https://github.com/evansims/openfga-php/wiki/API-Services-HttpService): Default implementation of HttpServiceInterface.
+- [HttpServiceInterface](https://github.com/evansims/openfga-php/wiki/API-Services-HttpServiceInterface): Service for handling HTTP communication.
+- [ModelService](https://github.com/evansims/openfga-php/wiki/API-Services-ModelService): Service implementation for managing OpenFGA authorization models.
+- [ModelServiceInterface](https://github.com/evansims/openfga-php/wiki/API-Services-ModelServiceInterface): Service interface for managing OpenFGA authorization models.
+- [RenewingAuthenticationServiceInterface](https://github.com/evansims/openfga-php/wiki/API-Services-RenewingAuthenticationServiceInterface): Authentication service that can replace a token the API refused.
+- [StoreService](https://github.com/evansims/openfga-php/wiki/API-Services-StoreService): Service implementation for high-level store operations.
+- [StoreServiceInterface](https://github.com/evansims/openfga-php/wiki/API-Services-StoreServiceInterface): Service interface for high-level store operations.
+- [TelemetryService](https://github.com/evansims/openfga-php/wiki/API-Services-TelemetryService): Service implementation for managing telemetry and observability in OpenFGA operations.
+- [TelemetryServiceInterface](https://github.com/evansims/openfga-php/wiki/API-Services-TelemetryServiceInterface): Service interface for managing telemetry and observability in OpenFGA operations.
+- [TupleFilterService](https://github.com/evansims/openfga-php/wiki/API-Services-TupleFilterService): Default implementation of TupleFilterServiceInterface.
+- [TupleFilterServiceInterface](https://github.com/evansims/openfga-php/wiki/API-Services-TupleFilterServiceInterface): Service for filtering and deduplicating tuple operations.
+- [TupleService](https://github.com/evansims/openfga-php/wiki/API-Services-TupleService): Service implementation for managing OpenFGA relationship tuples.
+- [TupleServiceInterface](https://github.com/evansims/openfga-php/wiki/API-Services-TupleServiceInterface): Service interface for managing OpenFGA relationship tuples.
+
+### OpenFGA\Translation
+
+- [Overview](https://github.com/evansims/openfga-php/wiki/API-Translation-README): Internationalization support and message translation utilities.
+- [Translator](https://github.com/evansims/openfga-php/wiki/API-Translation-Translator): Translation service for OpenFGA SDK messages.
+- [TranslatorInterface](https://github.com/evansims/openfga-php/wiki/API-Translation-TranslatorInterface): Translation service interface for OpenFGA SDK messages.
+- [YamlParser](https://github.com/evansims/openfga-php/wiki/API-Translation-YamlParser): Simple YAML parser for translation files.

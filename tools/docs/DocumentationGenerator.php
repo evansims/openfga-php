@@ -1756,7 +1756,15 @@ final class DocumentationGenerator
     private function getDirectoryDescription(string $directory): string
     {
         $descriptions = [
+            '' => 'The client, the DSL transformer, and the language and message enums, with links to every namespace.',
             'Authentication' => 'Authentication providers and token management for OpenFGA API access.',
+            'AuthZen' => "The client's AuthZEN calls, which ask authorization questions in the OpenID AuthZEN shape.",
+            'AuthZen/Models' => 'The subjects, actions, resources, and results of AuthZEN requests.',
+            'AuthZen/Models/Collections' => 'Type-safe collections of AuthZEN evaluations, results, subjects, actions, and resources.',
+            'AuthZen/Models/Enums' => 'Enumeration types for AuthZEN requests.',
+            'AuthZen/Requests' => 'Request objects for the AuthZEN endpoints.',
+            'AuthZen/Responses' => 'Response objects for the AuthZEN endpoints.',
+            'Context' => 'Ambient context that lets helper functions leave out the client, store, and model.',
             'Models' => 'Domain models representing OpenFGA entities like stores, tuples, and authorization models.',
             'Models/Collections' => 'Type-safe collections for managing groups of domain objects.',
             'Models/Enums' => 'Enumeration types for consistent value constraints across the SDK.',
@@ -1769,8 +1777,7 @@ final class DocumentationGenerator
             'Network' => 'HTTP client abstractions, retry strategies, and low-level networking components.',
             'Observability' => 'Telemetry providers and monitoring integrations for operational visibility.',
             'Events' => 'Event system for cross-cutting concerns like logging and metrics collection.',
-            'Factories' => 'Factory classes for consistent object creation and configuration.',
-            'DI' => 'Dependency injection container and service provider for framework integration.',
+            'Integration' => 'Framework integration helpers and service providers.',
             'Language' => 'DSL parser and transformer for human-readable authorization models.',
             'Translation' => 'Internationalization support and message translation utilities.',
             'Schemas' => 'JSON schema validation for ensuring data integrity and type safety.',

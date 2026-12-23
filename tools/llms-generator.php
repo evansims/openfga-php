@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace OpenFGA\Tools;
 
 use Exception;
-use OpenFGA\Tools\Wiki\Snippets;
+use FilesystemIterator;
+use OpenFGA\Tools\Wiki\{MarkdownLinks, Snippets, WikiPages};
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use RuntimeException;
 
+use function array_key_exists;
 use function dirname;
 use function strlen;
 
@@ -24,8 +28,36 @@ require_once $autoloader;
 
 require_once __DIR__ . '/wiki/load.php';
 
+/**
+ * Writes llms.txt, the index of the documentation for AI assistants, in the format of https://llmstxt.org.
+ *
+ * Every page under docs/API is linked, so run tools/docs/generate.php first.
+ */
 final readonly class LlmsGenerator
 {
+    /**
+     * The docs/API folders an application developer works with, in the order they are listed.
+     *
+     * Every other folder goes under the Optional heading, so a new one is linked without a change here.
+     */
+    private const array APPLICATION_FOLDERS = [
+        '',
+        'Authentication',
+        'AuthZen',
+        'AuthZen/Models',
+        'AuthZen/Models/Collections',
+        'AuthZen/Models/Enums',
+        'Models',
+        'Models/Collections',
+        'Models/Enums',
+        'Results',
+        'Exceptions',
+        'Observability',
+        'Events',
+    ];
+
+    private const string WIKI = 'https://github.com/evansims/openfga-php/wiki/';
+
     private string $docsDir;
 
     private string $outputFile;
@@ -43,7 +75,7 @@ final readonly class LlmsGenerator
     }
 
     /**
-     * @throws RuntimeException When docs/README.md or a snippet cannot be read, or llms.txt cannot be written
+     * @throws RuntimeException When docs/README.md, a snippet or an API page cannot be read, or llms.txt cannot be written
      */
     public function generate(): void
     {
@@ -58,6 +90,20 @@ final readonly class LlmsGenerator
         }
 
         echo 'Successfully generated llms.txt (' . number_format(strlen($content)) . " characters)\n";
+    }
+
+    /**
+     * Point a link of docs/README.md at the wiki page of the file it names.
+     *
+     * @param string $destination The destination as written, for example Getting%20Started/Introduction.md
+     */
+    private static function wikiDestination(string $destination): string
+    {
+        if (1 !== preg_match('/^([^:#]+\.md)(#.*)?$/', $destination, $matches)) {
+            return $destination;
+        }
+
+        return self::WIKI . WikiPages::name(rawurldecode($matches[1])) . ($matches[2] ?? '');
     }
 
     /**
@@ -86,8 +132,7 @@ final readonly class LlmsGenerator
 
                 $adjustedLines[] = "{$newHeaderPrefix} {$headerText}";
             } else {
-                // Convert internal documentation links to wiki links
-                $adjustedLines[] = $this->convertInternalLinksToWiki($line);
+                $adjustedLines[] = $line;
             }
         }
 
@@ -95,251 +140,99 @@ final readonly class LlmsGenerator
     }
 
     /**
-     * @param array<string, string> $links
-     * @param string                $basePath
+     * List the pages of docs/API by folder, each folder's README.md first.
+     *
+     * @throws RuntimeException When docs/API is missing or holds no page
+     *
+     * @return array<string, list<string>> The paths relative to docs/API, keyed by folder; '' is docs/API itself
      */
-    private function buildApiLinks(array $links, string $basePath = ''): string
+    private function apiPages(): array
     {
-        $linkList = [];
+        $directory = $this->docsDir . '/API';
+        $pages = [];
 
-        foreach ($links as $filename => $description) {
-            // Convert filename to wiki page name (remove .md extension and handle subdirectories)
-            $wikiPageName = str_replace(['/', '.md'], ['-', ''], $basePath . $filename);
-            // Add API- prefix for all API documentation pages
-            $wikiUrl = "https://github.com/evansims/openfga-php/wiki/API-{$wikiPageName}";
-            $linkList[] = "- [{$description}]({$wikiUrl})";
+        if (is_dir($directory)) {
+            $files = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+            );
+
+            foreach ($files as $_) {
+                $path = str_replace('\\', '/', $files->getSubPathname());
+
+                if (str_ends_with($path, '.md')) {
+                    $folder = dirname($path);
+                    $pages['.' === $folder ? '' : $folder][] = $path;
+                }
+            }
         }
 
-        return implode("\n", $linkList);
+        if ([] === $pages) {
+            throw new RuntimeException('docs/API holds no page. Run: php tools/docs/generate.php');
+        }
+
+        ksort($pages);
+
+        return array_map(static function (array $paths): array {
+            usort($paths, static fn (string $a, string $b): int => ['README.md' !== basename($a), $a] <=> ['README.md' !== basename($b), $b]);
+
+            return $paths;
+        }, $pages);
+    }
+
+    /**
+     * Link every page of some docs/API folders, under a heading for each folder's namespace.
+     *
+     * @param array<string, list<string>> $pages The paths relative to docs/API, keyed by folder
+     *
+     * @throws RuntimeException When a page has no description
+     */
+    private function buildApiLinks(array $pages): string
+    {
+        $blocks = [];
+
+        foreach ($pages as $folder => $paths) {
+            $blocks[] = '### ' . rtrim('OpenFGA\\' . str_replace('/', '\\', $folder), '\\');
+            $links = [];
+
+            foreach ($paths as $path) {
+                $name = basename($path, '.md');
+                $title = 'README' === $name ? 'Overview' : $name;
+                $url = self::WIKI . WikiPages::name('API/' . $path);
+                $links[] = "- [{$title}]({$url}): {$this->pageDescription($path)}";
+            }
+
+            $blocks[] = implode("\n", $links);
+        }
+
+        return implode("\n\n", $blocks);
     }
 
     /**
      * Join the document's sections.
      *
-     * @throws RuntimeException When docs/README.md or a snippet cannot be read
+     * @throws RuntimeException When docs/README.md, a snippet or an API page cannot be read
      */
     private function buildLlmsFriendlyContent(): string
     {
-        $content = [];
+        $pages = $this->apiPages();
+        $application = [];
 
-        // Header and overview
-        $content[] = $this->generateHeader();
+        foreach (self::APPLICATION_FOLDERS as $folder) {
+            if (array_key_exists($folder, $pages)) {
+                $application[$folder] = $pages[$folder];
+                unset($pages[$folder]);
+            }
+        }
 
-        // Project overview from main README
-        $content[] = $this->generateProjectOverview();
-
-        // Written guides content
-        $content[] = $this->generateGuidesSection();
-
-        // API Reference table of contents
-        $content[] = $this->generateApiReferenceSection();
-
-        // Quick reference for common patterns
-        $content[] = $this->generateQuickReference();
-
-        return implode("\n\n", array_filter($content, static fn (string $section): bool => '' !== $section));
-    }
-
-    /**
-     * Convert internal documentation links to GitHub wiki links.
-     *
-     * @param  string $line The line to process
-     * @return string Line with converted links
-     */
-    private function convertInternalLinksToWiki(string $line): string
-    {
-        // Pattern to match markdown links pointing to .md files
-        $pattern = '/\[([^\]]+)\]\(([^)]+\.md)(?:#[^)]+)?\)/';
-
-        return preg_replace_callback(
-            $pattern,
-            /** @param array{0: string, 1: string, 2: string} $matches */
-            function (array $matches): string {
-                [, $linkText, $linkPath] = $matches;
-
-                // Extract just the filename without path and .md extension
-                $filename = basename($linkPath, '.md');
-
-                // Special handling for different documentation sections
-                if (str_contains($linkPath, '../') || str_contains($linkPath, 'Getting Started/')) {
-                    // Handle relative paths and Getting Started section
-                    $wikiPageName = $filename;
-                } elseif (str_contains($linkPath, 'Essentials/')) {
-                    // Essentials section pages
-                    $wikiPageName = $filename;
-                } elseif (str_contains($linkPath, 'Features/')) {
-                    // Features section pages
-                    $wikiPageName = $filename;
-                } else {
-                    // Default handling
-                    $wikiPageName = $filename;
-                }
-
-                $wikiUrl = "https://github.com/evansims/openfga-php/wiki/{$wikiPageName}";
-
-                return "[{$linkText}]({$wikiUrl})";
-            },
-            $line,
-        ) ?? $line;
-    }
-
-    private function generateApiReferenceSection(): string
-    {
-        $sections = [];
-        $sections[] = '## API Reference Documentation';
-        $sections[] = "Complete API documentation is available in the GitHub wiki. Here's the organized structure with direct links:";
-
-        // Core classes
-        $sections[] = '### Core Classes';
-        $sections[] = $this->buildApiLinks([
-            'Client.md' => 'Main OpenFGA client with all operations',
-            'ClientInterface.md' => 'Client interface definition',
-            'Transformer.md' => 'DSL to authorization model transformer',
-            'TransformerInterface.md' => 'Transformer interface',
-            'Messages.md' => 'Internationalization messages',
-        ]);
-
-        // Authentication
-        $sections[] = '### Authentication';
-        $sections[] = $this->buildApiLinks([
-            'AuthenticationInterface.md' => 'Base authentication interface',
-            'RenewableAuthenticationInterface.md' => 'Strategies that replace a refused token',
-            'TokenAuthentication.md' => 'Pre-shared key authentication',
-            'ClientCredentialAuthentication.md' => 'OAuth 2.0 client credentials',
-            'AccessToken.md' => 'OAuth access token management',
-            'AccessTokenInterface.md' => 'Access token interface',
-        ], 'Authentication/');
-
-        // Models and Data Structures
-        $sections[] = '### Models and Data Structures';
-        $modelLinks = [
-            'Store.md' => 'Store model for data isolation',
-            'StoreInterface.md' => 'Store interface',
-            'AuthorizationModel.md' => 'Authorization model with type definitions',
-            'AuthorizationModelInterface.md' => 'Authorization model interface',
-            'TupleKey.md' => 'Relationship tuple key (user, relation, object)',
-            'TupleKeyInterface.md' => 'Tuple key interface',
-            'Tuple.md' => 'Complete relationship tuple with metadata',
-            'TupleInterface.md' => 'Tuple interface',
-            'TypeDefinition.md' => 'Type definition with relations',
-            'TypeDefinitionInterface.md' => 'Type definition interface',
-            'Condition.md' => 'Conditional authorization logic',
-            'ConditionInterface.md' => 'Condition interface',
-        ];
-        $sections[] = $this->buildApiLinks($modelLinks, 'Models/');
-
-        // Collections
-        $sections[] = '### Collections';
-        $collectionLinks = [
-            'TupleKeys.md' => 'Collection of tuple keys',
-            'TupleKeysInterface.md' => 'Tuple keys collection interface',
-            'Tuples.md' => 'Collection of tuples',
-            'TuplesInterface.md' => 'Tuples collection interface',
-            'TypeDefinitions.md' => 'Collection of type definitions',
-            'TypeDefinitionsInterface.md' => 'Type definitions collection interface',
-            'BatchCheckItems.md' => 'Batch check items collection',
-            'BatchCheckItemsInterface.md' => 'Batch check items interface',
-            'Stores.md' => 'Collection of stores',
-            'StoresInterface.md' => 'Stores collection interface',
-        ];
-        $sections[] = $this->buildApiLinks($collectionLinks, 'Models/Collections/');
-
-        // Enums
-        $sections[] = '### Enumerations';
-        $enumLinks = [
-            'Consistency.md' => 'Consistency levels for queries',
-            'SchemaVersion.md' => 'Authorization model schema versions',
-            'TupleOperation.md' => 'Tuple write operations (write/delete)',
-            'TypeName.md' => 'Data types of condition parameters',
-        ];
-        $sections[] = $this->buildApiLinks($enumLinks, 'Models/Enums/');
-
-        // Requests and Responses
-        $sections[] = '### Requests and Responses';
-        $requestResponseLinks = [
-            'Requests/CheckRequest.md' => 'Authorization check request',
-            'Requests/CheckRequestInterface.md' => 'Check request interface',
-            'Requests/BatchCheckRequest.md' => 'Batch authorization check request',
-            'Requests/BatchCheckRequestInterface.md' => 'Batch check request interface',
-            'Requests/WriteTuplesRequest.md' => 'Write/delete tuples request',
-            'Requests/WriteTuplesRequestInterface.md' => 'Write tuples request interface',
-            'Requests/ReadTuplesRequest.md' => 'Read tuples request',
-            'Requests/ReadTuplesRequestInterface.md' => 'Read tuples request interface',
-            'Responses/CheckResponse.md' => 'Authorization check response',
-            'Responses/CheckResponseInterface.md' => 'Check response interface',
-            'Responses/BatchCheckResponse.md' => 'Batch check response',
-            'Responses/BatchCheckResponseInterface.md' => 'Batch check response interface',
-        ];
-        $sections[] = $this->buildApiLinks($requestResponseLinks);
-
-        // Results and Error Handling
-        $sections[] = '### Results and Error Handling';
-        $resultLinks = [
-            'Success.md' => 'Success result wrapper',
-            'SuccessInterface.md' => 'Success interface',
-            'Failure.md' => 'Failure result wrapper',
-            'FailureInterface.md' => 'Failure interface',
-            'ResultInterface.md' => 'Base result interface',
-        ];
-        $sections[] = $this->buildApiLinks($resultLinks, 'Results/');
-
-        // Exceptions
-        $sections[] = '### Exceptions';
-        $exceptionLinks = [
-            'ClientException.md' => 'General client errors',
-            'ClientThrowable.md' => 'Base interface of every SDK exception',
-            'AuthenticationException.md' => 'Authentication errors',
-            'ConfigurationException.md' => 'Configuration errors',
-            'NetworkException.md' => 'Network and HTTP errors',
-            'SerializationException.md' => 'Serialization errors',
-        ];
-        $sections[] = $this->buildApiLinks($exceptionLinks, 'Exceptions/');
-
-        // Network and Infrastructure
-        $sections[] = '### Network and Infrastructure';
-        $networkLinks = [
-            'RequestManager.md' => 'HTTP request management',
-            'RequestManagerInterface.md' => 'Request manager interface',
-            'RetryHandler.md' => 'Retry logic with exponential backoff',
-            'RetryHandlerInterface.md' => 'Retry handler interface',
-            'CircuitBreaker.md' => 'Circuit breaker for fault tolerance',
-            'CircuitBreakerInterface.md' => 'Circuit breaker interface',
-            'RequestContext.md' => 'Request context and metadata',
-            'RequestContextInterface.md' => 'Request context interface',
-        ];
-        $sections[] = $this->buildApiLinks($networkLinks, 'Network/');
-
-        // Observability
-        $sections[] = '### Observability and Monitoring';
-        $observabilityLinks = [
-            'TelemetryInterface.md' => 'Telemetry provider interface',
-            'OpenTelemetryProvider.md' => 'OpenTelemetry integration',
-            'TelemetryFactory.md' => 'Telemetry provider factory',
-        ];
-        $sections[] = $this->buildApiLinks($observabilityLinks, 'Observability/');
-
-        // Schema Validation
-        $sections[] = '### Schema Validation';
-        $schemaLinks = [
-            'Schema.md' => 'JSON schema definitions',
-            'SchemaInterface.md' => 'Schema interface',
-            'SchemaValidator.md' => 'Schema validation logic',
-            'SchemaValidatorInterface.md' => 'Schema validator interface',
-            'SchemaBuilder.md' => 'Schema builder for dynamic schemas',
-            'SchemaBuilderInterface.md' => 'Schema builder interface',
-        ];
-        $sections[] = $this->buildApiLinks($schemaLinks, 'Schemas/');
-
-        // Translation
-        $sections[] = '### Translation and Internationalization';
-        $translationLinks = [
-            'Translator.md' => 'Message translation service',
-            'TranslatorInterface.md' => 'Translator interface',
-            'YamlParser.md' => 'YAML parser for translation files',
-        ];
-        $sections[] = $this->buildApiLinks($translationLinks, 'Translation/');
-
-        return implode("\n\n", $sections);
+        return implode("\n\n", [
+            $this->generateHeader(),
+            $this->generateGuidesSection(),
+            $this->generateQuickReference(),
+            "## API Reference\n\nThe helper functions have no page here; the Helper Functions guide covers them.",
+            $this->buildApiLinks($application),
+            '## Optional',
+            $this->buildApiLinks($pages),
+        ]) . "\n";
     }
 
     /**
@@ -355,8 +248,9 @@ final readonly class LlmsGenerator
             throw new RuntimeException('Failed to read docs/README.md, which links every guide');
         }
 
-        return "## Complete Guides and Documentation\n\n\n### SDK Overview and Quick Start\n\n"
-            . $this->adjustHeaderLevels($readme, 3);
+        $guides = str_replace("<br />\n  ", ': ', preg_replace('/\A.*?(?=^## )/ms', '', $readme) ?? $readme);
+
+        return "## Guides\n\n" . trim($this->adjustHeaderLevels(MarkdownLinks::replace($guides, self::wikiDestination(...)), 1));
     }
 
     private function generateHeader(): string
@@ -368,9 +262,9 @@ final readonly class LlmsGenerator
         ]) . '  ';
 
         return <<<MD
-            # OpenFGA PHP SDK - LLM Knowledge Base
+            # OpenFGA PHP SDK
 
-            This document contains comprehensive information about the OpenFGA PHP SDK for AI assistants and language models. It includes complete guides, API documentation references, and examples to help implement fine-grained authorization in PHP applications.
+            > An index of the OpenFGA PHP SDK's documentation for AI assistants and language models. It links every guide and every page of the API reference in the GitHub wiki, and holds a quick reference with examples to help implement fine-grained authorization in PHP applications.
 
             {$links}
 
@@ -378,19 +272,12 @@ final readonly class LlmsGenerator
 
             - **Language:** PHP 8.3+
             - **Package Name:** `evansims/openfga-php`
-            - **Installation:** `composer require evansims/openfga-php`
+            - **Installation:** `composer require evansims/openfga-php guzzlehttp/guzzle`, or any other PSR-18 client with PSR-7 and PSR-17 implementations in place of Guzzle
             - **Purpose:** Fine-grained authorization and relationship-based access control
             - **Architecture:** Result pattern for error handling, PSR-7/17/18 HTTP standards
-            - **Testing:** `composer test` (unit, integration, contract tests)
+            - **Testing:** `composer test` (unit, integration, contract, and tools tests; the integration tests need Docker)
             - **Documentation Generation:** `composer docs:update` regenerates the API reference and `llms.txt`, and `composer docs` checks the documentation
             MD;
-    }
-
-    private function generateProjectOverview(): string
-    {
-        // Don't include the main README.md - it has HTML formatting and badges
-        // that aren't suitable for LLM consumption. The docs/README.md is better.
-        return '';
     }
 
     /**
@@ -456,9 +343,9 @@ final readonly class LlmsGenerator
 
             ### Common Commands
 
-            - **Install:** `composer require evansims/openfga-php`
+            - **Install:** `composer require evansims/openfga-php guzzlehttp/guzzle`
             - **Run Tests:** `composer test`
-            - **Regenerate API Docs and LLMs.txt:** `composer docs:update`
+            - **Regenerate the API reference and `llms.txt`:** `composer docs:update`
             - **Lint Code:** `composer lint`
 
             ### Framework Integration
@@ -477,14 +364,46 @@ final readonly class LlmsGenerator
 
             ### Key Architecture Concepts
 
-            1. **Result Pattern:** All operations return Success/Failure objects instead of throwing exceptions
-            2. **Interface-First Design:** Every class implements an interface for testing and flexibility
+            1. **Result Pattern:** Every client method that calls the API returns a `Success` or `Failure` instead of throwing for expected failures. The helpers that call the API return plain values and throw when a call fails, except `allowed()`, which returns `false`
+            2. **Interface-First Design:** The client and every model, collection, request, response, and result implements an interface you can type-hint and mock
             3. **Type Safety:** Full PHP 8.3+ type hints throughout
-            4. **PSR Compliance:** Uses PSR-7/17/18 for HTTP handling
-            5. **Immutable Models:** All data models are immutable value objects
+            4. **PSR Compliance:** Uses PSR-7/17/18 for HTTP handling, with the implementations your application installs
+            5. **Immutable Models:** Models are value objects that don't change once created. Collections do: `add()` changes the collection it is called on
             6. **Collection Types:** Type-safe collections for working with multiple objects
-            7. **Schema Validation:** Built-in JSON schema validation for all API interactions
+            7. **Schema Validation:** API responses are validated against JSON schemas before they become objects
             MD), "\n");
+    }
+
+    /**
+     * Read the first sentence of the description an API page opens with.
+     *
+     * @param string $path The page relative to docs/API, for example Models/Store.md
+     *
+     * @throws RuntimeException When the page cannot be read or has no description
+     */
+    private function pageDescription(string $path): string
+    {
+        $page = file_get_contents("{$this->docsDir}/API/{$path}");
+
+        if (false === $page) {
+            throw new RuntimeException("Failed to read docs/API/{$path}");
+        }
+
+        foreach (explode("\n", $page) as $line) {
+            if ('' === $line || str_starts_with($line, '#') || str_starts_with($line, '[API Documentation](')) {
+                continue;
+            }
+
+            if (str_starts_with($line, '<details>') || str_starts_with($line, '**Total Components:**')) {
+                break;
+            }
+
+            $text = html_entity_decode($line, ENT_QUOTES | ENT_HTML5);
+
+            return 1 === preg_match('/^.+?[.!?](?=\s+[^\s\p{Ll}]|\s*$)/u', $text, $matches) ? $matches[0] : $text;
+        }
+
+        throw new RuntimeException("docs/API/{$path} has no description. Add one to the class's docblock, or for a README.md " . 'to getDirectoryDescription() in tools/docs/DocumentationGenerator.php, then run: composer docs:update');
     }
 }
 
