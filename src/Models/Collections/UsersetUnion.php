@@ -8,6 +8,8 @@ use OpenFGA\Models\{ModelInterface, Userset, UsersetInterface};
 use Override;
 
 /**
+ * A list of usersets, where being in any one of them grants access.
+ *
  * @extends IndexedCollection<\OpenFGA\Models\UsersetInterface>
  */
 final class UsersetUnion extends IndexedCollection implements UsersetUnionInterface

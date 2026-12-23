@@ -589,6 +589,8 @@ enum Messages: string
 
     /**
      * Get the translation key for this message.
+     *
+     * @return string The dotted key, for example 'assertions.empty_collection'
      */
     public function key(): string
     {

@@ -9,6 +9,10 @@ use OpenFGA\Schemas\{CollectionSchema, CollectionSchemaInterface};
 use Override;
 
 /**
+ * A list of the usersets a union or an intersection combines.
+ *
+ * Get one from `getUnion()` or `getIntersection()` on a userset.
+ *
  * @extends IndexedCollection<\OpenFGA\Models\UsersetInterface>
  */
 final class Usersets extends IndexedCollection implements UsersetsInterface

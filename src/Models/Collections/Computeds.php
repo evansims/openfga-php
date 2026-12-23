@@ -7,6 +7,8 @@ namespace OpenFGA\Models\Collections;
 use OpenFGA\Models\{Computed, ComputedInterface, ModelInterface};
 
 /**
+ * A list of computed usersets, each naming the relation that grants the access.
+ *
  * @extends IndexedCollection<\OpenFGA\Models\ComputedInterface>
  */
 final class Computeds extends IndexedCollection implements ComputedsInterface

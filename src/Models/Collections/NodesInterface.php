@@ -7,6 +7,8 @@ namespace OpenFGA\Models\Collections;
 use Override;
 
 /**
+ * A list of nodes of a relationship's userset tree.
+ *
  * @extends IndexedCollectionInterface<\OpenFGA\Models\NodeInterface>
  */
 interface NodesInterface extends IndexedCollectionInterface

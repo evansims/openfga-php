@@ -9,6 +9,10 @@ use OpenFGA\Schemas\{CollectionSchema, CollectionSchemaInterface};
 use Override;
 
 /**
+ * A list of the users a list users request found.
+ *
+ * Get one from `getUsers()` on a list users response.
+ *
  * @extends IndexedCollection<\OpenFGA\Models\UserInterface>
  */
 final class Users extends IndexedCollection implements UsersInterface

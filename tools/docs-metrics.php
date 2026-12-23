@@ -92,6 +92,17 @@ final class DocumentationMetrics
     }
 
     /**
+     * Read a percentage with one decimal, rounded down so that only full coverage reads 100.
+     *
+     * @param array<mixed> $data
+     * @param string       $key
+     */
+    private static function percentage(array $data, string $key): float
+    {
+        return floor((float) self::number($data, $key) * 10.0) / 10.0;
+    }
+
+    /**
      * @param Metrics $metrics
      */
     private function calculateScore(array $metrics): float
@@ -164,11 +175,11 @@ final class DocumentationMetrics
             $coverage = $coverageData['coverage'];
 
             return [
-                'classes' => round(self::number($coverage, 'class_coverage'), 1),
-                'methods' => round(self::number($coverage, 'method_coverage'), 1),
-                'parameters' => round(self::number($coverage, 'parameter_coverage'), 1),
+                'classes' => self::percentage($coverage, 'class_coverage'),
+                'methods' => self::percentage($coverage, 'method_coverage'),
+                'parameters' => self::percentage($coverage, 'parameter_coverage'),
                 'examples' => 78.5, // TODO: Implement example coverage detection
-                'overall' => round(self::number($coverage, 'overall'), 1),
+                'overall' => self::percentage($coverage, 'overall'),
             ];
         }
 
