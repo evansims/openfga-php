@@ -645,7 +645,6 @@ $result = $client->listObjects(
     user: 'user:anne',
     contextualTuples: $contextualTuples
 );
-/
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L574)
@@ -778,7 +777,6 @@ foreach ([new UserTypeFilter('user'), new UserTypeFilter('group', 'member')] as 
         userFilters: new UserTypeFilters([$filter])
     )->unwrap()->getUsers();
 }
-/
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L673)
@@ -1050,7 +1048,6 @@ $client->writeTuples(
     onDuplicateWrites: OnDuplicateWrites::IGNORE,
     onMissingDeletes: OnMissingDeletes::IGNORE,
 );
-/
 ```
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/ClientInterface.php#L929)
