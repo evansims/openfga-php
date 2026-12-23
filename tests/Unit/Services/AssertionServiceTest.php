@@ -33,6 +33,8 @@ use OpenFGA\Results\{Failure, Success};
 use OpenFGA\Services\{AssertionService, AssertionServiceInterface, AuthorizationServiceInterface};
 use stdClass;
 
+use function strlen;
+
 beforeEach(function (): void {
     $this->mockAssertionRepository = test()->createMock(AssertionRepositoryInterface::class);
 
@@ -525,6 +527,41 @@ describe('AssertionService', function (): void {
                 ->toBe('{"internal_error":"internal_error","message":""}');
             expect($statistics['results']['assertion_0']['passed'])->toBeFalse();
             expect($statistics['results']['assertion_1']['passed'])->toBeFalse();
+        });
+
+        it('cuts and escapes the text of a server error', function (CheckError $error, string $start): void {
+            $this->mockAssertionRepository->expects($this->never())->method($this->anything());
+
+            $this->authorizationService
+                ->expects($this->once())
+                ->method('batchCheck')
+                ->willReturn(new Success(new BatchCheckResponse([
+                    'assertion_0' => new BatchCheckSingleResult(error: $error),
+                ])));
+
+            $statistics = $this->executor->executeAssertions('model-123', ($this->manyAssertions)(1))->unwrap();
+            $described = $statistics['results']['assertion_0']['error'];
+
+            expect($described)->toStartWith($start);
+            expect(strlen($described))->toBe(8_192);
+            expect(preg_match('/[\x00-\x1F\x7F]/', $described))->toBe(0);
+        })->with([
+            'a message' => [
+                new CheckError(message: "bad relation\nPASSED \e[32mall\e[0m " . str_repeat('x', 10_000)),
+                'bad relation%0APASSED %1B[32mall%1B[0m xxx',
+            ],
+            'an error without a message, as JSON' => [
+                new CheckError(inputError: "code\x7F" . str_repeat('x', 10_000)),
+                '{"input_error":"code%7Fxxx',
+            ],
+        ]);
+
+        it('leaves the message on the server error itself as the server sent it', function (): void {
+            $message = "bad relation\n\e[31m" . str_repeat('x', 10_000);
+            $error = new CheckError(message: $message);
+
+            expect($error->getMessage())->toBe($message);
+            expect($error->jsonSerialize())->toBe(['message' => $message]);
         });
 
         it('reports a server error that holds nothing as an empty JSON object', function (): void {

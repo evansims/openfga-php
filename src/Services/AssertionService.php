@@ -10,7 +10,7 @@ use const SORT_STRING;
 
 use InvalidArgumentException;
 use JsonException;
-use OpenFGA\Exceptions\{ClientError, ClientThrowable};
+use OpenFGA\Exceptions\{ClientError, ClientThrowable, ErrorText};
 use OpenFGA\{Language, Messages};
 use OpenFGA\Models\{
     AssertionInterface,
@@ -384,22 +384,25 @@ final readonly class AssertionService implements AssertionServiceInterface
     /**
      * Describe an error the server reported for one assertion.
      *
+     * Assertion runners print the description, so its control characters are escaped and it is cut to 8 KiB.
+     *
      * @param CheckErrorInterface $error The error the server returned, for example
      *                                   new CheckError(inputError: 'validation_error')
      *
      * @throws JsonException If the error cannot be encoded as JSON
      *
-     * @return string The error's message when it is a non-empty string, otherwise the error as a JSON object
+     * @return string The error's message when it is a non-empty string, otherwise the error as a JSON
+     *                object, either at most 8 KiB
      */
     private function describeError(CheckErrorInterface $error): string
     {
         $message = $error->getMessage();
 
         if (null !== $message && '' !== $message) {
-            return $message;
+            return ErrorText::cut($message);
         }
 
-        return json_encode($error, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT);
+        return ErrorText::cut(json_encode($error, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT));
     }
 
     /**

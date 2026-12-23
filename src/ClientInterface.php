@@ -307,7 +307,8 @@ interface ClientInterface
      * the order of the assertions. Each result holds `assertion`, `expected`, `actual` (the server's
      * answer, or null when it gave none), `passed` and `error`: the server's message when it could not
      * check that assertion (its error as JSON when it gave no message), a note that the server returned
-     * no result for that assertion, or null. An assertion passes only when it has no error and `actual`
+     * no result for that assertion, or null. The server's text is cut to 8 KiB and its control characters
+     * are escaped, so a line break reads `%0A`. An assertion passes only when it has no error and `actual`
      * equals `expected`. Test `failed === 0` to know that every assertion passed: `success_rate` is
      * rounded, so a large suite can read 100.0 while one failed.
      *

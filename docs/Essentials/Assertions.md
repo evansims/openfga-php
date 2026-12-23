@@ -26,7 +26,7 @@ Let's say you're building a document management system. You want to test that ow
 
 [Snippet](../../examples/snippets/assertions-basic.php#run)
 
-It checks each assertion against the tuples in the store plus the assertion's contextual tuples, 50 assertions per request. The report holds `total`, `passed`, `failed`, `success_rate` and `results`. Each result holds the `assertion`, what was `expected`, the server's `actual` answer, whether it `passed`, and the server's `error` when it couldn't check it, such as for a relation the model doesn't define. Test `failed === 0` rather than `success_rate`, which is rounded.
+It checks each assertion against the tuples in the store plus the assertion's contextual tuples, 50 assertions per request. The report holds `total`, `passed`, `failed`, `success_rate` and `results`. Each result holds the `assertion`, what was `expected`, the server's `actual` answer, whether it `passed`, and the server's `error` when it couldn't check it, such as for a relation the model doesn't define. The server's text in `error` is cut to 8 KiB and its control characters are escaped, so a line break reads `%0A` and you can print it safely. Test `failed === 0` rather than `success_rate`, which is rounded.
 
 Pass `assertions:` to run a set without storing it, as the next examples do.
 
