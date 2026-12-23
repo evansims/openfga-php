@@ -46,6 +46,8 @@ This documentation provides a complete reference for all classes, interfaces, an
 
 ### Infrastructure
 
+* **[Repositories](./Repositories/README.md)** - Data access for stores, models, tuples, and assertions
+* **[Services](./Services/README.md)** - Business logic between the client and the repositories
 * **[Network](./Network/README.md)** - HTTP client and retry mechanisms
   * [`RequestManager`](./Network/RequestManager.md) - HTTP request management
   * [`RetryHandler`](./Network/RetryHandler.md) - Retry strategy implementation
@@ -54,9 +56,11 @@ This documentation provides a complete reference for all classes, interfaces, an
 
 ### Advanced Features
 
-* **[Language](./Language.md)** - DSL parser for human-readable models
-  * [`Transformer`](./Transformer.md) - DSL to API model transformer
+* **[AuthZen](./AuthZen/README.md)** - Authorization questions in the OpenID AuthZEN shape
+* **[Context](./Context/README.md)** - Ambient client, store, and model for the helper functions
+* **[Transformer](./Transformer.md)** - Converts a DSL model to an authorization model, and back
 * **[Translation](./Translation/README.md)** - Internationalization support
+  * [`Language`](./Language.md) - Languages the SDK's messages come in
   * [`Messages`](./Messages.md) - All translatable messages in the SDK
 
 ### Validation & Schemas
