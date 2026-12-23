@@ -4,19 +4,28 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Network;
 
+use Closure;
 use OpenFGA\Authentication\{ClientCredentialAuthentication, TokenAuthentication};
+use OpenFGA\{Client, Messages};
 use OpenFGA\Events\{EventDispatcher, HttpResponseReceivedEvent};
 use OpenFGA\Exceptions\{AuthenticationError, AuthenticationException, NetworkError, NetworkException};
-use OpenFGA\Messages;
 use OpenFGA\Network\ExponentialBackoffRetryStrategy;
 use OpenFGA\Tests\Support\Http\{ClientFailureException, RecordingHttpClient, RejectedRequestException, TransportException};
 use OpenFGA\Tests\Support\Network\RecordingRetryStrategy;
 use OpenFGA\Tests\Support\Observability\MockTelemetry;
 use OpenFGA\Translation\Translator;
-use Psr\Http\Message\RequestInterface;
+use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\{MessageInterface, RequestInterface};
+use ReflectionFunction;
 use RuntimeException;
+use SplObjectStorage;
 use Throwable;
 use TypeError;
+
+use function array_slice;
+use function is_array;
+use function is_object;
+use function is_string;
 
 test('a transport failure carries nothing from the HTTP client', function (int $retries): void {
     $http = new RecordingHttpClient(
@@ -156,6 +165,77 @@ function transportFailureRequest(Throwable $thrown): RequestInterface
     return $request;
 }
 
+/**
+ * Collect the texts the SDK put into an exception, without the test framework's state.
+ *
+ * A dump of an exception also holds the trace arguments of the test framework, which name every test it knows, so a
+ * search of it can match a test's name. This reaches what print_r() prints of the exception's own properties and of
+ * the arguments of each frame from where it was created out to the Client method the test called. Every other
+ * exception it reaches is read the same way, and a test case is skipped. The body of each request and response is
+ * added, because print_r() doesn't show what a stream holds.
+ *
+ * @param  Throwable $exception The exception to read, such as one a retry strategy received
+ * @return string    The strings and array keys found, one per line
+ */
+function transportFailureTexts(Throwable $exception): string
+{
+    $texts = [];
+    $pending = [$exception];
+    $seen = new SplObjectStorage;
+
+    while ([] !== $pending) {
+        $current = array_pop($pending);
+
+        if (is_string($current)) {
+            $texts[] = $current;
+        }
+
+        if (is_array($current)) {
+            array_push($pending, ...array_keys($current), ...array_values($current));
+        }
+
+        if (! is_object($current) || $current instanceof TestCase || isset($seen[$current])) {
+            continue;
+        }
+
+        $seen[$current] = true;
+        $properties = method_exists($current, '__debugInfo') ? $current->__debugInfo() : (array) $current;
+
+        if ($current instanceof Throwable) {
+            unset($properties["\0Exception\0trace"], $properties["\0Error\0trace"]);
+            $pending[] = transportFailureArguments($current);
+        }
+
+        if ($current instanceof MessageInterface) {
+            $pending[] = (string) $current->getBody();
+        }
+
+        if ($current instanceof Closure) {
+            $function = new ReflectionFunction($current);
+            $pending[] = $function->getClosureThis();
+            $pending[] = $function->getStaticVariables();
+        }
+
+        $pending[] = $properties;
+    }
+
+    return implode("\n", $texts);
+}
+
+/**
+ * Get the trace arguments of the SDK and the HTTP client: every frame up to the outermost Client method.
+ *
+ * @param  Throwable   $exception The exception whose trace to read
+ * @return list<mixed> The arguments of each frame, or of the whole trace when no Client method is in it
+ */
+function transportFailureArguments(Throwable $exception): array
+{
+    $frames = $exception->getTrace();
+    $calls = array_filter($frames, static fn (array $frame): bool => Client::class === ($frame['class'] ?? null));
+
+    return array_column(array_slice($frames, 0, [] === $calls ? null : array_key_last($calls) + 1), 'args');
+}
+
 test('whatever the HTTP client throws reaches the retry strategy and telemetry as a redacted request failure', function (string $class, int $retries): void {
     $strategy = new RecordingRetryStrategy;
     $telemetry = new MockTelemetry;
@@ -228,10 +308,15 @@ test('whatever the HTTP client throws for the token request reaches the retry st
         expect($received)->toBeInstanceOf(NetworkException::class);
         expect($received->kind())->toBe(NetworkError::Request);
         expect($received->getPrevious())->toBeNull();
+
+        $texts = transportFailureTexts($received);
+        $formParts = ['grant_type', 'client_credentials', 'client_id', 'client_secret', 'SECRET-VALUE'];
+
+        expect($texts)->toContain('issuer.example.test');
+        expect(array_filter($formParts, static fn (string $part): bool => str_contains($texts, $part)))->toBe([]);
         expect((string) $received->request()->getBody())->toBe('');
         expect($received->context()['exception'])->toBe($class);
         expect(str_contains(print_r($received, true), 'SECRET-VALUE'))->toBeFalse();
-        expect(str_contains(print_r($received, true), 'client_secret'))->toBeFalse();
     }
 
     expect($error)->toBeInstanceOf(AuthenticationException::class);
