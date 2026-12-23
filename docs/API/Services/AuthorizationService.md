@@ -115,19 +115,19 @@ public function expand(
 
 ```
 
-Expands a relationship tuple to show all users that have the relationship. This method recursively expands a relationship to reveal all users who have access through direct assignment, group membership, or computed relationships. It&#039;s useful for understanding why a user has a particular permission.
+Expands a relationship on an object into the tree of usersets that grant it. Use it to see why a relationship holds: the tree has the users and usersets written directly on the object, and the relations the model computes it from. It goes one level deep. A userset such as &#039;group:finance#member&#039; and a computed relation are named, not resolved, so expand them in turn, or use listUsers() for the users themselves.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationService.php#L131)
 
 #### Parameters
 
-| Name                | Type                                                                                                                  | Description                                 |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `$store`            | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                                       | The store containing the tuple              |
-| `$tupleKey`         | [`TupleKeyInterface`](../Models/TupleKeyInterface.md)                                                                 | The tuple to expand                         |
-| `$model`            | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model to use              |
-| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | Additional tuples for contextual evaluation |
-| `$consistency`      | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                                                         | Override the default consistency level      |
+| Name                | Type                                                                                                                  | Description                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `$store`            | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                                       | The store containing the tuple                  |
+| `$tupleKey`         | [`TupleKeyInterface`](../Models/TupleKeyInterface.md)                                                                 | The tuple to expand; only its relation and      |
+| `$model`            | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model to use, or null for the |
+| `$contextualTuples` | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | Additional tuples for contextual evaluation     |
+| `$consistency`      | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`                                                         | Override the default consistency level          |
 
 #### Returns
 
@@ -149,7 +149,7 @@ public function listObjects(
 
 ```
 
-Lists objects that have a specific relationship with a user. This method finds all objects of a given type that the specified user has a particular relationship with. It&#039;s useful for building filtered lists based on user permissions (for example &quot;show all documents the user can read&quot;).
+Lists objects that have a specific relationship with a user. This method finds the objects of a given type that the specified user has a particular relationship with. It&#039;s useful for building filtered lists based on user permissions (for example &quot;show the documents the user can read&quot;). The server returns at most 1,000 objects by default, with nothing to say that it left some out; use streamedListObjects() when there can be more.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationService.php#L166)
 
@@ -186,7 +186,7 @@ public function listUsers(
 
 ```
 
-Lists users that have a specific relationship with an object. This method finds all users (and optionally groups) that have a particular relationship with a specific object. It&#039;s useful for auditing access or building user interfaces that show who has permissions. OpenFGA v1.23.1 accepts exactly one user filter per request, so make one call for each type of user.
+Lists users that have a specific relationship with an object. This method finds the users, or the groups, that have a particular relationship with a specific object. It&#039;s useful for auditing access or building user interfaces that show who has permissions. The server returns at most 1,000 users by default, with nothing to say that it left some out. OpenFGA v1.23.1 accepts exactly one user filter per request, so make one call for each type of user.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationService.php#L207)
 

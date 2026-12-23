@@ -1,6 +1,6 @@
 # UserTypeFilterInterface
 
-Represents a filter for limiting users by their relationships to specific object types. User type filters are used in queries to narrow down the set of users based on their relationships to objects of particular types. This is particularly useful when you want to find users who have specific permissions or roles related to certain categories of resources. The filter can specify: - A required object type that users must be related to - An optional relation that further constrains the relationship type Examples: - Find all users related to &quot;document&quot; objects - Find all users who are &quot;viewers&quot; of &quot;folder&quot; objects - Find all users who are &quot;members&quot; of &quot;organization&quot; objects
+Represents the type of user a list users request returns. OpenFGA lists the users of one type at a time, so a listUsers() call needs a filter that says which. Without a relation, the filter returns the users of that type, including those who have access through a group. With a relation, it returns the usersets of that type and relation that have access, such as &#039;group:engineering#member&#039;, instead of the people in them. Examples: - Type &quot;user&quot; returns users such as &quot;user:anne&quot; - Type &quot;group&quot; with relation &quot;member&quot; returns usersets such as &quot;group:engineering#member&quot; OpenFGA v1.23.1 accepts exactly one filter per request, so make one call for each type of user.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -43,9 +43,9 @@ public function getRelation(): ?string
 
 ```
 
-Get the optional relation filter for limiting user types. When specified, this filter limits the results to users that have the specified relation to objects of the target type. This allows for more specific filtering beyond just the object type.
+Get the relation of the usersets to return. When set, the request returns usersets such as &#039;group:engineering#member&#039;, for the type &#039;group&#039; and the relation &#039;member&#039;, instead of single users.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilterInterface.php#L39)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilterInterface.php#L35)
 
 #### Returns
 
@@ -58,13 +58,13 @@ public function getType(): string
 
 ```
 
-Get the object type to filter by. This specifies the type of objects that users should be related to when filtering results. Only users connected to objects of this type will be included in the filtered results.
+Get the type of user to return. This is the type of the users in the answer, not of the object whose users are listed.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilterInterface.php#L50)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilterInterface.php#L44)
 
 #### Returns
 
-`string` — The object type to filter by
+`string` — The user type (for example &#039;user&#039; or &#039;group&#039;)
 
 ### jsonSerialize
 
@@ -73,7 +73,7 @@ public function jsonSerialize(): array<'relation'|'type', string>
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilterInterface.php#L56)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilterInterface.php#L50)
 
 #### Returns
 

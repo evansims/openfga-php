@@ -181,23 +181,23 @@ public function listChanges(
 
 ```
 
-List changes to tuples over time for auditing purposes. Retrieves a chronological log of tuple changes (writes and deletes) within the specified time range, useful for compliance and debugging.
+List changes to tuples over time for auditing purposes. Follow who gained and lost access, for compliance or debugging. Each call returns one page of writes and deletes, oldest first. To get the next page, call it again with the continuation token of the response, until a page holds no changes. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server, which returns 50 by default.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L305)
 
 #### Parameters
 
-| Name                 | Type                                                            | Description                                          |
-| -------------------- | --------------------------------------------------------------- | ---------------------------------------------------- |
-| `$store`             | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string` | The store to list changes from                       |
-| `$type`              | `string` &#124; `null`                                          | Filter by object type (optional)                     |
-| `$startTime`         | `DateTimeImmutable` &#124; `null`                               | Start time for changes (optional)                    |
-| `$continuationToken` | `string` &#124; `null`                                          | Token for pagination (optional)                      |
-| `$pageSize`          | `int` &#124; `null`                                             | Maximum number of changes to retrieve (default: 100) |
+| Name                 | Type                                                            | Description                                              |
+| -------------------- | --------------------------------------------------------------- | -------------------------------------------------------- |
+| `$store`             | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string` | The store to list changes from                           |
+| `$type`              | `string` &#124; `null`                                          | Filter by object type (for example &#039;document&#039;) |
+| `$startTime`         | `DateTimeImmutable` &#124; `null`                               | Only include changes at or after this time               |
+| `$continuationToken` | `string` &#124; `null`                                          | Token from the previous page, or null for the first      |
+| `$pageSize`          | `int` &#124; `null`                                             | Maximum number of changes per page, from 1 to 100        |
 
 #### Returns
 
-[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with changes collection, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the ListTupleChangesResponse, or Failure with error details
 
 ### read
 
@@ -212,7 +212,7 @@ public function read(
 
 ```
 
-Read relationship tuples with optional filtering. Retrieves tuples matching the specified criteria, with automatic pagination handling for large result sets.
+Read relationship tuples with optional filtering. See which relationships are stored, such as everyone who was made a reader of a document. Each call returns one page. To get the next one, call it again with the continuation token of the response, until that token is null or empty. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server, which returns 50 by default.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L334)
 
@@ -222,13 +222,13 @@ Read relationship tuples with optional filtering. Retrieves tuples matching the 
 | -------------------- | ------------------------------------------------------------------- | --------------------------------------------------- |
 | `$store`             | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`     | The store to read from                              |
 | `$tupleKey`          | [`TupleKeyInterface`](../Models/TupleKeyInterface.md) &#124; `null` | The tuple key to filter by (optional)               |
-| `$continuationToken` | `string` &#124; `null`                                              | Token for pagination (optional)                     |
-| `$pageSize`          | `int` &#124; `null`                                                 | Maximum number of tuples to retrieve (null for all) |
+| `$continuationToken` | `string` &#124; `null`                                              | Token from the previous page, or null for the first |
+| `$pageSize`          | `int` &#124; `null`                                                 | Maximum number of tuples per page, from 1 to 100    |
 | `$consistency`       | [`Consistency`](../Models/Enums/Consistency.md) &#124; `null`       | Read consistency level (optional)                   |
 
 #### Returns
 
-[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with tuples collection, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the ReadTuplesResponse, or Failure with error details
 
 ### write
 
@@ -283,27 +283,27 @@ public function writeBatch(
 
 ```
 
-Write multiple relationship tuples in a batch operation. Efficiently writes multiple tuples, with automatic chunking to respect API limits and optional duplicate filtering for performance optimization. Without a model, the server uses the store&#039;s latest model; an empty model ID fails with ClientError::Validation and sends nothing.
+Write multiple relationship tuples in a batch operation. Grant and revoke many relationships at once. A tuple given twice is sent once. A transactional batch applies all of its writes and deletes or none, and holds at most 100 of them together; a larger one fails with ClientError::Validation and sends nothing. With `$transactional` false, the batch is split into chunks, and each chunk is applied or refused as a whole. With `$transactional` false, a Success can hold chunks that failed: the call succeeds when the server confirmed at least one chunk. Check `isCompleteSuccess()` on the response, and read `getErrors()` for the chunks that failed. `$maxParallelRequests`, `$maxTuplesPerChunk`, `$maxRetries`, `$retryDelaySeconds` and `$stopOnFirstError` apply only to such a batch. Without a model, the server uses the store&#039;s latest model; an empty model ID fails with ClientError::Validation and sends nothing.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/TupleService.php#L399)
 
 #### Parameters
 
-| Name                   | Type                                                                                                                  | Description                               |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `$store`               | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                                       | The store where tuples will be written    |
-| `$model`               | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null  |
-| `$writes`              | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | The tuples to write (optional)            |
-| `$deletes`             | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | The tuples to delete (optional)           |
-| `$transactional`       | `bool`                                                                                                                | Whether to use transactional writes       |
-| `$maxParallelRequests` | `int`                                                                                                                 | Chunks sent at once when the HTTP client  |
-| `$maxTuplesPerChunk`   | `int`                                                                                                                 | Maximum tuples per chunk (default: 100)   |
-| `$maxRetries`          | `int`                                                                                                                 | Maximum retries (default: 0)              |
-| `$retryDelaySeconds`   | `float`                                                                                                               | Retry delay in seconds (default: 1.0)     |
-| `$stopOnFirstError`    | `bool`                                                                                                                | Whether to stop on first error            |
-| `$onDuplicateWrites`   | [`OnDuplicateWrites`](../Models/Enums/OnDuplicateWrites.md) &#124; `null`                                             | How the server treats a write of a tuple  |
-| `$onMissingDeletes`    | [`OnMissingDeletes`](../Models/Enums/OnMissingDeletes.md) &#124; `null`                                               | How the server treats a delete of a tuple |
+| Name                   | Type                                                                                                                  | Description                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `$store`               | [`StoreInterface`](../Models/StoreInterface.md) &#124; `string`                                                       | The store where tuples will be written            |
+| `$model`               | [`AuthorizationModelInterface`](../Models/AuthorizationModelInterface.md) &#124; `null` &#124; `string` &#124; `null` | The authorization model, or its ID; null          |
+| `$writes`              | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | The tuples to write (optional)                    |
+| `$deletes`             | [`TupleKeysInterface`](../Models/Collections/TupleKeysInterface.md) &#124; `null`                                     | The tuples to delete (optional)                   |
+| `$transactional`       | `bool`                                                                                                                | Whether to use transactional writes               |
+| `$maxParallelRequests` | `int`                                                                                                                 | Chunks sent at once when the HTTP client          |
+| `$maxTuplesPerChunk`   | `int`                                                                                                                 | Maximum tuples per chunk, 1 to 100 (default: 100) |
+| `$maxRetries`          | `int`                                                                                                                 | Chunk retries, 0 to 10 (default: 0)               |
+| `$retryDelaySeconds`   | `float`                                                                                                               | Retry wait in seconds, up to 30 (default: 1.0)    |
+| `$stopOnFirstError`    | `bool`                                                                                                                | Whether to stop on first error                    |
+| `$onDuplicateWrites`   | [`OnDuplicateWrites`](../Models/Enums/OnDuplicateWrites.md) &#124; `null`                                             | How the server treats a write of a tuple          |
+| `$onMissingDeletes`    | [`OnMissingDeletes`](../Models/Enums/OnMissingDeletes.md) &#124; `null`                                               | How the server treats a delete of a tuple         |
 
 #### Returns
 
-[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success if all written, or Failure with error details
+[`FailureInterface`](../Results/FailureInterface.md) &#124; [`SuccessInterface`](../Results/SuccessInterface.md) — Success with the WriteTuplesResponse, or Failure

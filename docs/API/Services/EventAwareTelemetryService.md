@@ -101,18 +101,18 @@ public function recordHttpRequest(
 
 ```
 
-Record an HTTP request/response pair with automatic span management. Handles the complete lifecycle of HTTP request telemetry, including span creation, timing, and completion with response or error details. Ideal for tracking individual API calls.
+Record an HTTP request/response pair with automatic span management. Opens a span for a request that has already finished and closes it at once with its response or error. The span does not show how long the request took. To time a request, call startHttpRequest() on the telemetry provider before you send it.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/EventAwareTelemetryService.php#L98)
 
 #### Parameters
 
-| Name         | Type                                               | Description                       |
-| ------------ | -------------------------------------------------- | --------------------------------- |
-| `$request`   | `Psr\Http\Message\RequestInterface`                | The HTTP request being tracked    |
-| `$response`  | `Psr\Http\Message\ResponseInterface` &#124; `null` | The HTTP response received        |
-| `$exception` | `Throwable` &#124; `null`                          | Optional exception that occurred  |
-| `$duration`  | `float` &#124; `null`                              | Optional manual duration override |
+| Name         | Type                                               | Description                      |
+| ------------ | -------------------------------------------------- | -------------------------------- |
+| `$request`   | `Psr\Http\Message\RequestInterface`                | The HTTP request being tracked   |
+| `$response`  | `Psr\Http\Message\ResponseInterface` &#124; `null` | The HTTP response received       |
+| `$exception` | `Throwable` &#124; `null`                          | Optional exception that occurred |
+| `$duration`  | `float` &#124; `null`                              | Not recorded                     |
 
 #### Returns
 
