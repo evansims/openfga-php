@@ -503,14 +503,12 @@ interface ClientInterface
     /**
      * Lists authorization models in a store with pagination.
      *
-     * A page size below 1 is refused, one above 100 asks for 100, and null leaves it to the server.
+     * Each call returns one page, newest model first. A page size below 1 asks for 1, one above 100
+     * asks for 100, and null leaves it to the server. An empty store ID returns a Failure and sends nothing.
      *
-     * @param StoreInterface|string $store             The store to list models from
-     * @param string|null           $continuationToken Token for pagination
-     * @param int|null              $pageSize          Maximum number of models per page, from 1 to 100
-     *
-     * @throws ClientThrowable If the store ID is empty or pageSize is below 1; nothing is sent
-     *
+     * @param  StoreInterface|string             $store             The store to list models from
+     * @param  string|null                       $continuationToken Token for pagination
+     * @param  int|null                          $pageSize          Maximum number of models per page, from 1 to 100
      * @return FailureInterface|SuccessInterface Success contains ListAuthorizationModelsResponseInterface, Failure contains Throwable
      */
     public function listAuthorizationModels(

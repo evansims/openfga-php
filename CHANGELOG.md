@@ -8,6 +8,7 @@
 - **Assertion errors:** the `error` of an `executeAssertions()` result is now at most 8 KiB, and its control characters are percent-encoded, so a line break reads `%0A` and a tab `%09`. Code that splits it into lines needs to split on `%0A`, and an error reported as JSON is no longer valid JSON when it is cut. Ordinary messages are unchanged.
 - **Identifiers with whitespace:** the error for a tuple whose user or object holds whitespace now quotes at most 8 KiB of the identifier, with its control characters percent-encoded, so a line break reads `%0A` and a tab `%09`. Spaces are shown as before.
 - **Limits on listing stores:** `StoreService::listAllStores()` with a `maxItems` below 1 returns an empty collection without a request, so it no longer reports a server it can't reach. With a limit, its requests now carry a page size.
+- **Model calls with bad input:** `listAuthorizationModels()`, `getAuthorizationModel()`, and `createAuthorizationModel()` return a `Failure` for an empty store ID, where they threw a `ClientException`. If you catch that exception around the call, check the result or call `unwrap()` instead. `listAuthorizationModels()` with a page size below 1 now asks for 1 and succeeds, where it threw.
 
 ### Added
 
@@ -23,6 +24,8 @@
 
 - `StoreService::listAllStores()` with a `maxItems` asks the server only for the stores it still needs, at most 100 a page. A limit of 3 fetched a full page. A limit below 1 returns an empty collection and sends nothing, where it sent one request. Without a limit, the requests are the same as before.
 - `getTupleStatistics()` with a `maxItems` stops counting at the limit when the server returns more tuples than it was asked for. It counted all of them. If tuples were left uncounted, `complete` is `false`, even on the last page.
+- `listAuthorizationModels()`, `getAuthorizationModel()`, and `createAuthorizationModel()` return a `Failure` when the store ID is empty, as every other client method does. They threw out of the call.
+- `listAuthorizationModels()` treats a page size below 1 as `listStores()`, `listTupleChanges()`, and `readTuples()` do, and asks the server for 1. It threw a validation error.
 
 ## [1.8.0] - 2026-12-22
 

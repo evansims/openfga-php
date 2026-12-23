@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit;
 
+use Closure;
 use DateTimeImmutable;
 use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
@@ -436,23 +437,51 @@ describe('Client', function (): void {
         expect($result)->toBeInstanceOf(ResultInterface::class);
     });
 
-    test('Client listAuthorizationModels validates page size', function (): void {
-        $client = new Client('https://api.example.com');
+    test('listAuthorizationModels keeps the page size it asks for between 1 and 100', function (
+        ?int $pageSize,
+        string $query,
+    ): void {
+        $http = new RecordingHttpClient(
+            static fn (): ResponseInterface => RecordingHttpClient::json(200, '{"authorization_models":[]}'),
+        );
 
-        // Large page size should work (will be clamped by repository)
-        $result1 = $client->listAuthorizationModels('store-123', null, 5000);
-        expect($result1)->toBeInstanceOf(ResultInterface::class);
+        $result = $http->client()->listAuthorizationModels('store-123', pageSize: $pageSize);
 
-        // Zero page size should throw validation exception
-        expect(function () use ($client): void {
-            $client->listAuthorizationModels('store-123', null, 0);
-        })->toThrow(ClientException::class);
+        expect($result)->toBeInstanceOf(SuccessInterface::class);
+        expect($http->requests)->toHaveCount(1);
+        expect($http->requests[0]->getUri()->getQuery())->toBe($query);
+    })->with([
+        'none' => [null, ''],
+        'negative' => [-1, 'page_size=1'],
+        'zero' => [0, 'page_size=1'],
+        'in range' => [50, 'page_size=50'],
+        'too large' => [101, 'page_size=100'],
+    ]);
 
-        // Negative page size should throw validation exception
-        expect(function () use ($client): void {
-            $client->listAuthorizationModels('store-123', null, -1);
-        })->toThrow(ClientException::class);
-    });
+    test('a model call with an empty store ID is a Failure that sends nothing', function (Closure $call): void {
+        $http = new RecordingHttpClient(static fn (): ResponseInterface => RecordingHttpClient::json(200, '{}'));
+
+        $result = $call($http->client());
+
+        expect($result)->toBeInstanceOf(FailureInterface::class);
+        expect($result->err())->toBeInstanceOf(ClientException::class);
+        expect($result->err()->kind())->toBe(ClientError::Validation);
+        expect($result->err()->getMessage())->toBe(trans(Messages::REQUEST_STORE_ID_EMPTY));
+        expect($http->requests)->toBe([]);
+    })->with([
+        'listAuthorizationModels()' => [
+            static fn (ClientInterface $client): ResultInterface => $client->listAuthorizationModels(''),
+        ],
+        'getAuthorizationModel()' => [
+            static fn (ClientInterface $client): ResultInterface => $client->getAuthorizationModel('', 'model-1'),
+        ],
+        'createAuthorizationModel()' => [
+            static fn (ClientInterface $client): ResultInterface => $client->createAuthorizationModel(
+                '',
+                new TypeDefinitions([]),
+            ),
+        ],
+    ]);
 
     test('listAuthorizationModels refuses an empty continuation token with a validation failure', function (): void {
         $client = new Client('https://api.example.com');

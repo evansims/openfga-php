@@ -10,7 +10,7 @@ use LogicException;
 use OpenFGA\Authentication\AuthenticationInterface;
 use OpenFGA\AuthZen\{AuthZen, AuthZenInterface};
 use OpenFGA\Events\{EventDispatcher, EventDispatcherInterface};
-use OpenFGA\Exceptions\{ClientError, ClientThrowable, ConfigurationError, ConfigurationException};
+use OpenFGA\Exceptions\{ClientThrowable, ConfigurationError, ConfigurationException};
 use OpenFGA\Models\{AuthorizationModelInterface, StoreInterface, TupleKeyInterface};
 use OpenFGA\Models\Collections\{AssertionsInterface, BatchCheckItemsInterface, ConditionsInterface, TupleKeysInterface, TypeDefinitionsInterface, UserTypeFiltersInterface};
 use OpenFGA\Models\Enums\{Consistency, OnDuplicateWrites, OnMissingDeletes, SchemaVersion};
@@ -30,6 +30,7 @@ use OpenFGA\Services\{
     HttpService,
     HttpServiceInterface,
     ModelService,
+    ModelServiceInterface,
     StoreService,
     StoreServiceInterface,
     TelemetryServiceInterface,
@@ -389,20 +390,17 @@ final class Client implements ClientInterface
         ?ConditionsInterface $conditions = null,
         SchemaVersion $schemaVersion = SchemaVersion::V1_1,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall('createAuthorizationModel', $store, null, function () use (
+        return $this->withModelService(
+            'createAuthorizationModel',
             $store,
-            $typeDefinitions,
-            $conditions,
-            $schemaVersion,
-        ) {
-            $modelService = $this->getModelServiceForStore($store);
-
-            return $modelService->createModel(
-                typeDefinitions: $typeDefinitions,
-                conditions: $conditions,
-                schemaVersion: $schemaVersion,
-            );
-        });
+            null,
+            static fn (ModelServiceInterface $service): FailureInterface | SuccessInterface => $service
+                ->createModel(
+                    typeDefinitions: $typeDefinitions,
+                    conditions: $conditions,
+                    schemaVersion: $schemaVersion,
+                ),
+        );
     }
 
     /**
@@ -551,14 +549,15 @@ final class Client implements ClientInterface
         StoreInterface | string $store,
         AuthorizationModelInterface | string $model,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall('getAuthorizationModel', $store, $model, function () use ($store, $model) {
-            $modelService = $this->getModelServiceForStore($store);
-            $modelId = self::getModelId($model);
-
-            return $modelService->findModel(
-                modelId: $modelId,
-            );
-        });
+        return $this->withModelService(
+            'getAuthorizationModel',
+            $store,
+            $model,
+            static fn (ModelServiceInterface $service): FailureInterface | SuccessInterface => $service
+                ->findModel(
+                    modelId: self::getModelId($model),
+                ),
+        );
     }
 
     /**
@@ -662,22 +661,16 @@ final class Client implements ClientInterface
         ?string $continuationToken = null,
         ?int $pageSize = null,
     ): FailureInterface | SuccessInterface {
-        return $this->runCall('listAuthorizationModels', $store, null, function () use (
+        return $this->withModelService(
+            'listAuthorizationModels',
             $store,
-            $continuationToken,
-            $pageSize,
-        ) {
-            if (null !== $pageSize && 0 >= $pageSize) {
-                throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::REQUEST_PAGE_SIZE_INVALID, ['className' => 'Client::listAuthorizationModels'])]);
-            }
-
-            $modelService = $this->getModelServiceForStore($store);
-
-            return $modelService->listAllModels(
-                continuationToken: $continuationToken,
-                pageSize: $pageSize,
-            );
-        });
+            null,
+            static fn (ModelServiceInterface $service): FailureInterface | SuccessInterface => $service
+                ->listAllModels(
+                    continuationToken: $continuationToken,
+                    pageSize: $pageSize,
+                ),
+        );
     }
 
     /**
@@ -1499,6 +1492,46 @@ final class Client implements ClientInterface
                 }
 
                 return $call($assertionService);
+            },
+        );
+    }
+
+    /**
+     * Run a call on the model service for a store as a recorded operation, in the client's language.
+     *
+     * The service is built for the store inside runCall(). When it cannot be built, for
+     * example because the store ID is empty, the call does not run and nothing is sent.
+     *
+     * @param string                                                               $operation The operation name
+     * @param StoreInterface|string                                                $store     The store, or its ID
+     * @param AuthorizationModelInterface|string|null                              $model     The model the call
+     *                                                                                        targets, if any
+     * @param callable(ModelServiceInterface): (FailureInterface|SuccessInterface) $call      The call to make on
+     *                                                                                        the service
+     *
+     * @throws Throwable Anything the call throws, after the language context is restored
+     *
+     * @return FailureInterface|SuccessInterface The call's result, or a Failure with the ClientThrowable that
+     *                                           kept the service from being built
+     */
+    private function withModelService(
+        string $operation,
+        StoreInterface | string $store,
+        AuthorizationModelInterface | string | null $model,
+        callable $call,
+    ): FailureInterface | SuccessInterface {
+        return $this->runCall(
+            $operation,
+            $store,
+            $model,
+            function () use ($store, $call): FailureInterface | SuccessInterface {
+                try {
+                    $modelService = $this->getModelServiceForStore($store);
+                } catch (ClientThrowable $clientThrowable) {
+                    return new Failure($clientThrowable);
+                }
+
+                return $call($modelService);
             },
         );
     }
