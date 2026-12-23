@@ -57,7 +57,7 @@ if (null !== $code) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L52)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L53)
 
 #### Returns
 
@@ -81,7 +81,7 @@ if (null !== $result->getError()?->getInternalError()) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L71)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L72)
 
 #### Returns
 
@@ -114,7 +114,7 @@ $logger->warning("Check {$correlationId} failed: " . json_encode(
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L94)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L95)
 
 #### Returns
 
@@ -133,7 +133,7 @@ public function jsonSerialize(): array
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L100)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L101)
 
 #### Returns
 
