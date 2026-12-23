@@ -28,7 +28,11 @@
 {% if methods is not empty %}
 - [Methods](#methods)
 {% for method in methods %}
+{% if method.name == '__construct' %}
+  - [Constructor](#constructor)
+{% else %}
   - [`{{ method.name }}()`](#{{ method.name|lower }})
+{% endif %}
 {% endfor %}
 {% endif %}
 
@@ -95,7 +99,7 @@ The following tables show all available translations for each message key used t
 ## Methods
 
 {% for method in methods %}
-### {{ method.name }}
+### {{ method.name == '__construct' ? 'Constructor' : method.name }}
 
 {% if method.isFromInterface is defined and method.isFromInterface %}
 *<small>Implements {{ method.fromInterface|replace({'OpenFGA\\': ''}) }}</small>*  

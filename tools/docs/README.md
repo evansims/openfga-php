@@ -75,8 +75,8 @@ Each class page contains:
 - Link to the source file
 - Implemented interfaces and related classes
 - Constants, enum cases and message translations
-- Public methods, static ones included, with:
-  - Method signature
+- The public constructor, under a Constructor heading, then the public methods, static ones included, with:
+  - Signature, with default values
   - Description (from docblock)
   - Examples (from docblock)
   - Parameters with types and descriptions
@@ -85,7 +85,9 @@ Each class page contains:
 
 A type is the documented one, such as `array{name: string}` or `callable(Store): bool`, where the docblock is more precise than the signature. On the page of a class that extends or implements a generic one, a template is replaced with the class it stands for. A class takes from its interface the types and exceptions its own docblock leaves out.
 
-Constructors, and the methods PHP itself gives an enum (`cases()`, `from()` and `tryFrom()`), aren't listed.
+The default value of a `#[SensitiveParameter]` is shown as the source writes it and never evaluated, so a constant appears by its name.
+
+Methods and constructors that are private, protected or marked `@internal`, other magic methods, and the methods PHP itself gives an enum (`cases()`, `from()` and `tryFrom()`), aren't listed.
 
 ## License
 

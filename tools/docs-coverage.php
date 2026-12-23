@@ -32,7 +32,6 @@ use function count;
 use function in_array;
 use function is_int;
 use function sprintf;
-use function strlen;
 
 require_once __DIR__ . '/CommandLine.php';
 
@@ -315,40 +314,6 @@ final class DocumentationCoverageAnalyzer
                 $this->stats['documented_methods']++;
 
                 return;
-            }
-
-            // For constructors with only dependency injection (no complex logic),
-            // documentation may be less critical if the class itself is well-documented
-            if ('__construct' === $methodName) {
-                $reflection = $method->getDeclaringClass();
-
-                // Check if the class has good documentation
-                $classDoc = $reflection->getDocComment();
-                $hasGoodClassDoc = false !== $classDoc && 50 < strlen(trim(str_replace(['/**', '*/', '*'], '', $classDoc)));
-
-                // Check if all constructor parameters are typed dependencies (likely DI)
-                $allParamsAreTypedDependencies = true;
-
-                foreach ($method->getParameters() as $param) {
-                    $type = $param->getType();
-
-                    if (! $type instanceof ReflectionNamedType || $type->isBuiltin()) {
-                        $allParamsAreTypedDependencies = false;
-
-                        break;
-                    }
-                }
-
-                // For internal/utility classes with simple DI constructors, be more lenient
-                $isInternalUtility = str_contains($filePath, '/Network/')
-                                    || str_contains($filePath, '/Services/')
-                                    || $reflection->isFinal();
-
-                if ($hasGoodClassDoc && $allParamsAreTypedDependencies && $isInternalUtility) {
-                    $this->stats['documented_methods']++;
-
-                    return;
-                }
             }
 
             // Methods with #[Override] attribute implementing interfaces should have at least @inheritDoc

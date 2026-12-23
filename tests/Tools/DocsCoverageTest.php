@@ -137,6 +137,26 @@ describe('docs-coverage.php', function (): void {
         'a description' => [TemporaryDirectories::class, []],
     ]);
 
+    it('reports a constructor without a docblock, even when its class and types say much', function (): void {
+        /**
+         * Reads a gauge again and again, and keeps what it read for the dashboard that shows it.
+         */
+        final readonly class DocsCoverageTest
+        {
+            public function __construct(public Gauge $gauge)
+            {
+            }
+        }
+
+        $reflection = new ReflectionClass(DocumentationCoverageAnalyzer::class);
+        $analyzer = new DocumentationCoverageAnalyzer;
+        $reflection->getMethod('analyzeClass')->invoke($analyzer, DocsCoverageTest::class, 'src/DocsCoverageTest.php');
+
+        expect($reflection->getProperty('issues')->getValue($analyzer))->toBe([
+            'Missing method documentation: ' . DocsCoverageTest::class . '::__construct() in src/DocsCoverageTest.php',
+        ]);
+    });
+
     it('never rounds an incomplete figure up to 100%', function (float | int $percentage, string $formatted): void {
         $format = (new ReflectionClass(DocumentationCoverageAnalyzer::class))->getMethod('formatPercentage');
 

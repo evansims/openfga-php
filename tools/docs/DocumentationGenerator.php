@@ -21,6 +21,7 @@ use ReflectionMethod;
 use ReflectionParameter;
 use ReflectionType;
 use RuntimeException;
+use SensitiveParameter;
 use Symfony\Component\Finder\Exception\DirectoryNotFoundException;
 use Symfony\Component\Finder\Finder;
 use Twig\{Environment, TwigFilter};
@@ -617,6 +618,25 @@ final class DocumentationGenerator
     }
 
     /**
+     * Write a parameter's default value for a signature.
+     *
+     * The default of a #[SensitiveParameter] is shown as the source writes it, never evaluated, so a constant that
+     * holds a secret appears by its name.
+     *
+     * @param ReflectionParameter $parameter A parameter that has a default value
+     */
+    private function defaultValue(ReflectionParameter $parameter): string
+    {
+        if ([] === $parameter->getAttributes(SensitiveParameter::class)) {
+            return $this->exportDefaultValue($parameter->getDefaultValue());
+        }
+
+        $source = preg_replace('/^.*?\$' . $parameter->getName() . ' = (.*) \]$/s', '$1', (string) $parameter) ?? '';
+
+        return 'NULL' === $source ? 'null' : $source;
+    }
+
+    /**
      * List the lines of a docblock without its comment marks and the spaces around each line.
      *
      * @param  string       $docComment
@@ -732,6 +752,10 @@ final class DocumentationGenerator
     {
         if ($value instanceof UnitEnum) {
             return $value::class . '::' . $value->name;
+        }
+
+        if (null === $value) {
+            return 'null';
         }
 
         return var_export($value, true);
@@ -1197,11 +1221,14 @@ final class DocumentationGenerator
             $interfaceMethods = $this->getInterfaceMethodsDocumentation($reflection, $currentFilePath);
         }
 
-        // Process methods, except magic ones and the cases(), from() and tryFrom() that PHP gives an enum
+        // Process the constructor and methods, except magic ones and the cases(), from() and tryFrom() of an enum
         $methods = [];
 
         foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-            if (str_starts_with($method->getName(), '__') || ($method->isStatic() && $method->isInternal())) {
+            if (
+                (str_starts_with($method->getName(), '__') && ! $method->isConstructor())
+                || ($method->isStatic() && $method->isInternal())
+            ) {
                 continue;
             }
 
@@ -1254,8 +1281,12 @@ final class DocumentationGenerator
             $methods[] = $methodData;
         }
 
-        // Sort methods alphabetically by name
-        usort($methods, static fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
+        // Sort methods alphabetically by name, after the constructor
+        usort($methods, static fn (array $a, array $b): int => match ('__construct') {
+            $a['name'] => -1,
+            $b['name'] => 1,
+            default => strcmp($a['name'], $b['name']),
+        });
 
         $classData = [
             'className' => $reflection->getShortName(),
@@ -1795,10 +1826,10 @@ final class DocumentationGenerator
         foreach ($method->getParameters() as $param) {
             // Get raw type without markdown links for the signature
             $paramStr = $this->getParameterType($param, $namespace, false) . ' ';
-            $paramStr .= ($param->isPassedByReference() ? '&' : '') . '$' . $param->getName();
+            $paramStr .= ($param->isPassedByReference() ? '&' : '') . ($param->isVariadic() ? '...' : '') . '$' . $param->getName();
 
             if ($param->isDefaultValueAvailable()) {
-                $paramStr .= ' = ' . $this->exportDefaultValue($param->getDefaultValue());
+                $paramStr .= ' = ' . $this->defaultValue($param);
             }
 
             $params[] = $paramStr;
@@ -1879,7 +1910,7 @@ final class DocumentationGenerator
                 if (null !== $paramType && ($withLinks || 1 === preg_match(self::SIGNATURE_TYPE, $paramType))) {
                     return $withLinks
                         ? $this->convertToMarkdownLink($paramType, $namespace, $currentFilePath, $this->importsOf($method))
-                        : $paramType;
+                        : $this->withoutAliases($paramType, $method);
                 }
             }
         }
@@ -1931,7 +1962,7 @@ final class DocumentationGenerator
             if (null !== $returnType && ($withLinks || 1 === preg_match(self::SIGNATURE_TYPE, $returnType))) {
                 return $withLinks
                     ? $this->convertToMarkdownLink($returnType, $namespace, $currentFilePath, $this->importsOf($method))
-                    : $returnType;
+                    : $this->withoutAliases($returnType, $method);
             }
         }
 
@@ -2633,6 +2664,23 @@ final class DocumentationGenerator
         }
 
         return $throws;
+    }
+
+    /**
+     * Write the classes a file imports under another name in full, because that name means nothing outside the file.
+     *
+     * @param string           $type
+     * @param ReflectionMethod $method The method the documented type is in
+     */
+    private function withoutAliases(string $type, ReflectionMethod $method): string
+    {
+        foreach ($this->importsOf($method) as $name => $class) {
+            if ($this->shortName($class) !== $name) {
+                $type = preg_replace_callback("/(?<![\\w\\\\]){$name}(?![\\w\\\\])/", static fn (): string => $class, $type) ?? $type;
+            }
+        }
+
+        return $type;
     }
 
     /**

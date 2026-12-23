@@ -7,7 +7,8 @@ namespace OpenFGA\Tests\Tools;
 use FilesystemIterator;
 use LogicException;
 use OpenFGA\Client;
-use OpenFGA\Tests\Support\DocumentationGenerator\Widget;
+use OpenFGA\Models\Enums\Consistency;
+use OpenFGA\Tests\Support\DocumentationGenerator\{Widget, WidgetSize};
 use OpenFGA\Tools\DocumentationGenerator;
 use PHPUnit\Framework\{Assert, Exception, ExpectationFailedException};
 use RecursiveDirectoryIterator;
@@ -369,6 +370,13 @@ describe('Documentation Generator methods', function (): void {
             ->and($list)->toContain('`list`&lt;`T`&gt; — The results, in order');
     });
 
+    test('name a class their file imports under another name in full in the signature', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetListInterface.md');
+
+        expect($content)->toContain('?' . Consistency::class . ' $freshness')
+            ->and($content)->not->toContain('Freshness');
+    });
+
     test('name a class outside the SDK in full', function (): void {
         $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetList.md');
 
@@ -385,6 +393,55 @@ describe('Documentation Generator methods', function (): void {
             ->and($interface)->toContain('| `callable(WidgetInterface): bool` ')
             ->and($interface)->toContain('[`WidgetInterface`](WidgetInterface.md) &#124; `null` — The widget');
     });
+});
+
+describe('Documentation Generator constructors', function (): void {
+    afterEach(function (): void {
+        TemporaryDirectories::removeAll();
+    });
+
+    test('come first on the page, under a heading the table of contents links to', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetFeed.md');
+
+        expect($content)->toContain("- [Methods](#methods)\n  - [Constructor](#constructor)\n  - [`reload()`](#reload)\n")
+            ->and($content)->toMatch('/## Methods\n\n### Constructor\n\n```php\npublic function __construct\(.+### reload\n/s')
+            ->and($content)->not->toContain('### __construct');
+    });
+
+    test('show their signature with default values', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetFeed.md');
+
+        expect($content)->toContain("public function __construct(\n    string \$url,\n    ?array \$options = null,\n")
+            ->and($content)->toContain("    int \$limit = 25,\n")
+            ->and($content)->toContain('WidgetSize $size = ' . WidgetSize::class . '::Small,')
+            ->and($content)->toContain("    string ...\$tags,\n)\n```\n\nConnect a widget to its data.\n");
+    });
+
+    test('describe their promoted parameters and exceptions from their own docblock', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetFeed.md');
+
+        expect($content)->toContain('| `array{size?: WidgetSize, title: string}` &#124; `null` ')
+            ->and($content)->toContain('| The options by name, or null for the defaults |')
+            ->and($content)->toMatch('/\| `\$url` +\| `string` +\| The address of the data +\|/')
+            ->and($content)->toContain("#### Throws\n\n- `InvalidArgumentException` — If the address is empty\n\n### reload\n");
+    });
+
+    test('name the constant a sensitive parameter defaults to, never its value', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetFeed.md');
+
+        expect($content)->toContain("    string \$token = self::TOKEN,\n    ?string \$secret = null,\n")
+            ->and($content)->not->toContain('evaluated-token');
+    });
+
+    test('are left out when they are private or marked @internal', function (string $page, string $method): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/' . $page);
+
+        expect($content)->toContain("- [Methods](#methods)\n  - [`{$method}()`](#{$method})\n")
+            ->and($content)->not->toContain('onstructor');
+    })->with([
+        'private' => ['WidgetBoard.md', 'blank'],
+        '@internal' => ['WidgetSession.md', 'end'],
+    ]);
 });
 
 describe('Documentation Generator translations', function (): void {
