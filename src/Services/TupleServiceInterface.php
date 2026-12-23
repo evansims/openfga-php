@@ -218,9 +218,9 @@ interface TupleServiceInterface
      * compared as strings, and is an `array<array-key, int>` because PHP turns a type named only
      * with digits, such as '10', into an int key.
      *
-     * `complete` is true when the server returned the last page, so the counts cover the whole
-     * store. It is false when `$maxItems` stopped the scan first, even if no tuples were left,
-     * and when `$maxItems` is below 1, which reads nothing and returns zero counts.
+     * `complete` is true when every tuple up to the end of the last page was counted, so the counts
+     * cover the whole store. It is false when `$maxItems` stopped the scan first, even if no tuples
+     * were left, and when `$maxItems` is below 1, which reads nothing and returns zero counts.
      *
      * An empty store ID fails with ClientError::Validation and sends nothing, whatever `$maxItems` is.
      * A page that fails fails the whole call, and the counts so far are discarded. A capped scan

@@ -96,11 +96,15 @@ interface StoreServiceInterface
      * to return a complete collection. It abstracts away the complexity of dealing
      * with continuation tokens for most use cases.
      *
+     * Pass `$maxItems` to stop after that many stores. Each page then asks only for what is still needed,
+     * at most 100 stores, and the collection never holds more than `$maxItems`, even when the server sends more.
+     *
      * When the server returns a continuation token it already returned in the same listing,
      * or 100 pages in a row that carry a token but no stores, the listing cannot finish, so this returns a Failure holding a NetworkException
      * (NetworkError::Unexpected) instead of requesting the same pages again.
      *
-     * @param  int|null                          $maxItems Maximum number of stores to retrieve (null for all)
+     * @param  int|null                          $maxItems The most stores to return (for example 100), or null for all; a
+     *                                                     value below 1 returns an empty collection and sends nothing
      * @return FailureInterface|SuccessInterface Success containing Stores collection, or Failure with error details
      *
      * @see https://openfga.dev/docs/api#/Stores/ListStores List Stores API reference

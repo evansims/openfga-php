@@ -22,6 +22,7 @@ use Throwable;
 
 use function fnmatch;
 use function mb_strlen;
+use function min;
 use function sprintf;
 use function trim;
 
@@ -41,6 +42,11 @@ use function trim;
  */
 final readonly class StoreService implements StoreServiceInterface
 {
+    /**
+     * The most stores the API returns in one page.
+     */
+    private const int MAX_PAGE_SIZE = 100;
+
     /**
      * Maximum allowed length for store names.
      */
@@ -265,12 +271,20 @@ final readonly class StoreService implements StoreServiceInterface
     public function listAllStores(?int $maxItems = null): FailureInterface | SuccessInterface
     {
         $allStores = new Stores;
+
+        if (null !== $maxItems && 1 > $maxItems) {
+            return new Success($allStores);
+        }
+
         $continuationToken = null;
         $itemsRetrieved = 0;
         $tokens = new ContinuationTokens;
 
         while (true) {
-            $result = $this->storeRepository->list($continuationToken);
+            $result = $this->storeRepository->list(
+                continuationToken: $continuationToken,
+                pageSize: null === $maxItems ? null : min(self::MAX_PAGE_SIZE, $maxItems - $itemsRetrieved),
+            );
 
             if ($result instanceof FailureInterface) {
                 return $result;
