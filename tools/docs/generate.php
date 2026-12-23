@@ -12,7 +12,9 @@ use function is_string;
 $autoloader = __DIR__ . '/vendor/autoload.php';
 
 if (! file_exists($autoloader)) {
-    exit("Error: Run 'composer install' in the tools/docs directory first.\n");
+    fwrite(STDERR, "Error: Run 'composer install --working-dir=tools/docs' in the project root first.\n");
+
+    exit(1);
 }
 
 require_once $autoloader;

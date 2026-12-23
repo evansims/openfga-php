@@ -226,6 +226,24 @@ describe('Documentation Generator descriptions', function (): void {
     });
 });
 
+describe('Documentation Generator entry point', function (): void {
+    afterEach(function (): void {
+        TemporaryDirectories::removeAll();
+    });
+
+    test('fails with the command to run when its own dependencies are not installed', function (): void {
+        $root = TemporaryDirectories::withFiles([
+            'tools/docs/generate.php' => (string) file_get_contents(__DIR__ . '/../../tools/docs/generate.php'),
+        ]);
+
+        $result = ToolProcess::run([PHP_BINARY, $root . '/tools/docs/generate.php'], $root);
+
+        expect($result['exitCode'])->toBe(1)
+            ->and($result['output'])->toContain("Run 'composer install --working-dir=tools/docs' in the project root first.")
+            ->and($root . '/docs/API')->not->toBeDirectory();
+    });
+});
+
 describe('Documentation Generator pages', function (): void {
     afterEach(function (): void {
         TemporaryDirectories::removeAll();
