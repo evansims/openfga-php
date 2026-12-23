@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Tests\Tools;
 
 use LogicException;
+use OpenFGA\Client;
 use OpenFGA\Tests\Support\DocumentationGenerator\Widget;
 use OpenFGA\Tools\DocumentationGenerator;
 use PHPUnit\Framework\{Assert, Exception, ExpectationFailedException};
@@ -167,7 +168,7 @@ describe('Documentation Generator and @internal', function (): void {
                 ->invoke($generator, new ReflectionClass(Widget::class)),
         );
 
-        expect(array_keys($interfaceMethods))->toBe(['render', 'reset']);
+        expect(array_keys($interfaceMethods))->toBe(['describe', 'render', 'reset']);
     });
 
     test('an @internal constant or enum case is not listed', function (): void {
@@ -191,6 +192,77 @@ describe('Documentation Generator and @internal', function (): void {
         expect($classPage)->toContain('[`WidgetInterface`](WidgetInterface.md)')
             ->and($classPage)->toContain('`WidgetCache`')
             ->and($classPage)->not->toContain('WidgetCache.md');
+    });
+});
+
+describe('Documentation Generator descriptions', function (): void {
+    afterEach(function (): void {
+        TemporaryDirectories::removeAll();
+    });
+
+    test('keep every line of a tag, on the interface and on the class that inherits it', function (string $page): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/' . $page);
+
+        expect($content)->toContain("The HTML attributes, such as `['id' => 'sales']`, or none for the default |")
+            ->and($content)->toMatch('/Escapes a value +\|/')
+            ->and($content)->toMatch("/The title, or null for the widget's own +\\|/")
+            ->and($content)->toContain(" — The title and the tags, or null when the widget is empty\n");
+    })->with(['WidgetInterface.md', 'Widget.md']);
+
+    test('keep every line of a constant and the marks a method opens with', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/Widget.md');
+
+        expect($content)->toContain('| The label shown above the widget, unless the dashboard gives it a title of its own,')
+            ->and($content)->toContain('**Important:** Joins this widget with another, keeping');
+    });
+
+    test('are escaped outside code spans only, and never end a table cell early', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/Widget.md');
+
+        expect($content)->toContain("keeping R&amp;D's &lt;b&gt;bold&lt;/b&gt; titles.")
+            ->and($content)->toContain('as in `$titles[\'sales\'] \| null`. |')
+            ->and($content)->toContain('or its `id\|name` |')
+            ->and($content)->toContain(' — The widgets by name &#124; or a message');
+    });
+});
+
+describe('Documentation Generator pages', function (): void {
+    afterEach(function (): void {
+        TemporaryDirectories::removeAll();
+    });
+
+    test('write types with their unions inside generics whole and valid nullable unions', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/Widget.md');
+
+        expect($content)->toContain(
+            '`array`&lt;`string`, `WidgetCache` &#124; [`WidgetInterface`](WidgetInterface.md)&gt; &#124; `string` — ',
+        )
+            ->and($content)->toContain('public function join(self|string|null $other)')
+            ->and($content)->toContain(', callable $escape, ?string $title)');
+    });
+
+    test('nest every method in the table of contents and end code blocks without a blank line', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/Widget.md');
+
+        expect($content)->toContain("- [Methods](#methods)\n  - [`cache()`](#cache)\n  - [`describe()`](#describe)\n")
+            ->and($content)->not->toContain("\n\n```\n");
+    });
+
+    test('fail the run when one cannot be written', function (): void {
+        $outputDir = TemporaryDirectories::withFiles([
+            'Client.md/file.md' => '',
+        ]);
+
+        $result = ToolProcess::run([
+            PHP_BINARY,
+            '-d',
+            'display_errors=0',
+            __DIR__ . '/../../tools/docs/generate.php',
+            '--out=' . $outputDir,
+        ]);
+
+        expect($result['output'])->toContain('Documentation was not generated: ' . Client::class . ': Could not write ')
+            ->and($result['exitCode'])->toBe(1);
     });
 });
 
