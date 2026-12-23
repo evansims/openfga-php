@@ -9,6 +9,7 @@
 - **Identifiers with whitespace:** the error for a tuple whose user or object holds whitespace now quotes at most 8 KiB of the identifier, with its control characters percent-encoded, so a line break reads `%0A` and a tab `%09`. Spaces are shown as before.
 - **Limits on listing stores:** `StoreService::listAllStores()` with a `maxItems` below 1 returns an empty collection without a request, so it no longer reports a server it can't reach. With a limit, its requests now carry a page size.
 - **Model calls with bad input:** `listAuthorizationModels()`, `getAuthorizationModel()`, and `createAuthorizationModel()` return a `Failure` for an empty store ID, where they threw a `ClientException`. If you catch that exception around the call, check the result or call `unwrap()` instead. `listAuthorizationModels()` with a page size below 1 now asks for 1 and succeeds, where it threw.
+- **Listing models through the model service:** `ModelServiceInterface::listAllModels()` is now `listModels()`, because it returns one page, as `StoreServiceInterface::listStores()` does. Rename your calls, and the method in any class of yours that implements the interface. `Client::listAuthorizationModels()` and the `models()` helper are unchanged.
 
 ### Added
 
@@ -19,6 +20,7 @@
 - Dropping a `streamedListObjects()` generator before its end closes the response's body right away. The client keeps its last response, so the connection could stay open until the next call.
 - `executeAssertions()` cuts the server's text in each result's `error` to 8 KiB and shows its control characters escaped, such as `%0A` or `%1B`, as exceptions already do. A server could forge lines or send escape sequences to the terminal of an assertion runner that prints it. `CheckError::getMessage()` still returns the server's text exactly as sent, and its documentation now says so.
 - The error for a tuple whose user or object holds whitespace cuts the identifier it quotes to 8 KiB and shows its control characters escaped. A server could make `readTuples()` or `read()` fail with a message of any length, holding line breaks and escape sequences.
+- `ModelServiceInterface::listAllModels()` is renamed to `listModels()`. It returns one page of models, and the old name promised all of them.
 
 ### Fixed
 
@@ -29,7 +31,7 @@
 - A batch check item refuses a correlation ID that ends with a line break, such as `"check-1\n"`, which the pattern let through and the server then refused. The error for a refused ID cuts it to 8 KiB and shows its control characters escaped.
 - A request is sent with its credentials whatever PSR-7 implementation you use. The SDK redacts a copy of each request for exceptions, events, and telemetry, and when the implementation changes requests in place, or its clones share their headers, it redacted the request it was about to send too. The server then got `Authorization: [redacted]`, and a client credentials token request went out with an empty body.
 - An event listener or telemetry provider that changes, reads, or closes the request it is given no longer affects the request the SDK sends. The two shared one body, and were the same object when the request held no credentials.
-- The API documentation describes what the code and OpenFGA do: `TupleServiceInterface::read()` and `listChanges()`, and `ModelServiceInterface::listAllModels()`, return one page. `listObjects()`, `listUsers()`, and the `users()` helper return at most 1,000 results by default. `expand()` returns a tree one level deep instead of every user, `writeAssertions()` replaces the stored assertions, and `createStore()` succeeds with the new store. Several examples that couldn't run, or printed the server's correlation IDs unescaped, are corrected.
+- The API documentation describes what the code and OpenFGA do: `TupleServiceInterface::read()` and `listChanges()` return one page. `listObjects()`, `listUsers()`, and the `users()` helper return at most 1,000 results by default. `expand()` returns a tree one level deep instead of every user, `writeAssertions()` replaces the stored assertions, and `createStore()` succeeds with the new store. Several examples that couldn't run, or printed the server's correlation IDs unescaped, are corrected.
 
 ## [1.8.0] - 2026-12-22
 

@@ -666,7 +666,7 @@ final class Client implements ClientInterface
             $store,
             null,
             static fn (ModelServiceInterface $service): FailureInterface | SuccessInterface => $service
-                ->listAllModels(
+                ->listModels(
                     continuationToken: $continuationToken,
                     pageSize: $pageSize,
                 ),

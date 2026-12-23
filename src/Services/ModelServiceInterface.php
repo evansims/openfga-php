@@ -135,7 +135,7 @@ interface ModelServiceInterface
      * @return FailureInterface|SuccessInterface Success with the ListAuthorizationModelsResponseInterface, or Failure
      *                                           with error details
      */
-    public function listAllModels(
+    public function listModels(
         ?string $continuationToken = null,
         ?int $pageSize = null,
     ): FailureInterface | SuccessInterface;

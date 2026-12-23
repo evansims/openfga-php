@@ -15,7 +15,7 @@ Service implementation for managing OpenFGA authorization models. Provides busin
   - [`createModel()`](#createmodel)
   - [`findModel()`](#findmodel)
   - [`getLatestModel()`](#getlatestmodel)
-  - [`listAllModels()`](#listallmodels)
+  - [`listModels()`](#listmodels)
   - [`validateModel()`](#validatemodel)
 
 </details>
@@ -146,10 +146,10 @@ the store has no models, is not the repository&#039;s, or the request fails
 
 ```
 
-### listAllModels
+### listModels
 
 ```php
-public function listAllModels(
+public function listModels(
     ?string $continuationToken = NULL,
     ?int $pageSize = NULL,
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface

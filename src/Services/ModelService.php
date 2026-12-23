@@ -166,7 +166,7 @@ final readonly class ModelService implements ModelServiceInterface
      * @inheritDoc
      */
     #[Override]
-    public function listAllModels(
+    public function listModels(
         ?string $continuationToken = null,
         ?int $pageSize = null,
     ): FailureInterface | SuccessInterface {
