@@ -566,6 +566,50 @@ describe('StreamedListObjectsResponse', function (): void {
         });
     });
 
+    test('closes the response body when the consumer stops early', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $body = new ScriptedStream([streamedResultLine(60) . "\n", streamedResultLine(60) . "\n"]);
+        $stream = StreamedListObjectsResponse::fromResponse(new Response(200, [], $body), $request, new SchemaValidator);
+
+        foreach ($stream as $item) {
+            expect($item)->toBeInstanceOf(StreamedListObjectsResponse::class);
+
+            break;
+        }
+
+        expect($body->closed)->toBeFalse();
+
+        unset($stream);
+
+        expect($body->closed)->toBeTrue();
+        expect($body->reads)->toBe(1);
+    });
+
+    test('leaves the response body open when the stream was read to its end', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $body = new ScriptedStream([streamedResultLine(60) . "\n"]);
+        $seen = [];
+
+        readStreamedObjects(new Response(200, [], $body), $request, $seen);
+
+        expect($seen)->toHaveCount(1);
+        expect($body->closed)->toBeFalse();
+    });
+
+    test('leaves the response body open when the stream fails, since the exception carries it', function (): void {
+        $request = new Request('POST', 'https://fga.example.test/stores/store-1/streamed-list-objects');
+        $body = new ScriptedStream([streamedResultLine(60) . "\n", new RuntimeException('connection reset')]);
+        $response = new Response(200, [], $body);
+        $seen = [];
+
+        expect(function () use ($response, $request, &$seen): void {
+            readStreamedObjects($response, $request, $seen);
+        })->toThrow(NetworkException::class);
+
+        expect($seen)->toHaveCount(1);
+        expect($body->closed)->toBeFalse();
+    });
+
     test('processes single object correctly', function (): void {
         $request = $this->createStub(RequestInterface::class);
         $validator = new SchemaValidator;

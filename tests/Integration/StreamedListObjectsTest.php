@@ -12,8 +12,10 @@ use OpenFGA\Responses\{CreateAuthorizationModelResponse, StreamedListObjectsResp
 use OpenFGA\Results\FailureInterface;
 use OpenFGA\Results\{SuccessInterface};
 
+use function array_map;
 use function count;
-use function OpenFGA\{tuple, tuples};
+use function OpenFGA\{changes, models, objects, read, tuple, tuples};
+use function range;
 
 describe('StreamedListObjects Integration', function (): void {
     beforeEach(function (): void {
@@ -35,6 +37,46 @@ describe('StreamedListObjects Integration', function (): void {
         if (isset($this->storeId)) {
             $this->client->deleteStore($this->storeId);
         }
+    });
+
+    test('the listing helpers stop at a limit', function (): void {
+        $dsl = '
+        model
+          schema 1.1
+
+        type user
+
+        type document
+          relations
+            define reader: [user]
+        ';
+
+        $typeDefinitions = $this->client->dsl($dsl)->unwrap()->getTypeDefinitions();
+        $modelIds = [];
+
+        for ($i = 0; 3 > $i; ++$i) {
+            $modelIds[] = $this->client->createAuthorizationModel($this->storeId, $typeDefinitions)->unwrap()->getModel();
+        }
+
+        $this->client->writeTuples(
+            store: $this->storeId,
+            model: $modelIds[2],
+            writes: tuples(...array_map(
+                static fn (int $n) => tuple('user:alice', 'reader', "document:{$n}"),
+                range(1, 5),
+            )),
+        )->unwrap();
+
+        $models = models($this->client, $this->storeId, maxItems: 2);
+
+        expect(array_map(static fn ($model): string => $model->getId(), $models))->toBe([$modelIds[2], $modelIds[1]]);
+        expect(models($this->client, $this->storeId, maxItems: 60))->toHaveCount(3);
+        expect(read($this->client, $this->storeId, pageSize: 2, maxItems: 3))->toHaveCount(3);
+        expect(changes($this->client, $this->storeId, pageSize: 2, maxItems: 3))->toHaveCount(3);
+        expect(objects('document', 'reader', 'user:alice', $this->client, $this->storeId, $modelIds[2], maxItems: 3))
+            ->toHaveCount(3);
+        expect(objects('document', 'reader', 'user:alice', $this->client, $this->storeId, $modelIds[2]))
+            ->toHaveCount(5);
     });
 
     test('streams objects that user has relationship with', function (): void {

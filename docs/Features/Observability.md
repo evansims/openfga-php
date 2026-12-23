@@ -454,7 +454,7 @@ foreach ($stream as $streamed) {
 unset($stream);
 ```
 
-The `objects()` helper reads the stream to its end before it returns, so its span always ends.
+The `objects()` helper reads the stream to its end, or drops it once it has `maxItems` objects, before it returns, so its span always ends.
 
 ## Related topics
 

@@ -256,6 +256,10 @@ final readonly class TupleService implements TupleServiceInterface
                 }
 
                 foreach ($response->getTuples() as $tuple) {
+                    if (null !== $maxItems && $counted >= $maxItems) {
+                        return new Success($this->statistics($counted, $types, $relations, $users, false));
+                    }
+
                     $key = $tuple->getKey();
                     $objectType = $this->typeOf($key->getObject());
                     $relation = $objectType . '#' . $key->getRelation();

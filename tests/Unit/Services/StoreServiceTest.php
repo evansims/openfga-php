@@ -225,6 +225,100 @@ describe('listAllStores', function (): void {
         expect($limitedStores)->toHaveCount(3);
     });
 
+    it('returns an empty collection and sends nothing for a limit below one', function (int $maxItems): void {
+        $this->mockRepository->expects($this->never())->method($this->anything());
+
+        $result = $this->service->listAllStores($maxItems);
+
+        expect($result)->toBeInstanceOf(Success::class);
+        expect($result->unwrap())->toBeInstanceOf(Stores::class)->toHaveCount(0);
+    })->with([
+        'zero' => [0],
+        'negative' => [-5],
+    ]);
+
+    it('asks each page only for the stores it still needs', function (int $maxItems, array $pageSizes): void {
+        $sent = [];
+
+        $this->mockRepository
+            ->expects(test()->exactly(count($pageSizes)))
+            ->method('list')
+            ->willReturnCallback(static function (?string $token, ?int $pageSize) use (&$sent): Success {
+                $sent[] = $pageSize;
+                $page = count($sent);
+                $ids = array_map(static fn (int $i): string => "store-{$page}-{$i}", range(1, $pageSize ?? 1));
+
+                return new Success(new ListStoresResponse(storesNamed(...$ids), "token-{$page}"));
+            });
+
+        $result = $this->service->listAllStores($maxItems);
+
+        expect($sent)->toBe($pageSizes);
+        expect($result->unwrap())->toHaveCount($maxItems);
+    })->with([
+        'one store' => [1, [1]],
+        'less than a page' => [3, [3]],
+        'exactly a page' => [100, [100]],
+        'more than a page' => [250, [100, 100, 50]],
+    ]);
+
+    it('asks for the rest when a page holds fewer stores than it asked for', function (): void {
+        $sent = [];
+
+        $this->mockRepository
+            ->expects(test()->exactly(2))
+            ->method('list')
+            ->willReturnCallback(static function (?string $token, ?int $pageSize) use (&$sent): Success {
+                $sent[] = [$token, $pageSize];
+
+                return new Success(null === $token
+                    ? new ListStoresResponse(storesNamed('store-1', 'store-2'), 'token-1')
+                    : new ListStoresResponse(storesNamed('store-3'), null));
+            });
+
+        expect($this->service->listAllStores(5)->unwrap())->toHaveCount(3);
+        expect($sent)->toBe([[null, 5], ['token-1', 3]]);
+    });
+
+    it('returns no more than the limit when the server sends more than it was asked for', function (
+        ?string $token,
+    ): void {
+        $this->mockRepository
+            ->expects(test()->once())
+            ->method('list')
+            ->with(null, 2)
+            ->willReturn(new Success(new ListStoresResponse(storesNamed('store-1', 'store-2', 'store-3'), $token)));
+
+        $stores = $this->service->listAllStores(2)->unwrap();
+
+        expect($stores)->toHaveCount(2);
+        expect($stores->get(0)->getId())->toBe('store-1');
+        expect($stores->get(1)->getId())->toBe('store-2');
+    })->with([
+        'a token' => ['token-1'],
+        'no token' => [null],
+    ]);
+
+    it('sends no page size without a limit', function (): void {
+        $sent = [];
+
+        $this->mockRepository
+            ->expects(test()->exactly(2))
+            ->method('list')
+            ->willReturnCallback(static function (
+                ?string $token = null,
+                ?int $pageSize = null,
+                ?string $name = null,
+            ) use (&$sent): Success {
+                $sent[] = [$token, $pageSize, $name];
+
+                return new Success(new ListStoresResponse(storesNamed('store-1'), null === $token ? 'token-1' : null));
+            });
+
+        expect($this->service->listAllStores()->unwrap())->toHaveCount(2);
+        expect($sent)->toBe([[null, null, null], ['token-1', null, null]]);
+    });
+
     it('returns a Failure when a token repeats', function (array $tokens, int $requests): void {
         $responses = array_map(
             static fn (string $token): Success => new Success(new ListStoresResponse(storesNamed('store-1'), $token)),

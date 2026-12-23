@@ -47,6 +47,8 @@ Use the `checks` helper to check multiple permissions at once. It takes the clie
 
 [Snippet](../../examples/snippets/queries-batch-check.php#client)
 
+A check's error message is the server's text exactly as sent, so cut and escape it, as here, before you print or log it.
+
 </details>
 
 ### List accessible objects

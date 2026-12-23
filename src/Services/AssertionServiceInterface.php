@@ -93,7 +93,8 @@ interface AssertionServiceInterface
      * `assertion_1` and so on, in the order the collection yields the assertions, and each entry holds
      * `assertion`, `expected`, `actual` (the server's answer, or `null` when it gave none), `passed`
      * and `error`. `error` is the server's message for that assertion, the server's error as JSON when
-     * it carries no message, or a note that the server returned no result; otherwise it is `null`. An
+     * it carries no message, or a note that the server returned no result; otherwise it is `null`. Text
+     * from the server is cut to 8 KiB and its control characters are escaped, so a line break reads `%0A`. An
      * assertion passes only when it has no error and `actual` equals `expected`. Because
      * `success_rate` is rounded, a large suite can read `100.0` while `failed` is not 0; test
      * `failed === 0` to know that every assertion passed.

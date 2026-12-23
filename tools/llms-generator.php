@@ -419,18 +419,18 @@ final readonly class LlmsGenerator
             $result = $client->check(
                 store: 'store_123',
                 model: 'model_456',
-                tupleKey: new TupleKey('user:alice', 'viewer', 'document:readme')
+                tuple: new TupleKey('user:alice', 'viewer', 'document:readme')
             );
 
-            if ($result->success()) {
-                $allowed = $result->value()->getAllowed();
+            if ($result->succeeded()) {
+                $allowed = $result->unwrap()->getAllowed();
             }
             ```
 
             #### Batch Authorization Checks
             ```php
+            use OpenFGA\Models\{BatchCheckItem, TupleKey};
             use OpenFGA\Models\Collections\BatchCheckItems;
-            use OpenFGA\Models\BatchCheckItem;
 
             $checks = new BatchCheckItems([
                 new BatchCheckItem(
@@ -471,6 +471,7 @@ final readonly class LlmsGenerator
             #### Writing Relationship Tuples
             ```php
             use OpenFGA\Models\Collections\TupleKeys;
+            use OpenFGA\Models\TupleKey;
 
             $writes = new TupleKeys([
                 new TupleKey('user:alice', 'owner', 'document:budget'),
@@ -494,8 +495,8 @@ final readonly class LlmsGenerator
                 user: 'user:alice'
             );
 
-            if ($result->success()) {
-                $documents = $result->value()->getObjects();
+            if ($result->succeeded()) {
+                $documents = $result->unwrap()->getObjects();
             }
             ```
 
@@ -504,18 +505,32 @@ final readonly class LlmsGenerator
             The SDK uses the Result pattern instead of exceptions for expected failures:
 
             ```php
+            use OpenFGA\Models\TupleKey;
+
             // Handle results with method chaining
-            $documents = $client->listObjects(...)
-                ->success(fn($response) => echo "Found objects!")
-                ->failure(fn($error) => echo "Error: " . $error->getMessage())
-                ->unwrap(); // Gets value or throws exception
+            $documents = $client->listObjects(
+                store: 'store_123',
+                model: 'model_456',
+                type: 'document',
+                relation: 'viewer',
+                user: 'user:alice'
+            )
+                ->success(fn ($response) => print "Found objects!\n")
+                ->failure(fn ($error) => print "Error: {$error->getMessage()}\n")
+                ->unwrap() // Gets the response or throws the exception
+                ->getObjects();
 
             // Handle results with conditionals
-            $result = $client->check(...);
-            if ($result->success()) {
-                $allowed = $result->value()->getAllowed();
+            $result = $client->check(
+                store: 'store_123',
+                model: 'model_456',
+                tuple: new TupleKey('user:alice', 'viewer', 'document:readme')
+            );
+
+            if ($result->succeeded()) {
+                $allowed = $result->unwrap()->getAllowed();
             } else {
-                $error = $result->error();
+                $error = $result->err();
                 // Handle error
             }
             ```
@@ -525,6 +540,7 @@ final readonly class LlmsGenerator
             #### Pre-shared Key
             ```php
             use OpenFGA\Authentication\TokenAuthentication;
+            use OpenFGA\Client;
 
             $auth = new TokenAuthentication('your-api-key');
             $client = new Client(
@@ -536,6 +552,7 @@ final readonly class LlmsGenerator
             #### OAuth 2.0 Client Credentials
             ```php
             use OpenFGA\Authentication\ClientCredentialAuthentication;
+            use OpenFGA\Client;
 
             $auth = new ClientCredentialAuthentication(
                 clientId: 'your-client-id',
@@ -560,13 +577,15 @@ final readonly class LlmsGenerator
 
             #### Laravel Service Provider
             ```php
-            // In config/app.php
-            'providers' => [
-                OpenFGA\Integration\ServiceProvider::class,
-            ],
+            use OpenFGA\{Client, ClientInterface};
+
+            // In the register() method of a service provider of your own
+            $this->app->singleton(ClientInterface::class, static fn (): ClientInterface => new Client(
+                url: config('openfga.url')
+            ));
             ```
 
-            The service provider registers the OpenFGA client in the container and provides configuration through Laravel's config system.
+            The SDK has no Laravel service provider, so bind the client in one of yours. `OpenFGA\Integration\ServiceProvider` is for containers that use `tbachert/spi`, and it doesn't register the client.
 
             ### Key Architecture Concepts
 

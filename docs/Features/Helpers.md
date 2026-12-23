@@ -306,7 +306,7 @@ For a conditional tuple such as the earlier `in_office_hours` one, pass the valu
 
 ### Finding accessible objects
 
-The `objects()` helper streams every object of a type that a user has a relation to, and collects them into an array. It throws when the request fails or the stream breaks part-way, so an empty array always means the user has access to nothing:
+The `objects()` helper streams every object of a type that a user has a relation to, and collects them into an array. It throws when the request fails or the stream breaks part-way, so an empty array always means the user has access to nothing. To stop early, pass `maxItems`, as [Limiting a listing](#limiting-a-listing) shows:
 
 ```php
 use function OpenFGA\objects;
@@ -367,7 +367,7 @@ echo 'Viewers: ' . implode(', ', $viewers) . "\n";
 
 ### User type filters
 
-The `filter()` helper builds a user type filter, with an optional relation for usersets. `filters()` builds the collection that the Client's `listUsers()` takes:
+The `filter()` helper builds a user type filter, with an optional relation for usersets. `filters()` puts a filter in the collection that the Client's `listUsers()` takes. OpenFGA v1.23.1 accepts exactly one filter there too, so make one call for each type of user:
 
 ```php
 use function OpenFGA\{filter, filters};
@@ -375,12 +375,13 @@ use function OpenFGA\{filter, filters};
 $userFilter = filter('user');
 $groupMemberFilter = filter('group', 'member');
 
-$filterCollection = filters(filter('user'), filter('group', 'member'));
+$onlyUsers = filters($userFilter);
+$onlyGroupMembers = filters($groupMemberFilter);
 ```
 
 ### Reading tuples
 
-The `read()` helper reads every page of tuples that match a filter and returns them as an array of tuple keys:
+The `read()` helper reads every page of tuples that match a filter, unless you [limit it](#limiting-a-listing), and returns them as an array of tuple keys:
 
 ```php
 use OpenFGA\Models\Enums\Consistency;
@@ -405,11 +406,11 @@ foreach ($annesDocuments as $tupleKey) {
 }
 ```
 
-An empty `relation` matches any relation. The filter needs at least an object type: `document:` matches every document, while a filter with only a user is refused.
+An empty `relation` matches any relation. The filter needs an object type, and with it an object ID, a user, or both. The server refuses a filter with only a user, such as `user:anne`, or only an object type, such as `document:`.
 
 ### Listing tuple changes
 
-The `changes()` helper reads every page of the store's change log, oldest first. Narrow it by object type or start time:
+The `changes()` helper reads every page of the store's change log, oldest first, unless you [limit it](#limiting-a-listing). Narrow it by object type or start time:
 
 ```php
 use function OpenFGA\changes;
@@ -431,7 +432,7 @@ foreach ($documentChanges as $change) {
 
 ### Listing authorization models
 
-The `models()` helper reads every page of a store's authorization models, newest first:
+The `models()` helper reads every page of a store's authorization models, newest first, unless you [limit it](#limiting-a-listing):
 
 ```php
 use function OpenFGA\models;
@@ -445,6 +446,38 @@ foreach ($models as $model) {
     echo "Model: {$model->getId()}\n";
 }
 ```
+
+### Limiting a listing
+
+`read()`, `changes()`, `models()`, and `objects()` hold everything they gather in memory, and by default they gather everything the server returns. For a large store, set `maxItems`, or page with the client's own `readTuples()`, `listTupleChanges()`, and `listAuthorizationModels()`, or read `streamedListObjects()` as it arrives:
+
+```php
+use function OpenFGA\{models, objects, read};
+
+$firstTuples = read(
+    client: $client,
+    store: $storeId,
+    maxItems: 1_000,
+);
+
+$latestModels = models(
+    client: $client,
+    store: $storeId,
+    maxItems: 5,
+);
+
+$someDocuments = objects(
+    type: 'document',
+    relation: 'viewer',
+    user: 'user:anne',
+    client: $client,
+    store: $storeId,
+    model: $modelId,
+    maxItems: 100,
+);
+```
+
+A helper stops as soon as it has that many items, and never returns more. It doesn't tell you whether the server had more to give, so ask for one more than you need if that matters. A limit below 1 returns an empty array without calling the server, so for `objects()` that empty array says nothing about access.
 
 ### Batch write operations
 

@@ -131,7 +131,7 @@ You can't raise that limit, and a valid answer never comes near it. A larger one
 
 The limit counts the bytes of the body, and decoding them takes far more memory. JSON made of many small objects decodes to about 50 times its size: on PHP 8.6, a 16 MiB body took about 850 MB. So the default limit doesn't keep such a response to a listing or a read within a `memory_limit` of 128 MB, or even 512 MB, and PHP stops with a fatal error you can't catch. The operations held to 1 MiB need about 75 MB to spare at worst, whatever `httpMaxResponseBytes` is.
 
-To choose `httpMaxResponseBytes`, take your `memory_limit`, subtract what your application already uses at its peak, and divide the rest by 75. That covers the worst case we measured for a whole call, about 60 times the body, with some room to spare. With a `memory_limit` of 128 MB and an application that uses 40 MB, that's a little over 1 MB, so set `httpMaxResponseBytes: 1_000_000`. If your application only checks permissions and writes tuples, the 1 MiB limit already covers it as long as it has those 75 MB, and you can leave the setting alone. The 4 MiB limit in the example below needs about 315 MB to spare. If a limit that low refuses responses you need, ask for smaller pages or raise `memory_limit`.
+To choose `httpMaxResponseBytes`, take your `memory_limit`, subtract what your application already uses at its peak, and divide the rest by 75. That covers the worst case we measured for a whole call, about 60 times the body, with some room to spare. With a `memory_limit` of 128 MB and an application that uses 40 MB, that's a little over 1 MB, so set `httpMaxResponseBytes: 1_000_000`. If your application only checks permissions and writes tuples, the 1 MiB limit already covers it as long as it has those 75 MB, and you can leave the setting alone. The 4 MiB limit in the example below needs about 315 MB to spare. If a limit that low refuses responses you need, ask for smaller pages or raise `memory_limit`. The limit holds for one response, so to bound what a helper gathers over many pages or from a stream, pass `maxItems`, as [Limiting a listing](Helpers.md#limiting-a-listing) shows.
 
 A few other limits are fixed:
 
@@ -181,6 +181,8 @@ When you pass no client and the SDK discovers Symfony's, it turns redirects off 
 - After 100 lines in a row without a result, it fails with a `NetworkException` of kind `NetworkError::Unexpected`.
 - When it stops sending before it ends, it fails with a `NetworkException` of kind `NetworkError::Request` once a read reports a timeout, or after 100 reads in a row return nothing. A read that blocks waits as long as your HTTP client's read timeout allows, so set one.
 - When the server sends an error in the stream, it fails with a `NetworkException` of kind `NetworkError::Unexpected` whose `context()` carries the server's message.
+
+If you stop reading early and drop the stream, the SDK closes the response's body.
 
 The objects you've read before the failure stay yours, so you can tell a short answer from a broken one. With the `$client`, `$storeId`, and `$modelId` from the web request example:
 

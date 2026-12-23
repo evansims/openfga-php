@@ -181,9 +181,9 @@ public function getUserFilters(): UserTypeFiltersInterface
 
 ```
 
-Get the user type filters to apply to results. Returns a collection of filters that control which types of users are included in the results. This allows you to narrow the scope of the query to specific user types, such as individual users, groups, or service accounts, based on your application&#039;s needs. User filters help optimize performance and focus results by excluding user types that are not relevant to the current operation.
+Get the user type filters to apply to results. Returns a collection of filters that control which types of users are included in the results. This allows you to narrow the scope of the query to specific user types, such as individual users, groups, or service accounts, based on your application&#039;s needs. OpenFGA v1.23.1 accepts exactly one filter per request, so send one request for each type. User filters help optimize performance and focus results by excluding user types that are not relevant to the current operation.
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListUsersRequestInterface.php#L141)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListUsersRequestInterface.php#L143)
 
 #### Returns
 

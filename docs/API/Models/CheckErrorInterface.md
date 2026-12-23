@@ -52,12 +52,13 @@ Get the code the server gives when the check itself was wrong. The server sets t
 $code = $result->getError()?->getInputError();
 
 if (null !== $code) {
+    $code = json_encode(substr($code, 0, 1_000), JSON_INVALID_UTF8_SUBSTITUTE);
     echo "Check {$correlationId} was refused ({$code}); correct the check or the model\n";
 }
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L52)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L54)
 
 #### Returns
 
@@ -81,7 +82,7 @@ if (null !== $result->getError()?->getInternalError()) {
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L71)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L73)
 
 #### Returns
 
@@ -100,18 +101,21 @@ public function getMessage(): string|null
 
 ```
 
-Get the server&#039;s description of what went wrong. Use this text in logs and diagnostics. It explains the failure in words, for example which relation was not found, while the codes say what kind of failure it was.
+Get the server&#039;s description of what went wrong. Use this text in logs and diagnostics. It explains the failure in words, for example which relation was not found, while the codes say what kind of failure it was. It is the server&#039;s text exactly as sent, so it can be long and can hold control characters, such as line breaks and terminal escape sequences: cut and escape it before it goes to a log or a terminal.
 
 **Log why a check of a batch failed:**
 
 ```php
 $message = $result->getError()?->getMessage() ?? 'no message from the server';
 
-$logger->warning("Check {$correlationId} failed: {$message}");
+$logger->warning("Check {$correlationId} failed: " . json_encode(
+    substr($message, 0, 1_000),
+    JSON_INVALID_UTF8_SUBSTITUTE,
+));
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L89)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L96)
 
 #### Returns
 
@@ -130,7 +134,7 @@ public function jsonSerialize(): array
 
 ```
 
-[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L95)
+[View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckErrorInterface.php#L102)
 
 #### Returns
 

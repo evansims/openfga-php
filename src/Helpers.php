@@ -35,7 +35,11 @@ use OpenFGA\{Translation\Translator};
 use ReflectionException;
 use Throwable;
 
+use function array_slice;
+use function count;
 use function is_string;
+use function max;
+use function min;
 
 // ==============================================================================
 // Models Helpers
@@ -756,37 +760,46 @@ function revoke(
  * matching the query are retrieved, making it easy to work with large datasets
  * without manual pagination handling.
  *
+ * Everything it reads is held in memory. For a large store, set `$maxItems`, or page with the client's own
+ * readTuples().
+ *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client and store.
  *
  * @param ?ClientInterface           $client      The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null $store       The store to read from (optional if in context)
  * @param ?TupleKeyInterface         $tuple       Optional tuple key to filter results (null reads all tuples);
- *                                                a condition on it is not sent
- * @param int                        $pageSize    Number of tuples per page (default: 50, max: 1000)
+ *                                                a condition on it is not sent. A filter needs an object type, and
+ *                                                with it an object ID, a user, or both
+ * @param int                        $pageSize    Number of tuples per page (default: 50); a value above 100 asks for 100,
+ *                                                and one below 1 asks for 50
  * @param ?Consistency               $consistency Optional consistency level for the query
+ * @param ?int                       $maxItems    The most tuples to return (for example 1000), or null for all; it stops
+ *                                                once it has them, and a value below 1 returns none and sends nothing
  *
  * @throws ClientException  If required parameters are missing and not available in context
  * @throws NetworkException If the server returns a continuation token it already returned, or 100 pages in a row
  *                          that carry a token but no results
  * @throws Throwable        If the read operation fails
  *
- * @return array<TupleKeyInterface> Array of all tuples matching the query
+ * @return array<TupleKeyInterface> Array of all tuples matching the query, or the first $maxItems of them
  *
  * @example Reading all tuples with explicit parameters
  * $allTuples = read($client, $store);
  * foreach ($allTuples as $tuple) {
  *     echo "{$tuple->getUser()} {$tuple->getRelation()} {$tuple->getObject()}\n";
  * }
- * @example Reading tuples with filtering
- * $userTuples = read($client, $store, tuple('user:anne', '', ''));
+ * @example Reading one user's tuples on documents
+ * $annesTuples = read($client, $store, tuple('user:anne', '', 'document:'));
  * @example Using with context (no explicit client/store needed)
  * context(function() {
  *     $allTuples = read();
  *     return count($allTuples);
  * }, client: $client, store: $store);
  * @example Reading with specific page size and consistency
- * $tuples = read($client, $store, pageSize: 100, consistency: Consistency::HigherConsistency);
+ * $tuples = read($client, $store, pageSize: 100, consistency: Consistency::HIGHER_CONSISTENCY);
+ * @example Reading at most 1000 tuples from a large store
+ * $tuples = read($client, $store, maxItems: 1000);
  *
  * @see https://openfga.dev/docs/getting-started/reading-tuples Reading relationship tuples
  */
@@ -796,6 +809,7 @@ function read(
     ?TupleKeyInterface $tuple = null,
     int $pageSize = 50,
     ?Consistency $consistency = null,
+    ?int $maxItems = null,
 ): array {
     // Ensure pageSize is positive
     if (0 >= $pageSize) {
@@ -804,6 +818,10 @@ function read(
     // Fall back to context if parameters not provided
     $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
+
+    if (null !== $maxItems && 1 > $maxItems) {
+        return [];
+    }
 
     $allTuples = [];
     $continuationToken = null;
@@ -814,7 +832,7 @@ function read(
         $response = $client->readTuples(
             store: $store,
             tuple: $tuple,
-            pageSize: $pageSize,
+            pageSize: null === $maxItems ? $pageSize : max(1, min($pageSize, $maxItems - count($allTuples))),
             continuationToken: $continuationToken,
             consistency: $consistency,
         )->unwrap();
@@ -822,6 +840,10 @@ function read(
         // Add tuples from this page to our collection
         foreach ($response->getTuples() as $responseTuple) {
             $allTuples[] = $responseTuple->getKey();
+        }
+
+        if (null !== $maxItems && count($allTuples) >= $maxItems) {
+            return array_slice($allTuples, 0, $maxItems);
         }
 
         $continuationToken = $response->getContinuationToken();
@@ -850,21 +872,26 @@ function read(
  * the history of relationship modifications (creates and deletes) in your authorization
  * store, essential for auditing, debugging, and maintaining consistency.
  *
+ * Everything it reads is held in memory. For a large store, set `$maxItems`, or page with the client's own
+ * listTupleChanges().
+ *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client and store.
  *
  * @param ?ClientInterface           $client    The OpenFGA client (optional if in context)
  * @param StoreInterface|string|null $store     The store to list changes from (optional if in context)
- * @param int                        $pageSize  Number of changes per page (default: 50, must be positive)
+ * @param int                        $pageSize  Number of changes per page (default: 50); a value above 100 asks for 100,
+ *                                              and one below 1 asks for 50
  * @param ?string                    $type      Filter changes by object type (optional)
  * @param ?DateTimeImmutable         $startTime Only include changes at or after this time (optional)
+ * @param ?int                       $maxItems  The most changes to return (for example 1000), or null for all; it stops
+ *                                              once it has them, and a value below 1 returns none and sends nothing
  *
- * @throws ClientException          If required parameters are missing and not available in context
- * @throws InvalidArgumentException If pageSize is not positive
- * @throws NetworkException         If the server returns a continuation token it already returned on a page of changes
- * @throws Throwable                If the operation fails
+ * @throws ClientException  If required parameters are missing and not available in context
+ * @throws NetworkException If the server returns a continuation token it already returned on a page of changes
+ * @throws Throwable        If the operation fails
  *
- * @return array<TupleChangeInterface> Array of all tuple changes in the store
+ * @return array<TupleChangeInterface> Array of all tuple changes in the store, or the first $maxItems of them
  *
  * @example Get all changes in a store with explicit parameters
  * $allChanges = changes($client, $store);
@@ -882,6 +909,8 @@ function read(
  * }, client: $client, store: $store);
  * @example Custom page size for large datasets
  * $changes = changes($client, $store, pageSize: 100);
+ * @example Get at most 500 changes since yesterday
+ * $changes = changes($client, $store, startTime: new DateTimeImmutable('-1 day'), maxItems: 500);
  *
  * @see https://openfga.dev/docs/interacting/read-tuple-changes Reading tuple changes
  */
@@ -891,6 +920,7 @@ function changes(
     int $pageSize = 50,
     ?string $type = null,
     ?DateTimeImmutable $startTime = null,
+    ?int $maxItems = null,
 ): array {
     // Ensure pageSize is positive
     if (0 >= $pageSize) {
@@ -899,6 +929,10 @@ function changes(
     // Fall back to context if parameters not provided
     $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
+
+    if (null !== $maxItems && 1 > $maxItems) {
+        return [];
+    }
 
     $allChanges = [];
     $continuationToken = null;
@@ -909,7 +943,7 @@ function changes(
         $response = $client->listTupleChanges(
             store: $store,
             continuationToken: $continuationToken,
-            pageSize: $pageSize,
+            pageSize: null === $maxItems ? $pageSize : max(1, min($pageSize, $maxItems - count($allChanges))),
             type: $type,
             startTime: $startTime,
         )->unwrap();
@@ -917,6 +951,10 @@ function changes(
         // Add changes from this page to our collection
         foreach ($response->getChanges() as $change) {
             $allChanges[] = $change;
+        }
+
+        if (null !== $maxItems && count($allChanges) >= $maxItems) {
+            return array_slice($allChanges, 0, $maxItems);
         }
 
         $continuationToken = $response->getContinuationToken();
@@ -1075,7 +1113,11 @@ function model(AuthorizationModelInterface $model, ?ClientInterface $client = nu
  * which efficiently retrieves all objects of a given type that a user has access to
  * through a specific relationship. Unlike the regular listObjects method, this streams
  * results without pagination limitations. A failed request or a stream that breaks
- * part-way throws, so an empty array always means the user has access to nothing.
+ * part-way throws, so an empty array always means the user has access to nothing,
+ * unless `$maxItems` is below 1.
+ *
+ * Everything it reads is held in memory. For a large result, set `$maxItems`, or read the stream yourself with
+ * the client's own streamedListObjects().
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client, store, and model.
@@ -1091,11 +1133,14 @@ function model(AuthorizationModelInterface $model, ?ClientInterface $client = nu
  * @param ?object                                 $context          Optional context for condition evaluation
  * @param ?TupleKeysInterface                     $contextualTuples Optional contextual tuples for the query
  * @param ?Consistency                            $consistency      Optional consistency level for the query
+ * @param ?int                                    $maxItems         The most objects to return (for example 1000), or null
+ *                                                                  for all; it closes the stream once it has them, and a
+ *                                                                  value below 1 returns none and sends nothing
  *
  * @throws ClientException If the client or store is missing and not available in context
  * @throws Throwable       If the request fails or the stream reports an error part-way through
  *
- * @return array<string> Array of object IDs the user has the specified relation to
+ * @return array<string> Array of object IDs the user has the specified relation to, or the first $maxItems of them
  *
  * @example Find all documents a user can view with explicit parameters
  * $documents = objects('document', 'viewer', 'user:anne', $client, $store, $model);
@@ -1110,6 +1155,8 @@ function model(AuthorizationModelInterface $model, ?ClientInterface $client = nu
  * context(function() {
  *     return objects('document', 'viewer', 'user:anne');
  * }, client: $client, store: $store, model: $model);
+ * @example Find at most 100 documents a user can view
+ * $documents = objects('document', 'viewer', 'user:anne', $client, $store, $model, maxItems: 100);
  *
  * @see https://openfga.dev/docs/getting-started/perform-list-objects Listing objects
  */
@@ -1123,10 +1170,15 @@ function objects(
     ?object $context = null,
     ?TupleKeysInterface $contextualTuples = null,
     ?Consistency $consistency = null,
+    ?int $maxItems = null,
 ): array {
     $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
     $model ??= Context::getModel();
+
+    if (null !== $maxItems && 1 > $maxItems) {
+        return [];
+    }
 
     /** @var Generator<int, Responses\StreamedListObjectsResponseInterface> $generator */
     $generator = $client->streamedListObjects(
@@ -1144,6 +1196,10 @@ function objects(
 
     foreach ($generator as $streamedResponse) {
         $objects[] = $streamedResponse->getObject();
+
+        if (null !== $maxItems && count($objects) >= $maxItems) {
+            break;
+        }
     }
 
     return $objects;
@@ -1155,19 +1211,27 @@ function objects(
  * This helper provides a simplified way to retrieve all authorization models from a store,
  * automatically handling pagination to collect all available models. Unlike the regular
  * listAuthorizationModels method, this continues fetching until all models are retrieved.
+ * The models come newest first.
+ *
+ * Everything it reads is held in memory. For a large store, set `$maxItems`, or page with the client's own
+ * listAuthorizationModels(). With `$maxItems`, it asks for at most 50 models per page, which is the server's
+ * default page size.
  *
  * Parameters can be omitted when using the context() helper, which provides
  * ambient values for client and store.
  *
- * @param ?ClientInterface           $client The OpenFGA client (optional if in context)
- * @param StoreInterface|string|null $store  The store to list models from (optional if in context)
+ * @param ?ClientInterface           $client   The OpenFGA client (optional if in context)
+ * @param StoreInterface|string|null $store    The store to list models from (optional if in context)
+ * @param ?int                       $maxItems The most models to return (for example 10), or null for all; it stops
+ *                                             once it has them, and a value below 1 returns none and sends nothing
  *
  * @throws ClientException  If required parameters are missing and not available in context
  * @throws NetworkException If the server returns a continuation token it already returned, or 100 pages in a row
  *                          that carry a token but no results
  * @throws Throwable        If the operation fails
  *
- * @return array<AuthorizationModelInterface> Array of all authorization models in the store
+ * @return array<AuthorizationModelInterface> Array of all authorization models in the store, newest first, or the
+ *                                            newest $maxItems of them
  *
  * @example Get all authorization models in a store with explicit parameters
  * $allModels = models($client, $storeId);
@@ -1177,21 +1241,27 @@ function objects(
  * @example Using with context (no explicit client/store needed)
  * context(function() {
  *     $allModels = models();
- *     return end($allModels); // Get latest model
+ *     return count($allModels);
  * }, client: $client, store: $store);
  * @example Find the latest authorization model
- * $allModels = models($client, $store);
- * $latestModel = end($allModels); // Models are typically returned in chronological order
+ * $latestModel = models($client, $store, maxItems: 1)[0] ?? null; // Null when the store has no models
+ * @example Get the 10 newest authorization models
+ * $models = models($client, $store, maxItems: 10);
  *
  * @see https://openfga.dev/docs/getting-started/immutable-models#viewing-all-the-authorization-models Listing models
  */
 function models(
     ?ClientInterface $client = null,
     StoreInterface | string | null $store = null,
+    ?int $maxItems = null,
 ): array {
     // Fall back to context if parameters not provided
     $client = ClientResolver::resolve($client);
     $store ??= Context::getStore() ?? throw new ClientException(ClientError::Validation, context: ['message' => trans(Messages::REQUEST_STORE_ID_EMPTY)]);
+
+    if (null !== $maxItems && 1 > $maxItems) {
+        return [];
+    }
 
     $allModels = [];
     $continuationToken = null;
@@ -1202,11 +1272,16 @@ function models(
         $response = $client->listAuthorizationModels(
             store: $store,
             continuationToken: $continuationToken,
+            pageSize: null === $maxItems ? null : min(50, $maxItems - count($allModels)),
         )->unwrap();
 
         // Add models from current page to collection
         foreach ($response->getModels() as $model) {
             $allModels[] = $model;
+        }
+
+        if (null !== $maxItems && count($allModels) >= $maxItems) {
+            return array_slice($allModels, 0, $maxItems);
         }
 
         $continuationToken = $response->getContinuationToken();

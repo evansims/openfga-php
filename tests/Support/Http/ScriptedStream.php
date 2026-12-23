@@ -15,26 +15,39 @@ use function array_shift;
  *
  * Each read returns, or throws, the next step of the script. Once the script is used up,
  * the stream ends, or, when it stalls, keeps returning '' without ever reaching its end.
- * It counts the empty reads it hands out, so a test can tell how long a reader waited.
+ * It counts the reads, and the empty ones among them, so a test can tell how much a reader
+ * read and how long it waited, and it records whether it was closed.
  */
 final class ScriptedStream implements StreamInterface
 {
+    /**
+     * Whether close() was called.
+     */
+    public bool $closed = false;
+
     /**
      * The number of reads that returned ''.
      */
     public int $emptyReads = 0;
 
     /**
-     * @param list<string|Throwable> $steps    What each read returns or throws, in order
-     * @param bool                   $stalls   Whether the stream returns '' for ever after the last step, never ending
-     * @param bool                   $timedOut What getMetadata('timed_out') reports
-     * @param ?Throwable             $eofFails What eof() throws once the last step has been read
+     * The number of reads, whatever they returned or threw.
+     */
+    public int $reads = 0;
+
+    /**
+     * @param list<string|Throwable> $steps      What each read returns or throws, in order
+     * @param bool                   $stalls     Whether the stream returns '' for ever after the last step, never ending
+     * @param bool                   $timedOut   What getMetadata('timed_out') reports
+     * @param ?Throwable             $eofFails   What eof() throws once the last step has been read
+     * @param ?Throwable             $closeFails What close() throws, after recording the call
      */
     public function __construct(
         private array $steps,
         private readonly bool $stalls = false,
         private readonly bool $timedOut = false,
         private readonly ?Throwable $eofFails = null,
+        private readonly ?Throwable $closeFails = null,
     ) {
     }
 
@@ -45,6 +58,11 @@ final class ScriptedStream implements StreamInterface
 
     public function close(): void
     {
+        $this->closed = true;
+
+        if ($this->closeFails instanceof Throwable) {
+            throw $this->closeFails;
+        }
     }
 
     public function detach()
@@ -101,6 +119,7 @@ final class ScriptedStream implements StreamInterface
 
     public function read(int $length): string
     {
+        ++$this->reads;
         $step = array_shift($this->steps) ?? '';
 
         if ($step instanceof Throwable) {

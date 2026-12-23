@@ -103,10 +103,10 @@ interface ClientInterface
      *     checks: $checks
      * );
      *
-     * if ($result->success()) {
-     *     $responses = $result->value()->getResults();
-     *     foreach ($responses as $response) {
-     *         echo $response->getCorrelationId() . ': ' .
+     * if ($result->succeeded()) {
+     *     $responses = $result->unwrap()->getResult();
+     *     foreach ($responses as $correlationId => $response) {
+     *         echo $correlationId . ': ' .
      *              ($response->getAllowed() ? 'ALLOWED' : 'DENIED') . "\n";
      *     }
      * }
@@ -145,8 +145,8 @@ interface ClientInterface
      *     tuple: new TupleKey('user:anne', 'reader', 'document:budget')
      * );
      *
-     * if ($result->success()) {
-     *     $allowed = $result->value()->getAllowed();
+     * if ($result->succeeded()) {
+     *     $allowed = $result->unwrap()->getAllowed();
      *     if ($allowed) {
      *         // User has permission
      *     }
@@ -209,8 +209,8 @@ interface ClientInterface
      *     typeDefinitions: $authModel->getTypeDefinitions()
      * );
      *
-     * if ($result->success()) {
-     *     $modelId = $result->value()->getAuthorizationModelId();
+     * if ($result->succeeded()) {
+     *     $modelId = $result->unwrap()->getModel();
      *     echo "Created model: {$modelId}";
      * }
      *
@@ -285,8 +285,8 @@ interface ClientInterface
      *
      * $result = $client->dsl($dsl);
      *
-     * if ($result->success()) {
-     *     $authModel = $result->value();
+     * if ($result->succeeded()) {
+     *     $authModel = $result->unwrap();
      *     echo "Parsed model with " . count($authModel->getTypeDefinitions()) . " types";
      * }
      *
@@ -307,7 +307,8 @@ interface ClientInterface
      * the order of the assertions. Each result holds `assertion`, `expected`, `actual` (the server's
      * answer, or null when it gave none), `passed` and `error`: the server's message when it could not
      * check that assertion (its error as JSON when it gave no message), a note that the server returned
-     * no result for that assertion, or null. An assertion passes only when it has no error and `actual`
+     * no result for that assertion, or null. The server's text is cut to 8 KiB and its control characters
+     * are escaped, so a line break reads `%0A`. An assertion passes only when it has no error and `actual`
      * equals `expected`. Test `failed === 0` to know that every assertion passed: `success_rate` is
      * rounded, so a large suite can read 100.0 while one failed.
      *
@@ -539,8 +540,8 @@ interface ClientInterface
      *     user: 'user:anne'
      * );
      *
-     * if ($result->success()) {
-     *     $objects = $result->value()->getObjects();
+     * if ($result->succeeded()) {
+     *     $objects = $result->unwrap()->getObjects();
      *     echo "Anne can view " . count($objects) . " documents:\n";
      *     foreach ($objects as $object) {
      *         echo "- {$object}\n";
@@ -620,7 +621,8 @@ interface ClientInterface
      *                                                                   store's latest model
      * @param  string                                  $object           The object to check relationships for
      * @param  string                                  $relation         The relationship to check
-     * @param  UserTypeFiltersInterface                $userFilters      Filters for user types to include
+     * @param  UserTypeFiltersInterface                $userFilters      The type of user to include; OpenFGA v1.23.1 accepts
+     *                                                                   exactly one filter per request
      * @param  object|null                             $context          Additional context for evaluation
      * @param  TupleKeysInterface|null                 $contextualTuples Additional tuples for contextual evaluation
      * @param  Consistency|null                        $consistency      Override the default consistency level
@@ -639,26 +641,25 @@ interface ClientInterface
      *     userFilters: $userFilters
      * );
      *
-     * if ($result->success()) {
-     *     $users = $result->value()->getUsers();
+     * if ($result->succeeded()) {
+     *     $users = $result->unwrap()->getUsers();
      *     echo "Users who can view the budget document:\n";
      *     foreach ($users as $user) {
-     *         echo "- {$user}\n";
+     *         echo "- {$user->getObject()}\n";
      *     }
      * }
-     * @example Find both users and groups with access
-     * $userFilters = new UserTypeFilters([
-     *     new UserTypeFilter('user'),
-     *     new UserTypeFilter('group')
-     * ]);
+     * @example Find both users and groups with access, with one call per type
+     * $editors = [];
      *
-     * $result = $client->listUsers(
-     *     store: 'store-id',
-     *     model: 'model-id',
-     *     object: 'document:sensitive',
-     *     relation: 'editor',
-     *     userFilters: $userFilters
-     * );
+     * foreach ([new UserTypeFilter('user'), new UserTypeFilter('group', 'member')] as $filter) {
+     *     $editors[$filter->getType()] = $client->listUsers(
+     *         store: 'store-id',
+     *         model: 'model-id',
+     *         object: 'document:sensitive',
+     *         relation: 'editor',
+     *         userFilters: new UserTypeFilters([$filter])
+     *     )->unwrap()->getUsers();
+     * }
      */
     public function listUsers(
         StoreInterface | string $store,
@@ -717,7 +718,8 @@ interface ClientInterface
      * throws a NetworkException when the stream carries an error, fails while it is read, or
      * stops sending without ending: at once when the stream reports a read timeout, otherwise
      * after 100 empty reads in a row. Objects delivered before the exception stay valid.
-     * A line longer than 1 MiB throws a SerializationException.
+     * A line longer than 1 MiB throws a SerializationException. Dropping the generator after you started
+     * reading it, but before its end, closes the response's body.
      *
      * @param  StoreInterface|string                   $store            The store to query
      * @param  AuthorizationModelInterface|string|null $model            The authorization model to use, or null for the
@@ -855,7 +857,7 @@ interface ClientInterface
      *     writes: $writes
      * );
      *
-     * if ($result->success()) {
+     * if ($result->succeeded()) {
      *     echo "Successfully wrote " . count($writes) . " relationships";
      * }
      * @example Non-transactional batch processing

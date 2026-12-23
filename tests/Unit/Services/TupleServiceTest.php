@@ -773,6 +773,46 @@ describe('TupleService', function (): void {
             expect($statistics['complete'])->toBeTrue();
         });
 
+        it('counts no more than the cap when the server returns more than it was asked for', function (
+            ?string $token,
+        ): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('read')
+                ->with($this->anything(), $this->anything(), null, 2)
+                ->willReturn(($this->statisticsPage)(
+                    $token,
+                    new TupleKey('user:anne', 'owner', 'document:budget-2024'),
+                    new TupleKey('user:bob', 'reader', 'document:budget-2024'),
+                    new TupleKey('team:design#member', 'editor', 'folder:assets'),
+                ));
+
+            expect($this->service->getStatistics($this->store, maxItems: 2)->unwrap())->toBe([
+                'total_tuples' => 2,
+                'types' => ['document' => 2],
+                'relations' => ['document#owner' => 1, 'document#reader' => 1],
+                'users' => ['user' => 2],
+                'complete' => false,
+            ]);
+        })->with([
+            'a continuation token' => ['token-1'],
+            'an empty continuation token' => [''],
+            'no continuation token' => [null],
+        ]);
+
+        it('counts every tuple of an oversized page without a cap', function (): void {
+            $this->mockTupleRepository
+                ->expects($this->once())
+                ->method('read')
+                ->with($this->anything(), $this->anything(), null, 100)
+                ->willReturn(($this->statisticsPage)(null, ...($this->readers)(120)));
+
+            $statistics = $this->service->getStatistics($this->store)->unwrap();
+
+            expect($statistics['total_tuples'])->toBe(120);
+            expect($statistics['complete'])->toBeTrue();
+        });
+
         it('fails an empty store ID and reads nothing, whatever the cap', function (?int $maxItems): void {
             $this->mockTupleRepository->expects($this->never())->method($this->anything());
 

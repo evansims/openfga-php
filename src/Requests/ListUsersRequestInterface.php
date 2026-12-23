@@ -133,6 +133,8 @@ interface ListUsersRequestInterface extends RequestInterface
      * query to specific user types, such as individual users, groups, or
      * service accounts, based on your application's needs.
      *
+     * OpenFGA v1.23.1 accepts exactly one filter per request, so send one request for each type.
+     *
      * User filters help optimize performance and focus results by excluding
      * user types that are not relevant to the current operation.
      *
