@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace OpenFGA\Tests\Unit\Models;
 
-use OpenFGA\Exceptions\ClientException;
+use OpenFGA\Exceptions\{ClientException, ErrorText};
 use OpenFGA\Models\Collections\ConditionParameters;
 use OpenFGA\Models\{Condition, ConditionParameter, RelationshipCondition, TupleKey, TupleKeyInterface};
 use OpenFGA\Models\Enums\TypeName;
 use OpenFGA\Schemas\SchemaInterface;
 
 use function OpenFGA\tuple;
+use function strlen;
 
 describe('TupleKey Model', function (): void {
     test('implements TupleKeyInterface', function (): void {
@@ -230,4 +231,30 @@ describe('TupleKey Model', function (): void {
             object: 'document:my document',
         ))->toThrow(ClientException::class, 'identifiers cannot contain whitespace');
     });
+
+    test('quotes an ordinary identifier with whitespace as it is', function (string $user, string $object, string $quoted): void {
+        expect(fn () => new TupleKey(user: $user, relation: 'viewer', object: $object))->toThrow(
+            ClientException::class,
+            'Invalid identifier format: identifiers cannot contain whitespace. Found in ' . $quoted,
+        );
+    })->with([
+        'user' => ['user:alice smith', 'document:roadmap', 'user:alice smith'],
+        'object' => ['user:alice', 'document:my résumé', 'document:my résumé'],
+    ]);
+
+    test('cuts a long identifier and escapes its control characters in the error', function (string $user, string $object, string $type): void {
+        $create = fn () => new TupleKey(user: $user, relation: 'viewer', object: $object);
+
+        expect($create)->toThrow(function (ClientException $exception) use ($type): void {
+            $prefix = 'Invalid identifier format: identifiers cannot contain whitespace. Found in ';
+            $message = $exception->getMessage();
+
+            expect($message)->toStartWith($prefix . $type . ':a%0Aforged %1B[31mred');
+            expect(strlen($message))->toBe(strlen($prefix) + ErrorText::MAX_BYTES);
+            expect($message)->not->toMatch('/[\x00-\x1F\x7F]/');
+        });
+    })->with([
+        'user' => ["user:a\nforged \x1B[31mred" . str_repeat('x', 20_000), 'document:roadmap', 'user'],
+        'object' => ['user:alice', "document:a\nforged \x1B[31mred" . str_repeat('x', 20_000), 'document'],
+    ]);
 });

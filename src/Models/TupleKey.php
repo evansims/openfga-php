@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OpenFGA\Models;
 
 use InvalidArgumentException;
-use OpenFGA\Exceptions\{ClientError, ClientException};
+use OpenFGA\Exceptions\{ClientError, ClientException, ErrorText};
 use OpenFGA\Messages;
 use OpenFGA\Schemas\{Schema, SchemaInterface, SchemaProperty};
 use OpenFGA\Translation\Translator;
@@ -49,11 +49,11 @@ final class TupleKey implements TupleKeyInterface
         // Validate that identifiers don't contain internal whitespace
         // We check for whitespace between non-whitespace characters, not leading/trailing
         if (1 === preg_match('/\S\s+\S/', $this->user)) {
-            throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => $this->user, ])]);
+            throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => ErrorText::cut($this->user), ])]);
         }
 
         if (1 === preg_match('/\S\s+\S/', $this->object)) {
-            throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => $this->object, ])]);
+            throw ClientError::Validation->exception(context: ['message' => Translator::trans(Messages::MODEL_INVALID_IDENTIFIER_FORMAT, ['identifier' => ErrorText::cut($this->object), ])]);
         }
     }
 

@@ -6,6 +6,7 @@
 
 - **Streams you stop reading early:** when you stop iterating `streamedListObjects()` before its end and drop the generator, the SDK now closes the response's body, so you can't read the rest of it from `getLastResponse()`. A stream read to its end, or one that failed, is left as it was.
 - **Assertion errors:** the `error` of an `executeAssertions()` result is now at most 8 KiB, and its control characters are percent-encoded, so a line break reads `%0A` and a tab `%09`. Code that splits it into lines needs to split on `%0A`, and an error reported as JSON is no longer valid JSON when it is cut. Ordinary messages are unchanged.
+- **Identifiers with whitespace:** the error for a tuple whose user or object holds whitespace now quotes at most 8 KiB of the identifier, with its control characters percent-encoded, so a line break reads `%0A` and a tab `%09`. Spaces are shown as before.
 
 ### Added
 
@@ -15,6 +16,7 @@
 
 - Dropping a `streamedListObjects()` generator before its end closes the response's body right away. The client keeps its last response, so the connection could stay open until the next call.
 - `executeAssertions()` cuts the server's text in each result's `error` to 8 KiB and shows its control characters escaped, such as `%0A` or `%1B`, as exceptions already do. A server could forge lines or send escape sequences to the terminal of an assertion runner that prints it. `CheckError::getMessage()` still returns the server's text exactly as sent, and its documentation now says so.
+- The error for a tuple whose user or object holds whitespace cuts the identifier it quotes to 8 KiB and shows its control characters escaped. A server could make `readTuples()` or `read()` fail with a message of any length, holding line breaks and escape sequences.
 
 ## [1.8.0] - 2026-12-22
 
